@@ -1,4 +1,9 @@
 """The Grading Carousel's own checks (WP-D3.1; written against tests/kinds/__init__.py)."""
+import json
+import random
+
+from sentient.hollow import alloc as AL
+from sentient.hollow import cantor as CANTOR
 from sentient.hollow import captive_mind as CM
 from sentient.hollow import dev_carousel as CAR
 from sentient.hollow import economy as ECO
@@ -40,8 +45,153 @@ def _graded(ctx, act=(), dials=(), out=False, pins=None, **bed_kw):
     return b, her
 
 
+def _exits(bed):
+    """What the Cantor's exit rules say of the women on the wheel, now: {her id: why}."""
+    snap = CANTOR.snapshot(bed.H, bed.hive, bed.now, CANTOR._cs(bed.hive))
+    return {e[1]: e[3] for e in AL._exit_list(AL._Decision(snap, bed.now, random.Random(1)))}
+
+
+FAIR = dict(build=0.5, stamina=0.5, voice=0.5, nerve=0.5, mind=0.5, c=1.0)
+FLOOR = (("lancet", 1), ("horn", 0.4), ("grip", 0.4), ("bell", 0.2))
+
+
+def _returning(ctx, c):
+    """A woman who comes back: her old entry is no ticket off the wheel, and never outlives a reading it should not."""
+    for out in (False, True):
+        b = ctx.bed(others=("loom", "dynamo", "berth"))
+        her = b.woman("rested")
+        b.hive["ledger"][her.nid] = {"t": b.now - 4.0 * DAY, "g": dict(FAIR)}
+        b.put(her, out=out)
+        early = []
+        for _ in range(9):
+            b.run(5.0, every=5.0)
+            early.append(_exits(b).get(her.nid))
+        c(not any(early), "graded before %s: no exit in her first five swings (%s)" % ("far" if out else "near", early))
+        b.run(5.2, every=1.0)
+        t, why = b.hive["ledger"][her.nid]["t"], _exits(b).get(her.nid)
+        c(t > b.t0 and (why == "graded" or not her.held), "after the sixth she is told off to a gate by a fresh entry (%s, read at %.1f)" % (why, t))
+    # a poor reading: over an entry the archive already calls old; over a clouded one while the clock is young
+    b = ctx.bed(doctrine="archive")
+    her = b.woman("rested")
+    was = b.hive["ledger"][her.nid] = {"t": b.now - 2.2 * DAY, "g": dict(FAIR)}
+    b.put(her)
+    c(("cloud", 0) not in b.offers(), "an archive's entry of 2.2 days is old: nothing left to cloud")
+    for kv in FLOOR:
+        b.act("dial", arg=list(kv))
+    b.run(GH * 1.1)
+    c(b.hive["ledger"][her.nid]["t"] > was["t"], "a poor reading takes an old entry's place")
+    b = ctx.bed()
+    b.H.s.clock.t = 1000.0
+    her = b.woman("rested")
+    b.hive["ledger"][her.nid] = {"t": 0, "g": dict(FAIR)}
+    b.put(her)
+    for kv in FLOOR:
+        b.act("dial", arg=list(kv))
+    b.run(GH * 1.1)
+    c(b.hive["ledger"][her.nid]["t"] > 0, "and a clouded one's, on the first morning too")
+    b = ctx.bed()
+    her = b.woman("rested")
+    good = b.hive["ledger"][her.nid] = {"t": b.now - GH, "g": dict(FAIR)}
+    b.put(her)
+    for kv in FLOOR:
+        b.act("dial", arg=list(kv))
+    b.run(GH + 0.5)
+    c(b.hive["ledger"][her.nid] is good and (_exits(b).get(her.nid) == "graded" or not her.held),
+      "a good fresh entry outlives a poor reading, and she is let go to a gate all the same")
+
+
+def _far_truth(ctx, c):
+    """Out of the world she is read from herself, as in it."""
+    off, seen, guess, sure = [], set(), True, True
+    for i in range(4):
+        b = ctx.bed()
+        her = b.woman("rested")
+        her.n.stats.update(endurance=0.2 + 0.2 * i, intelligence=0.9 - 0.2 * i)
+        true = CAR.truths(her.n, None, her.nid)
+        b.put(her, out=True)
+        b.run(GH * 1.1, every=5.0)
+        g = b.hive["ledger"][her.nid]["g"]
+        guess = guess and g["c"] < 0.5 and all(g[k] is None for k in KS.GRADES)
+        b.run(GH * 0.2, every=5.0, hive="full")
+        g = b.hive["ledger"][her.nid]["g"]
+        sure = sure and g["c"] > 0.95 and her.med["grade"]["mind"] == g["mind"]
+        off += [abs(g[k] - true[k] * (1.0 - CAR.FALTER_K * CAR.FALTER_BG if k in CAR.PRESSED else 1.0)) for k in KS.GRADES]
+        seen.add(g["mind"])
+    c(max(off) < 0.01 and len(seen) == 4, "graded out of the world, four women read as four (furthest off %.3f)" % max(off))
+    c(guess and sure, "until the background has opened her record nothing guessed is written as read; then the entry is sure, on her record too")
+    b = ctx.bed()
+    her = b.put("rested", out=True)
+    b.run(20.0, every=5.0)
+    b.come(her)
+    true = CAR.truths(her.n, None, her.nid)
+    b.run(GH, every=1.0)
+    g = b.hive["ledger"][her.nid]["g"]
+    c(abs(g["build"] - true["build"]) < 0.01 and abs(g["mind"] - true["mind"]) < 0.01, "come into the world half-way she is read as herself")
+
+
+def _spared(ctx, c):
+    """The floor eases her: the plate carries her on, and the board promises nothing."""
+    b = ctx.bed()
+    her = b.put("rested", slot=0)
+    b.run(1.0)
+    her.pin(spo2=84.0)
+    worst, eased, ks, asks, said = 0.0, 0, set(), 0.0, set()
+    for _ in range(40):
+        b.run(1.0)
+        if not her.held:
+            break
+        if not her.ah.get("ease"):
+            continue
+        eased += 1
+        ks.add(b.dev["st"]["k"])
+        at, yaw = b.k.body_at(b.dev, 0, her.n)
+        worst = max(worst, max(abs(at[i] - her.ah["at"][i]) for i in range(3)), abs(yaw - her.ah["yaw"]))
+        asks += sum(b.k.exposure(b.H, b.hive, b.dev, 0, her.n, None).values())
+        said.add(b.k.vals(b.H, b.hive, b.dev, 0, her.n, None)["stn"])
+    c(eased > 10 and len(ks) > 2 and worst < 0.002, "eased, she goes round with her plate (%d s over %d stations, off by %.3f m)" % (eased, len(ks), worst))
+    c(asks == 0.0 and said == {"spared"}, "and the board promises no lancet, horn, bulb or fright (%.2f, %s)" % (asks, sorted(said)))
+
+
+JUNK = (None, "x", float("nan"), float("inf"), -float("inf"), [], {}, True, 1e300)
+
+
+def _heals(ctx, c):
+    """Junk in a save: the wheel puts it right and turns on."""
+    bad = []
+    for where in ("ph", "pt", "s", "hand_t", "halt_ph", "loot", "bt", "today", "day", "rec", "p0", "p", "dw", "q", "rd", "tru", "id"):
+        for junk in JUNK:
+            b = ctx.bed()
+            her = b.put("rested", slot=0)
+            b.run(9.0)
+            pr = b.dev["proc"]
+            if where == "rec":
+                pr["s"][0] = junk
+            elif where in ("p0", "p", "dw", "q", "rd", "tru", "id"):
+                pr["s"][0][where] = junk
+            else:
+                pr[where] = junk
+            try:
+                b.k.vals(b.H, b.hive, b.dev, 0, her.n, None)
+                b.k.exposure(b.H, b.hive, b.dev, 0, her.n, None)
+                b.k.tick(b.H, b.hive, b.dev, 0, her.n, her.ah, 1.0, b.now)
+                b.k.work(b.H, b.hive, b.dev, 1.0, b.now)
+                p0 = b.dev["proc"]["ph"]
+                b.run(15.0)
+                json.dumps(b.dev["proc"], allow_nan=False)
+            except Exception as ex:
+                bad.append("%s=%r: %r" % (where, junk, ex))
+                continue
+            if not b.dev["proc"]["ph"] > p0:
+                bad.append("%s=%r: the wheel stands" % (where, junk))
+    c(not bad, "junk in the wheel's record heals (%d cases)%s" % (17 * len(JUNK), "" if not bad else ": %d bad: %s" % (len(bad), "; ".join(bad[:4]))))
+
+
 def checks(ctx):
     c, near = ctx.check, ctx.near
+    _returning(ctx, c)
+    _far_truth(ctx, c)
+    _spared(ctx, c)
+    _heals(ctx, c)
     b, her = _graded(ctx)
     e = b.hive["ledger"].get(her.nid) or {}
     g = e.get("g") or {}

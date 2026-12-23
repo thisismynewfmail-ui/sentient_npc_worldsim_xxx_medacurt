@@ -14,8 +14,10 @@ readings a third of their worth, and the hive sends her somewhere by a number sh
 """
 import math
 import zlib
+from types import SimpleNamespace
 
 from ..core.rng import clamp
+from . import background as BG
 from . import economy as ECO
 from . import kindspec as KS
 from . import panel as P
@@ -58,7 +60,14 @@ GATE_OF = dict([(k, "blood") for k in ("orrery", "spinneret", "thorn", "bellows"
                + [(k, "atelier") for k in ("mimic", "lexicon", "mirrorhands", "palate")] + [("shelfward", "ward")])
 READS = ("hb", "plt", "plasma", "titre", "tone", "hush")
 NEWCOMER = {"towndust": 0.2, "reflex": 0.04, "anatomy": 0.06}  # what one new subject leaves
+AT = ("at the plate", "at the lancets", "at the horn", "at the bell", "at the pane", "at the bander")
+SPARED = "The floor is sparing her: the wheel carries her on, and the arms stay folded while she passes."
+GUESS_CF = 0.3                          # how sure a reading is that nobody could take (no record of her): under a half, so none
+PH_MAX = 1e9                            # (no wheel has turned this far: a phase past it is junk)
 FRESH = {"id": None, "p0": 0.0, "p": 0.0, "dw": [0.0] * 6, "q": [0.0] * 6, "rd": [0.0] * 6, "tru": None, "cuff": True, "done": False}
+# the halls a reading speaks for, the best first
+WAYS = {"build": ("orrery", "frame"), "stamina": ("stepmill", "dynamo"), "voice": ("lung", "organ"), "nerve": ("inmost", "vigil"),
+        "mind": ("lattice", "loom")}
 PRESSED = {"stamina": HORN, "voice": HORN, "nerve": BELL}       # what she can falter at, and the station that reads it
 
 
@@ -79,9 +88,22 @@ def _stat(d, k, dflt=0.5):
     return clamp(f_((d or {}).get(k), dflt))
 
 
+def _ok(v):
+    """A finite number (what a save may hold where a number belongs, and may not)."""
+    return type(v) in (int, float) and v - v == 0
+
+
+def herself(rec):
+    """Her saved record, readable as she is in the world: her stats, her leanings, her skills, her body's measures."""
+    d = lambda k: rec.get(k) if isinstance(rec.get(k), dict) else {}
+    b = d("body")
+    return SimpleNamespace(stats=d("stats"), tags=d("tags"), skills=d("skills"),
+                           body=SimpleNamespace(height=b.get("height"), mass=b.get("mass"), hygiene=b.get("hygiene")))
+
+
 def truths(n, sm, nid):
-    """What a patient, honest wheel would read of her: build, stamina, voice, nerve, mind (0..1).  From herself in the world; out
-    of it from what the index says of her, and an even guess for the rest (no record is opened for a grading)."""
+    """What a patient, honest wheel would read of her: build, stamina, voice, nerve, mind (0..1).  From herself (in the world, or
+    `herself` out of it); with no record of her, what the index says and an even guess for the rest."""
     if n is not None:
         s, t, sk = n.stats, n.tags, n.skills
         b = getattr(n, "body", None)
@@ -103,12 +125,90 @@ def gate_of(kind):
     return GATE_OF.get(kind, "works")
 
 
+class Vals(dict):
+    """What the panel may ask of a place: each value worked out when it is first read (VALUES), since the slot map asks a few of
+    six places at every pass and a tab asks the rest of one."""
+
+    __slots__ = ("k", "H", "hive", "dev", "n", "sm", "nid", "ph", "p", "st")
+
+    def __init__(self, k, H, hive, dev, slot, n, sm):
+        occ = dev.get("occ") or ()
+        self.k, self.H, self.hive, self.dev, self.n, self.sm = k, H, hive, dev, n, sm
+        self.nid = occ[slot] if isinstance(slot, int) and 0 <= slot < len(occ) else None
+        self.ph = k.phase(dev)
+        self.p = k.look(dev, slot, self.ph) if self.nid else FRESH
+        self.st = (slot + int(self.ph)) % 6 if self.nid else None
+
+    def __contains__(self, key):
+        return key in VALUES
+
+    def __missing__(self, key):
+        v = self[key] = VALUES[key](self)
+        return v
+
+    def get(self, key, d=None):
+        return self[key] if key in VALUES else d
+
+
+def _at(v):
+    return "" if v.st is None else "graded" if v.p["done"] else "spared" if v["eased"] else AT[v.st]
+
+
+def _card(v):
+    """{grade: (value, confidence)} of her entry; a guess is the population's middle with no confidence."""
+    e = v["entry"][0] or {}
+    g, cf, out = e.get("g") or {}, e.get("cf") or {}, {}
+    for k in KS.GRADES:
+        x = g.get(k)
+        out[k] = (0.5, 0.0) if x is None else (f_(x), clamp(f_(cf.get(k), f_(g.get("c")))))
+    return out
+
+
+def _kin(v):
+    """Who of her own the hive holds, and where."""
+    kin = {k for k in (v.sm or {}).get("kin") or () if isinstance(k, str)}
+    if not kin:
+        return ()
+    idx, out = v.H.s.npcs.index, []
+    for dv in (v.hive.get("devices") or {}).values():
+        for o in dv.get("occ") or ():
+            if o and o in kin:
+                lab = (KS.SPECS.get(dv.get("kind")) or {}).get("name", "somewhere")
+                out.append("%s, %s, %s" % (_first((idx.get(o) or {}).get("name")), lab, str(dv.get("room") or "a hall").replace("_", " ")))
+    return out
+
+
+VALUES = {
+    "card": _card,
+    "kin": _kin,
+    "pw": lambda v: v.k.pace(v.H, v.hive, v.dev),
+    "pace": lambda v: v["pw"][0] if any(v.dev.get("occ") or ()) else 0.0,
+    "why": lambda v: v["pw"][1],
+    "station": lambda v: v.st,
+    "done": lambda v: bool(v.p["done"]),
+    "prog": lambda v: 0.0 if v.nid is None else 1.0 if v.p["done"] else clamp((v.ph - v.p["p0"]) / 6.0),
+    "cuff": lambda v: bool(v.p["cuff"]),
+    "rest": lambda v: v.k._rest(v.H, v.dev),
+    "entry": lambda v: v.k._entry(v.hive, v.nid, v.H.now()) if v.nid else (None, None, True),
+    "stale": lambda v: bool(v["entry"][2]),
+    "aged": lambda v: v["entry"][1] is None,
+    "bands": lambda v: int(f_((v.dev.get("tray") or {}).get("census"))),
+    "halt": lambda v: bool((v.dev.get("proc") or {}).get("halt")),
+    "eased": lambda v: bool(v.nid) and not v.p["done"] and v.k._eased(v.H, v.nid, v.n, v.sm),
+    "stn": _at,
+    "bound": lambda v: v.k.bound(v.H, v.hive, v.nid) if v.nid else ("shelfward", False),
+    "gate": lambda v: "for the %s gate" % GATE_LABEL[gate_of(v["bound"][0])] if v.nid else "",
+    "vial": lambda v: v.k._vial(v.hive, v.nid, (v.n.d if v.n is not None else v.sm or {}).get("med")),
+}
+
+
 @from_spec
 class Carousel(Kind):
     kind = "carousel"
 
     def __init__(self, *a, **kw):
         super().__init__(*a, **kw)
+        self._have = (None, 0, frozenset())
         self._run = {}                  # what one stretch of the wheel leaves for the next hook of the same turn (never saved)
 
     def _rt(self, dev):
@@ -120,28 +220,100 @@ class Carousel(Kind):
             got = self._run[id(dev)] = {"dev": dev, "seg": None, "r": 0.0, "spill": 0.0}
         return got
 
+    @staticmethod
+    def _eased(H, nid, n=None, sm=None):
+        """Is the vital floor sparing her now (Kind.ease in tick's place)?"""
+        n = n if n is not None else H.s.npcs.active.get(nid)
+        ah = n.d.get("ahold") if n is not None else (sm or H.s.npcs.index.get(nid) or {}).get("taken")
+        return bool(isinstance(ah, dict) and ah.get("ease"))
+
     # ------------------------------------------------------------------------------------------------ its state
     def st0(self, dev):
         dev.setdefault("tray", {}).setdefault("census", 9.0)
-        return {"k": 0, "tq": 0.5, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0}
+        return {"k": 0, "tq": 0.5, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0, "cuf": 0, "mag": 9}
 
     def _proc(self, dev):
-        pr = dev.setdefault("proc", {})
+        pr = dev.get("proc")
+        if not isinstance(pr, dict):
+            pr = dev["proc"] = {}
         if "ph" not in pr:                                      # (what a hand has set already stays)
             for k, v in {"ph": 0.0, "pt": None, "rate": 0.0, "run": False, "halt": False, "halt_ph": None, "s": [], "bt": [],
                        "day": -1, "today": {}, "loot": []}.items():
                 pr.setdefault(k, v)
+        self._mend_proc(pr)
         if pr.get("halt") and pr.get("halt_ph") is None:        # (halted by whatever hand: the next station is where it stops)
             pr["halt_ph"] = math.ceil(f_(pr["ph"]) - 1e-9)
         return pr
 
-    def look(self, dev, slot):
+    @staticmethod
+    def _mend_proc(pr):
+        """What a save may have spoiled, back at its default: the wheel turns on from there."""
+        ph = pr["ph"]
+        if not (_ok(ph) and 0.0 <= ph <= PH_MAX):
+            pr["ph"] = 0.0
+        for k in ("pt", "halt_ph", "hand_t", "lock_t", "sw_t"):
+            v = pr.get(k)
+            if v is not None and not (_ok(v) and 0.0 <= v <= PH_MAX * GH):
+                pr[k] = None
+        for k in ("s", "bt", "loot"):
+            if type(pr.get(k)) is not list:
+                pr[k] = []
+        if pr["loot"] and not all(_ok(t) for t in pr["loot"]):
+            pr["loot"] = [t for t in pr["loot"] if _ok(t)]
+        if type(pr.get("today")) is not dict or not all(_ok(v) for v in pr["today"].values()):
+            pr["today"] = {}
+        if not _ok(pr.get("day")):
+            pr["day"] = -1
+        if pr.get("halt") and pr.get("halt_ph") is not None and pr["halt_ph"] > pr["ph"] + 1.0:
+            pr["halt_ph"] = None                                # (a halt is never further off than the next station)
+
+    @staticmethod
+    def _sound(r, ph):
+        """Is a place's record whole: her swings, dwells and readings all numbers, and none of them ahead of the wheel?"""
+        if type(r) is not dict or not (_ok(r.get("p0")) and _ok(r.get("p"))) or r["p0"] > ph + 1e-6 or r["p"] > ph + 1e-6 \
+                or r["p"] < r["p0"] - 1e-6:
+            return False
+        for k in ("dw", "q", "rd"):
+            v = r.get(k)
+            if type(v) is not list or len(v) != 6:
+                return False
+            for x in v:
+                if not (_ok(x) and x >= 0.0):
+                    return False
+        t = r.get("tru")
+        return t is None or type(t) is dict and all(_ok(t.get(k)) for k in KS.GRADES)
+
+    @staticmethod
+    def _mend(r, nid, ph):
+        """A spoiled record made whole: what can still be read of it stays, and she stands as far round as her dwells say."""
+        out = _rec()
+        if type(r) is not dict:
+            return out                                          # (nothing left of it: she begins again)
+        for k in ("dw", "q", "rd"):
+            v = r.get(k)
+            if type(v) is list and len(v) == 6 and all(_ok(x) and 0.0 <= x <= 2.0 for x in v):
+                out[k] = list(v)
+        t = r.get("tru")
+        if type(t) is dict and all(_ok(t.get(k)) for k in KS.GRADES):
+            out["tru"] = dict(t)
+        gone = min(6.0, sum(out["dw"]))
+        out.update(id=nid, p0=ph - gone, p=ph, cuff=r.get("cuff") is not False, done=r.get("done") is True)
+        return out
+
+    def look(self, dev, slot, ph=None):
         """A place's record for reading (vals, exposure, exit_t: nothing is written)."""
-        s = (dev.get("proc") or {}).get("s") or ()
+        pr = dev.get("proc")
+        s = pr.get("s") if isinstance(pr, dict) else ()
+        s = s if type(s) is list else ()
         occ = dev.get("occ") or ()
         r = s[slot] if isinstance(slot, int) and 0 <= slot < len(s) else None
         nid = occ[slot] if isinstance(slot, int) and 0 <= slot < len(occ) else None
-        return r if isinstance(r, dict) and r.get("id") == nid and nid else dict(FRESH, id=nid, p0=self.phase(dev), p=self.phase(dev))
+        if ph is None:
+            ph = self.phase(dev)
+        if nid and type(r) is dict and r.get("id") == nid:
+            p0, p = r.get("p0"), r.get("p")                     # (the board asks this often: only what it reads; `place` weighs all)
+            return r if _ok(p0) and _ok(p) and p0 <= p <= ph + 1e-6 else self._mend(r, nid, ph)
+        return dict(FRESH, id=nid, p0=ph, p=ph)
 
     def place(self, dev, slot, nid=None):
         """The same for writing: a fresh record for whoever stands there now."""
@@ -151,9 +323,11 @@ class Carousel(Kind):
         occ = dev.get("occ") or ()
         nid = nid or (occ[slot] if slot < len(occ) else None)
         r = pr["s"][slot]
-        if r.get("id") != nid:
+        if type(r) is not dict or r.get("id") != nid:
             r = pr["s"][slot] = _rec()
             r.update(id=nid, p0=pr["ph"], p=pr["ph"])
+        elif not self._sound(r, pr["ph"]):
+            r = pr["s"][slot] = self._mend(r, nid, pr["ph"])
         return r
 
     def body_at(self, dev, slot, n=None):
@@ -174,11 +348,14 @@ class Carousel(Kind):
     # ------------------------------------------------------------------------------------------------ the wheel
     def phase(self, dev, t=None):
         """The phase at a clock time in the last stretch the wheel was moved over (None: now)."""
-        pr = dev.get("proc") or {}
-        ph = f_(pr.get("ph"))
+        pr = dev.get("proc") if isinstance(dev.get("proc"), dict) else {}
+        ph = pr.get("ph")
+        ph = ph if _ok(ph) and 0.0 <= ph <= PH_MAX else 0.0
+        if t is None:
+            return ph
         rt = self._rt(dev)
         seg = rt["seg"]
-        if t is None or not seg or t >= seg[1] or seg[3] != ph:
+        if not seg or t >= seg[1] or seg[3] != ph:
             return ph
         t0, t1, p0, p1, stop = seg
         r = rt["r"]
@@ -234,7 +411,7 @@ class Carousel(Kind):
     def advance(self, H, hive, dev, now, dtc=0.0):
         """The wheel moved on to `now` (once: a second call at the same time does nothing)."""
         pr, st = self._proc(dev), dev.setdefault("st", {})
-        if pr["pt"] is None:
+        if pr["pt"] is None or pr["pt"] > max(now, H.now()) + GH:      # (never moved yet; or a clock out of the future)
             pr["pt"] = now - max(0.0, dtc)
         r, why = self.pace(H, hive, dev, now)
         t0 = pr["pt"]
@@ -261,11 +438,20 @@ class Carousel(Kind):
         k = int(pr["ph"]) % 6
         act = pane = 0
         for i, nid in enumerate(dev.get("occ") or ()):
-            if nid and not self.look(dev, i)["done"]:
+            if nid and not self.look(dev, i)["done"] and not self._eased(H, nid):      # (no arm unfolds over a woman the floor spares)
                 s = (i + k) % 6
                 act |= 1 << s
                 pane = 1 if s == PANE else pane
         st.update(k=k, tq=round(f_(ECO.level(hive, "torque", dev), 0.5), 2), act=act, pane=pane)
+        self._shows(dev)
+
+    def _shows(self, dev):
+        """What the tile says of her cuffs (a bit a plate whose pair hangs open) and of the bander's stack (whole bands)."""
+        cuf = 0
+        for i, nid in enumerate(dev.get("occ") or ()):
+            if nid and not self.look(dev, i)["cuff"]:
+                cuf |= 1 << i
+        dev["st"].update(cuf=cuf, mag=int(clamp(f_((dev.get("tray") or {}).get("census")), 0.0, MAG) + 1e-6))
 
     def _done_t(self, dev, p, now):
         """The clock time her sixth station ended, in the stretch just turned."""
@@ -290,9 +476,12 @@ class Carousel(Kind):
         p = self.place(dev, slot, nid)
         if p["done"]:
             return []
+        e = (hive.get("ledger") or {}).get(nid)
+        if isinstance(e, dict) and e.get("fin"):                # (a mark of another visit: she is not read yet)
+            e.pop("fin")
         falter = FALTER_BG if ah is None else clamp(f_(ah.get("falter")))
-        if p["tru"] is None:
-            p["tru"] = {k: round(v, 4) for k, v in truths(n, H.s.npcs.index.get(nid), nid).items()}
+        if p["tru"] is None and n is not None:                  # (out of the world her record is opened once, when it is written: _finish)
+            p["tru"] = {k: round(v, 4) for k, v in truths(n, None, nid).items()}
         a, b = p["p"], min(self.phase(dev, t), p["p0"] + 6.0)
         w, grip, came = self._strength(H, dev), self._dials(dev)["grip"], []
         while a < b - 1e-12:
@@ -329,14 +518,10 @@ class Carousel(Kind):
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         self.advance(H, hive, dev, now)
         pr, b, ev = self._proc(dev), n.body, []
-        k0 = ah.get("st")
         for i in self._press(H, hive, dev, slot, n.id, n, med_of(n), ah, now):
             ev += self._arrive(H, hive, dev, slot, n, i, now)
-        s = ah["st"] = (slot + int(pr["ph"])) % 6
+        s = self._carry(dev, slot, n, ah)
         p = self.place(dev, slot)
-        if s != k0 or "stk" not in ah:                          # (the wheel carried her: where she stands moves with it)
-            at, yaw = self.body_at(dev, slot, n)
-            ah["at"], ah["yaw"], ah["stk"] = [round(v, 3) for v in at], round(yaw, 4), 1
         if s == HORN and pr["rate"] > 0 and not p["done"]:
             low = max(SPO2_LOW, 98.0 - SPO2_DROP * self._dials(dev)["horn"])
             if b.spo2 > low:
@@ -352,12 +537,22 @@ class Carousel(Kind):
         tell(H, dev, ROW["st"])
         return ev
 
+    def _carry(self, dev, slot, n, ah):
+        """The wheel has her: the station she stands at now, and where that is (her hold's place and turn go with the plate)."""
+        s = (slot + int(self._proc(dev)["ph"])) % 6
+        if s != ah.get("st") or "stk" not in ah:
+            at, yaw = self.body_at(dev, slot, n)
+            ah["at"], ah["yaw"], ah["stk"], ah["st"] = [round(v, 3) for v in at], round(yaw, 4), 1, s
+        return s
+
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
         """Spared by the floor: the wheel carries her on, and what passes her meanwhile asks and learns nothing."""
         self.advance(H, hive, dev, now)
+        self._carry(dev, slot, n, ah)
         p = self.place(dev, slot, n.id)
         if not p["done"]:
             p["p"] = max(p["p"], min(self.phase(dev, now), p["p0"] + 6.0))
+        tell(H, dev, ROW["st"])
         return []
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
@@ -435,40 +630,17 @@ class Carousel(Kind):
         led = hive.get("ledger")
         if not isinstance(led, dict):
             return
-        old, tru = led.get(nid) if isinstance(led.get(nid), dict) else None, p["tru"]
-        grip = p["dw"][HORN] * self._dials(dev)["grip"]
-        cf = {"build": p["q"][WEIGHT], "stamina": 0.5 * (p["q"][HORN] + grip), "voice": p["q"][HORN], "nerve": p["q"][BELL],
-              "mind": p["dw"][PANE], "blood": p["q"][LANCET]}
-        shown = {key: p["rd"][i] / p["dw"][i] for key, i in PRESSED.items() if p["dw"][i] > 0}
-        g, raw = {}, {}
-        for key in KS.GRADES:
-            v = f_(tru.get(key), 0.5) * shown.get(key, 1.0) + (1.0 - clamp(cf[key])) * 0.3 * (_hash01(nid, key, int(now // DAY)) - 0.5)
-            raw[key] = round(clamp(v), 3)
-            g[key] = raw[key] if cf[key] >= 0.5 else None
-        c = round(clamp((cf["blood"] + cf["voice"] + grip + cf["nerve"]) / 4.0), 3)
-        e = {"bt": ("O", "A", "B", "AB")[int(_hash01(nid, "bt") * 3.999)] if cf["blood"] > 0 else None, "marrow": None, "hyg": None,
-             "g": dict(g, c=c), "cf": {k: round(clamp(v), 3) for k, v in cf.items()}, "t": round(max(0.1, now), 1),
-             "sus": bool((old or {}).get("sus"))}
-        for key in READS:
-            e[key] = round(f_(med.get(key), KS.MED_DEFAULTS[key]), 3) if cf["blood"] >= 0.5 else None
-        if cf["blood"] >= 0.5:
-            e["marrow"] = round(clamp((f_(med.get("bone"), 1.0) - 0.6) / 0.4), 3)
-            e["hyg"] = round(f_(getattr(getattr(n, "body", None), "hygiene", 0.8), 0.8), 3)
-        if old and f_(old.get("t")) > 0 and now - f_(old["t"]) < STALE_S[0]:
-            og = old.get("g") if isinstance(old.get("g"), dict) else {}
-            if f_(og.get("c")) >= 0.5 and c >= 0.5 and n is not None:
-                off = [k for k in ("stamina", "voice", "nerve") if og.get(k) is not None and g[k] is not None and g[k] < og[k] - 0.15]
-                if len(off) >= 2:                               # (a second reading that disagrees: she held back - 5.11)
-                    from . import cantor
-                    cantor.note(hive, nid, "falter", now=now)
-                    e["sus"] = True
-        if old is None or c >= 0.5 or f_((old.get("g") or {}).get("c")) < 0.5 or now - f_(old.get("t")) >= STALE_S[0]:
-            led[nid] = e                                        # (a poor reading never replaces a good fresh one)
-            grade = dict({k: (g[k] if g[k] is not None else 0.5) for k in KS.GRADES}, t=e["t"], sus=e["sus"])
-            med["grade"] = grade
-            sm = H.s.npcs.index.get(nid)
-            if n is not None and isinstance(sm, dict) and isinstance(sm.get("med"), dict):
-                sm["med"]["grade"] = dict(grade)
+        old = led.get(nid) if isinstance(led.get(nid), dict) else None
+        known = p["tru"] is not None or n is not None
+        if p["tru"] is None:
+            p["tru"] = {k: round(v, 4) for k, v in truths(n, H.s.npcs.index.get(nid), nid).items()}
+        tru, grip = p["tru"], self._dials(dev)["grip"]
+        e = self._write(H, hive, nid, n, med, p, tru, grip, old, now, known)
+        if not known:
+            # (nobody of the hive has opened her record: the background's queue does, and the entry is made good - see _known)
+            job = {k: list(v) if isinstance(v, list) else v for k, v in p.items()}
+            BG.io(H, hive, ("carousel", nid), self._known, H, hive, nid, job, grip, old, now, e, writes=0, prio=2)
+        led[nid]["fin"] = True                                  # (read on this visit: the row's exit lets her go to a gate)
         if n is None:
             if p["dw"][BAND] > 0:
                 self._band(H, hive, dev, nid, None, H.s.npcs.index.get(nid), now)
@@ -488,6 +660,76 @@ class Carousel(Kind):
         pr["today"][gate] = pr["today"].get(gate, 0) + 1
         H.devices.log(dev, "graded", name=_first(H.name_of(nid)), gate=GATE_LABEL[gate])
 
+    def _write(self, H, hive, nid, n, med, p, tru, grip, old, now, known=True, hyg=None):
+        """Her entry from the dwells of `p` and what she truly is, put in the ledger over `old` if it is worth more.  known
+        False: her truths are only a guess, and count as no reading.  -> the entry now in force."""
+        led = hive["ledger"]
+        t = f_(old.get("t")) if old else 0.0
+        stale = t <= 0 or now - t >= self._life(hive)
+        grip = p["dw"][HORN] * grip
+        cf = {"build": p["q"][WEIGHT], "stamina": 0.5 * (p["q"][HORN] + grip), "voice": p["q"][HORN], "nerve": p["q"][BELL],
+              "mind": p["dw"][PANE], "blood": p["q"][LANCET]}
+        if not known:
+            cf = {k: v if k == "blood" else min(v, GUESS_CF) for k, v in cf.items()}
+            grip = min(grip, GUESS_CF)
+        shown = {key: p["rd"][i] / p["dw"][i] for key, i in PRESSED.items() if p["dw"][i] > 0}
+        g = {}
+        for key in KS.GRADES:
+            v = f_(tru.get(key), 0.5) * shown.get(key, 1.0) + (1.0 - clamp(cf[key])) * 0.3 * (_hash01(nid, key, int(now // DAY)) - 0.5)
+            g[key] = round(clamp(v), 3) if cf[key] >= 0.5 else None
+        c = round(clamp((cf["blood"] + cf["voice"] + grip + cf["nerve"]) / 4.0), 3)
+        e = {"bt": ("O", "A", "B", "AB")[int(_hash01(nid, "bt") * 3.999)] if cf["blood"] > 0 else None, "marrow": None, "hyg": None,
+             "g": dict(g, c=c), "cf": {k: round(clamp(v), 3) for k, v in cf.items()}, "t": round(max(0.1, now), 1),
+             "sus": bool((old or {}).get("sus"))}
+        for key in READS:
+            e[key] = round(f_(med.get(key), KS.MED_DEFAULTS[key]), 3) if cf["blood"] >= 0.5 else None
+        if cf["blood"] >= 0.5:
+            e["marrow"] = round(clamp((f_(med.get("bone"), 1.0) - 0.6) / 0.4), 3)
+            e["hyg"] = round(f_(getattr(getattr(n, "body", None), "hygiene", hyg), 0.8), 3)
+        og = (old or {}).get("g")
+        og = og if isinstance(og, dict) else {}
+        if t > 0 and f_(og.get("c")) >= 0.5 and c >= 0.5 and n is not None:      # (the last sure entry, however old: not a clouded one)
+            off = [k for k in PRESSED if og.get(k) is not None and g[k] is not None and g[k] < og[k] - 0.15]
+            if len(off) >= 2:                                   # (a second reading that disagrees: she held back - 5.11)
+                from . import cantor
+                cantor.note(hive, nid, "falter", now=now)
+                e["sus"] = True
+        if old is not None and not stale and c < 0.5 <= f_(og.get("c")):
+            led[nid] = old                                      # (a poor reading never replaces a good fresh one)
+            return old
+        led[nid] = e
+        grade = dict({k: (g[k] if g[k] is not None else 0.5) for k in KS.GRADES}, t=e["t"], sus=e["sus"])
+        med["grade"] = grade
+        sm = H.s.npcs.index.get(nid)
+        if n is not None and isinstance(sm, dict) and isinstance(sm.get("med"), dict):
+            sm["med"]["grade"] = dict(grade)
+        return e
+
+    def _known(self, H, hive, nid, p, grip, old, now, e):
+        """Her record opened by the background's I/O queue: the entry made of a guess is made of her (one load a grading)."""
+        led, sm, n = hive.get("ledger"), H.s.npcs.index.get(nid), H.s.npcs.active.get(nid)
+        if not isinstance(led, dict) or led.get(nid) is not e or not isinstance(sm, dict):
+            return 0, 0                                         # (read again since, or gone)
+        rec = None if n is not None else H.s.npcs.load_record(nid)
+        if n is None and not isinstance(rec, dict):
+            return 1, 0
+        who = n if n is not None else herself(rec)
+        med = n.d.setdefault("med", {}) if n is not None else sm_med(sm)
+        fin, t = e.get("fin"), e.get("t")
+        new = self._write(H, hive, nid, None, med, p, truths(who, None, nid), grip, old, now, True, hyg=f_(who.body.hygiene, 0.8))
+        if n is not None and isinstance(sm.get("med"), dict) and med.get("grade"):
+            sm["med"]["grade"] = dict(med["grade"])
+        if e is not old and not f_(t):                          # (clouded while it waited: it stays so)
+            new["t"] = 0
+        if fin:
+            new["fin"] = True
+        return (0 if n is not None else 1), 0
+
+    @staticmethod
+    def _life(hive):
+        """How long an entry is good for (clock s): shorter in an archive hive."""
+        return STALE_S[1 if hive.get("doctrine") == "archive" else 0]
+
     def bound(self, H, hive, nid):
         """The kind she is bound for: the Cantor's own order for her, else the hall her best reading speaks for; (kind, sure)."""
         for lst in (hive.get("orders"), hive.get("moves")):
@@ -497,15 +739,21 @@ class Carousel(Kind):
                     if dv.get("kind") and dv["kind"] != self.kind:
                         return dv["kind"], True
         g = ((hive.get("ledger") or {}).get(nid) or {}).get("g") or {}
-        have = {d.get("kind") for d in (hive.get("devices") or {}).values()}
-        best = sorted(((f_(g.get(k), 0.0), k) for k in KS.GRADES if g.get(k) is not None), reverse=True)
-        ways = {"build": ("orrery", "frame"), "stamina": ("stepmill", "dynamo"), "voice": ("lung", "organ"),
-                "nerve": ("inmost", "vigil"), "mind": ("lattice", "loom")}
+        best = sorted([(f_(g[k]), k) for k in KS.GRADES if g.get(k) is not None], reverse=True)
+        have = self._built(hive) if best else ()
         for v, k in best:
-            for kd in ways[k]:
+            for kd in WAYS[k]:
                 if kd in have:
                     return kd, False
         return "shelfward", False
+
+    def _built(self, hive):
+        """The kinds this hive has (asked for six women at every pass of the board: gone through once a building)."""
+        devs = hive.get("devices") or {}
+        got = self._have
+        if got[0] is not devs or got[1] != len(devs):
+            got = self._have = (devs, len(devs), frozenset(d.get("kind") for d in devs.values()))
+        return got[2]
 
     def gate(self, H, hive, nid):
         return gate_of(self.bound(H, hive, nid)[0])
@@ -526,6 +774,7 @@ class Carousel(Kind):
             want = have + MAG_GH * dtc / GH
             tray["census"] = max(have, min(MAG, want))
             self._rt(dev)["spill"] = max(0.0, want - max(have, MAG))
+        self._shows(dev)
         from .dev_cradle import shown
         return shown(dev, ROW["st"])
 
@@ -555,6 +804,7 @@ class Carousel(Kind):
         for i, nid in enumerate(dev.get("occ") or ()):
             if nid:
                 self.place(dev, i)["cuff"] = True
+        self._shows(dev)
         ECO.resume(dev, by, hive=hive)
         if push:
             H.devices.touch(dev, now=True)
@@ -607,6 +857,9 @@ class Carousel(Kind):
         self._proc(dev)
         if slot < len(dev["proc"]["s"]):
             dev["proc"]["s"][slot] = _rec()
+        e = (hive.get("ledger") or {}).get(nid)
+        if isinstance(e, dict):
+            e.pop("fin", None)
         self.advance(H, hive, dev, H.now())
 
     # ------------------------------------------------------------------------------------------------ her mind
@@ -662,7 +915,8 @@ class Carousel(Kind):
         p = self.look(dev, slot)
         out = {"lancet": 0.0, "spo2": 0.0, "grip": 0.0, "fear": 0.0}
         r, _ = self.pace(H, hive, dev)
-        if p["done"] or r <= 0:
+        nid = p["id"]
+        if p["done"] or r <= 0 or nid and self._eased(H, nid, n, sm):       # (spared by the floor: nothing is asked of her)
             return out
         a = self.phase(dev)
         stop = min(p["p0"] + 6.0, a + r * P.horizon_s(H, hive, dev, slot, self, n, sm) / GH)
@@ -699,6 +953,7 @@ class Carousel(Kind):
         dev["st"]["lock"] = 1
         self._proc(dev)["lock_t"] = round(H.now(), 2)
         self.place(dev, slot)["cuff"] = False
+        self._shows(dev)
 
     def lamp(self, H, hive, dev):
         why = self.pace(H, hive, dev)[1]
@@ -719,31 +974,19 @@ class Carousel(Kind):
             return None, None, True
         t = f_(e.get("t"))
         age = now - t if t > 0 else None
-        return e, age, age is None or age >= STALE_S[1 if hive.get("doctrine") == "archive" else 0]
+        return e, age, age is None or age >= self._life(hive)
 
     def vals(self, H, hive, dev, slot, n, sm):
-        now, pr, st = H.now(), dev.get("proc") or {}, dev.get("st") or {}
-        occ = dev.get("occ") or ()
-        nid = occ[slot] if isinstance(slot, int) and 0 <= slot < len(occ) else None
-        p = self.look(dev, slot) if nid else FRESH
-        r, why = self.pace(H, hive, dev)
-        riding = any(occ)
-        s = (slot + int(self.phase(dev))) % 6 if nid else None
-        e, age, stale = self._entry(hive, nid, now) if nid else (None, None, True)
-        prog = clamp((self.phase(dev) - p["p0"]) / 6.0) if nid else 0.0
-        return {"pace": r if riding else 0.0, "why": why, "station": s, "prog": 1.0 if p["done"] else prog, "cuff": bool(p["cuff"]),
-                "done": bool(p["done"]), "rest": self._rest(H, dev), "stale": bool(stale), "aged": age is None, "bands": int(f_((dev.get("tray") or {}).get("census"))),
-                "halt": bool(pr.get("halt")), "stn": STATION_WORD[s] if s is not None and not p["done"] else ("graded" if nid else ""),
-                "gate": GATE_LABEL[self.gate(H, hive, nid)] if nid else "", "vial": self._vial(hive, nid)}
+        return Vals(self, H, hive, dev, slot, n, sm)
 
-    def _vial(self, hive, nid):
-        """What her vial in the Tally shows: none, lit, dark."""
+    @staticmethod
+    def _vial(hive, nid, med):
+        """What her vial in the Tally shows: none, lit, dark (by the number on her band)."""
         if not nid:
             return ""
-        for r in (hive.get("census") or {}).values():
-            if isinstance(r, dict) and r.get("nid") == nid:
-                return "dark" if r.get("dim") else "lit"
-        return "no band"
+        band = med.get("band") if isinstance(med, dict) else None
+        r = (hive.get("census") or {}).get(str(band)) if band is not None else None
+        return "no band" if not isinstance(r, dict) or r.get("nid") != nid else "dark" if r.get("dim") else "lit"
 
     # ------------------------------------------------------------------------------------------------ the verbs
     def do_halt(self, H, hive, dev, slot, arg, by, conn):
@@ -770,6 +1013,7 @@ class Carousel(Kind):
 
     def do_cuffs(self, H, hive, dev, slot, arg, by, conn):
         self.place(dev, slot)["cuff"] = False
+        self._shows(dev)
 
     def do_cloud(self, H, hive, dev, slot, arg, by, conn):
         nid = dev["occ"][slot]
@@ -799,43 +1043,41 @@ class Carousel(Kind):
             return "The plate is empty; its cuffs hang open."
         if c.v["done"]:
             return "Six questions asked. The wheel is only waiting for a hand to lead her off."
+        if c.v["eased"]:
+            return SPARED
         if s == BELL and num(c.v["st.mute"]):
             return "The clapper is bound. The wheel waits for a fright that does not come."
         return DOING[s]
 
-    def _card(self, c):
-        """{grade: [value, confidence]} of her entry; a guess is the population's middle with no confidence."""
-        e = (c.hive.get("ledger") or {}).get(c.nid) or {}
-        g, cf, tr = e.get("g") or {}, e.get("cf") or {}, {}
-        for k in KS.GRADES:
-            v = g.get(k)
-            tr[k] = [0.5 if v is None else f_(v), 0.0 if v is None else clamp(f_(cf.get(k), f_(g.get("c"))))]
-        return tr
+    @staticmethod
+    def _her(c):
+        """(her entry, its age, stale?): worked out once a pass, as everything of VALUES."""
+        return c.fnv()["entry"]
 
     def _bar(self, k):
-        return lambda c: self._card(c)[k][0] if c.nid else None
+        return lambda c: c.fnv()["card"][k][0] if c.nid else None
 
     def _tail(self, k):
-        return lambda c: self._card(c)[k][1] if c.nid else None
+        return lambda c: c.fnv()["card"][k][1] if c.nid else None
 
     def _verdict(self, c):
         if not c.nid:
             return None
-        kd, sure = self.bound(c.H, c.hive, c.nid)
+        kd, sure = c.fnv()["bound"]
         lab = (KS.SPECS.get(kd) or {}).get("name", kd)
         g = gate_of(kd)
         return "%s for the %s gate (%s)" % ("Bound" if sure else "As it reads now, she is meant", GATE_LABEL[g], lab)
 
     def _led(self, key, fmt):
         def src(c):
-            e, _, stale = self._entry(c.hive, c.nid, c.now)
+            e, _, stale = self._her(c)
             if e is None or e.get(key) is None:
                 return "a guess" if c.nid else None
             return fmt(e[key]) + ("  (stale: a guess)" if stale else "")
         return src
 
     def _read_t(self, c):
-        e, age, stale = self._entry(c.hive, c.nid, c.now)
+        e, age, stale = self._her(c)
         if not c.nid:
             return None
         if e is None:
@@ -855,13 +1097,7 @@ class Carousel(Kind):
         def src(c):
             if not c.nid:
                 return None
-            idx, out = c.H.s.npcs.index, []
-            kin = [k for k in c.sm.get("kin") or () if isinstance(k, str)]
-            for dv in (c.hive.get("devices") or {}).values():
-                for o in dv.get("occ") or ():
-                    if o and o in kin:
-                        lab = (KS.SPECS.get(dv.get("kind")) or {}).get("name", "somewhere")
-                        out.append("%s, %s, %s" % (_first((idx.get(o) or {}).get("name")), lab, str(dv.get("room") or "a hall").replace("_", " ")))
+            out = c.fnv()["kin"]
             return out[i] if i < len(out) else ("none that it knows of" if i == 0 else None)
         return src
 
@@ -901,12 +1137,9 @@ class Carousel(Kind):
         pr = c.dev.get("proc") or {}
         return "It counts them: no more today." if sum(1 for t in pr.get("loot") or () if c.now - t < DAY) >= LOOT_DAY else None
 
-    @staticmethod
-    def _ledger_why(c):
-        e = (c.hive.get("ledger") or {}).get(c.nid)
-        if not isinstance(e, dict):
-            return "She has no entry yet."
-        return None if f_(e.get("t")) > 0 and c.now - f_(e.get("t")) < STALE_S[0] else "Her entry is already old."
+    def _ledger_why(self, c):
+        e, _, stale = self._her(c)
+        return "She has no entry yet." if e is None else "Her entry is already old." if stale else None
 
 
 def num(v, d=0.0):
@@ -937,7 +1170,7 @@ def _controls(k):
                     ("bt", "Blood type", k._led("bt", str)), ("hb", "Haemoglobin short by", k._led("hb", pct)), ("plt", "Platelets short by", k._led("plt", pct)),
                     ("titre", "Titre", k._led("titre", pct)), ("marrow", "Marrow", k._led("marrow", pct)), ("hyg", "Cleanliness", k._led("hyg", pct)),
                     ("tone", "Muscle tone", k._led("tone", pct)), ("hush", "Hush", k._led("hush", pct)), ("t", "Read", k._read_t)], scope="slot"),
-                W.readout("read", "Read her", rows=[("home", "Home", k._home)] + [("kin%d" % i, "Kin held here" if i == 0 else "and", k._kin(i)) for i in range(4)]
+                W.readout("read", "Read her", rows=[("home", "Home", k._home)] + [("kin%d" % i, "Kin held here" if i == 0 else "and", k._kin(i)) for i in range(3)]
                           + [("note", "The hive's note", k._note)], scope="slot"),
                 W.seq("out")],
             "machine": [
@@ -973,7 +1206,7 @@ def _controls(k):
                  when=lambda c: "The wheel is still." if c.v["halt"] or num(c.v["st.lock"]) or num(c.v["st.jam"]) else None),
             Verb("mute", "care", label="Mute the startle bell", tip="No fright, and no reading of her nerve, until a Wright finds the wrap.",
                  when=lambda c: "The bell is muted." if num(c.v["st.mute"]) else None),
-            Verb("cloud", "sabotage", on="slot", label="Cloud her ledger entry", hold=1.0, effect="(step)", alarm=Alarm(found=0.05), when=Carousel._ledger_why),
+            Verb("cloud", "sabotage", on="slot", label="Cloud her ledger entry", hold=1.0, effect="(step)", alarm=Alarm(found=0.05), when=k._ledger_why),
             Verb("jam", "sabotage", label="Jam the ratchet", trap=True, hold=2.0, effect="jam",
                  alarm=Alarm(now=0.10, found=0.05, noise=("bang", 0.8)),
                  when=lambda c: "Someone stands on the wheel: it must be empty." if any(c.dev.get("occ") or ()) else
@@ -989,8 +1222,8 @@ def _controls(k):
             Step("cuffs", done=lambda v: not v["cuff"], ready=lambda v: v["rest"] >= 1.0, why="Lock the ratchet first."),
             Step("free", done=lambda v: v["occ"] is None, ready=lambda v: not v["cuff"], why="Open her cuffs first.")])],
         override="Trip her cuffs", overload=True, hive_verbs=("restart", "unjam", "turn"),
-        slotmap={"layout": "ring6", "fields": [("stn", "At", "", "fn:stn"), ("gate", "Gate", "", "fn:gate"), ("vial", "Vial", "", "fn:vial")]},
-        toll={"halted": lambda c: 1 if c.v["halt"] else 0, "locked": "st.lock", "muted": "st.mute"},
+        slotmap={"layout": "ring6", "fields": [("stn", "Station", "", "fn:stn"), ("gate", "Gate", "", "fn:gate"), ("vial", "Vial", "", "fn:vial")]},
+        toll={"halted": lambda c: 1 if (c.dev.get("proc") or {}).get("halt") else 0, "locked": "st.lock", "muted": "st.mute"},
         states={"turning": ("Turning", 0), "hand": ("Hand-turned", 1), "halted": ("Halted", 1), "locked": ("Ratchet locked", 1), "idlewheel": ("Waiting for a Keeper", 1)},
         cos=[Cos("pane", "color", "Lantern-pane colour", "#7fe0d0"), Cos("arms", "range", "Arm glow", 0.6, lo=0, hi=1, step=0.05)],
         presets={"Hive": {"pane": "#7fe0d0", "arms": 0.6}, "Cold glass": {"pane": "#a8c8ff", "arms": 0.35}, "Ember": {"pane": "#ffb070", "arms": 0.5}},
