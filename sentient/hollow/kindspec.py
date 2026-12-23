@@ -631,7 +631,7 @@ def out_of_sight(row):
                 walk(x, where, seen)
     for view, b in (("", row), ("v2.", row["v2"])):
         for i, e in enumerate(b.get("exit") or ()):
-            walk(e[0], "%sexit[%d]" % (view, i), CANTOR_DEV)
+            walk(e[0], view + "exit[%d]" % i, CANTOR_DEV)
         walk(b.get("entry"), view + "entry", ())
     return out
 
