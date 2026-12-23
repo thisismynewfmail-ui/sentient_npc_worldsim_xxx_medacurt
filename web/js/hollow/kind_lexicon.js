@@ -168,7 +168,7 @@ const KIND = {
   beacons: [[TRAY[0], TRAY[1] + 0.35, TRAY[2], 0.7, 'glow'], [-0.7, 1.71, -0.52, 0.4, 'glow']],
   pick: [[-0.95, 0, -1.6, 0.75, 1.3, 0.95], [-0.95, 1.3, -1.3, 0.5, 3.4, 0.8]],
   // a unit's hands, always on the machine and before her knees: a load held out to the tendrils; the outer throat's lid, its neck
-  service: { carry: ['carry', [HANDS.x, HANDS.y, HANDS.z], 'crate'], unjam: ['lever', [RIM.x, RIM.y, RIM.z]], restart: ['tap', [RIM.x, RIM.y, RIM.z]], repair: ['tend', [RIM.x, RIM.y, RIM.z]], service: ['tend', [NECK.x, NECK.y, NECK.z]] },
+  service: { carry: ['carry', [HANDS.x, HANDS.y, HANDS.z], 'crate'], unjam: ['tend', [RIM.x, RIM.y, RIM.z]], restart: ['tend', [RIM.x, RIM.y, RIM.z]], repair: ['tend', [RIM.x, RIM.y, RIM.z]], service: ['tend', [NECK.x, NECK.y, NECK.z]] },
   sound: { r: 13, fn: 'lexicon' },
 
   parts(q) {
