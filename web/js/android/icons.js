@@ -1,21 +1,41 @@
 // The picture of a part, as it is: this arm, this worn, in these colours (and a head with whoever is in it looking out).  Used
 // wherever a thing has an icon - a slot, the hotbar, a drag, a shop's shelf - through sprites.js setLookIcons.
+import * as THREE from 'three';
 import { loose } from './model.js';
+import { androidMaterial } from './mat.js';
 import { still } from '../portrait.js';
 import { setLookIcons } from '../sprites.js';
 
 const done = new Map();
-const HOLD = { torso: [2.72, 0.12, 0, 1.22], head: [2.62, 0.1, 0, 1.55], l_arm: [2.5, 0.05, 0.62, 1.16], r_arm: [3.7, 0.05, -0.62, 1.16], l_leg: [2.4, 0.05, 0.5, 1.16], r_leg: [3.8, 0.05, -0.5, 1.16] };
+const HOLD = { torso: [2.72, 0.12, 0], head: [2.62, 0.1, 0], l_arm: [2.5, 0.05, 0.62], r_arm: [3.7, 0.05, -0.62], l_leg: [2.4, 0.05, 0.5], r_leg: [3.8, 0.05, -0.5] };      // how each is held up to be looked at
 const SLOT = { h: 'head', t: 'torso', la: 'l_arm', ra: 'r_arm', ll: 'l_leg', rl: 'r_leg' };
+
+// a picture's figure is gone as soon as it is taken - and with the last thing painted in a shader goes the shader, to be made anew
+// for the next: one speck of it is kept, so there is always one
+let speck = null;
+export function warm() {
+  if (speck) return; const g = new THREE.Group(), m = new THREE.Mesh(new THREE.BufferGeometry(), androidMaterial()); speck = m;
+  const at = (n, k) => m.geometry.setAttribute(n, new THREE.BufferAttribute(new Float32Array(3 * k), k));
+  at('position', 3); at('normal', 3); at('uv', 2); at('aCol', 3); at('aFx', 4); at('aPat', 4); at('aPt', 4); m.frustumCulled = false;
+  g.add(m); still(g, { w: 8, h: 8, span: 1 });
+}
+
+// Pictures by the dozen (a shop's shelf): a canvas at once, and what is on it when its turn comes - a few to a frame, so nothing stops.
+const jobs = []; let going = false;
+function pump() {
+  const t = performance.now();
+  while (jobs.length && performance.now() - t < 14) { const j = jobs.shift(); if (!j.c.isConnected && ++j.miss < 40) { jobs.push(j); break; } if (!j.c.isConnected) continue; try { const s = j.make(); if (s) j.c.getContext('2d').drawImage(s, 0, 0, j.c.width, j.c.height); } catch (e) { console.error('picture:', e); } j.c.classList.remove('wait'); }
+  if (jobs.length) requestAnimationFrame(pump); else going = false;
+}
+export function later(w, h, make, cls = '') { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = (cls ? cls + ' ' : '') + 'wait'; jobs.push({ c, make, miss: 0 }); if (!going) { going = true; requestAnimationFrame(pump); } return c; }
+export const partLater = (look, body, px = 96, on = true, cls = '') => later(px, px, () => partCanvas(look, body, px, on), cls);
 
 export function partCanvas(look, body, px = 96, on = true) {
   const key = look + '|' + (body || '') + '|' + px + (on ? '' : '|off'); let c = done.get(key); if (c) return c;
-  const it = loose(look, body, { on }); if (!it) return null;
-  const s = SLOT[look.split('.')[2]] || 'torso', [yaw, pitch, roll, k] = HOLD[s] || HOLD.torso, z = it.size;
-  // (as large as it goes, whichever way it is long: an arm lies across the corner of its square)
-  const long = Math.abs(roll) > 0.1 ? z[1] * 0.86 : Math.max(z[1], z[0] * 1.02);
+  warm(); const it = loose(look, body, { on }); if (!it) return null;
+  const [yaw, pitch, roll] = HOLD[SLOT[look.split('.')[2]]] || HOLD.torso;
   it.group.updateMatrixWorld(true);
-  c = still(it.group, { w: px, h: px, span: long * k, mid: [0, it.mid, 0], yaw, pitch, roll });
+  c = still(it.group, { w: px, h: px, fit: 0.93, yaw, pitch, roll });
   it.dispose();
   if (done.size > 260) done.delete(done.keys().next().value);
   done.set(key, c); return c;

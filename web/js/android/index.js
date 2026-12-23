@@ -4,6 +4,7 @@
 import './model.js';
 import './icons.js';
 import { AndroidWindow, LimbBoard, partCard } from './panel.js';
+import { WorksWindow } from './works.js';
 
 export class Androids {
   constructor(game) {
@@ -26,6 +27,12 @@ export class Androids {
   // an answer to something said.  True: the window has it
   onReply(m) { const w = this.window(); if (!w || w.id !== m.id) return false; w.reply(m); return true; }
   onInv() { const w = this.window(); if (w) w.refresh(); }
+
+  // ---- the factory's desk and cradle, the recycler's press (works.js)
+  works() { const w = this.game.ui.find('works'); return w && w.obj; }
+  onWorks(m) { const w = this.works(); if (w && w.m.key === m.key) { if (m.first && m.tab) w.tab = m.tab; w.refresh(m); } else this.game.openWin(new WorksWindow(this.game, m)); }
+  onWorksClose() { const w = this.game.ui.find('works'); if (w) { w.obj.gone = true; this.game.ui.close(w); } }
+  onSure(m) { const w = this.works(); if (w) w.sure(m); }
 
   // ---- the same sockets in the overseer's view (F6) and the inspector (F2)
   board(st, o = {}) {

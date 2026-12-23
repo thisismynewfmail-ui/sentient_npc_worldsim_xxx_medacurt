@@ -143,7 +143,11 @@ class Works:
         if kind == "factory":
             out["units"] = [] if key.startswith("own:") else self.units(key)
             out["repairs"] = self.found()
-            out["k"] = self.markup(key)
+            out["k"] = k = self.markup(key)
+            # what a unit to order costs, and what a new part does: by class (and slot), each model
+            out["prices"] = {c: [round(K.price_of(c, i) * 1.35 * k) for i in range(K.N_MODELS)] for c in K.CLASSES}
+            out["pprices"] = {c: {s_: [round(P.value(P.make(c, i, s_, 5)) * 1.15 * k) for i in range(K.N_MODELS)] for s_ in SLOTS if s_ != "head" and not (c == "tracked" and s_.endswith("_leg"))}
+                              for c in K.CLASSES}
         else:
             out["yours"] = self.found(sell=True)
             out["heads"] = [] if key.startswith("own:") else self.racked(key)

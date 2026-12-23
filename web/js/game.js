@@ -261,6 +261,10 @@ export class Game extends Emitter {
     on('android_close', (m) => { if (this.androids) this.androids.onClose(m); });
     on('android_picked', (m) => { if (this.androids) this.androids.onPicked(m); });
     on('hotbar', (m) => { if (Number.isInteger(m.i)) this.selectHotbar(m.i); });
+    // the factory and the recycler (android/works.js)
+    on('andw', (m) => { if (this.androids) this.androids.onWorks(m); });
+    on('andw_close', () => { if (this.androids) this.androids.onWorksClose(); });
+    on('andw_sure', (m) => { if (this.androids) this.androids.onSure(m); });
     on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
