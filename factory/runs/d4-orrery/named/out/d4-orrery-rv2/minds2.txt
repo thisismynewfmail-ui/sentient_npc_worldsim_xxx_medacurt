@@ -1,0 +1,1 @@
+d4-orrery-rv2 test_hollow_minds2 rc=0 37s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-rv2/logs/115853_1139_test_hollow_minds2.log

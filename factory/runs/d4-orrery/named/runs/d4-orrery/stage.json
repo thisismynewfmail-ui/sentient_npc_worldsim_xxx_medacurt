@@ -1,0 +1,59 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d4-orrery",
+   "title": "WP-D4.1 `orrery` - Haem Orrery",
+   "device": "orrery",
+   "notes": true,
+   "extra": "READ FIRST: runs/d4-orrery/from_coordinator.md, everything in runs/d4-orrery/from_main/ and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d4-orrery",
+ "run": "wf_47ffa541-d95",
+ "started": "2026-12-23T12:42:43.814Z",
+ "now": "repair 3",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "repair2",
+   null,
+   "abf80fd7b6a513033",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "a0138c1e3602ff664",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair3",
+   null,
+   "a373e16c2bd2e5b90",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d4-orrery",
+ "head": "433fe0868793ed40a525720aeaec70565a49b66e",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:19Z"
+}

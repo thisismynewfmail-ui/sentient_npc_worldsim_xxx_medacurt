@@ -1,0 +1,1 @@
+d4-orrery-rv2 p8 rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-rv2/logs/115857_1394_p8.log

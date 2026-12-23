@@ -1,0 +1,8 @@
+d4-orrery-v check_fit rc=1 8s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111328_610_check_fit.log
+d4-orrery-v test_hollow_factory_client rc=1 7s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111337_925_test_hollow_factory_client.log
+d4-orrery-v test_hollow_people rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111344_1397_test_hollow_people.log
+d4-orrery-v test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111403_2170_test_hollow_devices.log
+d4-orrery-v test_hollow_standins rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111405_2209_test_hollow_standins.log
+d4-orrery-v test_hollow_words rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111407_2266_test_hollow_words.log
+d4-orrery-v test_hollow_chores rc=1 4s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111412_2338_test_hollow_chores.log
+d4-orrery-v test_hollow_shaders rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-v/logs/111416_608_test_hollow_shaders.log

@@ -1,0 +1,1 @@
+d4-orrery-rv2 test_hollow_standins rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-rv2/logs/115933_2791_test_hollow_standins.log

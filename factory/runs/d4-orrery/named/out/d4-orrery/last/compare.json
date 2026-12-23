@@ -1,0 +1,190 @@
+[
+ {
+  "file": "orrery.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "orrery occupied - day",
+    "bits": 0,
+    "histL1": 0.009,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "orrery occupied - hive night",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   },
+   {
+    "cell": 2,
+    "label": "orrery occupied - night, another side",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   },
+   {
+    "cell": 3,
+    "label": "orrery empty - night",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   },
+   {
+    "cell": 4,
+    "label": "orrery working state, close (demo.st2)",
+    "bits": 0,
+    "histL1": 0.014,
+    "flagged": false
+   },
+   {
+    "cell": 5,
+    "label": "orrery stand-ins at night (1/1 figures)",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   },
+   {
+    "cell": 6,
+    "label": "orrery occupied - 30 m (tier 0)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 7,
+    "label": "orrery occupied - 70 m (tier 1, 1 beacons)",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   },
+   {
+    "cell": 8,
+    "label": "orrery close look - day",
+    "bits": 1,
+    "histL1": 0.047,
+    "flagged": false
+   },
+   {
+    "cell": 9,
+    "label": "orrery close look - night",
+    "bits": 1,
+    "histL1": 0.019,
+    "flagged": false
+   },
+   {
+    "cell": 10,
+    "label": "orrery hive power failing (pw 0.1)",
+    "bits": 0,
+    "histL1": 0.005,
+    "flagged": false
+   },
+   {
+    "cell": 11,
+    "label": "orrery a chore: wright, rebalance (lever)",
+    "bits": 0,
+    "histL1": 0.01,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_orrery.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_orrery.png",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_orrery_empty.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_orrery_empty.png",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_orrery_failing.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_orrery_failing.png",
+    "bits": 0,
+    "histL1": 0.004,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_orrery_lock.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_orrery_lock.png",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "panel_orrery_seq.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "panel_orrery_seq.png",
+    "bits": 0,
+    "histL1": 0.003,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "rows_orrery.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "orrery row down the row from 4 m: 76 draws, 111k tris (batched)",
+    "bits": 0,
+    "histL1": 0.01,
+    "flagged": false
+   },
+   {
+    "cell": 1,
+    "label": "orrery row from 40 m: 92 draws, 112k tris (batched)",
+    "bits": 0,
+    "histL1": 0.001,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ },
+ {
+  "file": "together.png",
+  "cells": [
+   {
+    "cell": 0,
+    "label": "every kind together",
+    "bits": 0,
+    "histL1": 0,
+    "flagged": false
+   }
+  ],
+  "flagged": []
+ }
+]

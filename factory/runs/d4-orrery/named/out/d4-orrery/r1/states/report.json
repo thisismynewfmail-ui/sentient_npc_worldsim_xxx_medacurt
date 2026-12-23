@@ -1,0 +1,177 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:51:41.165Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "orrery": {
+   "label": "Haem Orrery",
+   "live": true,
+   "kind": "orrery",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "running, drawing (ln 2) - front",
+     "bad": false
+    },
+    {
+     "label": "running, drawing (ln 2) - behind",
+     "bad": false
+    },
+    {
+     "label": "running, drawing (ln 2) - lap",
+     "bad": false
+    },
+    {
+     "label": "stopped (ln 1) - front",
+     "bad": false
+    },
+    {
+     "label": "stopped (ln 1) - behind",
+     "bad": false
+    },
+    {
+     "label": "stopped (ln 1) - lap",
+     "bad": false
+    },
+    {
+     "label": "weight slipped (cw 1, ln 3) - front",
+     "bad": false
+    },
+    {
+     "label": "weight slipped (cw 1, ln 3) - behind",
+     "bad": false
+    },
+    {
+     "label": "weight slipped (cw 1, ln 3) - lap",
+     "bad": false
+    },
+    {
+     "label": "lines out (ln 0) - front",
+     "bad": false
+    },
+    {
+     "label": "lines out (ln 0) - behind",
+     "bad": false
+    },
+    {
+     "label": "lines out (ln 0) - lap",
+     "bad": false
+    },
+    {
+     "label": "no power - front",
+     "bad": false
+    },
+    {
+     "label": "no power - behind",
+     "bad": false
+    },
+    {
+     "label": "no power - lap",
+     "bad": false
+    },
+    {
+     "label": "broken - front",
+     "bad": false
+    },
+    {
+     "label": "broken - behind",
+     "bad": false
+    },
+    {
+     "label": "broken - lap",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.074,
+  "updateP95": 0.1,
+  "frameMs": 0.076,
+  "crowdFigures": 1,
+  "draws": 7,
+  "tris": 5480,
+  "programs": 40
+ },
+ "layouts": {
+  "orrery.png": {
+   "cols": 3,
+   "rows": 6,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "running, drawing (ln 2) - front",
+    "running, drawing (ln 2) - behind",
+    "running, drawing (ln 2) - lap",
+    "stopped (ln 1) - front",
+    "stopped (ln 1) - behind",
+    "stopped (ln 1) - lap",
+    "weight slipped (cw 1, ln 3) - front",
+    "weight slipped (cw 1, ln 3) - behind",
+    "weight slipped (cw 1, ln 3) - lap",
+    "lines out (ln 0) - front",
+    "lines out (ln 0) - behind",
+    "lines out (ln 0) - lap",
+    "no power - front",
+    "no power - behind",
+    "no power - lap",
+    "broken - front",
+    "broken - behind",
+    "broken - lap"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 40,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 5
+ }
+}

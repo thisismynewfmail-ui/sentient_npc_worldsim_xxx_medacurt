@@ -1,0 +1,256 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T13:09:04.672Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "orrery": {
+   "label": "Haem Orrery",
+   "live": true,
+   "kind": "orrery",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "orrery occupied - day",
+     "bad": false
+    },
+    {
+     "label": "orrery occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "orrery occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "orrery empty - night",
+     "bad": false
+    },
+    {
+     "label": "orrery working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "orrery stand-ins at night (1/1 figures)",
+     "bad": false
+    },
+    {
+     "label": "orrery occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "orrery occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "orrery close look - day",
+     "bad": false
+    },
+    {
+     "label": "orrery close look - night",
+     "bad": false
+    },
+    {
+     "label": "orrery hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "orrery a chore: wright, rebalance (lever)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "orrery_p0",
+     "k": "orrery",
+     "m": "endure",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0378,
+    "hue": 58,
+    "n": 7440,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [
+     "standin"
+    ],
+    "figures": 1
+   },
+   "near": {
+    "draws": 9,
+    "tris": 13994,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 13994
+    }
+   },
+   "staticVerts": 6480,
+   "farVerts": 3057,
+   "far": {
+    "draws": 4,
+    "tris": 4702,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 4702
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "rebalance",
+    "style": "lever",
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "lever",
+     "fwd": 0.6,
+     "up": 1.1
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 596.3,
+    "withKg": true
+   },
+   "mergeMs": 501.5,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 9 draws <= 9, 13994 tris <= 14000 (alone: 9 draws, 13994 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 4 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 4702 <= 40 % of near 13994"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 6480 <= 20000, far 3057 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 3.78 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 58 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 1 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (orrery/endure)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 596.3 ms (with its geometry merge); merges 501.5 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.103,
+  "updateP95": 0.1,
+  "frameMs": 0.162,
+  "crowdFigures": 1,
+  "draws": 7,
+  "tris": 5316,
+  "programs": 43
+ },
+ "layouts": {
+  "orrery.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "orrery occupied - day",
+    "orrery occupied - hive night",
+    "orrery occupied - night, another side",
+    "orrery empty - night",
+    "orrery working state, close (demo.st2)",
+    "orrery stand-ins at night (1/1 figures)",
+    "orrery occupied - 30 m (tier 0)",
+    "orrery occupied - 70 m (tier 1, 1 beacons)",
+    "orrery close look - day",
+    "orrery close look - night",
+    "orrery hive power failing (pw 0.1)",
+    "orrery a chore: wright, rebalance (lever)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 43,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 11
+ }
+}

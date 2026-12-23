@@ -1,0 +1,1 @@
+d4-orrery-rv2 test_hollow_panel_math rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-rv2/logs/115957_3661_test_hollow_panel_math.log
