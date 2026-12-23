@@ -595,7 +595,7 @@ export class HollowFx {
         for (const tb of seq) { if (n >= 12) break; if (typeof au.hollowPeal === 'function') au.hollowPeal(loud, Number.isFinite(+tb) ? +tb : 0, n * 0.45); n++; }
         break;
       }
-      case 'hollow_haze': call('hollowExhale'); break;
+      case 'hollow_haze': if (m.on !== 0 && m.on !== false) call('hollowExhale'); break;     // (on: 0, the haze gone: no breath)
       case 'hollow_startle': call('hollowBell', 0.8); break;
       case 'hollow_bobbin': call('hollowClink', true); break;
       case 'hollow_flask': call('hollowGlass'); break;

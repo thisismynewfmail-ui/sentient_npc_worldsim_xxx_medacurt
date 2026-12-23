@@ -657,6 +657,8 @@ try {
         tick(1 / 60); F.update(1 / 60, g.camera);
         for (const f of mine) if (f.mat) { maxRing = Math.max(maxRing, Math.abs(f.mat.opacity - (prev.get(f) || 0))); prev.set(f, f.mat.opacity); }
       } }
+    // the haze breathes out as it begins, never as it ends (on: 0)
+    const haze = [1, 0, false].map((v) => { const n0 = Object.values(heard).reduce((a, b) => a + b, 0); F.onFx({ kind: 'hollow_haze', pos: [0, G + 2, 0], on: v }); return Object.values(heard).reduce((a, b) => a + b, 0) - n0; });
     // on a deck the camera cannot see (the hub's deck culling): heard 9 dB a boundary quieter, not drawn
     let hidden = null;
     { hub.hides = (x, y, z) => y < G - 5; hub.deckSteps = () => 2;
@@ -680,7 +682,7 @@ try {
     F.dispose();
     for (let i = 0; i < 40; i++) tick(0.05);
     res[on ? 'sound' : 'quiet'] = { errors: fails.slice(before), running, left, maxD, sparksLive, osc: on ? g.audio.ctx.made.osc : 0, nodes: on ? g.audio.ctx.made.nodes : 0,
-      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden };
+      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden, haze };
   }
   out.fx = res;
   // every new sound alone, with a card and without one
@@ -888,6 +890,8 @@ def main():
         for mode in ("quiet", "sound"):
             F = res["fx"][mode]
             check(F["maxRing"] <= 0.25, "the factory's rings change by at most 0.25 a frame (%.3f, %s)" % (F["maxRing"], mode))
+        hz = res["fx"]["sound"]["haze"]
+        check(hz == [1, 0, 0], "the Censer's breath is heard as its haze begins, not as it ends (%s)" % hz)
         hd = res["fx"]["sound"]["hidden"]
         check(hd and hd["drawn"] == 0 and hd["heard"] > 0, "an effect on a deck the camera cannot see is heard and not drawn (%s)" % hd)
         S = res["sounds"]
