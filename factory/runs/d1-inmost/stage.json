@@ -1,0 +1,111 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d1-inmost",
+   "title": "WP-D1.1 `inmost` - Inmost Heart",
+   "device": "inmost",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d1-inmost",
+ "run": "wf_441c9ce1-e54",
+ "started": "2026-12-23T09:37:59.100Z",
+ "now": "re-verify 3",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   },
+   {
+    "repair": true
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a3617c7f237e4f856",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "af12dfe1a5d69e68a",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "aa5f614309d385068",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a99404418d4658054",
+   "done",
+   null
+  ],
+  [
+   "repair",
+   null,
+   "aab96369951b9734b",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "ab955977b8711d7ee",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "abba2663e90e5ba55",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "ac3be5b844c5a96fd",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair3",
+   null,
+   "a5a6a143fd2656f47",
+   "done",
+   null
+  ],
+  [
+   "re-verify4",
+   null,
+   "aae5defc34c5bbbb5",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d1-inmost",
+ "head": "79f190ca7b68da7bcc89352bd3cfd3bb243d9045",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
