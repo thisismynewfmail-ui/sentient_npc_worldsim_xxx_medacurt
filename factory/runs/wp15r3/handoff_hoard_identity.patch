@@ -1,0 +1,51 @@
+--- a/sentient/sim/interact.py
++++ b/sentient/sim/interact.py
+@@ -766,8 +766,20 @@
+                     self.s._throw(left)
+                 p.grid[i] = None
+ 
++    def _vault_sync(self):
++        """A hive's vault held open is brought up to date with the hive's goods before the player's move and the move is
++        booked right after it (hollow/logistics.py: a hoard thing has an identity and cannot be owed)."""
++        H = getattr(self.s, "hollow", None)
++        logi = getattr(H, "logi", None)
++        if logi is None or not isinstance(self.s.player.open, dict):
++            return
++        for hive in H.hives.values():
++            if logi._held(hive) is not None:
++                logi.mirror(hive)
++
+     def inv_op(self, conn, msg):
+         op = msg.get("op")
++        self._vault_sync()
+         if op == "xfer":
+             self.xfer(msg.get("a"), msg.get("b"), msg.get("n"))
+         elif op == "quick":
+@@ -790,6 +802,7 @@
+                     self._after_xfer(ra, ("i", None, 0), part)
+                     self._npc_notice([(ra, part, "out")])
+                     self.s._throw(part)
++        self._vault_sync()
+         self.s.push_inventory(conn)
+         if self.s.player.open and self.s.player.open.get("kind") == "container":
+             self._send_container(conn)
+--- a/sentient/hollow/manager.py
++++ b/sentient/hollow/manager.py
+@@ -1529,6 +1529,8 @@
+                 self._hive_beat(hive, dtc, now, near)
+             except Exception:
+                 errors.report("the Hollow: a hive's beat", who=hive.get("id"))
++            if self.logi is not None:
++                self.logi.after_beat(hive)              # (what the beat took is offered by no chest any more)
+ 
+     def _hive_beat(self, hive, dtc, now, near):
+         # 1. power: the dynamo's walkers and burnt lumen against what the devices draw
+@@ -2492,6 +2494,8 @@
+         if bid in B.DEVICE_KIND:
+             self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
+         hive = self.hive_at((x, y, z), pad=8.0)
++        if hive is not None and bid == B.HOLLOW_VAULT and self.logi is not None:
++            self.logi.mirror(hive)                      # (what it showed is spilled: booked as it breaks)
+         if hive is not None and bid == B.HOLLOW_DOOR and int(hive.get("gen", 1) or 1) >= 2:
+             # a seal-door broken: no door to anyone now (route.door_open reads the world for every keyless walker's
+             # plan); the routes kept for the doors as they were go (layout.md 19.2)

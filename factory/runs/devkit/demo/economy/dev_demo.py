@@ -27,7 +27,7 @@ ROW = dict(
     slots=2, holds=True, capacity=True, pose="loom", crowned=False, recovery=None, care=False, passage=False,
     free_label="Help her up", free_s=2.0, med_drift=False,
     # ---- the economy -------------------------------------------------------------------------------------------------
-    draw=0.01, idle=0.004, needs_power=True, shed=2,          # pu a woman, pu the device; idle from SHED down
+    draw=0.01, idle=0.004, needs_power=True, shed=2,          # pu a woman, pu while it stands; shed 2: off in SHED
     makes={"silk": 0.5, "pneuma": 0.03, "heat": 0.02},        # the FIRST key is the main product (alloc)
     eats={"salt": 0.1, "water": 0.2, "torque": 0.3},          # a stock, the cisterns, a line read as a threshold
     stores={"silk": 10.0}, heat=0.005,                        # +10 to the silk cap a device; pu of warmth it wants

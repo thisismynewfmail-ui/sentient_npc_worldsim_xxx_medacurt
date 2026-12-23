@@ -1,6 +1,6 @@
 # 01 The kind on the server: `kspec/<key>.py`, `dev_<key>.py`, `tests/kinds/<key>.py`
 
-True for `factory-next` **4bf2378** (the 33 stubs are in it). Line numbers are `sentient/hollow/` at that commit. "Proven" = a script ran it: `runs/devkit/scratch/server/` (`order.py` `who_makes.py` `edges.py` `traps.py` `harsh.py` `verify2.py` `st_on.py` `broken_import2.py`), `demo/server/run_demo.py`.
+True for `factory-next` **4bf2378** (the 33 stubs are in it). Line numbers are `sentient/hollow/` at that commit. "Proven" = a script ran it: `runs/devkit/scratch/server/` (`order.py` `who_makes.py` `edges.py` `traps.py` `harsh.py` `verify2.py` `st_on.py` `missing.py` `broken_import2.py`), `demo/server/run_demo.py`.
 
 **If you read one paragraph.** (1) *Stocks and knowledge your row `makes` reach the hive only if your `work()` puts them; lines, water and everything in `eats` are the settle's and count twice if you put or draw them too* (2.8; `LESSONS.md`, framework fact 2, says the settle makes stocks too: proven otherwise). (2) A rule `["dev.st.on", "is", False]` is **true on a brand-new machine**: write `["dev.proc.stopped", "is", True]`. The browser gets no `st.on` either until the first stop (trap 28). (3) `on_enter` never runs for a woman put in out of the world. (4) In `give_back` and `on_free` her hold is already gone and the place already empty: use the arguments. (5) `harsh` guards nothing once you have a `Controls` table (`LESSONS.md` fact 1 describes the old kinds). (6) An exception in a hook is only reported: she stays held and nothing looks wrong, so assert `errors.counts() == {}`.
 
@@ -264,7 +264,7 @@ Not in the base class, found by name when you define them: `do_<verb>(self, H, h
 |---|---|---|
 | `id` ("h1:dm0") `kind` `a` anchor cell `f` 0-3 `stand` `room` `deck` `hall` `var` `sc` `slots`, and the layout's own (`hub hang spire gut path walk shaft wheel peal gates wall tier` ...: :455-460) | from the layout | `make`, once |
 | `occ` | a nid or None a place | **the framework alone.** A bare `occ[i] = None` leaves her look and your store behind |
-| `st` | what the browser sees: the row's `st` keys and `on fault broken gr clue`; anything else stays in the record, unseen (proven) | you, in `work`/`tick`/levers |
+| `st` | what the browser sees: the row's `st` keys and `on fault broken gr clue`; anything else stays in the record, unseen (proven) | you, in `work`/`tick`/levers; never `clue` (the panel's locks write it) |
 | `proc` | your private state, any plain JSON | you |
 | `p` dials, `locks`, `sab`, `ov` | panel and alarm | the framework; read a dial with `P.dial(dev, "pace")` |
 | `on` `jam` `fault` `broken` `out` | switch, jam, wear, broken | `ECO.sabotage/resume/mend`, growth |
@@ -308,7 +308,8 @@ Not in the base class, found by name when you define them: `do_<verb>(self, H, h
 * **Will:** `KS.will(ah, "fidget", bg)` (:1481): the flag 0-1 from her hold, `bg` when `ah` is None.
 * **`tools/dump_kindspec.py --out <path>`** writes all rows as JSON; a path inside any git tree is refused (exit 2).
 
-**Rules** (`check_rule` :553): None = always; a list of `[path, op, value]` = all of them; `{"any": [rule, ...]}`. Ops `< <= > >= == != in, not in, is`. Paths: `med.* body.* mind.* ah.* dev.(on jam fault broken slots deck wear occ free sab svc_h p_low) dev.st.<your key> dev.proc.* dev.p.* dev.tray.<res> hive.* taken.* idx.* notes.* held_h now roll`.
+**Rules** (`check_rule` :553): None = always; a list of `[path, op, value]` = all of them; `{"any": [rule, ...]}`. Ops `< <= > >= == != in, not in, is`. **The paths are a fixed list** (`PATHS` :152, `PREFIXES` :153); any other is a ValueError at load:
+`med.` plasma bone hush strain hoarse voice mark tone hb plt titre band draw_h calls memgap marrow `dose.`(n bar h) `mob.`(n bar days) `grade.`(build stamina voice nerve mind) | `body.` blood_loss consciousness hr sys_bp spo2 temp energy hunger thirst nausea pain sedation dehyd starve hygiene bone stamina unconscious bleeding head_pain fracture | `dev.` on jam fault broken slots deck wear up out p_low occ free sab svc_h mask, and `dev.st.<a key your row publishes>` `dev.proc.*` `dev.p.*` `dev.tray.*` | `hive.` alarm power lumen doctrine size gen reach faces money pw band walls `line.*` `stock.*` | `taken.` and `idx.` read voice stage how hive mark (*not* `end_t`) | `ah.*` `mind.*` `notes.*` `ledger.*` `held_h` `now` `roll`.
 
 | rule on | new | stopped | resumed | jammed |
 |---|---|---|---|---|
@@ -317,7 +318,15 @@ Not in the base class, found by name when you define them: `do_<verb>(self, H, h
 | `["dev.proc.stopped", "is", True]` | False | True | False | False |
 | `["dev.jam", "is", True]` | False | False | False | True |
 
-*With `is`, a missing value counts as False: `is False` is true of anything that is not there* (`ah.ease` out of the world too); `==` is not fooled. `body.*` and `mind.*` clauses are False for a woman out of the world whatever the operator, `ah.*` is missing there, and the allocator's `dev` is only `id kind deck hall slots free on jam fault broken` (cantor :920), no `st`, `proc` or `tray`. So write `exit` on `med.*` and tell the Cantor of an event with `cantor.note(hive, nid, key, n)`; write `entry` as designed (its `body.*`/`mind.*` clauses keep a far hive from staffing you until WP-30 waives them there: `LESSONS.md` fact 3). An exit to a kind that does not exist passes `_K` and fails at `_load`.
+**When the thing is not there** (proven for these families with every operator: `missing.py`; `LESSONS.md` 42, "a rule on a path that is not there yet is False", is not true of the bold cell or of the second row):
+
+| missing | `is False`, `!=`, `not in` | every other operator |
+|---|---|---|
+| `dev.st.*` `dev.proc.*` `dev.p.*` | **True** | False |
+| `med.*` `ah.*` `notes.*` `dev.tray.*` | read as the default: 0 (`bone` 1, `tone` .8, hours since something 1e9) | the same: `["ah.t", "==", 0.0]` and `["ah.falter", "<", 0.5]` are True for every woman out of the world |
+| `body.*` `mind.*`, she is out of the world | False | False |
+
+The allocator's `dev` is only `id kind deck hall slots free on jam fault broken` (cantor :920), no `st`, `proc` or `tray`. So write `exit` on `med.*` and tell the Cantor of an event with `cantor.note(hive, nid, key, n)`; write `entry` as designed (its `body.*`/`mind.*` clauses keep a far hive from staffing you until WP-30 waives them there: `LESSONS.md` fact 3). An exit to a kind that does not exist passes `_K` and fails at `_load`.
 ### 2.6 `med`: her lasting record (`MED_DEFAULTS` :103). `n.d["med"]` in the world, `sm["med"]` out of it
 | field | range, meaning | drift outside a game DAY |
 |---|---|---|
@@ -397,13 +406,13 @@ Runner = `PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_kind.py --kind 
 | no player's verb makes anything worse, in any state | 0 | `tests/test_hollow_controls_fuzz.py --kinds <key>` (this one is `--kinds`) |
 | all ways out give back; nothing worse after a release | | `tests/test_hollow_safety.py --unit`, `test_hollow_panel.py --unit` |
 
-Known red at 4bf2378 without any change of yours: the registry suite has **12 failures** (it still expects 14 rows; one of them is the word scan refusing "Carousel"). Save its output before you start and compare: only new lines are yours.
+Known red at 4bf2378 without any change of yours: the registry suite has **12 failures** (it still expects 14 rows; one of them is the word scan refusing "Carousel"). Save its output before you start and compare: only new lines are yours. The fuzz and minds suites' own reds: `LESSONS.md` 43.
 
 ## 4. Traps
 | # | you see | because | do |
 |---|---|---|---|
 | 1 | the hive never gets a unit of what your row makes | the settle books lines, water and `eats` only | `work()` puts stocks and knowledge (2.8) |
-| 2 | a chore stands open on every new machine | `is False` is true of a missing key; no stub has `on` in its `st` | `["dev.proc.stopped", "is", True]` |
+| 2 | a chore stands open on every new machine | `is False` (and `!=`, `not in`) is true of a missing key; no stub has `on` in its `st` | `["dev.proc.stopped", "is", True]` |
 | 3 | KeyError for women who were there at a load, or put in far away | `on_enter` never ran for them | state per place made on first use (`loop()`) |
 | 4 | `give_back` finds nobody: `occ[slot]` is None, `n.d["ahold"]` gone | they are cleared first | use `slot`, `nid`, `n`; your store is in `proc` |
 | 5 | near and far drift apart; U8 red | a sum rounded to 4 places (.0900 for .0840 over 150 steps), a "per call" count, a random roll a call | closed forms, no rounding of sums (round only what goes into `st`), whole things as events |
@@ -461,6 +470,6 @@ Known red at 4bf2378 without any change of yours: the registry suite has **12 fa
 * **The guard** (`fp/wp21a`): a release and a player's verb may also not leave hunger, thirst or nausea higher, energy or stamina lower.
 * **Session ends out of the world** (`fp/integ`) will fall at their clock time at every tier; `end_t` must be a clock time in `taken`; a kind that leaves her to the beat's drift must not declare `med_drift`.
 * **The v2 beat** (`fp/wp30`): on the preview `manager._hive_beat` (:1534) still runs v1's beat for every hive, so neither the settle nor the v2 allocator runs in a real session yet: prove numbers on the stand-in.
-* **Med fields** `hb plt tone titre dose mob`, their drift in and out of a cradle, and the draw budget: `fp/wp28` (the branch in this repository, not the one of the same name on the remote).
+* **Med fields** `hb plt tone titre dose mob`, their drift in and out of a cradle, and the draw budget: WP-28, `runs/wp28/interface.md` (its branch: `LESSONS.md`, branch names).
 * **Chores** (`fp/wp23`): `runs/wp23/interface.md`; a chore's `fn` may return goods not yet stored; `do` spends the `needs`.
 * **`ECO.resume`** writes `st["on"] = True` where the row has none, `eco_units` hides exceptions, seats and service points: `kits` and `kitc`, `LESSONS.md`.

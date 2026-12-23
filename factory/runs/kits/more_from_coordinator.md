@@ -40,3 +40,17 @@ Z. `tests/test_hollow_captive_mind.py` `scen()` (d4-thorn): a mode that only the
    that no later kind has to touch the suite. The suite asks for every live kind's every mode.
 AA. `tests/test_hollow_controls_fuzz.py --kinds <key>` (d4-thorn, d5-censer): F-8's two stand-in dials (`tk_lab`, `tk_ward`) must be in the run whatever the filter; "I-PREFIX ran on 0 prefixes" must not be red for a kind that has no release sequence. (S4's `ECO._fail`: repaired on fp/wp21a.)
 BB. A chore's `when` cannot read the player's dial (`dev.p.<dial>`, d5-censer 4): a Keeper walks to a lectern that refuses him. Let the DSL read `dev.p.*`.
+
+## 10:32 UTC: found while the handbook's server chapter was proven (all with a reproduction in `runs/devkit/scratch/server/`: `S`; T = a scene in `S/traps.py`). MEASURED, not read.
+CC. **`Devices.release_record` (devices.py:2440): blood given back out of the world never reaches her body** (T1: 3611.9 ml on leaving, 3611.9 ml on return). A care matter: do it early.
+DD. **`_update_held` (devices.py:2558): an absence of 25 clock s or less loses what the background did to her** (T2: the loom's strain .0261 back to .0032; organ, dynamo, memory, echo likewise by reading). Breaks "the same life near and far" for every kind.
+EE. **A kind whose module fails to import is not registered at all** (devices.py:3415; `S/broken_import2.py broken`): its device is built and answers "it holds nobody" to every put. Either refuse to build it (a dead husk with the admin's note saying why) or say it once a day in the log.
+FF. **`ECO.workers` (economy.py:695) trusts `eco_units` without asking whether the machine runs and swallows its exceptions** (T11): a stopped machine can go on making goods. Ask `running(dev)` first unless the kind says it wants to answer itself; make the exception loud (your item 5).
+    `ECO.made` also counts a woman past her session's end out of the world (T12).
+GG. **`ECO.put` (economy.py:889)**: an instant line is banked as a stray stock; `hands`, `home`, `lexicon` and census-type knowledge are dropped with 0.0 (`S/who_makes.py`). Loud in the validator / one error a kind.
+HH. **Junk in a save crashes the load** (T9): `consoles` as a number or bool, a malformed `dev["body"]`.
+II. **A literal `%` in an event's memory text loses the whole event** (captive_mind.py:1552; `S/verify3.py`).
+JJ. `check_rule` refuses `is False`, `!=`, `not in` on `dev.st.*` / `dev.proc.*` / `dev.p.*` keys the row does not declare (they are TRUE when the key is missing): `["dev.st.on","is",False]` opens a restart chore for ever on every new kind (d3-lavage's draft has it).
+KK. The strict row check accepts intimate or unknown touch parts (T8; dropped at run time, so nobody is touched): refuse them loudly. The will-reader check (test_hollow_registry.py:587-592) wants the literal text `ah.get("<flag>"` though `KS.will` is the proper call: accept both.
+    `free_s` is mandatory and nothing reads it: use it or drop the duty.
+(The registry's word scan that matches inside words, test_hollow_registry.py:1284, is wp31s'.)

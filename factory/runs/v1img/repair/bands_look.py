@@ -49,17 +49,37 @@ BODY = r"""
     c.dev = dev; c.cb = cb;
     c.solids = cb.rings.map((R) => { const sg = bandSolid(cb.pos, start, R, cb.np); start += R * (cb.np + 1) * 3; return sg; });
     c.best = [0, 1, 2, 3].map(() => ({ d: -9 })); c.hair = [0, 1, 2, 3].map(() => ({ d: -9 }));
+    // (only her head and her hair move with her gaze: their meshes)
+    c.ms = [];
+    c.e.model.group.traverse((o) => { if (!o.isMesh || !o.geometry) return; for (let q = o; q; q = q.parent) if (q.visible === false) return;
+      let q = o.parent; while (q && !q.name) q = q.parent; const part = q ? q.name : '?'; if (part === 'head' || part.startsWith('hinge_')) c.ms.push([o, part]); });
+    c.ylo = Math.min(...cb.bands.map((q) => q.slab[0])) - 0.012; c.yhi = Math.max(...cb.bands.map((q) => q.slab[1])) + 0.012;
   }
+  const hairSamples = (c, fn) => {
+    for (const [o, part] of c.ms) {
+      const pa = o.geometry.attributes.position, ix = o.geometry.index, nt = ix ? ix.count / 3 : pa.count / 3, L = [];
+      let lo = 1e9;
+      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); D._toLocal(c.dev, V, W2); L.push([W2.x, W2.y, W2.z]); lo = Math.min(lo, W2.y); }
+      if (lo > c.yhi) continue;
+      for (let t = 0; t < nt; t++) {
+        const T = [L[ix ? ix.getX(t * 3) : t * 3], L[ix ? ix.getX(t * 3 + 1) : t * 3 + 1], L[ix ? ix.getX(t * 3 + 2) : t * 3 + 2]];
+        const a = Math.min(T[0][1], T[1][1], T[2][1]), b2 = Math.max(T[0][1], T[1][1], T[2][1]);
+        for (let b = 0; b < 4; b++) {
+          const [y0, y1] = c.cb.bands[b].slab;
+          if (b2 < y0 - 0.012 || a > y1 + 0.012) continue;
+          const poly = clipY(T, y0 - 0.012, y1 + 0.012);
+          for (let k = 1; k + 1 < poly.length; k++) triSamples(poly[0], poly[k], poly[k + 1], 0.007, (x, y, z) => fn(b, [x, y, z], part));
+        }
+      }
+    }
+  };
   for (const g of GZ) {
     step(16, g, false);
-    for (const c of CASES) for (let b = 0; b < 4; b++) {
-      const [y0, y1] = c.cb.bands[b].slab;
-      herSamples(c.e, c.dev, y0 - 0.012, y1 + 0.012, 0.007, (p, part) => {
-        const d = depthIn(c.solids[b], p);
-        if (d > c.best[b].d) c.best[b] = { d, p: p.map((v) => +v.toFixed(3)), g, part };
-        if (part.startsWith('hinge_') && d > c.hair[b].d) c.hair[b] = { d, p: p.map((v) => +v.toFixed(3)), g, part };
-      }, true);
-    }
+    for (const c of CASES) hairSamples(c, (b, p, part) => {
+      const d = depthIn(c.solids[b], p);
+      if (d > c.best[b].d) c.best[b] = { d, p: p.map((v) => +v.toFixed(3)), g, part };
+      if (part.startsWith('hinge_') && d > c.hair[b].d) c.hair[b] = { d, p: p.map((v) => +v.toFixed(3)), g, part };
+    });
   }
   out.rows = CASES.map((c) => ({ label: c.label, reach: c.cb.reach, best: c.best, hair: c.hair, ext: c.cb.bands.map((q) => q.ext.map((v) => +v.toFixed(3))), slab: c.cb.bands.map((q) => q.slab.map((v) => +v.toFixed(3))) }));
   out.errors = [...D._errs.keys()];
@@ -69,6 +89,13 @@ console.log(JSON.stringify(out));
 HAIR = ["braid", "twin_braids", "twin_tails", "long_straight", "side_ponytail", "warrior_braid", "ponytail", "high_ponytail", "long_loose", "hime", "long_waves", "low_ponytail", "bob"]
 known = open(os.path.join(wt, "web", "js", "person.js"), encoding="utf-8").read() + open(os.path.join(wt, "web", "js", "skin.js"), encoding="utf-8").read()
 HAIR = [h for h in HAIR if h in known]
+import subprocess
+def node_run(js):
+    f = os.path.join(TMP, "bands_look.mjs")
+    open(f, "w", encoding="utf-8").write(js.replace("import('three')", "import('file://%s')" % tp.THREE))
+    r = subprocess.run([node, f], capture_output=True, text=True, timeout=1500, cwd=TMP)
+    try: return json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError): return {"error": r.stderr[-1500:] or r.stdout[-1500:]}
 BROAD = {"fat": 0.6, "form": "classic", "face": {"hips": 1.8, "bust": 1.5, "waist": 0}}
 GZ = [[round(-1.22 + 2.44 * i / 8, 3), p] for i in range(9) for p in (0.6, 0.2, -0.2, -0.5)]
 rows = []
@@ -80,7 +107,7 @@ for h in heights:
                 cases.append({"label": "%.2f %s %s %s%s" % (h, hair, bn, em and em[0], " turned when fitted" if g0 else ""), "em": em, "g0": g0, "app": dict(b, h=h, hairstyle={"style": hair})})
     for i in range(0, len(cases), 40):
         js = HEAD.replace("/*CLOTHES*/{}", json.dumps(tp.clothes_templates())) + BODY.replace("/*CASES*/[]", json.dumps(cases[i:i + 40])).replace("/*GZ*/[]", json.dumps(GZ))
-        r = tp.node_run(node, TMP, "bands_look.mjs", js)
+        r = node_run(js)
         if not r or r.get("error"):
             print("error", (r or {}).get("error", "")[:1500], flush=True); continue
         rows += r["rows"]

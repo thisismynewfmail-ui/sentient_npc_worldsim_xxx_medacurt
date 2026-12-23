@@ -11,11 +11,13 @@ to use, correct and go beyond, not a rule. Faults in shared code it lists are al
 
 ## Framework facts every kind trips over (collected 09:50 UTC from the first builders' reading of f43b66c; read in the code by one or more of them, few proven by a run: check what you rely on)
 Server
-1. **`st`**: `st0` returns exactly the row's `st` keys. `st["on"]` is the hive's SWITCH, never "somebody works here". A CARE verb that raises any published `st` value is put back by `Devices._act_kept` unless the row's
-   `harsh` calls that key "down" (`pause`, `rest`, `cov`, `dim`, `lock`, `gnd`, `ship` ...). `ECO.resume` sets `st["on"] = True` even where the row has none (being fixed).
-2. **Making and eating** is the settle's (`economy.workers` x the row's rates), never `work()`/`tick()`: a line or stock put there as well counts twice. An own formula goes into `eco_units(hive, dev, res, occ_list)`; it REPLACES workers(),
-   so it must itself return 0 for not running, failing, eased, resting; it gets no `now`; an exception there is swallowed and reads as "makes nothing" (being changed to a loud one). Study values (`ECO.learn`) and lines that decay: the settle does
-   not decay study (being added centrally: `kits`); reckon and the like are credited by nobody but your `work()`.
+1. **`st`** (CORRECTED 10:30): `st0` returns exactly the row's `st` keys. `st["on"]` is the hive's SWITCH, never "somebody works here", and it is NOT on the tile of a new machine until its first stop: the browser tests `st.on !== false` (never `st.on ? ... : 0`, which
+   leaves a new machine standing still), a rule asks `["dev.proc.stopped","is",True]`. A kind WITHOUT a `Controls` table has its care verbs' raised `st` values put back by `Devices._act_kept`; for your kinds (with a table) the monitor watches `procedure`, `exposure`, the
+   dials, the session clock and her body instead. `ECO.resume` sets `st["on"] = True` even where the row has none (being fixed).
+2. **Making and eating** (CORRECTED 10:30; the old text was WRONG and a kind that followed it makes nothing): the settle books only the LINES (torque, sap, pneuma, flow, heat ...), WATER and everything in `eats`. **STOCKS (salt, haem, gel, serum, resin, bloom ...), trays
+   and KNOWLEDGE (anatomy, reflex, reckon, hands, lexicon ...) are put by your own `work()`**: `ECO.made(H, hive, dev, res, h, occ)` gives the amount, then `logistics.put` / `ECO.put` / `ECO.learn` book it (proof: runs/devkit/scratch/server/who_makes.py; recipe:
+   `01_server.md`). Never put a line or water yourself: that counts twice. An own formula goes into `eco_units(hive, dev, res, occ_list)`; it REPLACES workers(), so it must itself return 0 for not running, failing, eased, resting (a stopped machine whose formula forgets
+   it goes on making); it gets no `now`; an exception there is swallowed and reads as "makes nothing" (being changed to a loud one). Study values do not decay in the settle yet (being added: `kits`).
 3. **Gates**: `body.*` / `mind.*` clauses are False for a woman out of the world, whatever the operator: an entry rule with only those never staffs your kind in a hive nobody is near. Being fixed in alloc.py (WP-30's finding N2: such clauses are
    waived out of the world); write the rule as designed. The Cantor's exit rules see no `proc`: say it with `cantor.note(hive, nid, key, n)` instead, once per full event, never a fraction for the "at once" keys.
 4. **Same life near and far (U8)**: one 1200 s step = 1200 one-second steps within 0.01 on med, st, proc numbers and trays: closed forms, no "per call" counts; whole items (a bobbin, a reel) are events. `work()` is not cut at her session's end,
@@ -88,7 +90,8 @@ Words
 39. `st["clue"]` belongs to the panel engine as soon as the kind has a Lock (`panel.ensure_clues` writes `{lock id: pattern}`): never write your own value there, or the player loses the clue.
 40. A release `Seq` whose steps are only offered on SOME visits (a press line, a mask that is sometimes on) turns `I-PREFIX` red: every step must be offered within 40 clock s of a rested woman sitting down.
 41. `devices.hold_marks(hard=False)` at a release puts back a temperature ABOVE the one she had before, never one below: `give_back` may cool her.
-42. A KindSpec rule on a path that is not there yet is False (`dev.st.on` does not exist until the machine was first stopped): ask a key you publish.
+42. (CORRECTED 10:30) A rule on a `dev.st.*`, `dev.proc.*` or `dev.p.*` key that is not there: every ordered comparison and `==` is False, but **`is False`, `!=` and `not in` are TRUE**. No new kind has `on` in its `st`, so `["dev.st.on","is",False]` is true on every new
+    machine (a restart chore that is always open: lavage, stepmill). Say `["dev.proc.stopped","is",True]`, or ask a key you publish. Missing `med.*` and `ah.*` read as their defaults (table: runs/devkit/scratch/server/missing.py).
 43. `test_hollow_controls_fuzz.py --kinds <one kind>`: "I-PREFIX ran on 0 prefixes" (a kind without a release sequence), F-8 (its two stand-in dials are not in the run) and S4's `ECO._fail` AttributeError are the suite's, not yours (repair under way). `test_hollow_minds2.py` M4 is red
     for every live kind until `kits` item U. `test_hollow_captive_mind.py`: a mode only your machine's own process brings about (a fever) is never reached by its scene: say so in needs.md, `kits` adds the cause.
 44. The client manager owns `v.ember` and `v.emberDv`: a kind that uses those names loses its own part without a word.
@@ -97,3 +100,10 @@ Words
 47. `limp`, like `talk`, is the framework's own mode name. A game hour is 50 clock seconds, a game day 1200.
 48. The far branch of an entry rule: `["ah.t","==",0.0]` is true for a woman out of the world AND for one loose in it. If that matters, wait for `world` (asked of `kits`).
 49. Two things worth copying: the Yoke states ONE rule for its machine (`_going`) that her body, the yield, the panel and the picture all read; the Tally's knowledge comes only from what its bands report. That is what "emergent" means here: one cause, many readers, no scripted scene.
+
+## 10:32 UTC: the server chapter is there: `01_server.md` (with a working two-seat demo kind, `demo/server/run_demo.py [seed]`, a few seconds, no lane)
+50. Read it even if your `dev_<key>.py` is written: its "Design versus code" list is what the designs get wrong: `on_enter` never runs for a woman put in out of the world; her hold and place are already cleared when `give_back` and `on_free` run; one more `tick` follows
+    `session_done`; `work` runs before `bg`; the row's `stops` are never enforced by the framework; `cap_vol` alone sets no session clock; nothing on the server moves a held body.
+51. Known faults of shared code it found (repair: `kits`): blood given back out of the world does not reach her body (`release_record`); an absence of 25 clock s or less loses what the background did to her (`_update_held`); a kind whose module fails to import is not registered at
+    all (its device stands there and "holds nobody"): if your machine refuses everybody, import your module by hand first; a literal `%` in an event's memory text loses the event.
+52. The registry suite's word scan matches inside words ("Grading", "cluster", "scraper", "drapes"): not your fault; repair under way. Its 12 failures at 4bf2378 are the baseline (runs/devkit/scratch/server/registry_4bf2378.log).

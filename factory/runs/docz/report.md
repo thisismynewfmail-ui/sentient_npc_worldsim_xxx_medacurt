@@ -45,7 +45,7 @@ commit that touches `docs/hollow.md`. The one after it corrects a number in `doc
 |---|---|---|
 | `tests/test_hollow_words.py` | 8fdab6e | rc=0, 0 failures, 37 s |
 | `tests/test_hollow_registry.py` (timed lane) | 8fdab6e | rc=1: 358 checks pass, among them R-9's ("the 32 documented hold.m modes are docs/hollow.md's (32)"); **2 wall-clock limits red**: R-11's fixtures 9.50 s (limit 1.5 s), the suite 17.67 s (limit 3 s) |
-| R-9's other two conditions, by script (`out/docz/r9.py`) | a1bce12 | both hold |
+| R-9's other two conditions, by script (`out/docz/r9.py`) | 31b4939 | both hold |
 | `tests/test_hollow_panel.py --unit` | 17a9ecc | rc=1: **1 timing limit red**; everything else passes |
 | `tests/test_hollow_panel_client.py` | 05fa2d0 | rc=0 |
 | `tests/test_hollow_factory_client.py` | 958feb7 | rc=0 |
@@ -84,8 +84,9 @@ How the text itself was checked (scripts in `out/docz/`, none in the repository)
   newer than the last change of the test file.
 * The constants the added text names with a value (`consts.py`), and the numbers of the ledger, allocator, logistics,
   background and panel sections, agree with the modules.
-* Runs of mine that never started: `test_hollow_people.py`, `test_hollow_devices.py`, `test_hollow_ufo_client.py` and
-  `test_hollow_lines.py` were still queued behind other packages after 35 minutes, so I stopped them.
+* Runs of mine that never started: `test_hollow_people.py` had waited 15 minutes for a slot behind other packages' runs when
+  I stopped it, and with it `test_hollow_devices.py`, `test_hollow_ufo_client.py` and `test_hollow_lines.py`, which were to
+  follow. Their rows were compared with the trunk's logs like the others.
 * `lint.py` runs the words suite's own scan over all four pages, since the suite itself reads only `docs/hollow.md`. In
   the text I added to the other three it flags one word: "wetness" in the words suite's own row, which says that the
   suite looks for it.
@@ -164,8 +165,8 @@ The later package's text stands.
    testing rows; the others are small follow-ups. I did not squash them: a copy of the branch at 08d3878 is already on the
    remote. I did not push it.
 4. **Text beyond the deltas** (section 4).
-5. **`tests/test_hollow_shaders.py` was not run**: it needs the browser lane. The row's text comes from the deltas, and its
-   counts from the comments in `bmat.js`.
+5. **`tests/test_hollow_shaders.py` was not run**: it needs the browser lane. Its row was compared with the trunk's green
+   log of 19 December (31 programs, 67 parts, 14 kinds).
 
 ## 6. For others (nothing here was edited)
 

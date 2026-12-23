@@ -39,3 +39,8 @@ R16 heads while guiding (settled): the leaning unit's head goes into hers at <= 
 preview factory-next 4bf2378 (WP-31's 33 kind stubs in): the six files identical to 98707d5; test_hollow_chores rc=0 71 ok, ufo_client rc=0 61 ok
 NEW: section K pins "no kind has a service table": `Bd["named"] == 0` and judges named rows by the no-row rule. Scratch copy with KIND.frame.service = {restart: ['tap', [0.7,1.1,-0.75]], _: ['read', [0.7,1.3,-0.75]]} (points on the machine's outer side, as decisions Dec 19 asks of EVERY holding kind): rc=1, 3 FAIL (54 named; footprint 0.086; "guiding job ... never a hand to her" for a `read` 0.7 m beside her). Device packages may not edit this suite (allow.txt of d1-inmost: own kind files) -> every wave red.
 R12 section K for 40 seeds of Math.random: see r12.json (over: share above 0.05)
+ -> 0 of 40 red, but 10 of 40 at 0.041-0.049 with 0.05 allowed (max 0.049); once 0.051 in the m5 run: intermittent, a few in a hundred; 80 more seeds running (r12b)
+culture_clothing heavy lane: rc=0, 67 ok, 983 s
+scale: section K runs every seat of every un-stubbed kind: 12 seats today, 94 more slots in the 33 new kinds (12 s of the suite's 36 s under load today -> about 9 times that)
+svc2: KIND.frame.service = {put, take: guide at [0.4,1.33,-0.05] (outside her shoulder), restart: tap [0.7,1.1,-0.75], _: watch [0.7,1.3,-0.75]}: rc=1, 5 FAIL (section E: a `watch` row must "reach"; K: named 54; footprint 0.502 of the named guide; near 0.293 < 0.3 for the named guide; "guiding job ... no row" though the row is there)
+R10 again: for points behind, chore.reach says 0-0.01 (as if reached) while the hand is 0.62-3.32 m from the point; side 1.6/3/8.6 m: probe/scrape reach says 0.32-0.43, real 0.81-7.86

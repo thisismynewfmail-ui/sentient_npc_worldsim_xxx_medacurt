@@ -57,7 +57,7 @@ const KIND = {
     const ridge = []; for (let k = 0; k <= 14; k++) ridge.push(on(0.05 + 0.9 * k / 14, -0.22, 0.012));
     if (far) bone.push(sweep(ridge, (t) => 0.05 + 0.05 * Math.sin(Math.PI * t), { radial: 5, segs: 5, knot: 0.3, q: 1 }));
     else {
-      const sp = spineColumn(ridge, { q: 0.45, pitch: 0.33, scale: (t) => 0.75 + 0.85 * Math.sin(Math.PI * Math.pow(t, 0.86)), vert: { r: 0.1, h: 0.15, proc: 0.1, trans: 0.09 }, back: [0, 0.25, 1], discs: 0, seed: 4 });
+      const sp = spineColumn(ridge, { q: 0.45, pitch: 0.33, scale: (t) => 0.75 + 0.85 * Math.sin(Math.PI * Math.pow(t, 0.86)), vert: { r: 0.1, h: 0.15, proc: 0.055, trans: 0.09 }, back: [0, 0.25, 1], discs: 0, seed: 4 });
       bone.push(sp.bone); sinew.push(sp.ligament);
     }
     // the ribs, every one from the ridge round the armour, its tip against it; the broken one splinted
@@ -84,13 +84,15 @@ const KIND = {
     if (far) bone.push(sweep(tail, 0.07, { radial: 5, segs: 5, q: 1 }));
     else bone.push(spineColumn(tail, { q: 0.35, pitch: 0.24, scale: (t) => 1.15 - 0.4 * t, vert: { r: 0.07, h: 0.08, proc: 0.05, trans: 0.08 }, back: [0, -1, 0.3], discs: 0, seed: 8 }).bone);
     for (const [z, w, d] of [[-0.12, 0.21, 0.03], [-0.02, 0.25, 0.045], [0.09, 0.24, 0.04], [0.17, 0.19, 0.02]]) bone.push(ribBand([[-w, SEAT_Y - 0.045, z], [-w * 0.6, SEAT_Y - 0.06 - d, z + 0.01], [0, SEAT_Y - 0.075 - d, z + 0.02], [w * 0.6, SEAT_Y - 0.06 - d, z + 0.01], [w, SEAT_Y - 0.045, z]], 0.02, { q: far ? 0.4 : 0.7, up: [0, 0, 1], tip: 0.7, head: 1.0 }));
+    if (!far) sinew.push(sweep(tail, 0.05, { radial: 5, segs: 6, q: 1 }));                     // (the cord its vertebrae are threaded on: no bone stands apart)
     // the same tail rises behind her, outside a long skirt (z >= 0.42 below y 0.84), to a spoon at her shoulder blades: her back
-    // and nothing else (x +-0.17, y 0.375 .. 0.575 over the seat, its face at z 0.2)
-    const neck = [[0, 0.08, 0.7], [0.03, 0.42, 0.56], [0, 0.78, 0.47], [0, 0.945, 0.36], [0, 0.96, 0.245]];
+    // and nothing else (x +-0.17, y 0.375 .. 0.545 over the seat, its face at z 0.25: a tall broad woman leans on it, a small one has a hand's breadth to it)
+    const neck = [[0, 0.08, 0.7], [0.03, 0.42, 0.56], [0, 0.78, 0.47], [0, 0.92, 0.4], [0, 0.94, 0.3]];
     if (far) bone.push(sweep(neck, 0.05, { radial: 5, segs: 5, q: 1 }));
     else bone.push(spineColumn(neck, { q: 0.35, pitch: 0.2, scale: (t) => 1.05 - 0.4 * t, vert: { r: 0.062, h: 0.08, proc: 0.06, trans: 0.07 }, back: [0, 0.4, 1], discs: 0, seed: 12 }).bone);
-    chitin.push(plateX(0.33, 0.2, { q: far ? 0.4 : 0.8, th: 0.028, dome: -0.012, seams: [2, 1] }).plate.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.06)).translate(0, 0.955, 0.228));
-    if (!far) for (const [y, w] of [[0.06, 0.15], [0, 0.175], [-0.06, 0.14]]) bone.push(ribBand([[-w, 0.955 + y, 0.226], [-w * 0.6, 0.955 + y * 1.05, 0.262], [0, 0.95 + y * 0.9, 0.28], [w * 0.6, 0.955 + y * 1.05, 0.262], [w, 0.955 + y, 0.226]], 0.018, { q: 0.6, up: [0, 1, 0], tip: 0.7, head: 1.0 }));
+    if (!far) sinew.push(sweep(neck, (t) => 0.05 - 0.018 * t, { radial: 5, segs: 6, q: 1 }));
+    chitin.push(plateX(0.33, 0.17, { q: far ? 0.4 : 0.8, th: 0.028, dome: -0.012, seams: [2, 1] }).plate.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI)).applyMatrix4(new THREE.Matrix4().makeRotationX(-0.06)).translate(0, 0.94, 0.28));
+    if (!far) for (const [y, w] of [[0.05, 0.15], [0, 0.175], [-0.05, 0.14]]) bone.push(ribBand([[-w, 0.94 + y, 0.278], [-w * 0.6, 0.94 + y * 1.05, 0.314], [0, 0.935 + y * 0.9, 0.332], [w * 0.6, 0.94 + y * 1.05, 0.314], [w, 0.94 + y, 0.278]], 0.018, { q: 0.6, up: [0, 1, 0], tip: 0.7, head: 1.0 }));
     // her soles rest on three ribs grown out of the tail's root (top 0.245 under the seat)
     for (const [z, w] of [[-0.27, 0.22], [-0.34, 0.24], [-0.41, 0.21]]) bone.push(ribBand([[-w, SEAT_Y - 0.275, z + 0.02], [0, SEAT_Y - 0.263, z], [w, SEAT_Y - 0.275, z + 0.02]], 0.026, { q: far ? 0.4 : 0.7, up: [0, 1, 0], tip: 0.8, head: 1.0 }));
     for (const s of [-1, 1]) chitin.push(sweep([[s * 0.1, 0.1, 0.55], [s * 0.2, 0.06, 0.1], [s * 0.17, 0.1, -0.2], [s * 0.15, SEAT_Y - 0.3, -0.34], [s * 0.13, SEAT_Y - 0.305, -0.43]], (t) => 0.042 - 0.014 * t, { radial: far ? 4 : 7, segs: far ? 4 : 10, cap: true, q: 1 }));

@@ -17,7 +17,7 @@ Metres, radians, seconds; colours linear. Her pose, the art direction, the pictu
 
 What it proves of the demo (run): 9 draws near alone and 6 of its own in a batch, 13,854 triangles (declared 14,000); far 4 / 2 draws, 3,576 triangles (26 %); 8,879 static vertices, far 2,530; biggest light step .200; 0 THREE objects,
 0 typed arrays, **0 bytes a frame of its own** in the suite's scene; every state, junk value and `hollow_*` effect without an error; every sound node let go. The shader suite with it in the tree: rc 0, 31 programs; the gallery: every gate PASS. **Look at the picture first**: `DK/scratch/client/gal4/demo.png`.
-The runner is itself proven: six planted faults (a glow set at once, a `new` in the frame, `v` null in `onFx`, a sound node left out, biomech's `c01` in the frame) turned six lines red.
+The runner is itself proven: five planted faults (a glow set at once, a `new` in the frame, `v` null in `onFx`, a sound node left out, biomech's `c01` in the frame) turned six lines red.
 
 The shape of the file (shortened; the real one is the pattern):
 
@@ -78,7 +78,7 @@ Why it is built so (copy these decisions, not the shapes):
 |---|---|
 | a sentence at the top: which part shows which `st` key | a part that shows nothing is decoration: leave it out, or give it a state. The design's `st` keys are the list of moving parts |
 | one trunk from the floor to the tip, everything else fused to it by a junction (2.6) | the content gate of the pictures asks for "one organism": parts standing apart on one plate is how a cheap model reads |
-| spine, claws, collars at `q` .6-.75 at the NEAR distance | at q 1 most named assemblies of the library are over half a class budget each (2.5). Below q .7 `isHero` is false and the fine detail goes: .75 keeps it |
+| spine, claws, collars at `q` .6-.75 at the NEAR distance | at q 1 ONE cage, piston, flask, bellows or throne of the library takes 45-90 % of a standard budget (2.5). Below q .7 `isHero` is false and the fine detail goes: .75 keeps it |
 | a far model written by hand for the costly part (`if (far)`) | a vertebra never falls under ~138 triangles, whatever q; a knotted sweep of 100 reads the same at 48 m |
 | the lock's face, the thread, the hood in `_nearGroup` / `v.att` | no far draw, no far cost |
 | every eased value in ONE object `v.s`, made in `build` | `dev.sm` is a fixed object of the manager's; a field first given a whole number is re-made when it gets a fraction |
@@ -95,23 +95,23 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | field | type, meaning | default | read by |
 |---|---|---|---|
 | `tier` | `'hero' 'standard' 'row' 'fixture'`: budget class and radii (2.3) | standard | manager, suites, gallery |
-| `at` | `[x,y,z]` the machine's middle: distances, tiers, the light it stands in, sound and fx go by it | 0,0,0 | dev:2783 |
+| `at` | `[x,y,z]` the machine's middle: distances, tiers, the light it stands in, sound and fx go by it | 0,0,0 | dev:2776 |
 | `low` | lowest y (negative for a hanging body): the F6 cutaway | 0 | manager |
-| `origin` | the point of YOUR model that the tile's `g.ax` names (2.2). **Two or more places: the mean of your `seats`, x, y AND z** (the hub, gut, spire or wheel centre where the layout has one). Wrong = the machine stands metres off, or a seat's height in the air | 0,0,0 | `_place` dev:2773 |
-| `atOf(dev, out, D)` | the middle when it depends on `dev.g` (a swing, a height): `out` holds the world middle, write a WORLD point. At placing, not per frame | - | dev:2784, in a try |
+| `origin` | the point of YOUR model that the tile's `g.ax` names (2.2). **Two or more places: the mean of your `seats`, x, y AND z** (the hub, gut, spire or wheel centre where the layout has one). Wrong = the machine stands metres off, or a seat's height in the air | 0,0,0 | `_place` dev:2760 |
+| `atOf(dev, out, D)` | the middle when it depends on `dev.g` (a swing, a height): `out` holds the world middle, write a WORLD point. At placing, not per frame | - | dev:2779, in a try |
 | `variant(dev)` | string from `dev.g`: another static geometry (`parts(q, variant)`), another batch. A new `g` that changes it rebuilds the device | '' | `_kvOf` dev:2735 |
 | `parts(q, variant)` | returns `{ part: { material: [geometry, ...] } }`. Called at q 1 and, with `far`, at q .45; once per kind and variant, never per device. The lists are merged and disposed. Only `base` is placed for you | required | `_mergeKind` dev:2680 |
 | `far` | `true`: draw `parts(.45)` beyond `full`. Without it the far tier draws the near geometry (and fails the 40 % rule) | false | |
 | `batch` | `true`: two or more on a deck share one draw per material of `base` (lit materials and `glow` only) | false | dev:3472 |
 | `build(D, dev, v)` | the device's living parts, once when it comes near (≤ 6 builds or 3 ms a frame, nearest first). Allocate here | no-op | dev:3497 |
 | `frame(D, dev, v, f)` | near (L0) every frame, far (L1) every third with the time gone by (`f.dt` ≤ .3). **Not run** while `st.broken`, while growing (`st.gr` < .95), beyond `any`, on a hidden deck. Allocate nothing | no-op | dev:3429 |
-| `ownGlow` | `true`: YOU drive `v.gdv.uI` (the `glow` material of `parts`); else the manager eases it to `.8*glowK` | false | dev:3402 |
+| `ownGlow` | `true`: YOU drive `v.gdv.uI` (the `glow` material of `parts`); else the manager eases it to `.8*glowK` | false | dev:3398 |
 | `seats` | `[[x,y,z,yaw], ...]`: `seat(x,y,z,yaw=0)` (0 = facing -z), `rowSeats(n,pitch,y,z,yaw,x0)`, `ringSeats(n,R,y,f0)`. **Count = the row's `slots`**; the tile's `g.sc[s]` wins | [] | stand-ins, gallery, suites |
 | `pose` | the hold name of the slots: a string or one per seat = the row's `pose` | the key | stand-ins, suites |
 | `standin` | the crowd's modes: `{on, off, night, mix: [[mode, share]], crowned, sa(dev,s)}` | on endure, off watch, night doze, mix despair .15, listen .1 | standins 632 |
 | `hx(D, dev, v, s, out, f)` | per seat after each `frame`: write numbers into `out` (one reused object a seat): her pose reads them as `C.hold.<key>`, live woman and crowd alike | - | dev:3436, in a try |
 | `carried` + `slotFrame(D, dev, s, out)` | she moves with the machine: write `out.p.x/y/z` (WORLD) and `out.yaw` | - | dev:2992, in a try |
-| `beacons` | `[[x,y,z,size,colour,src(dev)]]`: the points of light at 80-180 m. colour `'glow'` or `'#rrggbb'`; `src` 0..1.6, default `glowK`. **`src` also runs when `dev.vis` is null**: read `dev.st`, `dev.glowK` only | [] | dev:2444 |
+| `beacons` | `[[x,y,z,size,colour,src(dev)]]`: the points of light at 80-180 m. colour `'glow'` or `'#rrggbb'`; `src` 0..1.6, default `glowK`. **`src` also runs when `dev.vis` is null**: read `dev.st`, `dev.glowK` only | [] | dev:2462 |
 | `pick` | `[[x0,y0,z0,x1,y1,z1]]` local boxes: click a tall or hanging body. Read today by gallery and suite only (`pickDevice` dev:3039 has no caller in `player.js`): declare it all the same | [] | |
 | `service` | where a chore's hands go (2.10) | the middle, watched | index 288 |
 | `crown` | `{at:[x,y,z], n: 1 or 2, spread, slack 1.02..1.6 (1.1), follow: null 'x' 'z', solids}`: `tether.js` draws the cable to a crowned woman; you draw the socket. **Declaring it crowns every STAND-IN here** (standins 639): leave it out where the women wear none | - | index 280 |
@@ -120,7 +120,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | `sig(D, dev, out)` | writes `out.breath` / `out.beat` 0..1 for the whole hall (the Lung, the Heart: nobody else) | - | dev:3122, in a try |
 | `onFx(D, dev, v, m)` | an effect of the server near you (2.11) | - | dev:3019, in a try |
 | `span` | truthy: the body spans a well; it is seen from the decks that well joins | - | decks 380 |
-| `lod` | your own radii over the tier's `{build,full,any,free,imp,crowd}` (kept in order; `imp <= any` = no beacons) | the tier's | common 39 |
+| `lod` | your own radii over the tier's `{build,full,any,free,imp,crowd}` (kept in order; `imp <= any` = no beacons) | the tier's | common 40 |
 | `budget` | `{draws, drawsFar, tris, verts, farVerts}` you promise, inside the class. A `batch` kind's default `drawsFar` is 2: **declare 4** if a lone device needs more (2.3) | the class | gallery, `run.py` |
 | `demo` | `{st, st2, occ}`: the state the pictures show (`st2` the busy cell). Every `reads` key in it | {} | gallery, tour |
 | `reads` | the `st` keys your file reads = the row's `st` keys. `on fault broken gr clue` are always allowed | [] | client suite |
@@ -131,7 +131,7 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 ### 2.2 What a hook is handed
 - **`dev`**: `key pos kind st cfg occ pw g lk f v seed` (a small whole number, yours for variety: `dev.seed % 7`) `dist deck tierN mid` (world Vector3) `yaw cos sin ox oy oz` `slots[16]` (entity or null by slot) `hx` `ph` (your pulse's phase)
   `glowK pwK light` (0..1), `look {lightK pulseK hazeK membK sparksK humK hall}`, `u {uLL uGlowC uGlowI}` = the dv of every lit part, `snd`. Read, do not write (except `ph` through `pulseStep`, `snd`).
-- **`v`** (yours to add to): `grp` (the machine's frame, metres), `att` (WORLD frame, drawn near only: whatever follows her joints), `gdv` (`uColor`, `uI` of `glow`), `own`, `nears`, `membs`.
+- **`v`** (yours to add to): `grp` (the machine's frame, metres), `att` (WORLD frame, drawn near only: whatever follows her joints), `gdv` (`uColor`, `uI` of `glow`). The names `own statics nears membs farSwap ember emberDv pts` in it are the manager's: do not reuse them.
 - **`f`**: `dt dt0 t full` (near?) `tier cam occ` (entities in slot order) `tend` (**one** unit at work here, or null).
 - **`dev.g`, the layout** (`sentient/hollow/devices.py` 1779-1826; metres, WORLD axes, from the anchor cell's floor middle): `sc` `[[dx,dy,dz,yaw], ...]` her places; `ax` where your `origin` stands: the layout's hub / gut / spire / wheel, else, with 2+ places, the centroid of `sc`; `var`;
   one more for some: `h` censer, `c` carillon, `R land` lung, `win` inmost, `sp` ignition, `seg` palate, `len` lavage. **It is `{}` in both galleries and on a tile that came with its chunk**: a default for every read. Places on two facing walls: take a slot's side from `g.sc`, not from `seats`.
@@ -164,7 +164,7 @@ A draw = one mesh on screen: each material of each part is one; an `_inst`, `_fl
 | `_memb(v, dv, animA=false)` | registers a membrane so that the Looks reach it. You animate `uAlpha`? pass true and multiply by `dv.aK` |
 | `D._own.push(geo)` | geometry made for ONE device: freed with it (inside `build` only) |
 | **in `frame`** | |
-| `_model(e)` | her model with fresh matrices, or null. `m.j.<joint>.localToWorld(v3)`: skin pixels, joints `head chest hips shoulderL elbowL hipL kneeL ...` |
+| `_model(e)` | her model with fresh matrices, or null. `m.j.<joint>.localToWorld(v3)`: skin pixels, joints `head neck chest spine hips`, `shoulder elbow wrist grip hip knee ankle` + `L` / `R` (person.js 605-619). **The client suite's figure has no `grip`, `wrist`, `ankle`**: a kind that reads them throws there. Take the hand from the elbow, `(0, -5.2, -2.2)`, as the demo does |
 | `_toWorld(dev, p)`, `_toLocal(dev, w, out)`, `_toWorldDir(dev, p)` | in place, nothing made |
 | `_ik(base, tip, l1, l2, pole, out)` | the elbow of a two-bone limb |
 | `_span(mesh, a, b, r)`, `_spanM(M, a, b, r)` | a unit cylinder laid between two points (mesh, or an instance's matrix) |
@@ -204,7 +204,8 @@ Every generator takes `q` in its options (segments scale with it; `q >= .7` keep
 At .75: longBone 272, boneKnot 154, stool 862, rootFlare 610, ribBand (1.4 m) 144, flask .4 m 3,668 (.5: 1,386). A 3.5 m spine: 8,968 at pitch .16 and q .7, 2,754 at pitch .24 and q .3. The old plain forms (`spar cable plates vessel piston bellowsGeo ribTube`, `iris` without `style`) still run and look cheap.
 
 ### 2.6 One organism: the junctions
-Nothing touches anything without one of these. Give each its own `seed`; vary spacing and size, nothing in pairs of exact copies.
+Nothing touches anything without one of these. Give each its own `seed`; vary spacing and size, nothing in pairs of exact copies. **Binding (`LESSONS.md` 38)**: no shaft ends in the open with a round head (a knot, claw, hook or flare on it);
+no ring or tube of flesh round an opening, nothing that squeezes or gapes: an intake is a toothed collar with an iris of blades, or rollers under a grate; no highlights on flesh or cartilage.
 
 | call | where | triangles |
 |---|---|---|
@@ -212,7 +213,7 @@ Nothing touches anything without one of these. Give each its own `seed`; vary sp
 | `boneKnot(at, r, {lobes 6, sx, sy .85, sz, seed})` | where two or three bones meet; the end of a limb. r = 1.4-2 × the thicker bone | 252 / 60 |
 | `tendonWrap(path, t0, t1, r, {turns 3, a0})` | binds a rib's head, a strut's end, a hose to a bone (`t0..t1` = the stretch of the path) | 444 / 204 |
 | `boneClamp(path, t, r, {to: [x,y,z]})` | holds a hose, braced to the point `to` on the trunk | 328 / 132, braced 708 / 300 |
-| `webbing(a, b, {nu 16, nv 6, sag .08, sagDir, ties, aK})` | a skin between two ribs. `aW` 0 at both edges: with BREATHE it moves in the middle and stays fast at the bones | 1 m: 192 / 42 |
+| `webbing(a, b, {nu 16, nv 6, sag .08, sagDir, ties, aK})` | a skin between two ribs. `aW` 0 at both edges: with BREATHE it moves in the middle and stays fast at the bones. One pass is seen from ONE side: `flip: true` turns it | 1 m: 192 / 42 |
 | `collarAt(path, t, r)` | a bone ring where a hose enters a wall or gland | 692 / 120 |
 
 ### 2.7 Vertex channels: movement for nothing
@@ -288,7 +289,9 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 `sound: { r: 14, fn: '<key>' }` and `export function sound(D, dev, au, k, f)`, called every frame while it is one of the 3 nearest inside `r` (+ 2 with `landmark: true`). `k` = nearness × effects volume × power × the Looks' hum.
 - Lasting tone: nodes once into `dev.snd = { gain, nodes: [every node, gain too] }`, then only `gain.gain.setTargetAtTime(.05 * k, c.currentTime, .25)`. The manager fades and frees what is in `nodes`; a node left out plays on.
 - One-shots (`au._burst(freq, dur, gain, q)`, `au._tone(freq, dur, gain, type, slide)`, `au.hollow*`) multiply by the effects volume themselves: give them `k / au.vol.effects` (guard 0). Not every frame: on an event (a tooth of a wheel, a stroke).
-- `hollowBeat hollowBreath hollowPeal hollowRatchet hollowArc hollowWhoosh hollowIris hollowGulp hollowDrum hollowHiss hollowChime hollowCrackle hollowGlass hollowGrind hollowExhale hollowBell hollowSink hollowCreak hollowWhine hollowClink hollowHum`: guard with `if (au.hollowClink)`, the suites' stand-in audio lacks them. No machine makes a human voice.
+- One-shots, `loud` 0..1 first: `hollowBeat(loud, strength)`, `Peal(loud, i, delay)` (bell i of an alien scale), `Whoosh(loud, dur 8)`, `Iris(loud, delay)`, `Hiss(loud, dur 1.5)`, `Whine(loud, dur 2)`, `Chime(loud, p)`, `Bell(loud, p)`, `Clink(loud .5, taut)`, and `Ratchet Arc Gulp Drum Crackle Glass Grind Exhale Sink Creak` (all `au.hollow...`, audio.js 187-473).
+- Lasting: `dev.snd = au.hollowBreath(0)`, then `dev.snd.set(k / e, phase 0..1)` each frame (`e` = `au.vol.effects`; it has its own `gain` and `nodes`: the manager frees it); `au.hollowHum(pitch)` likewise.
+- Guard every one: `if (au.hollowClink)`. The suites' stand-in audio lacks them. No machine makes a human voice (`Gasp`, `Shriek` are the events' own).
 
 ### 2.13 A lock's clue on the machine
 `st.clue[<lock id>]` is there when your panel has a lock whose clue the machine shows (the `clue` key needs no line in `reads`). Draw it steady (`uTw: 0`), near only, legible at 2 m, dark while there is no clue.
@@ -297,7 +300,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 |---|---|---|
 | `match` | `[g0, g1, g2]`, each 0..5 | one sign: `setWord(dv, [g0*36 + g1*6 + g2])`, `uCells: 1`, on `S.g.quad` |
 | `order` | the toggles' numbers in the order to press | their signs one after another, .8 s each, then 1.6 s dark. The sign of toggle i is the panel's: `glyphWord('order:' + lockId + ':' + i)[0]` (panel_math), or `GLYPH_NUM0 + (i+1) % 6` for all when two are alike (widgets 1404). **`showClue` in the demo is this, proven** |
-| `timing` | `t0` in 0..2.4 s | a ring lit by `PM.timingGlow(now, t0)` with the server's clock (`D.game.entities.serverNow(...)`; in the suites' stand-in it is missing: fall back to `D.time`) (unverified) |
+| `timing` | `t0` in 0..2.4 s | a ring lit by `PM.timingGlow(now, t0)` (1.0 down to .56, its dimmest the moment to press) with the server's clock (`D.game.entities.serverNow(...)`; in the suites' stand-in it is missing: fall back to `D.time`) (unverified) |
 | `pins` | rows of true / false | a grid of studs in and out |
 | `align` | targets .15..85 | marks at that fraction of a turn on rings |
 
@@ -305,7 +308,7 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 - The hook is **`onFx`**, not `fx`. `KIND.checks`, `D._body`, `D._cuffs`, a glyph's `uLayer0`, `lockGlyphs` do not exist. A beacon's colour is `'glow'` or a hex, not `'lamp'` or a fluid's name. `demo.st2` is read by the gallery alone.
 - In the code and not in the design's list (3.1): `origin onFx crown lamp sig palette`. `standin` is `{on, off, night, mix}`, not `{modes}`. `span` is any truthy value.
 - The design draws living parts far only when flagged `v.keepFar`. In the code it is the other way round: **everything of yours is drawn far unless it hangs in `_nearGroup` or `v.att`**.
-- The clue of a `timing` lock: use `timingGlow`; the design's `.78 + .22 sin` is dimmest at the moment to press.
+- The clue of a `timing` lock: `timingGlow` is DIMMEST at the moment to press; the design's `.78 + .22 sin` is dimmest outside the judged window (panel_math 682-691).
 - A growing machine comes out of a chitin husk (`hollow_grow`, `fx.js`), not out of a membrane: draw no husk yourself.
 - `f.tend` is one unit, not a list. A service row's fourth element ("reaction") is read by nobody: the reaction is yours, in `frame`.
 - `test_hollow_* --kind(s)` for the client: section 3.
@@ -318,8 +321,8 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 |---|---|---|---|
 | fields, tier, cameras, seats = slots, pose registered and = the row's | equal | `tests/test_hollow_factory_client.py` 338-360, 1262-1275 | judged |
 | `reads` = the row's `st` keys, no live stub | equal | same | judged once `live` |
-| near draws, triangles; far draws; far ≤ 40 % | 2.3 | same 1289-1307 | **not judged**: its table lists the 14 kinds of today (`if b is None: continue`). `run.py` judges it |
-| static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms | | same 1308-1315 | **not judged**: `run.py` |
+| near draws, triangles; far draws; far ≤ 40 % | 2.3 | same 1299-1323 | **not judged**: its table lists the 14 kinds of today (`if b is None: continue`). `run.py` judges it |
+| static vertices 20k (hero 32k), far 6k; `frame()` ≤ .05 ms | | same 1313-1325 | **not judged**: `run.py` |
 | nothing made in 600 frames: 0 THREE objects, 0 typed arrays | 0 | same, `all` run | judged |
 | heap | ≤ 256 bytes a frame, all kinds together | same, `heap` run | judged, blames nobody: `run.py` names your function and line |
 | light | no watched glow moves > .25 a frame (≤ 2 Hz is counted by nobody: `pulseStep` keeps it) | same, `test_hollow_devices.py`, gallery `lightStep` | judged |
@@ -331,10 +334,10 @@ Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occ
 
     $F/plan/bin/hrun <id> light 300 $DK/demo/client/run.py --kind <key> --tree $W         # 19-37 s. Everything above, for you alone, with your numbers
     $F/plan/bin/hrun <id> light 400 tests/test_hollow_factory_client.py                   # 44-75 s. Before the commit. Two known reds, below
-    $F/plan/bin/hrun <id> light 400 tests/test_hollow_devices.py                          # 9 s
+    $F/plan/bin/hrun <id> light 400 tests/test_hollow_devices.py                          # 9-17 s
     $F/plan/bin/hrun <id> light 200 tests/test_hollow_words.py                            # 43 s
     $F/plan/bin/hrun <id> browser 500 tests/test_hollow_shaders.py                        # 86-110 s (all 47 kinds in one row: green with the stubs). Once
-    $F/plan/bin/hrun <id> browser 500 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets all --out $F/out/<id>/gal    # 40-55 s a kind; exit 2 = shader error or over budget; read EVERY cell and review.md
+    $F/plan/bin/hrun <id> browser 500 node tools/hollow_devices_gallery.mjs --kinds <key> --sheets all --out $F/out/<id>/gal    # 40-80 s a kind; exit 2 = shader error or over budget; read EVERY cell and review.md
     tests/test_hollow_biomech.py                                                          # the library's own; you do not change the library
 
 Known reds of the client suite that are not yours: `frame() at most 0.05 ms` for some old kind on a busy machine (again in the `timed` lane); `every holding kind's pose ... arbour` (4bf2378: line 348 compares two lists with `!==`, so any kind with a LIST of poses is red; `run.py` compares them rightly).
@@ -345,11 +348,11 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 ## 4. Traps
 
 **Bytes, errors, fail soft**
-1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. Also: `Math.hypot`, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,
-   emptying an array to length 0, `setHex`, `world.lightAt`. Write vector components one by one; keep numbers in fields first made as fractions. `run.py` prints the function and line.
+1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. Also: `Math.hypot`, `Euler.set`, a `let` merged from several branches, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,
+   emptying an array to length 0, `setHex`, `world.lightAt`. Write vector components one by one; keep numbers in fields first made as fractions, or in a `Float64Array` on `v`. `run.py` prints the function and line.
 2. *A throw in `frame` is caught, once a frame, for ever*: the body freezes, her crowd double and `hx` stop, 5 kB of garbage a frame (run). `run.py` prints the first errors.
 3. *A throw in `build`* leaves the bare `base` and then an error EVERY frame at dev:3406 (run). *A throw in `parts(1)`*: nothing drawn, `parts` run again every frame, 61 times in 60 (run). *In `parts(.45)`*: one error, an EMPTY far model: the machine vanishes at 48 m (run).
-4. *A throw in `sound` silences every machine after yours, every frame; one in a beacon's `src` freezes everybody's beacons* (one try for all: dev:3105, 3100). Guard what may be null.
+4. *A throw in `sound` silences every machine after yours, every frame; one in a beacon's `src` freezes everybody's beacons* (one try for all: dev:3105, 3100; run). Guard what may be null.
 5. *One NaN in a shared value is everyone's trouble.* Tile values through `k01` before they reach a uniform, a matrix or a lamp.
 
 **Drawing**
@@ -358,7 +361,7 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 8. *Nothing breathes or sways*: the geometry came through `parts()` (channels dropped), or the define is not in 2.7's table (no error).
 9. *A stool inside the stool*: the terrain draws your anchor block too, in its shape: `stool` and sockets .625 m high, `cube` a metre, `chair`, `carpet` a plate. Swallow it or stand on it. On a `stool` anchor seat her at ≥ .63, the same number in `seats`, the server's `body_at` and the pose.
 10. *Over budget and nobody knows why*: studs, claws, vertebrae, throne, bellows (2.5). Lower q to .75 first, then the count, then the far model. A lone batched kind draws its own base: `budget.drawsFar: 4`.
-11. *The machine stands 3 m off, or floats a seat's height, in a real hive*, and right in the gallery: the layout sends `g.ax`, your `origin` is not the mean of your seats (2.1).
+11. *The machine stands 3 m off, or floats a seat's height, in a real hive*, and right in the gallery: the layout sends `g.ax`, your `origin` is not the mean of your seats (2.1; run: two places at .63 m lift it .63 m).
 12. *Not seen from the deck above*: a body in a well needs `span`.
 13. *Lit by the visitor's cave light*: `uLL` missing in a `dv`: every lit thing takes `dev.u.uLL`.
 
@@ -412,4 +415,4 @@ The timeout counts the run only; the queue comes on top. The server half: `tests
 | Seat pads as hide on ribs (`fp/pads`), the old kinds clear of their women (`fp/clip`): use `seatGeo` as it is, it gets better by itself | their branches |
 | The halls' own light and architecture | `$F/runs/halls/`, `LESSONS.md` 2 |
 | `tests/test_hollow_kind.py` | `$F/runs/wp31r/interface.md`; on `factory-next` when the coordinator merges it |
-| Faults of the shared manager in traps 2-4 and the unjudged budgets of section 3 were reported to the coordinator | `LESSONS.md` |
+| The manager's faults behind traps 3, 4 and 6, the budgets nobody judges and the `arbour` red (section 3): reported to the coordinator, each reproduced by `node $DK/scratch/client/tree/bugs.mjs` or by the suite | `LESSONS.md` |

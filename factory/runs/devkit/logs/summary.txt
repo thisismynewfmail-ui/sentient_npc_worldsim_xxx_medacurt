@@ -33,3 +33,5 @@ devkit test_hollow_captive_mind rc=124 170s fails=1 log=/tmp/claude-0/s/70094368
 devkit test_hollow_words rc=0 43s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100523_21341_test_hollow_words.log
 devkit gate rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/100158_17126_gate.log
 devkit test_hollow_shaders rc=0 110s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/101513_31316_test_hollow_shaders.log
+devkit test_hollow_devices rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/101513_31314_test_hollow_devices.log
+devkit node rc=0 34s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/102050_31228_node.log

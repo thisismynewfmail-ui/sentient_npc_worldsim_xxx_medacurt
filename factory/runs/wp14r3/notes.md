@@ -37,3 +37,9 @@
   U1 on BASE_r2 queued (pre-existing?).
 - mutations now in one world: v_tw_mut_live.py (queued). VM6 (pad not counted for the child's place) may survive the suite.
 - factory still 3756b6c at 09:54; trunk's changes since 380301b: background, beat2, economy, logistics + their tests - no overlap.
+- all 12 commits: gpgsig, both attribution lines, no .pyc, no model names outside the attribution (10:14).
+- doc_delta anchors: 3 fragments found in runs/wp14/doc_delta.md (applied first), the npc-mind paragraph on the trunk; words suite scans neither testing.md nor npc-mind.md.
+- registry on the merged tree: light 101505_30156 and timed 101651_17172 rc 1, only the two speed checks (1.5 s, 3 s) - the trunk alone
+  (run2/trunk, timed 101905_14684) fails the same two under the same load -> the machine, not the branch.
+- queue from 10:13: smoke_server (waiting since 09:59), then run2/v_batch.py one (mut_live, route, creative, npc_states), two (base probe4, merged
+  town_watch via v_tw_ages, merged test_hollow); logs run2/batch/*.log.

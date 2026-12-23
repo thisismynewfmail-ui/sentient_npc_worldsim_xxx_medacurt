@@ -145,8 +145,9 @@ An exception in `scores`, `feel`, `body_text` is reported and only that hook is 
 - It is weighed at once when fear jumps by .2 in a second, one of them comes within 4.5 m, a human from outside appears or touches her, an event's hold ends, she comes round (then the mode she is in has +.15).
 - Score **-1.0 or less = out**. Anything finite is taken; `None`, `nan`, `True` and unknown modes are ignored (1165-1169).
 - A neighbour's stand adds up to +.4 to the mode **of the same name** (x their tie, for 60 s; `social.py:394-397`).
+- In `despair` and `weep` one line in three is a shared one (`home_longing`, `despair_general`, 1851).
 - Forced (an event's `mode, secs`): shown at once, nothing is weighed; the next force replaces it. A mode only events name (`watch`, `sag` above) says no routine lines (1836).
-- `class`: **resisting** longer holds, +.2 will when weighed, wears her out (`ex` +1 in 25 s), is a stand her neighbours feel; **urgent** may speak every 5 s instead of 8 and over others; **quiet** is not used by a factory kind's line rules (give it `None` for a gap).
+- `class`: **resisting** longer holds, +.2 will when weighed, wears her out (`ex` +1 in 25 s), is a stand her neighbours feel; **urgent** may speak every 5 s instead of 8 and over others; **quiet**: her eyes do not turn to a rescuer, and in a walking kind she stands still (1874, 1924); it does not silence her (that is `None` for the gap).
 - The player talks to her (`engaged`): mode `talk` in every kind while it lasts, and her will flags ebb: company costs the hive nothing.
 
 ### 2.5 What `scores` and `feel` may read
@@ -181,7 +182,7 @@ strongest pattern), `fever` °C over 37.2 · character `courage will selfc stub`
 
 - **Hope has two homes.** `cm["hope"]` drives despair (`< .5`), plead, call; the emotion `hope` is only shown. An event row's `("hope", .1)` moves the emotion alone (run: .00 → .47 while `cm["hope"]` stayed .888). Where the design says "hope +.1", move `cm["hope"]` in `feel()` or where your code makes the event.
   It settles by .02 a second to .72 - .1 a day - .35 hush - .1 sedation + a little will, courage, cheer (1071-1075).
-- What moves it for free: a human from outside +.35, a human touch +.15, a "help" rumour +.1 once, the heart's stop and the dark +.05, a scream +.1, the player's "help"/"look" +.15.
+- What moves it for free: a human from outside +.35, a human touch +.15, a "help" rumour +.1 once, the heart's stop and the dark +.05, a scream +.1, the player's "help"/"look" +.15, a strike +.1 for a woman who knows it is one; the lights coming back -.05.
 - **Learned helplessness** is the sum of `days` and `ex`: resist falls .08 a day, hope .1 a day, sadness follows hope. **Recovery**: `ex` drains in 40 s of not fighting; company, news of help and seeing a neighbour stand lift it at once. A kind that gives something back (daylight, a song, a true answer) does it through `cm["hope"]`.
 - **Trust**: her captor and the hive lose it at entry and once a minute; the player gains `like .4, trust .35` by freeing her (2285). Your `phrase` event may add `("trust", .1, ...)`, a feeling, not a bond.
 - **Fear**: `n.mind.approach("fear", level, .02-.05, None, why, where, now)` in `feel`; never `emotions["fear"] = x`. Within 6 m of an alien the frame does it.
@@ -204,9 +205,9 @@ Names: **not a feeling** (`hope`, `fear`, `trust` ...). The Murmur's and the Con
 | `row` | same | women of **different** devices of the kind in one hall within `range` + 1 m; one device's own seats: **never** |
 | `None` | nobody, whatever `range` says | nobody |
 
-`channel`: `whisper` 1.0, `knock` .3, `trunk` (every device of the kind, whole hive) and others: `social.RATE` (115). Free with an `adjacent`: ties grow (.02 a game hour together, kin .8 and townswomen .3 from the start), the stand's contagion, rumours (door, route, help, kin, strike, count) passed on **in her own modes named
+`channel` is the rate of what passes: none or `whisper` 1.0, `facing` 2.0, `tap` .5, `knock` .3, `trunk` .5 **and** ties to every other device of the kind in the whole hive (115, 767; run). Free with an `adjacent`: ties grow (.02 a game hour together, kin .8 and townswomen .3 from the start), the stand's contagion, rumours (door, route, help, kin, strike, count) passed on **in her own modes named
 `talk whisper knock sing comfort tap`** (112), plans when two know a way out, `kin_here`. You call (`from . import social as SOC`; ids, not NPCs): `SOC.bond(H, a, b, SOC.TIE_SHARED, now)` for a shared stand (a strike, a stillness kept together; nobody calls it yet), `SOC.learn(H, hive, nid, "strike", deck=d, now=now)` when she learns of one, `SOC.knows(H, nid, "strike", .3, hive)` (her strength, 0 if none).
-Outside: her kin search and her town grieves by the kidnapping system; the kind has no part in it.
+Outside: her kin and her town search and grieve by `town_watch.py`; the kind has no part in it.
 
 ### 2.10 The factory heard (`ambient.py`): a record a deck, read by her mind; you never "tell" it
 
@@ -341,12 +342,12 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 | 4 | "Hope +.1" of the design changes nothing: she despairs as before | an event row moves the emotion; `cm["hope"]` in `feel()` or at the event's cause (2.7) |
 | 5 | A memory with "5 % of" loses her whole second: no mode, no line, `TypeError: %o format` in the log; "5 % and" writes a Python dict into her memory (run) | no `%` in memory texts: "a twentieth" |
 | 6 | An event every second: she never leaves its mode, says nothing of her own | crossings and clocks, plus a floor of 20-40 real seconds kept in `n.ahold_rt` (`_ready`): the clock may run 60 times as fast |
-| 7 | She faints and the device goes on reading a will of .69 for as long as she is out; the event you sent, and the player's words, are lost (run) | the mind stops at `limp` before the flags (1684-1702). In `tick`: `if n.body.unconscious:` flags count 0, and hold back a memory that matters until she wakes. Your own `faint` / `collapse` row's memory is not used either (1652 takes the shared one) |
+| 7 | She faints while refusing and the device goes on reading a will of .69 for as long as she is out; the events you send meanwhile, and the player's words, are lost (run) | the mind stops at `limp` before the flags (1684-1702). In `tick`: `if n.body.unconscious:` flags count 0, and hold back a memory that matters until she wakes. Your own `faint` / `collapse` row's memory is not used either (1652 takes the shared one) |
 | 8 | Neighbours never tie, no stand spreads | `range` without `adjacent` is 0 m; `row` pairs different devices only; `range` smaller than the real distance of the places (2.9) |
 | 9 | `ValueError: WORDS names 'watch'` at import | event-only modes: `mind.words` of the row |
 | 10 | "she is holding her voice back" in a machine for hands | a mode without WORDS falls to `PLAIN_WORDS`, written for the v1 machines (`work` "working under the crown", `walk` "walking the wheel", `calm` "drugged and calm"). WORDS for every mode |
 | 11 | A gaze `neighbour`, an emotion `terror`, an event mode `flinch`: accepted, nothing happens (or `endure` shows) | nothing checks these names; `check_mind.py` does |
-| 12 | One syntax error or a 111th character in `klines/<key>.py` and the server does not start; every suite of the Hollow is red for everybody | run the gate before every commit |
+| 12 | A slip in one text module hurts everybody (run): a syntax error, or a bad WORDS, PERSONA, PAINS, DONE, LOG or row, and no world starts (`sim/session.py:195`); a bad LINES or THOUGHTS (111 characters, a foreign key) and the game runs, but **every captive in every machine** says a handful of fallback lines ("Let me go!"), with one report in the log | run the gate before every commit |
 | 13 | She does not flinch when one of them touches her | the flinch takes `panic`, or the first of `struggle resist claustro terror break` **by that name** in `modes` (2213-2215): have one, or accept stillness |
 | 14 | "remembered once" comes back after a long stay | 24 once-flags are kept a hold (585, run): memories, sights, kin share them |
 | 15 | `body.touches` with `"lHand"` | body names are `l_hand r_forearm head back ...` (`life/body.py:27`); joint names belong to the pose |
@@ -387,4 +388,4 @@ The attribute `sex` in code passes in the forms `n.sex`, `sex ==`, `"sex"`, `tar
 
 - `tests/test_hollow_kind.py` (`fp/wp31r`): the options are fixed (`$F/runs/wp31r/interface.md`), the runner itself was not merged at 10:05 UTC; `her.pin(hope=...)` for flags is being repaired there.
 - R-5 (trap 2), `devices.py:1340`'s docstring, trap 7's frozen flag: reported to the coordinator; re-check the lines named before you work round them.
-- Known red before you: `test_hollow_captive_mind.py`'s 30 s mode check. `test_hollow_minds2.py` and `test_hollow_captive_mind.py` with a registered factory mind: being run (their results go here).
+- **Not your fault, red as soon as ANY factory row has a `mind`** (run with `demo` registered; reported): `test_hollow_minds2.py:307` "no factory kind is live yet", and `test_hollow_captive_mind.py:450-472`, which looks for every mode of every kind in scenes made for v1 (`demo.press`, `demo.whisper` not found) and runs past its time. The kinds' runner `U-M` is the check that counts for yours.
