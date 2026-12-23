@@ -19,7 +19,9 @@ ROW = dict(
     draw=0.01, idle=0.0, needs_power=True, shed=1,
     makes={"voices": 1.0}, eats={}, stores={}, heat=0.0, mult=(), tray={},   # (a voice kept a session: VOICE_H)
     st={"on": 0},
-    session={"kind": "session", "cap_h": 1.0},                        # (dev_echo.VOICE_H)
+    # the hive waits half as long again as a voice takes to learn (dev_echo.HOLD_H): a woman who holds hers back that long
+    # keeps it
+    session={"kind": "session", "cap_h": 1.5},
     exit=[([["med.voice", "is", True]], ("@wants", "berth"), "voice kept")],
     entry=None, fit={},
     med={}, stops=[],
@@ -28,7 +30,9 @@ ROW = dict(
           "touches": (("head", "pressure", 0.1),),
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
     chores=[],
-    verbs={"free": "release"}, effects={}, harsh={"on": "up"},
+    verbs={"free": "release", "reed": "sabotage", "dial": "care", "ov_open": "sabotage", "ov_push": "sabotage"},
+    effects={"reed": "stale:voice", "ov_open": "(step)", "ov_push": "break"},
+    harsh={"on": "up"},
     mind={"modes": ("speak", "silence", "rage", "despair"),
           "hm": {"rage": "struggle"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "echo", "persona": "echo",
@@ -39,4 +43,11 @@ ROW = dict(
     amb={"sight": False, "adds": ()},
     doctrine={"wants": {"archive": 1.3}, "gate": None},
     live=True, distressing=True,
+    v2={
+        # her voice kept - or she was heard out and none was (dev_echo._heard: a muffled bell, a cracked reed; audit F4:
+        # an eased session counts as done) - she is moved on, and nobody is put under the bell a second time for it
+        "exit": [([["med.voice", "is", True]], ("@wants", "berth"), "voice kept"),
+                 ([{"any": [[["idx.voice", "is", True]], [["taken.voice", "is", True]]]}], ("@wants", "berth"), "heard")],
+        "entry": [["med.voice", "is", False], ["idx.voice", "is", False], ["taken.voice", "is", False]],
+    },
 )

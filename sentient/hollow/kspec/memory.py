@@ -19,7 +19,9 @@ ROW = dict(
     # a session (READ_H, about a game hour) reads her home town, the places she knows, her people and a face
     makes={"known": 1.0, "known_places": 1.0, "lures": 1.0, "faces": 1.0}, eats={}, stores={}, heat=0.0, mult=(), tray={},
     st={"on": 0, "img": 0},
-    session={"kind": "session", "cap_h": 1.0},                        # (dev_memory.READ_H)
+    # the hive waits half as long again as a reading takes (dev_memory.HOLD_H): her will may draw it out no further - a
+    # strong one keeps what is read last (audit F4: what was read by then is all the hive takes)
+    session={"kind": "session", "cap_h": 1.5},
     # cantor._stock: read (the index's taken.read, or her record's while she is in the world) - moved on
     exit=[({"any": [[["idx.read", "is", True]], [["taken.read", "is", True]]]}, ("@wants", "berth"), "read")],
     entry=None, fit={},
@@ -43,4 +45,6 @@ ROW = dict(
     amb={"sight": False, "adds": ()},
     doctrine={"wants": {"archive": 1.3}, "gate": None},
     live=True, distressing=True,
+    # (a woman read is never put under the halo a second time: her exit would hold the moment she sat down)
+    v2={"entry": [["idx.read", "is", False], ["taken.read", "is", False]]},
 )

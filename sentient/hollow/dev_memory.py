@@ -39,6 +39,7 @@ from .dev_loom import _power, halted
 from .panel import Wd as W
 
 READ_H = 1.0                     # game hours for a whole session, unshielded
+HOLD_H = 1.5                     # ... and how long the hive waits for it at most (its row's session)
 SHIELD_K = 0.7                   # a full shield slows the reading this much
 BG_SHIELD = 0.25                 # (out of sight her will still holds a little back)
 STAGES = (("home", 0.15), ("places", 0.40), ("kin", 0.65), ("face", 0.85))
@@ -68,11 +69,20 @@ def _sess(dev, slot, nid, now):
     return s
 
 
-def _of(dev, slot, nid):
+def session_of(dev, slot, nid):
     """Her session on this device, or None (none begun, or another woman's)."""
     ss = dev.get("sess")
     s = ss[slot] if isinstance(ss, list) and isinstance(slot, int) and 0 <= slot < len(ss) else None
     return s if nid and isinstance(s, dict) and s.get("nid") == nid else None
+
+
+def no_longer(H, nid, p, r):
+    """A hand slows a session that ends when it is through (a reading, a voice learned): she stays in the device no longer
+    for it than it would have taken at the hive's own pace r (shares a game hour; p: how much is done) - audit F4: her
+    session's end is only ever lowered."""
+    if r > 1e-9:
+        t = H.now() + max(0.0, 1.0 - f_(p)) / r * GAME_HOUR
+        lower_end(H, nid, math.floor(t * 10.0) / 10.0)
 
 
 def fade_s(s, t0, t1):
@@ -373,7 +383,7 @@ class Memory(_Memory):
         if dev.get("broken") or dev.get("fault") or halted(dev) or nid is None:
             return None
         now = H.now()
-        s = _of(dev, 0, nid) or {}
+        s = session_of(dev, 0, nid) or {}
         if s.get("done"):
             return "read"
         if s.get("still") is not None:
@@ -386,7 +396,7 @@ class Memory(_Memory):
     def exposure(self, H, hive, dev, slot, n, sm):
         """The share of her the filaments read in the hour ahead, or by her projected exit (audit F4)."""
         nid = n.id if n is not None else dev["occ"][slot]
-        s = _of(dev, slot, nid) or {}
+        s = session_of(dev, slot, nid) or {}
         now = H.now()
         sec = fade_s(s, now, now + P.span_s(H, hive, dev, slot, self, n, sm))
         return {"reading": min(max(0.0, 1.0 - f_(s.get("p"))), pace(hive, dev, s, self._shield(n)) * sec / GAME_HOUR)}
@@ -395,20 +405,16 @@ class Memory(_Memory):
         """When the reading will be through at the pace it has now (a goal session: audit F4); None - her session's own
         end - for one stilled, done or without power."""
         nid = n.id if n is not None else dev["occ"][slot]
-        s = _of(dev, slot, nid) or {}
+        s = session_of(dev, slot, nid) or {}
         r = pace(hive, dev, s, self._shield(n))
         if r <= 1e-9 or s.get("still") is not None:
             return None
         return H.now() + max(0.0, 1.0 - f_(s.get("p"))) / r * GAME_HOUR
 
     def _no_longer(self, H, hive, dev, slot, nid):
-        """A hand slows or stills her reading: she stays under the halo no longer for it than the reading would have
-        taken at the hive's own pace (audit F4: her session's end is only ever lowered)."""
-        s = _of(dev, slot, nid) or {}
-        r = pace(hive, dev, s, self._shield(H.s.npcs.active.get(nid)), dial=1.0)
-        if r > 1e-9:
-            t = H.now() + max(0.0, 1.0 - f_(s.get("p"))) / r * GAME_HOUR
-            lower_end(H, nid, math.floor(t * 10.0) / 10.0)
+        """A hand slows or stills her reading: she stays under the halo no longer for it."""
+        s = session_of(dev, slot, nid) or {}
+        no_longer(H, nid, s.get("p"), pace(hive, dev, s, self._shield(H.s.npcs.active.get(nid)), dial=1.0))
 
     def scale_session(self, H, hive, dev, slot, p, old, new):
         for i, nid in enumerate(dev.get("occ") or ()):
@@ -421,7 +427,7 @@ class Memory(_Memory):
         slot = slot if isinstance(slot, int) and 0 <= slot < len(occ) else 0
         nid = n.id if n is not None else occ[slot] if occ else None
         n = n if n is not None else H.s.npcs.active.get(nid) if nid else None
-        s = (_of(dev, slot, nid) or {"nid": nid, "p": 0.0, "k": 0}) if nid else {}
+        s = (session_of(dev, slot, nid) or {"nid": nid, "p": 0.0, "k": 0}) if nid else {}
         p, k = clamp(f_(s.get("p"))), int(f_(s.get("k")))
         shield = self._shield(n) if nid else 0.0
         r = pace(hive, dev, s, shield) if nid else 0.0
@@ -487,7 +493,7 @@ class Memory(_Memory):
 
     def do_scramble(self, H, hive, dev, slot, arg, by, conn):
         nid = next((o for o in dev.get("occ") or () if o), None)
-        s = _of(dev, (dev.get("occ") or []).index(nid), nid) if nid else None
+        s = session_of(dev, (dev.get("occ") or []).index(nid), nid) if nid else None
         if s is None:
             return False
         unlearn(hive, nid, s)
@@ -509,7 +515,7 @@ class Memory(_Memory):
         from .devices import hive_hand
         if hive_hand(H, hive, by):
             for i, nid in enumerate(dev.get("occ") or ()):
-                s = _of(dev, i, nid)
+                s = session_of(dev, i, nid)
                 if s is not None and s.get("still") is not None and not s.get("done"):
                     s.pop("still", None)
                     P.logged(H, dev, "again", 1, name=self._name(H, nid))
@@ -519,7 +525,7 @@ class Memory(_Memory):
     def give_back(self, H, hive, dev, slot, nid, n):
         """Every way out lets the filaments fall still first (audit D4): nothing is read out of her as the halo lifts.
         They hold nothing of her body."""
-        s = _of(dev, slot, nid)
+        s = session_of(dev, slot, nid)
         if s is not None and not s.get("done") and s.get("still") is None:
             s["still"] = round(H.now(), 1)
         return 0.0
@@ -734,7 +740,7 @@ class Memory(_Memory):
         then, as at a session's end (what the same reading took in the world); nothing past them.  The names it took go
         missing a while when she leaves the chair (on_free, as for a woman taken out early): one set of gaps, never a
         second session's.  Nothing touches her body."""
-        s = _of(dev, slot, nid)
+        s = session_of(dev, slot, nid)
         if s is not None and (s.get("done") or s.get("owe")):
             return None                                  # (read to its end: _finish_live / _owed marks her)
         if s is None:
@@ -770,7 +776,7 @@ class Memory(_Memory):
         img = []
         pw = _power(hive, dev)
         for slot, nid in enumerate(occ):
-            s = _of(dev, slot, nid)
+            s = session_of(dev, slot, nid)
             if s is None:
                 continue
             if s.get("owe"):

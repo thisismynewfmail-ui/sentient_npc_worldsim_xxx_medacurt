@@ -716,8 +716,9 @@ def table_memory():
     n = reader(t, t.her())
     ah = n.d["ahold"]
     end0 = ah["end_t"]
-    check(abs(end0 - H.now() - GAME_HOUR) < 1.0 and t.steps() == ["ready", "locked"] and t.why("free") is None
-          and t.why("scramble") == "Nothing read yet.", "memory's panel: a session of a game hour; the halo can be lifted at any time")
+    check(abs(end0 - H.now() - M.HOLD_H * GAME_HOUR) < 1.0 and t.steps() == ["ready", "locked"] and t.why("free") is None
+          and t.why("scramble") == "Nothing read yet.", "memory's panel: a session of an hour and a half at most; the halo can be "
+          "lifted at any time")
 
     def on(secs, shield=0.0):
         """The clock on a second at a time, her will held where the test wants it."""
@@ -737,7 +738,8 @@ def table_memory():
     ex0, held0 = K.exposure(H, hive, dev, 0, n, None), t.P.exposure(H, hive, dev, 0)["held_s"]
     check(t.dial("filaments", 0.5) == "ok" and ah["end_t"] <= end0 and t.P.exposure(H, hive, dev, 0)["held_s"] <= held0 + 1e-6
           and abs(K.exposure(H, hive, dev, 0, n, None)["reading"] - 0.5 * ex0["reading"]) < 0.01,
-          "memory's dial: half the pace - %.2f of her in what is left, not %.2f, and her end where it was (%.1f s on)"
+          "memory's dial: half the pace - %.2f of her in what is left, not %.2f, and her end no later (%.1f s on: where the "
+          "reading would have been through)"
           % (K.exposure(H, hive, dev, 0, n, None)["reading"], ex0["reading"], ah["end_t"] - H.now()))
     on(4)
     check(abs(t.vals()["read"] - p1 - 0.5 * 4.0 / GAME_HOUR) < 0.004, "memory's dial: ... and so it reads (%.3f)" % t.vals()["read"])
@@ -1184,6 +1186,119 @@ def test_dynamo():
     check(ah.get("spent") is None and "walk" in evs, "dynamo: with strength back the crown drives her on")
 
 
+def table_echo():
+    from sentient.hollow import alloc as A
+    from sentient.hollow import background as BG
+    from sentient.hollow import cantor as CANTOR
+    from sentient.hollow import dev_echo as E
+    from sentient.hollow import dev_cradle as CR
+    from sentient.life.memory import GAME_HOUR
+    t = Table("echo")
+    H, hive, dev, K = t.H, t.hive, t.dev, t.k
+    n = t.her()
+    ah = n.d["ahold"]
+    H.s.npcs.index["kin1"] = {"id": "kin1", "name": "Marta Doe", "first": "Marta", "sex": "f", "age": 50.0, "alive": True}
+
+    def on(secs, silence=0.0):
+        for _ in range(int(secs)):
+            a = n.d.get("ahold")
+            if a is not None:
+                a["silence"] = silence
+            t.run(1.0)
+
+    def lure(nid):
+        hive["lures"]["kin1"] = {"kin_of": nid, "name": "Marta", "rel": "mother", "voice": False, "t": H.now(), "town": "t1"}
+    lure(n.id)
+    end0 = ah["end_t"]
+    check(abs(end0 - H.now() - E.HOLD_H * GAME_HOUR) < 1.0 and t.why("free") is None and t.why("reed") is None
+          and t.vals()["does"] == "drawing words out of her",
+          "echo's panel: under the bell for an hour and a half at most; it can be lifted at any time")
+    # one voice: a word of hers just said holds the plate back
+    from sentient.hollow import captive_mind as CM
+    on(30)
+    CM._cm(n)["line_t"] = H.now()
+    s0 = len(t.vals()["said"])
+    on(2)
+    held = len(t.vals()["said"])
+    on(10)
+    v = t.vals()
+    check(s0 == held == 0 and len(v["said"]) == 1 and v["lines"] == 1 and v["said"][0]["line"],
+          "echo: the plate waits while her own word is in the air, then draws its line out of her: %r" % v["said"][0]["line"])
+    check(0.80 <= v["voice"] <= 0.86 and v["every"] == "36 min", "echo's panel: her voice %.2f learned; a line every %s" % (v["voice"], v["every"]))
+    # learned to its end: the voice is kept, and what it can call with it is on the panel; she is still made to speak
+    on(9)
+    v = t.vals()
+    idx = H.s.npcs.index[n.id]
+    check(v["through"] and n.d["med"].get("voice") is True and idx["taken"].get("voice") is True and v["calls"] == [{"to": "Marta", "who": t.P.first_name(n)}]
+          and dev["st"]["on"] is True and K.lamp(H, hive, dev) == "kept" and t.why("reed") == "Nothing to spoil.",
+          "echo: her voice kept: it can call %s in the voice of %s; the bell itself stays on" % (v["calls"][0]["to"], v["calls"][0]["who"]))
+    if n.d.get("ahold") is not None:
+        check(t.press("free") == "ok" and dev["occ"][0] is None and dev["sess"][0] is None, "echo: the bell lifted (%s)" % t.said)
+    # muffled: fewer lines, her voice learned more slowly, not a moment longer - and never kept, never a second session
+    n = w = t.FZ.HS.woman(H, "muffled", seed=21, age=33.0)
+    t.FZ.hold_with_clock(H, hive, dev, w, 0)
+    lure(w.id)
+    on(5)
+    w.d["ahold"]["silence"] = 0.0
+    end0, ex0, held0 = w.d["ahold"]["end_t"], K.exposure(H, hive, dev, 0, w, None)["voice"], t.P.exposure(H, hive, dev, 0)["held_s"]
+    check(t.dial("bell", 0.3) == "ok" and w.d["ahold"]["end_t"] <= end0 and t.P.exposure(H, hive, dev, 0)["held_s"] <= held0 + 1e-6
+          and K.exposure(H, hive, dev, 0, w, None)["voice"] <= 0.31 * ex0 + 0.01 and t.vals()["every"] == "2 h",
+          "echo's dial: muffled to 0.3 - %.2f of her voice by its end, not %.2f; a line every %s; her end where it was"
+          % (K.exposure(H, hive, dev, 0, w, None)["voice"], ex0, t.vals()["every"]))
+    on(max(1.0, w.d["ahold"]["end_t"] - H.now() + 2.0))
+    s = dev["sess"][0] or {}
+    ix = H.s.npcs.index[w.id]
+    check(s.get("done") and s["p"] < 0.5 and s.get("n", 0) == 0 and w.d["taken"].get("voice") == "part" and ix["taken"].get("voice") == "part"
+          and not w.d["med"].get("voice") and not (ix.get("med") or {}).get("voice") and hive["lures"]["kin1"]["voice"] is False,
+          "echo: her session over with %.2f of her voice learned: none is kept, no lure calls with it; she counts as heard" % s.get("p", 0.0))
+    hive["doctrine"] = "archive"
+    other = t.FZ.HS.device(H, hive, "echo", deck=1, i=902)
+    snap = CANTOR.snapshot(H, hive, H.now())
+    for c in snap["cands"]:
+        # (what the hive knows of her - her taken mirror, the rules' idx.* and taken.*: alloc's snapshot contract)
+        c.setdefault("idx", dict(H.s.npcs.index[c["nid"]]["taken"]))
+    outs = [e for e in A.exits(snap) if e[1] == w.id]
+    moves = [m for m in A.allocate(snap) if m[0] == w.id]
+    check(len(outs) == 1 and outs[0][3] == "heard" and all(m[1] != other["id"] for m in moves),
+          "echo: the Cantor moves her on (%s) - never to another bell (%s)" % (outs[0][3] if outs else None, [m[1] for m in moves]))
+    if w.d.get("ahold") is not None:
+        t.empty()
+    K.retune(H, hive, dev, "hive")
+    # the reed cracked: what it learns is a rattle; the hive hears it, and its Wright sets a new reed
+    n = w = t.FZ.HS.woman(H, "rattle", seed=22, age=24.0)
+    t.FZ.hold_with_clock(H, hive, dev, w, 0)
+    lure(w.id)
+    on(10)
+    hive["alarm"] = 0.0
+    check(t.press("reed") == "ok" and t.why("reed") == "It is cracked already." and K.exposure(H, hive, dev, 0, w, None)["voice"] == 0.0
+          and K.lamp(H, hive, dev) == "rattle" and hive["alarm"] == 0.0 and "reed" in dev["sab"], "echo: the reed cracked, and nobody knows (%s)" % t.said)
+    on(41)
+    check(not w.d["med"].get("voice") and w.d["taken"].get("voice") == "part" and hive["lures"]["kin1"]["voice"] is False
+          and "reed" not in dev.get("sab", {}) and abs(hive["alarm"] - 0.05) < 0.02 and E.cracked(dev),
+          "echo: learned through it, her voice comes back a rattle - the hive hears that now (alarm %.2f), and nobody's voice is kept" % hive["alarm"])
+    if w.d.get("ahold") is not None:
+        t.press("free")
+    check(K.retune(H, hive, dev, "p") is False and E.cracked(dev), "echo: a new reed is the hive's to set, never the player's")
+    H.s.player.pos = [dev["a"][0] + 300.0, 60.0, dev["a"][2]]
+    H.units_of = lambda hv, caste=None: ["u1"]
+    H.s.clock.t += CR.WRIGHT_S + 1.0
+    K.work(H, hive, dev, 1.0, H.now())
+    check(not E.cracked(dev) and "stale" not in dev.get("proc", {}), "echo: nobody looking, a Wright has set a new reed in the bell")
+    # out of the world, in a factory hive: her record marked by the background's queue
+    w = t.FZ.HS.woman(H, "echo_out", seed=23, age=45.0)
+    t.FZ.hold_with_clock(H, hive, dev, w, 0, in_world=False)
+    lure(w.id)
+    sm = H.s.npcs.index[w.id]
+    K.bg(H, hive, dev, 0, w.id, sm, 2.0 * GAME_HOUR, H.now())
+    rec = H.s.npcs.records[w.id]
+    was = (rec.get("med") or {}).get("voice"), BG.queued(hive, ("echo", w.id))
+    BG.io_step(H, hive, H.now())
+    rec = H.s.npcs.records[w.id]
+    check(was[1] is True and sm["med"].get("voice") is True and hive["lures"]["kin1"]["voice"] is True and rec["med"].get("voice") is True
+          and rec["taken"].get("voice") is True and BG.queued(hive) == 0 and "owe" not in dev["sess"][0],
+          "echo (background): her voice kept in the index at once, in her record by the queue")
+
+
 def test_echo():
     from sentient.hollow import devices as D
     from sentient.hollow import dev_echo as E
@@ -1619,7 +1734,7 @@ def main():
     for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
                      ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg),
                      ("loom's table", table_loom), ("dynamo's table", table_dynamo), ("organ's table", table_organ),
-                     ("memory's table", table_memory)):
+                     ("memory's table", table_memory), ("echo's table", table_echo)):
         if only is not None and name.split("'")[0] not in only:
             continue
         t = time.time()

@@ -118,6 +118,7 @@ from sentient.hollow import panel_text as T        # noqa: E402
 from sentient.hollow import panel_math as PM       # noqa: E402
 from sentient.hollow import alarm as AL            # noqa: E402
 from sentient.hollow import devices as DV          # noqa: E402
+from sentient.hollow import kindspec as KS         # noqa: E402
 from sentient.items.inventory import Inventory     # noqa: E402
 from sentient.items import items as I              # noqa: E402
 
@@ -3897,7 +3898,8 @@ def sec_goal_session():
     sends her back for the rest; no threshold past the end; one set of memory gaps, when she leaves the chair.  Out of
     the world the same, the thresholds the reading passed taken from her record then.  The mark is her place's own: a new
     place's mirror and a kind's new session drop it, a return to the world keeps it (session_done never twice).  The Echo
-    Cistern marks nothing: its goal (her voice kept) would hand the Masks her voice - WP-21b's exit rule."""
+    Cistern keeps no voice of an eased session (it would hand the Masks her voice): she counts as heard, its row's own
+    exit moves her on, and its gate is shut to her from then on."""
     import hollowstand as HS
     from sentient.hollow import background as BG
     from sentient.hollow import cantor as CANTOR
@@ -3924,7 +3926,7 @@ def sec_goal_session():
         if not hasattr(H.s.npcs, "entity_pos"):
             H.s.npcs.entity_pos = lambda nid: None
         hive = HS.v2_hive(H, kinds=())
-        hive["eco"]["power"]["bank"][0] = 0.45          # (the filaments at three quarters of their pace: their deck's bank)
+        hive["eco"]["power"]["bank"][0] = 0.3           # (the filaments at half their pace: their deck's bank)
         dev = HS.device(H, hive, "memory", deck=1, i=901)
         w = HS.woman(H, "goal_in", seed=5)
         kin(H, w, "goal_sis1")
@@ -3962,7 +3964,7 @@ def sec_goal_session():
         del calls[:]
         H2 = HS.stand_h()
         hive2 = HS.v2_hive(H2, kinds=())
-        hive2["eco"]["power"]["bank"][0] = 0.45
+        hive2["eco"]["power"]["bank"][0] = 0.3
         dev2 = HS.device(H2, hive2, "memory", deck=1, i=902)
         m = HS.woman(H2, "goal_out", seed=6)
         kin(H2, m, "goal_sis2")
@@ -3997,9 +3999,29 @@ def sec_goal_session():
     finally:
         type(k).session_done = real_sd
         CANTOR.ask = real_ask
-    check(type(DV.KINDS["echo"]).session_done is DV.Kind.session_done,
-          "the Echo Cistern marks no goal at an eased session: its goal (med.voice) would hand the Masks her voice - "
-          "the exit rule for an eased echo session is WP-21b's (its row)")
+    # the Echo Cistern's goal is her voice (med.voice): an eased session keeps none - she counts as heard (taken.voice
+    # "part"), her exit in a factory hive holds, and its gate never lets her under the bell again for it
+    H3 = HS.stand_h()
+    hive3 = HS.v2_hive(H3, kinds=())
+    dev3 = HS.device(H3, hive3, "echo", deck=1, i=931)
+    w3 = HS.woman(H3, "goal_echo", seed=33, age=29.0)
+    HS.hold_in(H3, hive3, dev3, w3, 0)
+    end3 = w3.d["ahold"]["end_t"] = DV.end_now(H3, hive3, dev3, 0, w3.d.get("med"), H3.now())
+    dev3["p"] = {"bell": 0.3}
+    H3.s.clock.t = end3 + 1.0
+    s3 = {"nid": w3.id, "p": 0.3, "t": 0.0, "say_t": 0.0, "done": False}
+    dev3["sess"] = [s3]
+    DV.KINDS["echo"].session_done(H3, hive3, dev3, 0, w3.id, w3, None, H3.now())
+    idx3 = H3.s.npcs.index[w3.id]
+    ctx = KS.context(med=w3.d.get("med"), taken=w3.d.get("taken"), idx=idx3.get("taken"))
+    fresh = KS.context(med={}, taken={}, idx={})
+    outs = [why for rule, to, why in KS.exit_rules("echo", 2) if KS.compile_rule(rule)(ctx)]
+    gate = KS.compile_rule(KS.field("echo", "entry", 2))
+    check(s3["done"] and w3.d["taken"].get("voice") == "part" and idx3["taken"].get("voice") == "part"
+          and not (w3.d.get("med") or {}).get("voice") and not (idx3.get("med") or {}).get("voice") and outs == ["heard"]
+          and gate(fresh) and not gate(ctx),
+          "the Echo Cistern: an eased session keeps no voice (never med.voice: the Masks would call with it); she counts as "
+          "heard (%r) - her exit holds (%s), and the bell's gate is shut to her" % (w3.d["taken"].get("voice"), outs))
 
 
 def _num_t(v):

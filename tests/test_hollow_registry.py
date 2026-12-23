@@ -553,9 +553,9 @@ def todays_values():
         ("dynamo: strain a game hour", S["dynamo"]["med"]["strain"]["in"], dev_dynamo.STRAIN_H),
         ("dynamo: collapse", S["dynamo"]["stops"][0][0][2], dev_dynamo.COLLAPSE),
         ("cradle: hush a game hour", S["cradle"]["med"]["hush"]["in"], dev_cradle.HUSH_UP),
-        ("memory: session hours", S["memory"]["session"]["cap_h"], dev_memory.READ_H),
+        ("memory: session hours", S["memory"]["session"]["cap_h"], dev_memory.HOLD_H),
         ("memory: background shield", S["memory"]["mind"]["bg"]["shield"], dev_memory.BG_SHIELD),
-        ("echo: session hours", S["echo"]["session"]["cap_h"], dev_echo.VOICE_H),
+        ("echo: session hours", S["echo"]["session"]["cap_h"], dev_echo.HOLD_H),
         ("echo: background silence", S["echo"]["mind"]["bg"]["silence"], dev_echo.BG_SILENCE),
     ]
     for f, v in dev_cradle.IN_CRADLE.items():
