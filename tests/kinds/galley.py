@@ -81,7 +81,7 @@ def _cracked(bed, her, t):
         bed.act("crack")
 
 
-REACH = {"unship": _spent, "slack": _slack, "hush": _hush, "again": _again, "ship": _ship, "pulse": _hold_back,
+REACH = {"unship": _spent, "slack": _slack, "hush": _hush, "again": _again, "ship": _ship, "white": _hold_back,
          "hollow_pulse": _hold_back, "time": _neighbour, "stroke": _neighbour, "verb:crown": _ship, "verb:free": _bare,
          "verb:rise": _all_in, "verb:openv": _cracked, "verb:pad": lambda bed, her, t: None}
 

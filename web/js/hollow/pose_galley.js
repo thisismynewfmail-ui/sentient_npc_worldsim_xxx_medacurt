@@ -9,7 +9,7 @@ import { SEATS, c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 //   px, py, pz: the gasket it pivots in, seen from the seat; hand: her two hands on it, measured out from the pivot; end: the
 //   butt of the loom; amp: how far it swings each way (rad); lift: how far it rises on the way back; in: the pivot to the pin
 //   that takes it at the rack; stow: where it lies when it is shipped (rad: the loom forward, along the keel)
-export const OAR = Object.freeze({ px: 0.62, py: 0.31, pz: -0.345, hand: Object.freeze([0.43, 0.81]), end: 0.95, amp: 0.185, lift: 0.05, in: 1.08, stow: 1.25 });
+export const OAR = Object.freeze({ px: 0.62, py: 0.31, pz: -0.345, hand: Object.freeze([0.43, 0.81]), end: 0.835, amp: 0.185, lift: 0.05, in: 1.08, stow: 1.25 });
 const IN = OAR.hand[0], OUT = OAR.hand[1], PX = OAR.px, PY = OAR.py, PZ = OAR.pz, AMP = OAR.amp, LIFT = OAR.lift;      // (a pose reads plain numbers)
 export const DRIVE = 0.45;                                   // the share of a stroke that is the pull
 
@@ -82,6 +82,7 @@ registerPose('galley', {
     p.chestY = 0.07 * bank * (1 - e) * on + 0.05 * C.sg * Math.sin(C.t * 2.1 + C.ph);
     p.headX = (p.headX || 0) + 0.16 * (1 - e) * on - 0.05 + 0.2 * C.sa * on + 0.22 * ship;
     if (h.m === 'resist') p.headX -= 0.16;                    // (holding it back she looks up, at the drum)
+    if (h.m === 'shield') { p.headX += 0.2; p.chestX -= 0.08; }     // (the crown burned: her head goes down between her shoulders, her hands stay shut on the oar)
     if (h.m === 'whisper') p.headY = (p.headY || 0) + 0.24 * bank;       // (toward the bench across the keel)
     // 3. the hands, last: on the loom wherever it is; as it slides home they let it go and come to her knees
     HAND[3] = 0.16;

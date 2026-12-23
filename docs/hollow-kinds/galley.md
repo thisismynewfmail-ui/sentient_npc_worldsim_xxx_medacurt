@@ -73,8 +73,9 @@ Looks: the drum's glow, the sap's hue, the gasket flesh, the hull's breath, and 
 
 ## Who tends it
 
-A Wright couples the crank again (`restart`) and, on a round, sets the drum back and runs the oars out. Both hands work
-at the machine's own points: the pin at the crank and the valve's wheel. Never on her.
+A Wright couples the crank again (`restart`) and, on a round, sets the drum back and runs the oars out. All of it is
+done at one lever, on a root of its own beside the stern, where the hall gives a unit room to stand: down while the crank
+is on its shaft, thrown back when it is off. Never on her.
 
 ## Her mind
 
@@ -87,7 +88,7 @@ at the machine's own points: the pin at the crank and the valve's wheel. Never o
 | `sing` | hum | the stroke, very low: it pulls her neighbours true |
 | `call`, `despair` | the common ones | |
 
-Events: `pulse`, `stroke`, `time` (the oars bite together), `unship`, `ship`, `slack` (the doors), `hush` (the crank
+Events: `white` (the crown burns), `stroke`, `time` (the oars bite together), `unship`, `ship`, `slack` (the doors), `hush` (the crank
 stops), `again`. Lines are in `sentient/hollow/klines/galley.py`.
 
 ## What it never does

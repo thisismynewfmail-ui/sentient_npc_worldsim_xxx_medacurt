@@ -28,9 +28,11 @@ const DRUM = [0, 2, -5], DRUM_R = 0.66, HAMMER = [0, 0.92, -4.12], HAMMER_L = 1.
 const COCK = -0.42, STRIKE = 0.42;                                       // the hammer's lean: back toward the rowers, and on the skin
 const PUMPS = [-3.05, -1.35, 0.4, 2.05];
 const VALVE = [0.5, 0.92, -2.6];
+const LEVER = [2.2, 0.4, 4.6], LEVER_L = 0.56;                           // the coupling's lever: at the stern's side, where the hall's stand is
 // the hull's spine: out of the floor at the stern, over the benches, its head bowed over the drum
 const HULL = [[0, -0.05, 5.45], [0, 1.15, 5.72], [0, 2.55, 5.25], [0, 3.42, 3.7], [0, 3.72, 1.4], [0, 3.74, -1.3], [0, 3.5, -3.5], [0, 3.12, -4.7], [0, 2.86, -5.12]];
 const KEEL = [[0, 0.1, 5.1], [0, 0.26, 3.6], [0, 0.31, 1], [0, 0.31, -2], [0, 0.26, -4.1], [0, 0.06, -5]];
+const PLATE = (a) => [Math.cos(a) * 0.55, Math.sin(a) * 8.5];                // a foot plate's section: thin and wide
 const curveOf = (P) => new THREE.CatmullRomCurve3(P.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
 const HULL_C = curveOf(HULL);
 const hullAt = (z) => {                                                  // the spine's height over the rowers at z (the part overhead)
@@ -49,7 +51,7 @@ const PIPE = (s) => [[s * 0.24, -0.05, 5.15], [s * 0.3, 1.1, 5.38], [s * 0.42, 2
   [s * 0.3, 2.9, -4.3], [s * 0.16, 2.78, -4.95]];
 
 // the bones of the one moving mesh (bmat SKIN: at most 24): 0-7 the oars, then the machine's own
-const B_RACK = 8, B_WHEEL = 9, B_ROD = 10, B_HAMMER = 11, B_PIN = 12, B_VALVE = 13, N_BONES = 14;
+const B_RACK = 8, B_WHEEL = 9, B_ROD = 10, B_HAMMER = 11, B_PIN = 12, B_VALVE = 13, B_LEVER = 14, N_BONES = 15;
 const keyed = (g, k) => { withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', k); g.attributes.aK.array.fill(k); return g; };
 
 // ---- the moving bone, each piece about its own pivot
@@ -75,7 +77,7 @@ function moving(q) {
   if (!far) put(B_RACK, boneKnot([0, RACK_Y - 0.03, CROSS_Z], 0.075, { q: 0.75, seed: 4 }));
   // the crank wheel, about x: a rim of bone, claws for spokes, a heavy lobe opposite the pin
   const rim = pathArc([0, 0, 0], WHEEL_R, 0, TAU, 32, 'x');
-  put(B_WHEEL, sweep(rim, (t) => 0.043 * (1 + 0.42 * Math.pow(Math.cos(TAU * 5 * t), 4)), { closed: true, radial: far ? 4 : 6, nseg: far ? 16 : 42, q: 1, profile: (a) => [Math.cos(a), 1.35 * Math.sin(a)] }));
+  put(B_WHEEL, sweep(rim, (t) => 0.043 * (1 + 0.42 * Math.pow(Math.cos(TAU * 5 * t), 4)), { closed: true, radial: far ? 4 : 6, nseg: far ? 16 : 36, q: 1, profile: (a) => [Math.cos(a), 1.35 * Math.sin(a)] }));
   const spokes = far ? 5 : 7;
   for (let i = 0; i < spokes; i++) {
     const a = i / spokes * TAU, p = (r, d, x) => [x, Math.sin(a + d) * r, Math.cos(a + d) * r];
@@ -96,6 +98,8 @@ function moving(q) {
   // the coupling's pin: a bone with a ring for a handle, standing in the cross piece
   if (!far) {
     put(B_PIN, sweep([[0, -0.16, 0], [0, 0, 0], [0, 0.19, 0]], (t) => 0.02 + 0.05 * (t - 0.5) * (t - 0.5), { radial: 6, nseg: 6, cap: true, q: 1 }), torus(0.062, 0.014, [0, 0.25, 0], [0, 0, 0], 4, 11));
+    // the coupling's lever, about its knuckle: a bone with a hooked head
+    put(B_LEVER, sweep([[0, -0.02, 0], [0, 0.3, 0.02], [0, LEVER_L, 0]], (t) => 0.036 - 0.012 * t + 0.02 * Math.exp(-(((t - 0.86) / 0.09) ** 2)), { radial: 6, nseg: 6, q: 1 }), ribBand([[0, LEVER_L - 0.04, 0], [0, LEVER_L + 0.05, 0.03], [0, LEVER_L + 0.05, 0.11]], 0.032, { q: 0.6, up: [1, 0, 0], tip: 0.3, segs: 4, radial: 5 }));
     // the valve's hand wheel, about its own spindle (toward the aisle and up)
     put(B_VALVE, torus(0.12, 0.017, [0, 0, 0], [0, 0, 0], 5, 15), sph(0.034, [0, 0, 0], [1, 1, 1.3], 6, 4));
     for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; put(B_VALVE, sweep([[0, 0, 0], [Math.cos(a + 0.35) * 0.07, Math.sin(a + 0.35) * 0.07, 0.012], [Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0]], (t) => 0.014 - 0.004 * t, { radial: 4, nseg: 2, q: 1 })); }
@@ -138,7 +142,7 @@ const KIND = {
   view: [0.9, 11.4, 0.2, 0.62, 2.6], detail: [1.5, 0.95, -1.1, 3.2, -0.55, 0.28], cam: [10.5, 3.6, -0.16],
   beacons: [[0, 3.2, 0, 2.0, 'sap', (d) => 0.25 * d.glowK + 0.75 * c01(d.st.sap) * d.glowK], [DRUM[0], DRUM[1], DRUM[2], 0.9, 'glow', (d) => 0.5 * d.glowK]],
   pick: [[-2.6, 0, -4.2, 2.6, 1.5, 3.7], [-0.75, 0, 3.3, 0.75, 1.8, 5.9], [-0.8, 1.2, -5.5, 0.8, 2.9, -4.7]],
-  service: { crank: ['brace', [0.52, 0.95, 2.95], 'tool'], restart: ['brace', [0.52, 0.95, 2.95], 'tool'], valve: ['lever', [VALVE[0] + 0.1, VALVE[1] + 0.12, VALVE[2]]], _: ['probe', [0.3, 0.8, 2.7], 'wand'] },
+  service: { restart: ['lever', [LEVER[0], LEVER[1] + 0.5, LEVER[2]]], _: ['tend', [LEVER[0], LEVER[1] + 0.35, LEVER[2]]] },     // (both at the hall's stand: a unit does not walk among the oars)
   sound: { r: 24, fn: 'galley' },
 
   parts(q) {
@@ -154,7 +158,7 @@ const KIND = {
       bone.push(vertebralArch(KEEL, { q: 0.6, pitch: 0.62, scale: (t) => 1.7 + 0.4 * Math.sin(Math.PI * t), vert: { r: 0.1, h: 0.17, proc: 0.07, trans: 0.16 }, back: [0, 1, 0] }));
       chitin.push(sweep(KEEL, (t) => (0.13 + 0.1 * Math.sin(Math.PI * t)) * (1 + 0.12 * Math.pow(Math.cos(t * 37), 6)), { radial: 8, nseg: 36, q: 1, profile: (a) => [Math.cos(a), 1.55 * Math.sin(a)] }));
       // the hull's lines on the floor: a strake down each side, from the root of the stern to the foot of the bow
-      for (const s of [-1, 1]) chitin.push(sweep([[s * 0.1, 0.06, 5.3], [s * 0.85, 0.07, 4.5], [s * 1.28, 0.08, 2.6], [s * 1.36, 0.08, -0.5], [s * 1.2, 0.08, -3], [s * 0.62, 0.07, -4.5], [s * 0.06, 0.06, -4.95]], (t) => 0.05 + 0.055 * Math.sin(Math.PI * t), { radial: 5, nseg: 20, q: 1, knot: 0.82 }));
+      for (const s of [-1, 1]) chitin.push(sweep([[s * 0.1, 0.06, 5.3], [s * 0.85, 0.07, 4.5], [s * 1.28, 0.08, 2.6], [s * 1.36, 0.08, -0.5], [s * 1.2, 0.08, -3], [s * 0.62, 0.07, -4.5], [s * 0.06, 0.06, -4.95]], (t) => 0.05 + 0.055 * Math.sin(Math.PI * t), { radial: 5, nseg: 16, q: 1, knot: 0.82 }));
     }
     bone.push(rootFlare([0, 0, 5.47], [0, 1, 0], 0.2, { q: far ? 0.45 : 0.7, seed: 3, spread: 2.2, h: 0.55, roots: 4, seg: 12, nv: 5 }));
     // ---- the great ribs, each knotted to the spine; between them thin ones that end in the air over each bench
@@ -173,10 +177,12 @@ const KIND = {
     for (let i = 0; i < 8; i++) {
       const s = bankOf(i), z = ROWS[i >> 1], gz = gateZ(i);
       if (far) { chitin.push(sweep([[s * 1.42, SEAT_Y - 0.05, z], [s * 2.58, SEAT_Y - 0.05, z]], 0.13, { radial: 4, nseg: 1, cap: true, q: 1, profile: (a) => [0.4 * Math.cos(a), 1.6 * Math.sin(a)], up: [0, 1, 0] })); } else {
-        const b = seatGeo('bench', { q: 0.3, len: 1.16, seed: 5 + i, stretcher: false });
-        bone.push(b.frame.translate(s * BANK, 0, z)); chitin.push(b.pad.translate(s * BANK, 0, z));
+        const b = seatGeo('bench', { q: 0.3, len: 1.16, d: 0.42, h: SEAT_Y - 0.01, seed: 5 + i, stretcher: false });
+        bone.push(b.frame.translate(s * BANK, 0, z + 0.05)); chitin.push(b.pad.translate(s * BANK, 0, z + 0.05));
         chitin.push(sweep([[s * 0.12, 0.1, z + 0.34], [s * 0.6, 0.05, z + 0.42], [s * 1.1, 0.05, z + 0.26], [s * 1.5, 0.08, z + 0.2]], (t) => 0.095 - 0.05 * t, { radial: 5, nseg: 8, q: 1, knot: 0.3 }));
-        bone.push(sweep([[s * 1.3, 0.13, z - 0.5], [s * 1.95, 0.1, z - 0.56], [s * 2.52, 0.13, z - 0.5]], (t) => 0.034 + 0.05 * (t - 0.5) * (t - 0.5), { radial: 5, nseg: 4, cap: true, q: 1 }));          // (where her feet push)
+        bone.push(sweep([[s * 1.3, 0.13, z - 0.5], [s * 1.95, 0.1, z - 0.56], [s * 2.52, 0.13, z - 0.5]], (t) => 0.034 + 0.05 * (t - 0.5) * (t - 0.5), { radial: 5, nseg: 3, cap: true, q: 1 }));
+        // (where her feet push: a plate of bone grown up off the rail, falling away from her, so that short legs and long ones both find it)
+        bone.push(sweep([[s * BANK, 0.235, z - 0.27], [s * BANK, 0.168, z - 0.39], [s * BANK, 0.066, z - 0.56]], 0.024, { radial: 6, nseg: 2, cap: true, q: 1, up: [0, 1, 0], profile: PLATE }));
       }
       // the socket: a claw of bone reaching out of the keel, a ball of flesh held in it, the oar through the ball
       const arm = [[s * 0.12, 0.3, gz + 0.12], [s * 0.55, 0.2, gz + 0.14], [s * 1.05, 0.26, gz + 0.06], [s * GATE_X, GATE_Y - 0.1, gz]];
@@ -194,7 +200,7 @@ const KIND = {
     const toRear = new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(DRUM[0], DRUM[1], DRUM[2]);           // (+y, the shell's depth, turned to -z; its mouth to the rowers)
     chitin.push(shell.applyMatrix4(toRear));
     const rimAt = (r, z) => pathArc([DRUM[0], DRUM[1], DRUM[2] + z], r, 0, TAU, 28, 'z');
-    bone.push(sweep(rimAt(DRUM_R, 0.03), far ? 0.052 : (t) => 0.047 + 0.022 * Math.pow(Math.cos(t * TAU * 5), 4), { closed: true, radial: far ? 4 : 6, nseg: far ? 12 : 42, q: 1 }));
+    bone.push(sweep(rimAt(DRUM_R, 0.03), far ? 0.052 : (t) => 0.047 + 0.022 * Math.pow(Math.cos(t * TAU * 5), 4), { closed: true, radial: far ? 4 : 6, nseg: far ? 12 : 34, q: 1 }));
     if (!far) {
       for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + 0.1, b = a + 0.16, p = (r, t, z) => [DRUM[0] + Math.cos(t) * r, DRUM[1] + Math.sin(t) * r, DRUM[2] + z]; bone.push(sweep([p(DRUM_R + 0.05, a, 0.03), p(DRUM_R + 0.02, (a + b) / 2, -0.12), p(0.52, b, -0.3)], 0.011, { radial: 4, nseg: 4, q: 1 })); }
       glow.push(sweep(rimAt(DRUM_R * 0.93, 0.066), 0.005, { closed: true, radial: 3, nseg: 26, q: 1 }));
@@ -215,8 +221,8 @@ const KIND = {
       PUMPS.forEach((z, i) => {
         flesh.push(sweep([[0, 0.36, z], [0, 0.5, z], [0, RACK_Y - 0.1, z]], (t) => 0.13 - 0.07 * t, { radial: 7, nseg: 3, q: 1 }));
         const s = i % 2 ? -1 : 1, up = [[0, RACK_Y + 0.24, z], [s * 0.05, 1.75, z + 0.1], [s * 0.34, 2.6, z + 0.06], [s * 0.6, 3.12, z]];
-        chitin.push(sweep(up, (t) => 0.042 + 0.018 * Math.pow(Math.abs(Math.cos(t * 26)), 6) + 0.085 * Math.pow(1 - t, 9) + 0.03 * Math.pow(t, 8), { radial: 5, nseg: 16, q: 1 }));
-        chitin.push(torus(0.185, 0.026, [0, RACK_Y + 0.1, z], [Math.PI / 2, 0, 0], 4, 13), torus(0.165, 0.022, [0, RACK_Y - 0.03, z], [Math.PI / 2, 0, 0], 4, 12));       // (hooped, as a cask is)
+        chitin.push(sweep(up, (t) => 0.042 + 0.018 * Math.pow(Math.abs(Math.cos(t * 26)), 6) + 0.085 * Math.pow(1 - t, 9) + 0.03 * Math.pow(t, 8), { radial: 5, nseg: 14, q: 1 }));
+        chitin.push(torus(0.185, 0.026, [0, RACK_Y + 0.1, z], [Math.PI / 2, 0, 0], 3, 11), torus(0.165, 0.022, [0, RACK_Y - 0.03, z], [Math.PI / 2, 0, 0], 3, 11));       // (hooped, as a cask is)
         bone.push(collarAt(up, 0.42 + 0.06 * i, 0.045, { q: 0.6, seed: 24 + i, w: 0.05 }));
       });
       // the pipes hang from the spine in slings of bone
@@ -224,6 +230,9 @@ const KIND = {
         const y = z < -2 ? 3.06 : z > 2.5 ? 3.14 : 3.2;
         bone.push(ribBand([[s * 0.08, hullAt(z) - 0.05, z], [s * 0.45, y + 0.2, z], [s * 0.74, y + 0.02, z], [s * 0.6, y - 0.13, z], [s * 0.47, y - 0.02, z]], 0.026, { q: 0.6, up: [0, 0, 1], tip: 0.3, segs: 9, radial: 5 }));
       }
+      // the lever's root: out of the stern, along the floor to where a unit stands, up to a knuckle that holds it
+      chitin.push(sweep([[0.12, 0.2, 4.8], [0.7, 0.06, 4.95], [1.5, 0.06, 4.9], [2.0, 0.14, 4.72], [LEVER[0], LEVER[1], LEVER[2]]], (t) => 0.095 - 0.045 * t, { radial: 6, nseg: 12, q: 1, knot: 0.23 }));
+      bone.push(boneKnot(LEVER, 0.085, { q: 0.6, seed: 51, sx: 1.2 }));
       // the relief valve: a gland of chitin on a stalk out of the keel, its mouth to the aisle
       chitin.push(sweep([[0.14, 0.34, VALVE[2]], [0.34, 0.5, VALVE[2]], [VALVE[0] - 0.04, 0.72, VALVE[2]], [VALVE[0] - 0.02, VALVE[1], VALVE[2]]], (t) => 0.06 + 0.035 * Math.sin(Math.PI * t), { radial: 7, nseg: 11, cap: true, q: 1, knot: 0.16 }));
       bone.push(collarAt([[VALVE[0] - 0.04, 0.7, VALVE[2]], [VALVE[0] - 0.02, VALVE[1] + 0.02, VALVE[2]]], 0.8, 0.075, { q: 0.6, seed: 6 }));
@@ -260,7 +269,7 @@ const KIND = {
     v.puffG = new THREE.Group(); v.puffG.position.set(VALVE[0] + 0.3, VALVE[1] + 0.12, VALVE[2]); near.add(v.puffG);
     v.puff = D._mesh(g.quad, S.m.haze, v.haze, v.puffG); v.puff.renderOrder = 11;
     // eased values, all fractions; the oars' own in plain arrays of numbers
-    v.s = { hz: 0.01, u: 0.35, cp: 0.99, rel: 0.01, sap: 0.5, hit: 0.01, hum: 0.5, sq: 0.01, dph: 0.01, loose: 0.01, on: 0.5, puff: 0.9 };
+    v.s = { flow: 0.01, hz: 0.01, u: 0.35, cp: 0.99, rel: 0.01, sap: 0.5, hit: 0.01, hum: 0.5, sq: 0.01, dph: 0.01, loose: 0.01, on: 0.5, puff: 0.9 };
     v.a = { ship: new Float64Array(8), fi: new Float64Array(8), li: new Float64Array(8), lag: new Float64Array(8), own: new Float64Array(8), w: new Float64Array(8), hold: new Float64Array(8) };
     const r = seeded(dev.seed + 77);
     for (let i = 0; i < 8; i++) { v.a.own[i] = (r() - 0.5) * 0.05; v.a.w[i] = 0.55 + 0.5 * r(); v.a.ship[i] = 0.5; v.a.lag[i] = v.a.own[i]; }
@@ -270,7 +279,7 @@ const KIND = {
 
   frame(D, dev, v, f) {
     const st = dev.st, s = v.s, a = v.a, dt = f.dt, cfg = dev.cfg, look = dev.look;
-    const cpl = st.cpl === 0 ? 0 : 1, rel = c01(st.rel), run = st.on ? dev.pwK : 0;
+    const cpl = st.cpl === 0 ? 0 : 1, rel = c01(st.rel), live = st.on ? c01(dev.pw * 5) : 0, run = live * dev.pwK, lit = (0.25 + 0.75 * live) * dev.glowK;
     // 1. the stroke: the whole machine has one phase, driven by the crew's strokes a minute; a heavy wheel takes its time
     const want = typeof st.sr === 'number' && st.sr > 0 ? Math.min(1, st.sr / 60) * run * cpl : 0;
     s.hz += (want - s.hz) * (1 - Math.exp(-dt * (cpl ? 0.9 : 5)));
@@ -316,6 +325,9 @@ const KIND = {
     m[5] = dz / L; m[6] = -dy / L; m[9] = dy; m[10] = dz; m[13] = ay; m[14] = az;
     m = M[B_PIN].elements;
     m[13] = RACK_Y + 0.02 + 0.26 * (1 - s.cp); m[14] = CROSS_Z + slide;
+    m = M[B_LEVER].elements;                                                                                         // (down toward the rowers while the crank is on its shaft, thrown back when it is off)
+    const la = 0.5 - 0.95 * s.cp, lc = Math.cos(la), ls = Math.sin(la);
+    m[5] = lc; m[6] = ls; m[9] = -ls; m[10] = lc; m[12] = LEVER[0]; m[13] = LEVER[1]; m[14] = LEVER[2];
     // 4. the hammer: cocked by the way back, let go just before the catch, thrown back by the skin
     const cock = u > 0.93 ? (u - 0.93) / 0.07 : u < 0.14 ? 1 - 0.55 * (u / 0.14) : u < 0.55 ? 0.45 * (1 - (u - 0.14) / 0.41) : 0;
     const hk = u > 0.93 ? cock * cock : cock, ha = COCK + (STRIKE - COCK) * hk, ch = Math.cos(ha), sh = Math.sin(ha);
@@ -323,22 +335,25 @@ const KIND = {
     m[5] = ch; m[6] = -sh; m[9] = sh; m[10] = ch; m[13] = HAMMER[1]; m[14] = HAMMER[2];
     s.hit *= Math.exp(-dt * 3.4); s.dph += dt * 21;
     v.drum.uAmp = 0.075 * s.hit + 0.004; v.drum.uPh = Math.PI / 2 + s.dph;
-    v.drum.uInner += glowStep((0.1 + 0.35 * s.hit) * dev.glowK * (n > 0 ? 1 : 0.4) - v.drum.uInner);
+    v.drum.uInner += glowStep((0.1 + 0.35 * s.hit) * lit * (n > 0 ? 1 : 0.4) - v.drum.uInner);
     // 5. the pumps and the sap
     s.sq += (sq * go - s.sq) * (1 - Math.exp(-dt * 12));
     v.pump.uAmp = 0.014 - 0.06 * s.sq;
-    v.pump.uGlowI += glowStep((0.08 + 0.35 * s.sq) * dev.glowK - v.pump.uGlowI);
+    v.pump.uGlowI += glowStep((0.08 + 0.35 * s.sq) * lit - v.pump.uGlowI);
     s.sap += (c01(st.sap) - s.sap) * (1 - Math.exp(-dt * 1.2));
     s.rel += (rel - s.rel) * (1 - Math.exp(-dt * 2.5));
-    v.sap.uFlow = 0.02 + 0.05 * go * s.cp + 0.12 * s.sq + 0.2 * s.rel;
-    v.sap.uI += glowStep((0.08 + 0.72 * s.sap + 0.16 * s.sq) * dev.glowK - v.sap.uI);
+    // (the shader multiplies its flow by the clock: the way gone is added up here, so a change of speed never jumps)
+    s.flow += dt * (0.02 * live + 0.05 * go * s.cp + 0.12 * s.sq + 0.2 * s.rel * s.sap);
+    v.sap.uFlow = s.flow / Math.max(1e-3, D.U.uTime.value);
+    v.sap.uI += glowStep((0.08 + 0.72 * s.sap + 0.16 * s.sq) * lit - v.sap.uI);
     v.sap.uAlpha = 0.55 + 0.4 * s.sap; v.sap.uBub = 0.3 + 0.7 * (1 - s.sap);
     v.skin.uGlowI += glowStep(dev.u.uGlowI - v.skin.uGlowI);
     if (!f.full) return;
     // 6. near only: the hull's breath, the valve
     pulseStep(dev, 0.22, f);
-    v.web.uPh = dev.ph; v.web.uAmp = (0.018 + 0.03 * s.sq) * (typeof cfg.breath === 'number' ? 0.3 + 1.4 * c01(cfg.breath) : 1);
-    v.web.uInner += glowStep(0.12 * s.sap * dev.glowK - v.web.uInner);
+    v.web.uPh = dev.ph; v.web.uAmp = (0.018 * s.on + 0.03 * s.sq) * (typeof cfg.breath === 'number' ? 0.3 + 1.4 * c01(cfg.breath) : 1);
+    v.web.uInner += glowStep(0.12 * s.sap * lit - v.web.uInner);
+    s.on += (live - s.on) * (1 - Math.exp(-dt * 1.5));
     s.puff = (s.puff + dt * (0.35 + 0.9 * s.rel)) % 1;
     const turn = s.rel * 5.2, cv = Math.cos(turn), sv = Math.sin(turn);
     m = M[B_VALVE].elements;                                                                                          // (its spindle toward the aisle, +x)

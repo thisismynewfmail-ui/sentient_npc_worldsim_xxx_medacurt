@@ -69,7 +69,7 @@ LINES = {
         ("I keep looking over my shoulder for the shore.", "I keep looking over my shoulder for the shore. Stupid. Stupid."),
     ],
     # ---- what the hull does
-    "galley.pulse": [
+    "galley.white": [
         ("White. It goes white. All right. All right.", "White - gods - it goes white - all right, damn you, all right."),
         ("It heard me stop. It's in my head and it heard me stop.", "It heard me stop. It's in my bloody head and it heard me."),
         ("Three strokes. I got three strokes out of it that time.", "Three strokes I got away with. Worth it, you bastard."),
@@ -142,7 +142,7 @@ THOUGHTS = {
     "galley.call": ["Look over here. Please look over here.", "They walk like people.", "Don't let it be one of them wearing somebody."],
     "galley.despair": ["I'm the lock. I'm the lock on my own door.", "The shore's behind me. It's always behind you, rowing.",
                        "Who's fed the cat?"],
-    "galley.pulse": ["It doesn't know what I'm thinking. Only what I'm doing.", "Eight strokes till it cools.", "Cry later."],
+    "galley.white": ["It doesn't know what I'm thinking. Only what I'm doing.", "Eight strokes till it cools.", "Cry later."],
     "galley.stroke": ["It never misses. Nothing alive never misses.", "Was that slower? Somebody slowed it.",
                       "Mother's clock had a kinder sound."],
     "galley.time": ["I'm not alone in this. I can feel it in the wood.", "If we can row together we can stop together.",
