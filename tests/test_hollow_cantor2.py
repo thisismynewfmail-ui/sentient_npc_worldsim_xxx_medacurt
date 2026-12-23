@@ -754,8 +754,15 @@ def a6_relax():
     for why, w in (("energy 0.45", woman("c", med={"strain": 0.3}, body={"energy": 0.45})),
                    ("strain 0.45", woman("d", med={"strain": 0.45})),
                    ("a draw 10 gh ago", woman("e", med={"strain": 0.3, "draw_t": NOW - 10 * GH})),
-                   ("out of the world", woman("f", med={"strain": 0.3}, body=None, mind=None, world=False))):
+                   ("strain 0.45 out of the world", woman("f", med={"strain": 0.45}, body=None, mind=None, world=False)),
+                   ("a draw 10 gh ago out of the world",
+                    woman("f2", med={"strain": 0.3, "draw_t": NOW - 10 * GH}, body=None, mind=None, world=False))):
         check(A.fit(w, "palate", crit) == 0.0, "A6 never below rested-lite: %s refused" % why)
+    out = woman("f3", med={"strain": 0.3}, skills={"cooking": 0.0}, body=None, mind=None, world=False, deck=3,
+                hall="landing_d3")
+    check(A.fit(out, "palate", base) == 0.0 and close(A.fit(out, "palate", crit), f),
+          "A6 ... and the same relaxation in a hive nobody is near (a body nobody sees reads as at rest): fit %.3f as the "
+          "same woman's seen" % A.fit(out, "palate", crit))
     tagged = dict(crit, tags={"line:sap": {"until": NOW + 5 * GH, "by": "player"}})
     check(A.fit(tired, "palate", tagged) == 0.0, "A6 never while an attribution tag lasts (F1(1))")
     old = dict(crit, tags={"line:sap": {"until": NOW - 1.0, "by": "player"}})
@@ -1712,9 +1719,9 @@ def r_heart_gate():
     c3 = D3.by_nid["hN"]
     aps3, cs3 = _apps(s3)
     mv3 = [(m.nid, m.dest, m.via) for m in run(dict(s3, appointments=aps3)) if m.dest == "heart1"]
-    check(not A._work_ok(D3, kd, c3, D3.ctx(c3)) and A.heart_fit(D3, kd, c3) and mv3 == [("hN", "heart1", "bg")],
-          "finding 4: out of the world the row's body clauses give way to heart_ok's reading - the Heart refilled in "
-          "an unwatched hive (%r)" % mv3)
+    check(A._work_ok(D3, kd, c3, D3.ctx(c3)) and A.heart_fit(D3, kd, c3) and mv3 == [("hN", "heart1", "bg")],
+          "finding 4: out of the world the row's body clauses read her as at rest and heart_ok asks the place that keeps "
+          "her - the Heart refilled in an unwatched hive (%r)" % mv3)
     strained = dict(oow, nid="hS", med=dict(oow["med"], strain=0.35))
     unfed = dict(oow, nid="hC", kind="loom", dev="lm1")
     failing = dict(oow, nid="hF", ask="failing:energy")
