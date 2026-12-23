@@ -23,8 +23,8 @@ Server
 4. **Same life near and far (U8)**: one 1200 s step = 1200 one-second steps within 0.01 on med, st, proc numbers and trays: closed forms, no "per call" counts; whole items (a bobbin, a reel) are events. `work()` is not cut at her session's end,
    only `bg` is: stop her part at `end_t` yourself.
 5. **Panel**: `fx="tap"` / `"phrase"` verbs never reach `do_<verb>`: read `ah["tap_ev"]` / `["phrase_ev"]` in your `tick`, do not pop them. `free` with a `when` needs a per-slot release Seq that ends in `free`. Slot map, vitals, log and find
-   tabs are the framework's: pass `slotmap={...}`, never build those widgets. A device verb's predicate has no focused woman (`c.nid` None): use `c.dev["occ"]`. After a timing or align lock opens, its input verb is shut until the hive re-keys
-   (`panel.rekey`): re-key when the next round starts. `end_t` moves only through `devices.lower_end`; easing or pausing never lengthens a session.
+   tabs are the framework's: pass `slotmap={...}`, never build those widgets. A device verb's predicate has no focused woman (`c.nid` None): use `c.dev["occ"]`. After a timing lock opens, its input verb is shut until the hive re-keys
+   (`panel.rekey`): re-key when the next round starts. An `align` lock never opens for good (CORRECTED 10:46: it is a state the player holds, not a key). `end_t` moves only through `devices.lower_end`; easing or pausing never lengthens a session.
 6. **Sabotage effects**: `<line>_zero:<deck>` holds the line, it does not stop your machine; `line_zero:<line>:0` empties it once; `...@dev:0` holds until mended. The player's chosen argument is not passed on (being fixed). `ECO.mend` /
    `ECO.resume` lift holds: your own flags (`cut`, `cpl`, `gnd`) must follow. `sabotage(..., "jam")` sends no fx: send `hollow_jam` yourself; no alarm either: the panel raises it.
 7. **Stops**: the framework does not enforce the row's `stops`: your tick/bg does. `Devices._floor` clears `ah["ease"]` as soon as every vital is clear: keep your own flag for your own stops.
@@ -38,7 +38,7 @@ Client
 13. The two galleries give your kind its DEFAULT seats, not the hive's (`g` is not on their tiles): being added (`kitc`: `demo.g`, `demo.variants`). Until then look at the real layout through a private harness (runs/devkit/demo/client/run.py).
 14. Nothing allocated in `frame()`; pose helpers called with computed numbers box them; glow only through `glowStep`; broken devices get no `frame()` call.
 Words
-15. test_hollow_lines.py refuses: egg(s), womb, caul, breed-, fertil-, larva-, intimate, lover(s), any "strip", brand/scar/mark on captives, girl/lass/maiden, daughter/son/child/baby/mother, wet/damp/soaked/dripping/clinging/sheen, ok/yeah/gonna; lines
+15. test_hollow_lines.py and test_hollow_minds2.py (its M7) refuse: egg(s), womb, caul, breed-, fertil-, larva-, intimate, lover(s), any "strip", brand/scar/mark on captives, girl/lass/maiden, daughter/son/child/baby/mother, wet/damp/soaked/dripping/clinging/sheen, ok/yeah/gonna; lines
     <= 110 characters, >= 4 unique (plain, strong) pairs a key, only keys starting with your kind's name (or `sight.<key>`).
 
 ## Branch names (09:50 UTC)
@@ -59,7 +59,7 @@ Words
 25. `align` locks never fail, but still go into the alarm's record: `found=0.0`. A care verb's lock too.
 26. Exits read `ah.*` as None out of the world: decide exits by `med.*`. In `release_record` only `sm["med"]` survives what `give_back` writes.
 27. A lit material's base colour is per material, not per device: "turns from grey to gold" is a second part (GROW) or the crystal material. Membranes have only the BREATHE variant.
-28. The fuzz suite takes `--kinds <key>`, the others `--kind <key>`.
+28. The fuzz suite takes `--kinds <key>`, most others `--kind <key>`; CORRECTED 10:46: `test_hollow_panel.py` has no such option: use `runs/devkit/demo/panel/gate.py --kind <key>`.
 
 ## Decisions of the coordinator (binding)
 - **State keys**: your own `kspec` row may add `st` keys the stub lacks when the drawing would otherwise lie (drover's `rest`, lavage's `o`): publish only what the browser needs, inside the budget of the live message; name each in doc_delta.md. Never rename or drop a stub's key.
@@ -73,7 +73,7 @@ Words
 30. **A lock per place (`on="slot"`) at an EMPTY place**: today `lock_state` answers "shut" there while the verb is refused, so I-GUARD goes red for every such kind (the handbook's demo too). `kits` is changing it: an empty place's lock answers "none" and is
     drawn as a dash. Keep the lock where your design has it (per place); do not move it to the device to please the gate. Until the fix lands, that one I-GUARD line is a known red: say so in your report and go on.
 31. `devices.lower_end` rounds to 0.1 s, sometimes UP, and then the monitor undoes a care act (MONOTONE): `kits` floors it. Until then pass `math.floor(t * 10) / 10`.
-32. A kind with many places: `Kind.vals` runs once a place for the slot map, five times a second: let costly values be worked out when they are read (d3-drover's draft: a dict subclass, `dev_drover.Vals`).
+32. A kind with many places: `Kind.vals` runs once a place for the slot map, twice a second for every open browser and on every push (CORRECTED 10:46: not five times): let costly values be worked out when they are read (d3-drover's draft: a dict subclass, `dev_drover.Vals`).
 33. `Her.set/pin(hope=...)` in the runner sets her FEELING of hope; a will flag of the same name (murmur, consoler) is being made pinnable (`wp31r`).
 34. A button whose argument is chosen live (a flask, a deck, a woman): there is no widget for it yet; `kits` + `kitc` add a `chips` widget (server list of `[value, label]`, the chosen value goes with the verb). Declare the verb with `ArgSpec.pick(...)`.
 35. An order's `call` in the Cantor's records is the hall she is in (or "call"), not the name of a pattern: the Carillon's `pattern_of(hive, order)` gives the pattern.
@@ -110,7 +110,7 @@ Words
 53. **`05_client.md` is there** (10:36), with a working demo model (`demo/client/kind_demo.js`, `check.mjs`, `run.py`; picture: `pictures/demo_client.jpg`). Its trap 0: `st.on !== false`. Still being written: `03_economy.md`. The small proofs the chapters and this list name travel to your
     machine too (`runs/devkit/scratch/<chapter>/`).
 
-## 10:40 UTC: `06_look.md` is finished (poses, fit, pictures, art direction) - with tools that need neither a browser nor a lane
+## 10:31 UTC: `06_look.md` is finished (poses, fit, pictures, art direction) - with tools that need neither a browser nor a lane
 54. `demo/look/check_pose.py` (the neutral-pose envelope on YOUR pose, three heights), `demo/look/check_fit.py` (is a part of the machine inside her body or through her skirt; do hands and soles rest on something), `demo/look/sketch.py` (nine views in about 25 s). Run all three before you call a model
     done, and again after every change to a seat, a rest, a clamp or a pose: the shared people suite does not check registered poses yet.
 55. **Positive `lean`, `spineX`, `chestX` lean her BACK.** Six cases of client_arch.md 5.3 are written the other way round (healer, stepmill, drover, ignition, yoke, lavage), and plan.md section 2 supersedes 5.3 for throatway, inmost, ignition, galvanic and vigil. A palm lies 13-17 cm under the grip point;
@@ -120,7 +120,7 @@ Words
 58. `Kind.vals` must look at `ah["ease"]` (while the framework eases her, `tick` is not called: a rate reckoned there is a lie). A number read out of a mixed array and reassigned is boxed at each write: Float64Array. Split a long `frame()` into functions that take only objects.
 59. `tests/test_hollow_kind.py`: a headache is `body.head_pain`, which the runner cannot see yet (U2/U3; being fixed); document `body.pain` (a third of it) as well. A `pins` lock is refused by U6 wrongly (being fixed).
 
-## 11:08 UTC: WHAT THE FIRST FIVE INDEPENDENT CHECKS FOUND (Tally, Censer, Somnarium, Mind's-Eye Lathe: 51 findings, all FAIL). Look for these in your own machine BEFORE you hand it over; every checker looks for them now
+## 10:41 UTC: WHAT THE FIRST FIVE INDEPENDENT CHECKS FOUND (Tally, Censer, Somnarium, Mind's-Eye Lathe: 51 findings, all FAIL). Look for these in your own machine BEFORE you hand it over; every checker looks for them now
 60. **Pictures at 3 m, 10 m, 30 m, by day and by night, and in EVERY state**: running, no power (`pw` 0), stopped (`on` false), broken, jammed, empty, full. Found: a drum that turns and glows without power, a dead slab whose seams stay lit, a machine that vanishes at 30 m, a haze that pops out at 48 m.
 61. **One organism**: nothing ends in the open, nothing hangs on nothing (a spine of separate vertebrae with air between them; a keel that never reaches the chair; a foot beside its cord). Follow every big part from end to end in a picture.
 62. **Again a smooth round end** (38a) at the crown of two machines of four. A shaft that ends in a knob: hook it with a `ribBand` claw (tip 0.15) keyed to the same bone (about 100 triangles). A smooth dark mass reads as a blob: the same volume as pairs of pointed `ribBand` scutes over a thin core (d4-spinneret).
@@ -137,3 +137,22 @@ Words
 73. **Pregnancy**: no machine ever holds a pregnant woman (boundary); the doors refuse her (repair: `kitd`): do not work round G4.
 74. Smaller: a chore that `needs` water cannot be done when it is needed (shelfward); `KIND.service._` makes every guiding job a named point (spinneret); a `sweep` profile is [height, across]; a body that glows by itself needs `ownGlow: true`; exertion of 0.1 or more ends in hyperthermia in one long step, 0.08 is usable; junk in a save must
     heal, not raise every beat; `dev_<key>._fade` of a study goes out when `kits` brings the shared decay (READY.md will say so).
+
+## 10:46 UTC: the mind chapter is finished: `04_mind.md`, with a gate for ONE kind that runs in a second
+75. **Run it now**: `python3 -B $D/demo/mind/check_mind.py --kind <key>` (D = runs/devkit; `--draft <dir>` for uncommitted files; 32 planted faults, all caught). At 10:35 twelve drafts failed it; the exact lines are in `runs/devkit/scratch/mind/gate_all/<key>.txt`:
+    arbour ("breastbone" on the docs page), consoler (reader of `turn` is a helper `turn_of`; "thigh" on the page), galley (event mode `flinch` has no signs), galvanic (reader of `share` is `Line.__init__`, a form R-5 cannot match), ignition (no emotion `relief`), lavage (reader of `stop` is `_stops`; "like children" twice in
+    `sight.lavage`: CONTENT BOUNDARY, change it first), mindseye (no emotion `amusement`), orrery (`tense` missing in `readers`), palate ("girls" in `palate.feign`), shelfward (no emotion `defiance`), stepmill ("thighs" in dev_stepmill.py:345 and pose_stepmill.js:127), vigil ("wet" in PAINS).
+76. **CORRECTED: `mind.readers` is REQUIRED** (until 10:36 the chapter said to leave it out): the registry suite asks a live kind to name, for every will flag, the function whose own source holds `KS.will(ah, "<flag>", bg)` or `ah.get("<flag>"`: not a helper it calls, not a constant for the name.
+77. A stub (`live: False`) may hold no mind, verbs or words: `live: True` comes in the same commit as the words.
+78. Hope has two homes: an event row's `("hope", x)` moves only the feeling, `cm["hope"]` drives despair, call and plead. `[defiant]` counts as resisting only when `mind.class` says so. There is no `mind_event` and no `mind.feel` key: the `feel` hook is found by its name.
+79. Event names that act by themselves whatever your row says: `wake`, `gem`, `pulse`, `band`, `taken_*` (captive_mind.py:1530-1549): galley and stepmill use `pulse`, carousel `band`: choose another word or read what it does. A bare `%` in an event's memory text loses her whole second: write "per cent".
+80. A mode is taken for a flinch at a unit's touch only when it is named panic, struggle, resist, claustro, terror or break (captive_mind.py:2213).
+
+## 10:56 UTC: NEW IN factory-next (from `kitc`; what you can rely on now)
+81. **Service points stand in the MODEL's own frame** (like `pick` and `beacons`: x across, y up, -z the way the device faces, origin = the anchor cell's floor centre for one place, the middle of the row or ring, `g.ax`, for several). A 4th field `'a'` puts a point in the ANCHOR cell's frame instead (a console, a jar, a valve beside the unit's
+    stand): `service: { stoke: ['tap', [-7, 1.1, -0.6], null], tune: ['tend', [0.6, 1.2, -0.3], null, 'a'] }`. A unit does not walk along the machine: a point more than 0.4 m beyond its arm, measured from the device's `stand`, is watched, not worked: give every chore a point near the stand.
+82. **`layoutOf(dev, at)`** (one optional hook, read once when the device is placed): returns any of `{pick, beacons, service}` for THIS device's layout (`dev.g`, `dev.f`); `at([x, y, z])` turns a place given as `tile.g` gives it into the model's frame. For machines whose height, length or lectern differs from hall to hall (censer, stepmill,
+    galley, murmur). There is no `beaconAt`.
+83. **One effect, several galleries**: a `hollow_*` fx may carry `also: [[x, y, z], ...]` (world, at most 7 more places): bolt and sound play once at `pos`, everybody held within reach of each place flinches (ignition).
+84. **Haze gone is silent**: `hollow_haze` with `on: 0` plays no breath.
+85. A thing leaving the floor for the belts goes through a dry iris now (bone collar, chitin blades on pins): throatway and halls use the same language; no flesh torus, no ring that squeezes.

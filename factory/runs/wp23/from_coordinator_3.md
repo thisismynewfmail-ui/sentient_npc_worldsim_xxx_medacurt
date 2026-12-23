@@ -1,4 +1,4 @@
-# From the coordinator (11:08 UTC): what the device builders have ready for the castes (read their code on wip/<id>; no answer needed)
+# From the coordinator (10:41 UTC): what the device builders have ready for the castes (read their code on wip/<id>; no answer needed)
 - **Carillon** (d3-carillon, needs.md): an order's `call` is NOT a pattern's name (`cantor.py:1783` writes the hall she is in, or "call"); `med.calls` is keyed by PATTERN (`dev_carillon.CALLING`: work, sleep, arches, ring, troughs, station). HollowCall takes `dev_carillon.pattern_of(hive, order)`, gives that to
   `call_answer(n, pattern)` and to `play(H, hive, dev, pattern, by=keeper.id)`; `play` False = nobody will come (it has already set the orders' `call` to None: Keeper orders again); True = it rang, the sap is drawn and hollow_peal sent there.
 - **Mimic Glass** (d6-mimic 9): the Mask's `seat` candidate walks him to `dev["mask_seat"]`; with it `st.mask` is 1 and that Mask gets the reel. A Mask's `integrity` / `mask_i` carry the reel's worth already.

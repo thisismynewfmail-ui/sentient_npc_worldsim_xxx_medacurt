@@ -1,4 +1,5 @@
-"""What `if rate > 0` instead of a share costs: the demo's `equal` with the wrong effort()."""
+"""What `if rate > 0` instead of a share costs: the demo's `equal` with the wrong effort().  It ends "1 FAILED" on purpose:
+near = far no longer holds for the starving hive (strain .1036 against .1100)."""
 import sys
 sys.path.insert(0, "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/economy")
 sys.argv = ["run_demo.py", "equal"]

@@ -11,6 +11,7 @@ def git(*a, raw=False):
     return r.stdout if raw else r.stdout.decode().strip()
 def say(i, f):
     p = f"{OUT}/{i}/{f}"
+    if f == "READY.md": return f"{i} READY.md: " + open(p, errors="replace").read()[-420:].replace("\n", " ")
     if f == "needs.md": return f"{i} needs.md: " + " / ".join(l.strip() for l in open(p, errors="replace") if l.strip())[:420]
     try: j = json.load(open(p))
     except Exception as e: return f"{i} {f} unreadable ({e.__class__.__name__})"
@@ -23,7 +24,7 @@ fails = 0
 while True:
     try:
         heads = {}
-        for l in git("ls-remote", "origin", f"refs/heads/{W}d[1-6]-*").splitlines():
+        for l in git("ls-remote", "origin", f"refs/heads/{W}d[1-6]-*", f"refs/heads/{W}kitp*", f"refs/heads/{W}kitd*", f"refs/heads/{W}kitm*").splitlines():
             h, r = l.split(); heads[r.split(W, 1)[1]] = h
         new = [n for n, h in heads.items() if st["heads"].get(n) != h]
         if new: git("fetch", "-q", "origin", *[f"+refs/heads/{W}{n}:refs/remotes/wip/{n}" for n in new])
@@ -37,7 +38,7 @@ while True:
                         rel = "/".join(parts[3:]); q = f"{OUT}/{parts[2]}/{rel}"; b = t.extractfile(m).read()
                         os.makedirs(os.path.dirname(q), exist_ok=True)
                         with open(q, "wb") as fh: fh.write(b)
-                        if rel == "needs.md" or STAGE.match(rel):
+                        if rel in ("needs.md", "READY.md") or STAGE.match(rel):
                             k, d = f"{parts[2]}|{rel}", hashlib.sha1(b).hexdigest()
                             if st["files"].get(k) != d: st["files"][k] = d; print(say(parts[2], rel), flush=True)
             elif not st["began"].get(n):

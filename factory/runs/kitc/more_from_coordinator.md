@@ -28,13 +28,13 @@ Do this before your next item, commit it alone, tell it in READY.md (it also con
 - `fx.js _factorySound('hollow_peal')` (d3-carillon): multiply `loud` by the nearest carillon's `cfg.peal / 0.7` (its "Peal volume (what you hear)" cosmetic cannot reach the sound otherwise).
 - Beacons (d5-censer 3): it proposes `K.beaconAt(dev, i, out)`, read once when the device is made (your item 4 / B).
 
-## 10:58 UTC: the list is split. Taken off you: **the lock widget's "none" and the `chips` widget** (10:02) go to the new team **kitp** (panel engine and widgets.js, panel_ui.js; on another machine). The suites' items of your notes (N-5b, per-kind flags, G9 for registered poses) go to **kitm**. You keep everything else, first the gullet.
+## 10:38 UTC: the list is split. Taken off you: **the lock widget's "none" and the `chips` widget** (10:02) go to the new team **kitp** (panel engine and widgets.js, panel_ui.js; on another machine). The suites' items of your notes (N-5b, per-kind flags, G9 for registered poses) go to **kitm**. You keep everything else, first the gullet.
 New for you:
 - **N4** (wp30): `web/js/game.js` on('container') must ignore a `refresh` message when no window is open, and must not play the opening sound again on a refresh.
 - `web/js/person.js:1132`: `holdSpeed(hold)` is called without the model: with `registerPose('x', {speed: (hold, m) => .6 + m.s * 0})` the live woman stands still while the crowd figure walks (runs/devkit/06_look.md).
 - The people gallery's couch back never follows `recline` (`tools/hollow_people_gallery.mjs:342-343`).
 
-## 11:06 UTC: HOT, right after the gullet: **the grey anchor block stands inside every new machine** (checks of the Tally: "the first thing one sees below the drum"; the Mind's-Eye Lathe: "a flat grey slab is the seat"; the Yoke's hall stools; the Galvanic's slab)
+## 10:40 UTC: HOT, right after the gullet: **the grey anchor block stands inside every new machine** (checks of the Tally: "the first thing one sees below the drum"; the Mind's-Eye Lathe: "a flat grey slab is the seat"; the Yoke's hall stools; the Galvanic's slab)
 The chunk mesher draws `hdev_<kind>` (cube, chair, stool ...) and the `hollow_socket` stools under the models; every one of 33 builders hides them his own way or forgets. Cure it once: a registry flag on the 33 factory kinds' blocks (`bare`: not drawn by mesher_worker.js nor in the far view, but solid, pickable, breakable and outlined
 exactly as now), and a meta bit (or a twin block) for the sockets that `hive_gen2`/the stamp place for factory kinds, so that v1's stay visible. v1's kinds unchanged (pictures before / after of one v1 hall, test_hive_v1_pin). When the model is not there (no WebGL2 batch yet, module failed), the block IS drawn: a machine must never be
 invisible. Tell the builders in READY.md: a seat, a cushion or a step they took from the block must now be their own geometry (name the kinds that lose something: look at each on `wip/d*` with the devices gallery or runs/devkit/demo/look/sketch.py).

@@ -40,7 +40,7 @@ ROW = dict(
     fit={"apt": (("med.grade.stamina", 1.0), ("calm", 0.2)), "hist": ("tired",)},
     med={"strain": {"in": 0.02, "cap": 0.6}},
     stops=[[["med.strain", ">=", 0.6]]],
-    body={"fed": True, "warmth": 0.9, "exertion": 0.15, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
+    body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
           "conscious_floor": 0.0, "posture": "seated"},
     # ---- the hive's hands (chores.py does them, sees who may, spends `needs`, and has the unseen hand; a kind with a
     #      `tray` has `collect`, every machine `repair` and `regrow`, one that can be sabotaged `service`) ---------------

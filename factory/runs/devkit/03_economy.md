@@ -198,14 +198,18 @@ At bank .45 (DIM) rate is x .75; with a fault `mx` falls to .6; if the salt last
 
 ### 2.5 The 33 rows: what the engine does, what is yours
 
-Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows33r.py`). **Bold: the row's number is not what its page means**; the right-hand side says how to put it right. "0.0 + needs" = write 0.0 in the row and let a chore's `needs` or `ECO.draw` pay at the event. **A number that is not 0.0 must be a PLACE's share**: `U-E` asks row x places (`v_places.py`: a beam as `8.0` with `eco_units` 1 fails by 51 %; `4.0` with `eco_units` 0 unless both work, else None, makes the same water and passes).
+Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows33r.py`). **Bold: the row's number is not what its page means**; the right-hand side says how to put it right.
+
+- **"0.0 + needs"** = write 0.0 in the row and pay at the event, by a chore's `needs` or by `ECO.draw`. The same for a *product* that comes at times (a pressed dose, a finished design): 0.0 in `makes`, and `LG.put` your own constant x `ECO.rate(hive, dev)` when it is done (`ECO.made` gives 0 then). The Cantor and the growth read only the keys of `makes`.
+- **A number that is not 0.0 must be ONE PLACE's share of a steady flow**: `U-E` asks row x places (`v_places.py`: a beam as `8.0` with `eco_units` 1 fails by 51 %; `4.0` with `eco_units` 0 unless both work, else None, makes the same water and passes). On the drafts of 10:20 UTC U-E is red for this in yoke, galvanic, censer, thorn (`v_ue_kinds.py <key>`).
+- A *line* cannot be 0.0, the settle multiplies it: one that comes at times (the Censer's calm, breath by breath) is red in U-E whatever you write. Reported.
 
 | kind (places) | the engine takes, makes a game hour | yours |
 |---|---|---|
 | carousel (6) | torque threshold | at a grading's end: `LG.put` towndust, `learn` reflex and anatomy, the census, ledger and grade records |
 | tally (0) | - | census records; look at `hive["eco"]["freeze"].get("census")` first |
 | shelfward (10) | - | springs in `st.w`; `draw_line("sap", .002)` a grille lift |
-| censer (0) | **resin .25**, calm .3, day and night | a charge is four breaths: 0.0 + needs (`refill`); no calm while it does not breathe (`eco_units`) |
+| censer (0) | **resin .25**, calm .3, day and night | a charge is four breaths: 0.0 + needs (`refill`); calm only while its breath lies there (`eco_units`) |
 | carillon, lavage (4), drover (6) | torque threshold (not the carillon) | carillon: sap .002 a grille it opens |
 | consoler (1), mimic (1) | calm .05; - | mimic: `learn("mimic", ECO.made(...))` |
 | lexicon (1) | - | `learn("lexicon", x, town)`; the hoard goes through `LG.hoard_route`, 10 things a gh |
@@ -213,7 +217,7 @@ Measured with every place full, everything it eats in plenty, `mx` 1.1 (`v_rows3
 | lung (6) | water .3, pneuma .252 | rhythm is the engine's |
 | orrery (1), bellows (1) | salt .01; water .04 | haem, ichor: `LG.put` goes straight to the bank; bellows also lumen |
 | spinneret (1) | ichor 13.3 = 20 a bobbin: right | clotsilk |
-| thorn (1) | **towndust .25 = 6 a day; heat .055 always** | a pinch a dose: 0.0 + needs; heat only in the fever (`eco_units` 0 otherwise); serum 3 doses x titre |
+| thorn (1) | **towndust .25 = 6 a day; heat .055 always** | a pinch a dose: 0.0 + needs; heat only in the fever (`eco_units` 0 otherwise); serum at the press, 3 doses x titre: 0.0, put it yourself |
 | bloom (1) | **ichor 60 a gh = 1440 a day** | 60 a cycle: 0.0 + `ECO.draw` when a cycle starts |
 | orchard (6) | gel, salt .03, water .6; **haem 6 a gh** | 1 a transfusion: 0.0 + `ECO.draw(..., care=True)` |
 | arbour (2) | **geodes 2, clotsilk 2, ichor 20, medicine 2 a gh; what is missing becomes a debt** | a fracture, a dressing, a cast, an injury: all 0.0 + `needs`; `learn("medicine", x)` |
@@ -325,7 +329,7 @@ It reads LIVE rows only (compiled in `alloc.py:700-770`). A decision: exits firs
 | `recovery` | `{treats, prio, rates}`: lowest `prio` first for a failing vital; never staffed by need. The row's `rates` are a game HOUR's, `dev_cradle.drift(med, hours, rates)` wants a game DAY's: x 24. Your `tick` and `bg` apply them |
 | `doctrine.wants` | want x 1.3 in that hive, a floor of .3 while its product is under .9 of the cap, and `shed` + 1 |
 
-**What a rule can see** (`v_exit_ctx.py`): `med.*`, `notes.*`, `held_h`, `hive.*` always. Of the device only `id kind deck hall slots free on jam fault broken`: `dev.st.*`, `dev.proc.*`, `dev.tray`, `dev.wear` read their defaults, so such an exit never fires. `ah.*` reads **0.0** out of the world (`<=` rules fire at once, `>=` never); `body.*` and `mind.*` clauses are False there; in an `entry` they read as a body at rest on `fp/kits`. So: decide by `med.*`, or count with `CANTOR.note`. **A key that is not there**: `==`, `<`, `>` are False, but `is False`, `!=` and `not in` are True (`v_when.py`).
+**What a rule can see** (`v_exit_ctx.py`): `med.*`, `notes.*`, `held_h`, `hive.*` always. Of the device only `id kind deck hall slots free on jam fault broken`: `dev.st.*`, `dev.proc.*`, `dev.tray`, `dev.wear` are not there, so such an exit never fires (with `is False` or `!=`: at once). `ah.*` reads **0.0** out of the world (`<=` rules fire at once, `>=` never); `body.*` and `mind.*` clauses are False there; in an `entry` they read as a body at rest on `fp/kits`. So: decide by `med.*`, or count with `CANTOR.note`. **A key that is not there**: `==`, `<`, `>` are False, but `is False`, `!=` and `not in` are True (`v_when.py`).
 
 ### 2.11 The Cantor: what you call, and when
 
@@ -350,7 +354,7 @@ A row: `{"job", "caste": (...), "when": rule, "w", "dur" clock s, "needs": {res:
 - **You get for nothing** (gen 2): `repair` (clotsilk 1, plates 1; + 1 gem for dynamo galvanic ignition vigil orrery; + 1 silk for ganglion lattice mindseye mirrorhands memory vigil), `regrow` (bloom 1, clotsilk 2), `service` if the row has a sabotage verb or dials (every 48 gh, or found sabotage), `collect` if it has a `tray`. **You write rows for** `restart` and `unjam` (as in the skeleton: rows, no code; without them a stopped machine stays stopped) and your own jobs (`refill`, `turn`, `scrape`, `elute`, ...).
 - `fn(self, H, hive, dev, by=None, ...)` does the effect and returns True; `chores.do` checks the hand first and spends `needs` after. **Never check `by`, never draw the needs yourself.** Goods it takes out are *returned* (`[items]` or `{"n": {res: x}, "q": [items]}`), not stored. An own `restart` or `service` method runs first, then `ECO.resume` or the service round (found alarm, `ECO.mend`).
 - `needs` may name stocks, stored lines and `core` (a gem or a geode), not `hoard` (never met today; `kits`).
-- `when` sees `dev.st.*`, `dev.tray`, `dev.jam`, `dev.fault`...; clauses on `med.*` or `ah.*` are asked of everyone in the machine. A broken machine has only `regrow` open. **Nothing may be open at birth**: no new row has `on`, so `["dev.st.on", "is", False]` is true on every new machine; ask `dev.proc.stopped`.
+- `when` sees the whole device (`dev.st.*`, `dev.proc.*`, `dev.tray`, `dev.jam`, `dev.fault`...); clauses on `med.*` or `ah.*` are asked of everyone in the machine. A broken machine has only `regrow` open. **Nothing may be open at birth**: no new row has `on`, so `["dev.st.on", "is", False]` is true on every new machine; ask `dev.proc.stopped`.
 - The Censer's keeper breathes in it through a `breathe` row; Throatway and Carillon keep the names `send(H, hive, dev, slot, to, by)` and `play(H, hive, dev, pattern, by)`.
 
 ### 2.13 Growth, wear, doctrine, how many there are (`growth.py`, `hive2/table.py`)
@@ -427,7 +431,7 @@ There is no `--kind` in the economy, background, growth, logistics or Cantor sui
 - [ ] `U1 U2 U3 U5 U8 U9 U-E U-C OWN`, castes `--kind`, E10, A12, twin: green on my tree
 - [ ] the stub's numbers I changed are in `doc_delta.md` and in `docs/hollow-kinds/<key>.md`
 
-## 6. What is still moving (10:36 UTC)
+## 6. What is still moving (10:45 UTC)
 
 Look at `$F/runs/kits/READY.md` and `kitc/READY.md` (they will say what has landed; neither exists yet), merge `factory-next`, run section 3 again before your last gate.
 

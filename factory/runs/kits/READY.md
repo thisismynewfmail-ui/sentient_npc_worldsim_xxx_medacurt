@@ -1,0 +1,7 @@
+# READY (kits): what a device builder can now rely on, item by item (branch fp/kits; every commit signed, every item with its check in tests/test_hollow_ground.py)
+
+- **N1, B** `7dcaa31` - **a machine at rest is a place**. Two questions, two functions: `economy.running(dev)` = "does it work now" (goods, lines, heat); `economy.usable(dev)` = "may the hive put someone here" (the Cantor, the allocator, growth). `st.on = False` because nobody works there yet no
+  longer bars a loom, memory loom or echo; only a stop (`pr.stopped`), a jam of the WHOLE machine, a break, a dark deck or the switch does. Your `work()` may keep `st["on"]` as "somebody is at it" and needs no workaround.
+  `st.jam`: only `True` (or `dev["jam"]`) means "the whole machine is jammed". A NUMBER there is your own mask or count of places (the Shelf Ward's niches, the Bellows' lines) and stops nothing; a Wright's restart clears `True`, never your mask: clear that in your own `restart`.
+- **N2** `2f68811` - **an entry rule no longer shuts the door on a woman nobody sees**. Out of the world the allocator reads the `body.*` / `mind.*` / `ah.*` clauses of an ENTRY gate as a body at rest (the DSL's documented defaults): `["body.energy", ">=", 0.4]` holds, and so does a care-critical relaxation; a
+  COMPLAINT (`["body.hygiene", "<", 0.35]`, `["mind.fear", ">=", 0.6]`) does not: nobody is taken for foul or frantic whom nobody saw. Exits and stops are never waived. Write your gates plainly, without a copy of the index's words beside them.

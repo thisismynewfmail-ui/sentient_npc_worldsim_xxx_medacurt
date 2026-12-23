@@ -1,22 +1,20 @@
-# WP-29 the balance harness - checklist (branch fp/wp29, worktree fp-wp29, base factory-next f43b66c)
+# WP-29 - checklist (builder)
+
+Branch fp/wp29, merged factory-next d6a9bea (d5b532f). Files mine: tools/hollow_economy.py, tests/test_hollow_balance.py (allow.txt).
 
 ## Done
-- [x] coordinator_notes, plan section, ECONOMY 10-11, audit F1/3.3, decisions
-- [x] tools/hollow_economy.py: the real manager/beat/Cantor on a stand-in session, 10.4's scenarios, the meter, H1-H13, the page, JSON/CSV, matrix (dc46541)
-- [x] first cell (small labor seed 3, 3 days): runs, 15 s wall
+- [x] coordinator notes, plan 2.0 / WP-29 / WP-Z1 / wave scenarios, ECONOMY 10, audit F1 + 3.3 read
+- [x] the harness on the real registry (dc46541, a73f031, 574bcc7, d265480): founding by the manager, beat2 + logistics as the loop does,
+      H1-H13, live subset (rules wave/full/short), scenarios + twin (F1(2)), JSON/CSV/txt, matrix resumed, --as-live, change line
+- [x] the test rewritten: cells, excuses that prove themselves, scenarios, cascades on rows, broken hive, ~30 planted numbers, tool's promises
+- [x] tried on the likely next preview (scratch clone out/wp29/future = factory-next + fp/integ + fp/wp30 + fp/wp23): needs `running=False`
+      and PREFILL2 (done), an empty hive is refused (done)
+- [x] --wave N (plan 2.0 in one command), `wounds` (F1(6)), blackout judged by its signature
 
-## To do
-- [ ] why-nobody diagnosis (alloc's gates clause by clause) - written, to run
-- [ ] scenarios live today: decline, surge, blackout:3 (+ twin); stand-ins for the four not live
-- [ ] H13's noise: compare means over dice, not one sample
-- [ ] profile: founding (~1 s cpu), beats; the test's budget 10 s
-- [ ] tests/test_hollow_balance.py + mutation proofs (each H-check can fail)
-- [ ] acceptance: the test; --size large --doctrine labor --days 30 --seed 3; matrix
-- [ ] findings.md, needs.md, report.md, doc_delta.md, builder_report.json; owncheck; merge factory-next if moved
-
-## Findings so far (evidence to collect)
-1. alloc: a body.*/mind.* entry clause is False for a woman out of the world: no unseen hive ever staffs a wheel or a loom after its founding
-   (WP-22's second verifier: A4, the same; heart_fit waives them) -> power runs down in every steady cell.
-2. gel spills ~.58 (vines .35 a gh each; who will drink it is not live)
-3. beat2.drift_and_escapes: ESCAPED_R constant, manager uses hive["escaped_r"]
-4. ships never fly at charge .5 (LINE0) with a launch gate of .6 (expected until the Ignition)
+## Open
+- [ ] light batch b4.txt (queued 10:30): test3, al_* (levers on the designed rows), future_test
+- [ ] heavy batch h1.txt (queued 10:35): acc30 (acceptance), scen10, matrix30, aslive30
+- [ ] CPU budget < 10 s; --slow (hash seeds)
+- [ ] commit tool + test (signed)
+- [ ] neighbours: test_hollow_economy, _words, _registry, _tools
+- [ ] findings.md, needs.md #2.., report.md, doc_delta.md, builder_report.json; owncheck; clean tree

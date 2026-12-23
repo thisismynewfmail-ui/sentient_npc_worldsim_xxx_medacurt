@@ -22,10 +22,10 @@ for r in ("designs", "faces", "reach", "money", "hands", "serum", "haem", "sap",
 print()
 print("(r) rhythm: row number x10 changes nothing:")
 for val in (1.0, 10.0):
-    HS.standin_kind("sx_lung2", cls=None, slots=4, holds=True, capacity=True, pose="stand", deck=(1,), shed=2, draw=0.01, needs_power=True, makes={"pneuma": 0.042, "rhythm": val}, eats={}, session={"kind": "session", "cap_h": 6.0})
+    HS.standin_kind("sx_lungb", cls=None, slots=4, holds=True, capacity=True, pose="stand", deck=(1,), shed=2, draw=0.01, needs_power=True, makes={"pneuma": 0.042, "rhythm": val}, eats={}, session={"kind": "session", "cap_h": 6.0})
     ECO._ROWS.clear()
-    H, hive, devs = TE.hive_with([("sx_gen", 3, 0), ("sx_lung2", 1, 4)], seed=2, lumen=40)
+    H, hive, devs = TE.hive_with([("sx_gen", 3, 0), ("sx_lungb", 1, 4)], seed=2, lumen=40)
     with TB.Frozen():
         HS.run(H, hive, 6 * GH, dt=20.0)
     print("    makes rhythm", val, "->", hive["eco"]["line"]["rhythm"])
-    HS.forget_kind("sx_lung2")
+    HS.forget_kind("sx_lungb")

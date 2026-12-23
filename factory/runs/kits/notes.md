@@ -1,22 +1,15 @@
-# KITS - the devices' shared ground, server side (checklist, findings, evidence)
+# KITS: checklist (UTC, Dec 23)
 
-Base: factory-next f43b66c (Dec 23 09:52 UTC). Worktree fp-kits, branch fp/kits.
+Mine after the split of 10:52: A Q (K) W, N1 N2, 4 5 7 8 9 10 11 12, B F G H I J M N T V, FF GG. (kitd: C D E L X R Y BB CC DD EE HH II JJ KK; kitp: 6 K O S; kitm: U Z AA.)
 
-## Checklist (coordinator_notes.md's order)
-- [x] read coordinator_notes, plan 0-0.4/4/5/9/App A,C, decisions, wp30/needs.md, all d*/needs.md, LESSONS
-- [ ] 1 N1 cantor: a published st["on"] False of a kind that starts off is no switch
-- [ ] 2 N2 alloc: body./mind. clauses waived in the entry rule for a woman without a live body
-- [ ] 3 the player's argument reaches the sabotage effect
-- [ ] 4 ECO.resume only sets st["on"] where the row has it
-- [ ] 5 an exception in an economy hook is loud
-- [ ] 6 tap / phrase verbs also call do_<verb>
-- [ ] 7 studies decay in the settle; readers
-- [ ] 8 eco_signal hook in the nerve line
-- [ ] 9 may_arc before the launch / black start; eff_shed's planned launch
-- [ ] 10 the Mill Gallery's spots interleaved
-- [ ] 11 the hoard by identity
-- [ ] 12 social row neighbours by real distance
-- [ ] 13 the rest of needs.md (server code nobody owns)
-- [ ] final gate: light + heavy suites, owncheck, report.md, doc_delta.md, builder_report.json
-
-## Findings
+- [x] N1 + B  7dcaa31 (READY)
+- [x] N2      2f68811 (READY); follow-up: test_hollow_cantor2 A6 / finding 4, the four-day proof (women left loose out of the world)
+- [ ] A + Q + K, W: being tested (snapshot aqw)
+- [ ] CC DD R C: begun, handed to kitd (runs/kitd/from_kits.md + patch), taken out of my tree
+- [ ] 5 + FF, 4, GG, N (economy: what a kind makes and is asked)
+- [ ] 7 + I + G + H (studies: decay, readers, the part of a key, her best skill out of the world)
+- [ ] 8, V + M (eco_signal, the ward, the Lavage's appointments)
+- [ ] 9 (may_arc before a launch; no shed before one)
+- [ ] 10 + F (generator places; one commit, then the plan fixtures once)
+- [ ] 11 (hoard by identity), 12 (neighbours by distance), J (growth.wear), T (carillon's call)
+- [ ] merge factory-next into fp/kits; full light + heavy gate; hivetwin self-test; owncheck; report, doc_delta, builder_report.json

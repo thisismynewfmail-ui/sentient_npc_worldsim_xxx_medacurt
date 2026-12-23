@@ -55,6 +55,6 @@ KK. The strict row check accepts intimate or unknown touch parts (T8; dropped at
     `free_s` is mandatory and nothing reads it: use it or drop the duty.
 (The registry's word scan that matches inside words, test_hollow_registry.py:1284, is wp31s'.)
 
-## 10:52 UTC: the list is split. YOU KEEP: what you have begun (A + Q in panel.py, N1, N2, W/3: finish and commit them, one READY.md line each), then your items 4, 5, 7-12 and B, F, G, H, I, J, M, N, T, V, FF, GG (economy, cantor, alloc, logistics, growth, hive2/spots).
+## 10:36 UTC: the list is split. YOU KEEP: what you have begun (A + Q in panel.py, N1, N2, W/3: finish and commit them, one READY.md line each), then your items 4, 5, 7-12 and B, F, G, H, I, J, M, N, T, V, FF, GG (economy, cantor, alloc, logistics, growth, hive2/spots).
 Taken off you (three new teams, on other machines, from `factory-next`): **kitp** = panel.py / panel_text.py / panel_math.py / widgets.js beyond A + Q + W (6, K, O, S and the panel chapter's bugs); **kitd** = devices.py, background.py, kindspec.py, captive_mind.py's shared parts (C, D, E, L/X, R, Y, BB, CC, DD, EE, HH, II,
 JJ, KK); **kitm** = the shared suites (U, Z, AA and every suite that counts on no live factory kind). Do not start those. Commit A + Q + W as soon as it is green and write the READY.md line AT ONCE: kitp builds on it.
