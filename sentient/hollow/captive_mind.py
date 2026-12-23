@@ -671,7 +671,8 @@ def _remember(mind, d, now, kind, text, who=None, where=None, valence=0.0, impor
     """A memory the hive makes in a held woman (every writer here; a device's: remember).  The same one of the same hold
     is joined (its count and its last time) instead of copied; HELD_MEM at most of one captivity, the faintest giving
     way; and with her memory full one she has all but forgotten makes room, or one of the hive's own - never a memory of
-    her life that still means something to her."""
+    her life that still means something to her.  A memory of theirs gives way only to one that weighs as much or more: a
+    fainter newcomer is not kept (None), so no small thing takes the place of what they did to her."""
     mem = mind.mem
     hold, since = _held_since(d, ah)
     for m in reversed(mem.items):
@@ -680,14 +681,19 @@ def _remember(mind, d, now, kind, text, who=None, where=None, valence=0.0, impor
         if m.get("text") == text and m.get("kind") == kind:
             return _again(mem, m, now)
     own = [m for m in mem.items if _of_hive(m, since)]
+
+    def weight(m):                                            # (repeating keeps it fresh, it never makes it greater)
+        return min(1.0, mem.strength(m, now)) * m.get("imp", 0.3)
     out = None
     if len(own) >= HELD_MEM:
-        out = min(own, key=lambda m: mem.strength(m, now) * m.get("imp", 0.3))
+        out = min(own, key=weight)
     elif len(mem.items) >= mem.CAP:
         out = min(mem.items, key=lambda m: mem.strength(m, now))
         if mem.strength(out, now) > FADED:
-            out = min(own, key=lambda m: mem.strength(m, now) * m.get("imp", 0.3)) if own else None
+            out = min(own, key=weight) if own else None
     if out is not None:
+        if mem.strength(out, now) > FADED and weight(out) > importance:      # (a new one's strength is 1)
+            return None
         _drop_memory(mem, out)
     mem.CAP = max(type(mem).CAP, len(mem.items) + 1)          # (this one drops nothing more: MemoryStore._forget)
     try:
@@ -3125,13 +3131,21 @@ def reply(rng, n, text, ctx, player):
         return {"say": "Please... get me out of here.", "emotion": "fear", "action": "none", "like": 0.0}
 
 
-def _promise(cm, now):
-    """What a promise of help is worth to her: once a conversation (until TALK_GAP of silence), half as much each time."""
-    p = cm.setdefault("promise", {"n": 0, "t": -1e9})
-    again = 0.0 <= now - p["t"] < TALK_GAP
+def _spoken_to(cm, now):
+    """Somebody says something to her, whatever it is: the conversation goes on, or after TALK_GAP of silence a new one
+    begins (in which no help has been promised yet)."""
+    p = cm.setdefault("promise", {"n": 0, "t": -1e9, "said": False})
+    if not 0.0 <= now - p["t"] < TALK_GAP:
+        p["said"] = False
     p["t"] = now
-    if again:
+
+
+def _promise(cm):
+    """What a promise of help is worth to her: once a conversation (_spoken_to), half as much each time."""
+    p = cm["promise"]
+    if p["said"]:
         return 0.0
+    p["said"] = True
     p["n"] += 1
     return 0.5 ** (p["n"] - 1)
 
@@ -3154,6 +3168,7 @@ def _reply(rng, n, text, ctx, player):
         now = float(ctx.now())
     except Exception:
         now = 0.0
+    _spoken_to(cm, now)
     fmt = _fmt(H, n, cm, ah) if H is not None else {}
     pname = getattr(player, "name", None)
     if pname:
@@ -3201,7 +3216,7 @@ def _reply(rng, n, text, ctx, player):
             out["say"] = _line(H, "reply_help", n, **fmt)
             out["emotion"] = "trust"
             out["like"] = 0.04
-            f = _promise(cm, now)
+            f = _promise(cm)
             cm["hope"] = min(1.0, hope + 0.2 * f)
             if f:
                 n.mind.feel("hope", 0.3 * f, pid, "someone said they'd get me out", None, now)
