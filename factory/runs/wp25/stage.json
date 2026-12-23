@@ -11,7 +11,7 @@
  "id": "wp25",
  "run": "wf_5a098001-f86",
  "started": "2026-12-23T12:53:21.548Z",
- "now": "repair 2",
+ "now": "re-verify 2",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -19,6 +19,9 @@
    {
     "repair": true,
     "verdict": "FAIL"
+   },
+   {
+    "repair": true
    }
   ]
  },
@@ -27,13 +30,20 @@
    "repair2",
    null,
    "ae46508e079fd7a2e",
+   "done",
+   null
+  ],
+  [
+   "re-verify3",
+   null,
+   "af5e7d65a2364564a",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp25",
- "head": "53ca9504e77c89396b94133e225148e15ff9bcb6",
+ "head": "8150797f891150707280ff4dab7a50fd9098f0af",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:01Z"
+ "as_of": "2026-12-23T13:13Z"
 }

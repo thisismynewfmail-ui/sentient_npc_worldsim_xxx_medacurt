@@ -13,15 +13,15 @@ Base: 8b7ae75 on fp/wp25; factory tip at start 3756b6c; outputs in out/wp25/rep2
 - [x] papers, reverdict, all of conduits.js / decks.js / map.js _drawDecks / test_hollow_decks.py read
 - [x] verifier's probes read (verify2/*)
 - [x] "before" numbers on HEAD (a8g goods, a8 all pairs, a8b rims, a8e turns, a5 map, a5b, a9 courtyard)
-- [ ] 1 the swell: the tube's own wall, rings along the path (conduits.js), tests on real plans
-- [ ] 2 the map: the title kept clear, a clashing stair label moved before it is dropped
-- [ ] 3 wells: the column is not open to the surface; courtyard + grate checks
-- [ ] 4 stale words, shardGeo, docstring, the missed mutations
-- [ ] 5 clock checks made robust
-- [ ] mutations: the 8 missed, and my new guards
-- [ ] pictures before / after (straight, bends, narrow, wide; map); content gate
-- [ ] acceptance suites; merge with factory; owncheck; signatures
-- [ ] report.md section 9, doc_delta.md, repair2_report.json
+- [x] 1 the swell: the tube's own wall, rings along the path (conduits.js), tests on real plans
+- [x] 2 the map: the title kept clear, a clashing stair label moved before it is dropped
+- [x] 3 wells: the column is not open to the surface; courtyard + grate checks
+- [x] 4 stale words, shardGeo, docstring, the missed mutations
+- [x] 5 clock checks made robust
+- [x] mutations: the 8 missed, and my new guards
+- [x] pictures before / after (straight, bends, narrow, wide; map); content gate
+- [x] acceptance suites; merge with factory; owncheck; signatures
+- [x] report.md section 9, doc_delta.md, repair2_report.json
 
 State 11:50 (nothing committed yet; edits in the worktree):
 - conduits.js: ownWay (branch tails), skinOf (tube rings as drawn), tripPath with legs + heap, swallowRows, _caps/_swallow/_swellMesh, _fromNear; shardGeo gone; stale words fixed
@@ -29,3 +29,5 @@ State 11:50 (nothing committed yet; edits in the worktree):
 - map.js: title box first in `taken`, four places for a stair's label, marks (stairs, column) avoided
 - tests/test_hollow_decks.py: out.swallow (new), wells near/court/late/fall, knotMat, farDecks, edge/near/crowd labels, least-of-N clocks
 - rep2/head = scratch copy of 8b7ae75; q1_swallow.mjs = probe on real plans; suite_both.sh = suite on new and old code
+
+Resumed after the stop: all of it done and committed (tip 8150797); probes and pictures in repair2/.
