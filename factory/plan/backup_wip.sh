@@ -11,6 +11,7 @@ P=claude/bold-tesla-5qkxg2-wip
 LOG=${BACKUP_LOG:-/tmp/claude-0/s/700943689241/scratchpad/factory/runs/backup.log}
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 pairs="factory:factory"
+if git -C "$R" rev-parse -q --verify refs/heads/factory-next >/dev/null; then pairs="$pairs factory-next:factory-next"; fi   # the integration preview (Dec 23)
 if git -C "$R" rev-parse -q --verify refs/heads/factory-gen >/dev/null && \
    ! git -C "$R" merge-base --is-ancestor factory-gen factory 2>/dev/null; then pairs="$pairs factory-gen:wp02"; fi
 for b in $(git -C "$R" for-each-ref --format='%(refname:short)' refs/heads/fp/); do
@@ -31,4 +32,10 @@ done
 out=$(git -C "$R" push --porcelain origin "${refspecs[@]}" 2>&1); rc=$?
 sum=$(echo "$out" | grep -E '^[ *+!=-]	' | awk -F'\t' '{split($2,a,":"); sub("refs/heads/","",a[2]); printf "%s%s %s; ", $1, a[2], $3}')
 echo "$(ts) rc=$rc ${sum:-$(echo "$out" | tail -2 | tr '\n' ' ')}" >> "$LOG"
+# a branch whose tip was amended after its last backup is refused (never forced): keep both - push it under <name>-b2, -b3 ...
+echo "$out" | grep -E '^!	.*non-fast-forward|^!	.*fetch first' | awk -F'\t' '{print $2}' | while IFS=: read -r src dst; do
+  for n in 2 3 4 5 6 7 8 9; do
+    if git -C "$R" push --porcelain origin "$src:$dst-b$n" >/dev/null 2>&1; then echo "$(ts) amended: ${src#refs/heads/} -> ${dst#refs/heads/}-b$n" >> "$LOG"; break; fi
+  done
+done
 exit $rc

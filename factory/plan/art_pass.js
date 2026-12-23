@@ -119,7 +119,7 @@ const DIRECTOR = (a, b) => agent(`You are the ART DIRECTOR and builder of WP-10b
 ${COMMON}
 ## Your workspace
 Worktree ${REPO}/.claude/worktrees/fp-wp10b on branch fp/wp10b (from factory ${BASE}). Commit there (signed; every commit message ends with exactly these two lines:
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx
 and check git cat-file -p HEAD | grep -q '^gpgsig' after each commit; amend to re-sign if missing). COMMIT EARLY AND OFTEN. Your files (write ${RUNS}/allow.txt first): web/js/hollow/biomech.js, web/js/hollow/bmat.js, web/js/textures.js (bioLayers and its painters only), tests/test_hollow_biomech.py, tests/test_hollow_shaders.py. Nothing else. Before you finish run python3 -B ${F}/plan/bin/owncheck.py --base ${BASE} --head fp/wp10b --allow ${RUNS}/allow.txt (see its --help) and fix any violation. hrun package name: wp10b.
 

@@ -16,6 +16,8 @@ cd "$F"
   [ -d runs/PAUSE2 ] && find runs/PAUSE2 -type f
   [ -d runs/PAUSE3 ] && find runs/PAUSE3 -type f
   [ -d runs/launch ] && find runs/launch -type f
+  find runs/devkit -type f ! -path '*/scratch/*'
+  find runs -mindepth 3 -maxdepth 4 -type f -path 'runs/d[1-6]-*/draft/*'
   find plan -type f ! -path 'plan/plan_gen/*'
   find design/tools -type f
 } | sort -u | grep -E "$EXT|/hrun$|/STATUS.md$|backup.log$" | grep -v '__pycache__' | while read -r f; do

@@ -14,7 +14,7 @@ for d in .claude/worktrees/fp-* .claude/worktrees/factory-gen; do
 
 Not complete or verified; the next agent of this package finishes it.
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx" && echo "SAVED $w: $(git -C $d log -1 --format=%h) sig=$(git -C $d cat-file -p HEAD | grep -c '^gpgsig') ($(echo $paths | wc -w) files)"
   fi
   p=${w#fp-}; [ "$w" = factory-gen ] && p=wp02

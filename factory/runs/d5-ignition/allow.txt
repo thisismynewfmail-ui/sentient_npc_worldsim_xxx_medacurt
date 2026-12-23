@@ -1,0 +1,7 @@
+sentient/hollow/kspec/ignition.py
+sentient/hollow/dev_ignition.py
+sentient/hollow/klines/ignition.py
+tests/kinds/ignition.py
+web/js/hollow/kind_ignition.js
+web/js/hollow/pose_ignition.js
+docs/hollow-kinds/ignition.md

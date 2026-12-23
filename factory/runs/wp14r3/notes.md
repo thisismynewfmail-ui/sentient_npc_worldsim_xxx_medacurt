@@ -1,0 +1,17 @@
+# WP-14r3 verifier - checklist (resumed Dec 23)
+- [x] coordinator notes, builder report, plan pointers, decisions.md, postcheck.md read
+- [x] fresh worktree .claude/worktrees/v-wp14r3 at de54ee0; signatures, attribution, owncheck (factory now / 380301b / 8b5c1c3) clean
+- [x] scratch merge with factory 3756b6c: out/wp14r3-v/run2/merge (clean, no conflicts)
+- [ ] acceptance x10 town_watch (branch) + merged tree; plan_msg, hollow, npc_life, npc_states, route, creative, smoke, words
+- [ ] merge checks against in-flight branches that touch npcs.py / manager.py / test_hollow_town_watch.py
+- [ ] mutations (my own set)
+- [ ] probes: VA..VF rerun; VC race (birth for one taken meanwhile); loose captive out of the world; save/reload while waiting; devices.py pauses
+- [ ] verdict.md, verdict.json; remove worktree
+## Results as they come (Dec 23 session)
+- town_watch HS=1 rc0 (085253_9552), HS=2 rc0 (085714_20893); words rc0 on the branch (085845_23951) and on the merged tree (090338_5372)
+- v_birth_probe2 (090416_7146): P1 as built FAIL: abduct_record while a town job is out -> birth at the merge while HELD in the hive (n1019), her
+  index preg still due -> a 2nd child (n1020) once clear. P1c (birth branch skipping ax): 0 while captive, 1 once clear. P2, P6, P5 ok.
+- doc_delta entry 2 + report note 3 + birth_waits docstring: "update_held runs no body tick / never comes due there at all" is FALSE:
+  devices._body -> b.tick for every non-stasis kind; VD: released from a frame with due 583.3 <= now 590.3
+- test: mom of sec_birth_clear picked from young_folk (age >= 12) and aged to 28 if under 18 -> evidence run v_tw_ages.py (HS=3 line)
+- base game (not this branch): sync_record rebuilds index preg from the stale n.d["body"] (nopreg's notes) -> v_birth_probe3 S1-S3, branch and BASE_r2

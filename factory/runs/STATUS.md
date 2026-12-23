@@ -1,4 +1,4 @@
-# STATUS (coordinator)  -  trunk: factory @ 3756b6c (+ econz e5e65e2, decisions 84707c1/1a6ce4f, wp15-r2)  -  PAUSED 3 Dec 20 ~03:00 UTC (weekly usage limit) - resume: runs/PAUSE3/README.md  -  merges in .claude/worktrees/factory-trunk
+# STATUS (coordinator)  -  trunk: factory @ 3756b6c (+ econz e5e65e2, decisions 84707c1/1a6ce4f, wp15-r2)  -  RESUMED 3 Dec 23 08:43 UTC (see that section)  -  merges in .claude/worktrees/factory-trunk
 
 factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4) + kit (d530d6f) + WP-06 (e39ba02) + WP-12 (f66bdc4) + kit (78fba66) + WP-17 (0f9b87e) + kit (5cd005b) + WP-17b (f88be3b) + kit (5468239) + WP-15 (683a3f2) + WP-10b art pass (dea7143) + kit (4ea8086) + WP-19 (29d15fa) + WP-18 (48f0ae0, + coordinator 5af4673 standins tiles check) + WP-14 (ad2652b, + coordinator 4ac9485 travel hand-off) + WP-13+20 (f5c259a) + integration (5ae8ec6) + mainline e96b79d merged back (acbfebd) + PAUSED.md removed (380301b) + econz (e5e65e2) + decisions (84707c1) + words allow (1a6ce4f) + WP-15 post-merge fix (3756b6c)
 PHASES: I-A COMPLETE (01,03,04,05,06,07). I-B COMPLETE (09,10,11,12; art pass WP-10b extra). I-C: MG1, 08, 13+20, 14, 15, 17, 18, 19 merged (+ art pass 10b); 16 stopped at the pause (no commits); econz (I-C closer, economy) building; 16 waits on 14.
@@ -44,6 +44,72 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | econz | MERGED e5e65e2 (Dec 19 ~11:15) | verified, repaired, re-verified, repaired 2 |
 | wp10b | CLIENT/ART | MERGED dea7143 | fp/wp10b 0e1b6a8 | verified FAIL (2 bug: WP-10 shapes unreachable, cages heavier; 4 look: env blotches, chrome bone, aliasing, forms; 2 minor) -> repaired (6 commits); sheets read by coordinator: bone-and-chitin cathedral, content gate holds |
 
+
+## RESUMED 3 - Dec 23, 08:43 UTC (the owner: "Spawn AS MANY AGENTS AS NEEDED ... USAGE IS NOW UNLIMITED ... GET THIS PROJECT DONE")
+- Other pushes to GitHub are not the hive's (the owner): origin/main 39d8158 is NOT merged; at the very end only check mergeability and report.
+- `factory-next` (worktree .claude/worktrees/factory-next) = f43b66c = factory 3756b6c + the heads of wp14r3, wp21a, wp22, wp16, wp24, wp25, wp26, v1img, wp27 (all
+  clean merges, all signed): the INTEGRATION PREVIEW every new package starts from. A branch from it may merge into `factory` only after every upstream
+  package in its ancestry has passed and merged. Keep it fresh: merge factory + upstream heads + the stubs into it.
+- Briefs live in files (runs/<id>/coordinator_notes.md, written by plan/write_notes2.py and write_notes3.py); launches are tiny (runs/launch/*.json).
+- hrun v3: plan/bin/prio.txt names the critical path (nice 2, two more light slots).
+- The device builders' handbook: runs/devkit/01..06 (six writers, Agent tool); EARLY_START.md: device packages started before the stubs landed.
+- "needs": every package writes runs/<id>/needs.md for faults in others' files; the coordinator routes them (package `kit` when enough).
+
+| task / run | packages | stage when launched |
+|---|---|---|
+| w4uba570e / wf_55b07e71-1b1 | wp21a, wp24 | finish repair |
+| whadw7kkf / wf_7b9691bd-d21 | wp22, wp16 | re-verify |
+| w6b9u27y2 / wf_6a39edeb-238 | wp25, wp26 | re-verify |
+| w7hdd600n / wf_99dbb4f6-844 | v1img (finish repair), wp27 (repair) | |
+| whwspd5k2 / wf_4fb60df7-47b | wp14r3 | verify |
+| wodmvxbiq / wf_fd1e04b9-835 | wp13, wp18 | post-merge re-check (post_reverify.js) |
+| wwlswgjyu / wf_fb9ba3ef-613 | wp19, wp10b | post-merge re-check (post_reverify.js) |
+| wkyq5it8k / wf_6a61991e-e1a | wp31s, wp31r | build |
+| w1hhn2axx / wf_e35d5b4f-3c6 | wp23, wp28 | build |
+| wj1hsdfcb / wf_530c206c-8a2 | wp21b, integ | build |
+| wusn5f0z9 / wf_8242246f-16e | wp29, nopreg | build |
+| wrxqrli87 / wf_87c7d454-613 | v1txt, pads | build |
+| wf2vpdshb / wf_f07a00cf-231 | clip | build |
+| w4llss4tq / wf_0b44a7fb-c97 | wp15r3, docz (base factory) | build |
+| wpd546td9 / wf_d829ff15-570 | wp30 (part one: the wiring; part two = wp30b after wp23 and wp28) | build |
+| wu41p99qg / wf_323ded6e-b96 | d1-inmost | build (early start) |
+| wqd5vd2nt / wf_5fdceb1b-4d7 | d1-lung | build (early start) |
+| w7jl8hrgj / wf_b3772909-142 | d1-galvanic | build (early start) |
+| wa6bhnpc2 / wf_0f83b184-300 | d1-stepmill | build (early start) |
+| woyxr36y8 / wf_a0aa34e4-35b | d1-galley | build (early start) |
+| wvcnj1bzt / wf_b79a9b3f-aca | d1-throatway | build (early start) |
+| wwojtxuwv / wf_95e3f45e-29a | d2-yoke | build (early start) |
+| wkxogw71b / wf_70c4be58-947 | d2-somnarium | build (early start) |
+| wfu05nijt / wf_8b67fdcb-fae | d2-palate | build (early start) |
+| w6lq3b2jx / wf_9dc2d322-d7f | d2-orchard | build (early start) |
+| wfnqakg4m / wf_196b54fa-421 | d2-arbour | build (early start) |
+| w47168gx3 / wf_9b1bf223-01f | d2-vigil | build (early start) |
+| wt48c2z0h / wf_c455b204-d56 | d3-carousel | build (early start) |
+| wkq53hkqn / wf_f6ed5a12-e9f | d3-tally | build (early start) |
+| whp4kw70e / wf_c88ac63b-cb4 | d3-shelfward | build (early start) |
+| wwkycqz0i / wf_a4526bdd-3ef | d3-carillon | build (early start) |
+| wgvjurb67 / wf_3ec70065-57b | d3-lavage | build (early start) |
+| w7iu4uid9 / wf_bfcb805e-4f0 | d3-drover | build (early start) |
+| wxelujqth / wf_21e38a63-f84 | d4-orrery | build (early start) |
+| wriv8v3zy / wf_15e77070-768 | d4-spinneret | build (early start) |
+| wq4tlj7pz / wf_2b88ae8e-9f6 | d4-thorn | build (early start) |
+| wwe4cge14 / wf_1bce1a69-0a2 | d4-bellows | build (early start) |
+| w9sziskz4 / wf_a74b90b7-c21 | d4-bloom | build (early start) |
+| w8rli8bxb / wf_02c435db-8e8 | d5-censer | build (early start) |
+| w3ey1vf40 / wf_f05bec94-26f | d5-consoler | build (early start) |
+| w2q0kv5bo / wf_6f53019e-dbd | d5-murmur | build (early start) |
+| wlz8vz28v / wf_c764fb8d-dcc | d5-ganglion | build (early start) |
+| wr3o8ehz1 / wf_837d0841-87e | d5-ignition | build (early start) |
+| w1tweh3w0 / wf_04661224-abc | d6-lattice | build (early start) |
+| wpi1q1yb6 / wf_0eddee38-bec | d6-mimic | build (early start) |
+| wl51ailks / wf_92875862-9e0 | d6-lexicon | build (early start) |
+| wiwb4v3mz / wf_a273a53c-248 | d6-mindseye | build (early start) |
+| wu5btjxwj / wf_83c4d53f-c6b | d6-mirrorhands | build (early start) |
+- All 33 device packages started 09:05-09:13 in "early start" mode (read, design, draft outside the repository until the stubs land). Their args: runs/launch/dev_<key>.json
+  (+ the EARLY START line). The run queue favours the critical path (prio.txt), then wave 1, 2, 3 ... (nice). LESSONS for all builders: runs/devkit/LESSONS.md.
+- NEXT for the coordinator: STUBS_READY -> merge that commit into factory-next (trunk_suites light) -> builders continue; collect runs/*/needs.md -> LESSONS.md and a `kit` package;
+  merge upstream packages into `factory` as they pass (order: wp14-r2+wp14r3, wp21a, wp22, wp16, wp24, wp25, wp26, v1img, wp27; then wp15r3, docz, nopreg, wp31s/r, wp21b, wp23, wp28, wp29,
+  integ, pads, clip, v1txt, wp30), then wp30b, WP-32 gate + push, then the waves in order (closer, gate 4.3, push each).
 
 ## PAUSED 3 - Dec 20, ~03:00 UTC (the weekly usage limit; resets Dec 24, 23:00 UTC)
 Every agent stopped at the limit (Dec 19 ~12:40-12:55 UTC). Exact state and the four resume launches: runs/PAUSE3/README.md

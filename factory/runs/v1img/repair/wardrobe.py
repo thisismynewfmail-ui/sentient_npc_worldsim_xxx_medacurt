@@ -1,0 +1,51 @@
+"""Repair probe (WP-V1IMG): everything she can wear, in the cocoon's pose, with her gaze turned: for each garment (every hat, jacket,
+top and bottom of the catalogue) the deepest z (toward the shell) her surface reaches in each cell of a 2 cm grid of the device's
+(x, y), kept a garment apart, so any shape of the shell can be held against all of them offline (fit.py). Also a list of extra
+figures (hair x gaze is envelope_look.py's).
+Usage: python3 -B wardrobe.py <worktree> <out.json> <height> [slot ...]"""
+import atexit, importlib.util, json, os, shutil, sys, tempfile
+
+wt, outp, H = sys.argv[1], sys.argv[2], float(sys.argv[3])
+slots = sys.argv[4:] or ["jacket", "hat", "outer_top", "outer_bottom"]
+sys.path.insert(0, wt)
+spec = importlib.util.spec_from_file_location("tp", os.path.join(wt, "tests", "test_hollow_people.py"))
+tp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(tp)
+node = shutil.which("node")
+TMP = tempfile.mkdtemp(prefix="wardrobe_", dir="/tmp/claude-0/s/700943689241/scratchpad/factory/tmp")
+atexit.register(shutil.rmtree, TMP, True)
+tp.copy_modules(TMP)
+T = tp.clothes_templates()
+src = open("/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/repair/envelope_look.py").read()
+BODY = src.split('BODY = r"""')[1].split('"""')[0]
+HEAD = tp.COCOON_JS.split("  // A: every height and look, four facings")[0]
+# every part of her counts here, each figure keeps its own map
+BODY = BODY.replace("part === 'skirt' || /^(hip[LR]|knee|ankle|foot|hips)/.test(part) ? null : part.startsWith('hinge_') ? 'hair'", "part.startsWith('hinge_') ? 'hair'")
+old = "if (pz > E[k]) { E[k] = pz; LB[k] = label; }"
+assert BODY.count(old) == 1
+BODY = BODY.replace(old, "if (pz > c.env[k]) c.env[k] = pz;")
+old = "    c.ms = [];"
+assert BODY.count(old) == 1
+BODY = BODY.replace(old, "    c.ms = []; c.env = new Float32Array(NX * NY).fill(-9);")
+old = "  out.EC = {}; out.LC = LC;\n  for (const k of CATS) out.EC[k] = Array.from(EC[k], (v) => +v.toFixed(3));"
+assert BODY.count(old) == 1
+BODY = BODY.replace(old, "  out.figs = CASES.map((c) => { const r = []; for (let k = 0; k < c.env.length; k++) if (c.env[k] > -0.1) r.push(k, Math.round(c.env[k] * 1000)); return { label: c.label, r }; });")
+BROAD = {"fat": 0.6, "form": "classic", "face": {"hips": 1.8, "bust": 1.5, "waist": 0}}
+GZ = [[0, 0.6], [1.22, 0.6], [0.7, 0.3], [-0.7, 0.3], [-1.22, 0.0], [-0.6, -0.5], [0, -0.5], [0.6, -0.5], [1.22, -0.5]]
+figs, grid = [], None
+names = [(s, k) for s in slots for k, v in T.items() if v.get("slot") == s]
+cases = []
+for i, (s, k) in enumerate(names):
+    for em in (None, ["pride", 1.0]):
+        o = {s: {"k": "clothes:" + k, "col": "#5a4a3a"}}
+        cases.append({"label": "%s:%s %.2f %s" % (s, k, H, em and em[0]), "em": em, "app": dict(BROAD if i % 2 else {}, h=H, hairstyle={"style": "bob"}, outfit=o)})
+for i in range(0, len(cases), 16):
+    js = HEAD.replace("/*CLOTHES*/{}", json.dumps(T)) + BODY.replace("/*CASES*/[]", json.dumps(cases[i:i + 16])).replace("/*GZ*/[]", json.dumps(GZ))
+    r = tp.node_run(node, TMP, "wardrobe.mjs", js)
+    if not r or r.get("error"):
+        print(i, "error", r and r.get("error", "")[:1500], flush=True)
+        continue
+    figs += r["figs"]; grid = r["grid"]
+    print("%d of %d figures" % (len(figs), len(cases)), flush=True)
+    json.dump({"grid": grid, "figs": figs}, open(outp, "w"))
+print("done")

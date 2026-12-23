@@ -1,0 +1,29 @@
+# WP-21b (the second agent of WP-21: the 14 v1 kinds on v2 tables) - plan.md section WP-21's file list; run owncheck with
+# --base factory-next (coordinator_notes.md).  devices.py and kindspec.py are WP-28's in parallel: not listed here unless a
+# hunk is unavoidable (then it is named in report.md).
+sentient/hollow/panel.py
+sentient/hollow/panel_text.py
+sentient/hollow/alarm.py
+sentient/hollow/manager.py
+sentient/hollow/hooks.py
+sentient/sim/player.py
+sentient/hollow/dev_berth.py
+sentient/hollow/dev_frame.py
+sentient/hollow/dev_cocoon.py
+sentient/hollow/dev_loom.py
+sentient/hollow/dev_memory.py
+sentient/hollow/dev_cradle.py
+sentient/hollow/dev_organ.py
+sentient/hollow/dev_dynamo.py
+sentient/hollow/dev_maw.py
+sentient/hollow/dev_echo.py
+sentient/hollow/dev_vine.py
+sentient/hollow/dev_fixtures.py
+tests/test_hollow_panel.py
+tests/test_hollow_controls_fuzz.py
+tests/test_hollow_safety.py
+tests/test_hollow_creative.py
+tests/test_hollow_body_devices.py
+tests/test_hollow_work_devices.py
+tests/test_hollow_devices.py
+tests/test_hollow.py

@@ -1,0 +1,2 @@
+# INTEG: every file a cross-package failure needed, one line each with its reason (fnmatch patterns).
+# (the brief: any file under sentient/hollow, web/js/hollow and tests - listed only once it is really touched)
