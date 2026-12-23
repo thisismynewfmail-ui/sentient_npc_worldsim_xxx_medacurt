@@ -13,7 +13,8 @@ kinds' own events through event()):
                                      than STALE_RS real seconds (the hive was far) happened unheard - not stamped as
                                      fresh, so it is never told as news when the player comes back
     disquiet                         the strongest ward disquiet on the deck (a device's st.dq: the Cantor's calm need)
-    sights {hall: [kind, ...]}       the spectacle kinds (row amb.sight) working in each hall, for first sights
+    sights {hall: [kind, ...]}       the spectacle kinds (row amb.sight) working in each hall, for first sights (a machine with
+                                     places: with somebody in it; one without: while it is on)
     strike_t, scream_t, stop_t       the last of each hive event (event(): the Lung, the Ganglion; the Cantor)
     bpm, steady, breath, stutter_t, bell, haze, murmur
                                      what a kind adds to its deck (row amb.adds): written by the kind's own hook,
@@ -62,6 +63,9 @@ WORDS = (
      0.0, "sight.%s", ("I saw what %(noun)s does to the women held in it", -0.6, 0.65)),
 )
 ROW = {w[0]: w[1:] for w in WORDS}
+# the first sight of a machine that holds nobody (a fixture: no places): it does nothing to a woman held in it, so nothing is said of one
+FIXTURE_SIGHT = (0.0, "watch", 5.0, [("fear", 0.05, "what they keep in here"), ("surprise", 0.1, "I have never seen such a thing")],
+                 0.0, "sight.%s", ("I saw %(noun)s at work in the hall where they hold me", -0.4, 0.5))
 BRAVE = 0.6                     # courage at or over this: the dark is watched, not panicked at
 SCAN_S = 5.0                    # clock s between two scans of a deck's devices (the sights, the ward disquiet); the band,
                                 # the alarm, the shift and the kinds' own amb hooks are brought up every near beat
@@ -185,7 +189,7 @@ def update(H, hive, now):
                 if q > dq:
                     dq = q
                 a = (KS.SPECS.get(dev.get("kind")) or {}).get("amb") or {}
-                if a.get("sight") and any(dev.get("occ") or ()) and dev.get("on", True) and not dev.get("broken"):
+                if a.get("sight") and (any(dev.get("occ") or ()) or _fixture(dev["kind"])) and dev.get("on", True) and not dev.get("broken"):
                     hall = dev.get("hall") or dev.get("room")
                     lst = sights.setdefault(hall, [])
                     if dev["kind"] not in lst:
@@ -202,6 +206,11 @@ def update(H, hive, now):
                 except Exception:
                     errors.report("the Hollow: a kind's ambient record (%s)" % dev.get("kind"), who=hive.get("id"))
     return amb
+
+
+def _fixture(kind):
+    """A machine without places (its row's slots 0): nobody is ever in it, so it is a sight whenever it works."""
+    return (KS.SPECS.get(kind) or {}).get("slots") == 0
 
 
 def _dated(ts, d, now, after):
@@ -400,7 +409,7 @@ def _due(H, n, hive, rec, deck, hall, kd, ah, cm, now, since, only):
             continue
         if name not in ("haze", "sight") and _f(seen.get(name)) is not None and abs(_f(seen.get(name)) - _f(t, 0.0)) < 1e-6:
             continue                                       # (that event she has had her word for)
-        got = (name, ROW[name], extra)
+        got = (name, FIXTURE_SIGHT if name == "sight" and _fixture(extra) else ROW[name], extra)
         seen[name] = round(_f(t, now), 1)
         break
     if got is None:
@@ -445,8 +454,8 @@ def on_return(H, n, hive, dev, away, now):
         ah = n.d.get("ahold")
         if isinstance(ah, dict) and not CM._flag(ah, "amb_ret:%d" % int(t)):
             return False                                   # (that one she has remembered already)
-        n.mind.remember(now, "hollow", "While I was held, the great beat in the walls of their hive stopped, and started again",
-                        None, [round(v) for v in n.pos], -0.4, 0.6, tags=["hollow", "heart_stop"])
+        CM.remember(H, n, "While I was held, the great beat in the walls of their hive stopped, and started again", -0.4, 0.6,
+                    tags=["heart_stop"])
         return True
     except Exception:
         errors.report("the Hollow: a captive back in the world (the ambient record)", who=getattr(n, "id", None))
