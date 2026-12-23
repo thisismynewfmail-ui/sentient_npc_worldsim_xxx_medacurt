@@ -21,3 +21,5 @@ Base: factory-next f43b66c (stubs not in yet at Dec 23 09:16). Early start: desi
 
 ## FROM THE COORDINATOR (Dec 23, 10:39)
 The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.
+
+READ runs/d1-lung/from_coordinator.md (10:57 UTC): the per-kind runner is in, LESSONS 60-105, what to do before you report.

@@ -9,6 +9,7 @@ from sentient.hollow import economy as ECO
 from sentient.hollow import hive_gen2 as G2
 from sentient.hollow import panel as P
 from sentient.hollow import panel_math as PM
+from sentient.hollow import panel_text as PT
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 QUIET = dict(fear=0.0, anger=0.0, nausea=0.0)
@@ -196,7 +197,16 @@ def _seats(ctx):
         ctx.check(worst < 0.01 and turned < 0.01, "%s hall: she sits where her throne is drawn (off by %.3f m, %.3f rad)" % (size, worst, turned))
 
 
+def _log(ctx):
+    """Every line it writes into its log has words of its own (a key without a template reads as nothing at all)."""
+    with open(os.path.join(ROOT, "sentient", "hollow", "dev_lung.py"), encoding="utf-8") as fh:
+        keys = set(re.findall(r'devices\.log\(dev, "(\w+)"', fh.read()))
+    lost = sorted(k for k in keys if PT.log_text("lung", k, {"n": 2, "name": "Mara", "cause": "a breath strike"}) == PT.TEXT["log_unknown"])
+    ctx.check(len(keys) == 3 and not lost, "its log lines are written out: %s%s" % (sorted(keys), "; without words: %s" % lost if lost else ""))
+
+
 def checks(ctx):
+    _log(ctx)
     _seats(ctx)
     _work(ctx)
     _strike(ctx)

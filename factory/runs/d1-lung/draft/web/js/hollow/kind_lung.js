@@ -250,13 +250,15 @@ function masks(D, dev, v, f) {
     v.masks.setMatrixAt(i, D._m.compose(v.b, v.q, v.sc));
     // the hose goes into the side of the mask the arm hangs on
     v.c.copy(i % 2 ? PORT_R : PORT_L).multiply(v.sc).applyQuaternion(v.q).add(v.b);
-    T.set(i, D._toWorld(dev, v.a.copy(v.tip[i])), v.c, HOSE_SAG[33 - (o * 32 | 0)], r);
+    // (a hose at rest is laid again every second frame, half the ring in turn; one on its way every frame)
+    if (s.tic < 2 || (o > 0 && o < 1) || (s.tic + i) % 2 === 0) T.set(i, D._toWorld(dev, v.a.copy(v.tip[i])), v.c, HOSE_SAG[33 - (o * 32 | 0)], r);
     if (m) {
       const pts = D._cuffPoints(m, v);
       for (let j = 0; j < 2; j++) { v.sc.set(pts[j].r * 1.04, 0.07, pts[j].r * 1.04); v.cuffs.setMatrixAt(i * 2 + j, D._m.compose(pts[j].pos, pts[j].quat, v.sc)); }
       D._raise(m, lit);
     } else for (let j = 0; j < 2; j++) v.cuffs.setMatrixAt(i * 2 + j, D._m.compose(hook, v.q, v.zero));
   }
+  s.tic = s.tic < 2 ? s.tic + 1 : 5 - s.tic;                                               // (0, 1, then 2, 3, 2, 3 ...)
   T.commit();
   v.masks.instanceMatrix.needsUpdate = true; v.cuffs.instanceMatrix.needsUpdate = true;
 }
@@ -431,7 +433,7 @@ const KIND = {
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.one = new THREE.Vector3(1, 1, 1); v.zero = new THREE.Vector3(0, 0, 0); v.sc = new THREE.Vector3(1, 1, 1); v.q = new THREE.Quaternion();
     v.on = new Float32Array(6);                                                            // each mask between its hook (0) and her face (1)
     v.jit = new Float32Array(32); const r = seeded(dev.seed % 997 + 3); for (let i = 0; i < 32; i++) v.jit[i] = r() * 2 - 1;
-    v.s = { x: 0.1, y: 0.1, ph: c01(dev.st.ph) + 0.0001, b: 0.01, bh: 0.01, live: 0.99, rh: 0.5, pn: 0.5, shud: 9.5, turn: 0.01, amp: 0.01, lag: 0.001, turned: -0.5, beat: 0, stut: -1 };
+    v.s = { x: 0.1, y: 0.1, ph: c01(dev.st.ph) + 0.0001, b: 0.01, bh: 0.01, live: 0.99, rh: 0.5, pn: 0.5, tic: 0, shud: 9.5, turn: 0.01, amp: 0.01, lag: 0.001, turned: -0.5, beat: 0, stut: -1 };
     
   },
 

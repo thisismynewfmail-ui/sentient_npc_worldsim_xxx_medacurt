@@ -21,7 +21,7 @@ the factory's clock, and the module writes nothing to her body (its own checks h
    0.3, followed over 60 s. Synchrony is `1 - 0.6 x strikers / pacers`.
 4. **Their breath is the hive's pneuma**, the pressure the Throatways run on: 0.042 a masked pacer a game hour, by the
    ledger. Each hose valve that is shut keeps a third of it back.
-5. **The mask lifts by itself** at fear 0.6, nausea 0.4 or a blood oxygen of 94.5 (so she is never under 94 with it on), and
+5. **The mask lifts by itself** at fear 0.59, nausea 0.39 or a blood oxygen of 94.5, a hair before the row's stops (0.6, 0.4, 94), and
    is laid on again when she is calmer, no sooner than 20 s later. A session lasts at most 8 game hours.
 
 ### The breath strike
@@ -29,7 +29,7 @@ the factory's clock, and the module writes nothing to her body (its own checks h
 A pacer may refuse the rhythm: her will flag `strike`, out of anger, courage and her ties to a neighbour who has just refused.
 One alone is a dent in the synchrony. **Two inside 30 s are one stutter of the whole hive**: rhythm falls to its floor for a
 minute, every machine that runs on it takes a jolt of wear (a worn one may fault), the effect `hollow_strike` goes out, and the
-log names the one who began. The ones who stood together keep a tie, and each remembers that it can be done.
+machine's log names the one who began. The ones who stood together keep a tie, and each remembers that it can be done.
 
 Seen from outside, nothing of this is scripted: fear lifts a mask, a lifted mask costs pneuma and rhythm, less rhythm slows
 the machines, and a frightened ring near a stutter is likelier to refuse again.

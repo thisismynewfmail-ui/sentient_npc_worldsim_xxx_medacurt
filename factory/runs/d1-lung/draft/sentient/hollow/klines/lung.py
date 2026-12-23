@@ -104,3 +104,8 @@ DONE = {
     ("lung", "valve1"): "The first pipe goes slack.", ("lung", "valve2"): "The second pipe goes slack.",
     ("lung", "valve3"): "The great sacs sink and lie still. All over the hive something stops to listen.",
 }
+LOG = {
+    ("lung", "strike"): "{n} of the ring breathed against it at once",
+    ("lung", "stutter"): "The lung stuttered: {cause}. {name} was the first",
+    ("lung", "stilled"): "The third pipe closed. The lung is still",
+}
