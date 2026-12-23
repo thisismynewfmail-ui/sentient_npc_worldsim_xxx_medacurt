@@ -83,7 +83,7 @@ root to the cradle and the crank on the Wright's side.
 
 `hold` carries `fd` (fidelity), `wm` (warm), `wk` (the machine is following her) and `sp` (a spool in the cradle).
 `pose_mirrorhands.js` moves her hands: `BEAT` is the server's `HZ`, so the panel's waves beat as she does. Her hands are at
-home where her own shoulders, chest and thighs leave the sleeves room, a little further out for the trades that swing toward
+home where her own shoulders, chest and lap leave the sleeves room, a little further out for the trades that swing toward
 her. Her seat is at the anchor (0.64 high, 0.08 toward the reel): `dev_mirrorhands.SEAT` and the kind's `seats` are the same
 numbers. The sleeves take the width, depth, way and roll of her own forearms, their mouths short of her elbows, whatever her
 size. `tests/kinds/mirrorhands.py` seats eight women at all six trades in five moods and measures it: nothing in her, the
