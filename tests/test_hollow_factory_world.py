@@ -12,7 +12,8 @@ The unit sections (HollowManager itself; tests/hollowstand.py's session, people 
   U4  a newcomer's first station is the allocator's; what is stripped is stored with whose it was, a v1 hive's as ever
   U5  the looks of an older save's held women, two a tick; her look goes when she is free
   U6  a full machine takes a move for the place of a woman on her way out: in turn, never two women's place, no ring
-  U7  the moves on their way: a message when the list changes, one empty list at the end, one for a browser joining
+  U7  the moves on their way: a message when the list changes, one empty list at the end, one for a browser joining; the
+      levels when they change, the belts' speed among them
   U8  a wall broken goes to growth, a machine to its own; the admin's power op holds a hive's power until it is let go
   U9  nobody under age into a hive's ground, a silent one's too: her walk refused, her pursuit let go at the pad
   U10 the snapshot: what a unit's hands are at, who walks a call - and nothing where there is no such state
@@ -21,8 +22,9 @@ The unit sections (HollowManager itself; tests/hollowstand.py's session, people 
   U13 a hand in a vault and the hive's own in the same moment: a thing with a name on it never handed out twice
   U14 nobody left between two places out of the world: a session's end foreseen, a pen where no bed is free (a lit one,
       with room), a loose captive met on the halls' round - and who is not
-  U15 a move the hive's people have not the legs for goes out of the world - never one the player can see, nor one whose
-      Keeper is by her
+  U15 a move the hive's people have not the legs for goes out of the world - never one the player can see, one whose
+      Keeper is by her, one who rides the hive's tube - and lands between two beats, no hive's stuck move in the way of
+      another's; the Cantor moves as many women an hour in a hive far off as in one the player walks through
   U16 what a hive has learned of faces, on its Masks: the tell, for the suspicious and for the browser; a v1 hive's as ever
 """
 import json
@@ -483,6 +485,22 @@ def u7_moves():
         finally:
             undo()
         check([m["list"] for m in sent] == [[]], "U7 a hive that falls silent: its walkers' list ends")
+        # the levels: told when they change, the belts' speed of the moment among them (its treads' pace in the browser)
+        from sentient.hollow import logistics as LOGI
+        hive = v2(H, "h2", at=(400, 60, 0))
+        s.player.pos = [400.5, 47.0, 0.5]
+        H._plans_out.add("h2")
+
+        def told(torque):
+            hive["eco"]["line"]["torque"] = torque
+            del sent[:]
+            H._levels_t = -1e9
+            H._browser_step(s.player)
+            return [m for m in sent if isinstance(m, dict) and m.get("kind") == "levels" and m.get("hive") == "h2"], LOGI.belt_speed(hive)
+        (a, va), (b, _v), (c, vc) = told(1.0), told(1.0), told(0.1)
+        check(len(a) == 1 and not b and len(c) == 1 and va > 0.0 and abs(a[0]["belt"] - va) <= 0.026 and c[0]["belt"] == vc == 0.0,
+              "U7 a factory's levels go out when they change, the belts' speed among them: %.2f blocks a second, still when the "
+              "line shaft stands (%s)" % (va, [m.get("belt") for m in a + c]))
 
 
 def u8_walls_power():
@@ -999,6 +1017,13 @@ def u15_pace():
             back = on()
             sight.clear()
             check(gone == [] and back == ["a"], "U15 ... she comes back into the world only there, or where the player finds her")
+            # one riding the hive's own tube (WP-23's capsules: order["via"]) is left to her ride
+            v = there("v", H.devices.devices_of(hive, "echo")[0], 14)
+            hive["orders"] = [{"id": "v", "to": berth["id"], "why": "rested", "t": now - 900.0, "via": "h1:station", "ride": now - 5.0}]
+            r = H._keep_pace(hive, s.player, now)
+            check(r == 0 and "v" in s.npcs.active and hive["orders"], "U15 a captive riding the hive's tube is never taken out of the world")
+            hive["orders"] = []
+            H.devices.release(v, "power")
             # it lands in a tick between two beats, and the next beat's ledger is told when
             n0 = [H._land_between(now + walk - 1.0), H._land_between(now + walk + 0.5)]
             seen = BG._between(hive)
@@ -1046,6 +1071,20 @@ def u15_pace():
         finally:
             for u in undo:
                 u()
+        # one hive's move that cannot land yet never keeps another hive's waiting
+        v2(H, "h2", at=(0, 60, 700))
+        asked = []
+        undo = [patched(BG, "next_due", lambda hv, t: {"h1": 5.0, "h2": 9.0}[hv["id"]]),
+                patched(BG, "land_between", lambda h_, hv, t: (asked.append(hv["id"]), hv["id"] == "h2")[1])]
+        for hv in H.hives.values():
+            hv["moves"] = [{"id": "x"}]
+        try:
+            r = H._land_between(s.clock.t)
+        finally:
+            for u in undo:
+                u()
+        check(r and asked == ["h1", "h2"], "U15 one hive's move that cannot land yet does not keep the next one's waiting (%s)" % asked)
+        H.hives.pop("h2")
         # the budget a decision has out of the world: as much an hour at every distance
         per_h = []
         hive["moves"] = []
@@ -1156,7 +1195,7 @@ def unit(only=None):
 
 
 # ====================================================================== the hives alive in a world
-SPECS = (("large", "harvest"), ("small", "labor"), ("medium", "choir"))     # what the world holds, in the order founded
+SPECS = (("small", "labor"), ("large", "harvest"), ("medium", "choir"))     # what the world holds, in the order founded
 FAST = 40.0                     # the clock of the two game days (as asleep)
 STAFF, STOCK = 0.10, 0.15       # how near the twins must be: the share of a hive's women at work, a stock's share of its cap
 NEAR_MS, FAR_MS = 8.0, 12.0     # B6 (economy_minds.md 9.2): one beat of a hive the player is in, of one far off
@@ -1386,6 +1425,28 @@ def a_day(run, books, hours, where=None, scale=FAST):
     return ms
 
 
+def beside(run, hive, size, doctrine, seed, reach=896, tries=40):
+    """F6's "hive here" on the nearest ground round a hive that takes one of this size - the town spacing is the roll's own
+    rule, everything else (water, roads, sites, the rock over its halls, the other hives) holds here too.  Its record,
+    or None."""
+    from sentient.hollow import hive_gen2 as G2, site as SITE
+    s, H = run.s, run.H
+    ext, edge = G2.EXTENT_BOX[size], s.wm.size - 200
+    spots = sorted((math.hypot(dx, dz), hive["x"] + dx, hive["z"] + dz) for dx in range(-reach, reach + 1, 32)
+                   for dz in range(-reach, reach + 1, 32))
+    for _d, x, z in spots:
+        if not (200 <= x <= edge and 200 <= z <= edge) or \
+                all(SITE.features_reason(s, x, z, turn, ext, list(H.hives.values())) for turn in range(4)):
+            continue                                    # (the cheap half of the site's own check; the whole of it follows)
+        h = H.found_hive(None, random.Random(seed), doctrine, size, at=(x, z), why="admin")
+        if h is not None:
+            return h
+        tries -= 1
+        if tries <= 0:
+            break
+    return None
+
+
 def aside(H, r0=280.0, r1=900.0):
     """A place out of every hive's nearness and within the far tier of all of them, if there is one."""
     hs = list(H.hives.values())
@@ -1437,16 +1498,23 @@ def world(seed=4242, live="v1", keep=False):
         run.around(p.pos[0], p.pos[2], 2)
         run.ticks(20)
         towns = sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
-        ids, cpu = {}, []
+        ids, cpu, first = {}, [], None
         for i, (size, doctrine) in enumerate(SPECS):
-            for j, t in enumerate(towns[:14]):
-                c = time.thread_time()
-                h = H.found_hive(t, random.Random(seed + 100 * i + j), doctrine, size)
-                if h is not None:
-                    cpu.append(time.thread_time() - c)
-                    ids[size] = h["id"]
-                    break
-        if not check(len(ids) == 3, "W1 a large, a small and a medium factory hive founded (%s)" % (ids,)):
+            c = time.thread_time()
+            if not ids:                                 # (the first as the world's own roll does it: beside a town)
+                h = next((h for h in (H.found_hive(t, random.Random(seed + j), doctrine, size) for j, t in enumerate(towns[:14]))
+                          if h is not None), None)
+            else:
+                h = beside(run, first, size, doctrine, seed + 100 * i)
+            cpu.append(time.thread_time() - c)
+            if h is None:
+                break
+            first = first or h
+            ids[size] = h["id"]
+        apart = [round(math.hypot(a["x"] - b["x"], a["z"] - b["z"])) for a in H.hives.values() for b in H.hives.values()
+                 if a["id"] < b["id"]]
+        if not check(len(ids) == 3 and max(apart) <= 900, "W1 a small factory hive beside a town, a large and a medium one grown "
+                     "near it (%s, %s blocks apart)" % (ids, apart)):
             return
         stamp("founded in %s s of CPU" % [round(x, 1) for x in cpu])
         for size, hid in ids.items():
@@ -1523,7 +1591,7 @@ def world(seed=4242, live="v1", keep=False):
         h = H.hives[ids["small"]]
         if al is not None:
             dev = h["devices"].get("%s:%s" % (h["id"], al["id"]))
-            from sentient.blocks import registry as B
+            from sentient.world import blocks as B
             wa = dev["a"] if dev else None
             if wa:
                 run.around(wa[0], wa[2], 1)

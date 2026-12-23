@@ -34,7 +34,8 @@ from ..persist import writer
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.npc import NPC
 from ..world.chunk import H as CHUNK_H
-from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden, pen_room
+from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, takeable, takeable_id, is_hollow, held_kind, \
+    player_hidden, pen_room
 from . import lore as LORE
 from . import units as U
 from . import kindspec as KS
@@ -1488,7 +1489,7 @@ class HollowManager:
             hive = self.hive_of(rec_by) if rec_by else None      # (a Pilot aboard its ship: out of the world)
         if hive is None:
             hive = self.hive_at(n.pos, r=600.0) or (next(iter(self.hives.values())) if self.hives else None)
-        if hive is None or not target_ok(n.sex, n.age, n.alive):
+        if hive is None or not takeable(n):
             return None
         self._unparty(n.id)
         self.strip(n, by, why=how or "take", hive=hive)
@@ -1529,7 +1530,7 @@ class HollowManager:
             return True
         sm = mgr.index.get(nid)
         rec = mgr.load_record(nid)
-        if sm is None or rec is None or not sm.get("alive") or not target_ok(sm.get("sex"), sm.get("age")):
+        if sm is None or rec is None or not sm.get("alive") or not (takeable(sm) and takeable(rec)):
             return False
         self._unparty(nid)
         items, money = U.strip_items(rec)
@@ -1959,22 +1960,22 @@ class HollowManager:
     lands_between = True        # (background.io_moves: moves land between the beats too)
 
     def _land_between(self, now):
-        """In a tick without a beat: of the factory hives' moves that are due the one waiting longest lands
-        (background.land_between: a record or two read and written)."""
+        """In a tick without a beat: of the factory hives' moves that are due one lands, the hive's first whose have waited
+        longest (background.land_between: a record or two read and written).  True when one landed."""
         from . import background as BG
-        pick = None
-        for hive in self.hives.values():
+        due = []
+        for hid, hive in self.hives.items():
             if hive.get("moves") and not hive.get("dead"):
                 t = BG.next_due(hive, now)
-                if t is not None and (pick is None or t < pick[0]):
-                    pick = (t, hive)
-        if pick is None:
-            return False
-        try:
-            return BG.land_between(self, pick[1], now)
-        except Exception:
-            errors.report("the Hollow: a move landing between two beats", who=pick[1].get("id"))
-            return False
+                if t is not None:
+                    due.append((t, hid))
+        for _t, hid in sorted(due):
+            try:
+                if BG.land_between(self, self.hives[hid], now):
+                    return True
+            except Exception:
+                errors.report("the Hollow: a move landing between two beats", who=hid)
+        return False
 
     def _hive_beat(self, hive, dtc, now, near):
         """One beat of a hive over dtc clock seconds, by the generator it grew from: v1's as it always was, frozen
@@ -2255,10 +2256,10 @@ class HollowManager:
         (background.adopt; the browser shows her place's stand-in and draws the walk near the player: moves_out), and
         she is back in the world at the other end when it has landed.  So too one a Keeper is on his way to but late for
         - by KEEPER_LATE past what the walk takes (background.order_eta), by END_LATE past her session's end (the
-        restraints open soon after).  Nobody on a cord, in the player's sight or next to the Keeper who has come for her
-        is ever taken out of the world.  At a fast clock (FAST_CLOCK) only what is close to the player counts as in
-        sight, and whoever the hive's own bound or a dark deck let go is met on the halls' round by the clock as well
-        (background.catch) - never one a hand has freed.  Returns how many left the world."""
+        restraints open soon after).  Nobody on a cord, riding the hive's tube, in the player's sight or next to the
+        Keeper who has come for her is ever taken out of the world.  At a fast clock (FAST_CLOCK) only what is close to
+        the player counts as in sight, and whoever the hive's own bound or a dark deck let go is met on the halls' round
+        by the clock as well (background.catch) - never one a hand has freed.  Returns how many left the world."""
         if hive.get("dead") or int(hive.get("gen", 1) or 1) < 2:
             return 0
         g, pdeck, sees = self._sight(hive, p)
@@ -2271,8 +2272,8 @@ class HollowManager:
         for o in list(hive.get("orders") or ()):
             n = mgr.active.get(o.get("id")) if isinstance(o, dict) else None
             if n is None or not n.alive or n.id in out or AA.stage_of(self, n) not in ("held", "pen") \
-                    or n.d.get("tether") or n.d.get("beam") or self._in_sight(hive, p, n.pos, g, pdeck, sees):
-                continue
+                    or n.d.get("tether") or n.d.get("beam") or o.get("via") or self._in_sight(hive, p, n.pos, g, pdeck, sees):
+                continue                            # (via: under way in the hive's own tube - its ride brings her out)
             eta = o.get("eta")
             if eta is None:
                 eta = BG.order_eta(self, hive, o, now)
@@ -3064,6 +3065,8 @@ class HollowManager:
             return {"ok": False, "why": "One of the Hollow.", "hive": None}
         if not target_ok(sex, age, True):
             return {"ok": False, "why": "The Hollow take only adult women.", "hive": None}
+        if not takeable_id(mgr, nid):
+            return {"ok": False, "why": "They won't take her.", "hive": None}
         if sm.get("ax") or (n is not None and (n.d.get("ahold") or n.d.get("taken"))):
             return {"ok": False, "why": "Already held by the Hollow.", "hive": None}
         if (n is not None and n.d.get("display")) or sm.get("state") == "capsule":
