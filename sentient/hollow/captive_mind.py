@@ -279,7 +279,7 @@ FADED = 0.1                                     # a memory's strength under this
 FLASH_GAP = 120.0                               # one flashback at most every this many clock seconds
 
 # event -> (mode it forces, seconds, line key, feelings [(emotion, amount, why)], memory (text, valence, importance) once
-# per hold).  %(noun)s, %(town)s, %(kin)s are filled in.
+# per hold).  %(noun)s (what she is held in: _held_in), %(town)s, %(kin)s are filled in.
 EVENTS = {
     "gem": ("watch_gems", 8.0, "frame.gem", [("fear", 0.06, "another gem of my own blood"), ("disgust", 0.12, "my blood, set into a jewel")],
             ("My blood was drawn up into the swollen gland above me and set into a jewel", -0.8, 0.85)),
@@ -289,8 +289,9 @@ EVENTS = {
     "tingle": (None, 0.0, "frame.tingle", [("anxiety", 0.1, "my lips and fingers are fizzing")], None),
     "wake": ("wake", 14.0, "%s.wake", [("fear", 0.35, "I woke up inside it"), ("surprise", 0.5, "I woke up inside it")],
              ("I woke inside %(noun)s - the thing that held me had failed", -0.7, 0.8)),
-    "crack": (None, 0.0, "cocoon.crack", [("fear", 0.12, "they snapped a crystal off the shell"), ("discomfort", 0.15, "my bones ache")],
-              ("They cracked a crystal off the shell that grew out of my bones", -0.7, 0.75)),
+    "crack": (None, 0.0, "cocoon.crack", [("fear", 0.12, "they snapped a crystal off the thing behind me"),
+                                          ("discomfort", 0.15, "my bones ache")],
+              ("They cracked a crystal off the amber at my back, grown out of my own bones", -0.7, 0.75)),
     "taken_home": ("relive", 10.0, "memory.taken_home", [("guilt", 0.5, "it read my town out of my head"),
                                                           ("fear", 0.25, "now they know the way to my town")],
                    ("The filaments read my town out of my head - now they know the way to %(town)s", -0.9, 0.95)),
@@ -330,10 +331,10 @@ WORDS = {
     ("frame", "plead"): "begging to be unclamped", ("frame", "call"): "calling for help",
     ("frame", "watch_gems"): "watching her blood set into a gem", ("frame", "dizzy"): "dizzy from the draw",
     ("frame", "faint"): "fainting in the frame", ("frame", "cold"): "shivering, drained", ("frame", "despair"): "sagging in despair",
-    ("cocoon", "claustro"): "panicking in the shell", ("cocoon", "endure"): "enduring the shell",
-    ("cocoon", "muffled"): "calling through the resin", ("cocoon", "plead"): "begging to be cut out",
-    ("cocoon", "listen"): "listening to the crystals grow", ("cocoon", "numb"): "gone numb and far away",
-    ("cocoon", "despair"): "weeping in the resin",
+    ("cocoon", "claustro"): "panicking in the bands", ("cocoon", "endure"): "holding still in the bands",
+    ("cocoon", "muffled"): "calling to anyone who can hear", ("cocoon", "plead"): "begging to be cut loose",
+    ("cocoon", "listen"): "listening to the crystals grow behind her", ("cocoon", "numb"): "gone numb and far away",
+    ("cocoon", "despair"): "weeping in the bands",
     ("loom", "work"): "working under the crown", ("loom", "resist"): "slowing her own hands", ("loom", "weep"): "weeping as she works",
     ("loom", "whisper"): "whispering to the worker at her side", ("loom", "slump"): "slumped over the bench",
     ("memory", "shield"): "shielding her home from the filaments", ("memory", "panic"): "panicking under the filaments",
@@ -354,7 +355,7 @@ PLAIN_WORDS = {
     "struggle": "fighting the restraints", "panic": "panicking", "plead": "pleading", "call": "calling for help", "defiant": "defiant",
     "endure": "enduring it", "watch": "watching", "talk": "talking", "sag": "sagging", "despair": "in despair", "doze": "asleep",
     "limp": "unconscious", "engaged": "talking", "dream": "dreaming in stasis", "faint": "fainting", "count": "counting",
-    "claustro": "panicking in the tight space", "listen": "listening", "shield": "shielding her memories", "drift": "drifting",
+    "claustro": "panicking, held too tight", "listen": "listening", "shield": "shielding her memories", "drift": "drifting",
     "relive": "reliving her memories", "haze": "fighting the haze", "calm": "drugged and calm", "hum": "humming against her will",
     "break": "fighting the chord", "speak": "made to speak", "silence": "holding her voice back", "work": "working under the crown",
     "resist": "resisting", "walk": "walking the wheel", "slump": "slumped", "terror": "terrified", "muffled": "calling out, muffled",
@@ -670,7 +671,8 @@ def _remember(mind, d, now, kind, text, who=None, where=None, valence=0.0, impor
     """A memory the hive makes in a held woman (every writer here; a device's: remember).  The same one of the same hold
     is joined (its count and its last time) instead of copied; HELD_MEM at most of one captivity, the faintest giving
     way; and with her memory full one she has all but forgotten makes room, or one of the hive's own - never a memory of
-    her life that still means something to her."""
+    her life that still means something to her.  A memory of theirs gives way only to one that weighs as much or more: a
+    fainter newcomer is not kept (None), so no small thing takes the place of what they did to her."""
     mem = mind.mem
     hold, since = _held_since(d, ah)
     for m in reversed(mem.items):
@@ -679,14 +681,19 @@ def _remember(mind, d, now, kind, text, who=None, where=None, valence=0.0, impor
         if m.get("text") == text and m.get("kind") == kind:
             return _again(mem, m, now)
     own = [m for m in mem.items if _of_hive(m, since)]
+
+    def weight(m):                                            # (repeating keeps it fresh, it never makes it greater)
+        return min(1.0, mem.strength(m, now)) * m.get("imp", 0.3)
     out = None
     if len(own) >= HELD_MEM:
-        out = min(own, key=lambda m: mem.strength(m, now) * m.get("imp", 0.3))
+        out = min(own, key=weight)
     elif len(mem.items) >= mem.CAP:
         out = min(mem.items, key=lambda m: mem.strength(m, now))
         if mem.strength(out, now) > FADED:
-            out = min(own, key=lambda m: mem.strength(m, now) * m.get("imp", 0.3)) if own else None
+            out = min(own, key=weight) if own else None
     if out is not None:
+        if mem.strength(out, now) > FADED and weight(out) > importance:      # (a new one's strength is 1)
+            return None
         _drop_memory(mem, out)
     mem.CAP = max(type(mem).CAP, len(mem.items) + 1)          # (this one drops nothing more: MemoryStore._forget)
     try:
@@ -734,6 +741,15 @@ def _kinds():
 def _noun(kd):
     k = _kinds().get(kd) if kd else None
     return getattr(k, "noun", None) or "their machine"
+
+
+# what she is held in, where a sentence has her "in" it or "out of" it: the machine - but one that stands open behind her
+# has her only by its bands
+HELD_IN = {"cocoon": "the cocoon's bands"}
+
+
+def _held_in(kd, kind=None):
+    return HELD_IN.get(kd) or getattr(kind, "noun", None) or _noun(kd)
 
 
 def _device_word(kd):
@@ -1516,7 +1532,8 @@ def _feelings(H, n, kd, ah, rt, cm, c, now, dt):
         sc["pk"] = round(max(float(sc.get("pk", 0.0) or 0.0), e.get("fear", 0.0)), 3)
 
 
-PAINS = {"frame": "the barbs in my arms", "cocoon": "the resin presses on every part of me", "maw": "the arch round me, the band at my wrist",
+PAINS = {"frame": "the barbs in my arms", "cocoon": "the cold bands at my arms, my hips and my shins",
+         "maw": "the arch round me, the band at my wrist",
          "loom": "the sleeves move my fingers for me", "dynamo": "it walks my legs for me", "organ": "the plate on my back, the sac at my throat",
          "echo": "the plate against my jaw", "berth": "the bands and the mask", "cradle": "the membrane and the sweet air",
          "memory": "the filaments on my hair"}
@@ -1687,7 +1704,7 @@ def _event(H, n, kd, ah, rt, cm, c, ev, now):
             m.adjust(by, like=-0.15, fear=0.1)
     cm["hope"] = clamp(hope)
     if mem and _flag(ah, "ev:" + ev):
-        txt = _fill(mem[0], noun=_noun(kd), town=fmt.get("town") or "my town", kin=fmt.get("kin") or "my mother")
+        txt = _fill(mem[0], noun=_held_in(kd), town=fmt.get("town") or "my town", kin=fmt.get("kin") or "my mother")
         _remember(m, n.d, now, "hollow", txt, by, _where(n), mem[1], mem[2], tags=["hollow", kd or "device", ev], ah=ah)
     m_ = EV_MODE.get((kd, ev), mode)
     key = EV_KEY.get((kd, ev), key)
@@ -1824,7 +1841,7 @@ def _out_cold(H, n, kd, ah, rt, cm, evs, now):
         mem = spec[4] if spec else None
         if ev in ("faint", "collapse"):
             if mem and _flag(ah, "ev:" + ev):
-                _remember(n.mind, n.d, now, "hollow", _fill(mem[0], noun=_noun(kd), town=_town_name(H, n) or "my town",
+                _remember(n.mind, n.d, now, "hollow", _fill(mem[0], noun=_held_in(kd), town=_town_name(H, n) or "my town",
                                                             kin=_kin(H, n)[1] or "my mother"),
                           ah.get("by"), _where(n), mem[1], mem[2], tags=["hollow", kd or "device", ev], ah=ah)
         elif word in ("phrase", "tap"):
@@ -2218,23 +2235,23 @@ def _on_enter(H, n, hive, dev, kind, by, how):
     cm = _cm(n)
     m = n.mind
     courage = n.stats.get("courage", 0.5)
-    noun = getattr(kind, "noun", None) or _noun(kd)
+    noun, held = getattr(kind, "noun", None) or _noun(kd), _held_in(kd, kind)
     hid = (hive or {}).get("id")
     if hive is not None:
         n.d["hollow_where"] = hive.get("name")
     w = n.d.get("hollow_where")
-    m.feel("fear", 0.45 + 0.35 * (1.0 - courage), by, "they put me in %s" % noun, w, now)
+    m.feel("fear", 0.45 + 0.35 * (1.0 - courage), by, "they put me in %s" % held, w, now)
     m.feel("anxiety", 0.35, None, "what is it going to do to me?", w, now)
     m.feel("disgust", 0.2, None, "%s - it's grown, not built" % noun, w, now)
     if n.tags.get("proud", 0.0) + n.tags.get("aggressive", 0.0) > 0.5:
-        m.feel("anger", 0.35, by, "they put me in %s" % noun, w, now)
+        m.feel("anger", 0.35, by, "they put me in %s" % held, w, now)
     if by:
         m.adjust(by, like=-0.25, trust=-0.3, fear=0.2)
     if hid:
         m.adjust("hive:" + hid, like=-0.2, fear=0.15)
     sc = n.d.get("hollow_scar") or {}
     again = kd in (sc.get("kinds") or ())
-    _remember(m, n.d, now, "hollow", "They put me in %s%s%s" % (noun, (" in " + w) if w else "", " again" if again else ""), by, _where(n),
+    _remember(m, n.d, now, "hollow", "They put me in %s%s%s" % (held, (" in " + w) if w else "", " again" if again else ""), by, _where(n),
               -0.85 if not again else -0.7, 0.9 if not again else 0.6, tags=["hollow", "captive", kd or "device"], ah=ah)
     cap = SIT.record(n)
     cap["b"] = max(float(cap.get("b", 0.0) or 0.0), 0.9)
@@ -2292,7 +2309,7 @@ def on_transfer(H, n, old_ah, dev, by):
         m.feel("fear", 0.25, by, "they're taking me somewhere else", w, now)
         m.feel("anxiety", 0.3, None, "where now?", w, now)
         if old != new:
-            _remember(m, n.d, now, "hollow", "They took me out of %s and put me in %s" % (_noun(old), _noun(new)), by, _where(n), -0.6, 0.55,
+            _remember(m, n.d, now, "hollow", "They took me out of %s and put me in %s" % (_held_in(old), _held_in(new)), by, _where(n), -0.6, 0.55,
                       tags=["hollow", "transfer", new or "device"], ah=old_ah)
         fmt = _fmt(H, n, cm, {"by": by, "kind": new})
         if _can_say(cm, now, EVENT_GAP):
@@ -2310,16 +2327,16 @@ def on_return(H, n, hive, dev, kind, ah, away):
         cm = _cm(n)
         m = n.mind
         kd = getattr(kind, "kind", None) or (ah or {}).get("kind")
-        noun = getattr(kind, "noun", None) or _noun(kd)
+        held = _held_in(kd, kind)
         stasis = bool(getattr(kind, "stasis", False))
         cm["hope"] = clamp(_hopev(cm) - min(0.3, away / GAME_DAY * 0.15))
         if stasis:
             m.feel("surprise", 0.3, None, "time went by without me", None, now)
-            txt = "Time went by without me in %s - %s gone, and I never felt it pass" % (noun, _span(away))
+            txt = "Time went by without me in %s - %s gone, and I never felt it pass" % (held, _span(away))
         else:
             m.approach("sadness", min(0.6, 0.2 + away / GAME_DAY * 0.2), 0.5, None, "so long, and nobody came", None, now)
             m.approach("loneliness", min(0.5, away / 1200.0 * 0.3), 0.5, None, "nobody came for so long", None, now)
-            txt = "%s in %s, and nobody came" % (_span(away)[:1].upper() + _span(away)[1:], noun)
+            txt = "%s in %s, and nobody came" % (_span(away)[:1].upper() + _span(away)[1:], held)
         if away > GAME_HOUR * 2:
             _remember(m, n.d, now, "hollow", txt, (ah or {}).get("by"), _where(n), -0.6, 0.6, tags=["hollow", "time", kd or "device"], ah=ah)
         _fold_memories(m, n.d, now, ah)
@@ -2466,7 +2483,7 @@ def _on_release(H, n, ah, why, by):
     m = n.mind
     e = m.emotions
     kd = ah.get("kind")
-    noun = _noun(kd)
+    noun = _held_in(kd)
     hive = _hive(H, n, ah)
     captor = ah.get("by")
     held = max(0.0, now - float(ah.get("t", now) or now))
@@ -2612,7 +2629,7 @@ def _on_release_record(H, rec, ah, why, by):
     ah = ah or {}
     now = _now(H)
     kd = ah.get("kind")
-    noun = _noun(kd)
+    noun = _held_in(kd)
     hid = ah.get("hive") or (rec.get("taken") or {}).get("hive")
     hive = H.hives.get(hid) if hid and getattr(H, "hives", None) is not None else None
     held = max(0.0, now - float(ah.get("t", now) or now))
@@ -2801,8 +2818,11 @@ P_DEVICE = {
     "frame": ("You stand clamped upright in a Harvest Frame, black chitin ribs opened round you like a ribcage, cuffs at your wrists"
               " and ankles. Two barbed lines sit in the veins of your inner forearms: they draw your blood up into the Lumen Gland"
               " above you, where the plasma is separated and slowly sets into a gem, and the rest flows back into you."),
-    "cocoon": ("You are sealed upright inside a Lithic Cocoon, a man-high shell of amber resin rooted to the floor; only your face"
-               " is free, through an oval opening. The resin leaches the minerals out of your bones and grows crystals on its skin."),
+    "cocoon": ("You stand held before a Lithic Cocoon, an upright back-shell of ribbed amber resin rooted to the floor behind you,"
+               " its spine of bone arching up behind your head to a crown of chitin spurs. Cold bands of its resin hold you still, low"
+               " round your hips, round your shins and round each upper arm, your arms crossed; your face and your front are free, and"
+               " you can speak. The resin creaks as it leaches the minerals out of your bones and grows them into crystals on its"
+               " flanks and crown."),
     "loom": ("You sit at a Labor Loom with a Thrall Crown gripping your skull. Your forearms are sunk to the elbows in graft sleeves"
              " of tendrils that move your fingers for you, making parts for the hive; when your hands slow, the crown punishes you"
              " with a white pulse of pain. You can only whisper."),
@@ -3111,13 +3131,21 @@ def reply(rng, n, text, ctx, player):
         return {"say": "Please... get me out of here.", "emotion": "fear", "action": "none", "like": 0.0}
 
 
-def _promise(cm, now):
-    """What a promise of help is worth to her: once a conversation (until TALK_GAP of silence), half as much each time."""
-    p = cm.setdefault("promise", {"n": 0, "t": -1e9})
-    again = 0.0 <= now - p["t"] < TALK_GAP
+def _spoken_to(cm, now):
+    """Somebody says something to her, whatever it is: the conversation goes on, or after TALK_GAP of silence a new one
+    begins (in which no help has been promised yet)."""
+    p = cm.setdefault("promise", {"n": 0, "t": -1e9, "said": False})
+    if not 0.0 <= now - p["t"] < TALK_GAP:
+        p["said"] = False
     p["t"] = now
-    if again:
+
+
+def _promise(cm):
+    """What a promise of help is worth to her: once a conversation (_spoken_to), half as much each time."""
+    p = cm["promise"]
+    if p["said"]:
         return 0.0
+    p["said"] = True
     p["n"] += 1
     return 0.5 ** (p["n"] - 1)
 
@@ -3140,6 +3168,7 @@ def _reply(rng, n, text, ctx, player):
         now = float(ctx.now())
     except Exception:
         now = 0.0
+    _spoken_to(cm, now)
     fmt = _fmt(H, n, cm, ah) if H is not None else {}
     pname = getattr(player, "name", None)
     if pname:
@@ -3187,7 +3216,7 @@ def _reply(rng, n, text, ctx, player):
             out["say"] = _line(H, "reply_help", n, **fmt)
             out["emotion"] = "trust"
             out["like"] = 0.04
-            f = _promise(cm, now)
+            f = _promise(cm)
             cm["hope"] = min(1.0, hope + 0.2 * f)
             if f:
                 n.mind.feel("hope", 0.3 * f, pid, "someone said they'd get me out", None, now)

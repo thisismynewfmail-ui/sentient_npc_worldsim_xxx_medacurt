@@ -31,7 +31,9 @@ import copy
 import json
 import os
 import random
+import statistics
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT not in sys.path:
@@ -44,6 +46,86 @@ PLAN_PATH = os.path.join(ROOT, "tests", "data", "plan_meta_small.json")
 PLAN_KEYS = ("alcoves", "box", "capacity", "counts", "d", "decks", "devices", "doctrine", "doors", "extent", "gate",
              "gen", "gullet", "gullets", "half", "nexus", "pad", "pens", "radius", "reserved", "seed", "size",
              "skinvat", "skirt", "stations", "tanks", "vaults", "w")
+
+
+# ====================================================================== the command line
+def kinds_asked(argv=None):
+    """The kinds named on a suite's command line, `--kind <key>[,<key>]` (or --kinds, or with "="), in order; [] without
+    the flag. The flag given with nothing after it, or with a key that is no kind of the Hollow's: the run stops with the reason,
+    never one that checked nothing and says all is well."""
+    argv = sys.argv[1:] if argv is None else argv
+    out = []
+    for i, a in enumerate(argv):
+        flag, eq, val = a.partition("=")
+        if flag in ("--kind", "--kinds"):
+            val = val if eq else "".join(argv[i + 1:i + 2])
+            out += [k for k in val.split(",") if k and k not in out]
+            if not val or val.startswith("-"):
+                sys.exit("%s needs a kind's key" % flag)
+    if out:
+        from sentient.hollow import kindspec as KS
+        bad = [k for k in out if k not in KS.BLOCK_ORDER]
+        if bad:
+            sys.exit("--kind: no such kind: %s" % ", ".join(bad))
+    return out
+
+
+# ====================================================================== the clock
+# a time bound in milliseconds of the processor, on a machine other suites run on too: Pace does a fixed piece of work (1500
+# of 9000 scattered rows read: dicts, floats, bits, a sort - what a decision or a beat is made of, over as much memory)
+# beside what is measured. A machine that is slower now is slower at that as well - measured: a decision takes 1.33 to 1.60
+# times this work, whether the machine is quiet or runs five other suites - and the bound goes with it: a slow machine never
+# fails a bound, slow code does. PACE_MS: the work on the quiet machine the bounds were set on.
+PACE_MS = 1.8
+_ROWS, _AT = [], [0]
+
+
+def _fixed_work():
+    if not _ROWS:
+        rng = random.Random(3)
+        _ROWS.extend({"k": "k%d" % i, "v": float(i), "st": {"a": i, "b": [i, i + 1]}, "need": {"n%d" % j: rng.random() for j in range(6)},
+                      "m": 1 << (i % 60)} for i in range(9000))
+        rng.shuffle(_ROWS)
+    s = _AT[0]
+    _AT[0] = (s + 1500) % 9000
+    m, best = 0, []
+    for d in _ROWS[s:s + 1500]:
+        x, q = 0.0, d["need"]
+        for k in ("n0", "n2", "n4"):
+            v = q.get(k, 0.0)
+            x += v * 0.5 if v < 0.7 else 0.1
+        m |= d["m"] & (m ^ 0xffff)
+        a = d["st"]["a"]
+        if x > 0.3 and a & 3:
+            best.append((x, a))
+    best.sort()
+    return best[-1]
+
+
+class Pace:
+    """tick() between the things measured (about two milliseconds each); quiet(ms): milliseconds measured among those
+    ticks as the quiet machine would have taken them; slow(): how many times slower than it this one is, never under 1;
+    bound(ms): a limit for something measured beside few ticks (a whole suite), as it stands on this machine now."""
+
+    def __init__(self, ticks=0):
+        self.ms = []
+        _fixed_work()                                  # (its rows made, outside any clock)
+        self.tick(ticks)
+
+    def tick(self, n=1):
+        for _ in range(n):
+            c0 = time.process_time()
+            _fixed_work()
+            self.ms.append((time.process_time() - c0) * 1000.0)
+
+    def quiet(self, ms):
+        return ms * PACE_MS / max(1e-6, statistics.median(self.ms))
+
+    def slow(self):
+        return max(1.0, statistics.median(self.ms) / PACE_MS) if self.ms else 1.0
+
+    def bound(self, ms):
+        return ms * self.slow()
 
 
 # ====================================================================== the session

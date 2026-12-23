@@ -67,6 +67,7 @@ FIND_RATE = 4                 # finds a real second per connection
 FIND_PAGE = 10
 FIND_Q_MAX = 32
 CHIPS_MAX = 12                 # the choices of one row of chips
+CHOICES_MAX = 64               # the choices a verb accepts (more than twelve: keys of the kind's own, one a choice)
 LIST_MAX = 12
 LOG_MAX = 16
 SPEC_MAX = 16384              # bytes of the largest spec (CONTROLS 2.6)
@@ -1169,6 +1170,7 @@ class Compiled:
         self.holds = bool(getattr(cls, "holds", True)) and int(getattr(cls, "slots", 1) or 0) > 0
         self.verbs, self.classes, self.effects = {}, {}, {}
         self.dials, self.seqs, self.locks, self.lock_by_verb = {}, {}, {}, {}
+        self.keyed = set()                             # (verbs with keys of the kind's own, one a choice)
         self.step_verbs = set()
         self.cos, self.cos_fields, self.cos_keys = [], [], ()
         self.presets, self.logs = {}, {}
@@ -1239,12 +1241,14 @@ def _framework_verb(v, label=None, on="device", **kw):
     return Verb(v, FRAMEWORK.get(v, "release"), on=on, label=label, **kw)
 
 
-def compile_controls(cls, write_spec=True):
+def compile_controls(cls, write_spec=None):
     """Check a kind's `controls` table and derive what the framework reads (CONTROLS 3.2): cls.verbs (wave 0's class
     map: every declared verb, "dial" with dials, "override" and the overload's two when opted in, the hive's own as
     "hive"), cls.effects (verb -> integration 3.9's key), cls.procedure, and the compiled table (cls._pv2) with its
-    structure built once for the kind's places.  The KindSpec row's verbs and effects are written from it (one truth),
-    unless write_spec is False.  A bad table raises TableError (a ValueError) naming the kind and the field."""
+    structure built once for the kind's places.  The KindSpec row stays what its file says: who wants a live kind's verbs
+    and effects asks the kind (cls.verbs, cls.effects), and a verb the row does name has the class its table gives it.
+    A bad table raises TableError (a ValueError) naming the kind and the field.  (write_spec: read no more; the row was
+    once written over, and the registry's dump then differed from its file.)"""
     t = getattr(cls, "controls", None)
     if t is None:
         return None
@@ -1259,15 +1263,6 @@ def compile_controls(cls, write_spec=True):
     cls.verbs = dict(C.classes)
     cls.effects = dict(C.effects)
     cls.procedure = tuple(s for s, _, _ in C.procedure)
-    if write_spec:
-        try:
-            from . import kindspec
-            row = kindspec.SPECS.get(kind)
-            if row is not None:
-                row["verbs"] = dict(C.classes)
-                row["effects"] = dict(C.effects)
-        except Exception:
-            errors.report("the panel: writing a kind's verbs into its KindSpec row")
     return C
 
 
@@ -1700,6 +1695,9 @@ def _compile(cls, t, kind, holds, legacy=False):
                        else "hive.power" if name == "power" else None)
             if name == "held_for" and src is None:
                 C.toll_src[name] = lambda c: (c.now - float(c.ah.get("t"))) if _fin(c.ah.get("t")) else None
+            elif src is None and name in ("temp", "energy", "thirst", "hunger"):
+                # (her body's: a kind's own reading of that name - the bath's temperature - is not hers)
+                C.toll_src[name] = (lambda nm: (lambda c: _vital(c, nm)))(name)
             elif src is None:
                 C.toll_src[name] = (lambda nm: (lambda c: c.v[nm]))(name)
             else:
@@ -1999,6 +1997,7 @@ class _Builder:
             out["hold"] = float(w.get("hold") or vb.hold or 0.0)
             if w.get("arg") is not None:
                 out["arg"] = w["arg"]
+                self.C.keyed.add(vb.v)
         elif ty == "chips":
             out["confirm"], out["hold"] = w.get("confirm") or vb.confirm, float(vb.hold or 0.0)
             if vb.arg is not None and vb.arg.kind == "pair":
@@ -2328,7 +2327,51 @@ def _v_toll(c, e):
     if not c.nid:
         return None
     x = c.tollx()
-    return {"v": q(PM.load(c.C.toll_kind, x), 2), "x": q(x, 3)}
+    return {"v": q(PM.pace(c.C.toll_kind, x), 2), "x": q(x, 3)}
+
+
+def _calm(row):
+    """[lo, hi) of a vitals row's readings that are nothing to speak of (its bands of tone 0)."""
+    lo, out = -math.inf, None
+    for up, tone, _word in PM.BANDS[PM.BAND_ALIAS.get(row, row)]:
+        hi = math.inf if up is None else up
+        if tone == 0:
+            out = (out[0], hi) if out is not None else (lo, hi)
+        lo = hi
+    return out
+
+
+_HER_ROWS = tuple((r,) + _calm(r) for r in ("hr", "bp", "spo2", "temp", "blood", "pain", "stress", "energy", "thirst", "hunger"))
+
+
+def _her_tone(c):
+    """The tone of a place's card: how SHE is, not how hard the machine works.  3 (critical) only where the vital floor
+    is at work on her or a vital is past its hard mark; past a soft one 2; else the worst of her readings, at most 2;
+    4 (asleep) when nothing is the matter and she sleeps.  Out of the world nobody reads her: 0."""
+    if _failing(c):
+        return 3
+    n = c.n
+    if n is None:
+        return 0
+    try:
+        lvl = _dv().vital_level(n.body)[0]
+    except Exception:
+        lvl = 0
+    if lvl:
+        return 3 if lvl == 2 else 2
+    tone, b = 0, n.body
+    try:
+        now = (b.hr, b.sys_bp, b.spo2, b.temp, b.blood / max(1.0, b.blood_max), b.pain, getattr(n.mind, "stress", 0.0), b.energy,
+               b.thirst, b.hunger)                     # (_vital's readings, _HER_ROWS' order: every place, every push)
+    except Exception:
+        now = ()
+    for (r, lo, hi), v in zip(_HER_ROWS, now):
+        if not lo <= v < hi:
+            w = PM.band(r, v)
+            tone = max(tone, min(2, w[0])) if w is not None else tone
+    if tone == 0 and "asleep" in str(_doing(c) or "").lower():
+        return 4
+    return tone
 
 
 def _v_mode(c, e):
@@ -2395,10 +2438,7 @@ def _v_slotmap(c, e):
             continue
         ci = c if i == c.slot else c.at(i)
         fl = _failing(ci)
-        tone = 3 if fl else 0
-        if not fl and c.C.toll_kind is not None:
-            b = PM.band("load", PM.load(c.C.toll_kind, ci.tollx()))
-            tone = b[0] if b else 0
+        tone = _her_tone(ci)
         f = {}
         for k, fn in (e.src or {}).items():
             try:
@@ -2913,8 +2953,9 @@ def rekey(H, hive, dev, lid, place=None):
     """The hive re-keys a lock (CONTROLS 2.10, 3.9): epoch + 1 - a new pattern, a new clue - its tries, its lock-out and
     its open state gone with the old epoch.  When the hive finds it forced (alarm.found), or from the kind's own work()
     as a new round begins (a fresh reel, a mended part): the browsers hear it within a push's time, an open panel shows
-    the new clue.  lid: a lock's id or a lock_key ("grille:3"); a lock per place named by its id alone is re-keyed at
-    `place`, or at every place.  The new epoch; None for a lock the kind has not (said once)."""
+    the new clue.  Not from a do_<verb>: a player's own act does not shut the lock he has just opened.
+    lid: a lock's id or a lock_key ("grille:3"); a lock per place named by its id alone is re-keyed at `place`, or at
+    every place.  The new epoch; None for a lock the kind has not (said once)."""
     try:
         C = kind_of(dev, H, hive)[1]
     except KeyError:
@@ -3307,8 +3348,8 @@ def _value_ok(x):
     return isinstance(x, (str, int)) and not isinstance(x, bool)
 
 
-def choices(c, vb, part=0, quiet=False):
-    """The chips of a verb's argument now: [[value, label, on (1/0)], ...], at most CHIPS_MAX, no value twice (part: the
+def choices(c, vb, part=0, quiet=False, most=CHIPS_MAX):
+    """The chips of a verb's argument now: [[value, label, on (1/0)], ...], at most `most`, no value twice (part: the
     first or the second of a pair).  quiet: the verb is not offered - a choice that cannot be read then is no error."""
     a = vb.arg
     kind = "food" if vb.needs == "food" else a.kind if a is not None else None
@@ -3337,9 +3378,14 @@ def choices(c, vb, part=0, quiet=False):
         if not isinstance(label, str) or not label.strip():
             label = _choice_label(c, kind, value)
         out.append([value, label.strip()[:40], 1 if on else 0])
-        if len(out) >= CHIPS_MAX:
+        if len(out) >= most:
             break
     return out
+
+
+def _most(c, vb):
+    """How many choices the verb accepts: the chips the player is shown, or as many as the kind has keys for."""
+    return CHOICES_MAX if vb.v in c.C.keyed else CHIPS_MAX
 
 
 def _choice_label(c, kind, value):
@@ -3374,7 +3420,7 @@ def _arg_offer(c, vb, e=None, val=None):
     if e is not None and e.wd.get("type") == "tray":
         return ArgOffer("set", frozenset(r["i"] for r in (val or ()) if isinstance(r, dict) and r.get("en")), hold)
     if vb.needs == "food":
-        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb, most=_most(c, vb))), hold)
     a = vb.arg
     if a is None:
         return ArgOffer("none", None, hold)
@@ -3384,9 +3430,9 @@ def _arg_offer(c, vb, e=None, val=None):
     if a.kind == "keys":
         return ArgOffer("set", frozenset(a.data), hold)
     if a.kind == "pick":
-        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb)), hold)
+        return ArgOffer("set", frozenset(x[0] for x in choices(c, vb, most=_most(c, vb))), hold)
     if a.kind == "pair":
-        return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i)) for i in (0, 1)), hold)
+        return ArgOffer("pair", tuple(frozenset(x[0] for x in choices(c, vb, i, most=_most(c, vb))) for i in (0, 1)), hold)
     return ArgOffer(a.kind, a.data, hold)
 
 
@@ -4905,7 +4951,7 @@ def census_rows(H, hive, q_, by, D=None):
         pos = rec.get("pos") or []
         t = rec.get("t")
         row = {"id": str(band), "band": str(band), "name": name[:60], "town": town[:60],
-               "tone": 2 if rec.get("dim") else 1 if rec.get("silent") else 0, "deck": rec.get("deck"),
+               "tone": 5 if rec.get("dim") or rec.get("silent") else 0, "deck": rec.get("deck"),
                "place": place, "ago": T.TEXT["seen"].format(ago=T.ago_words(now - float(t))) if _fin(t) else None,
                "pos": [q(pos[0], 1), q(pos[2], 1)] if isinstance(pos, (list, tuple)) and len(pos) >= 3 else None,
                "acts": [], "_rec": rec, "_nid": nid}

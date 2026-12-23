@@ -564,6 +564,7 @@ class HiveNet {
       tk.mesh = C.mesh(tk.geo, S.fluid, tk.dv, this.deckG[tk.deck], 'fluid');
       tk.mesh.renderOrder = 2;
     }
+    if (this.tanks.length && C.hub && C.hub.devices && C.hub.devices.socketsStand) C.hub.devices.socketsStand();     // (its plinth stands on the sockets of its bay)
     this._budsMake();
     yield;
     this._plaquesMake();
