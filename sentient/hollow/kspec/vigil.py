@@ -23,7 +23,7 @@ ROW = dict(
     stops=[[["ah.eye", ">=", 0.6]], [["body.energy", "<=", 0.15]]],
     fit={"apt": (("med.grade.nerve", 1.0),)},
     med={"body.energy": {"in": -0.05}, "ah.eye": {"in": 0.075, "cap": 0.6}},
-    body={"fed": True, "warmth": 1.1, "exertion": 0.1, "temp_band": (35.9, 37.7),
+    body={"fed": True, "warmth": 1.1, "exertion": 0.08, "temp_band": (35.9, 37.7),
           "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1), ("head", "pressure", 0.1)),
           "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
     chores=[{"job": "water", "caste": ("drone",), "when": [["hive.line.water", "<", 0.25], ["dev.occ", ">", 0], ["dev.proc.spout", "is", False]],

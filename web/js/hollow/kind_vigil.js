@@ -50,7 +50,7 @@ const KIND = {
   reads: ['lt', 'fl', 'rel', 'perch', 'shade', 'hood', 'loop', 'open', 'gd', 'clue'],
   budget: { draws: 7, drawsFar: 2, tris: 7750 },
   view: [1.42, 4.5, 0.05, 0.45, 2.5], detail: [0.1, 1.75, -0.1, 1.9, 0.75, 0.02], cam: [4, 1.7, -0.14],
-  beacons: [[0, 1.2, 0, 1.0, '#bfffd2', (d) => c01((d.st.lt - 2) / 12) * d.glowK]],
+  beacons: [[0, 1.2, 0, 1.0, '#bfffd2', (d) => c01((d.st.lt - 2) / 12) * (1 - 0.95 * (d.st.shade ? 1 : 0))]],
   pick: [[-0.5, 0, -0.5, 0.5, 2.7, 0.62]],
   // where a unit's hand works, all of it machine, over her head or at the sill: the crown's rim, its lenses, the foot of the
   // stalk's knot, the gland her spout drinks from.  A job without a row (a round, a hand to her) is only watched
@@ -70,7 +70,7 @@ const KIND = {
     bone.push(latheX([[0.455, 0.072], [0.485, 0.082], [0.515, 0.105], [0.55, 0.07]], { seg: far ? 9 : 20 }));
     chitin.push(latheX([[0.51, 0.1], [0.58, 0.09], [0.66, 0.072], [0.73, 0.066], [0.765, 0]], { seg: far ? 9 : 14 }));
     chitin.push(latheX([[0, 0.078], [0.2, 0.08], [0.465, 0.072]], { seg: far ? 7 : 16 }));
-    if (!far) for (let i = 0; i < 7; i++) { const a = (i + 0.6) / 7 * TAU, l = 0.72 + 0.05 * (i % 3); bone.push(sweep([ring(a, 0.49, 0.14), ring(a + 0.12, 0.58, 0.1), ring(a + 0.3, l, 0.075), ring(a + 0.42, l + 0.04, 0.0)], (t) => (0.04 - 0.028 * t) * (1 + 0.15 * Math.sin(t * 20)), { radial: 5, segs: 6, cap: true })); }
+    if (!far) for (let i = 0; i < 7; i++) { const a = (i + 0.6) / 7 * TAU, l = 0.72 + 0.05 * (i % 3); bone.push(sweep([ring(a, 0.49, 0.14), ring(a + 0.12, 0.58, 0.1), ring(a + 0.3, l, 0.075), ring(a + 0.42, l + 0.04, 0.0)], (t) => (0.04 - 0.028 * t) * (1 + 0.15 * Math.sin(t * 20)), { radial: 5, segs: 4, cap: true })); }
     // the ribs that hold the glass, fused into the ring below and the crown above, the middle one on the stalk
     RIBS.forEach((a, i) => {
       const p = [ring(a, 0.512, 0.03), ring(a + 0.03, 0.508, 0.6), ring(a - 0.03, 0.51, 1.3), ring(a, 0.5, 1.9), ring(a * 0.96, 0.45, 2.2)];
@@ -86,9 +86,9 @@ const KIND = {
     chitin.push(sweep([[0, 1.15, 0.45], [0, 1.4, 0.435], [0, 1.75, 0.435], [0, 1.98, 0.45]], (t) => 0.018 + 0.022 * Math.sin(Math.PI * t), { radial: far ? 4 : 7, segs: 5, cap: true }));
     // the hood: a dome of amber held in a cage of black horn, a thick crown under it with a socket for each lens
     const dome = (r, y0) => { const p = []; for (let i = 0; i <= (far ? 3 : 6); i++) { const a = i / (far ? 3 : 6) * Math.PI / 2; p.push([Math.cos(a) * r, y0 + Math.sin(a) * r * 0.72]); } return p.reverse(); };
-    resin.push(latheX(dome(0.44, 2.22), { seg: far ? 8 : 18 }));
+    resin.push(latheX(dome(0.44, 2.22), { seg: far ? 8 : 15 }));
     chitin.push(latheX([[0.4, 2.13], [0.46, 2.115], [0.495, 2.16], [0.49, 2.22], [0.43, 2.26]], { seg: far ? 9 : 22 }));
-    if (!far) bone.push(sweep(pathArc([0, 2.255, 0], 0.452, 0, TAU, 30), (t) => 0.02 + 0.008 * Math.sin(t * TAU * 9), { closed: true, radial: 4, segs: 28, up: [0, 1, 0] }));
+    if (!far) bone.push(sweep(pathArc([0, 2.255, 0], 0.452, 0, TAU, 30), (t) => 0.02 + 0.008 * Math.sin(t * TAU * 9), { closed: true, radial: 3, segs: 22, up: [0, 1, 0] }));
     for (let i = 0; i < (far ? 3 : 7); i++) {
       const a = (i + 0.5) / (far ? 3 : 7) * TAU, p = [ring(a, 0.485, 2.2), ring(a + 0.1, 0.4, 2.42), ring(a + 0.16, 0.2, 2.55), [0, 2.585, 0.0]];
       chitin.push(ribBand(p, 0.032, { q: 0.45, segs: 8, tip: 0.5, head: 1.5, keelSide: 1, up: ring(a, 1, 0.6) }));
@@ -106,11 +106,11 @@ const KIND = {
     // the lids over the lenses: petals of horn hung from the crown (the group is drawn down over them)
     const lids = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; lids.push(ribBand([ring(a, 0.5, 0), ring(a + 0.05, 0.508, -0.07), ring(a + 0.03, 0.47, -0.16)], 0.115, { q: far ? 0.3 : 0.45, segs: 12, tip: 0.5, head: 1, k: 0.12, keelSide: 1, up: ring(a, 1, 0) })); }
     // the shade: a sleeve of dark rings let down over the glass
-    const pr = []; for (let i = 0; i <= (far ? 8 : 26); i++) pr.push([0.532 + (i % 2 ? 0.022 : 0), -i / (far ? 8 : 26)]);
+    const pr = []; for (let i = 0; i <= (far ? 8 : 16); i++) pr.push([0.545 + (i % 2 ? 0.024 : 0), -i / (far ? 8 : 16)]);
     // the perch: a lip of horn on two struts, hinged at the stalk
     const perch = [latheX([[0.0, 0.0], [0.13, 0.012], [0.155, 0.0], [0.13, -0.025], [0, -0.03]], { seg: 12 }).scale(1, 1, 0.75).translate(0, 0, -0.16)];
-    for (const s of [-1, 1]) perch.push(sweep([[s * 0.07, 0, 0.03], [s * 0.06, -0.04, -0.06], [s * 0.05, -0.02, -0.16]], 0.014, { radial: 4, segs: 8, cap: true }));
-    const out = { base: { bone, chitin, resin, glow }, lids: { chitin: lids }, shade: { chitin: [latheX(pr.reverse(), { seg: far ? 9 : 15 })] }, perch: { chitin: perch } };
+    for (const s of [-1, 1]) perch.push(sweep([[s * 0.07, 0, 0.03], [s * 0.06, -0.04, -0.06], [s * 0.05, -0.02, -0.16]], 0.014, { radial: 4, segs: 5, cap: true }));
+    const out = { base: { bone, chitin, resin, glow }, lids: { chitin: lids }, shade: { chitin: [latheX(pr.reverse(), { seg: far ? 9 : 12 })] }, perch: { chitin: perch } };
     if (far) delete out.perch;
     return out;
   },
@@ -161,7 +161,8 @@ const KIND = {
     s.fear += ((s.lt > 7.4 && s.lt < 10.9 ? c01(s.fl * 1.4) : 0) - s.fear) * e2;
     // her light's own unrest: two slow waves, never faster than 1.2 Hz; a looped picture stands still
     const wave = 1 - 0.25 * s.fl * (0.5 + 0.28 * Math.sin(f.t * 4.4 + dev.seed) + 0.22 * Math.sin(f.t * 7.3 + dev.seed * 2));
-    const on1 = lit * wave * dev.glowK, sh = 1 - 0.95 * s.shade;
+    const live = st.on !== false ? 1 : 0, on1 = lit * wave * live, sh = 1 - 0.95 * s.shade;
+    s.live = live;
     // 2. the parts that move
     s.perch += ((st.perch ? 1 : 0) - s.perch) * (1 - Math.exp(-dt * 3.2));
     s.shade += ((st.shade ? 1 : 0) - s.shade) * (1 - Math.exp(-dt * 2.2));
@@ -169,11 +170,11 @@ const KIND = {
     s.open += ((st.open ? 1 : 0) - s.open) * (1 - Math.exp(-dt * 1.6));
     if (Math.abs(s.open - s.openAt) > 5e-4) { s.openAt = s.open; v.door.rotation.y = s.open * 1.9; }            // (a turn is written only when it moves)
     v.shade.visible = s.shade > 0.015; v.shade.scale.y = 0.05 + 1.98 * s.shade;
-    v.lids.scale.y = 0.18 + 0.82 * s.hood; v.lids.visible = s.hood > 0.02;
+    v.lids.scale.y = 0.18 + 0.82 * s.hood; v.lids.visible = f.full && s.hood > 0.02;       // (a hand long: not seen past 40 m)
     v.eyes.visible = s.hood < 0.9;
     v.door.visible = v.shell.visible = s.shade < 0.97;
     // the lens ring: four degrees every three seconds while the hall is watched
-    if (!still && !shut && st.rel !== 2 && st.lt > 0) s.step += dt;
+    if (live && !still && !shut && st.rel !== 2 && st.lt > 0) s.step += dt;
     if (s.step > 3) { s.step -= 3; v.steps++; }
     s.turn += (v.steps * 0.0698 - s.turn) * (1 - Math.exp(-dt * 9));
     if (Math.abs(s.turn - s.turnAt) > 5e-4) { s.turnAt = s.turn; v.eyes.rotation.y = s.turn; }
@@ -212,7 +213,7 @@ const KIND = {
   lamp(D, dev, out) {
     const v = dev.vis, s = v && v.s;
     out.x = dev.ox - 0.3 * dev.sin; out.y = dev.oy + 1.3; out.z = dev.oz - 0.3 * dev.cos;
-    if (s) out.want = 0.9 * (s.lt > 14 ? 1 : s.lt / 14) * (1 - 0.95 * s.shade) * dev.glowK;
+    if (s) out.want = 0.9 * (s.lt > 14 ? 1 : s.lt / 14) * (1 - 0.95 * s.shade) * s.live;
     out.col = v ? v.netDv.uColor : null;
   },
 
@@ -257,22 +258,23 @@ function laceNet(m, v, N) {
 function lights(D, dev, v, f) {
   const st = dev.st, s = v.s, dt = f.dt, k = s.k, lit = s.lit, on1 = s.on1, sh = s.sh, still = st.loop ? 1 : 0, shut = st.hood ? 1 : 0;
   const c = v.netDv.uColor, e2 = 1 - Math.exp(-dt * 2);
-  // 4. the light (every step through glowStep)
+  // 4. the light (every step through glowStep). Hers, the lenses and the relay draw nothing from the grid: they burn on when the
+  // hive's power fails (the only light then); the vent's slits and the stalk's veins are the hive's and fail with it
   s.ripple *= Math.exp(-dt * 1.4);
   const work = f.tend && f.tend.model && f.tend.model.chore && f.tend.model.chore.style === 'scrape' ? 1 : 0;
   s.scrub += (work - s.scrub) * (1 - Math.exp(-dt * 0.4));
   v.glassDv.uMist += ((0.05 + 0.2 * k * lit + 0.12 * s.ripple) * (1 - 0.8 * s.scrub) * dev.look.hazeK * (0.4 + 0.6 * lit) - v.glassDv.uMist) * e2;
   v.netDv.uI += glowStep((0.25 + 0.55 * k) * 3.4 * on1 * sh - v.netDv.uI);
-  v.gdv.uI += glowStep((0.18 + 0.5 * on1) * dev.glowK - v.gdv.uI);
-  v.eyesDv.uI += glowStep((st.rel === 2 || shut ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit + 1.1 * s.ripple) * dev.glowK - v.eyesDv.uI);
+  v.gdv.uI += glowStep((0.18 * s.live * dev.glowK + 0.5 * on1) - v.gdv.uI);
+  v.eyesDv.uI += glowStep((st.rel === 2 || shut ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit + 1.1 * s.ripple) * s.live - v.eyesDv.uI);
   s.pool += glowStep((0.5 + 0.9 * k) * on1 * sh - s.pool);
   s.back += glowStep((0.9 + 1.5 * k) * on1 * sh - s.back);
-  s.roof += glowStep(((0.6 + 0.9 * k) * on1 + 0.9 * s.ripple * dev.glowK) * sh - s.roof);
+  s.roof += glowStep(((0.6 + 0.9 * k) * on1 + 0.9 * s.ripple * s.live) * sh - s.roof);
   s.heart += glowStep((0.15 + 0.4 * k) * on1 - s.heart);
-  pulseStep(dev, 0.3, f);
+  pulseStep(dev, 0.3 * s.live, f);
   // the bead: every eight seconds while the relay sends, at once when a sighting goes
-  if (s.run < 0) { if (st.rel === 0 && !still && !shut && st.lt > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 8; s.run = 0; } } } else { s.run += dt / 2.4; if (s.run > 1) s.run = -0.01; }
-  s.bead += glowStep((s.run >= 0 ? 0.9 * Math.min(1, s.run * 8, (1 - s.run) * 8) * dev.glowK : 0) - s.bead);
+  if (s.run < 0) { if (s.live && st.rel === 0 && !still && !shut && st.lt > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 8; s.run = 0; } } } else { s.run += dt / 2.4; if (s.run > 1) s.run = -0.01; }
+  s.bead += glowStep((s.run >= 0 ? 0.9 * Math.min(1, s.run * 8, (1 - s.run) * 8) * s.live : 0) - s.bead);
   const arr = v.soft.instanceMatrix.array, i0 = Math.min(15, Math.floor(Math.max(0, s.run) * 16)), fr = Math.max(0, s.run) * 16 - i0, p0 = v.bead[i0], p1 = v.bead[i0 + 1];
   arr[48 + 12] = p0.x + (p1.x - p0.x) * fr; arr[48 + 13] = p0.y + (p1.y - p0.y) * fr; arr[48 + 14] = p0.z + (p1.z - p0.z) * fr - 0.08;
   const size = 2 * (0.6 + k); arr[0] = size; arr[6] = -size;                        // (the pool: laid flat, so its second column is -z)
@@ -280,7 +282,7 @@ function lights(D, dev, v, f) {
   const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
   if (typeof cl === 'number') {
     const P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
-    s.clue += glowStep((still ? 0.3 : 0.5 * timingGlow(T, cl)) * dev.glowK - s.clue);
+    s.clue += glowStep((still ? 0.3 : 0.5 * timingGlow(T, cl)) * s.live - s.clue);
   } else s.clue += glowStep(-s.clue);
   const col = v.soft.instanceColor.array;
   for (let i = 0; i < 6; i++) {

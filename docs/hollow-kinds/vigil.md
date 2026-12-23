@@ -40,6 +40,9 @@ background, the machine's work and the panel's forecast):
 An eye that stays blank for a whole game hour is noticed: her shift is cut short and somebody else stands there. A woman
 who has stood half a game hour in a glass at the gate or the pad knows the way out, and can whisper it later.
 
+Her light, the lenses and the relay draw nothing from the grid: in a power failure they burn on, and only the veins of the
+stalk and the slits of the vent go dim. A lantern that was stopped has no light, and its lenses rest.
+
 The player hidden from the Hollow in creative mode is not seen, not reported and raises no alarm.
 
 ## Where and how

@@ -593,7 +593,7 @@ class Vigil(Kind):
         g = s.get("sg")
         lamps = self.lamps(H, hive, dev)
         return {
-            "word": word, "lt": round(lt, 1), "hooded": hooded, "eye": round(num(s["eye"]), 3), "jn": int(num(pr.get("jn"))),
+            "word": word, "lt": round(lt, 1), "light": round(lt, 1) if occ else None, "hooded": hooded, "eye": round(num(s["eye"]), 3), "jn": int(num(pr.get("jn"))),
             "eye_x": 0.0 if hooded else 1.0, "drain_x": self.drain_h(dev, s) / ENERGY_H if occ and word not in ("dark", "eased") else 0.0,
             "seal": int(num(s.get("seal"))), "vent": bool(s.get("vent")), "charge": round(charge, 3), "full": charge >= 1.0 - 1e-6,
             "sees": sees, "eyes": {"pts": eyes or [[0, 0.0]], "now": 0},
@@ -713,7 +713,7 @@ class Vigil(Kind):
 
     # ================================================================================================== the table
     controls = P.Controls(
-        head=[W.gauge("light", "Her light", src="st.lt", lo=0, hi=14, dec=1, marks=[(6, "despair", 2), (11, "calm", 0)],
+        head=[W.gauge("light", "Her light", src="fn:light", lo=0, hi=14, dec=1, marks=[(6, "despair", 2), (11, "calm", 0)],
                       bands=[(0, 6, 2), (6, 8, 1)], tip="What she feels is how bright the hall is, and how far she sees."),
               W.lamp("relay", "The relay", {"sending": ("Sending", 0), "averted": ("Averted", 1), "blind": ("Blind", 2), "hooded": ("Hooded", 1),
                                             "looped": ("Looped", 1), "resting": ("Blinking", 0), "dark": ("Dark", 2), "empty": ("Empty", 1)},
