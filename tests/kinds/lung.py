@@ -1,6 +1,182 @@
-"""What is the Choir Lung's alone (docs/factory-design/design/plan.md, WP-D1.2; tests/test_hollow_kind.py runs it after
-its own checks of every kind).  A stub: nothing yet."""
+"""The Choir Lung's own checks (WP-D1.2): what six breaths make, a strike, the mask's stops, stilling it, and audit F5: nothing
+here sets, slows or paces her breath."""
+import math
+import re
+
+from sentient.hollow import economy as ECO
+from sentient.hollow import panel as P
+from sentient.hollow import panel_math as PM
+
+QUIET = dict(fear=0.0, anger=0.0, nausea=0.0)
+
+
+def _two(bed, her, t):
+    """Two of the ring refuse at once: her neighbour is put in and both hold against the lung."""
+    if t < 1.0:
+        mate = bed.put("rested", **QUIET)
+        her.set(**QUIET)
+        her.pin(strike=1.0)
+        mate.pin(strike=1.0)
+
+
+REACH = {
+    "stutter": _two,
+    "hollow_strike": _two,
+    "mask": lambda bed, her, t: her.set(nausea=0.5 if t > 3 else 0.0, fear=0.0),
+    "strike": lambda bed, her, t: her.set(anger=1.0, fear=0.0),
+    "breathe": lambda bed, her, t: her.set(anger=0.0, fear=0.0, sadness=0.0),
+    "drift": lambda bed, her, t: her.set(anger=0.0, fear=0.0, hush=0.9, sedation=0.6),
+    "despair": lambda bed, her, t: her.set(anger=0.0, fear=0.0, sadness=1.0, hope=0.0, energy=0.3),
+}
+
+
+def _ring(ctx, n=6, **kw):
+    bed = ctx.bed(mind=False, **kw)
+    six = [bed.put("rested", **QUIET) for _ in range(n)]
+    for h in six:
+        h.med.setdefault("grade", {})["nerve"] = 0.5
+    bed.run(5)
+    return bed, six
+
+
+def _still(six, **over):
+    for h in six:
+        h.set(**dict(QUIET, **over))
+
+
+def _work(ctx):
+    bed, six = _ring(ctx)
+    ctx.check(bed.dev["st"]["mask"] == 63, "six rested women: six masks on (bits %s)" % bin(bed.dev["st"]["mask"]))
+    a = bed.made("pneuma")
+    for _ in range(3):
+        _still(six)
+        bed.run(100, scale=5)
+    want = 0.042 * 6 * 6 * bed.rate()
+    ctx.near("pneuma of six pacers over 6 game hours", bed.made("pneuma") - a, want, rel=0.03)
+    ctx.near("their rhythm at nerve 0.5 and no fear: 0.4 + 0.6 x 0.5", bed.eco["line"]["rhythm"], 0.7, rel=0.02)
+    bed3, three = _ring(ctx, 2)
+    for _ in range(4):
+        _still(three)
+        bed3.run(100, scale=5)
+    ctx.near("the rhythm of two pacers: half a ring's (0.7 x 2/4)", bed3.eco["line"]["rhythm"], 0.35, rel=0.03)
+    for _ in range(12):
+        _still(six, fear=0.4)
+        bed.run(5)
+    ctx.check(bed.eco["line"]["rhythm"] < 0.66, "fear costs the rhythm: %.3f with six frightened pacers, 0.700 calm" % bed.eco["line"]["rhythm"])
+
+
+def _strike(ctx):
+    bed, six = _ring(ctx)
+    st = bed.dev["st"]
+    six[0].pin(strike=1.0)
+    bed.run(35)
+    ctx.check(st["stut"] == 0 and not bed.fx("hollow_strike"), "one woman alone against the ring: a dent, no stutter")
+    ctx.near("the synchrony with one of six striking: 1 - 0.6/6", bed.dev["proc"]["sync"], 0.9, rel=0.001)
+    six[1].pin(strike=1.0)                                 # (35 s after the first: too late to be one breath)
+    bed.run(3)
+    ctx.check(st["stut"] == 0, "a second 35 s after the first is no stutter")
+    six[2].pin(strike=1.0)
+    bed.run(3)
+    ctx.check(st["stut"] == 1 and len(bed.fx("hollow_strike")) == 1, "two inside 30 s: exactly one stutter and one hollow_strike (%d)" % st["stut"])
+    ctx.near("the hive's rhythm falls to its floor at once", bed.eco["line"]["rhythm"], 0.3, tol=0.001)
+    six[3].pin(strike=1.0)
+    bed.run(30)
+    ctx.check(st["stut"] == 1 and bed.eco["line"]["rhythm"] <= 0.301, "a third joins while it chokes: still the one stutter, rhythm still at its floor")
+    notes = bed.hive.get("notes") or {}
+    ctx.check((notes.get(six[1].nid) or {}).get("strike") == 1 and not (notes.get(six[2].nid) or {}).get("strike"),
+              "the log names the one who began it, not the one who joined")
+    from sentient.hollow import social as SOC
+    ctx.check(SOC.tie(bed.H, six[1].nid, six[2].nid) >= SOC.TIE_SHARED - 0.01, "the two who stood together are bound by it")
+    for h in six:
+        h.unpin()
+        h.set(strike=0.0)
+    for _ in range(4):
+        _still(six)
+        bed.run(60)
+    ctx.check(bed.eco["line"]["rhythm"] > 0.55, "minutes later the ring has found its rhythm again (%.2f)" % bed.eco["line"]["rhythm"])
+
+
+def _mask(ctx):
+    for name, val, why in (("fear", 0.7, "fear"), ("nausea", 0.45, "sick")):
+        bed, (h, *_) = _ring(ctx, 4)
+        h.set(**{name: val})
+        bed.run(1)
+        s = bed.dev["proc"]["s"][h.slot]
+        ctx.check(not s["on"] and s["why"] == why and not bed.dev["st"]["mask"] >> h.slot & 1, "%s %.2f: her mask lifts by itself" % (name, val))
+        for _ in range(8):
+            h.set(**QUIET)
+            bed.run(4)
+        ctx.check(bed.dev["proc"]["s"][h.slot]["on"], "... and lies on her face again once she is calm and well")
+    bed, (h, *_) = _ring(ctx, 2)
+    low, seen = 100.0, 0
+    for i in range(40):
+        h.body.spo2 = 98.0 - 0.25 * i
+        bed.run(1)
+        if bed.dev["proc"]["s"][h.slot]["on"]:
+            low, seen = min(low, h.body.spo2), seen + 1
+    ctx.check(low >= 94.0 and 0 < seen < 40, "her blood oxygen sinking a quarter a second: never under 94 while masked (lowest %.2f)" % low)
+
+
+def _panel(ctx):
+    bed, six = _ring(ctx)
+    _still(six)
+    h = six[0]
+    r = bed.act("unmask", h.slot)
+    ctx.check(r.ok and not bed.dev["proc"]["s"][h.slot]["on"], "unmask: her mask is off (%s)" % r.code)
+    for _ in range(10):
+        _still(six)
+        bed.run(4)
+    ctx.check(not bed.dev["proc"]["s"][h.slot]["on"] and "restart" in bed.open_chores(), "it stays off until a Wright comes: the chore is open")
+    ctx.check(bed.do("restart") and bed.dev["proc"]["s"][h.slot]["on"], "a Wright lays it on again")
+    u0 = bed.k.eco_units(bed.hive, bed.dev, "pneuma", ECO.occ_of(bed.H, bed.dev)[bed.dev["id"]])
+    ctx.check(not bed.act("valve1").ok, "no valve turns while the masks are coupled")
+    for v in ("decouple", "valve1", "valve2", "valve3"):
+        r = bed.act(v)
+        ctx.check(r.ok, "still the lung: %s (%s)" % (v, r.text or r.code))
+    L = bed.eco["line"]
+    ctx.check(u0 == 6 and bed.dev["st"]["still"] == 1 and L["pneuma"] <= 0.001 and L["rhythm"] <= 0.301,
+              "stilled: pneuma %.2f and rhythm %.2f at their floors" % (L["pneuma"], L["rhythm"]))
+    tags = [t for t in ("line:pneuma", "line:rhythm") if t in repr(bed.eco)]
+    ctx.check(len(tags) == 2, "both lines carry the player's tag (F1(1)): %s" % tags)
+    bed.run(90)
+    ctx.check(L["rhythm"] <= 0.301, "and stay there")
+    ctx.check(all(x.held for x in six), "nobody in her throne is touched by it")
+    ctx.check(bed.do("restart") and not bed.dev["st"]["still"], "a Wright starts it again")
+    bed2, two = _ring(ctx, 4)
+    P._dial_set(bed2.dev, P.compiled("lung").dials["ease"], None, 0.6)
+    per = bed2.dev["st"]["per"]
+    b0 = bed2.k.snap(bed2.H, bed2.dev, two[0].slot, two[0].n, two[0].ah)["bpm"]
+    for _ in range(5):
+        _still(two)
+        bed2.run(60, scale=5)
+    b1 = bed2.k.snap(bed2.H, bed2.dev, two[0].slot, two[0].n, two[0].ah)["bpm"]
+    ctx.near("eased to 0.6: the factory's rhythm x0.9", bed2.eco["line"]["rhythm"], 0.7 * 0.9, rel=0.02)
+    ctx.check(abs(b1 - b0) < 0.6 and bed2.dev["st"]["ease"] == 1 and math.isfinite(per), "and her own breath as it was (%.1f, %.1f a minute)" % (b0, b1))
+
+
+def _f5(ctx):
+    C = P.compiled("lung")
+    ctx.check("follow" not in C.verbs and "follow" not in ctx.sp["verbs"], "F5: no verb named follow")
+    ctx.check("paced" not in C.exposure and "paced" not in PM.EXPOSURE, "F5: no exposure named paced")
+    code = re.sub(r'""".*?"""|#[^\n]*', "", ctx.source(), flags=re.S)
+    ctx.check(not re.search(r"\bbody\.\w+\s*[-+*/]?=[^=]|\.effect\(|add_effect", code), "F5: the module writes nothing at all to her body")
+    bed, six = _ring(ctx)
+    _still(six)
+    before = [bed.k.snap(bed.H, bed.dev, h.slot, h.n, h.ah)["bpm"] for h in six]
+    done = [v for v in ("unmask", "decouple", "valve1", "valve2", "valve3") if bed.act(v, six[0].slot if v == "unmask" else None).ok]
+    after = [bed.k.snap(bed.H, bed.dev, h.slot, h.n, h.ah)["bpm"] for h in six]
+    ctx.check(len(done) == 5 and all(b <= a + 0.05 for a, b in zip(before, after)), "F5: no offered verb raises her breathing (%s)" % ", ".join(done))
 
 
 def checks(ctx):
-    return []
+    _work(ctx)
+    _strike(ctx)
+    _mask(ctx)
+    _panel(ctx)
+    _f5(ctx)
+    return ctx.results
+
+
+def world(ctx, w):
+    st = w.dev["st"]
+    ctx.check(6.0 <= st["per"] <= 14.0 and 0.0 <= st["ph"] <= 1.0, "it breathes in the real hive (%.1f s a breath)" % st["per"])
