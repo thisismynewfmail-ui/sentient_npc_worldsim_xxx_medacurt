@@ -1,0 +1,15 @@
+# hrun d5-consoler-v light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/sketch.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client/web/js/hollow/kind_consoler.js /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client/web/js/hollow/pose_consoler.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-consoler/verify_client/sk_turn.png --heights 1.67 --looks long skirt --mode resist:0.25
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client  queued 2026-12-23T10:45:30+00:00
+# start 2026-12-23T10:45:30+00:00 on light1
+/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-consoler/verify_client/sk_turn.png
+  1 view, day
+  2 view, hive night
+  3 the other side, night
+  4 from her right, level
+  5 from behind
+  6 from above
+  7 30 m by night, x4
+  8 value map: black, middle, bone, light (blue: not the machine)
+  9 detail, demo.st2, day
+the machine's pixels in cell 1: dark 64 %, middle 18 %, bone 18 %, light 1.2 %   (6.3: 60-70, 20-30, <= 10-15, <= 3)
+# rc=0  4s (after 0s in the queue)

@@ -1,0 +1,1 @@
+d5-consoler-rv2 check_pose rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler-rv2/logs/120334_24579_check_pose.log

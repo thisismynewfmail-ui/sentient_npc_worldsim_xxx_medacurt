@@ -1,0 +1,47 @@
+# hrun d5-consoler-v light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/verify/probe2.py 8080
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d5-consoler-v/export  root /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d5-consoler-v/export  queued 2026-12-23T10:45:13+00:00
+# start 2026-12-23T10:45:13+00:00 on light2
+
+== ease
+held True ease blood 0.3748
+10 s eased: fear -0.0447 hush +0.00000 | st {'hum': 0.55, 'vc': 0, 'hand': 1, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} | panel {'down': 0.15, 'takes': 1.0, 'hush_rate': 0.02, 'left': '2 h', 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting', 'humword': 'plain'} | exposure {'hush': 0.02}
+control not eased fear -0.0735
+
+== speak
+help True ok She hears you. 1 fear 0.889 0.822
+hold True ok She hears you. 2 fear 0.392 0.277
+name False not offered  2 fear 0.166 0.166
+look False not offered  2 fear 0.166 0.166
+breathe False not offered  2 fear 0.166 0.166
+help False not offered  2 fear 0.166 0.166
+["Now I know what it's for. It's for that.", 'Tap once if you understand. No. No, I thought not.', "There. That's all. Just the shoulder. Just till I stop shaking.", 'It breathes in the wrong places. A person would run out of air.', "Keep your hand. I've got one of my own.", 'Which way? Which way is out?!']
+[]
+
+== twins 2 gh
+normal lift <ok ok 'The long hand rises and stays in the air, its fingers open.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.034, 0.034, 0.269, 0.313, True)
+normal plain <ok ok 'The borrowed voice drops out of the hum. What is left is only a machine, humming.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.0196, 0.0055, 0.234, 0.288, True)
+normal silence <ok ok 'The reeds go dark one by one. It sits beside her and says nothing.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.0055, 0.0055, 0.286, 0.327, True)
+normal song <ok ok 'It takes the tune, and sings it back.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.0055, 0.0055, 0.185, 0.226, True)
+normal dial <ok ok 'It turns, and the machine eases.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.0055, 0.0055, 0.233, 0.268, True)
+normal speak <ok ok 'She hears you.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.0332, 0.0332, 0.214, 0.258, True)
+normal reed <ok ok 'The reed comes out warm. Held to the ear, it is still humming.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.0338, 0.0338, 0.231, 0.288, True)
+normal pith <refused need_item 'You need a metal tool or a chitin plate.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.034, 0.034, 0.228, 0.268, True)
+normal collar <ok ok 'The collar grinds round. No order finds this seat for two hours.'> ends [5100.0, 5100.0] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.034, 0.034, 0.228, 0.268, True)
+normal override <ok ok 'The restraints spring open with a clatter; she is out.'> ends [5100.0, None] | twin (0.034, 0.034, 0.228, 0.268, True) | acted (0.0055, 0.0055, 0.533, 0.381, False)
+dark lift <ok ok 'The long hand rises and stays in the air, its fingers open.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark plain <ok ok 'The borrowed voice drops out of the hum. What is left is only a machine, humming.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark silence <ok ok 'The reeds go dark one by one. It sits beside her and says nothing.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark song <ok ok 'It takes the tune, and sings it back.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark dial <ok ok 'It turns, and the machine eases.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark speak <ok ok 'She hears you.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.737, 0.462, False)
+dark reed <ok ok 'The reed comes out warm. Held to the ear, it is still humming.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark pith <refused need_item 'You need a metal tool or a chitin plate.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark collar <ok ok 'The collar grinds round. No order finds this seat for two hours.'> ends [5100.0, 5100.0] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.761, 0.462, False)
+dark override <ok ok 'The restraints spring open with a clatter; she is out.'> ends [5100.0, None] | twin (0.0055, 0.0055, 0.761, 0.462, False) | acted (0.0055, 0.0055, 0.533, 0.381, False)
+
+== modes
+{'fear': 0.9} {'rigid': 8, 'turn': 35, 'lean': 44, 'ask': 3} 0.0 fear 0.36
+{'fear': 0.3, 'anger': 0.8} {'turn': 50, 'rigid': 16, 'lean': 12, 'listen': 8, 'ask': 4} 0.05 fear 0.208
+{'sadness': 0.9, 'fear': 0.3} {'rigid': 8, 'turn': 37, 'lean': 28, 'ask': 17} 0.0 fear 0.205
+{'fear': 0.1, 'curiosity': 0.9} {'rigid': 8, 'turn': 37, 'lean': 28, 'ask': 17} 0.0 fear 0.19
+# rc=0  4s (after 0s in the queue)

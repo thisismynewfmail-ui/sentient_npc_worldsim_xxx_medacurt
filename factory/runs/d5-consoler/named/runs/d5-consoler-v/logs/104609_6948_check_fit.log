@@ -1,0 +1,28 @@
+# hrun d5-consoler-v light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/verify/client/look/check_fit.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client/web/js/hollow/kind_consoler.js /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client/web/js/hollow/pose_consoler.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client --modes struggle:1 --heights 1.5
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client  queued 2026-12-23T10:46:09+00:00
+# start 2026-12-23T10:46:09+00:00 on light2
+ok   the kind builds and runs, the pose is registered (no errors)
+     179096 points of the machine within her reach, 48 moments; seat at (-0.10, 0.64, -0.12)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       EFFIGY-finger | upper arm            6.4 cm at (-0.39, 1.12, -0.32)   1.50 m, broad and long-haired, struggle; 1442 points
+       chitin | shin+foot                   5.7 cm at (-0.25, 0.49, -0.36)   1.50 m, broad and long-haired, struggle; 62712 points
+       EFFIGY-finger | forearm              3.8 cm at (-0.37, 1.10, -0.34)   1.50 m, broad and long-haired, struggle; 890 points
+       EFFIGY-CUFF | torso                  3.6 cm at (0.11, 0.85, -0.20)   1.50 m, broad and long-haired, struggle; 79061 points
+       bone | shin+foot                     3.6 cm at (-0.27, 0.50, -0.34)   1.50 m, broad and long-haired, struggle; 11856 points
+       EFFIGY-palm | upper arm              3.5 cm at (-0.39, 1.12, -0.36)   1.50 m, broad and long-haired, struggle; 614 points
+       EFFIGY-palm | forearm                2.8 cm at (-0.40, 1.12, -0.36)   1.50 m, broad and long-haired, struggle; 313 points
+     touching her (allowed): chitin | shin+foot (stood on) 4.8 cm; bone | shin+foot (stood on) 3.5 cm; EFFIGY-CUFF | hand (holds on) 3.0 cm; bone | thigh (sat on) 2.9 cm; EFFIGY-CORD | hand (holds on) 1.7 cm; EFFIGY-CUFF | thigh 1.6 cm; EFFIGY-forearm | upper arm 1.3 cm; chitin | thigh (sat on) 1.1 cm
+FAIL nothing stands through her skirt's cloth
+       EFFIGY-CUFF | front                about 346 cm2 at a time, e.g. (0.10, 0.85, -0.24)   1.50 m, long skirt, struggle
+       chitin | side                      about 269 cm2 at a time, e.g. (-0.42, 0.50, -0.14)   1.50 m, long skirt, struggle
+       EFFIGY-CUFF | side                 about 228 cm2 at a time, e.g. (0.11, 0.85, -0.23)   1.50 m, long skirt, struggle
+       chitin | back                      about 154 cm2 at a time, e.g. (-0.43, 0.55, 0.13)   1.50 m, long skirt, struggle
+       bone | side                        about 80 cm2 at a time, e.g. (-0.41, 0.48, -0.20)   1.50 m, long skirt, struggle
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.041 EFFIGY-palm        hand R 0.000 EFFIGY-CUFF        back 0.084 chitin             soles -0.05 / -0.05 over bone
+  1.50 m, state 2   hand L 0.065 EFFIGY-CUFF        hand R 0.001 EFFIGY-CUFF        back 0.084 chitin             soles -0.05 / -0.05 over bone
+FAIL both soles within 4.5 cm of what carries them at every height; 1.50 m: -0.05 m
+
+3 failure(s)
+# rc=1  3s (after 0s in the queue)

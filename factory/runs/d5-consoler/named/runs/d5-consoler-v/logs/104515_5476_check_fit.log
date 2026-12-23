@@ -1,0 +1,28 @@
+# hrun d5-consoler-v light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client/web/js/hollow/kind_consoler.js /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client/web/js/hollow/pose_consoler.js --repo /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client --modes endure,calm:0:0.45 --heights 1.92
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d5-consoler-client  queued 2026-12-23T10:45:15+00:00
+# start 2026-12-23T10:45:15+00:00 on light1
+ok   the kind builds and runs, the pose is registered (no errors)
+     179096 points of the machine within her reach, 96 moments; seat at (-0.10, 0.64, -0.12)
+FAIL no solid part of the machine deeper than 20 mm inside her body
+       chitin | head                       14.2 cm at (0.04, 1.85, -0.09)   1.92 m, broad and long-haired, endure; 172339 points
+       bone | head                         13.1 cm at (0.06, 1.86, -0.06)   1.92 m, broad and long-haired, endure; 99712 points
+       bone (moving) | forearm             11.9 cm at (-0.41, 1.07, -0.30)   1.92 m, broad and long-haired, calm; 24575 points
+       bone (moving) | upper arm            9.8 cm at (-0.47, 1.16, -0.31)   1.92 m, broad and long-haired, endure; 24034 points
+       bone (moving) | torso                8.4 cm at (0.13, 0.86, -0.19)   1.92 m, broad and long-haired, endure; 839932 points
+       bone (moving) | thigh                5.8 cm at (0.13, 0.85, -0.19)   1.92 m, broad and long-haired, endure; 332727 points
+       chitin | upper arm                   3.0 cm at (0.29, 1.38, 0.10)   1.92 m, broad and long-haired, endure; 1824 points
+     touching her (allowed): chitin | hair 7.2 cm; bone | hair 7.1 cm; bone | thigh (sat on) 4.5 cm; bone (moving) | hand (holds on) 3.8 cm; chitin | thigh (sat on) 2.7 cm; bone | shin+foot 1.0 cm; bone | shin+foot (stood on) 1.0 cm; chitin | shin+foot (stood on) 1.0 cm; chitin | shin+foot 0.9 cm
+FAIL nothing stands through her skirt's cloth
+       chitin | side                      about 362 cm2 at a time, e.g. (-0.51, 0.40, -0.04)   1.92 m, long skirt, endure
+       bone (moving) | front              about 206 cm2 at a time, e.g. (0.00, 0.90, -0.27)   1.92 m, long skirt, endure
+       chitin | back                      about 193 cm2 at a time, e.g. (-0.51, 0.55, 0.19)   1.92 m, long skirt, endure
+       bone (moving) | side               about 178 cm2 at a time, e.g. (0.18, 0.85, -0.21)   1.92 m, long skirt, endure
+       bone | side                        about 71 cm2 at a time, e.g. (-0.49, 0.59, -0.31)   1.92 m, long skirt, endure
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.92 m, state 1   hand L 0.008 bone (moving)      hand R 0.000 bone (moving)      back 0.097 chitin             soles 0.20 / 0.20 over bone
+  1.92 m, state 2   hand L 0.158 bone               hand R 0.000 bone (moving)      back 0.097 chitin             soles 0.20 / 0.20 over bone
+FAIL both soles within 4.5 cm of what carries them at every height; 1.92 m: +0.20 m
+
+3 failure(s)
+# rc=1  6s (after 0s in the queue)

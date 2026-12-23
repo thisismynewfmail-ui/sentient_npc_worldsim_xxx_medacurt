@@ -1,0 +1,5 @@
+# hrun d5-consoler-v light 900 :: python3 -B tests/test_hollow_panel.py --kind consoler
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d5-consoler-v/export  root /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d5-consoler-v/export  queued 2026-12-23T10:43:54+00:00
+# start 2026-12-23T10:43:54+00:00 on light3
+all checks passed in 1.9 s
+# rc=0  3s (after 0s in the queue)

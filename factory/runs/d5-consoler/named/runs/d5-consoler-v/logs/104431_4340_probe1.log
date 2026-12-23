@@ -1,0 +1,76 @@
+# hrun d5-consoler-v light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/verify/probe1.py 5150
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d5-consoler-v/export  root /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d5-consoler-v/export  queued 2026-12-23T10:44:31+00:00
+# start 2026-12-23T10:44:31+00:00 on light2
+
+== catch-up: an hour away
+before 0.8662627260160546 0.8662627260160546 {'plasma': 0.0, 'bone': 1.0, 'hush': 0.002, 'strain': 0.0, 'hoarse': 0.0, 'memgap': [], 'mark': None, 'tone': 1.0, 'calls': {'ward': 0.002}}
+near fear 0.512 stress 0.604 hush 0.0224
+far  fear 0.858 stress 0.778 hush 0.0196 {'ward': 0.019600000000000003}
+end 5100.0 5100.0 exit 5143.439918965895 5258.670735675332
+events []
+
+== vital-floor ease: does the panel tell the truth
+tick st {'hum': 0.55, 'vc': 0, 'hand': 1, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'down': 0.15, 'takes': 1.0, 'hush_rate': 0.02, 'left': '2 h', 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting'}
+ease flag None True
+fear moved 0.07306103049906887 hush moved 0.003999999999999996 {'hum': 0.55, 'vc': 0, 'hand': 1, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'down': 0.15, 'takes': 1.0, 'hush_rate': 0.02, 'left': '2 h', 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting'} expo {'hush': 0.02}
+calm line units 0.05
+
+== ease sweep
+0.12 True None {'down': 0.15, 'takes': 1.0, 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting'}
+0.15 True None {'down': 0.15, 'takes': 1.0, 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting'}
+0.18 True None {'down': 0.15, 'takes': 1.0, 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting'}
+0.2 True None {'down': 0.15, 'takes': 1.0, 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting'}
+0.22 True None {'down': 0.15, 'takes': 1.0, 'word': 'It hums to her and keeps its hand over hers.', 'handword': 'resting'}
+
+== dial only
+dial <ok ok 'It turns, and the machine eases.'> {'under': 0.0} True
+dial up <refused not offered ''> {'under': 0.0}
+eased False chores ['service']
+after 4 gh, unseen? {'under': 0.0}
+
+== one reed, two women
+vc {'hum': 0.75, 'vc': 1, 'hand': 1, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'of': 'w1', 'name': 'Anna', 'rel': 'sister'} {'voices': 1.0} 3.0
+empty {'voices': 1.0} 3.0 None
+second woman {'of': 'w3', 'name': 'Bertha', 'rel': 'sister'} 1 drawn 0.0 {'voices': 1.0}
+
+== save
+roundtrip equal True {'s': {'nid': 'w0', 'asked': True, 'knew': True, 'lean': 0.0, 'turn': 0.0, 'sil': False, 'song': 0.0}, 'vo': {'of': 'w1', 'name': 'Anna', 'rel': 'sister'}, 'eased': False, 'reed_t': None, 'lifted': True}
+events ['hand', 'voice', 'voice'] {'hum': 0.75, 'vc': 1, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} errors
+None work AttributeError 'NoneType' object has no attribute 'get'
+None tick AttributeError 'NoneType' object has no attribute 'get'
+[] work AttributeError 'list' object has no attribute 'get'
+[] tick AttributeError 'list' object has no attribute 'get'
+'x' work AttributeError 'str' object has no attribute 'get'
+'x' tick AttributeError 'str' object has no attribute 'get'
+{'s': {'nid': 'w0'}, 'vo': 'q', 'song': nan} work KeyError 'asked'
+{'s': {'nid': 'w0'}, 'vo': 'q', 'song': nan} tick KeyError 'asked'
+
+== junk
+proc same True p {} held True end 5100.0 5100.0 phrase None
+help True ok She hears you.
+hold False not offered 
+name False not offered 
+look False not offered 
+breathe False not offered 
+
+== ends
+worst lengthening 0
+
+== exits, minors
+panel held False {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+freed held False {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+rescued held False {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+transfer held True {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+dark held False {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+broken held False {'hum': 0.0, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+floor held False {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+bound held False {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+record held False {'hum': 0.1, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'s': None, 'vo': None}
+minor not an adult woman not an adult woman
+
+== a day out of the world
+one-day step hush 0.0 0.0344 {'ward': 0.0344} False {'hum': 0.55, 'vc': 0, 'hand': 0, 'ph': 0, 'clue': {'reeds': [0.76, 0.32, 0.21], 'collar': [2, 5, 4]}} {'vo': None, 'eased': False}
+
+== errors
+<function counts at 0x7f05e9f31120>
+# rc=0  6s (after 0s in the queue)
