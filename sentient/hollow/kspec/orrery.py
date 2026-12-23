@@ -8,7 +8,7 @@ ROW = dict(
     alien=("Morauveth-Ulm", "the turning red"), gen=(2,), tier="A", module="dev_orrery",
     hooks=("body_at", "st0", "on_enter", "tick", "ease", "bg", "work", "catch_up", "on_free", "give_back", "emergency",
            "restart", "unjam", "collect", "session_s", "exposure", "vals", "scores", "feel", "body_text", "safe_circuit",
-           "scale_session", "exit_t", "lamp", "do_ret", "do_warm", "do_clamp", "do_withdraw", "do_weight", "do_unseat",
+           "scale_session", "exit_t", "lamp", "eco_units", "do_ret", "do_warm", "do_clamp", "do_withdraw", "do_weight", "do_unseat",
            "do_flask"),
     deck=(2,), hall=("sanguine",),
     block={"id": 497, "label": "Haem Orrery", "shape": "carpet", "rgb": (46, 70, 56), "light": 5},

@@ -6,6 +6,7 @@ import math
 import os
 import re
 
+from sentient.hollow import economy as ECO
 from sentient.hollow import kindspec as KS
 from sentient.hollow import panel as P
 from sentient.hollow import panel_math as PM
@@ -312,6 +313,32 @@ def checks(ctx):
         at.setdefault(e[2], []).append(e[0] / 60.0)
     gaps = {k: min(y - x for x, y in zip(v, v[1:])) for k, v in at.items() if len(v) > 1 and k in ("bowl", "flask", "home", "brake")}
     ctx.check(at.get("bowl") and all(g >= 20.0 for g in gaps.values()), "at 60x no word comes twice in 20 real seconds (%s)" % (gaps or "none did"))
+
+    # whoever is not drawn costs and makes nothing: no salt, no haem on the ledger, in the world and out of it
+    for out in (False, True):
+        b = ctx.bed(mind=False)
+        h = b.put("rested", out=out)
+        b.run(30.0)
+        occ = lambda: ECO.occ_of(b.H, b.dev).get(b.dev["id"]) or []
+        on, before = b.k.eco_units(b.hive, b.dev, "salt", occ()), b.used("salt")
+        b.run(50.0)
+        ate = b.used("salt") - before
+        b.act("clamp", 0)
+        b.run(2.0)
+        off, before = b.k.eco_units(b.hive, b.dev, "salt", occ()), b.used("salt")
+        b.run(50.0)
+        rest = b.used("salt") - before
+        ctx.check(on == 1.0 and off == 0.0 and ate > 0.008 and rest < 1e-6 and ECO.made(b.H, b.hive, b.dev, "haem", 1.0) == 0.0,
+                  "drawn she costs %.4f salt an hour, clamped %.4f, and the ledger counts nothing made%s" % (ate, rest, " (out of the world)" if out else ""))
+
+    # a record a save has lost: her own hold remembers the measure, she is not drawn twice
+    b = ctx.bed(mind=False)
+    h = b.put("rested")
+    b.run(4.0 * 50.0)
+    was = _rec(b)["ml"]
+    b.dev["proc"] = {}
+    b.run(1.0)
+    ctx.check(was > 200.0 and was <= _rec(b)["ml"] <= was + 3.0, "her measure outlives a lost record (%.0f ml, then %.0f)" % (was, _rec(b)["ml"]))
 
     # junk in a save heals: she is drawn, returned and let up like anybody
     for junk in ("proc", None, ["x"], [None], {"a": 1}, [{"who": 0, "bowl": 1e9, "ml": "NaN", "cap": None}]):

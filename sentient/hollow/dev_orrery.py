@@ -150,10 +150,27 @@ class Orrery(Kind):
         sat = min([clamp(f_(v, 1.0)) for v in (dev.get("sat") or {}).values()] or [1.0])
         return PM.orrery_rate(P.dial(dev, "gov"), P.power_at(hive, dev)) * sat * (1.0 - TENSE_K * clamp(tense))
 
+    def eco_units(self, hive, dev, res, occ):
+        """The ledger's question: how many women the machine works on now.  Nobody whose draw is over, clamped, eased or
+        waiting for her heart: then it makes nothing of her, eats no salt for her and asks no heat."""
+        if not ECO.running(dev):
+            return 0.0
+        n = 0.0
+        for i, nid in enumerate(dev.get("occ") or ()):
+            s = self.look(dev, i) if nid else None
+            if s and s["flow"] and not s["wait"] and any(o.get("nid") == nid and not o["failing"] for o in occ):
+                n += 1.0
+        return n
+
     def drawing(self, hive, dev, s):
         """ml a game hour the rings part at this moment, as she lies there: slower while she fights the lines, nothing while
         the draw waits for her heart or is over.  The gauge, the rings' speed and with it their hum all read this one."""
         return self.rate(hive, dev, s["tense"]) if s["flow"] and not s["wait"] else 0.0
+
+    @staticmethod
+    def recall(s, drawn):
+        """Her own hold says too how much was drawn this session (units): a record a save has lost never starts her measure over."""
+        s["ml"] = clamp(max(f_(s["ml"]), f_(drawn) * UNIT_ML), 0.0, CAP_ML)
 
     @staticmethod
     def room(s, hb):
@@ -292,6 +309,7 @@ class Orrery(Kind):
         dtc = max(0.0, f_(dtc))
         bmax = max(1.0, b.blood_max)
         s["tense"] = tense = self.tense(ah)
+        self.recall(s, ah.get("drawn"))
         # her heart: over 130 the draw waits; a minute of it and it is over.  (The count itself holds the latch down to 122,
         # not the waiting: a clamped draw has nothing to wait with, and its bowl must come home by the same minute)
         hot = b.hr > (HR_BACK if s["hr_s"] > 0.0 else HR_STOP)
@@ -361,6 +379,7 @@ class Orrery(Kind):
         med, dtc = sm_med(sm), max(0.0, f_(dtc))
         s = self.place(dev, slot, nid, run=True)
         s["tense"] = tense = self.tense(None)
+        self.recall(s, (sm.get("taken") or {}).get("drawn") if isinstance(sm.get("taken"), dict) else 0.0)
         bmax = max(1000.0, f_(med.get("bmax"), BMAX0))
         loss = f_(blood_now(med, now - dtc))
         r = self.rate(hive, dev, tense)

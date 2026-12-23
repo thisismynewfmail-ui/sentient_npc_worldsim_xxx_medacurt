@@ -37,6 +37,9 @@ A racing heart is counted from 130 beats and goes on being counted until it is u
 of these stops: whatever would have ended the draw then sends the bowl home. However long a
 beat of the clock is, no draw takes her past the 0.12.
 
+Whoever is clamped, stopped or waited for costs the hive no salt and no heat and counts for no haem (`Orrery.eco_units`). Her
+own hold keeps the count of what was drawn, so a damaged save never starts her measure over.
+
 One function (`Orrery.take`) says what the next stretch of time takes. The gauge, the projection, the exposure, the
 tick and the far step all read it, so the panel cannot promise less than the machine does. The Draw gauge and the rings
 show the draw of this moment: less while she fights the lines, nothing while it waits for her heart. What is still to come
@@ -95,7 +98,7 @@ A loading arm lifts flasks from the calyx (`out`, open above) and sets salt into
 | release | "Open the bands" |
 | power | 0.02 a place at work, let go third when a deck runs short |
 | makes a game hour | haem 0.58 |
-| uses a game hour | salt 0.01; heat 0.01 |
+| uses a game hour | salt 0.01; heat 0.01, both only while she is drawn |
 | holds | adds room for haem 6; a tray of haem 3 |
 | wanted most by | the harvest doctrine |
 
