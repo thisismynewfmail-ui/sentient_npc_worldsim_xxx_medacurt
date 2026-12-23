@@ -1479,7 +1479,8 @@ def taunts(mgr, n, now, secs=1.5):
         return
     if act(mgr, n, random.choice(TAUNT[kind_of(w)]), secs, now):
         n.hd_taunt = now + random.uniform(5.0, 11.0)
-        say(mgr, n, "h_taunt", None, now)
+        if not mgr.is_creature(n.combat):                    # (nobody tells a hound it is out of its depth)
+            say(mgr, n, "h_taunt", None, now)
 
 
 def pause(mgr, n, secs):

@@ -48,6 +48,7 @@ from ..ai import outofreach as OOR           # ... somebody behind a fence, up o
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
+from . import beasts as BEASTS               # an animal struck: what has it, what it makes of it, what is left of it
 from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
 from ..hollow import ADULT                   # (its minors' rules: audit C1)
@@ -5655,6 +5656,11 @@ class NPCManager:
                 b = ML.bout_of(an)
                 if b is not None and b.only:
                     dist = min(dist, math.hypot(a["pos"][0] - t["pos"][0], a["pos"][2] - t["pos"][2]))       # (up at them, over it: ai/outofreach.py)
+        elif not ranged and how is None and an is None and ML.stands_up_to(self, target_id, a["id"]):
+            # (jaws, and they saw them coming: a stick, a forearm in their way, or out of it)
+            if self.rng.random() < 0.8:
+                ML.brace(self, self.active[target_id], a["id"], "fists", 0.42, now, 0.5)
+            t["guard"] = ML.guard(self, target_id, a["id"], "fists", now, 0.5)
         res = CB.resolve(a, t, self.rng, None, dist, self.s.world, eye, t["pos"], dark * 0.6, now=now, aim=aim)
         if how is not None:
             res["how"] = how
@@ -5665,6 +5671,8 @@ class NPCManager:
             res["wdesc"] = WG.describe(inst)
         if target_id not in self.active and target_id != self.s.player.id:
             self.s.creatures.attacked(target_id, a["id"], res)      # an animal struck at fights back or runs
+        elif res.get("why") in ("parried", "dodged") and self.is_creature(a["id"]):
+            BEASTS.foiled(self, self.s.creatures.get(a["id"]), target_id, res["why"], now)
         # ---- what everyone sees and hears
         tpos = t["pos"]
         hit_y = tpos[1] + (t.get("height") or 1.7) * 0.62

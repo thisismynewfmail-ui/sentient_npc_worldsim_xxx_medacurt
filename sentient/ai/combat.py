@@ -155,7 +155,8 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
     if ranged:
         vis = 1.0
         if world is not None and eye is not None and target_pos is not None:
-            vis = raycast_visibility(world, eye, (target_pos[0], target_pos[1] + 1.2, target_pos[2]))
+            up = 1.2 if target.get("half") is None else min(1.2, target["height"] * 0.7)       # (an animal: where its back is)
+            vis = raycast_visibility(world, eye, (target_pos[0], target_pos[1] + up, target_pos[2]))
             if vis <= 0.05:
                 res.update({"hit": False, "why": "no line of fire"})
                 return res
@@ -177,7 +178,7 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
         # the target's size in the cone: a body ~0.45 m wide, the height it stands (crouched lower)
         H = target.get("height", 1.75) * (0.7 if target.get("crouch") else 1.0)
         dist = max(0.6, distance)
-        ang_w = math.degrees(math.atan2(0.24, dist)) * 2.0
+        ang_w = math.degrees(math.atan2(target.get("half") or 0.24, dist)) * 2.0
         rng_eff = st.get("rng", w.get("reach", 40))
         hits = []
         # (an NPC's own hand on it: the whole shot goes off by so much - ai/weaponmind.py wobble)
@@ -269,8 +270,12 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
         chance += 0.1
     if still:
         chance += 0.12
+    if target.get("half"):
+        chance += max(-0.1, min(0.18, (target["half"] - 0.3) * 0.5))       # (a cow is hard to miss, a rat is not)
     chance -= darkness * 0.25
     chance *= 0.8 + 0.2 * comp                            # (a blade or a prod asks less knowing than a gun does)
+    if target.get("down"):
+        chance = max(chance, 0.9)                             # (an animal on its side, kicking)
     if target.get("unconscious") or target.get("asleep"):
         chance = 0.98
     if target.get("defending"):

@@ -27,6 +27,9 @@ big man, somebody of seventy, a child of nine - and weapons of every kind out of
   barred    somebody who cannot get at the other one: something taken up off the ground, the hand right down to it, and thrown -
             it leaves the hand, and comes down on the place it is meant for; blows on a fence, a door, a wall get there and no
             further, with everything there is to strike with
+  beasts    every kind of animal struck by every kind of harm, from every side: it moves, in a way of its own, keeps out of the
+            floor, and stands as it stood; knocked over or killed it lies on its side, shot in flight it comes down; a lame leg is
+            carried, marks sit on its hide, the part under the crosshair is the part that is struck
   events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
             blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
 
@@ -524,6 +527,9 @@ def run(sections, verbose=False):
     data["left"] = left_over()
     data["blow"], data["butt"] = OOR.BLOW, OOR.BUTT
     data["kind"] = {w["a"]: ML.kind_of({"k": "wpn_" + w["a"], "n": 1, "w": w}) for w in data["weapons"]}
+    from sentient.sim import creatures as C
+    data["beasts"] = [{"id": "c%d" % i, "type": "creature", "sp": k, "model": v[6], "w": v[0], "h": v[1], "coat": "#%02x%02x%02x" % tuple(v[7]), "size": 1.0, "sex": "m", "hp": 1.0,
+                       "hostile": v[5] in ("hostile", "undead"), "spots": k in ("cow", "jaguar"), "anim": "idle", "yaw": 0} for i, (k, v) in enumerate(C.SPECIES.items())]
     tmp = tempfile.mkdtemp(prefix="weapon_client_")
     out, t0 = {}, time.time()
     try:
@@ -577,6 +583,97 @@ def left_over():
         out[name] = [bd, key]
     return out
 
+
+# ------------------------------------------------------------------------------------------------ animals
+SECTIONS["beasts"] = r"""
+const MO = await import('./models.mjs'), BE = await import('./weapons/beasts.mjs');
+const m4 = new THREE.Matrix4(), box3 = new THREE.Box3(), way = { l: [1, 0], r: [-1, 0], f: [0, 1], b: [0, -1] }, PL = [...PARTS, 'l_shin', 'r_thigh', 'l_hand'];
+const make = (B) => { const g = new THREE.Group(), m = new MO.CreatureModel(B); g.add(m.group); m.t = 3; m.phase = 0; if (m.k) m.k.fly = B.air ? 1 : 0; return m; };
+const run = (m, s, secs, each = null, fps = 60, pos = O) => { for (let i = 0, n = Math.round(secs * fps); i < n; i++) { m.update(1 / fps, s, { worldPos: pos, boxes: (x, y) => (y < 0 ? [[-9, -1, -9, 9, 0, 9]] : []), wet: () => false }); if (each) each((i + 1) / fps); } };
+// all of its pieces, where they are: the lowest corner of any, and how far any has gone from where another of its kind has it
+const pieces = (m) => { const l = []; m.group.updateMatrixWorld(true); m.group.traverse((o) => { if (o.isMesh && !o.userData.mark) l.push(o); }); return l; };
+const low = (m) => { let y = 9; for (const o of pieces(m)) { box3.copy(box(o)); if (box3.isEmpty()) continue; box3.applyMatrix4(o.matrixWorld); y = Math.min(y, box3.min.y); } return y; };
+const spots = (m) => pieces(m).map((o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld));
+const off = (a, b) => { let d = 0; for (let i = 0; i < a.length; i++) { const q = a[i].distanceTo(b[i]); if (!(q <= d)) d = q; } return d; };
+const same = (a, b) => { const A = pieces(a), B = pieces(b); let d = 0; for (let i = 0; i < A.length; i++) for (let k = 0; k < 16; k++) { const q = Math.abs(A[i].matrixWorld.elements[k] - B[i].matrixWorld.elements[k]); if (!(q <= d)) d = q; } return d; };
+const R = out.beasts = {}, ways = {}; let blows = 0, n = 0;
+for (const B of IN.beasts) {
+  if (B.model === 'biped') continue;
+  const m = make(B), t = make(B), g = m.geo, H = g.H, name = B.sp;
+  run(m, B, 0.2); run(t, B, 0.2);
+  const stood = low(m);
+  // ---- every kind of harm, from every side
+  for (const dt of DTS) for (const side of ['l', 'r', 'f', 'b']) {
+    n++; blows++;
+    const part = PL[(n * 7) % PL.length], sev = [0.2, 0.5, 0.9][n % 3], at = name + ' ' + dt + ' ' + part + ' ' + side + ' ' + sev;
+    const on = m.react('flinch', part, way[side], sev, dt, [], {});
+    if (!on || !(on.f >= 0 && on.f < 4)) { worst(R, 'where', 1, at); continue; }
+    ways[(m.rx.moves[0] || {}).name + '/' + m.rx.kind] = 1;
+    let most = 0, soon = 0;
+    run(m, B, 1.0, (q) => { if (Math.round(q * 60) % 3) return; run(t, B, 0.05, null, 60); const a = spots(m), d = off(a, spots(t)) / H; most = Math.max(most, d); if (q < 0.31) soon = Math.max(soon, d); const y = low(m); worst(R, B.model === 'fish' ? 'finsunk' : 'sunk', (-y + Math.min(0, stood)) / H, at + ' ' + q.toFixed(2)); });
+    if (!(most >= 0.035)) worst(R, 'still', 1 - most, at + ' ' + most.toFixed(3));
+    if (!(soon >= 0.02)) worst(R, 'late', 1 - soon, at + ' ' + soon.toFixed(3));
+    worst(R, 'far', most, at);
+    run(m, B, 2.6); run(t, B, 2.6);
+    m.t = t.t; m.phase = t.phase; run(m, B, 1 / 60); run(t, B, 1 / 60);
+    worst(R, 'left', same(m, t), at);
+  }
+  // ---- over on its side, and up again; dead, and it stays there
+  for (const [how, s] of [['down', { ...B, anim: 'down', dl: 1.5 }], ['out', { ...B, anim: 'down', kn: 1 }], ['dead', { ...B, anim: 'dead', dead: true }]]) for (const side of ['l', 'r']) {
+    const d = make(B); run(d, B, 0.3); d.react('flinch', 'chest', way[side], 0.8, 'blunt', [], { dead: how === 'dead' });
+    let t1 = 0; const at = name + ' ' + how + ' ' + side;
+    run(d, s, 1.1, (q) => { if (how === 'down') s.dl = 1.5 - q; if (q > 0.15 && !(Math.round(q * 60) % 4)) worst(R, B.model === 'fish' ? 'finsunk' : 'liesunk', (-low(d) + Math.min(0, stood)) / H, at + ' ' + q.toFixed(2)); });
+    const up = new THREE.Vector3(0, 1, 0).transformDirection(d.root.matrixWorld);
+    if (Math.abs(up.y) > 0.35) worst(R, 'upright', Math.abs(up.y), at);
+    if ((up.x > 0) !== (side === 'l')) worst(R, 'side', 1, at + ' ' + up.x.toFixed(2));                       // (away from the blow)
+    worst(R, 'floats', low(d), at);
+    if (how === 'dead') { const a = spots(d); run(d, s, 1.2); const b = spots(d); run(d, s, 1.5); worst(R, 'twitch', off(b, spots(d)) / H, at); const z = make(B); run(z, s, 0.1); worst(R, 'found', off(spots(z), spots(d)) / H, at); } else { run(d, B, 3.2); const z = make(B); run(z, B, 1); d.t = z.t; d.phase = z.phase; run(d, B, 1 / 60); run(z, B, 1 / 60); worst(R, 'rise', same(d, z), at); }
+  }
+  // ---- the part under the crosshair is the part that is struck, and the other way round
+  for (const part of PL) for (let f = 0; f < 4; f++) {
+    const p = m.skinPoint({ part, f, u: 0.4, v: 0.45 }, new THREE.Vector3(), u); if (!Number.isFinite(p.x + p.y + p.z)) { worst(R, 'nowhere', 1, name + ' ' + part + ' ' + f); continue; }
+    const q = m.partAt(p.clone().addScaledVector(u, 0.6 * H), u.clone().negate());
+    if (!q) { R.unseen = (R.unseen || 0) + 1; continue; }
+    const p2 = m.skinPoint({ part: q.part, f: q.face, u: q.u, v: q.v }, new THREE.Vector3()), hitAt = p.clone().addScaledVector(u, 0.6 * H - q.t);
+    R.seen = (R.seen || 0) + 1;
+    if (Math.abs(q.t - 0.6 * H) < 0.08 * H) { R.onhide = (R.onhide || 0) + 1; worst(R, 'aim', p2.distanceTo(hitAt) / H, name + ' ' + part + ' ' + f + ' -> ' + q.part + ' ' + q.face); if (q.part !== part && q.part.slice(2) !== part.slice(2)) R.other = (R.other || 0) + 1; }
+  }
+  // ---- marks on its hide, and none when there are none
+  const mk = IN.marks || [[2, 2, 0.6, 2, 0.4, 0.4, 0.4, 0, 1, 0], [4, 7, 0.6, 3, 0.5, 0.5, 0, 0.2, 0, 0], [12, 4, 0.6, 2, 0.5, 0.4, 0, 0, 1, 0], [0, 3, 0.5, 0, 0.5, 0.5, 0, 0, 0, 0], [3, 8, 0.6, 2, 0.5, 0.5, 0, 0, 0, 0], [5, 1, 0.6, 1, 0.5, 0.5, 0.5, 0, 0, 0]];
+  run(m, { ...B, mk, mkv: 5 }, 0.1); const M1 = (m.rx.mks || []).length; if (M1 < 5) worst(R, 'marks', 9 - M1, name);
+  run(m, { ...B, mkv: 5 }, 0.1); if ((m.rx.mks || []).length !== M1) worst(R, 'marks', 9, name + ' gone'); run(m, B, 0.1); if (m.rx.mks) worst(R, 'marks', 9, name + ' stay');
+  // ---- a leg it does not put down: carried, standing and walking
+  if (m.legs.length === 4) for (let i = 0; i < 4; i++) {
+    const lm = [0, 0, 0, 0]; lm[i] = 1; const d = make(B), s = { ...B, lm }, foot = (k) => new THREE.Vector3(0, -g.legH, 0).applyMatrix4(d.legs[k].matrixWorld);
+    run(d, s, 1.5); d.group.updateMatrixWorld(true); const f = [0, 1, 2, 3].map((k) => foot(k)), rest = Math.max(...f.map((p, k) => (k === i ? -9 : p.y)));
+    if (!(f[i].y > rest + 0.02 * H)) worst(R, 'carried', 1, name + ' ' + i + ' ' + (f[i].y - rest).toFixed(3));
+    const w = { ...s, anim: 'walk', speed: 1 }, r = [0, 1, 2, 3].map(() => [9, -9]); run(d, w, 4, (q) => { if (q > 2) for (let k = 0; k < 4; k++) { const a = d.legs[k].rotation.x; r[k][0] = Math.min(r[k][0], a); r[k][1] = Math.max(r[k][1], a); } });
+    const sw = r.map((a) => a[1] - a[0]); worst(R, 'limp', sw[i] / Math.max(...sw), name + ' ' + i); worst(R, 'walksunk', (-low(d) + Math.min(0, stood)) / H, name + ' ' + i);
+  }
+  m.dispose(); t.dispose();
+}
+out.blows = blows; out.ways = Object.keys(ways).length; out.moves = BE.BEAST_MOVES.filter((k) => !Object.keys(ways).some((w) => w.startsWith(k + '/')));
+// ---- out of the sky, all the way down
+{
+  for (const B of IN.beasts.filter((q) => q.model === 'bird')) { const m = make({ ...B, air: 1, anim: 'fly' }), p = new THREE.Vector3(0, 6, 0), s = { ...B, air: 1, anim: 'fly' }; run(m, s, 0.5, null, 60, p); m.react('flinch', 'chest', way.l, 0.8, 'bullet_lo', ['death'], { dead: true });
+    let vy = 0, spun = 0; const d = { ...B, dead: true, anim: 'dead' }; m.group.position.copy(p); run(m, d, 1.6, (q) => { vy -= 22 / 60; p.y = Math.max(0, p.y + vy / 60); m.group.position.copy(p); spun = Math.max(spun, m.rx.spin); }, 60, p);
+    if (!(spun > 2)) worst(R, 'tumbles', 9 - spun, B.sp); const y = low(m); worst(R, 'landed', Math.abs(y), B.sp); }
+}
+// ---- the walking dead: thrown about as people are, no pain in it, down and up, dead and down
+{
+  for (const B of IN.beasts.filter((q) => q.model === 'biped')) { const m = make(B); run(m, B, 0.3); const p0 = m.partPoint('chest').clone(); const on = m.react('flinch', 'chest', way.f, 0.8, 'bullet_hi', [], {}); if (!on) worst(R, 'dead', 1, B.sp);
+    let d = 0; run(m, { ...B, anim: 'reel' }, 0.6, () => { d = Math.max(d, m.partPoint('chest').distanceTo(p0)); }); if (!(d > 0.03)) worst(R, 'dead', 1, B.sp + ' unmoved ' + d.toFixed(3));
+    const h0 = m.partPoint('head').y; m.react('flinch', 'head', way.l, 0.9, 'blunt', ['knockdown'], {}); const s = { ...B, anim: 'down', dl: 2.2 }; let lo = 9; run(m, s, 1.6, (q) => { s.dl = 2.2 - q; lo = Math.min(lo, m.partPoint('head').y); }); if (!(lo < h0 * 0.6)) worst(R, 'dead', 1, B.sp + ' stands ' + lo.toFixed(2));
+    run(m, B, 3); if (!(m.partPoint('head').y > h0 * 0.85)) worst(R, 'dead', 1, B.sp + ' lies ' + m.partPoint('head').y.toFixed(2)); m.react('flinch', 'chest', way.f, 0.9, 'chop', ['death'], { dead: true }); run(m, { ...B, dead: true, anim: 'dead' }, 2.5); if (!(m.partPoint('head').y < h0 * 0.45)) worst(R, 'dead', 1, B.sp + ' dead on its feet ' + m.partPoint('head').y.toFixed(2)); m.dispose(); }
+}
+// ---- each cries out in a voice of its own
+{
+  const heard = {}; for (const B of IN.beasts) for (const dt of ['shock', 'cut', 'blunt']) { const l = [], a = { ctx: {}, vol: { voices: 1, effects: 1 } }; for (const k of ['_voice', '_burst', '_tone', '_sweep']) a[k] = (...x) => { l.push(k + Math.round(Math.log2(Math.max(20, x[0])) * 2)); for (const y of x) if (typeof y === 'number' && !Number.isFinite(y)) worst(R, 'mute', 1, B.sp); };
+    BE.beastCry(a, B.sp, B.h, { sev: 0.8, dt }, 3); if (!l.length && B.model !== 'fish') worst(R, 'mute', 1, B.sp + ' ' + dt); heard[BE.kindOfBeast(B.sp)] = l.length; }
+  out.voices = Object.values(heard).filter((x) => x).length;
+}
+out.kinds = IN.beasts.length;
+"""
 
 # ------------------------------------------------------------------------------------------------ on the ground
 SECTIONS["lying"] = LOOK + r"""
@@ -857,6 +954,38 @@ def c_barred(d):
     under(d, "due", 0.09, "... when it is due")
     under(d, "into", 0.16, "... and nothing goes on in through it")
     check(d["left"] == 0 and d["held"] == 0, "and nothing of it is left behind (%d, %d)" % (d["left"], d["held"]))
+
+
+def c_beasts(d):
+    b = d["beasts"]
+    print("     %d blows on %d kinds of animal; %d ways to take one" % (d["blows"], d["kinds"], d["ways"]))
+    never(b, "where", "every blow lands somewhere on it")
+    never(b, "still", "... and it is seen to")
+    never(b, "late", "... at once")
+    under(b, "far", 1.6, "nobody is thrown out of their own skin (parts of its height)")
+    under(b, "sunk", 0.2, "nor into the floor")
+    under(b, "left", 0.002, "and it stands as it stood")
+    check(not d["moves"], "everything an animal can do about it is done by some %s" % (d["moves"] or ""))
+    never(b, "upright", "knocked over, out cold or dead it lies on its side")
+    never(b, "side", "... away from the blow")
+    under(b, "liesunk", 0.14, "... on the ground, not in it")
+    under(b, "floats", 0.12, "... nor above it (m)")
+    under(b, "rise", 0.002, "and it stands again as it stood")
+    under(b, "twitch", 0.01, "the dead lie still")
+    under(b, "found", 0.12, "... as they lie for anybody who comes by later")
+    never(b, "nowhere", "every part of it has a place on its hide")
+    check(b["onhide"] >= 0.75 * b["seen"], "and that place is on the hide (%d of %d in view)" % (b["onhide"], b["seen"]))
+    under(b, "aim", 0.12, "what the crosshair is on is what is struck (parts of its height)")
+    check(b.get("other", 0) <= 0.12 * b["onhide"], "... and called by its name (%d of %d by a neighbour's)" % (b.get("other", 0), b["onhide"]))
+    never(b, "marks", "marks sit on its hide for as long as the server says so")
+    never(b, "carried", "a lame leg is held up")
+    under(b, "limp", 0.62, "... and hardly swings, walking")
+    under(b, "walksunk", 0.09, "... without going through the ground")
+    never(b, "tumbles", "shot in flight it tumbles")
+    under(b, "landed", 0.12, "... and lies on the ground where it comes down (m)")
+    never(b, "dead", "the walking dead are thrown about, knocked down and up again, and fall when they are done")
+    never(b, "mute", "everything with a voice cries out")
+    check(d["voices"] >= 12, "... each kind in its own (%d)" % d["voices"])
 
 
 def c_events(d):

@@ -979,12 +979,14 @@ export class Entities {
       // frame, she still stands)
       const hold = holdOf(s), hub = this.game.hollow;
       const lying = !s.disp && (hold ? (hub && hub.holdLying ? hub.holdLying(hold) : hold.k === 'berth' || hold.k === 'cradle')
-        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || s.anim === 'knockdown' || (s.type === 'creature' && s.anim === 'sleep')));
+        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || s.anim === 'knockdown' || (s.type === 'creature' && (s.anim === 'sleep' || s.anim === 'down'))));
       // (fallen: their own limbs, however they lie)
       const fell = e.model && e.model.fall && e.model.fall.on ? e.model.fall : null;
       // (and face down on the ground because somebody told them to, or a shot went by: the same)
       const prone = !fell && e.model && e.model.wpS && e.model.wpS.prone > 0.3;
-      const t = fell ? fell.ray(origin, dir, maxDist) : prone ? e.model.rayBody(origin, dir, maxDist) : rayCapsule(origin, dir, e.pos, hgt, rad, lying);
+      let t = fell ? fell.ray(origin, dir, maxDist) : prone ? e.model.rayBody(origin, dir, maxDist) : rayCapsule(origin, dir, e.pos, hgt, rad, lying);
+      // (an animal is longer than it is wide: its head, its hindquarters, its tail)
+      if (t === null && s.type === 'creature' && e.model && e.model.rayBody) t = e.model.rayBody(origin, dir, maxDist);
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t };
     }
     return best;

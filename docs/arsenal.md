@@ -24,6 +24,7 @@ at any prod) afterwards.
 | `sentient/life/body.py` | `Body.hit(...)` hands the new damage types to `wounds.apply`; `marks`, `mark_v`, `last_react` |
 | `sentient/ai/combat.py` | `weapon_of`, `resolve` (ranged: line of sight, spread, falloff, pellets; melee: reach, aim, how ready the other one is, the prod's charge), `describe` |
 | `sentient/sim/struck.py` | what a blow does to whatever someone was doing: `grit`, `land`, `reel` and `down`, a shove into a wall, clothes on fire, and what is left of it (`lasting`: a limp, a bad arm, a hand on the wound) |
+| `sentient/sim/beasts.py` | animals struck: what has them (`land`), what they can take (`wound`), how much heart it leaves them (`daunt`, `breaks`), whom they keep clear of afterwards, a lame leg; no standing in the middle of whoever they bit (`between_bites`) |
 | `sentient/ai/weaponmind.py` | competence and familiarity, how far off a shot goes (`wobble`) and when the next one comes (`rhythm`), taste (`coolness`, `colour_harmony`, `aversion`, `appeal`), `best_weapon`, `starting_weapons`, `upgrade_npc`, the aftermath of a blow (`on_hit`), seeing a weapon (`sees_weapon`), `loot_target` |
 | `sentient/ai/gunpoint.py`, `gunpoint_lines.py` | a weapon seen from the other end of it, from the side, and heard round the corner; the player's orders at gunpoint; what is said (some 400 lines, by who they are) |
 | `sentient/ai/melee.py` | fighting at arm's length: distance, the blow drawn back, guard and dodge, how far a quarrel goes, somebody down |
@@ -58,6 +59,7 @@ In the browser, all in `web/js/weapons/`:
 | `strikes.js` | the blows: 31 of them, drawn back, driven in to the place they land, and what the weapon does then |
 | `handling.js` | 28 things people do with a weapon in their hands: check the action, sight along it, try the edge, toss it, wipe it, clear a jam, show it, hold it out, puzzle over it |
 | `reactions.js`, `moves.js` | how a body takes a blow: the jolt (springs), the move (144 of them, by what did the harm and where), what is left of it |
+| `beasts.js` | how an animal takes a blow: its own jolt and moves, the leg it nurses, over on its side and up again, the marks on its hide, its voice; where on it something was aimed (`partAt`) |
 | `fall.js` | going down, lying there, getting up again; where they have come to lie (`lies`) |
 | `aid.js` | hands on somebody else: on the wound, round the arm with a bandage, on the neck for a pulse, wherever the other one's body has got to |
 | `barred.js` | blows at what is in the way, a stone taken up and thrown, what flies off either |
@@ -185,6 +187,26 @@ acid...), where, from which side and how well they bear it, the hands going to t
 left**. Someone who goes down falls as a body does (`fall.js`): eighteen points held together the way a skeleton is, onto the
 real ground, muscles letting go in an order that depends on the blow - a head shot drops them where they stand, a current topples
 them like a plank - and gets up again from however they lie. The feet stay where they were put (`gait.js legTo`).
+
+**An animal struck** (`sim/beasts.py`, `web/js/weapons/beasts.js`) takes it by its own weight: what throws a fox off its feet a cow
+shakes off. A current locks a hound rigid until it lets go, puts a rat on its side, and makes a cow jolt and walk on - which is what a
+prod was made for: cattle, sheep, horses move off from whoever holds it, and those beside them shy; prodded once too often, what has
+horns turns round. What hunts people loses heart with every blow (a current, fire and heat most, a lash, a gun; a fist hardly), breaks
+off when it has had enough and for some minutes keeps out of reach of that person, showing its teeth, for as long as they have
+something in their hand - and comes on again if they put it away or turn their back. The dead feel nothing and come on.
+
+How much an animal can take (`limit`) goes by its size, the measure hunting animals have for each other (`fauna.kill_wounds`); what a
+blow counts for (`wound`), by where it lands and with what. One rifle shot has a deer, a pistol wants two or three for a hound, a club
+eight or nine (it runs before that), bare hands get nowhere; what is hit badly enough runs, bleeds, and drops further on (`ebbs`). A
+skeleton is stabbed for nothing and comes apart under a mace; the risen are best struck on the head. What is shot in the air comes down.
+A leg that was hurt is not put down (`lame`), and all of it slower.
+
+Between two bites an animal does not stand in the middle of whoever it bites, but backs off a pace, goes round them and in again; who
+fights one can get a stick or a forearm in its way, or step out of it, and talks to it as to a beast (`melee.BEAST`).
+
+The browser has moves for legs that are not a person's: it snaps at the place, bucks, rears, leaps, shudders, stands locked, staggers,
+beats its wings, curls its legs in, lashes; one shot out of the air tumbles; fur, feathers or chips fly off where it was struck, and what
+it bleeds is its own colour, or none. Your shot at an animal lands where the crosshair was on it (`partAt`), as at people.
 
 ### The aftermath in the mind
 
@@ -318,6 +340,9 @@ The spec cache asks for unknown ids (`wspec`). A snapshot carries, of the arsena
 | `fi`, `fl` | on fire, how much of them; a flinch |
 | `mk`, `mkv` | the marks on the skin, sent when they change |
 
+and of an animal (`beasts.py shown`): `lm` - how lame it is in each leg, front left, front right, hind left, hind right; `dl` - how much
+longer it will be on the ground; `kn` - knocked out; `mk`, `mkv`; `anim` may be `reel` or `down`.
+
 One thing goes the other way: how somebody comes to lie is worked out in the browser (`fall.js`), so it tells the server once they do
 (`{"t": "lies", id, at}`: hips, neck, head, elbows, hands, knees and feet, x and z of each), and whoever goes to them kneels where
 they are. Without a browser looking on the server goes by the way they fell.
@@ -404,6 +429,8 @@ can draw every name the server uses, `tests/test_weapon_client.py` that nobody s
   `struck.py`, `gunpoint.py`, `melee.py`, `handling.py`, `aftermath.py`, `spoils.py`, `outofreach.py` or `law.py` applies to anyone with a `species`.
 * **An action's own keyword arguments** may not be called `why`, `score` or `cls` (`Brain.add` takes those), and the brain swallows
   what an action raises into `n.debug["action_error"]`: look there when nothing happens.
+* **Weapons' harm to an animal is `Creature.harm`**, apart from `wounds` (bites, the ecology's own): `vigour()` is both and the body
+  together, and what an animal decides by. The bodies are people's (`life/body.py`) and alone would stand a dozen sword cuts.
 * **Things on the ground lose half their speed every tick** (`entities.py`), so nothing slides; what is kicked has `skid` set, and slows
   by `SKID` metres a second each second instead.
 * **Blocks set by a test or a tool** need a `cause` (`world.set(..., cause=("player", id))`), and somebody moved by hand has to forget

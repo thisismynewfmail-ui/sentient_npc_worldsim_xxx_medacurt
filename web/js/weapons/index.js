@@ -472,10 +472,10 @@ export class Arsenal {
     this.debris(pos, { n: 1, color: col, size: kind === 'shell' ? 0.07 : 0.035, box: true, dir, push: 2.2, speed: 0.5, life: 3.5, bounce: true });
   }
 
-  blood(pos, dir, amount = 1) {
+  blood(pos, dir, amount = 1, col = null) {
     if (!this.gore()) return;
-    this.debris(pos, { n: Math.round(6 + amount * 10), color: 0x7a0a0a, size: 0.035, dir, push: 2.5, speed: 1.4, life: 0.9 });
-    this.debris(pos, { n: Math.round(3 + amount * 4), color: 0xa01010, size: 0.06, dir, push: 1.2, speed: 0.6, life: 1.2 });
+    this.debris(pos, { n: Math.round(6 + amount * 10), color: col ? col[0] : 0x7a0a0a, size: 0.035, dir, push: 2.5, speed: 1.4, life: 0.9 });
+    this.debris(pos, { n: Math.round(3 + amount * 4), color: col ? col[1] : 0xa01010, size: 0.06, dir, push: 1.2, speed: 0.6, life: 1.2 });
   }
 
   sparks(pos, dir, col = 0xffd070, n = 10) {
@@ -688,7 +688,7 @@ export class Arsenal {
       const at = M.partPoint ? M.partPoint(m.part) : null;
       this._plain(at ? at.toArray() : [e.pos[0], e.pos[1] + 0.6, e.pos[2]], m, d);
     }
-    if (M.voice && !(e.last && (e.last.dead || e.last.uncon)) && !(m.ev || []).includes('death')) cry(g.audio, M.voice(), m, d);
+    if (!(e.last && (e.last.dead || e.last.uncon || e.last.kn)) && !(m.ev || []).includes('death')) { if (M.cry) M.cry(g.audio, m, d); else if (M.voice) cry(g.audio, M.voice(), m, d); }
   }
 
   // (an animal, anything without a person's body)

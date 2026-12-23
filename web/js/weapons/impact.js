@@ -82,6 +82,7 @@ export function landed(ars, M, on, m, d) {
   const out = _n.clone();                                                  // (out of the skin there)
   const P = at.toArray(), dir = [(m.dir || [0, 0])[0], 0.12, (m.dir || [0, 0])[1]];
   const back = [out.x * 0.8 - dir[0] * 0.3, 0.35, out.z * 0.8 - dir[2] * 0.3];
+  const hide = M.pelt || null, bleed = (p, q, k) => { if (!hide || hide.blood !== null) ars.blood(p, q, k, hide && hide.blood); };       // (an animal: beasts.js)
   const busy = ars.fx.length > 260;                                         // (a minigun's worth of it at once: the plain part only)
   const has = (k) => ev.some((e) => e === k || e.startsWith(k + ':'));
   const say = (k, o) => ars.sound(k, d, o);
@@ -125,20 +126,20 @@ export function landed(ars, M, on, m, d) {
       // no gout of blood: the snap of it, a fine spray off the skin, and - struck again on a welt - a little red in it
       ars.flash(P, { color: 0xfff4e0, size: 0.16, dur: 0.05 });
       ars.debris(P, { n: 5, color: 0xf0ece0, size: 0.014, dir: back, push: 1.4, speed: 1.2, life: 0.35 });
-      if (sev > 0.55 || has('bleeding')) ars.blood(P, back, 0.15 + sev * 0.25);
+      if (sev > 0.55 || has('bleeding')) bleed(P, back, 0.15 + sev * 0.25);
       say('smack');
       break;
     case 'blunt': case 'fist': case 'fall':
       ars.smoke(P, { n: 1 + Math.round(sev * 2), size: 0.1 + sev * 0.1, life: 0.4, grow: 1.6, color: 0xcfc6b4, dir: [dir[0] * 0.1, 0, dir[2] * 0.1] });
       if (sev > 0.35) ars.debris(P, { n: 4, color: 0xd0c8b8, size: 0.018, dir: back, push: 0.8, speed: 1, life: 0.3 });
-      if (on.part === 'head' && sev > 0.5) ars.blood(P, dir, 0.2);
+      if (on.part === 'head' && sev > 0.5) bleed(P, dir, 0.2);
       say(cls === 'fist' ? 'smack' : m.a === 'club' || m.a === 'baton' ? 'thwack' : 'thud');
       break;
     case 'pellet': {
       const n = Math.min(6, Math.max(2, m.n || 3));
       for (let i = 0; i < n; i++) {
         const p = off(M, { ...on, u: clamp(on.u + rnd(-0.5, 0.5)), v: clamp(on.v + rnd(-0.5, 0.5)) }, new THREE.Vector3());
-        if (p) ars.blood(p.toArray(), i % 2 ? back : dir, 0.1 + sev * 0.2);
+        if (p) bleed(p.toArray(), i % 2 ? back : dir, 0.1 + sev * 0.2);
       }
       ars.smoke(P, { n: 2, size: 0.12, life: 0.4, grow: 1.6, color: 0xcfc6b4 });
       say('flesh');
@@ -146,25 +147,27 @@ export function landed(ars, M, on, m, d) {
     }
     case 'low': case 'high': {
       const hi = cls === 'high';
-      ars.blood(P, back, (hi ? 0.35 : 0.15) + sev * (hi ? 0.5 : 0.3));
-      ars.debris(P, { n: hi ? 5 : 3, color: 0xb8b0a0, size: 0.016, dir: back, push: 1, speed: 1.1, life: 0.35 });      // threads of cloth
+      bleed(P, back, (hi ? 0.35 : 0.15) + sev * (hi ? 0.5 : 0.3));
+      if (!hide) ars.debris(P, { n: hi ? 5 : 3, color: 0xb8b0a0, size: 0.016, dir: back, push: 1, speed: 1.1, life: 0.35 });      // threads of cloth
       // through and through: out of the far side with what it took along
       if (has('exit') || (hi && sev > 0.8)) {
         const p = off(M, { part: on.part, f: FAR[on.f], u: on.f < 2 ? 1 - on.u : on.u, v: on.v }, new THREE.Vector3());
-        if (p) { ars.blood(p.toArray(), dir.map((x) => x * 1.6), 0.6 + sev * 0.9); }
+        if (p) { bleed(p.toArray(), dir.map((x) => x * 1.6), 0.6 + sev * 0.9); }
       }
       say('flesh');
       break;
     }
     case 'cut': case 'chop': case 'stab': case 'bite': default:
-      ars.blood(P, cls === 'stab' ? back : [dir[2] * 0.7 + dir[0] * 0.3, 0.3, -dir[0] * 0.7 + dir[2] * 0.3], cls === 'chop' ? 0.4 + sev : cls === 'stab' ? 0.15 + sev * 0.4 : 0.2 + sev * 0.6);
+      bleed(P, cls === 'stab' ? back : [dir[2] * 0.7 + dir[0] * 0.3, 0.3, -dir[0] * 0.7 + dir[2] * 0.3], cls === 'chop' ? 0.4 + sev : cls === 'stab' ? 0.15 + sev * 0.4 : 0.2 + sev * 0.6);
       say(cls === 'chop' ? 'chop' : cls === 'stab' ? 'stab' : cls === 'cut' ? 'slash' : 'flesh');
       if (cls === 'chop') say('thud');
       break;
   }
   if (has('fracture')) say('crack');
+  // off an animal: a tuft of its coat, feathers drifting down, chips of shell or bone
+  if (hide && !busy && sev > 0.12 && !/shock|neural|cold|acid|burn/.test(cls)) ars.debris(P, { n: Math.round(hide.n * (0.5 + sev)), color: hide.c, size: hide.size, box: hide.box, dir: back, push: 0.7, speed: 1.1, life: hide.life, grav: hide.grav, bounce: true });
   // an open wound drips a while
-  if (has('bleeding') && !busy && ars.gore() && cls !== 'whip') every(ars, 2.5 + sev * 4, 2 + sev * 4, () => { const p = off(M, on, new THREE.Vector3()); if (p) ars.debris(p.toArray(), { n: 1, color: 0x7a0a0a, size: 0.03, speed: 0.12, life: 1.1 }); });
+  if (has('bleeding') && !busy && ars.gore() && cls !== 'whip' && !(hide && hide.blood === null)) every(ars, 2.5 + sev * 4, 2 + sev * 4, () => { const p = off(M, on, new THREE.Vector3()); if (p) ars.debris(p.toArray(), { n: 1, color: hide && hide.blood ? hide.blood[0] : 0x7a0a0a, size: 0.03, speed: 0.12, life: 1.1 }); });
 }
 
 // ------------------------------------------------------------------------------------------------- the cry

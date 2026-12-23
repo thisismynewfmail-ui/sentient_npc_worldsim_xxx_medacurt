@@ -23,11 +23,14 @@ law.py; docs/arsenal.md, "Weapons in people's lives"):
   * something in between: over a fence only what shows above it is struck, round it if there is a way, and nothing at all goes
     through glass - it is the glass that gets it, with words to go with it, until they have had enough and leave it at that;
     whoever is up on something has things thrown at them; a gun is taken to where it can see;
+  * animals: a hound the prod has touched is stunned, does not bite in that time, and has had enough of it after a few; cattle move
+    off from it, and the ones beside them; shot in the leg they go lame, and show it, and the wound; what is shot in the air comes
+    down; the dead come on; somebody who fights a beast talks to it as to a beast, and it does not stand in the middle of them;
   * a guard deals with somebody they cannot reach from where they are; looks round where somebody was last seen, lets it be,
     and knows them again; goes to where they are told it happened;
   * every pose, act and carry the server names is one the browser can draw (Node.js).
 
-    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,aimed,hands,law,hurt,spoils,barred,gone,names]
+    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,aimed,hands,law,hurt,spoils,barred,beasts,gone,names]
 """
 import ast
 import collections
@@ -1650,6 +1653,145 @@ def sec_barred():
         done(n, v)
 
 
+def sec_beasts():
+    """Animals under the same weapons."""
+    from sentient.ai import melee as ML
+    from sentient.items import weapongen as WG
+    C, p, m = X.s.creatures, X.p, X.mgr
+    now = m.now
+
+    def beast(k, at, **kw):
+        c = C.add(k, tuple(at), **kw)
+        c.yaw = 0.0
+        return c
+
+    def seen(c):
+        c.mk_sent = None                                    # (its marks are sent when they change, and every second or so)
+        return next((e for e in C.snapshots(p.pos) if e["id"] == c.id), {})
+
+    def blow(c, part, tries=12):
+        """A blow of the player's that lands on it there; -> what it did."""
+        for _ in range(tries):
+            if math.dist(p.pos, c.pos) > 2.2 and p.held() is not None and WG.ARCH[p.held()["w"]["a"]]["kind"] == "melee":
+                p.pos = [c.pos[0], c.pos[1], c.pos[2] + 1.6]
+            i = len(X.msgs)
+            face(c)
+            m.attack(p, c.id, aim={"part": part, "face": 2, "u": 0.5, "v": 0.5})
+            got = [x for t, x in X.msgs[i:] if x.get("t") == "hit" and x.get("id") == c.id]
+            if got:
+                return got[-1]
+            ticks(4)
+        return None
+
+    def bites(i, who):
+        return sum(1 for t, x in X.msgs[i:] if x.get("t") == "hit" and x.get("id") == who and x.get("dt") == "bite")
+
+    was = set(C.items)
+    with Terrace() as T:
+        # ---- a hound, and the Shock Stick
+        p.pos = T.at(0, 2)
+        draw("shockstick", aim=False)
+        c = beast("rad_hound", T.at(0, 0))
+        ticks(2)
+        held, n, i0 = [], 0, 0
+        while n < 7 and c.alive and not c.wary:
+            hit = blow(c, ("chest", "abdomen", "l_thigh")[n % 3])
+            if hit is None:
+                break
+            n += 1
+            i0, t0 = len(X.msgs), now()
+            ticks(1)
+            held.append(seen(c).get("anim"))
+            while now() < min(c.reel_until, t0 + 3.0) - 0.051:
+                ticks(1)
+                held.append(c.anim)
+            if n == 1:
+                check(set(held) <= {"reel", "down"} and now() - t0 > 0.4 and not bites(i0, p.id), "a hound the Shock Stick has touched is held by it (%s for %.1f s), and bites nobody meanwhile" % ("/".join(sorted(set(map(str, held)))), now() - t0))
+            ticks(8)
+        check(c.wary and 1 <= n <= 6, "it has had enough after %d" % n)
+        i0, d = len(X.msgs), []
+        ticks(200, lambda i: d.append(math.dist(c.pos, p.pos)))
+        check(max(d) > 4.5 and not bites(i0, p.id), "... is off (%.0f m), and does not bite again while the stick is out" % max(d))
+        check(bool(seen(c).get("mk")), "the burns of it are on its hide for all to see")
+        C.items.pop(c.id, None)
+        # ---- cattle
+        p.pos = T.at(0, 3)
+        cows = [beast("cow", T.at(x, 0)) for x in (0, 2, -2)]
+        ticks(4)
+        i0, z0 = len(X.msgs), [list(q.pos) for q in cows]
+        hit = blow(cows[0], "pelvis")
+        ticks(1)
+        shy = [q.off is not None for q in cows]
+        ticks(60)
+        away_ = [math.dist(q.pos, p.pos) - math.dist(z, p.pos) for q, z in zip(cows, z0)]
+        check(hit is not None and away_[0] > 1.0 and any(shy[1:]) and max(away_[1:]) > 0.3, "a prodded cow moves off (%.1f m), and those beside it shy (%s m)" % (away_[0], ["%.1f" % a for a in away_[1:]]))
+        check(not bites(i0, p.id), "... and none of them turns on whoever holds the prod")
+        for q in cows:
+            C.items.pop(q.id, None)
+        # ---- shot in the leg
+        p.pos = T.at(0, 7)
+        draw("rifle", aim=True)
+        c = beast("boar", T.at(0, 0))
+        ticks(2)
+        full, hit = c.pace, blow(c, "l_thigh")
+        ticks(3)
+        e = seen(c)
+        lm, mk = e.get("lm") or [0, 0, 0, 0], e.get("mk") or []
+        check(hit is not None and lm[2] == max(lm) > 0.25 and c.pace < full, "shot in the left hind leg it goes lame in that one (%s) and slower (%.2f)" % (lm, c.pace))
+        check(any(k[0] == 12 for k in mk), "... with the wound there for all to see (%s)" % mk[:2])
+        C.items.pop(c.id, None)
+        # ---- out of the air
+        c = beast("crane", T.at(2, 0, 4))
+        c.air = True
+        ticks(1)
+        m.s.creatures.kill(c, p.id)
+        ticks(50)
+        check(not c.alive and c.pos[1] < T.c[1] + 0.3, "a bird shot in flight comes down (%.1f m above the ground)" % (c.pos[1] - T.c[1]))
+        C.items.pop(c.id, None)
+        # ---- the dead
+        p.pos = T.at(0, 2)
+        draw("shockstick", aim=False)
+        c = beast("risen_dead", T.at(0, 0))
+        hits = [blow(c, "chest") for _ in range(3) if ticks(12) is None]
+        check(all(hits) and c.alive and not c.wary and c.off is None, "the dead come on, prodded or not")
+        C.items.pop(c.id, None)
+        away()
+        # ---- somebody and a hound
+        p.pos = T.at(8, 8)
+        human = {x for k, by in ML.LINES.items() for q in by.values() for x in q} - {x for k, by in ML.BEAST.items() for q in by.values() for x in q}
+        words, landed, close, runs = [], 0, [], 0
+        for n, arch in zip(people(3), ("club", "shockstick", "sword")):
+            c = beast("rad_hound", T.at(0, -3))
+            put(n, T.at(0, 0), c.pos)
+            n.mind.emotions["fear"] = 0.0
+            was_brave, n.stats["courage"], n.skills["melee"] = n.stats.get("courage", 0.5), 0.95, 0.6
+            arm(n, arch, "foundry" if arch != "shockstick" else None)
+            i0 = len(X.msgs)
+            n.look = None
+            fight(n, c.id)
+
+            def each(i):
+                if c.alive and c.id in C.items and c.anim not in ("down",):
+                    close.append(math.hypot(c.pos[0] - n.pos[0], c.pos[2] - n.pos[2]))
+            for _ in range(24):
+                ticks(10, each)
+                if not c.alive or not n.alive or c.wary:
+                    break
+            runs += c.wary != {} or not c.alive
+            landed += sum(1 for t, x in X.msgs[i0:] if x.get("t") == "hit" and x.get("id") == c.id)
+            words += said(i0, n.id)
+            C.items.pop(c.id, None)
+            n.stats["courage"] = was_brave
+            calm(n)
+            T.down(n)
+        check(landed >= 3, "somebody who goes for a hound hits it (%d times, three people; %d of the hounds dead or gone)" % (landed, runs))
+        check(not [x for x in words if x in human], "... and says to it what one says to a beast (%s)" % ([x for x in words if x in human] or words[:4],))
+        inside = sum(1 for x in close if x < 0.45) / max(1, len(close))
+        check(inside < 0.12, "... which does not stand in the middle of them (closer than half a pace %.0f %% of the time)" % (inside * 100))
+    for k in [k for k in C.items if k not in was]:
+        C.items.pop(k, None)
+
+
 def sec_gone():
     """A guard, and somebody they cannot get at - or cannot find."""
     from sentient.ai import law as LAW
@@ -1828,8 +1970,8 @@ const o = { poses: P.WEAPON_POSES, acts: {}, carries: L.CARRIES }; for (const k 
 SECTIONS = [("a weapon held on them", "held", sec_held), ("told what to do", "orders", sec_orders), ("a child", "child", sec_child), ("a shot past them", "past", sec_past),
             ("at arm's length", "arms", sec_arms), ("the other one is down", "cold", sec_cold), ("how far it goes", "far", sec_far),
             ("where it was aimed", "aimed", sec_aimed), ("nobody to fight", "hands", sec_hands), ("the law", "law", sec_law), ("somebody is hurt", "hurt", sec_hurt),
-            ("what lies on the ground", "spoils", sec_spoils), ("something in between", "barred", sec_barred), ("out of a guard's reach", "gone", sec_gone),
-            ("names", "names", sec_names)]
+            ("what lies on the ground", "spoils", sec_spoils), ("something in between", "barred", sec_barred), ("animals", "beasts", sec_beasts),
+            ("out of a guard's reach", "gone", sec_gone), ("names", "names", sec_names)]
 
 
 def main():

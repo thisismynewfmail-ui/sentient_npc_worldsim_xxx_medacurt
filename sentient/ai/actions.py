@@ -2373,7 +2373,7 @@ class Fight(Action):
             t[self.target] = ctx.now()
             if len(t) > 8:
                 del t[min(t, key=t.get)]
-            ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85)
+            ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85, at=self.target)
         else:
             ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
         return bool(self.target)

@@ -270,8 +270,16 @@ def _reeling(ctx, tid, now):
     """In no state to do anything about it: reeling from the last one, on the ground, out cold."""
     v = ctx.active.get(tid) if hasattr(ctx, "active") else None
     if v is None:
-        return False
+        c = _beast(ctx, tid)
+        return c is not None and (now < getattr(c, "reel_until", 0.0) or c.body.unconscious)
     return now < getattr(v, "reel_until", 0.0) or v.d.get("kd") is not None or v.body.unconscious
+
+
+def _beast(ctx, tid):
+    """The animal of this id, if it is one."""
+    cr = getattr(getattr(ctx, "s", None), "creatures", None)
+    c = cr.get(tid) if cr is not None and isinstance(tid, str) else None
+    return c if c is not None and hasattr(c, "species") else None
 
 
 def is_down(ctx, tid):
@@ -362,7 +370,7 @@ def _way(act, n, ctx, tp, dt, b):
         b.direct = d < 5.0 and abs(dy) < 1.25 and (d < 0.9 or nav.segment_clear(ctx.world, (n.pos[0], n.pos[1] + 1.05, n.pos[2]), (tp[0], tp[1] + 1.05, tp[2])))
     # (somebody running has to be run down)
     v = ctx.active.get(act.target)
-    vel = v.vel if v is not None else (ctx.s.player.vel if act.target == ctx.s.player.id else None)
+    vel = v.vel if v is not None else ctx.s.player.vel if act.target == ctx.s.player.id else getattr(_beast(ctx, act.target), "vel", None)
     away = clamp(vel[0] * ux + vel[2] * uz, -1.0, 5.0) if vel is not None else 0.0
     return d, dy, ux, uz, away, v
 
@@ -843,6 +851,15 @@ def guard(mgr, tid, by, kind, now, art=0.4):
     return {g["m"]: g["p"] * (0.35 if w is not None and w[0] == "takeup" else 1.0)}             # (bent down after something: that is what it costs)
 
 
+def stands_up_to(mgr, tid, beast):
+    """Somebody who is fighting this very animal (and not running from it, or asleep): they see its jaws coming."""
+    v = mgr.active.get(tid)
+    if v is None or v.d.get("species"):
+        return False
+    c = _act(mgr, v)
+    return c is not None and getattr(c, "target", None) == beast
+
+
 def warded(rng, low=False):
     """What takes it instead, with the arms up: a forearm, a hand - of somebody folded up, the back of an arm, a shoulder."""
     side = rng.choice(("l_", "r_"))
@@ -966,8 +983,30 @@ LINES = {
 }
 
 
-def words(mgr, n, what, now, b=None, sure=None):
-    """Something said in the middle of it, by the state they are in - now and then, not at every blow."""
+# ... and to an animal: nobody asks a hound why it won't stop
+BEAST = {
+    "start": {"hot": ["Come on then, you ugly thing!", "Get out of it! Go on!", "Not here, you don't!", "Right, you!"],
+              "cold": ["Steady. Let it come.", "Easy... easy...", "Stay behind me, all of you.", "I've got it."],
+              "scared": ["Get away! Get away from me!", "Go! Go on, get!", "Oh no. No, no, no.", "Somebody - there's a beast here!"]},
+    "more": {"hot": ["Now you'll get it!", "Try this, then!"], "cold": ["As you like.", "This will be quicker."], "scared": ["Get back! I've got - look, get BACK!", "Get off me!"]},
+    "load": {"hot": ["Loading!", "Keep it off me!"], "cold": ["Loading.", "Keep an eye on it."], "scared": ["Come on, come on...", "It's empty - it's empty!"]},
+    "hit": {"hot": ["Get back!", "And stay back!", "Ha! Had enough?", "There!"], "cold": ["That's one.", "Down, you brute.", "Again."],
+            "scared": ["Get off! Get off!", "Go away! Why won't it go away?!", "Get back! Please!", "Leave me alone!"]},
+    "whiff": {"hot": ["Damn, it's quick!", "Hold still, you brute!", "Come here!"], "cold": ["Quick thing.", "Missed it."], "scared": ["No, no -", "Get back!", "Where - there!"]},
+    "slipped": {"hot": ["Not me, you don't!", "Too slow!"], "cold": ["Close.", "Not this time."], "scared": ["It nearly had me!", "Keep it away from me!"]},
+    "caught": {"hot": ["Off!", "Not today!"], "cold": ["No you don't.", "Off."], "scared": ["Get it off! Get it off!", "Ah - no!"]},
+    "wait": {"hot": ["Come on! Come on, then!", "Well? Come here!", "Hah! HAH!"], "cold": ["Don't turn your back on it.", "It's working up to it.", "Slowly. Nobody run."],
+             "scared": ["Stay. Stay there. Good...", "Don't come any closer!", "Somebody help!", "Shoo! Go on! Shoo!"]},
+    "lost": {"hot": ["Where's it gone?!", "Come out of there!"], "cold": ["Gone.", "Keep your eyes open."], "scared": ["Where is it? Where did it go?", "Is it gone?"]},
+    "over": {"hot": ["Stay down!"], "cold": ["It's not getting up."], "scared": ["Is it dead? Is it?"]},
+    "spare": {"hot": ["And don't come back!"], "cold": ["That's enough. Let it go."], "scared": ["Go on. Just go.", "Is it going? It's going."]},
+    "out": {"hot": ["Anything else?!", "That's that."], "cold": ["Done.", "Poor brute."], "scared": ["Is it dead?", "I got it. Oh god, I got it."]},
+}
+
+
+def words(mgr, n, what, now, b=None, sure=None, at=None):
+    """Something said in the middle of it, by the state they are in - now and then, not at every blow.  at: to whom, if it is not
+    whom they are fighting already."""
     if n is None or n.age < 6 or now < (b.words if b is not None else getattr(n, "gp_spoke", -1e9) + 4.0) and sure is None:
         return
     if now - getattr(n, "gp_spoke", -1e9) < 2.5 or random.random() > (sure if sure is not None else 0.4):
@@ -977,4 +1016,6 @@ def words(mgr, n, what, now, b=None, sure=None):
     if b is not None:
         b.words = now + random.uniform(5.0, 11.0)
     n.gp_spoke = now
-    mgr.shout(n, random.choice(LINES[what][how]), "shout")
+    br = mgr.brains.get(n.id)
+    tid = at if at is not None else getattr(br.current, "target", None) if br is not None and br.current is not None and br.current.name == "fight" else n.combat
+    mgr.shout(n, random.choice((BEAST if isinstance(tid, str) and mgr.is_creature(tid) else LINES)[what][how]), "shout")

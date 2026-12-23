@@ -37,6 +37,7 @@ from ..world import blocks as B
 from ..world import fauna as FA
 from ..ai import nav
 from ..ai import perception as P
+from . import beasts as BEASTS
 
 WATER = B.bid("water")
 LAVA = B.bid("lava")
@@ -347,7 +348,9 @@ class WildMind:
         if c.anim not in ("run", "fly") or c.state not in ("flee", "hunt", "charge", "leave"):
             c.stamina = min(spec["endurance"], c.stamina + dt * 0.4)
         c.alert = max(0.0, c.alert - dt * 0.1)
-        if c.owner is not None:
+        if BEASTS.held(self, c, dt):
+            pass                                             # (a blow has it, or it is getting away from one: sim/beasts.py)
+        elif c.owner is not None:
             self._kept(c, dt)
         elif c.herd is None:
             self._loose(c, dt)
@@ -710,6 +713,8 @@ class WildMind:
         reach = c.w * c.size + qw + 0.9
         c.target = q
         c.state = "hunt"
+        if qc is None and c.cool > 0.0 and h.phase == "chase" and d <= reach + 0.9 and abs(tp[1] - c.pos[1]) < 2.2:
+            return BEASTS.between_bites(self, c, tp, reach)
         if d <= reach and abs(tp[1] - c.pos[1]) < 2.2 and \
                 (c.cool > 0 or self._reach_clear(c, tp, (qc.h * qc.size) if qc is not None else 1.8)):
             self._stop(c)
@@ -722,6 +727,7 @@ class WildMind:
                     m.bite(c, qc)
                 else:
                     self.s.npcs.attack(c, q)
+                    BEASTS.bitten(self.s, c, q)
             elif c.cool < 0.6:
                 c.anim = "idle"
             return
@@ -956,14 +962,14 @@ class WildMind:
         if c.state == "sleep":
             c.state = "idle"
         if c.owner is not None:
-            if c.temper == "pet" and src != c.owner and c.body.health() > 0.4:
+            if c.temper == "pet" and src != c.owner and c.vigour() > 0.4:
                 c.state, c.target = "charge", src
                 c.charge_until = m.rt + 5.0
             return
         h = m.eco.groups.get(c.herd) if c.herd else None
         fight = c.spec["fight"]
         if h is None:
-            if c.temper in ("neutral", "predator", "hostile", "undead") and c.body.health() > 0.4:
+            if c.temper in ("neutral", "predator", "hostile", "undead") and (c.vigour() > 0.4 or c.temper == "undead"):
                 c.state, c.target = "hunt", src                  # the old way: turn on whoever hit it
                 c.provoked = (src, m.rt + 12.0)                  # (in a town too, for a while: see _loose)
             elif c.temper == "prey":
@@ -978,7 +984,7 @@ class WildMind:
             struck = {k: t for k, t in (getattr(c, "struck", None) or {}).items() if m.rt - t < 8.0}
             struck[src] = m.rt
             c.struck = struck
-            if c.body.health() > 0.6 and len(struck) < 2:
+            if c.vigour() > 0.6 and len(struck) < 2:
                 c.state, c.target = "charge", src
                 c.charge_until = m.rt + 4.0
                 h.mode, h.quarry, h.phase = "hunt", src, "chase"
@@ -987,7 +993,7 @@ class WildMind:
             else:
                 self._retreat_start(h, [x for x in (m.items.get(cid) for cid in h.members) if x is not None and x.alive], m.rt)
             return
-        if fight in ("defend", "territorial", "predator", "hostile") and c.body.health() > 0.45 and \
+        if fight in ("defend", "territorial", "predator", "hostile") and c.vigour() > 0.45 and \
                 (o is None or o.spec["mass"] < c.spec["mass"] * 3.0):
             c.state, c.target = "charge", src
             c.charge_until = m.rt + 6.0
@@ -1033,6 +1039,9 @@ class WildMind:
             c.calm_until = rt + 5.0
             return False
         ow = (o.w * o.size) if o is not None else 0.35
+        if o is None and c.cool > 0.0 and not c.air and not spec["hover"] and d <= c.w * c.size + ow + 1.8 and abs(tp[1] - c.pos[1]) < 2.2:
+            BEASTS.between_bites(self, c, tp, c.w * c.size + ow + 0.9)
+            return True
         if d <= c.w * c.size + ow + 0.9 and abs(tp[1] - c.pos[1]) < 2.2 and \
                 (c.cool > 0 or self._reach_clear(c, tp, (o.h * o.size) if o is not None else 1.8)):
             self._stop(c)
@@ -1044,6 +1053,7 @@ class WildMind:
                     m.bite(c, o)
                 else:
                     self.s.npcs.attack(c, tgt)
+                    BEASTS.bitten(self.s, c, tgt)
             return True
         if spec["hover"] or c.air:
             c.alt = tp[1] + 1.0
@@ -1283,11 +1293,11 @@ class WildMind:
                 if d < 9 and not (crouch and d > 4):
                     c.state, c.target = "flee", tid
                     break
-        if c.body.health() < 0.4 and c.temper == "hostile" and c.species not in m.NIGHT_KINDS:
+        if c.vigour() < 0.4 and c.temper == "hostile" and c.species not in m.NIGHT_KINDS:
             c.state = "flee"
             if c.target is None:
                 c.target = p.id
-        elif c.body.health() < 0.5 and c.temper not in ("undead", "hostile"):
+        elif c.vigour() < 0.5 and c.temper not in ("undead", "hostile"):
             c.state = "flee"
         if raid is not None and c.state not in ("hunt", "flee"):
             # raiders came for a town: on into it at a steady lope until they find someone (they are not wanderers; the
@@ -1319,7 +1329,10 @@ class WildMind:
                     m.bite(c, o)
                 else:
                     s.npcs.attack(c, c.target)
+                    BEASTS.bitten(s, c, c.target)
                 self._stop(c)
+            elif o is None and c.cool > 0.0 and d < c.w + 2.3 and abs(tp[1] - c.pos[1]) < 2.2:
+                BEASTS.between_bites(self, c, tp, c.w + 1.2)       # (it does not run on into the middle of them)
             else:
                 self._go(c, tp[0] - c.pos[0], tp[2] - c.pos[2], speed)
                 c.anim = "run"
@@ -1418,6 +1431,7 @@ class WildMind:
                 self._stop(c)
                 return False
             vx, vz = d
+        speed *= c.pace                                      # (lame, bled, chilled: sim/beasts.py)
         c.vel[0], c.vel[2] = vx * speed, vz * speed
         want = math.atan2(-vx, -vz)
         turn = (want - c.yaw + math.pi) % math.tau - math.pi
