@@ -1,0 +1,28 @@
+d6-lexicon probe5 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/logs/112517_10166_probe5.log
+# hrun d6-lexicon light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/verify/probe5.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon  queued 2026-12-23T11:25:17+00:00
+# start 2026-12-23T11:25:17+00:00 on light1
+===== log texts
+Subject Ada names the bread: 'crib'. Kept.
+bread routed to the gut.
+One iron knife absent from the tray. Owner of record: a stranger's.
+One bandage absent from the tray. Owner of record: a stranger's.
+One coin purse absent from the tray. Owner of record: a stranger's.
+It has set a ruby before her and wants its name. [{'i': 0, 'k': 'gem_ruby', 'n': 1, 'label': "ruby, a stranger's: vault, as bait"}, {'i': 1, 'k': 'bread', 'n': 1, 'label': "bread, Ada's: gut"}, {'i': 2, 'k': 'iron_knife', 'n': 1, 'label': "iron knife, Ada's: Wrights' studio"}]
+===== a silent hour: words listed, log
+Subject Ada names the ruby: 'glass-eye'. Kept.
+ruby routed to the vault, as bait.
+Subject Ada names the bread: 'crib'. Kept.
+bread routed to the gut.
+6 answers listed
+===== salt the kitchen's salt: product on the tray, what it says and what happens
+[{'i': 0, 'k': 'salt', 'n': 1, 'label': "salt, a stranger's: vault, as bait"}, {'i': 1, 'k': 'cheddar', 'n': 3, 'label': "cheddar, nobody's: gut"}, {'i': 2, 'k': 'ale', 'n': 1, 'label': "ale, nobody's: gut"}]
+{'day': 4, 'bait': 1} salt stock 6.0 7.0 ["Subject Ada names the salt: 'crib'. Kept.", 'salt routed to the vault, as bait.'] [{'k': 'cheddar', 'n': 3}, {'k': 'ale', 'n': 1}]
+===== despair, panic: does she name things aloud?
+answer 0.0 0.0
+panic 0.0 0.0
+endure 0.0 0.0
+answer 0.0 0.0
+panic 0.0 0.0
+['It wants me to talk. After all this, it only wants me to talk.', "Well, that's been mended by someone who cared about it.", 'Crib. We say crib. Anyone would tell you.', "My purse... it's gone. Everything's gone.", 'The horn moved. It leaned. Did nobody see it lean?', 'Feet flat. Back straight. Think of something with no name.', 'A glass-eye. The baker calls it worse.', "We don't say good evening before six. You'd b
+# rc=0  1s (after 0s in the queue)

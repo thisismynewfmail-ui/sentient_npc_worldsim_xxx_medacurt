@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_kind rc=2 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/112019_6622_test_hollow_kind.log

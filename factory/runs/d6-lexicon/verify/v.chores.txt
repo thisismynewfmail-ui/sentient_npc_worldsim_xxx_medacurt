@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_chores rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111617_3613_test_hollow_chores.log

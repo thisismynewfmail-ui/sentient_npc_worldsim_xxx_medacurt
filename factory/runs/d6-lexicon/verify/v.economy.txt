@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_economy rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111748_5330_test_hollow_economy.log

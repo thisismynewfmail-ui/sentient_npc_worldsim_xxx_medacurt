@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_framework2 rc=1 3s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111754_5485_test_hollow_framework2.log

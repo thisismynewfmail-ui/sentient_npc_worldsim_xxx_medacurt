@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_cantor2 rc=1 5s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111629_4010_test_hollow_cantor2.log

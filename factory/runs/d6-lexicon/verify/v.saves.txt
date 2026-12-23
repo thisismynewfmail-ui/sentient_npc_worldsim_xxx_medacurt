@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_saves rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111955_6343_test_hollow_saves.log

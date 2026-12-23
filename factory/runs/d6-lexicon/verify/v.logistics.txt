@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_logistics rc=1 2s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111746_5278_test_hollow_logistics.log

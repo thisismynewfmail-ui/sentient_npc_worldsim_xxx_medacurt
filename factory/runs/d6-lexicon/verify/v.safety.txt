@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_safety rc=1 72s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111634_4127_test_hollow_safety.log

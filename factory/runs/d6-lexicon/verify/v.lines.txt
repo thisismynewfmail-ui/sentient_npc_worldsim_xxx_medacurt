@@ -1,0 +1,1 @@
+d6-lexicon-v test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-v/logs/111459_2818_test_hollow_lines.log
