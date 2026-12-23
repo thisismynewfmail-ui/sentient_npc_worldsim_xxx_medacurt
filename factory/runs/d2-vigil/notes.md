@@ -1,0 +1,19 @@
+# d2-vigil notes (builder's checklist)
+
+Started 2026-12-23 ~09:11 UTC. Stubs not landed at the start: EARLY_START mode (read, design, draft outside the repo).
+
+## Checklist
+- [ ] read: coordinator notes, EARLY_START, plan sections, decisions, integration rows, CONTROLS 4.3.10, CLIENT 6.32/5.3, ECONOMY R-rows/7.2, LAYOUT 8.4/11
+- [ ] read the code: kindspec, devices.Kind, panel Controls, economy/logistics, captive_mind loader, poses registry, biomech/bmat/devices.js KIND v2, galleries
+- [ ] design.md
+- [ ] kspec row
+- [ ] dev_vigil procedure + bg
+- [ ] controls
+- [ ] klines
+- [ ] tests/kinds
+- [ ] kind_vigil.js model
+- [ ] pose_vigil.js
+- [ ] pictures read and iterated
+- [ ] docs page
+- [ ] live=True, acceptance runs
+- [ ] report.md, doc_delta.md, needs.md, builder_report.json

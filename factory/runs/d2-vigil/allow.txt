@@ -1,0 +1,7 @@
+sentient/hollow/kspec/vigil.py
+sentient/hollow/dev_vigil.py
+sentient/hollow/klines/vigil.py
+tests/kinds/vigil.py
+web/js/hollow/kind_vigil.js
+web/js/hollow/pose_vigil.js
+docs/hollow-kinds/vigil.md
