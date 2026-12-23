@@ -120,6 +120,22 @@ export function densePath(pts) {
   return { pts: out, cum, n, len: cum[n - 1] };
 }
 // the point (and the unit tangent, when T is given) at s metres along a dense path; i0: where to start looking (a hint)
+// where the pumps of the Ways grip a hive's mains (ways_movers.js draws them): every PUMP_EVERY m of each level stretch of a
+// fluid's run, clear of its ends - [{deck, type, key: the level that drives it, p, t (its unit tangent), r}], or []
+const PUMP_EVERY = 14, PUMPED = { haem: 'haem', plasma: 'serum', ichor: 'haem', sap: 'sap', water: 'water' };
+export function pumpSites(net, most = 32) {
+  const out = [], P = new THREE.Vector3(), T = new THREE.Vector3();
+  if (!net || !net.built || !Array.isArray(net.runs)) return out;
+  for (const run of net.runs) {
+    if (!Object.prototype.hasOwnProperty.call(PUMPED, run.type) || !run.D || !(run.D.len > 5)) continue;
+    for (let s = Math.min(run.D.len / 2, PUMP_EVERY / 2); s < run.D.len - 2 && out.length < most; s += PUMP_EVERY) {
+      pathAt(run.D, s, P, T);
+      const d = deckAtY(net.P, P.y);
+      if (Math.abs(T.y) < 0.2) out.push({ deck: d < 0 ? 0 : d, type: run.type, key: PUMPED[run.type], p: [P.x, P.y, P.z], t: [T.x, T.y, T.z], r: TYPE[run.type].r });
+    }
+  }
+  return out;
+}
 export function pathAt(D, s, out, T, i0 = 0) {
   _S[1] = s;
   return pathAtI(D, _S, 1, out, T, i0);

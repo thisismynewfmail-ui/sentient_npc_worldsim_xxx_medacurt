@@ -28,6 +28,7 @@ import { Standins, standinSpec, CROWD_R } from './standins.js';
 import { KICKS, KICK_S, holdLying } from './poses_all.js';
 import { Decks } from './decks.js';
 import { Conduits } from './conduits.js';
+import { makeMovers } from './ways_movers.js';
 import { stepSheen, stepTone } from './bmat.js';
 
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
@@ -60,6 +61,9 @@ export class Hollow {
     this.fx = this._make(() => new HollowFx(game, this));
     // (the conduits after the device manager: they read its signals and the deck culling it has just updated)
     this.parts = [this.devices, this.conduits, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
+    // the Ways' belts, small throats, ropes, screws and pumps, and the loading arms (ways_movers.js; after the devices: an
+    // arm takes from a machine as it stands this frame) - a hub with a part of the Ways has it make and run them instead
+    if (!this.ways) { this.movers = this._make(() => makeMovers(this)); if (this.movers) this.parts.push(this.movers); }
     this._sheenT = 0; this._sheenLow = false;
     // each device tile's looks and seat frames as the server sent them (lk, g), until the device manager keeps them on its
     // own records (CLIENT 3.2): it rewrites a chunk's tile without them

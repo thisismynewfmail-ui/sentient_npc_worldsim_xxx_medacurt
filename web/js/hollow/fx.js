@@ -517,6 +517,22 @@ export class HollowFx {
     }
   }
 
+  // a sound of the Ways' movers (ways_movers.js): k 'take' (a claw closes), 'hang' (a piece on its hook), 'set' (set down at a
+  // machine), 'flinch' (an arm draws up), 'tip' (a bucket), 'pump' (a shoe comes down); (x, y, z) where. At most one a tenth
+  // of a second, and only what is near and on the camera's deck or the next (each deck between takes most of it away)
+  mover(k, x, y, z) {
+    const au = this.game && this.game.audio, t = typeof performance !== 'undefined' ? performance.now() / 1000 : 0;
+    if (this.disposed || !au || !au.ctx || t - (this._mvT || 0) < 0.1) return false;
+    const cam = camOf(this.game), hub = this.game.hollow, p = cam && cam.position;
+    if (!p) return false;
+    const d = Math.hypot(x - p.x, y - p.y, z - p.z), st = hub && hub.deckSteps ? hub.deckSteps(x, y, z) : 0;
+    const f = { take: 'hollowRatchet', hang: 'hollowClink', set: 'hollowClink', flinch: 'hollowCreak', tip: 'hollowClink', pump: 'hollowCreak' }[k];
+    if (!(d < 18) || st > 1 || !f || !au[f]) return false;
+    this._mvT = t;
+    au[f](clamp((1 - d / 18) * (k === 'pump' ? 0.12 : k === 'flinch' ? 0.5 : 0.35), 0.02, 0.5) * (st ? 0.25 : 1));
+    return true;
+  }
+
   // only the sound of an effect too far off (or cut away) to be seen
   _sound(k, m, loud, d) {
     const au = this.game.audio;

@@ -626,3 +626,25 @@ export function chorePose(m, p, s, T, dt, out, anc) {
   o.reach = H.nR === 1 || H.nL === 1 ? worst : NaN;
   return o;
 }
+
+// ------------------------------------------------------------------------------------------------- the back-rack
+// What stands in the rack on a Drone's back while it hauls (ways_movers.js draws it): written into out {n: pieces, 0..3; res:
+// what they are, or null; on: whether it wears the rack}. s: the unit's snapshot; o: chorePose's own out of this frame. The
+// server's word goes before all (s.pack [res, n]); without it a load is known only by the chore: collecting, the rack fills by
+// a piece each cycle done; hauling and carrying, it is full; at any other work it is not worn. Nothing is made; junk: not worn
+export const PACK_MOST = 3;
+const PACK_JOBS = { haul: 1, carry: 1, collect: 1 };
+export function backRack(s, o, out) {
+  out.on = false; out.n = 0; out.res = null;
+  if (!s || typeof s !== 'object') return out;
+  const p = s.pack;
+  if (Array.isArray(p) && typeof p[0] === 'string' && fin(p[1])) {
+    out.on = true; out.res = p[0]; out.n = clamp(Math.round(p[1]), 0, PACK_MOST);
+    return out;
+  }
+  const t = s.tend, j = t && typeof t === 'object' ? t.j : null;
+  if (!has(PACK_JOBS, j)) return out;
+  out.on = true;
+  out.n = j === 'collect' ? clamp(o && fin(o.n) ? Math.floor(o.n) : 0, 0, PACK_MOST) : PACK_MOST;
+  return out;
+}
