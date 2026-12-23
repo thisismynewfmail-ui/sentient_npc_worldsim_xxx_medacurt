@@ -200,7 +200,7 @@ class Maw(_Maw):
         out = {"now": ("jammed: the ribs stand half shut" if jam else "open, and waiting") if at is None else NOW[at],
                "who": P.first_name(n if n is not None else idx.get(nid)) if nid else "nobody", "full": bool(nid), "jammed": jam, "t": round(t, 2),
                "way": {"e": {"e%d" % (i + 1): 0.0 for i in range(4)}, "n": {}}, "took": rows, "home": None, "band": None, "to": None,
-               "let_by": bool(mw.get("stay")), "late": at in ("band", "by", "through"), "wears": False,
+               "let_by": bool(mw.get("stay")), "late": at in ("band", "by", "through") or bool(nid) and not mw, "wears": False,
                "jaw_s": "jammed half shut" if jam else "shut round her" if nid else "open",
                "crop_s": "empty" if not rows else "%d thing%s in it" % (len(rows), "" if len(rows) == 1 else "s") + (
                    ", waiting to be carried down" if left <= 0.0 else ", carried down in %s" % T.held_words(left)),

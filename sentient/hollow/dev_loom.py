@@ -521,9 +521,10 @@ class Loom(_Loom):
         med["strain"] = round(clamp(f_(med.get("strain")) + STRAIN_H * P.dial(dev, "pace") * h), 6)
 
     # -- the bench's own work -----------------------------------------------------------------------------------------
-    def _hands(self, H, hive, dev, slot, nid, now):
+    def _hands(self, H, hive, dev, slot, nid, now, h=0.0):
         """Her hands' own pace now (0 .. 1 of the hive's): in the world her tick's - her strength, her will against it; out
-        of it what her strain leaves - at the shuttle's setting; none while the sleeves lie still."""
+        of it what her strain leaves - at the shuttle's setting; none while the sleeves lie still.  h: over the h game
+        hours of a beat ahead of her, its mean - her strain climbs through them (bg, after this), however long the beat."""
         if self.stilled(dev, nid) or not self.moving(dev, nid, now):
             return 0.0
         n = H.s.npcs.active.get(nid)
@@ -531,12 +532,13 @@ class Loom(_Loom):
             ah = n.d.get("ahold") or {}
             return f_(ah.get("eff"), 1.0) if ah.get("dev") == dev["id"] else 0.0
         med = (H.s.npcs.index.get(nid) or {}).get("med") or {}
-        return (1.0 - 0.5 * clamp(f_(med.get("strain")))) * P.dial(dev, "pace")
+        pace = P.dial(dev, "pace")
+        return (1.0 - 0.5 * clamp(f_(med.get("strain")) + 0.5 * STRAIN_H * pace * h)) * pace
 
-    def _eff(self, H, hive, dev, slot, nid, now):
+    def _eff(self, H, hive, dev, slot, nid, now, h=0.0):
         """How well her hands make parts now, of a part an hour: their own pace at the hive's power - in a factory hive
         her tone, the crown's grip and the ledger's rate (its deck's power, the rhythm, the pattern)."""
-        eff = self._hands(H, hive, dev, slot, nid, now)
+        eff = self._hands(H, hive, dev, slot, nid, now, h)
         if eff <= 0.0:
             return 0.0
         if not ECO.is_v2(hive):
@@ -565,8 +567,8 @@ class Loom(_Loom):
             if not nid:
                 prog[slot] = 0.0
                 continue
-            eff = self._eff(H, hive, dev, slot, nid, now)
             h = hours_here(H, dev, slot, nid, dtc, now)
+            eff = self._eff(H, hive, dev, slot, nid, now, h)
             if eff <= 0.0 or h <= 0.0:
                 continue
             prog[slot] = f_(prog[slot]) + eff * h / PART_H
@@ -580,7 +582,7 @@ class Loom(_Loom):
                     if i == k - 1:
                         P.logged(H, dev, "part", 0, k=NOUN.get(self._item(hive, key), "a part"))
                 made += k
-            prog[slot] = round(prog[slot], 4)
+            prog[slot] = round(prog[slot], 8)              # (fine enough that a day of short beats loses nothing)
         tray = int(f_(st.get("tray")))
         if made:
             dev["made"] = int(f_(dev.get("made"))) + made
