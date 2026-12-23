@@ -2,7 +2,24 @@
 from sentient.hollow import dev_arbour as A
 from sentient.hollow import economy as ECO
 
-REACH = ()
+
+
+def _pains(bed, her, t):
+    """Both limbs broken and the pain of it, as a fall leaves them."""
+    if t < 1.0:
+        hurt(her, "l_shin", "r_forearm", bleed=0.2)
+    her.n.body.pain = max(her.n.body.pain, 0.8)
+
+
+def _breaks(bed, her, t):
+    if t < 1.0:
+        hurt(her, "l_shin", bleed=0.2)
+        bed.stock_for("resin")
+    elif rec(bed)["ph"] == "knit" and not rec(bed)["cast"]:
+        bed.do("resin")
+
+
+REACH = {"pain": _pains, "set": _breaks, "dress": _breaks, "cast": _breaks}
 
 
 def hurt(her, *parts, bleed=0.0):
@@ -147,3 +164,16 @@ def checks(ctx):
         ctx.check(bool(b.act(verb)), "%s is taken from the tray" % verb)
         ctx.near("%s: the tray is one less" % verb, b.tray(res), 0.0, tol=1e-6)
         ctx.check(not b.act(verb), "%s: nothing from an empty tray" % verb)
+
+    # 8. two women, two parts to play: the healer's modes are the stool's, the patient's the board's; her pain shows
+    seen = {0: set(), 1: set()}
+    for k in range(4):
+        b = ctx.bed()
+        b.nominal()
+        her = patient(b, "l_shin", "r_forearm", bleed=0.1)
+        other = b.put("angry" if k % 2 else "calm", slot=1)
+        if k >= 2:
+            her.pin(pain=0.8)
+        b.run(60, every=10, until=lambda *a: [seen[w.slot].add(w.mode) for w in (her, other) if w.mode] and False)
+    ctx.check(seen[1] & {"tend", "hide", "chat"} and not seen[1] & {"pain", "calm", "plead"}, "the healer tends, hides or talks: %s" % sorted(seen[1]))
+    ctx.check("pain" in seen[0] and not seen[0] & {"tend", "hide", "chat"}, "the patient in pain shows it: %s" % sorted(seen[0]))

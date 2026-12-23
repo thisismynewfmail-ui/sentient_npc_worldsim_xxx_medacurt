@@ -64,13 +64,17 @@ def hive_hand(H, hive, by):
     return by == "hive" or (isinstance(by, str) and by in (hive.get("units") or ()))
 
 
+def occ_of(dev):
+    """Who lies on the board, who stands by it (None: nobody)."""
+    return (list(dev.get("occ") or ()) + [None, None])[:2]
+
+
 @register
 @from_spec
 class Arbour(Kind):
     kind = "arbour"
 
     def st0(self, dev):
-        dev["pend"] = {k: 0.0 for k in KS.field("arbour", "eats", 2)}          # (it eats by the event: nothing by the hour)
         return dict(KS.spec("arbour")["st"], lim=0, knit=0.0, cg=0.25, fing=0.0)
 
     def body_at(self, dev, slot, n=None):
@@ -229,6 +233,9 @@ class Arbour(Kind):
     # ------------------------------------------------------------------------------------ someone held, in the world
     def on_enter(self, H, hive, dev, slot, n, ah, now):
         ah.update(mended=0, spell=0.0, hurt=1 if self._hurt(n) else 0)
+        cm = getattr(n, "hollow_cm", None)
+        if cm is not None:
+            cm["slot"] = slot                                  # (her mind outlasts a hold: which place she had last)
         if slot == 0:
             r = self.rec(dev, n.id)
             self._read(n, r)
@@ -293,7 +300,7 @@ class Arbour(Kind):
 
     def _helper(self, H, dev):
         """Is someone well enough to help on the stool?"""
-        nid = (dev.get("occ") or [None, None])[1]
+        nid = occ_of(dev)[1]
         if not nid:
             return False
         n = H.s.npcs.active.get(nid)
@@ -311,7 +318,7 @@ class Arbour(Kind):
         k = int(ah["spell"] - 0.5)
         if k > int(ah.get("spk", 0)):
             ah["spk"] = k
-            pn = H.s.npcs.active.get(dev["occ"][0])
+            pn = H.s.npcs.active.get(occ_of(dev)[0])
             if pn is not None and k % 2 == 1:
                 pn.mind.approach("fear", 0.2, 0.05, None, "another captive's hands on my splint", None, now)
                 (pn.d.get("ahold") or {})["tended"] = 1           # (her own next step tells her mind: _patient)
@@ -320,18 +327,13 @@ class Arbour(Kind):
         return evs
 
     def _patient_here(self, dev):
-        return bool((dev.get("occ") or [None])[0]) and self.works(dev, self.look(dev)) and self.look(dev)["ph"] != "idle"
+        return bool(occ_of(dev)[0]) and self.works(dev, self.look(dev)) and self.look(dev)["ph"] != "idle"
 
     def teach(self, hive, dev, ah, h):
         """What the hive learns from a healer's hands.  She can hide her craft: the patient mends as fast, the hive
         learns little."""
         hide = KS.will(ah, "hide", HIDE_BG)
         return ECO.learn(hive, "medicine", LEARN_H * h * ECO.rate(hive, dev) * (1.0 - HIDE_K * hide))
-
-    def eco_units(self, hive, dev, res, occ_list):
-        if res != "medicine" or not self._patient_here(dev):
-            return 0.0
-        return 1.0 if (dev.get("occ") or [None, None])[1] and ECO.running(dev) else 0.0
 
     # ------------------------------------------------------------------------------------------- out of the world
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
@@ -403,9 +405,7 @@ class Arbour(Kind):
         tell(H, dev, {"lim": 0, "knit": 0.05, "cg": 0.1, "fing": 0.2, "clue": 0})
 
     def work(self, H, hive, dev, dtc, now):
-        if not isinstance(dev.get("pend"), dict):
-            dev["pend"] = {k: 0.0 for k in KS.field("arbour", "eats", 2)}      # (a device of an older save)
-        occ = dev.get("occ") or [None, None]
+        occ = occ_of(dev)
         r = self.rec(dev)
         if not occ[0]:
             if r["nid"] is not None:
@@ -518,7 +518,7 @@ class Arbour(Kind):
 
     def vals(self, H, hive, dev, slot, n, sm):
         r = self.look(dev)
-        occ = dev.get("occ") or [None, None]
+        occ = occ_of(dev)
         works = self.works(dev, r)
         inj = r["inj"] or {}
         v = inj.get(r["part"]) if r["part"] else None
@@ -538,6 +538,8 @@ class Arbour(Kind):
         tray = dev.get("tray") or {}
         med = num(ECO.study(hive, "medicine"))
         return {
+            # (the cage never presses more than three quarters of what the cap allows; standing open it presses nobody)
+            "press": round(0.75 * num(P.dial(dev, "cage", 0), 1.0), 3), "loose": slot == 1 or not (works and r["ph"] in ("feel", "dress", "set", "knit")),
             "healer": slot == 1, "bands": bool(r["bands"]), "lift": bool(r["lift"]), "phase": r["ph"], "works": works,
             "set": r["ph"] in ("feel", "set"), "q": round(num(r["q"]), 2), "wait": bool(works and r["ph"] == "knit" and not r["cast"]),
             "knit": round(clamp((v[4] if v else 0.0)), 3), "knit_u": round(clamp((v[4] if v else 0.0) / KNIT_OK), 3),
@@ -578,7 +580,7 @@ class Arbour(Kind):
         r["q"] = max(num(r["q"]), clamp(num(arg)))
 
     def do_draught(self, H, hive, dev, slot, arg, by, conn):
-        n = H.s.npcs.active.get(dev["occ"][slot])
+        n = H.s.npcs.active.get(occ_of(dev)[slot])
         if n is None:
             return "She is too far off."
         if ECO.draw(hive, "medicine", 1.0) < 1.0:
@@ -587,7 +589,7 @@ class Arbour(Kind):
             p["pain"] = num(p.get("pain")) * (1.0 - DRAUGHT_H)
 
     def do_warm(self, H, hive, dev, slot, arg, by, conn):
-        n = H.s.npcs.active.get(dev["occ"][slot])
+        n = H.s.npcs.active.get(occ_of(dev)[slot])
         if n is None:
             return "She is too far off."
         n.body.temp = max(n.body.temp, min(WARM_TO, n.body.temp + WARM_BY))
@@ -669,7 +671,7 @@ class Arbour(Kind):
         vit=("hr", "pain", "temp", "blood", "con"), states={"setting": ("Setting a break", 1), "mending": ("Mending", 0)},
         cos=[Cos("resin", "color", "Resin glow", "#ffbf50")],
         presets={"Hive": {"resin": "#ffbf50"}, "Honey": {"resin": "#e8a830"}},
-        toll={"sed": "fn:sed", "healer": "fn:healer"},
+        toll={"cage": "fn:press", "sed": "fn:sed", "healer": "fn:loose"},
         logs={"set": "A break set ({quality})", "knit": "{name}'s {part} knit to {pct}%", "resin": "Resin poured round the splint"},
         exposure=("pain", "sed", "pressure"), procedure=("s.act",))
 
@@ -677,6 +679,8 @@ class Arbour(Kind):
     def scores(self, c, d, cm, now):
         """The patient's modes on the board, the healer's on the stool: each rules the other's out."""
         F, Ag, pain = num(c["F"]), num(c["Ag"]), num(c["pain"])
+        if cm.get("slot") is None:                             # (her first moment in it: she has not looked round yet)
+            return {m: 0.3 if m in ("endure", "watch") else -1.0 for m in KS.spec("arbour")["mind"]["modes"]}
         if cm.get("slot") == 1:
             return {"tend": 0.55 + 0.25 * num(c["kind"]) - 0.2 * F, "hide": 0.5 * d["resist"] + 0.4 * num(c["kind"]) + 0.15 * Ag,
                     "chat": 0.3 + 0.3 * num(c["outgoing"]) + 0.2 * num(c["kind"]) if cm.get("board") else -1.0,
@@ -693,7 +697,7 @@ class Arbour(Kind):
             return
         w = n.d.get("hollow_where")
         if slot == 1:
-            cm["board"] = bool(dev["occ"][0])
+            cm["board"] = bool(occ_of(dev)[0])
             if cm["board"]:
                 n.mind.approach("trust", 0.4, 0.004, None, "someone needs my hands, and they still know how", w, now)
         else:

@@ -11,13 +11,13 @@
 // The machine stands in the middle of its alcove, one cell in FRONT of its anchor (layout.md 8.5: the anchor is under the
 // board's head, the healer's cell beside the middle): everything here lies round z = -1.
 import * as THREE from 'three';
-import { UP, c01, hexCol, rawCol, mergeX, sweep, FLAT, pathArc, rootFlare, boneKnot, tendonWrap, ribBand, vertebralArch, latheX,
+import { UP, c01, hexCol, mergeX, sweep, FLAT, pathArc, rootFlare, boneKnot, tendonWrap, ribBand, vertebralArch, latheX,
 } from './biomech.js';
 import { TAU } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
 import { SLOPE } from './pose_arbour.js';
 
-const LIE = [0, 0.66, -0.65];                                // where she lies (Arbour.body_at says the same)
+const LIE = [0, 0.66, -0.65], STAND = [0.82, 0.05, -1];   // where she lies, where the healer stands (as Arbour.body_at)
 const boardY = (z) => LIE[1] - 0.075 + (z - LIE[2]) * Math.tan(SLOPE);      // the board's top under her
 const SPINE = [[0, -0.02, 0.36], [0, 0.55, 0.42], [0, 1.2, 0.42], [0, 1.85, 0.28], [0, 2.24, -0.12], [0, 2.36, -0.75], [0, 2.3, -1.4], [0, 2.1, -2.0], [0, 1.88, -2.36]];
 const CURVE = new THREE.CatmullRomCurve3(SPINE.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
@@ -68,7 +68,8 @@ function shapes(g) {
 
 const KIND = {
   tier: 'standard', at: [0, 1.1, -1], far: true, batch: false,
-  seats: [seat(LIE[0], LIE[1], LIE[2], Math.PI), seat(0.82, 0.05, -1, Math.PI / 2)], pose: ['arbour', 'healer'],
+  seats: [seat(LIE[0], LIE[1], LIE[2], Math.PI), seat(STAND[0], STAND[1], STAND[2], Math.PI / 2)], pose: ['arbour', 'healer'],
+  origin: LIE.map((v, i) => (v + STAND[i]) / 2),           // (the server's tile places the model by the middle of its places: g.ax)
   standin: { on: 'endure', off: 'doze', night: 'doze', mix: [['sag', 0.2]] },
   demo: { st: { lim: 3, knit: 0.45, cg: 1, fing: 0.25, clue: { set: [0.4, 0.7] } }, st2: { lim: 1, knit: 0, cg: 0.5, fing: 1, clue: { set: [0.3, 0.75] } }, occ: 2 },
   reads: ['lim', 'knit', 'cg', 'fing'],
@@ -129,14 +130,14 @@ const KIND = {
     const fm = D._mesh(S.g.arbFing, S.m.mv('bone', 'SKIN'), v.fingDv, v.grp);
     fm.frustumCulled = false; D._farGeo(v, fm, S.g.arbFingFar);
     // the sap in two ribs
-    v.sapDv = { uColor: hexCol('#ffc060'), uI: 0, uSpeed: 0.12, uSpacing: 0.5, uWidth: 0.2, uAmp: 0.35 };
+    v.sapDv = { uColor: hexCol('#ffbf50'), uI: 0, uSpeed: 0.12, uSpacing: 0.5, uWidth: 0.2, uAmp: 0.35 };
     D._static(dev, v, 'sap', near);
     for (const st of v.statics) if (st.part === 'sap') st.mesh.userData.dv = v.sapDv;
     // the cage, its amber, the two rings of light on the limb
     v.cage = new THREE.Group(); near.add(v.cage);
     D._mesh(S.g.arbCage, S.m.bone, dev.u, v.cage);
     v.amber = new THREE.Group(); v.cage.add(v.amber);
-    v.amberDv = { uLL: dev.u.uLL, uI: 0, uGrow: 0, uSeed: dev.seed % 11, uVeinC: rawCol(1, 0.86, 0.5) };
+    v.amberDv = { uLL: dev.u.uLL, uI: 0, uGrow: 0, uSeed: dev.seed % 11, uVeinC: hexCol('#ffbf50') };
     D._mesh(S.g.arbAmber, S.m.resinF, v.amberDv, v.amber).renderOrder = 9;
     v.markDv = { uColor: hexCol('#ffe6a8'), uI: 0 };
     v.marks = D._inst(S.g.arbMark, S.m.glow, v.markDv, 2, v.cage); v.marks.renderOrder = 10;
@@ -160,6 +161,8 @@ const KIND = {
     pulseStep(dev, 0.3, f);
     const wave = 0.5 + 0.5 * Math.sin(dev.ph);
     v.sapDv.uI += glowStep(0.75 * run - v.sapDv.uI); v.sapDv.uSpeed = 0.05 + 0.14 * run;
+    const look = dev.cfg && typeof dev.cfg.resin === 'string' ? dev.cfg.resin : '#ffbf50';
+    if (look !== v.resin) { v.resin = look; if (/^#[0-9a-f]{6}$/i.test(look)) { v.sapDv.uColor = hexCol(look); v.amberDv.uVeinC = hexCol(look); } }   // (the Looks' resin glow)
     // 1. the limb: from her own joints when she is near, else where a woman's limb lies
     const m = lim && f.full ? D._model(first(f.occ, 0)) : null;
     if (m && m.j[JOINT[lim]]) {
