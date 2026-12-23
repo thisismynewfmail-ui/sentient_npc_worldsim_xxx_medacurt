@@ -14,6 +14,8 @@
 //   (two, side, low, with a gun nobody there can work: held by the barrel, the stock coming round)
 //   butt     its stock in the face        maul    a pistol brought down like a stone        ram    a heavy gun's muzzle, driven in
 //   and with nothing in the hands: punch, cross, swing, upper, shove, kick
+//   for what is in the way, or whoever is out of reach: pound, the side of the fist on a door, a wall; throw, a stone, overarm
+//   (poundL, throwL: with the left, the right having something in it)
 //
 // A blow is told to them twice (index.js): its wind-up as it starts (npc_wind: sim/npcs.py), and that it lands, where.
 import * as THREE from 'three';
@@ -23,12 +25,14 @@ import { TW, BOW, LX, LZ, RX, RZ, DROP, FEET, IN, RY, SHR, clearHold, copyHold, 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const V = (v, a) => v.set(a[0], a[1], a[2]);
+const turned = (b) => { const o = { ...b }; for (const k of ['tw', 'pw', 'sd']) if (o[k]) o[k] = -o[k]; return o; };      // (how the body goes with it, the other way about)
 
 // w: the wind-up {F, D, U, L, Lp, b}; go: how it meets them - 'edge' (the blade laid across the place, `lead` which way it
 // is travelling), 'point' (driven along its own length), 'fist'; on: how far along the weapon it strikes with (0..1 of its
 // length: a club, an axe, with its head); then: 'through' | 'bounce' (anything blunt) | 'pull' | 'stick'; e: where it goes on
 // to; hit, after, back: seconds to land, to follow through, to come back on guard; step: how far they go in with it (px), and
-// as much more as they turn out to be short of it; left: it is the left hand's
+// as much more as they turn out to be short of it; left: it is the left hand's; cross: the other foot goes in with it (as in a
+// throw), elb: which way the elbow of the arm that is drawn back points
 const S = {
   cut: { w: { F: [9.4, 5.6, 2.2], D: [0.62, 0.5, 0.6], b: { tw: -0.62, pw: -0.28, bow: -0.02, sd: 0.05, nod: -0.02 } }, go: 'edge', lead: [-0.8, -0.5, 0], on: 0.72, then: 'through',
     e: { F: [-3.4, -1.2, -5.4], D: [-0.9, -0.28, -0.32], b: { tw: 0.62, pw: 0.25, bow: 0.24, sd: -0.06 } }, hit: 0.1, after: 0.16, back: 0.34, step: 3.2 },
@@ -78,7 +82,17 @@ const S = {
   upper: { w: { P: [5.6, -4.2, -0.6], b: { tw: -0.45, pw: -0.18, bow: 0.3, sd: 0.12, drop: 2.0 } }, go: 'fist', from: [0.6, -5.5, 1.5], then: 'through', e: { P: [2.6, 7.4, -5.2], b: { tw: 0.45, pw: 0.2, bow: -0.12 } }, hit: 0.1, after: 0.14, back: 0.3, step: 3.0, h: { tw: 0.35, pw: 0.16, bow: 0.04 } },
   shove: { both: 1, w: { P: [3.4, 1.6, -2.2], b: { tw: 0, bow: 0.02, drop: 0.6 } }, go: 'fist', then: 'pull', e: { P: [3.6, 1.4, -4.4], b: { bow: 0.14 } }, hit: 0.09, after: 0.16, back: 0.26, step: 4.2, h: { bow: 0.4 } },
   kick: { foot: 1, w: { P: [4.6, 1.2, -3.6], b: { tw: -0.1, bow: 0.06, ry: 5.0, rz: 0.4, rx: 2.4, lx: -1.6, lz: 0.2, drop: 0.6 } }, go: 'foot', then: 'pull', e: { P: [4.6, 1.0, -3.8], b: { bow: 0.06, ry: 3.0, rz: -2.0, rx: 2.4, lx: -1.6, lz: 0.2, drop: 0.5 } }, hit: 0.1, after: 0.16, back: 0.3, step: 1.6, h: { bow: -0.26, tw: 0.2 } },
+  // (at what lies on the ground - somebody's weapon, sent out of their reach: the leg back, and through along the floor)
+  boot: { foot: 1, low: 1, w: { P: [4.6, 1.2, -3.6], b: { tw: 0.16, bow: 0.12, sd: -0.06, nod: 0.3, ry: 2.4, rz: 4.8, rx: 2.4, lx: -1.5, lz: -0.6, drop: 0.5 } }, go: 'foot', then: 'through', e: { P: [4.6, 1.0, -3.8], b: { tw: -0.2, bow: -0.04, sd: -0.04, nod: 0.16, ry: 3.4, rz: -9.6, rx: 1.4, lx: -1.5, lz: -0.2, drop: 0.2 } }, hit: 0.1, after: 0.2, back: 0.34, step: 1.4, h: { tw: -0.05, bow: 0.1, nod: 0.3 } },
+  // (the fist up beside the head, and the side of it brought down on a door)
+  pound: { cross: 1, w: { P: [5.6, 8.8, -1.4], b: { tw: -0.34, pw: -0.1, bow: -0.08, shr: 0.25 } }, go: 'fist', then: 'bounce', e: { P: [5.2, 7.0, -4.4], b: { tw: -0.12, bow: 0.02 } }, hit: 0.08, after: 0.11, back: 0.24, step: 1.0, h: { tw: 0.24, pw: 0.08, bow: 0.16 } },
+  // (overarm: the hand back behind the head, the other foot out; it leaves the hand up in front of them, and the arm goes on down across)
+  throw: { cross: 1, w: { P: [7.6, 6.6, 4.4], elb: [1, 0.15, 0.5], b: { tw: -0.8, pw: -0.34, bow: -0.16, sd: 0.1, nod: 0.02 } }, go: 'fist', then: 'through', e: { P: [-1.4, -1.4, -5.8], b: { tw: 0.75, pw: 0.3, bow: 0.44, sd: -0.05 } }, hit: 0.1, after: 0.2, back: 0.38, step: 3.8, h: { tw: 0.3, pw: 0.14, bow: 0.12 } },
 };
+for (const k of ['pound', 'throw']) {
+  const m = (q) => ({ ...q, P: [-q.P[0], q.P[1], q.P[2]], elb: q.elb && [-q.elb[0], q.elb[1], q.elb[2]], b: turned(q.b) });
+  S[k + 'L'] = { ...S[k], left: 1, w: m(S[k].w), e: m(S[k].e), h: turned(S[k].h) };
+}
 export const STRIKES = S;
 // ... the same with what takes both hands
 const TWO = {
@@ -118,7 +132,7 @@ export const strikesOf = (kind, a) => (OF[a === 'baton' ? 'baton' : kind] || OF.
 export const strikeSuits = (kind, a, name, part) => (OF[a === 'baton' ? 'baton' : kind] || OF.club).some((e) => e[0] === name && e[BAND(part) + 1] >= 0.2);
 
 // (what is unarmed about it: the fists, the feet)
-export const BARE = new Set(['punch', 'cross', 'swing', 'upper', 'shove', 'kick']);
+export const BARE = new Set(['punch', 'cross', 'swing', 'upper', 'shove', 'kick', 'boot', 'pound', 'poundL', 'throw', 'throwL']);
 
 // ---------------------------------------------------------------------------------------------- one of them, in time
 const _S = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _l = new THREE.Vector3(), _T = new THREE.Vector3(), _M = new THREE.Vector3();
@@ -174,7 +188,7 @@ export class Strike {
   // write into o where everything is, T being the place it lands (the chest's frame), C the holder's measures (holds.js),
   // from: the hold it began from
   at(o, from, T, C) {
-    const P = this.P, lb = this.limb ? (this.P.both ? (PAIR.has(this.kind) ? 2 : 1) : 3) : 0;
+    const P = this.P, lb = this.limb ? (this.P.both ? (PAIR.has(this.kind) ? 2 : 1) : P.left ? 1 : 3) : 0;
     _SR.set(C.sx, C.sy, 0); _SL.set(-C.sx, C.sy, 0);
     if (this.rev && this.rv === undefined) this.rv = revAt(C.M, T.distanceTo(_SR));
     pose(H0, P.w, from, P, C, this.rv, lb);
@@ -188,7 +202,7 @@ export class Strike {
     // (short of it, they go in further; on top of them, they give a little ground)
     const short = Math.min(this._land(H1, from, T, C), this.room);
     if (this.go < P.hit && !this.free) this.extra = clamp(this.extra + short * (1 - Math.exp(-this.dt * 34)), -2.5 - P.step * 0.62, 6.5);
-    H1.b[IN] += this.extra; H1.b[P.L !== undefined || P.left ? LZ : RZ] -= this.extra * 0.9;
+    H1.b[IN] += this.extra; H1.b[(P.cross ? !P.left : P.L !== undefined || P.left) ? LZ : RZ] -= this.extra * 0.9;
     if (this.go < P.hit) {                                                                // in: slow to start, then all at once
       const u = this.go / P.hit, k = u * u * (1.7 - 0.7 * u);
       const back = 1 - smooth(this.t0 === undefined ? (this.t0 = Math.min(1, this.t / this.tw)) : this.t0);
@@ -201,7 +215,9 @@ export class Strike {
     const u = clamp((this.go - P.hit) / P.after), then = this.parry ? 'bounce' : this.hit ? this.then : P.go === 'edge' || P.go === 'reach' ? 'through' : 'past';
     pose(H2, P.e, from, P, C, this.rv, lb);
     if (then === 'through') { const k = 1 - (1 - u) * (1 - u); mix(H1, H2, k, o); if (!this.hit) { o.b[BOW] += 0.14 * Math.sin(u * Math.PI); o.b[IN] += 1.4 * Math.sin(u * Math.PI * 0.5); } }
-    else if (then === 'bounce') { const k = Math.sin(Math.min(1, u * 1.15) * Math.PI / 2), own = P.then === 'bounce'; mix(H1, own ? H2 : H0, own ? k : k * 0.5, o); if (P.mid && !own && !lb) this._by(o, 1 - k * 0.5); } else if (then === 'stick') {
+    else if (then === 'bounce') {
+      // (off a wall it comes back the way it went: there is nowhere on for it to go)
+      const k = Math.sin(Math.min(1, u * 1.15) * Math.PI / 2), own = P.then === 'bounce' && !(this.wall && P.go === 'edge'); mix(H1, own ? H2 : H0, own ? k : k * 0.5, o); if (P.mid && !own && !lb) this._by(o, 1 - k * 0.5); } else if (then === 'stick') {
       // it bites, stays, is worked loose and comes away
       const k = smooth((u - 0.45) / 0.55); mix(H1, from, k * 0.75, o); if (u < 0.5) { o.F.x += Math.sin(u * 40) * 0.12; o.b[BOW] += 0.05; }
     } else if (then === 'pull') { const k = smooth((u - 0.22) / 0.78); mix(H1, H2, k, o); } else {
@@ -241,7 +257,7 @@ export class Strike {
     // the legs, at somebody on the ground: down there with it
     const y0 = C.y0 === undefined ? T.y : C.y0, two = P.cx !== undefined, up = P.go === 'fist' || two || P.go === 'point' && !(P.from && P.from[1] > 4) ? clamp((y0 - 6.5) / 3) : 0, deep = clamp((-7 - y0) / 9, 0, 1.3);
     if (up) { o.b[BOW] *= 1 - 0.85 * up; o.b[DROP] *= 1 - 0.8 * up; o.b[SHR] = 0.9 * up; }
-    if (deep) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
+    if (deep && !P.low) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
     T = this._there(o, T, C);
     // (their faces do not meet over it: how much further in they could go)
     const w1 = o.b[BOW]; this.room = y0 < -8 || !C.b ? 99 : 2.2 * Math.cos(w1) - (Math.max(y0, 10.7) - y0) * Math.sin(w1) - T.z - 10.2;
@@ -257,7 +273,10 @@ export class Strike {
         if (PAIR.has(this.kind)) { cross(o, C, 1); o.F.y = clamp(to.y - 0.6, -2, 5.5); o.F.z = Math.max(to.z + 1.4, -Math.sqrt(Math.max(9, R * R - 1.5 - (o.F.y - C.sy) * (o.F.y - C.sy)))); return clamp(-to.z - 1.4 + o.F.z, -2, 4); }
         o.F.copy(from.F); o.D.copy(from.D); o.U.copy(from.U); o.L = 'at'; o.Lp.copy(_d); o.Lp.x = Math.min(o.Lp.x, -0.6); return off;
       }
-      if (P.go === 'foot') { if (this.limb) { o.L = from.L; o.Lp.copy(from.Lp); } else { V(o.Lp, [-4.4, 1.6, -3.4]); o.F.set(4.8, 0.8, -3.4); o.L = 'at'; } o.b[RY] = clamp(C.hipH + to.y, 1.5, 11); o.b[RX] = clamp(to.x * 0.7, 0.4, 3); o.b[RZ] = -Math.min(10.5, Math.max(5, -to.z - 1.5)); o.b[LX] = -1.6; o.b[LZ] = 0.4; o.b[FEET] = 1; return clamp(-to.z - 11.5, -2, 3); }
+      if (this.limb && P.left) { o.F.copy(from.F); o.D.copy(from.D); o.U.copy(from.U); o.L = 'at'; o.Lp.copy(_d); o.pL.set(-1, -0.7, 0.3); return off; }
+      if (P.go === 'foot') { if (this.limb) { o.L = from.L; o.Lp.copy(from.Lp); } else { V(o.Lp, [-4.4, 1.6, -3.4]); o.F.set(4.8, 0.8, -3.4); o.L = 'at'; } o.b[RY] = clamp(C.hipH + to.y, 1.5, 11); o.b[RX] = clamp(to.x * 0.7, 0.4, 3); o.b[RZ] = -Math.min(10.5, Math.max(5, -to.z - 1.5)); o.b[LX] = -1.6; o.b[LZ] = 0.4; o.b[FEET] = 1;
+        if (P.low) { o.b[RY] = 0.3; o.b[RZ] = -clamp(-to.z - 3.0, 3.4, 8.6); o.b[LZ] = -0.6; return clamp(-to.z - 9.6, -1.4, 2); }
+        return clamp(-to.z - 11.5, -2, 3); }
       if (P.both) { o.F.copy(_d); o.F.x = 2.8; o.L = 'at'; o.Lp.copy(_d); o.Lp.x = -2.8; } else if (P.left) { o.L = 'at'; o.Lp.copy(_d); o.F.set(4.0, 2.4, -4.4); } else { o.F.copy(_d); o.L = 'at'; o.Lp.set(-3.6, 2.6, -4.4); }
       return off;
     }
@@ -318,7 +337,7 @@ function stepIn(o, P, k) {
   const b = o.b, st = P.step * k;
   b[IN] = st * 0.62; b[FEET] = 1; b[DROP] = (b[DROP] || 0) + 0.7 + st * 0.22;
   b[LX] = -2.4; b[LZ] = 2.2; b[RX] = 2.3; b[RZ] = -1.8 - st;
-  if (P.two || P.L !== undefined || P.left) { b[LX] = -2.4; b[LZ] = -1.8 - st; b[RX] = 2.7; b[RZ] = 2.4; }
+  if (P.cross ? !P.left : P.two || P.L !== undefined || P.left) { b[LX] = -2.4; b[LZ] = -1.8 - st; b[RX] = 2.7; b[RZ] = 2.4; }
 }
 // what is held in both hands, held out across them (to shove somebody off with), so far out
 const PAIR = new Set(['long', 'heavy', 'spear', 'axe', 'great']);
@@ -331,10 +350,11 @@ function cross(o, C, k) {
 function pose(o, q, from, P, C, rev, limb = 0) {
   if (limb) {
     copyHold(o, from); o.w = 1; o.lv = 1; o.track = 0; o.roll = 0; o.spin = 0; o.air = 0; o.b.fill(0);
-    if (limb === 2) cross(o, C, q === P.w ? 0 : 0.6); else if (limb === 1) { o.L = 'at'; V(o.Lp, q.P); o.Lp.x = -Math.abs(o.Lp.x); o.pL.set(-1, -1, 0.2); }
+    if (limb === 2) cross(o, C, q === P.w ? 0 : 0.6); else if (limb === 1) { o.L = 'at'; V(o.Lp, q.P); if (!P.left) o.Lp.x = -Math.abs(o.Lp.x); if (q.elb) V(o.pL, q.elb); else o.pL.set(-1, -1, 0.2); }
   } else if (q.P) {                                                                              // (bare hands)
     clearHold(o); o.F.set(4.0, 2.2, -4.6); o.L = 'at'; o.Lp.set(-3.6, 2.6, -4.8); o.pR.set(1, -1, 0.2); o.pL.set(-1, -1, 0.2);
     if (P.left) V(o.Lp, q.P); else if (!P.foot) V(o.F, q.P);
+    if (q.elb) V(P.left ? o.pL : o.pR, q.elb);
     if (P.both) { o.F.x = Math.abs(o.F.x); V(o.Lp, q.P); o.Lp.x = -Math.abs(o.Lp.x); }
   } else {
     copyHold(o, from); o.w = 1; o.lv = 1; o.track = 0; o.roll = 0; o.spin = 0; o.air = 0; o.b.fill(0);

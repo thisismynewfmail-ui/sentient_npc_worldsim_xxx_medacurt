@@ -389,14 +389,14 @@ class ReportCrime(Action):
         if not self.it:
             return False
         if ctx.has_phone(npc):
-            g = ctx.any_guard(npc)
+            g = ctx.any_guard(npc, but=self.it.get("target"))
             if g is not None:
                 self.phone = g
                 self.phase = "call"
                 npc.vel[0] = npc.vel[2] = 0.0
                 ctx.say(npc, "Hello? Guard? I need to report something.")
                 return True
-        tgt = ctx.nearest_guard(npc)
+        tgt = ctx.nearest_guard(npc, but=self.it.get("target"))
         if tgt is None:
             npc.mind.intents.bump("report", None, -0.25)          # nobody to tell: the urge fades
             return False
@@ -418,7 +418,7 @@ class ReportCrime(Action):
         if self.t > 120:
             return "fail"
         if self.tgt[0] == "place":
-            g = ctx.nearest_guard(npc)
+            g = ctx.nearest_guard(npc, but=self.it.get("target"))
             if g and g[0] == "guard":
                 self.tgt = g
                 self.mover = self.search = None
@@ -491,16 +491,47 @@ class Pursue(Action):
 
     def start(self, npc, ctx):
         self.it = self.kw.get("intent")
-        if not self.it or not ctx.entity_pos(self.it.get("target")):
+        if not self.it or self.it.get("target") == npc.id or not ctx.entity_pos(self.it.get("target")):
             return False
         self.repath = 0.0
         ctx.draw_weapon(npc)
+        if (self.it.get("data") or {}).pop("again", None):
+            from . import handling as HD
+            HD.say(ctx, npc, "l_again_you", None, ctx.now(), force=True, loud=True, by=self.it.get("target"))
         return True
+
+    look0 = None
+
+    def _told(self, npc, ctx):
+        """Not seen by them at all, only heard of: then where it is said to have happened, if that is not long ago."""
+        p = (self.it.get("data") or {}).get("pos")
+        if not p or not hasattr(ctx, "now") or ctx.now() - self.it.get("t", -1e9) > 240.0 or math.dist(p, npc.pos) > 80.0:
+            return None
+        return p
+
+    def _nobody(self, npc, ctx, dt):
+        """This is where they were, and they are not here: a look round - this way, that way - and then it is let be until they
+        are seen again (law.py after)."""
+        from . import gunpoint as GP, law as LAW
+        if self.look0 is None:
+            self.look0, self.lt = npc.yaw, 0.0
+        self.lt += dt
+        self.mover = self.search = None
+        npc.vel[0] = npc.vel[2] = 0.0
+        npc.anim, npc.look = "idle", None
+        GP._turn(npc, self.look0 + (1.4 if self.lt < 1.6 else -1.5), dt * 4.0)
+        if self.lt < 3.4:
+            return "run"
+        LAW.cold(ctx, npc, self.it, ctx.now())
+        return "done"
 
     def step(self, npc, ctx, dt):
         self.t += dt
         tid = self.it.get("target")
         tp = ctx.known_pos(npc, tid, 45.0) if hasattr(ctx, "known_pos") else ctx.entity_pos(tid)
+        told = tp is None
+        if told:
+            tp = self._told(npc, ctx)
         if tp is None or not ctx.entity_alive(tid) or self.t > 150:
             npc.mind.intents.drop(self.it)        # lost them (they never tracked anyone through walls)
             return "done"
@@ -508,18 +539,25 @@ class Pursue(Action):
             npc.mind.intents.drop(self.it)        # (under 18: never after anyone into a hive - sentient/hollow, audit C1(a))
             return "done"
         d = math.hypot(tp[0] - npc.pos[0], tp[2] - npc.pos[2])
-        npc.look = ("ent", tid)
         if d > 2.2:
+            npc.look, self.look0 = ("ent", tid) if not told else None, None
             self.repath -= dt
             if (self.mover is None and self.search is None) or self.repath <= 0:
                 self.repath = 1.2
                 cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
                 if not self.go(npc, ctx, cell, near=1.6, run=True, max_nodes=4000):
+                    if not hasattr(ctx, "confront"):
+                        return "fail"
+                    from . import law as LAW
+                    LAW.cold(ctx, npc, self.it, ctx.now(), say=False)      # (no way there)
                     return "fail"
             self.move(npc, ctx, dt)
             npc.anim = "run" if self.mover is not None else "idle"
             return "run"
         npc.vel[0] = npc.vel[2] = 0.0
+        real, e = ctx.entity_pos(tid), (npc.d.get("lkp") or {}).get(tid)
+        if told or real is not None and math.dist(real, npc.pos) > 2.8 and not (e is not None and e[2] and ctx.now() - e[1] < 1.2):
+            return self._nobody(npc, ctx, dt)
         npc.mind.intents.drop(self.it)
         ctx.confront(npc, tid, self.it)
         return "done"
@@ -2307,6 +2345,7 @@ class Fight(Action):
     label = "fighting"
     group = "combat"
     interruptible = False
+    oor, oor_n, oor_at, oor_p, oor_no, oor_s = None, 0, None, None, 0.0, None       # (somebody they cannot get at: ai/outofreach.py)
 
     def start(self, npc, ctx):
         self.target = self.kw.get("target")
@@ -2330,7 +2369,11 @@ class Fight(Action):
             except TypeError:
                 ctx.draw_weapon(npc)
         if self.bout is not None:
-            ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85)
+            t = npc.__dict__.setdefault("fought", {})      # (whom, and when: ai/outofreach.py foes)
+            t[self.target] = ctx.now()
+            if len(t) > 8:
+                del t[min(t, key=t.get)]
+            ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85, at=self.target)
         else:
             ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
         return bool(self.target)
@@ -2373,7 +2416,9 @@ class Fight(Action):
             ML.goes_further(self, npc, ctx, now, d)            # (fists until it is more than that)
         rl = getattr(npc, "reload_until", None)
         reloading = rl is not None and now < rl
-        if ranged and bout is not None and ML.at_the_muzzle(self, npc, ctx, dt, tp, now, reloading, visible):
+        if bout is not None and self._ground(npc, ctx, dt, tp, d, now):
+            pass                                   # (a weapon lying there: for it, or away with it - ai/spoils.py)
+        elif ranged and bout is not None and ML.at_the_muzzle(self, npc, ctx, dt, tp, now, reloading, visible):
             pass                                   # (somebody right on top of the gun: off them first; or behind something to load)
         elif ranged and bout is not None and visible and ML.is_down(ctx, self.target) and self._covered(npc, ctx, dt, tp, d, now):
             # (on the ground, and that is enough: held there, not shot at)
@@ -2381,18 +2426,27 @@ class Fight(Action):
                 return "done"
         elif ranged:
             # a gun: within range with a clear line, then stand and shoot
-            if d > reach * 0.95 or not visible:
+            if bout is not None and not visible and d <= reach * 0.95 and self._sights(npc, ctx, dt, tp, d, now, reach, reloading):
+                self.aim = 0.0                         # (in range, and out of sight: turned to them, or on the way to where there is a line)
+            elif d > reach * 0.95 or not visible:
                 self.aim = 0.0
                 self.repath -= dt
                 if (self.mover is None and self.search is None) or self.repath <= 0:
                     self.repath = 1.2
                     cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
-                    if not self.go(npc, ctx, cell, near=min(reach * 0.5, 8.0), run=True, max_nodes=1500):
+                    near = min(reach * 0.5, 8.0)
+                    if not visible and d <= near + 0.5:
+                        near = max(1.2, d - 2.2)       # (nothing to be seen of them: nearer, round whatever it is)
+                    if not self.go(npc, ctx, cell, near=near, run=True, max_nodes=1500):
                         self.lost += 1.2
                         if self.lost > 6.0:
                             return "fail"
                 self.move(npc, ctx, dt)
-                npc.anim = "reload" if reloading else "run"
+                npc.anim = "reload" if reloading else "run" if self.mover is not None or bout is None else "aim"
+                if bout is not None and self.mover is None and self.search is None:
+                    self.lost += dt                    # (nor from there)
+                    if self.lost > 6.0:
+                        return "fail"
             else:
                 self.mover = None
                 npc.vel[0] = npc.vel[2] = 0.0
@@ -2413,10 +2467,14 @@ class Fight(Action):
             r = ML.step(self, npc, ctx, dt, tp, now, reloading)
             if r == "done":
                 return "done"
-            if r == "path":
-                near = max(0.9, min(ML.measure(ML.kind_of(ctx._held_inst(npc)), self.bulk)[0], 1.6))
+            if r != "path":
+                if self.oor_n:
+                    self._opened(npc, ctx, now)
+            elif not self._shut(npc, ctx, dt, tp, d, now, reloading):
+                near = max(0.9, min(ML.measure(ML.kind_of(ctx._held_inst(npc)), self.bulk)[0], 1.6)) if bout.direct or d > 4.0 else 0.95
                 self.repath -= dt
-                if (self.mover is None and self.search is None) or self.repath <= 0:
+                if self.repath <= 0 or (self.mover is None and self.search is None and self.repath < 0.65):
+                    self._looks(npc, tp)
                     self.repath = 1.0
                     cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
                     if not self.go(npc, ctx, cell, near=near, run=True, max_nodes=1500):
@@ -2425,6 +2483,8 @@ class Fight(Action):
                             return "fail"
                 self.move(npc, ctx, dt)
                 npc.anim = "run" if self.mover is not None else "fight_stance"
+            elif self.shut != "run":
+                return self.shut
         elif d > reach * 0.9:
             self.repath -= dt
             if (self.mover is None and self.search is None) or self.repath <= 0:
@@ -2454,6 +2514,28 @@ class Fight(Action):
         self.t += dt
         return "run"
 
+    def _shut(self, npc, ctx, dt, tp, d, now, reloading):
+        """No way to them from here: is that what they are about now?"""
+        from . import outofreach as OOR
+        self.shut = OOR.step(self, npc, ctx, dt, tp, d, now, reloading)
+        return self.shut is not None
+
+    def _sights(self, npc, ctx, dt, tp, d, now, reach, reloading):
+        from . import outofreach as OOR
+        return OOR.sights(self, npc, ctx, dt, tp, d, now, reach, reloading)
+
+    def _looks(self, npc, tp):
+        from . import outofreach as OOR
+        OOR.looks(self, npc, tp)
+
+    def _opened(self, npc, ctx, now):
+        from . import outofreach as OOR
+        OOR.opened(self, npc, ctx, now)
+
+    def _ground(self, npc, ctx, dt, tp, d, now):
+        from . import spoils as SP
+        return SP.at_hand(self, npc, ctx, dt, tp, d, now)
+
     def _covered(self, npc, ctx, dt, tp, d, now):
         from . import melee as ML
         ux, uz = (tp[0] - npc.pos[0]) / max(d, 1e-3), (tp[2] - npc.pos[2]) / max(d, 1e-3)
@@ -2468,6 +2550,9 @@ class Fight(Action):
             ML.wind_off(ctx, npc)
             npc.bout = npc.brace = None
             npc.crouch = False
+            if self.__dict__.get("grab") is not None:
+                from . import spoils as SP
+                SP.end_up(npc)
         super().stop(npc, ctx)
         npc.aim_t = 0.0                            # (the weapon goes back in its holster: Action.stop)
 

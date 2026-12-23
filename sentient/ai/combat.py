@@ -155,7 +155,8 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
     if ranged:
         vis = 1.0
         if world is not None and eye is not None and target_pos is not None:
-            vis = raycast_visibility(world, eye, (target_pos[0], target_pos[1] + 1.2, target_pos[2]))
+            up = 1.2 if target.get("half") is None else min(1.2, target["height"] * 0.7)       # (an animal: where its back is)
+            vis = raycast_visibility(world, eye, (target_pos[0], target_pos[1] + up, target_pos[2]))
             if vis <= 0.05:
                 res.update({"hit": False, "why": "no line of fire"})
                 return res
@@ -177,7 +178,7 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
         # the target's size in the cone: a body ~0.45 m wide, the height it stands (crouched lower)
         H = target.get("height", 1.75) * (0.7 if target.get("crouch") else 1.0)
         dist = max(0.6, distance)
-        ang_w = math.degrees(math.atan2(0.24, dist)) * 2.0
+        ang_w = math.degrees(math.atan2(target.get("half") or 0.24, dist)) * 2.0
         rng_eff = st.get("rng", w.get("reach", 40))
         hits = []
         # (an NPC's own hand on it: the whole shot goes off by so much - ai/weaponmind.py wobble)
@@ -269,8 +270,12 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
         chance += 0.1
     if still:
         chance += 0.12
+    if target.get("half"):
+        chance += max(-0.1, min(0.18, (target["half"] - 0.3) * 0.5))       # (a cow is hard to miss, a rat is not)
     chance -= darkness * 0.25
     chance *= 0.8 + 0.2 * comp                            # (a blade or a prod asks less knowing than a gun does)
+    if target.get("down"):
+        chance = max(chance, 0.9)                             # (an animal on its side, kicking)
     if target.get("unconscious") or target.get("asleep"):
         chance = 0.98
     if target.get("defending"):
@@ -281,6 +286,8 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
         chance += 0.18
     chance = max(0.05, min(0.97, chance))
     cat, slp = G.get("catch", 0.0) * 0.8, G.get("slip", 0.0) * 0.7
+    if aim and aim.get("sure"):
+        chance, cat, slp = 2.0, 0.0, 0.0                      # (thrown, and it is there: ai/outofreach.py hurl)
     if G.get("gone"):
         res.update({"hit": False, "why": G["gone"]})          # (they are not where it was meant for any more)
         return res
@@ -299,7 +306,9 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
             keep = (0.88 if spec and spec.get("a") in ("shockstick", "knife", "baton", "spear") else 0.74) + skill * 0.2 + (0.12 if still else 0.0)
         if rng.random() > keep:
             from ..ai import melee as ML
-            part = ML.beside(part, rng)
+            part, meant = ML.beside(part, rng), part
+            if aim.get("only") and part not in aim["only"]:
+                part = meant                              # (over a fence there is no landing below it: ai/outofreach.py)
     elif part is None or rng.random() > 0.35 + skill * 0.5:
         part = None
     if attacker.get("parts"):
@@ -382,6 +391,8 @@ def describe(res, a_name, t_name):
     elif "bleeding" in ev and dt not in ("whip",):
         extra += " Blood flows."
     how = {"kick": "kicks %s in", "shove": "shoves %s in", "butt": "drives the butt of a gun into %s,", "ram": "rams a gun into %s,", "maul": "beats %s with a gun, on"}.get(res.get("how"))
+    if res.get("how") == "throw":
+        return "%s hits %s in the %s with %s (%s).%s" % (a_name, t_name, part, res.get("weapon", "a stone"), res.get("dmg"), extra)
     if how or (dt == "fist" and not res.get("wdesc")):
         return "%s %s the %s (%s).%s" % (a_name, (how or "punches %s in") % t_name, part, res.get("dmg"), extra)
     if res.get("flat"):

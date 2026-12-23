@@ -15,7 +15,7 @@ const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const lerp = (a, b, t) => a + (b - a) * t;
-const { sin, cos, max, abs, hypot, sqrt, PI } = Math;
+const { sin, cos, max, abs, hypot, sqrt, PI, min } = Math;
 const V = () => new THREE.Vector3();
 const spot = () => ({ p: V(), n: V(), off: 0, free: false, theirs: false });
 const PALM = 1.35;                                     // (px) the middle of a fist off the skin it lies on
@@ -122,6 +122,11 @@ const HANDS = {
     if (L) { L.grip(_L); o.p.setFromMatrixPosition(_L); } else { o.p.set(at.x, at.y + 0.04, at.z); }
     o.n.set(0, 1, 0); o.off = -0.75;
   },
+  // ... and to the ground itself, before them: a stone, a clod of it
+  scoop(E, h, o) {
+    if (h < 0 || E.t > 0.5) { o.free = true; return; }
+    const g = E.T.thing; o.p.set(g.x, g.y, g.z); o.n.set(0, 1, 0); o.off = -0.75;
+  },
   // the heel of one hand on it, the other on top of that
   press(E, h, o) { wound(E, o); o.off = (h > 0 ? 0 : 1.9) + 0.25 * sin(E.clock * 2.4); },
   // one holds the end of it; the other goes round and round, and pulls it tight
@@ -177,7 +182,7 @@ const HANDS = {
   beheld(E, h, o) { if (h > 0 && E.f !== 1 && /thigh|shin|foot/.test(E.part)) shoulder(E, h, o, 0.02); else o.free = true; },
 };
 Object.assign(HANDS, { staunch: HANDS.press, dress: HANDS.bind, chafe: HANDS.rub });
-const DOWN = new Set(['takeup', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'holdhand', 'pulse']);
+const DOWN = new Set(['takeup', 'scoop', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'holdhand', 'pulse']);
 
 // ================================================================================ and everybody who is at it
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _pole = V(), UP = new THREE.Vector3(0, 1, 0);
@@ -213,7 +218,8 @@ export class Aid {
       const s = e.last, M = e.model, ok = !!(M && M.j && M.B && M.wpS && M.j.shoulderR);
       let A = this.on.get(id);
       let wp = s && s.wp;
-      const up = wp && wp[0] === 'takeup';
+      const gr = wp && wp[0] === 'scoop', up = gr || wp && wp[0] === 'takeup';
+      if (gr) wp = [wp[0], wp[1], wp[2], wp[3], 'ground', 'item'];
       // (what is newest of them is a moment ahead of what is to be seen: the hand stays on it until it has it)
       if (A && ok && A.name === 'takeup' && A.wp && up && wp.length < 5 && M.arms && !M.arms.w && (A.over += dt) < 0.6) wp = A.wp;
       const want = ok && wp && wp.length > 4 && HANDS[wp[0]] && M.wpS.on && M.wpS.name === wp[0] && (!s.hw || up && (wp[3] < 0 || !M.arms.w)) && !(e.dist > 34);
@@ -240,8 +246,15 @@ export class Aid {
     return M && M.j && M.B && M.j.shoulderR ? { j: M.j, B: M.B, M, s: e.last, k: M.s } : null;
   }
 
+  // the ground a step before them, to the side of the hand that goes there
+  _ground(M, s) {
+    const g = M.group; g.updateWorldMatrix(true, false); _v.setFromMatrixPosition(g.matrixWorld); _v2.set(s < 0 ? -0.12 : 0.12, 0, -0.42).transformDirection(g.matrixWorld);
+    return { thing: { x: _v.x + _v2.x * 0.44, y: _v.y + 0.02, z: _v.z + _v2.z * 0.44 } };
+  }
+
   _one(M, wp, A, dt, far) {
-    const j = M.j, B = M.B, T = wp ? this._whom(wp[4]) : null, E = this._E || (this._E = { me: V(), fwd: V(), sR: V(), sL: V() });
+    if (!wp || wp[4] !== 'ground') A.gr = null;
+    const j = M.j, B = M.B, T = wp ? wp[4] === 'ground' ? A.gr || (A.gr = this._ground(M, wp[3])) : this._whom(wp[4]) : null, E = this._E || (this._E = { me: V(), fwd: V(), sR: V(), sL: V() });
     A.clock += dt;
     if (wp && A.name !== wp[0]) { A.name = wp[0]; A.arm = null; }
     M.group.updateWorldMatrix(true, true);
@@ -300,7 +313,7 @@ export class Aid {
     const T = E.T, B = M.B, k = E.k, r = (B.upperArm + B.lowerArm - 3) * k * 0.95, at = _u.setFromMatrixPosition(M.j.hips.matrixWorld), hx = at.x, hz = at.z;
     const one = this._aim(name, E, 1, _h2), two = this._aim(name, E, -1, _h3), o = one.free ? two : one;
     let x = 0, z = 0, turn = 0, low = 0;
-    if (E.down && T.j) {
+    if (name === 'scoop') { /* (the ground is wherever they reach down to: no step to it) */ } else if (E.down && T.j) {
       const a = _v.setFromMatrixPosition(T.j.hips.matrixWorld), ax = a.x, az = a.z, c = _v2.setFromMatrixPosition(T.j.neck.matrixWorld), p = o.theirs ? _pole.setFromMatrixPosition(T.j['shoulder' + (E.arm || 'R')].matrixWorld) : o.p;
       let ux = c.x - ax, uz = c.z - az; const l = hypot(ux, uz);
       if (l > 0.12) {
@@ -334,7 +347,7 @@ export class Aid {
       const from = i * E.lead > 0 ? E.sR : E.sL, d = hypot(h.p.x - from.x, h.p.z - from.z);
       low = max(low, from.y - h.p.y - sqrt(max(0, r * r - Math.min(d, r * 0.7) ** 2)));
     }
-    const up = _v.set(0, 1, 0).transformDirection(M.j.chest.matrixWorld).y, want = clamp(low / (9.5 * k * max(0.4, sqrt(max(0, 1 - up * up)))), 0, name === 'takeup' ? max(0, 1.5 - Math.acos(clamp(up, -1, 1))) : E.down ? 0.95 : leg ? 0.34 : 0.28);
+    const up = _v.set(0, 1, 0).transformDirection(M.j.chest.matrixWorld).y, want = clamp(low / (9.5 * k * max(0.4, sqrt(max(0, 1 - up * up)))), 0, name === 'takeup' || name === 'scoop' ? max(0, 1.5 - Math.acos(clamp(up, -1, 1))) * (name === 'scoop' ? min(1, E.t / 0.3) : 1) : E.down ? 0.95 : leg ? 0.34 : 0.28);
     A.bow = b0 + (want - b0) * q;
     if (A.bow > 0.005) { M.j.spine.rotation.x -= A.bow * 0.55; M.j.chest.rotation.x -= A.bow * 0.45; M.j.neck.rotation.x += A.bow * 0.55; M.j.spine.updateWorldMatrix(false, true); this._me(M, E); }
     // (and never head against head: back from it, as far as that takes)

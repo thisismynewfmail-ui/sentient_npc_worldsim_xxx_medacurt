@@ -94,6 +94,7 @@ CRIES = {
     "burn": ["It burns!", "Aah - fire!", "My skin - aah!"],
     "cut": ["Aah - I'm cut!", "Ow! I'm bleeding!", "You cut me!"],
     "beat": ["Ugh!", "Oof - stop!", "Ow!", "Hey - stop!"],
+    "bite": ["Aah - it bit me!", "Get it off! Get it off me!", "Argh!", "Off! Get OFF!", "Its teeth - aah!"],
 }
 THOUGHTS = {
     "shock": ["It went through me - every muscle at once.", "My {part}... it's still twitching.", "I couldn't even move. I couldn't do anything.",
@@ -103,6 +104,7 @@ THOUGHTS = {
     "burn": ["My {part} - the skin's gone tight and raw.", "It won't stop burning."],
     "cut": ["It's deep. It needs binding.", "I'm bleeding - I have to stop it."],
     "beat": ["That's going to bruise.", "My {part} hurts."],
+    "bite": ["It had its teeth in my {part}.", "That wants cleaning, before it turns.", "I can still feel the teeth."],
 }
 
 
@@ -117,7 +119,7 @@ def _cry_kind(dt):
         return "burn"
     if dt in ("cut", "chop", "pierce"):
         return "cut"
-    return "beat"
+    return "bite" if dt in ("bite", "claw", "sting") else "beat"
 
 
 def _town_tech(n, ctx=None):

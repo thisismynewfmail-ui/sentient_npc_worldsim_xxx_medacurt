@@ -42,8 +42,11 @@ def _top(world, x, y, z):
     return t
 
 
+SKID = 5.0          # what a thing sent along the ground loses of its speed (m/s in a second)
+
+
 class ItemEntity:
-    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest", "dead")
+    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest", "dead", "skid")
 
     def __init__(self, item, pos, vel=None, owner=None, pickup_delay=0.6, thrown_by=None):
         self.id = "i%d" % next(_ids)
@@ -56,6 +59,7 @@ class ItemEntity:
         self.thrown_by = thrown_by
         self.rest = False
         self.dead = None             # (what somebody had on them when they died: who - ai/spoils.py)
+        self.skid = False            # (sent along the ground with a boot: it slides, instead of stopping where it comes down)
 
     def step(self, world, dt):
         self.age += dt
@@ -80,8 +84,13 @@ class ItemEntity:
                 # dropping again in little hops)
                 self.pos[1] = land
                 self.vel[1] = 0.0
-                self.vel[0] *= 0.5
-                self.vel[2] *= 0.5
+                f = 0.5
+                if self.skid:
+                    v = math.hypot(self.vel[0], self.vel[2])
+                    f = max(0.0, v - SKID * dt) / v if v > 0.3 else 0.0
+                    self.skid = f > 0.0
+                self.vel[0] *= f
+                self.vel[2] *= f
                 if abs(self.vel[0]) + abs(self.vel[2]) < 0.05:
                     self.vel[0] = self.vel[2] = 0.0
                     self.rest = True
@@ -91,8 +100,9 @@ class ItemEntity:
             self.vel[1] *= -0.25                     # up against a ceiling
         else:
             self.pos[1] = ny
-        self.vel[0] *= (1 - 2.0 * dt)
-        self.vel[2] *= (1 - 2.0 * dt)
+        if not self.skid:
+            self.vel[0] *= (1 - 2.0 * dt)
+            self.vel[2] *= (1 - 2.0 * dt)
         if self.pos[1] < -5:
             self.pos[1] = -5
             self.rest = True

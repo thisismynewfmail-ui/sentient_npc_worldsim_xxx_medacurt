@@ -31,6 +31,7 @@ from . import gunpoint as GP              # ... a weapon held on them (it answer
 from . import handling as HD              # ... their own to look over, to clean, to show; one lying about to tell somebody of
 from . import spoils as SP                # ... and one that lies by somebody dead
 from . import aftermath as AF             # ... and somebody it has been used on, to look after
+from . import law as LAW                  # ... and what a guard does about somebody who has done something
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -429,8 +430,8 @@ class Brain:
         if rep and n.age >= 10:
             add(0.45 + rep["w"] * 0.7, A.ReportCrime, "Someone needs to know what %s did" % ctx.name_of(rep.get("target")), intent=rep)
         if n.profession in ("guard", "soldier"):
-            pur = m.intents.top("pursue")
-            if pur and ctx.entity_pos(pur.get("target")):
+            pur = LAW.after(ctx, n, ctx.now())
+            if pur and pur.get("target") != n.id and ctx.entity_pos(pur.get("target")):
                 add(0.7 + pur["w"] * 0.8, A.Pursue, "I'm after %s" % ctx.name_of(pur.get("target")), intent=pur)
         ans = m.intents.top("answer")
         if ans and not n.sleeping and (ans.get("data") or {}).get("pos") and not exposed:
@@ -545,7 +546,8 @@ class Brain:
         # cornered: danger close and nowhere to run - the brave turn and fight, the rest make themselves small
         cor = sit.get("cornered")
         if cor and now >= getattr(n, "gp_yield", 0.0):         # (nor somebody who has just given up: ai/gunpoint.py)
-            if courage + tags.get("aggressive", 0) * 0.5 > 0.75 and n.age >= 14 and n.body.health() > 0.35:
+            if courage + tags.get("aggressive", 0) * 0.5 > 0.75 and n.age >= 14 and n.body.health() > 0.35 \
+                    and not (hasattr(ctx, "out_of_reach") and ctx.out_of_reach(n, cor)):
                 add(1.9 + fear * 0.3, A.Fight, "I'm cornered - I'll fight!", target=cor, cornered=True)
             else:
                 add(1.75 + fear * 0.4, A.Cower, "There's nowhere to run", threat=cor)

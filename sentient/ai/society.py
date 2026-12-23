@@ -409,13 +409,14 @@ def witnessed(mgr, n, crime, culprit, victim, pos, now):
     return mem
 
 
-def nearest_guard(mgr, n, max_age=GAME_DAY):
-    """A guard to report to: one in sight, else where a guard was last seen, else the guardhouse."""
+def nearest_guard(mgr, n, max_age=GAME_DAY, but=None):
+    """A guard to report to: one in sight, else where a guard was last seen, else the guardhouse.  (but: not that one - it is
+    them it is about.)"""
     best = None
     for pc in n.percepts:
         if pc["kind"] == "person":
             o = mgr.active.get(pc["id"])
-            if o is not None and o.alive and o.profession in ("guard", "soldier") and o is not n and not o.d.get("display"):
+            if o is not None and o.alive and o.profession in ("guard", "soldier") and o is not n and o.id != but and not o.d.get("display"):
                 if best is None or pc["dist"] < best[0]:
                     best = (pc["dist"], ("guard", o.id))
     if best:
@@ -423,7 +424,7 @@ def nearest_guard(mgr, n, max_age=GAME_DAY):
     now = mgr.now()
     for oid, r in n.mind.rel.items():
         o = mgr.active.get(oid)
-        if o is None or not o.alive or o.profession not in ("guard", "soldier") or not r.get("seen") or o.d.get("display"):
+        if o is None or oid == but or not o.alive or o.profession not in ("guard", "soldier") or not r.get("seen") or o.d.get("display"):
             continue                                   # (a guard held in a Display Stand's field takes no reports)
         if now - r["seen"][3] < max_age:
             d = math.dist(r["seen"][:3], n.pos)
@@ -437,11 +438,11 @@ def nearest_guard(mgr, n, max_age=GAME_DAY):
     return None
 
 
-def any_guard(mgr, n):
+def any_guard(mgr, n, but=None):
     """For a telephone call: the nearest guard on duty anywhere in town."""
     best = None
     for o in mgr.active.values():
-        if o.alive and o.profession in ("guard", "soldier") and o.town == n.town and o is not n and not o.d.get("display"):
+        if o.alive and o.profession in ("guard", "soldier") and o.town == n.town and o is not n and o.id != but and not o.d.get("display"):
             d = math.dist(o.pos, n.pos)
             if best is None or d < best[0]:
                 best = (d, o)
@@ -473,6 +474,8 @@ def deliver_report(mgr, reporter, guard, it, now, by_phone=False):
     data = it.get("data") or {}
     culprit = it.get("target")
     from . import law as LAW
+    if culprit == guard.id:
+        return                                         # (told to their own face: that is not what a guard is for)
     if not by_phone and LAW.at_it(mgr, guard, culprit):
         reporter.mind.intents.drop(it)                 # (they are looking at it being seen to)
         return
@@ -505,7 +508,7 @@ def topic_weights(mgr, a, b):
     """Extra conversation topics drawn from memory and intentions: {topic: weight}."""
     now = mgr.now()
     out = {}
-    if b.profession in ("guard", "soldier") and a.mind.intents.top("report"):
+    if b.profession in ("guard", "soldier") and (a.mind.intents.top("report") or {}).get("target", b.id) != b.id:
         out["report"] = 6.0
     news = a.mind.mem.tellable(now, b.id, k=3)
     if news:
@@ -590,7 +593,7 @@ def apply_share(mgr, a, b, m, now):
     if culprit and culprit not in (a.id, b.id):
         b.mind.adjust(culprit, like=(0.06 if m.get("v", 0) > 0 else -0.06) * conf)
     if "crime" in m.get("tags", []):
-        if b.profession in ("guard", "soldier"):
+        if b.profession in ("guard", "soldier") and culprit != b.id:
             b.mind.intents.add("pursue", 0.4 + conf * 0.5, now, target=culprit, about=told["id"],
                                data={"crime": (m.get("tags") or ["", "crime"])[1] if len(m.get("tags", [])) > 1 else "crime",
                                      "pos": m.get("where"), "by": a.id}, ttl=GAME_DAY)

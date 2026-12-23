@@ -10,7 +10,10 @@ export const PANEL = 3 / 16;
 export const T = {
   n: 0, shape: [], solid: null, opaque: null, light: null, pass: null, fenceLike: null, liquid: null, replaceable: null,
   climb: null, leaves: null, name: [], tint: null, station: null, furniture: [], cross: null,
+  pane: null,       // a pane of glass: a shot goes through it (web/js/player.js, weapons/index.js), as it does on the server
 };
+
+const PANE = /^((hex_|stained_)?glass(_tinted|_blue|_teal|_railing)?|window_frame|steel_window)$/;
 
 export function setup(blocks) {
   const n = blocks.length;
@@ -20,7 +23,7 @@ export function setup(blocks) {
   T.furniture = blocks.map((b) => b.furniture);
   T.solid = new Uint8Array(n); T.opaque = new Uint8Array(n); T.light = new Uint8Array(n); T.pass = new Uint8Array(n);
   T.fenceLike = new Uint8Array(n); T.liquid = new Uint8Array(n); T.replaceable = new Uint8Array(n); T.climb = new Uint8Array(n);
-  T.leaves = new Uint8Array(n); T.tint = new Uint8Array(n); T.station = new Uint8Array(n); T.cross = new Uint8Array(n);
+  T.leaves = new Uint8Array(n); T.tint = new Uint8Array(n); T.station = new Uint8Array(n); T.cross = new Uint8Array(n); T.pane = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const b = blocks[i];
     T.solid[i] = b.solid ? 1 : 0;
@@ -35,6 +38,7 @@ export function setup(blocks) {
     T.tint[i] = b.tint === 'grass' ? 1 : b.tint === 'foliage' ? 2 : b.tint === 'water' ? 3 : 0;
     T.station[i] = b.station ? 1 : 0;
     T.cross[i] = ['cross', 'crop'].includes(b.shape) ? 1 : 0;
+    T.pane[i] = PANE.test(b.name) ? 1 : 0;
   }
 }
 

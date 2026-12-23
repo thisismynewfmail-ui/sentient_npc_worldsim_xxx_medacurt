@@ -9,6 +9,8 @@ import { landed, cry, felt } from './impact.js';
 import { Ablaze } from './ablaze.js';
 import { Aid } from './aid.js';
 import { Lying, knockOf } from './lying.js';
+import { Barred } from './barred.js';
+import { T } from '../shapes.js';
 
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const hex = (c, d = 0xffe0a0) => { try { return new THREE.Color(c || d); } catch (e) { return new THREE.Color(d); } };
@@ -91,6 +93,7 @@ export class Arsenal {
     this.listeners = new Set();      // models waiting for a spec (they rebuild when it arrives)
     this.ablaze = new Ablaze(this);  // whoever is on fire (ablaze.js)
     this.aid = new Aid(game);        // hands on somebody else (aid.js)
+    this.barred = new Barred(this, weaponSound);     // blows on what is in the way, stones thrown over it (barred.js)
     this.blows = new Map();          // a blow on its way: whose, at whom -> when it is there (ms)
     this.up = new Map();             // a weapon just taken up off the ground: how it lay there, until it is in their hand
     this.glints = 0;
@@ -231,6 +234,17 @@ export class Arsenal {
   gore() { const g = this.game.settings && this.game.settings.gameplay; return !g || g.gore !== false; }
 
   // a bright streak flying from a to b (a bullet's tracer), or a slower glowing bolt (energy), or a beam held a moment
+  // a pane of glass on the way of a shot: it goes through, and the pane is heard and seen to be hit
+  _panes(from, to, energy) {
+    const w = this.game.world; if (!w || !w.raycast || !T.pane) return;
+    const a = new THREE.Vector3(...from), d = new THREE.Vector3(...to).sub(a), far = d.length(); if (!(far > 0.2)) return;
+    d.divideScalar(far); const h = w.raycast(a, d, Math.min(far, 60), { skip: (id) => !T.pane[id] }); if (!h || !h.point) return;
+    const p = h.point, near = this._distTo(p);
+    weaponSound(this.game.audio, 'pane', near, { k: 1 }); if (near > 40) return;
+    for (const s of [1, -1]) this.debris([p[0] + d.x * s * 0.04, p[1] + d.y * s * 0.04, p[2] + d.z * s * 0.04], { n: s > 0 ? 7 : 4, color: s > 0 ? '#e6f6fb' : '#b4dbe6', size: 0.022, dir: [d.x * s, 0.12, d.z * s], push: s > 0 ? 2.6 : 1.2, speed: 0.9, life: 1.0 });
+    this.sparks(p, [-d.x, 0.1, -d.z], energy ? 0xbfe8ff : 0xffffff, 4);
+  }
+
   projectile(from, to, opt = {}) {
     const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
     const dist = a.distanceTo(b);
@@ -413,7 +427,7 @@ export class Arsenal {
       const v = new THREE.Vector3((Math.random() - 0.5) * 0.5 * w, up * (0.6 + Math.random() * 0.8), (Math.random() - 0.5) * 0.5 * w);
       if (opt.dir) v.addScaledVector(new THREE.Vector3(...opt.dir), 1.2 + Math.random());
       sp.position.copy(p);
-      const s0 = (opt.size || 0.5) * (0.6 + Math.random() * 0.6);
+      const s0 = (opt.size || 0.5) * (0.6 + Math.random() * 0.6); sp.scale.setScalar(s0);
       this._add({ obj: sp, t: 0, dur: (1.6 + Math.random() * 1.4) * k, update: (f, dt) => { sp.position.addScaledVector(v, dt); v.multiplyScalar(1 - dt * 1.2); sp.scale.setScalar(s0 * (1 + f * wide)); sp.material.opacity = 0.55 * (1 - f); } });
     }
   }
@@ -458,10 +472,10 @@ export class Arsenal {
     this.debris(pos, { n: 1, color: col, size: kind === 'shell' ? 0.07 : 0.035, box: true, dir, push: 2.2, speed: 0.5, life: 3.5, bounce: true });
   }
 
-  blood(pos, dir, amount = 1) {
+  blood(pos, dir, amount = 1, col = null) {
     if (!this.gore()) return;
-    this.debris(pos, { n: Math.round(6 + amount * 10), color: 0x7a0a0a, size: 0.035, dir, push: 2.5, speed: 1.4, life: 0.9 });
-    this.debris(pos, { n: Math.round(3 + amount * 4), color: 0xa01010, size: 0.06, dir, push: 1.2, speed: 0.6, life: 1.2 });
+    this.debris(pos, { n: Math.round(6 + amount * 10), color: col ? col[0] : 0x7a0a0a, size: 0.035, dir, push: 2.5, speed: 1.4, life: 0.9 });
+    this.debris(pos, { n: Math.round(3 + amount * 4), color: col ? col[1] : 0xa01010, size: 0.06, dir, push: 1.2, speed: 0.6, life: 1.2 });
   }
 
   sparks(pos, dir, col = 0xffd070, n = 10) {
@@ -565,6 +579,7 @@ export class Arsenal {
         const to = n > 1 ? m.to.map((v, k) => v + (Math.random() - 0.5) * (k === 1 ? 0.6 : 0.9)) : m.to;
         this.projectile(from, to, { color: m.pc || (energy ? '#9a5cff' : '#ffe8b0'), energy, beam: m.beam || m.a === 'railgun', spiral: m.a === 'railgun' });
       }
+      this._panes(from, m.to, energy);
       if (!m.beam) this.flash(from, { color: energy ? (m.pc || '#9a5cff') : 0xffd890, size: energy ? 0.35 : m.a === 'shotgun' || m.a === 'blunderbuss' ? 0.7 : 0.45 });
       if (m.smoke) this.smoke(from, { n: 6, size: 0.6, dir: [(m.to[0] - from[0]) * 0.05, 0, (m.to[2] - from[2]) * 0.05] });
       const ej = this._anchorOf(m.by, 'eject');
@@ -625,6 +640,15 @@ export class Arsenal {
       return;
     }
     if (m.kind === 'jam') { const e = this._entity(m.id); weaponSound(g.audio, 'jam', this._distTo(e ? e.pos : null)); return; }
+    if (m.kind === 'kicked') {
+      // somebody's boot, at a weapon on the ground (ai/spoils.py): what lies there is drawn a moment behind, so is the boot
+      if (!m.p) return;
+      const e = this._entity(m.by), M = e && e.model, s = (m.s || 0.3) + 0.1, at = new THREE.Vector3(...m.p);
+      const where = () => { const i = this.game.entities.map.get(m.id); return i && i.obj ? at.copy(i.obj.position) : at; };
+      if (M && M.weaponSwing) M.weaponSwing(null, 'blunt', { wind: s, part: 'item', where, name: 'boot', sure: true });
+      this._later(s, () => { weaponSound(g.audio, 'scrape', this._distTo(m.p)); this.smoke([m.p[0], m.p[1] + 0.05, m.p[2]], { n: 2, size: 0.055, life: 0.35, grow: 1.7, color: 0xc4baa6, rise: 0.1 }); });
+      return;
+    }
     if (m.kind === 'drop_held') { const e = this._entity(m.id); if (e && e.model && e.model.weaponDrop) this.letFall(e, m); }
     // knocked into a wall (sim/struck.py reeling): the thud of it, dust off the wall, their head snapping after
     if (m.kind === 'slam') {
@@ -637,6 +661,7 @@ export class Arsenal {
       return;
     }
     if (m.kind === 'purse') { this.coins(m.id, m.to, m.n || 4); return; }
+    if (m.kind === 'bash' || m.kind === 'scoop' || m.kind === 'thrown') { this.barred[m.kind](m); return; }
     if (m.kind === 'vomit') { this.sick(m.id); return; }
     if (m.kind === 'doused') { const e = this._entity(m.id); if (e && e.model && e.model.skinPoint) this.ablaze.douse(m.id, e.model, this._distTo(e.pos)); }
   }
@@ -663,7 +688,7 @@ export class Arsenal {
       const at = M.partPoint ? M.partPoint(m.part) : null;
       this._plain(at ? at.toArray() : [e.pos[0], e.pos[1] + 0.6, e.pos[2]], m, d);
     }
-    if (M.voice && !(e.last && (e.last.dead || e.last.uncon)) && !(m.ev || []).includes('death')) cry(g.audio, M.voice(), m, d);
+    if (!(e.last && (e.last.dead || e.last.uncon || e.last.kn)) && !(m.ev || []).includes('death')) { if (M.cry) M.cry(g.audio, m, d); else if (M.voice) cry(g.audio, M.voice(), m, d); }
   }
 
   // (an animal, anything without a person's body)
@@ -756,6 +781,7 @@ export class Arsenal {
       this.projectile(from.toArray(), end.p.toArray(), { color: spec.pc || (energy ? '#9a5cff' : '#ffe8b0'), energy, beam: st.beam || spec.a === 'railgun', spiral: spec.a === 'railgun' });
       if (end.block) { const d = end.dir.clone().multiplyScalar(-1); this.sparks(end.p.toArray(), d.toArray(), energy ? (spec.pc || 0xbfa0ff) : 0xffd070, 6); this.debris(end.p.toArray(), { n: 3, color: 0x7a7060, size: 0.03, dir: d.toArray(), push: 1, speed: 1.2, life: 0.5 }); }
     }
+    if (res.ends && res.ends[0]) this._panes(cam.position.toArray(), res.ends[0].p.toArray(), energy);
     if (st.smoke) this.smoke(from.toArray(), { n: 6, size: 0.55 });
   }
 }
@@ -801,6 +827,7 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     // off the ground: a scrape, and it is in the hand
     case 'lift': B(1500, 0.09, 0.12, 1.4, 'bandpass'); T(1900, 0.05, 0.03, 'triangle', 1.15, 0.05); B(700, 0.05, 0.14, 1, 'lowpass', 0.09); break;
     // a weapon dropped: steel, wood or leather, once and again as it comes to lie
+    case 'scrape': B(900, 0.05, 0.2, 1, 'lowpass'); B(2600, 0.5, 0.1, 2.2, 'bandpass', 0.03); T(1400, 0.05, 0.05, 'triangle', 0.8, 0.02); break;
     case 'clatter': {
       const k = 0.3 + 0.7 * (opt.k || 0.5), wood = opt.of === 'wood';
       if (opt.of === 'leather') { B(620, 0.08, 0.35 * k, 1, 'lowpass'); B(1900, 0.03, 0.12 * k, 1.5, 'bandpass', 0.02); break; }
@@ -813,6 +840,11 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
       break;
     }
     case 'thud': B(220, 0.14, 0.7, 1, 'lowpass'); T(70, 0.12, 0.4, 'sine', 0.5); break;
+    // struck, and it holds: a pane of glass; boards, a door, hollow behind.  What goes to pieces where it lands: a bottle, an egg
+    case 'pane': { const k = 0.4 + 0.6 * (opt.k || 0.5); T(230, 0.3, 0.4 * k, 'sine', 0.94); T(610, 0.2, 0.14 * k, 'triangle', 0.97); B(1700, 0.04, 0.45 * k, 1.6, 'bandpass'); for (let i = 0; i < 4; i++) B(3400 + Math.random() * 1800, 0.015, 0.14 * k, 4, 'bandpass', 0.03 + i * 0.028); break; }
+    case 'boards': { const k = 0.4 + 0.6 * (opt.k || 0.5); T(118, 0.2, 0.55 * k, 'sine', 0.72); B(330, 0.12, 0.8 * k, 1.1, 'lowpass'); B(1250, 0.03, 0.3 * k, 2, 'bandpass'); for (let i = 0; i < 3; i++) B(700 + Math.random() * 500, 0.02, 0.14 * k, 3, 'bandpass', 0.05 + i * 0.04); break; }
+    case 'smash': B(5200, 0.12, 0.7, 0.8, 'highpass'); for (let i = 0; i < 7; i++) T(2600 + Math.random() * 3600, 0.1, 0.09, 'sine', 0.96, Math.random() * 0.16); B(3000, 0.05, 0.4, 1.5, 'bandpass', 0.05); break;
+    case 'splat': B(520, 0.08, 0.5, 1, 'lowpass'); B(1900, 0.06, 0.22, 1, 'bandpass', 0.015); break;
     case 'flesh': B(400, 0.12, 0.5, 1, 'lowpass'); B(1200, 0.06, 0.2, 2, 'bandpass', 0.02); break;
     // a board across a back; a lash or a fist on skin; a point going in; an axe; a bone; skin on something hot; ice
     case 'thwack': B(1500, 0.05, 0.7, 1.2, 'bandpass'); B(330, 0.12, 0.7, 1.2, 'lowpass', 0.004); T(180, 0.07, 0.3, 'triangle', 0.6); break;

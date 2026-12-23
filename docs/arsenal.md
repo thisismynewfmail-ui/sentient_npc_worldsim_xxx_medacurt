@@ -24,12 +24,15 @@ at any prod) afterwards.
 | `sentient/life/body.py` | `Body.hit(...)` hands the new damage types to `wounds.apply`; `marks`, `mark_v`, `last_react` |
 | `sentient/ai/combat.py` | `weapon_of`, `resolve` (ranged: line of sight, spread, falloff, pellets; melee: reach, aim, how ready the other one is, the prod's charge), `describe` |
 | `sentient/sim/struck.py` | what a blow does to whatever someone was doing: `grit`, `land`, `reel` and `down`, a shove into a wall, clothes on fire, and what is left of it (`lasting`: a limp, a bad arm, a hand on the wound) |
+| `sentient/sim/beasts.py` | animals struck: what has them (`land`), what they can take (`wound`), how much heart it leaves them (`daunt`, `breaks`), whom they keep clear of afterwards, a lame leg; no standing in the middle of whoever they bit (`between_bites`) |
 | `sentient/ai/weaponmind.py` | competence and familiarity, how far off a shot goes (`wobble`) and when the next one comes (`rhythm`), taste (`coolness`, `colour_harmony`, `aversion`, `appeal`), `best_weapon`, `starting_weapons`, `upgrade_npc`, the aftermath of a blow (`on_hit`), seeing a weapon (`sees_weapon`), `loot_target` |
 | `sentient/ai/gunpoint.py`, `gunpoint_lines.py` | a weapon seen from the other end of it, from the side, and heard round the corner; the player's orders at gunpoint; what is said (some 400 lines, by who they are) |
 | `sentient/ai/melee.py` | fighting at arm's length: distance, the blow drawn back, guard and dodge, how far a quarrel goes, somebody down |
 | `sentient/ai/handling.py`, `handling_lines.py` | what people do with a weapon they are not using on anybody: how they carry it, look it over, clean it, practise, show it, give it, sell it, tell of one lying about |
 | `sentient/ai/aftermath.py` | what other people do for whoever has been hurt: who goes, what they look at, press on, bind, ask and tell the guard; the dead; who comes running to a scream (actions `Aid`, `Tended`) |
-| `sentient/ai/law.py` | what a guard does about a theft, a brawl, somebody with a weapon out: `answer`, `took`, `struck`, the action `Arrest` |
+| `sentient/ai/spoils.py` | weapons on the ground: taking one up by hand (`take_up`), what lies by the dead (action `FromTheDead`), who minds, giving it back, and one that lies there in the middle of a fight (`at_hand`) |
+| `sentient/ai/outofreach.py` | somebody they cannot get at: what shows of them over a fence or up on a ledge (`within`), a place to shoot from (`vantage`), and, where there is no way, what they do instead (`step`) until they have had enough (`letbe`, `left`) |
+| `sentient/ai/law.py` | what a guard does about a theft, a brawl, somebody with a weapon out: `answer`, `took`, `struck`, the action `Arrest`; somebody who got away, and is seen again (`cold`, `after`) |
 | `sentient/ai/actions.py` | `Fight` (keeps range with a gun, aims, reloads; asks `melee.py` up close), `Brandish` (a weapon held on someone) |
 | `sentient/ai/brain.py` | the candidates: looting a weapon, buying one, a guard covering whoever walks the streets with one out |
 | `sentient/sim/npcs.py` | `draw_weapon`, `attack` (the whole pipeline for NPCs and the player's blows), `armed_stranger`, reloads, `witness`, the snapshot fields (`_snap_arms`), `wspec`, the admin op `arm` |
@@ -53,11 +56,14 @@ In the browser, all in `web/js/weapons/`:
 | `reload.js` | a reload by how the weapon feeds: one account of it for your hands and for everyone else's |
 | `npcweapon.js` | people's weapons: which hold, act, blow or reload is on, one easing into the next, both arms solved onto the weapon (`ik.js`), drawing and putting away, holsters |
 | `holds.js` | where each kind of weapon is on somebody as they stand, walk, run, keep it ready, aim it - or hold it wrong |
-| `strikes.js` | the blows: 26 of them, drawn back, driven in to the place they land, and what the weapon does then |
+| `strikes.js` | the blows: 31 of them, drawn back, driven in to the place they land, and what the weapon does then |
 | `handling.js` | 28 things people do with a weapon in their hands: check the action, sight along it, try the edge, toss it, wipe it, clear a jam, show it, hold it out, puzzle over it |
 | `reactions.js`, `moves.js` | how a body takes a blow: the jolt (springs), the move (144 of them, by what did the harm and where), what is left of it |
+| `beasts.js` | how an animal takes a blow: its own jolt and moves, the leg it nurses, over on its side and up again, the marks on its hide, its voice; where on it something was aimed (`partAt`) |
 | `fall.js` | going down, lying there, getting up again; where they have come to lie (`lies`) |
 | `aid.js` | hands on somebody else: on the wound, round the arm with a bandage, on the neck for a pulse, wherever the other one's body has got to |
+| `barred.js` | blows at what is in the way, a stone taken up and thrown, what flies off either |
+| `lying.js` | a weapon nobody has hold of: how it tumbles, knocks, comes to rest flat on its side, slides when it is kicked |
 | `poses.js` | what people do about a weapon on them, beside them or heard: hands up, on their knees, behind somebody, ears covered... |
 | `impact.js` | what a blow looks and sounds like where it lands, by the kind of harm; the cry; what you feel of one |
 | `ablaze.js` | somebody on fire: flames, smoke, steam |
@@ -148,7 +154,7 @@ nothing but a stick. The brain turns appeal into `PickUp` (a weapon lying in vie
 (a gunsmith, an armoury, a pawnshop); the reasons are spoken (`want_line`). Nobody loots in the thick of danger: a death
 before their eyes sends people running (and someone who was just hurt by a kind of weapon may now want none at all), so
 it is later, the panic past, that the greedy, the desperate and the hard come back for what lies by a body - everything
-the dead carried falls scattered round them (`_death`). A full pack is no bar: the least of what they carry (nothing they
+the dead carried falls scattered round them (`_death`); how they go about it is below ("What lies there"). A full pack is no bar: the least of what they carry (nothing they
 treasure, wear or fight with) is set down to make room (`npc_pickup`). A gun they can't work and don't need is little
 use to anyone but the greedy (who see its price).
 
@@ -181,6 +187,26 @@ acid...), where, from which side and how well they bear it, the hands going to t
 left**. Someone who goes down falls as a body does (`fall.js`): eighteen points held together the way a skeleton is, onto the
 real ground, muscles letting go in an order that depends on the blow - a head shot drops them where they stand, a current topples
 them like a plank - and gets up again from however they lie. The feet stay where they were put (`gait.js legTo`).
+
+**An animal struck** (`sim/beasts.py`, `web/js/weapons/beasts.js`) takes it by its own weight: what throws a fox off its feet a cow
+shakes off. A current locks a hound rigid until it lets go, puts a rat on its side, and makes a cow jolt and walk on - which is what a
+prod was made for: cattle, sheep, horses move off from whoever holds it, and those beside them shy; prodded once too often, what has
+horns turns round. What hunts people loses heart with every blow (a current, fire and heat most, a lash, a gun; a fist hardly), breaks
+off when it has had enough and for some minutes keeps out of reach of that person, showing its teeth, for as long as they have
+something in their hand - and comes on again if they put it away or turn their back. The dead feel nothing and come on.
+
+How much an animal can take (`limit`) goes by its size, the measure hunting animals have for each other (`fauna.kill_wounds`); what a
+blow counts for (`wound`), by where it lands and with what. One rifle shot has a deer, a pistol wants two or three for a hound, a club
+eight or nine (it runs before that), bare hands get nowhere; what is hit badly enough runs, bleeds, and drops further on (`ebbs`). A
+skeleton is stabbed for nothing and comes apart under a mace; the risen are best struck on the head. What is shot in the air comes down.
+A leg that was hurt is not put down (`lame`), and all of it slower.
+
+Between two bites an animal does not stand in the middle of whoever it bites, but backs off a pace, goes round them and in again; who
+fights one can get a stick or a forearm in its way, or step out of it, and talks to it as to a beast (`melee.BEAST`).
+
+The browser has moves for legs that are not a person's: it snaps at the place, bucks, rears, leaps, shudders, stands locked, staggers,
+beats its wings, curls its legs in, lashes; one shot out of the air tumbles; fur, feathers or chips fly off where it was struck, and what
+it bleeds is its own colour, or none. Your shot at an animal lands where the crosshair was on it (`partAt`), as at people.
 
 ### The aftermath in the mind
 
@@ -222,8 +248,37 @@ one; it stops the bleeding by as much as they know and have, takes some of the f
 cold is shaken, spoken to, comes round; a doctor takes over from whoever got there first; those who run are run after ("I only want to
 help!") and may stop for it; some won't be touched. Then: *who was it?* - and they say what they know, to a guard what makes it a
 crime. The dead are felt for a pulse, mourned by their own, found and reported. You are helped the same way by anyone who likes you.
-A child of theirs kneels by them and calls for help; no child tends a wound. A guard who comes running to a scream deals with whoever
-stands there with a weapon, and otherwise asks. What is said is in `aftermath.py` itself (added to `gunpoint_lines.LINES`), by who they are.
+A child of theirs kneels by them and calls for help; no child tends a wound. Their own know a voice when they hear it cry out, go
+before anybody else does - a guard too sees to their own first - and round whatever stands between. A guard who comes running to a
+scream deals with whoever stands there with a weapon, and otherwise asks. What is said is in `aftermath.py` itself (added to `gunpoint_lines.LINES`), by who they are.
+
+**What lies there** (`spoils.py`). A weapon on the ground is a thing on the ground: it lies flat where it came to rest, and whoever
+wants it gets down on a knee, takes hold of it and comes up with it (`take_up`, the pose `takeup`) - in a fight in half the time.
+One that lies by somebody dead is another matter. How much it goes against the grain (`qualms`: honesty, piety, kindness against
+greed, need and a hard life; less for somebody who has just been fighting them) decides whether they go at all, how long they stand
+over the body and look about, whether they kneel and say a word first, and what they carry away with it: guilt, a memory, or
+nothing. Somebody watching is enough to stop the timid ("I was only looking"). They take the rounds as well. Their own dead people
+see to first. Whoever sees it done thinks something of it: the dead one's own people say whose it was, and that it is to be put
+back, and like you a great deal less - until you do. Hand it to them, or lay it down by them, and they will have that back too
+(`given_back`, `put_down`). A guard takes a weapon by a body into keeping. All of this is for people of eighteen and over; the
+young keep away from it, and a child who sees it done says nothing at all.
+
+**In the middle of a fight** a weapon lying near is worth as much as it is better than what they have in hand (`at_hand`): somebody
+whose sword has been struck out of their hand goes down for it if they think they will get there before the next blow, or has a
+second one on them; somebody struck with a machete lying two steps off may turn round and take it up instead of running
+(`turns_on`); a hand that is busy on the ground wards off nothing. And whoever has disarmed the other may see it lying there and
+send it off with a boot (`fx` `kicked`), some three metres, spinning.
+
+**Somebody they cannot get at** (`outofreach.py`). Over a fence, up at a ledge, down into a pit, only what shows of somebody can be
+struck - worked out from the two bodies, the reach of the weapon and what stands between - and they strike at that and at nothing
+else (`Bout.only`). Nothing at all is struck through glass. Where there is a way round, they take it. Where there is none they come
+as near as it lets them, look for a way, shout, walk up and down, wait for the other one to come out; they hit what is in the way,
+with what they have in their hand, a fist, a boot, a shoulder (and hurt themselves at most: nobody breaks the town's windows in a
+quarrel); and some of them bend down for a stone - or earth, ice, whatever the ground there is made of, or a bottle or an egg out of
+their own bag - and throw it, which the other one may see coming. Whoever sits safely behind it has things to say too. After ten or
+twenty seconds they have had enough of it, say so, and leave it at that until the other one is somewhere else (`left`); nor does
+anybody go and let somebody out whom they were shouting at a minute ago (`foes`). With a gun they look for a place to see them from;
+whoever is fired at from up there runs for cover. Only people of fourteen and over do any of this.
 
 **Using it.** `draw_weapon(n, dist)` picks the best weapon for the distance (`best_weapon`: effectiveness by competence, range and
 ammunition) and sets it in hand (`held`, `hw`, `wdrawn`). `Fight` keeps a gunman at range with a line of sight, aims (longer for
@@ -244,8 +299,19 @@ up when you come to look. A gun lying in the street is told of and fetched; a ch
 covers them until it is put away - never their own party or a fellow guard. What a guard carries kills, and most of what people do
 is not worth killing them for: a thief is covered, told to stand still, has what they took taken back for its owner, pays a fine and
 is let go; whoever runs is run after ("Stop!", once a shot over their head); two with their fists hear one shot in the air; whoever
-goes on hitting somebody with the guard's weapon on them has it used on them. One theft is one theft, however many report it. A
-child gets a talking-to, and no weapon comes out for that.
+goes on hitting somebody with the guard's weapon on them has it used on them. A gun fired at somebody, or a blade used after the
+guard has said to put it away, is met with the same at once; a club or a prod first with an arrest, and a shot over their head. One
+theft is one theft, however many report it. A child gets a talking-to, and no weapon comes out for that.
+
+Somebody who climbs up on something or gets behind a fence is gone round to, and where there is no way, dealt with from below.
+Whoever gets away is run after to where they were seen last; the guard looks round there, and if there is nobody, lets it be
+(`cold`) - and knows them again when they see them ("There you are."): you, too, and the second time it is not left at words. A guard
+who has only been told of something goes to where it was.
+
+A weapon somebody dropped and left lying in the street a guard takes into keeping (`law_kept`) - not while its owner is standing by
+it - and whoever it belongs to gets it back when they next come by: at once if it was only lost, after a few minutes' cooling off
+if it was used on somebody, and the heir gets what the dead leave. Whoever is walking off is called after ("Hold up - I've something of yours."), turns round and
+comes back a few steps. Nobody calls the keeping a theft; and whoever has something to tell of a guard tells it to another one.
 
 A person told to hold still (F6's **Hold still**, the harnesses: `Stay`) stays where they stand facing the player for
 half a minute - pinned: nothing they decide, nor a blow, takes them out of it - so a reaction or a mark can be watched.
@@ -268,20 +334,32 @@ The spec cache asks for unknown ids (`wspec`). A snapshot carries, of the arsena
 | `hw`, `hol` | the weapon in hand, drawn; up to two carried (holstered, slung) |
 | `wst` | its state: `["rl", all, left]` reloading, `["aim"]`, `["awk", how badly]` |
 | `wc`, `wa` | how they carry it (`holds.js`); what they are doing with it that is not using it: `[act, seconds in, of, its number]` (`handling.js`) |
-| `wp` | what they do about a weapon: `[pose, seconds, fear, side]` (`poses.js`); hands on somebody who is hurt, or somebody whose hurt is being seen to: and `whom, part, face, u, v` (`aid.js`) |
+| `wp` | what they do about a weapon: `[pose, seconds, fear, side]` (`poses.js`); hands on somebody who is hurt, or somebody whose hurt is being seen to: and `whom, part, face, u, v` (`aid.js`); a hand on a weapon on the ground: the same, `whom` being the thing and `part` `"item"` |
 | `dn`, `ko` | down on the ground: knocked down, out cold or dead, for how long already, for how long still, which way they went |
 | `bd` | what is left of the blows they have taken (`struck.py lasting`) |
 | `fi`, `fl` | on fire, how much of them; a flinch |
 | `mk`, `mkv` | the marks on the skin, sent when they change |
 
+and of an animal (`beasts.py shown`): `lm` - how lame it is in each leg, front left, front right, hind left, hind right; `dl` - how much
+longer it will be on the ground; `kn` - knocked out; `mk`, `mkv`; `anim` may be `reel` or `down`.
+
 One thing goes the other way: how somebody comes to lie is worked out in the browser (`fall.js`), so it tells the server once they do
 (`{"t": "lies", id, at}`: hips, neck, head, elbows, hands, knees and feet, x and z of each), and whoever goes to them kneels where
 they are. Without a browser looking on the server goes by the way they fell.
 
-Effects arrive as `fx` messages (`npc_wind`, `shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`, `slam`, `doused`, `purse`, `vomit`) and
+A thing on the ground that is a weapon carries its id (`wid`), and is drawn as that weapon (`lying.js`): it tumbles as it falls, knocks
+once, rocks, and lies on its nearer side, aside from a wall or along it, level over an edge. What you throw down, or what is struck
+out of somebody's hand (`drop_held` says from where, `p`, and how it flies, `v`), falls at once from where it was seen, and becomes
+the server's own thing when that arrives (`entities.js`, ghosts). Taken up, it stays in the hand's grip from the ground to the hold
+(`npcweapon.js`: the body straightens out of the bend `aid.js` had it in, `bentTo`; near the ground neither end goes into it, `_level`).
+
+Effects arrive as `fx` messages (`npc_wind`, `shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`, `kicked`, `bash`, `scoop`, `thrown`, `slam`, `doused`, `purse`, `vomit`) and
 blows as `hit` (`{id, by, part, r, sev, dt, dir, ev}`); the player's own weapon state as `reload`, `ammo`, `jam`, `dry`. Whatever
 glows is drawn twice (`deepOf`): its hue, deep and saturated, painted over the scene, and the light added on top - light alone is
 white against a bright wall, and a weapon's projectile colour would be lost by day.
+
+Shots go through window glass, people's and yours (`shapes.js T.pane`; the Hollow's own glass stops them): the pane cracks, and chips
+fly off both sides of it (`_panes`), but it stays where it is.
 
 Models are solids on a grid of units (`WEAPON_TEXELS_PER_SKIN_PX` = 5 to a skin pixel), each face painted in the style of
 the concept images (`weapon_concept_images/`) at `TEXEL_DENSITY` texels a unit (0.5: the art's chunky pixels, measured
@@ -348,7 +426,13 @@ can draw every name the server uses, `tests/test_weapon_client.py` that nobody s
 * **The tick is shared.** Perception calls `sees_weapon` for every person with a weapon out in view: keep it cheap (it
   remembers what it saw for 25 s).
 * **The Hollow's castes fight with their own lash and claws** (hollow/alien_actions.py); the arsenal does not arm them, and none of
-  `struck.py`, `gunpoint.py`, `melee.py`, `handling.py`, `aftermath.py` or `law.py` applies to anyone with a `species`.
+  `struck.py`, `gunpoint.py`, `melee.py`, `handling.py`, `aftermath.py`, `spoils.py`, `outofreach.py` or `law.py` applies to anyone with a `species`.
 * **An action's own keyword arguments** may not be called `why`, `score` or `cls` (`Brain.add` takes those), and the brain swallows
   what an action raises into `n.debug["action_error"]`: look there when nothing happens.
+* **Weapons' harm to an animal is `Creature.harm`**, apart from `wounds` (bites, the ecology's own): `vigour()` is both and the body
+  together, and what an animal decides by. The bodies are people's (`life/body.py`) and alone would stand a dozen sword cuts.
+* **Things on the ground lose half their speed every tick** (`entities.py`), so nothing slides; what is kicked has `skid` set, and slows
+  by `SKID` metres a second each second instead.
+* **Blocks set by a test or a tool** need a `cause` (`world.set(..., cause=("player", id))`), and somebody moved by hand has to forget
+  where they were (`n.situ`, `n.d["captive"]`): otherwise people go on thinking them shut in, and somebody comes to break them out.
 * **`web/js/entities.js` must not import from `web/js/weapons/`**: it is tested without three.js.

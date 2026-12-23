@@ -66,6 +66,8 @@ LINES = {
     "h_pleased": {"any": ["Isn't it?", "I knew you'd see it.", "Best thing I own.", "Careful, it's addictive."], "anxious": ["Really? You really like it?"]},
     "h_hurt": {"any": ["Suit yourself.", "Oh. Well, I like it.", "All right, all right. It's going away.", "No taste. None."]},
     # ---- handing it over
+    "h_wait": {"any": ["Wait - have you got a moment?", "Hold on a second!", "Hey - wait!"], "anxious": ["Um - wait! Please?"], "rough": ["Oi. Hold up."],
+               "calm": ["A moment, if you would."], "friend": ["{who}! Wait a second!"], "kin": ["{who}! Wait!"], "kid": ["Wait! Wait for me!"]},
     "h_offer": {"any": ["You know how to use one of these, don't you? Take it.", "This is no good to me. You have it.", "I can't work it. Maybe you can."],
                 "anxious": ["I don't want it in the house. Will you take it?"], "pious": ["Take this from me, please. I want no part of it."]},
     "h_offer_law": {"any": ["I found this. I thought you should have it.", "Somebody left this lying about.", "Here. This shouldn't be out on the street."], "teen": ["I didn't do anything with it. I just found it."]},

@@ -22,6 +22,7 @@ from ..ai import weaponmind as WM
 from ..core import errors
 from ..core.rng import clamp, hash64
 from ..hollow import hooks as HOLLOW
+from . import beasts as BEASTS
 
 # how long a blow has them (seconds: at the least, and more by how hard), and how far it drives a body back (m, at its hardest)
 REEL = {"shock": (0.45, 0.95, 0.1), "neural": (0.5, 1.0, 0.05), "whip": (0.25, 0.45, 0.15), "blunt": (0.2, 0.9, 0.55), "fist": (0.1, 0.6, 0.25),
@@ -78,6 +79,9 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
             ev.remove("knockdown")                    # they keep their feet
         if dt in ("burn", "plasma") and _catches(n, res, sev, mgr.rng):
             ev.append("alight")
+    beast = s.creatures.get(tid) if n is None and hasattr(s, "creatures") else None
+    if beast is not None and (by in mgr.active or by == s.player.id):
+        BEASTS.wound(beast, res)                       # (as much as an animal of that size can take: perhaps the last of it)
     msg = {"t": "hit", "id": tid, "by": None if via else by, "part": part, "r": res.get("react"), "sev": round(sev, 3), "dt": dt,
            "dir": [round(d[0], 3), round(d[1], 3)], "ev": [e for e in ev if e.split(":")[0] in HIT_EVENTS][:9], "n": pel}
     for k, v in (("f", res.get("face")), ("u", res.get("u")), ("v", res.get("v")), ("g", round(g, 2) if n is not None else None),
@@ -94,7 +98,11 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
             v.struck = (now, dt, sev, part, by)         # (what anybody who comes to look after them goes by: ai/aftermath.py)
     if n is not None and "cry" in ev:
         mgr.hear_noise(n.pos, 0.8, "scream", tid)       # a scream: heard, and someone may come
-    if n is None or not n.alive:
+    if n is None:
+        if beast is not None:
+            BEASTS.land(mgr, beast, by, res, now, d)        # (an animal: what has it, what it makes of it)
+        return g
+    if not n.alive:
         return g
     n.struck_t = now
     if by == s.player.id and HOLLOW.player_hidden(s, n):
