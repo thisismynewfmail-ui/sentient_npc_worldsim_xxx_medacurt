@@ -263,23 +263,60 @@ def _edges(ctx):
         bed.run(7.5 * GH, every=10.0)
         end.append(bed.made("water") - w0)
     near("with the bias eased, a shift out of the world lifts what one in it does", end[1], end[0], rel=0.03)
-    # (small steps mend a wrong forecast of when she is worn by themselves: only one long step shows it)
+    # (small steps mend a wrong forecast of when she is worn by themselves: only one long step shows it.  bed.far keeps no
+    # ledger: the water is what eco_units answers the settle, 8 a beam and hour, step by step; they are worn inside the shift)
     end = []
     for steps in (1, 400):
         bed, a, b = _pair(ctx)
         bed.act("dial", arg=["bias", 0.4])
         for x in (a, b):
-            x.set(energy=0.72)
+            x.set(energy=0.4)
             x.unpin()
             x.ah["end_t"] = x.sm["taken"]["end_t"] = bed.now + 20 * GH
         bed.run(1.0)
         bed.leave(a)
         bed.leave(b)
-        s0, w0 = a.med["strain"], bed.made("water")
-        bed.far(7.5 * GH, steps=steps)
-        end.append((a.med["strain"] - s0, bed.made("water") - w0))
+        s0, water = a.med["strain"], 0.0
+        for _ in range(steps):
+            bed.far(7.5 * GH / steps)
+            water += 8 * 7.5 / steps * k.eco_units(bed.hive, bed.dev, "water", [{"med": a.med}, {"med": b.med}])
+        end.append((a.med["strain"] - s0, water))
+    check(k._going(bed.dev, bed.now)[1] == "worn" and min(min(e) for e in end) > 0.01, "a long shift at an eased bias: they lift, and are worn before it ends (%s)" % (end,))
     near("the same shift in one step and in 400: her strain", end[0][0], end[1][0], rel=0.01)
     near("the same shift in one step and in 400: the water", end[0][1], end[1][1], rel=0.01)
+    # ---- what the water of a stroke hangs on: the bias, their mean tone, their bond (the module's head states the rule)
+    def lifted(bias=1.0, tone=1.0, bond=0.0):
+        bed, a, b = _pair(ctx)
+        bed.act("dial", arg=["bias", bias])
+        bed.run(2.0)
+        pr = bed.dev["proc"]
+        pr["em"], pr["bond"] = 0.8, bond
+        return k.eco_units(bed.hive, bed.dev, "water", [{"med": {"tone": tone}}, {"med": {"tone": 1.0}}])
+    one = lifted()
+    near("a stroke of 0.8, no bond, firm arms: its water", one, 0.8 * 0.7, rel=0.001)
+    near("the bias at 0.4: the same stroke lifts 0.7 of it", lifted(bias=0.4), one * (0.5 + 0.5 * 0.4), rel=0.001)
+    near("one of them slack at 0.5: less by their mean", lifted(tone=0.5), one * (0.7 + 0.3 * 0.75), rel=0.001)
+    near("a full bond: more", lifted(bond=1.0), one / 0.7, rel=0.001)
+    # ---- the player's care is real wherever it is read: the bias at 0.4 in her strain, her wear and the panel's own rates
+    got = {}
+    for bias in (1.0, 0.4):
+        bed, a, b = _pair(ctx)
+        bed.act("dial", arg=["bias", bias])
+        bed.run(2.0)
+        v = k.vals(bed.H, bed.hive, bed.dev, a.slot, a.n, a.sm)
+        near("bias %.1f: the water on the panel is what the settle books" % bias, v["water"],
+             8 * k.eco_units(bed.hive, bed.dev, "water", [{"med": a.med}, {"med": b.med}]), tol=0.006)
+        ex = k.exposure(bed.H, bed.hive, bed.dev, a.slot, a.n, a.sm)
+        s1 = _hour(bed, a, b)[0]
+        near("bias %.1f: the strain the panel foretells for an hour is what the hour does" % bias, ex["strain"], s1, rel=0.03)
+        bed.leave(a)                                 # (her last moments out of the world, which no work() of the beam has counted)
+        t, nid = bed.now + 10.0, a.nid
+        bed.H.s.clock.t = t
+        k.bg(bed.H, bed.hive, bed.dev, a.slot, nid, bed.H.s.npcs.index[nid], 10.0, t)
+        got[bias] = s1, ex["energy"], bed.dev["proc"]["s"][a.slot]["w"]
+    for i, what in enumerate(("an hour's strain", "the energy the panel foretells", "her wear in the last moments nobody counted")):
+        check(got[1.0][i] > 0.001, "%s at the full bias is more than nothing (%.4f)" % (what, got[1.0][i]))
+        near("the bias at 0.4: %s x" % what, got[0.4][i] / max(got[1.0][i], 1e-9), 0.4, rel=0.03)
     # ---- a partner nobody sees tires all the same
     bed, a, b = _pair(ctx)
     b.unpin()
