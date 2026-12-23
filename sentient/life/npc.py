@@ -90,10 +90,10 @@ class NPC:
         C.cover_newborn(d)                        # ... and a baby born in an older version something over the legs
         self.outfit = d.get("outfit", {})
         self.body = Body.from_json(d["body"]) if d.get("body") else self._new_body()
-        self.body.other = bool(d.get("species"))          # (what the Hollow have inside is no doctor's business)
         if d.get("god"):                          # God mode for a person: hurt, but never down (older saves had invulnerable)
             self.body.god = False
             self.body.immortal = True
+        self.body.other = bool(d.get("species"))          # (what the Hollow have inside is no doctor's business)
         self.mind = Mind.from_json(d.get("mind"))
         self.mind.set_persona((self.phen or {}).get("temper"), self.tags, self.values)
         self.state = d.get("state", "background")

@@ -4440,12 +4440,14 @@ class NPCManager:
                 if o is None or not o.alive or o.sleeping or (self.brains.get(oid) and self.brains[oid].current and
                                                                   self.brains[oid].current.group in ("work", "safety", "combat", "sleep")):
                     continue
-                if self.wont_stop_for_player(o) or OOR.foes(self, n, oid) or OOR.foes(self, o, n.id) or CH.sour(n, o, self.now()):
+                if self.wont_stop_for_player(o) or OOR.foes(self, n, oid) or OOR.foes(self, o, n.id):
                     continue                      # they're in no state to chat (or it was all shouting between those two a moment ago)
                 r = n.mind.rel.get(oid)
                 score = 0.2 + (r["like"] * 0.6 + r["familiarity"] * 0.3 + r["romance"] * 0.5 if r else n.tags.get("outgoing", 0) * 0.3)
                 if r and r["like"] < -0.2:
                     continue
+                if CH.sour(n, o, self.now()):
+                    continue                      # (one of them has just fought the other, or run from them)
             score -= pc["dist"] * 0.02
             if best is None or score > best[0]:
                 best = (score, oid)

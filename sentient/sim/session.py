@@ -185,6 +185,10 @@ class Session:
         from .explorers import Explorers
         self.explorers = Explorers(self)
         self.subsystems.append(self.explorers)
+        # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
+        from .stains import Stains
+        self.stains = Stains(self)
+        self.subsystems.append(self.stains)
         # fast travel between visited towns, and the time the journey takes (see sim/travel.py)
         from .travel import Travel
         self.travel = Travel(self)
@@ -201,10 +205,6 @@ class Session:
         from ..hollow.manager import HollowManager
         self.hollow = HollowManager(self)
         self.subsystems.append(self.hollow)
-        # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
-        from .stains import Stains
-        self.stains = Stains(self)
-        self.subsystems.append(self.stains)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})
