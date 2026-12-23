@@ -26,11 +26,14 @@ no game, under 3 s.
   L7  the vault-read API: stock_items and take (reserves, care debts, the commonest stones first, items by identity)
   L8  a v2 hive's store and drop_on_line; the standing belt's goods; the pipeline (in transit, never drawable); the
       hive's items left on a belt out of sight delivered; a junk save made sane; the timing
-  L9  no chest offers more than a non-care hand may take: stale offers written over at once (the open chest too, its
-      window to the joined tabs or the opener alone), a care reserve that rises with the chest held open or opened
-      later (sec_reserve_rise); what a take outran owed and paid out of the stock's free goods - the race in the
-      game's tick order, the same with after_beat, a scripted client racing every pass, lumen owed paid only above
-      the care reserve (sec_owed); a watched long beat's fx; a stone with only a "from" is bait
+  L9  no chest offers more than a non-care hand may take: stale offers written over at once (every stock the chests
+      show; the open chest too, its window to the joined tabs or the opener alone), a vault the mirror cannot read
+      counted for nothing and read as soon as its chunk is loaded (sec_unread), a care reserve that rises with the
+      chest held open or opened later, or in the beat (sec_reserve_rise); what a take outran owed and paid out of the
+      stock's free goods - the race in the game's tick order, two kinds of stone in it, one stock stuck under its
+      reserve beside two paid, the same with after_beat, a scripted client racing every pass, lumen owed paid only
+      above the care reserve (sec_owed); a hoard thing handed out once with after_beat or the hook round the player's
+      move (sec_identity); a watched long beat's fx; a stone with only a "from" is bait
   L10 junk vault records (tile["mir"]) and junk shown records never wedge the mirror nor bank goods twice
       (sec_junk_tile)
 
@@ -1666,6 +1669,58 @@ def _fin_owed(hive):
 
 
 @guarded
+def sec_identity():
+    """A hoard thing has an identity and cannot be owed as goods are (the third fix's finding 3): one that another hand
+    takes - a lure, take(hive, "bait") - while a chest still offers it, or before the player's own take of it is
+    booked, is gone twice.  (Nothing in the game takes one yet.)  What the two hand-offs close: after_beat right after
+    the beat the chest held open; a take booked as it is made - the mirror run before the player's move, the chest up
+    to date, and after it - that chest and the one opened, emptied and shut within one batch of messages."""
+    def setup(held):
+        H, hive = rig()
+        Interact(H)
+        hive["vault_q"] = []
+        L.hoard_add(hive, [I.make("ring_gold", 1)], "raid", owner="w1")
+        L.hoard_route(hive, 5)                             # (sorted: a lure's bait)
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)                                  # (the pass: chest 4 offers the ring)
+        c = tuple(hive["a"]["vaults"][4])
+        H.s.player.open = {"kind": "container", "pos": list(c)}
+        if held:
+            tick(H)
+        return H, hive, c
+
+    def lure(hive):
+        out = []
+        L.take(hive, "bait", 1, "lure", out=out)
+        return [s.get("owner") for s in out]
+
+    def move(H, hive, c):                                  # (the player's move with the hook round it)
+        H.logi.mirror(hive)
+        got = take_all(tile_of(H, c), "ring_gold")
+        H.logi.mirror(hive)
+        return got
+    with Alarms():
+        H, hive, c = setup(True)                           # held open: the beat's lure, after_beat, the next messages
+        a = (lure(hive), H.logi.after_beat(hive), take_all(tile_of(H, c), "ring_gold"))
+        H, hive, c = setup(True)                           # held open: the beat's lure, the next messages with the hook
+        b = (lure(hive), move(H, hive, c))
+        H, hive, c = setup(False)                          # one batch: open, take, shut with the hook; a lure 1 s later
+        got = move(H, hive, c)
+        H.s.player.open = None
+        tick(H, 20)
+        d = (got, lure(hive), len(hive["vault_q"]))
+    check(a == (["w1"], True, 0),
+          "a ring in chest 4 held open, taken by a lure in the hive's beat: after_beat writes the chest over before "
+          "the next tick's messages - the ring is handed out once (the lure's %s, after_beat ran %s, the player's %d)"
+          % a)
+    check(b == (["w1"], 0) and d == (1, [], 0),
+          "the mirror run round the player's move (the hook handed to interact): in the held chest the lure's ring is "
+          "offered no longer (the player's %d); taken and the chest shut within one batch, it is booked as it is taken "
+          "(the player's %d) - a lure a second later finds none (%s)" % (b[1], d[0], d[1]))
+
+
+@guarded
 def sec_post():
     """One goods capsule in the tube at a time (the verifier's burst finding): a backlog at deck 2's gullet leaves a
     capsule a ride - one fx a capsule - and out of sight the closed form sends one a ride too."""
@@ -1951,8 +2006,8 @@ def main():
     from sentient.core import errors
     nerr = len(errors._seen)
     for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_unread,
-                sec_reserve_rise, sec_owed, sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps, sec_journey,
-                sec_junk_hoard, sec_junk, sec_junk_tile):
+                sec_reserve_rise, sec_owed, sec_identity, sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps,
+                sec_journey, sec_junk_hoard, sec_junk, sec_junk_tile):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     dt = time.time() - t0

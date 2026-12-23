@@ -52,10 +52,17 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
   messages, a chest opened and shut within one batch) is owed - eco["logi"]["owed"], counted in
   eco["stats"]["looted_short"] - and paid out of the stock's free goods as they come (eco["stats"]["looted_paid"])
   before any chest offers that stock again: nothing is made from nothing, nothing comes out of a reserve.
-  Logistics.after_beat(hive), called right after a hive's beat (WP-30), writes a stale chest over before the next
-  tick's takes, so the beat's draws never race one - nor its takes of hoard things, which have an identity and cannot
-  be owed (a hoard thing another hand takes in the tick a chest still offers it is gone twice: the tick order closes
-  that, the beat's after_beat; a panel verb in the same batch of messages needs a take booked at take time).
+  Logistics.after_beat(hive), called right after a hive's beat (WP-30), writes every stale chest over before the next
+  tick's messages: no take made after it is outrun by that beat's draws.  A take made before the beat and not booked
+  yet can still be: it is owed.
+* A hoard thing has an identity and cannot be owed: one that another hand takes (take(hive, "bait"): the Cantor's lure,
+  in the hive's beat) while a chest still offers it, or before the player's own take of it is booked, is gone twice.
+  The window lasts until the chest is written over or the take is booked.  For a chest held open at a tick that is the
+  next tick's step, and after_beat closes it for whatever the beat takes.  For a chest never held open at a tick
+  (opened, emptied and shut within one batch of messages) it is the next pass, up to MIRROR_EVERY later, after_beat or
+  not.  Closing both needs the take booked as it is made: a hook in interact round the player's move on an open vault
+  (WP-30; a hand-off) - mirror(hive) before the move, so the chest offers only what is there, and after it, so the
+  take is booked.  The second half alone leaves the chest held open to after_beat.
 * The hoard's router: hoard_route(hive, n_max) sorts the oldest unsorted items - food to S["food"], tools to
   S["tools"], medicine to S["medicine"], coins to hive["money"], the hive's own products to their stocks; valuables
   (gems taken from people among them: a stone with an owner or a "from") stay, sorted, as the Masks' lure bait
@@ -1310,7 +1317,9 @@ class Logistics:
         paid and - near the Vault Hall - every chest offering more than a non-care hand may take now written over at
         once, the one held open too.  Logistics' own step runs before the beat in a tick and a take comes with the
         next tick's messages, before both; without this a draw of the beat lands between a chest's write and the
-        next take, which then outruns it (owed: _debit).  Returns True when the mirror ran."""
+        next take, which then outruns it (owed: _debit; a hoard thing, which cannot be owed, is gone twice).  A take
+        made before the beat and not booked yet is out of its reach (the module's docstring).  Returns True when the
+        mirror ran."""
         if not is_v2(hive) or hive.get("dead"):
             return False
         try:
