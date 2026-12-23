@@ -3,11 +3,13 @@
     python tests/test_hollow_lines.py            (a second; no world is made)
 
   * the tables: every key the captive mind, the alien mind and the town watch ask for is there - the abduction, the tow
-    tether's moods, the Sorting Maw, every device and mode ("frame.dizzy", "cage.rain"), the people about a captive and
+    tether's moods, the Sorting Maw, every device and mode ("frame.dizzy", "cage.rain": the device keys built from the
+    KindSpec dump, every MindSpec's lines under its line prefix, and asking for every key the v1 table did), the factory
+    heard (amb.*) and the held women's whispers and plans (soc.*, plan.*), the people about a captive and
     her talk with the player, the Masks, the choir-speech, the witnesses, the families of the missing, the rumours by
     how much a town knows - with at least four lines each (a split key: four per category), and every inner thought
-    (every device and mode, taken, hive, hope, despair; every caste and a Mask's cover) with at least three (a caste:
-    six);
+    (every device and mode, taken, hive, hope, despair, the ambient and social keys, the player's phrases and taps
+    heard; every caste and a Mask's cover) with at least three (a caste: six);
   * every line is a (plain, strong) pair of non-empty strings, every thought a non-empty string, and no line repeats
     within its key; the lines use only the known names ({name}, {rel}, {full}, {first}, {town}, {captor}, {kin},
     {device}, {job}) and every one of them formats, with every name and with none, leaving no brace behind;
@@ -48,7 +50,8 @@ def check(ok, what):
 
 
 # ---------------------------------------------------------------- what the other parts of the Hollow ask for
-DEVICE_MODES = {
+# the v1 table as it was written by hand: the table built from the dump (below) must ask for every key of it
+V1_DEVICE_MODES = {
     "berth": ["enter", "struggle", "panic", "muffled", "plead", "endure", "watch", "dream", "despair", "wake"],
     "frame": ["enter", "struggle", "endure", "count", "plead", "call", "watch_gems", "dizzy", "faint", "cold", "despair", "gem",
               "tingle"],
@@ -61,7 +64,27 @@ DEVICE_MODES = {
     "echo": ["enter", "speak", "silence", "rage", "despair"],
     "cage": ["enter", "call", "plead", "despair", "gel_refuse", "gel_eat", "comfort", "pace", "rain", "night"],
 }
+
+
+def device_modes():
+    """Every kind's line keys from the KindSpec dump (kindspec.dump(), what tools/dump_kindspec.py writes): each MindSpec's
+    lines under its line prefix (the dynamo's walkers are "wheel."; economy_minds.md 7.7) - so a factory kind's lines are
+    asked for as soon as its row names them - and the pens' ("cage": no kind)."""
+    from sentient.hollow import kindspec as KS
+    out = {}
+    for key, row in KS.dump().items():
+        m = row.get("mind") or {}
+        if m.get("lines"):
+            out[m.get("line_kind") or key] = list(m["lines"])
+    out["cage"] = list(V1_DEVICE_MODES["cage"])
+    return out
+
+
+DEVICE_MODES = device_modes()
 DEVICE_KEYS = ["%s.%s" % (k, m) for k, ms in DEVICE_MODES.items() for m in ms]
+# the factory heard (ambient.py) and the held women's social life (social.py): WP-24's own keys
+AMB_KEYS = ["amb.heart_stop", "amb.dark", "amb.light", "amb.strike", "amb.scream", "amb.bells", "amb.haze", "amb.shift"]
+SOC_KEYS = ["soc.door", "soc.route", "soc.help", "soc.kin", "soc.strike", "soc.count", "plan.form", "plan.go"]
 CAPTIVE_KEYS = (["taken_grab", "taken_stun_wake", "taken_beam", "taken_lure_turn", "ufo_inside", "first_alien", "hive_arrive",
                  "items_gone",
                  "tether_comply", "tether_plead", "tether_resist", "tether_panic", "tether_fight", "tether_limp_wake",
@@ -70,10 +93,17 @@ CAPTIVE_KEYS = (["taken_grab", "taken_stun_wake", "taken_beam", "taken_lure_turn
                 + ["alien_near", "alien_leaves", "kin_seen", "fellow_seen", "townsfolk_seen", "rescuer_seen", "rescuer_plea", "transfer",
                    "freed_flee", "freed_relief", "freed_rage", "freed_shaken", "rescued_thanks", "home_longing", "despair_general",
                    "greet", "reply_name", "reply_where", "reply_who", "reply_how_long", "reply_help", "reply_alien", "reply_default",
-                   "reply_insult"])
+                   "reply_insult"]
+                + AMB_KEYS + SOC_KEYS)
 CAPTIVE_SPLIT = {"alien_near": CL.CATEGORIES + ("despair",), "alien_leaves": CL.CATEGORIES + ("despair",),
                  "greet": CL.CATEGORIES + ("despair",)}
-CAPTIVE_THOUGHTS = DEVICE_KEYS + ["taken", "hive", "hope", "despair"]
+CAPTIVE_THOUGHTS = DEVICE_KEYS + ["taken", "hive", "hope", "despair"] + AMB_KEYS + SOC_KEYS + ["plan.wait"]
+# the player's fixed words and taps heard (panel_text.PHRASES, TAPS; integration G-11): a thought each
+try:
+    from sentient.hollow import panel_text as _PT              # noqa: E402
+    CAPTIVE_THOUGHTS += ["phrase.%s" % k for k in _PT.PHRASES] + ["tap.%s" % k for k in _PT.TAPS]
+except ImportError:                                            # (a tree before panel v2)
+    pass
 ALIEN_KEYS = ["mask_greet", "mask_small_talk", "mask_where", "mask_name", "mask_job", "mask_lure_injured", "mask_lure_curious",
               "mask_lure_kin", "mask_lure_voice", "mask_lure_trade", "mask_accept", "mask_refused", "mask_insist", "mask_slip",
               "mask_reveal",
@@ -230,10 +260,14 @@ def table_checks():
         n = sum(len(lst) for v in mod.LINES.values() for _, lst in lists_of(v))
         print("     (%s: %d keys, %d pairs)" % (label, len(mod.LINES), n))
 
+    # the device keys from the dump ask for every key the v1 table asked for (and more where a row names more)
+    lost = ["%s.%s" % (k, m) for k, ms in V1_DEVICE_MODES.items() for m in ms if m not in DEVICE_MODES.get(k, ())]
+    check(not lost, "the device keys built from the KindSpec dump ask for every key of the v1 table (%d keys from %d kinds%s)"
+          % (len(DEVICE_KEYS), len(DEVICE_MODES), (" - lost %s" % lost) if lost else ""))
     # the thoughts
     miss = [k for k in CAPTIVE_THOUGHTS if len(CL.THOUGHTS.get(k) or []) < 3]
-    check(not miss, "captive thoughts: every device and mode, taken, hive, hope and despair - 3 or more each%s"
-          % ((" - short: %s" % miss) if miss else ""))
+    check(not miss, "captive thoughts: every device and mode, taken, hive, hope and despair, the ambient and social keys, the "
+          "player's phrases and taps heard - 3 or more each%s" % ((" - short: %s" % miss) if miss else ""))
     check(set(CASTE_KEYS) == set(CASTES), "the alien thoughts cover every caste of the hive (hollow.CASTES)")
     miss = [k for k in CASTE_KEYS if len(AL.THOUGHTS.get(k) or []) < 6] + ([] if len(AL.THOUGHTS.get("mask_cover") or []) >= 3
                                                                            else ["mask_cover"])

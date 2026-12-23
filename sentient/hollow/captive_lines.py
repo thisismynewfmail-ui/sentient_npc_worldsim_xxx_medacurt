@@ -6,9 +6,17 @@ LINES[key] is a list of (plain, strong) pairs, or {category: [pairs]} for lines 
 caller asks for it with cat=).  The keys: the abduction (taken_grab, taken_stun_wake, taken_beam, taken_lure_turn,
 ufo_inside, first_alien, hive_arrive, items_gone), the tow tether's moods (tether_comply ... tether_limp_wake), the
 Sorting Maw (maw_search, maw_band, maw_through), every device and mode as "<kind>.<mode>" ("frame.dizzy",
-"cage.rain"), the people about her (alien_near, kin_seen, rescuer_plea, transfer, freed_*, home_longing ...) and her
-talk with the player (greet, reply_*).  THOUGHTS[key] are her inner thoughts (what the R key shows) for every
-"<kind>.<mode>", the tether and Maw keys, and "taken", "hive", "hope", "despair": think().
+"cage.rain"), the people about her (alien_near, kin_seen, rescuer_plea, transfer, freed_*, home_longing ...), her
+talk with the player (greet, reply_*), the factory as she hears it (ambient.py: amb.heart_stop, amb.dark, amb.light,
+amb.strike, amb.scream, amb.bells, amb.haze, amb.shift), and her social life (social.py: a rumour whispered on -
+soc.door, soc.route, soc.help, soc.kin, soc.strike, soc.count - and a plan agreed and begun: plan.form, plan.go).
+THOUGHTS[key] are her inner thoughts (what the R key shows) for every "<kind>.<mode>", the tether and Maw keys, the
+ambient and social keys (and plan.wait), the player's fixed phrases and taps heard (phrase.<key>, tap.<key>:
+panel_text.PHRASES and TAPS), and "taken", "hive", "hope", "despair": think().
+
+The factory's 33 kinds keep their own lines and thoughts in their per-kind text modules (sentient/hollow/klines/<key>.py,
+plan.md 0.3): load_klines() merges every module named in klines/__init__.py's KINDS at import, each checked (its own
+kind's keys only, one-line pairs).
 
 pick() chooses a line the way display_lines.pick does: the speaker's category, the strong variant when the player
 accepted the 18+ notice and Strong language is on (ai/rating.py: 75 % of the time), formatted with names - {name} (who
@@ -1002,7 +1010,121 @@ THOUGHTS = {
              "If one of us gets out, she'll bring the others.", "I will see home again."],
     "despair": ["Nobody's coming.", "I'm stock. That's all.", "I can't remember the sky.", "Maybe this is all there is now.",
                 "I'm so tired of being afraid."],
+    # ---------------------------------------------------------------- the factory heard (ambient.py), social life (social.py)
+    "amb.heart_stop": ["The heart stopped. Everything here hangs on it.", "Their heart can fail. So can they.",
+                       "For a moment the whole hive held its breath."],
+    "amb.dark": ["Dark. Now is the time - if there is a time.", "The machines are dying down. Listen.",
+                 "In the dark they can't see us either."],
+    "amb.light": ["Back to the green. Back to waiting.", "They mend everything so fast.", "Next time it fails, be ready."],
+    "amb.strike": ["We're doing it. We're really doing it.", "They can't make us breathe for them.",
+                   "Every one of us who stops is a crack in them."],
+    "amb.scream": ["Someone screamed through their nerves. They felt it.", "They staggered. They can be hurt.",
+                   "Whoever she is, she's brave."],
+    "amb.bells": ["Don't follow the bells.", "The bells are in my head. Get out of my head.", "My feet want to walk. I won't let them."],
+    "amb.haze": ["The sweet air. Don't sleep.", "Hold on to the fear. It's mine.", "Breathe shallow. Stay awake."],
+    "amb.shift": ["Another shift.", "Who goes this time?", "Count the shifts. Count the days."],
+    "soc.door": ["A door that goes slack. Remember it.", "If the seals let go, I run.", "Somewhere there's a way through."],
+    "soc.route": ["The bone arch, the long hall, the stair.", "There is a way up. Somebody has walked it.", "Remember the turns."],
+    "soc.help": ["Somebody's coming.", "Outside, they know.", "Hold on. Just hold on."],
+    "soc.kin": ["Families, held apart. Not forever.", "She's here. She's alive.", "I'll find her."],
+    "soc.strike": ["Together. When the sign comes.", "They need our rhythm. They won't have it.", "Wait for the sign."],
+    "soc.count": ["Count their rounds. There's a gap.", "Between the watchers, nobody looks.", "The guards' rhythm is our clock."],
+    "plan.form": ["When it comes, we go together.", "Not alone. Never alone again.", "Two of us. Then more."],
+    "plan.wait": ["Wait for the window.", "Not yet. Soon.", "Be ready when it comes."],
+    "plan.go": ["Now. Run.", "Don't look back.", "Like we said. Like we said."],
+    "phrase.help": ["Help is coming. Is it? Please let it be.", "Someone said help is coming.", "Hold on to those words."],
+    "phrase.hold": ["Not much longer. Hold on.", "Someone told me to hold on. So I will.", "Hold on. Just hold on."],
+    "phrase.name": ["My name. I'm still me.", "They can't take my name.", "Say it to yourself. Your own name."],
+    "phrase.look": ["My people are looking for me.", "Someone at home hasn't given up.", "They're looking. They're still looking."],
+    "phrase.breathe": ["Breathe slowly. I'm not alone.", "In, and out. Slowly.", "Not alone. Not alone."],
+    "tap.hope": ["Long, short, long. Hope.", "Someone out there is tapping.", "Hope. Hope."],
+    "tap.together": ["Three short. Together.", "We're not alone in this.", "Together."],
+    "tap.wait": ["Two long. Wait.", "Wait. Not yet.", "Someone says wait."],
 }
+
+# ---------------------------------------------------------------- the factory heard and whispered (economy_minds.md 7.5, 7.6)
+# (after THOUGHTS so that the tables above stay the v1 ones line for line; merged into LINES here)
+LINES.update({
+    # the ambient words (ambient.py): what the factory's own sounds and failures make her say
+    "amb.heart_stop": [("The beat - it's stopped. Listen. It's stopped.", "The beat's stopped - listen, damn it, it's stopped!"),
+                       ("The whole place has gone quiet. Something has happened to their heart.",
+                        "The whole bloody place has gone quiet - something's happened to their heart."),
+                       ("No drum in the walls. For the first time, no drum.", "No drum in the walls. For the first damned time, no drum."),
+                       ("Did you feel that? The floor stopped beating.", "Did you feel that? The floor's stopped beating - gods!"),
+                       ("If their heart can stop, they can falter. Remember that.",
+                        "If their heart can stop, the bastards can falter. Remember it.")],
+    "amb.dark": [("The lights - they're going out!", "The lights are going out - gods, the lights!"),
+                 ("Dark. All of it, dark.", "It's all gone dark - bloody hell."),
+                 ("Their machines are failing - I can hear them dying down.", "Their machines are failing - listen to them die, damn them."),
+                 ("Something broke. Something of theirs broke.", "Something broke. Something of theirs finally broke."),
+                 ("Hold still. Listen. Who's moving in the dark?", "Hold still. Listen. Who the hell's moving in the dark?")],
+    "amb.light": [("The light's back. Of course it is.", "The light's back. Of course it bloody is."),
+                  ("They've mended it already.", "They've mended it already, damn them."),
+                  ("Green again. Everything green again.", "Green again. Every damned thing green again."),
+                  ("So short. It was dark for so short a time.", "Dark for no time at all - curse it.")],
+    "amb.strike": [("They've stopped breathing with it - someone's broken the rhythm!", "Someone's broken their rhythm - good, GOOD!"),
+                   ("Hear that? The breath's gone ragged. That's us. That's ours.",
+                    "Hear that? The breath's gone ragged - that's us, damn them, that's ours."),
+                   ("They're striking. They're really doing it.", "They're striking - gods, they're really doing it!"),
+                   ("The rhythm stuttered. We're not stock. We're not.", "The rhythm stuttered. We're not their bloody stock.")],
+    "amb.scream": [("That scream - it went right through the walls.", "That scream went right through the bloody walls."),
+                   ("Somebody's fighting them from inside their own nerves.", "Somebody's fighting them from inside their own damned nerves."),
+                   ("They staggered. Did you see? They all staggered.", "They staggered - did you see? Every one of the bastards staggered."),
+                   ("Scream again. Whoever you are, scream again.", "Scream again, whoever you are - scream till they choke on it.")],
+    "amb.bells": [("Those bells again. Don't listen. Don't follow.", "Those damned bells again. Don't listen. Don't follow them."),
+                  ("My feet want to go. I won't let them.", "My feet want to go to them. I bloody won't."),
+                  ("Every time the bells ring, someone walks away and doesn't come back.",
+                   "Every time those bells ring someone walks off and never comes back."),
+                  ("Stop your ears. Sing something. Anything.", "Stop your ears - sing something, anything, damn it.")],
+    "amb.haze": [("The air's gone sweet. Don't breathe deep.", "The air's gone sweet - don't breathe it deep, for gods' sake."),
+                 ("It's that smoke again. It makes the fear go soft.", "That bloody smoke again. It makes the fear go soft."),
+                 ("I can't hold on to being afraid. I need to be afraid.", "I can't hold on to the fear. I need it, damn it."),
+                 ("Grey haze in the hall. Count your breaths.", "Grey haze in the hall. Count your breaths and stay awake.")],
+    "amb.shift": [("The shift bell. They'll come for the next of us now.", "The shift bell - they'll come for the next of us now, damn them."),
+                  ("That bell means someone's going to their machines.", "That bell means some poor soul's going to their machines."),
+                  ("Another shift. Another day gone, I think. I've lost count.",
+                   "Another shift. Another day gone, I think - I've lost bloody count."),
+                  ("Don't let it be me. Not yet. Let me rest.", "Don't let it be me - not yet, gods, let me rest.")],
+    # whispered from one held woman to the next (social.py): a rumour passing
+    "soc.door": [("Listen - the doors go slack when the light dims. I've seen it.",
+                  "Listen - the doors go slack when the light dims. I've bloody seen it."),
+                 ("There's a door that doesn't always close. Remember where.", "There's a door that doesn't always shut. Remember where, damn it."),
+                 ("When their power fails, the seals let go. Pass it on.", "When their power fails, the seals let go. Pass it on, quick."),
+                 ("I saw a door stand open. Just once. Once is enough.", "I saw a door stand open. Just once. Once is bloody enough.")],
+    "soc.route": [("The way up goes past the hall of glass, then left. Remember it.",
+                   "The way up goes past the glass hall, then left. Don't you forget it."),
+                  ("I counted the turns. Seven to the stair. Seven.", "I counted the turns. Seven to the stair - seven, damn it."),
+                  ("There's a shaft that climbs to the light. I felt the cold air.",
+                   "There's a shaft that climbs to the light - I felt the bloody cold air."),
+                  ("Learn this by heart: the bone arch, the long hall, the stair.", "Learn it by heart: the bone arch, the long hall, the stair.")],
+    "soc.help": [("Someone came from outside. A real person. They're looking.", "Someone came from outside - a real person. They're looking for us."),
+                 ("They know we're here. People know.", "They know we're here. People bloody know."),
+                 ("Help is coming. I heard it. Hold on.", "Help's coming - I heard it. Hold on, damn you, hold on."),
+                 ("Don't give up yet. There's somebody out there.", "Don't you give up yet. There's somebody out there.")],
+    "soc.kin": [("There's a woman down the hall asking after her sister. She's here too.",
+                 "There's a woman down the hall asking after her sister - she's here too, gods help them."),
+                ("Sisters and cousins, both held. They keep families apart here.",
+                 "Sisters and cousins, both held - and the bastards keep them apart."),
+                ("I saw a face I knew. Someone's sister. She's alive.", "I saw a face I knew - someone's sister. She's alive, damn it, alive."),
+                ("Tell her: her kin is here, and alive. Tell her.", "Tell her: her kin is here and alive. Bloody well tell her.")],
+    "soc.strike": [("When the next sign comes, we stop. All of us. Pass it on.", "When the next sign comes we stop - all of us. Pass it on."),
+                   ("Three taps means together. Remember: together.", "Three taps means together. Together, damn it."),
+                   ("Not yet. Wait for the sign. Then all at once.", "Not yet - wait for the sign, then all at once."),
+                   ("They need us to keep their rhythm. So we won't.", "They need us to keep their rhythm. So we bloody won't.")],
+    "soc.count": [("The watchers pass every quarter hour. Between, nobody looks.", "The watchers pass every quarter hour. Between, nobody bloody looks."),
+                  ("I've counted their rounds. There's a gap, and it's long.", "I've counted their rounds - there's a gap, a long one."),
+                  ("At night the watcher comes slower. Count with me.", "At night the watcher comes slower. Count with me, damn it."),
+                  ("Learn the rhythm of the guards. It's the only clock we have.", "Learn the guards' rhythm - it's the only clock we've got.")],
+    # a plan between women who trust each other: agreed in a whisper, and its moment
+    "plan.form": [("When it comes, we go together. You and me.", "When it comes we go together - you and me, no matter what."),
+                  ("Next time the lights fail, we run for the door. Agreed?", "Next time the lights fail we run for that door. Agreed?"),
+                  ("Don't wait for me. If I fall, keep going.", "Don't wait for me. If I fall, you keep bloody going."),
+                  ("We'll need each other to get out. I'm with you.", "We'll need each other to get out of this hell. I'm with you.")],
+    "plan.go": [("Now - this is it! Go, go!", "Now - this is it! Go, damn it, GO!"),
+                ("The door - like we said! Come on!", "The door - like we said! Come ON!"),
+                ("Stay close. Don't look back.", "Stay close and don't you look back."),
+                ("It's now or never. With me!", "It's now or never - with me, gods help us!")],
+})
 
 FALLBACK = [("...", None)]
 # a name the caller did not give (or gave empty) reads as one of these
@@ -1086,3 +1208,88 @@ def think(key, n=None, rng=None, **fmt):
     rng = rng or random
     opts = THOUGHTS.get(key) if isinstance(key, str) else None
     return fill(rng.choice(opts) if opts else "...", n, NAMES, fmt)
+
+
+# ---------------------------------------------------------------- the per-kind text modules (plan.md 0.3, economy_minds.md 7.7)
+LONGEST = 110                       # a speech bubble's worth: no line or thought is longer (tests/test_hollow_lines.py)
+KLINES = ()                         # the kinds whose LINES and THOUGHTS were merged
+
+
+def _prefixes(key):
+    """The line keys a kind's text module may hold: "<key>." and "<its MindSpec line_kind>." (the dynamo's walkers are
+    "wheel."), and its first-sight line "sight.<key>" (ambient.py)."""
+    out = [key + "."]
+    try:
+        from . import kindspec as KS
+        lk = ((KS.SPECS.get(key) or {}).get("mind") or {}).get("line_kind")
+        if lk:
+            out.append(lk + ".")
+    except Exception:
+        pass
+    return tuple(out)
+
+
+def _check_pairs(mod, k, v):
+    if isinstance(v, dict):
+        if not v:
+            raise ValueError("klines/%s.py: LINES[%r] is an empty dict" % (mod, k))
+        for cat, lst in v.items():
+            if cat not in CATEGORIES + ("despair",):
+                raise ValueError("klines/%s.py: LINES[%r] has the unknown category %r" % (mod, k, cat))
+            _check_pairs(mod, k, lst)
+        return
+    if not isinstance(v, (list, tuple)) or not v:
+        raise ValueError("klines/%s.py: LINES[%r] must be a list of (plain, strong) pairs" % (mod, k))
+    for p in v:
+        if not (isinstance(p, (list, tuple)) and len(p) == 2 and all(isinstance(x, str) and x.strip() and len(x) <= LONGEST
+                                                                     and "\n" not in x for x in p)):
+            raise ValueError("klines/%s.py: LINES[%r] holds %r - a (plain, strong) pair of one-line strings of at most %d "
+                             "characters" % (mod, k, p, LONGEST))
+
+
+def load_klines(package=None, kinds=None):
+    """Merge LINES and THOUGHTS of every per-kind text module named in klines/__init__.py's KINDS (plan 0.3; WP-31 writes
+    the stubs, each device package its kind's text) into this module's tables.  A module's keys are its own kind's
+    ("<key>.<mode>", "<line_kind>.<mode>", "sight.<key>"); every line a (plain, strong) pair of one-line strings of at
+    most LONGEST characters (or {category: pairs}), every thought a one-line string - else a ValueError naming the
+    module (as the KindSpec rows are checked at import).  The content rules (the word scans, the names, four pairs a
+    key) are tests/test_hollow_lines.py's, over the merged tables.  Returns the kinds merged; no klines package: ()."""
+    global KLINES
+    import importlib
+    pkg = package or (__package__ + ".klines")
+    try:
+        root = importlib.import_module(pkg)
+    except ImportError:
+        return ()
+    names = kinds if kinds is not None else getattr(root, "KINDS", ())
+    if not isinstance(names, (tuple, list)):
+        raise ValueError("klines/__init__.py: KINDS must be a tuple of kind keys")
+    lines_new, thoughts_new = {}, {}
+    for key in names:
+        if not (isinstance(key, str) and key.replace("_", "").isalpha() and key.islower()):
+            raise ValueError("klines/__init__.py: %r is not a kind key" % (key,))
+        mod = importlib.import_module("%s.%s" % (pkg, key))
+        ok = _prefixes(key) + ("sight.%s" % key,)
+        for what, table in (("LINES", getattr(mod, "LINES", None)), ("THOUGHTS", getattr(mod, "THOUGHTS", None))):
+            if table is None:
+                continue
+            if not isinstance(table, dict):
+                raise ValueError("klines/%s.py: %s must be a dict" % (key, what))
+            for k, v in table.items():
+                if not (isinstance(k, str) and (k.startswith(ok[:-1]) or k == ok[-1])):
+                    raise ValueError("klines/%s.py: %s key %r is not its own kind's (%s)" % (key, what, k, ", ".join(ok)))
+                if what == "LINES":
+                    _check_pairs(key, k, v)
+                    lines_new[k] = v
+                else:
+                    if not (isinstance(v, (list, tuple)) and v and all(isinstance(x, str) and x.strip() and len(x) <= LONGEST
+                                                                       and "\n" not in x for x in v)):
+                        raise ValueError("klines/%s.py: THOUGHTS[%r] must be a list of one-line strings" % (key, k))
+                    thoughts_new[k] = list(v)
+    LINES.update(lines_new)
+    THOUGHTS.update(thoughts_new)
+    KLINES = tuple(KLINES) + tuple(k for k in names if k not in KLINES)
+    return tuple(names)
+
+
+load_klines()
