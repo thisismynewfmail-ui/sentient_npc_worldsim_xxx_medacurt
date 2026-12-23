@@ -181,8 +181,11 @@ def _seats(ctx):
         model = json.loads(re.search(r"\n  %s: \{.*?seats: (\[\[.*?\]\])" % key, js).group(1))
         plan = G2.build_hive2(3, size=size, blocks=False)
         spec = [s for s in G2.specs_of(plan if isinstance(plan, dict) else plan[0]) if s.get("kind") == "lung"][0]
+        near = float(re.search(r"SEAT_IN = ([\d.]+)", js).group(1))
         worst = turned = 0.0
         for i, (mx, mz) in enumerate(model):
+            in_ = 1.0 - near / math.hypot(mx, mz)
+            mx, mz = mx * in_, mz * in_
             pos, yaw = ctx.k.body_at(spec, i)
             hub, a = spec["hub"], -spec["f"] * math.pi / 2
             dx, dz = pos[0] - hub[0] - 0.5, pos[2] - hub[2] - 0.5

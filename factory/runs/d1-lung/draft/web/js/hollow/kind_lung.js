@@ -15,7 +15,7 @@ import { c01, rawCol, hexCol, mergeX, sweep, latheX, pathArc, rootFlare, boneKno
 import { TAU } from './anchors.js';
 import { seat, glowStep } from './kinds_common.js';
 
-const SEAT_H = 0.42;                               // (poses.SEATS.deep.h; dev_lung.SEAT_H says the same)
+const SEAT_H = 0.64;                               // over the socket block a throne has grown on (0.625 m); dev_lung.SEAT_H and pose_lung's seatH say the same
 const PLAN = {
   // k: the thorax's width over the small hive's; RC: the core's radius; seats: the throne cells' centres; pipes: where the
   // three exhaust pipes go through the grating, just outside the rail (the first beside the panel's stand)
@@ -23,9 +23,11 @@ const PLAN = {
   L: { k: 1.5, RC: 4.75, seats: [[-3.5, 6.5], [-7.5, 0.5], [-3.5, -6.5], [3.5, -6.5], [7.5, 0.5], [3.5, 6.5]], pipes: [[-3.2, 4.4], [3.75, -3.35], [-4.2, -2.75]] },
 };
 const planOf = (v) => PLAN[v] || PLAN.S;
+const SEAT_IN = 0.15;                               // she sits this much nearer the axis than her cell's middle: clear of the anchor's chair back (dev_lung.SEAT_IN)
+const inOf = (c) => { const l = Math.hypot(c[0], c[1]), k = 1 - SEAT_IN / l; return [c[0] * k, c[1] * k]; };
 const yawOf = (c) => Math.atan2(c[0], c[1]);       // a seat at c facing the axis (she faces -z at yaw 0)
 const RING_Y = 4.75, BASE_Y = 5.0, H = 4.0, TOP = 9.3, CEIL = 10;     // the ring at the thorax's foot; the lungs' foot and height; their hanging point
-const FOOT_Y = 0.293, WHEEL_Y = 1.18, WHEEL_R = 0.17;
+const FOOT_Y = 0.515, LIFT = 0.22, WHEEL_Y = 1.18, WHEEL_R = 0.17;
 const VEINS = 3.6;                                 // the membrane's veins lie by its own metres: it is made this much smaller and drawn larger, so they are a lung's, not a leaf's
 const EASED = 1.3;                                 // (dev_lung.EASED)
 const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -131,7 +133,7 @@ const dirOf = (c) => { const l = Math.hypot(c[0], c[1]); return [c[0] / l, c[1] 
 function boomPath(L, i) {                                               // from the throne's hose up over the landing into the ring's middle
   const [ux, uz, r] = dirOf(L.seats[i]), wx = -uz, wz = ux, s = i % 2 ? -1 : 1, at = (d, y, o = 0) => [ux * d + wx * o * s, y, uz * d + wz * o * s];
   const lift = [0, 0.16, -0.08, 0.1, -0.05, 0.12][i];
-  return [at(r - 0.42, 2.26, 0.7), at(r - 0.58, 2.85, 0.68), at(r - 1.2, 3.95 + lift, 0.42), at(2.55 * L.k * 0.95, 5.0 + lift, 0.06), at(1.25 * L.k, 5.12), at(0.32, 5.0)];
+  return [at(r - 0.42, 2.46, 0.7), at(r - 0.58, 3.0, 0.68), at(r - 1.2, 3.95 + lift, 0.42), at(2.55 * L.k * 0.95, 5.0 + lift, 0.06), at(1.25 * L.k, 5.12), at(0.32, 5.0)];
 }
 function pipePath(L, i) {
   const c = L.pipes[i], [ux, uz, r] = dirOf(c), at = (d, y) => [ux * d, y, uz * d], rise = [0.0, 0.2, 0.1][i];
@@ -265,7 +267,7 @@ const KIND = {
   origin: [-0.5, 5, 0.5],                          // the hub cell the server's g.ax names, in this frame
   far: true,
   variant: (dev) => (dev.g && dev.g.R > 7 ? 'L' : ''),
-  seats: PLAN.S.seats.map((c) => seat(c[0], SEAT_H, c[1], yawOf(c))), pose: 'lung',
+  seats: PLAN.S.seats.map((c) => seat(inOf(c)[0], SEAT_H, inOf(c)[1], yawOf(c))), pose: 'lung',
   standin: { on: 'calm', off: 'doze', mix: [['endure', 0.2], ['listen', 0.1]] },
   demo: { st: { on: 1, ph: 0.45, per: 10, rh: 0.75, pn: 0.8, mask: 63, still: 0, ease: 0, stut: 0 }, st2: { on: 1, ph: 0.95, per: 13, rh: 0.3, pn: 0, mask: 41, still: 1, ease: 0, stut: 1 }, occ: 6 },
   reads: ['ph', 'per', 'rh', 'pn', 'mask', 'still', 'ease', 'stut'],
@@ -273,7 +275,7 @@ const KIND = {
   lod: { build: 110, full: 70, any: 130, imp: 200 },
   view: [5.0, 12.5, -0.12, 2.75, 0.9], detail: [-1.6, 1.7, 3.6, 4.6, 0.9, 0.12], cam: [11, 2.2, 0.1],
   beacons: [[0, 7, 0, 3.5, '#d8d0c8', (d) => (d.vis && d.vis.s ? (0.25 + 0.5 * d.vis.s.b) * (0.4 + 0.6 * c01(d.st.rh)) : 0.3) * d.glowK]],
-  pick: [[-2.6, 4.4, -2.2, 2.6, 9.4, 2.2], ...PLAN.S.seats.map((c) => [c[0] - 0.5, 0, c[1] - 0.5, c[0] + 0.5, 1.7, c[1] + 0.5])],
+  pick: [[-2.6, 4.4, -2.2, 2.6, 9.4, 2.2], ...PLAN.S.seats.map((c) => [c[0] - 0.5, 0, c[1] - 0.5, c[0] + 0.5, 1.9, c[1] + 0.5])],
   // (from the anchor throne: the first pipe's wheel stands a step from the panel's stand in either hall)
   service: { restart: ['valve', [0.17, WHEEL_Y, -1.94]], _: ['valve', [0.17, WHEEL_Y, -1.94]] },
   span: 'column',
@@ -356,28 +358,35 @@ const KIND = {
     });
     // the thrones: the library's deep seat, grown up behind into a hood of vertebrae; a rail for her feet; the mask's hook
     const add = (list, g, c, y) => list.push(g.rotateY(y).translate(c[0], 0, c[1]));
-    L.seats.forEach((c, i) => {
-      const y = yawOf(c);
-      add(chitin, sac({ r: [0.235, 0.045, 0.25], seg: 8, ring: 5, stalk: 0, sq: [0.35, 0.45], q: far ? 0.5 : 1 }).translate(0, SEAT_H - 0.045, -0.06), c, y);
-      const back = [[0.03, 0, 0.6], [0.02, 0.5, 0.8], [0, 1.1, 1.06], [-0.02, 1.64, 1.14], [-0.03, 2.03, 0.9], [-0.03, 2.13, 0.54]];
+    L.seats.forEach((cell, i) => {
+      const y = yawOf(cell), c = inOf(cell);
+      // the socket it has grown on, swallowed: a blunt mound her seat is the top of, square to the cell as the block is. Throne 0
+      // stands on the hive's anchor, a chair block: a wider foot and a buttress behind take that in, roots drawn down over both
+      const block = (rx, ry, rz, h, z) => chitin.push(sac({ r: [rx, ry, rz], seg: 8, ring: 8, stalk: 0, sq: [0.16, 0.16] }).translate(cell[0], h, cell[1] + z));
+      block(0.36, 0.34, 0.36, SEAT_H - 0.332, 0);
+      if (!i) {
+        block(0.565, 0.55, 0.118, 0.5, 0.408); block(0.51, 0.31, 0.51, 0.22, 0);
+        if (!far) for (const [a, b] of [[0.2, 0.45], [-0.1, -0.22], [-0.3, -0.5]]) {
+          bone.push(sweep([[a, 1.3, 0.62], [(a + b) / 2, 1.09, 0.42], [b * 0.97, 0.95, 0.265], [b, 0.55, 0.265], [b * 1.04, 0.02, 0.24]], (t) => 0.036 * (1 - 0.35 * t), { radial: 4, nseg: 7 }).translate(cell[0], 0, cell[1]));
+        }
+      }
+      const back = [[0.03, 0, 0.62], [0.02, 0.7, 0.8], [0, 1.32, 1.06], [-0.02, 1.86, 1.14], [-0.03, 2.25, 0.9], [-0.03, 2.35, 0.54]];
       add(chitin, shellGeo(back, far ? 0.4 : 1), c, y);
       if (far) return;
       add(bone, sweep(back.map((p) => [p[0], p[1] + 0.01, p[2] + 0.05]), (t) => 0.06 * (1.2 - 0.6 * t), { radial: 5, nseg: 15, knot: 0.31 }), c, y);
-      add(chitin, rootFlare([0.03, 0, 0.6], [0, 1, 0], 0.12, { q: 0.71, seed: 40 + i, spread: 2.0, h: 0.26, roots: 3, seg: 10, nv: 3 }), c, y);
+      add(chitin, rootFlare([0.03, 0, 0.62], [0, 1, 0], 0.12, { q: 0.71, seed: 40 + i, spread: 2.0, h: 0.26, roots: 3, seg: 10, nv: 3 }), c, y);
       for (const s of [-1, 1]) for (const [h0, w, h1, z1] of [[1.0, 0.5, 0.78, 0.36], [1.62, 0.52, 1.3, 0.62]])
-        add(bone, sweep([[0, h0, h0 < 1.2 ? 1.05 : 1.17], [s * w * 0.72, h0 + 0.05, h0 < 1.2 ? 0.92 : 1.02], [s * w, (h0 + h1) / 2, (z1 + 0.8) / 2 + 0.06], [s * w * 0.96, h1, z1]], (t) => 0.036 * (1.1 - 0.75 * t * t), { radial: 4, nseg: 7 }), c, y);
+        add(bone, sweep([[0, h0 + LIFT, h0 < 1.2 ? 1.05 : 1.17], [s * w * 0.72, h0 + LIFT + 0.05, h0 < 1.2 ? 0.92 : 1.02], [s * w, (h0 + h1) / 2 + LIFT, (z1 + 0.8) / 2 + 0.06], [s * w * 0.96, h1 + LIFT, z1]], (t) => 0.036 * (1.1 - 0.75 * t * t), { radial: 4, nseg: 7 }), c, y);
       // the frame: each side one long bone that comes out of the shell as the arm, rises under her hand, turns over and runs down
-      // outside her knees to the grating; hooped ribs across under the seat; a rest under her feet on one bent stem from the root
+      // outside her knees to the grating; a rest under her feet on one bent stem out of the mound
       for (const s of [-1, 1]) {
-        add(bone, sweep([[s * 0.35, 0.82, 0.64], [s * 0.425, 0.64, 0.42], [s * 0.44, 0.59, 0.12], [s * 0.42, 0.765, -0.18], [s * 0.43, 0.7, -0.36], [s * 0.485, 0.42, -0.36], [s * 0.49, 0.18, -0.24], [s * 0.53, -0.02, -0.3]],
+        add(bone, sweep([[s * 0.35, 1.04, 0.64], [s * 0.425, 0.86, 0.42], [s * 0.44, 0.81, 0.12], [s * 0.42, 1.0, -0.18], [s * 0.43, 0.92, -0.36], [s * 0.485, 0.62, -0.37], [s * 0.49, 0.26, -0.26], [s * 0.53, -0.02, -0.32]],
           (t) => 0.034 * (1 + 0.5 * bump(t - 0.48, 0.09) - 0.25 * t + 0.6 * bump(t - 1, 0.1)), { radial: 5, nseg: 15, knot: 0.31, cap: true }), c, y);
-        add(chitin, sweep([[0, 0.05, -0.1 + s * 0.1], [s * 0.05, 0.16, -0.06 + s * 0.08], [s * 0.15, 0.3, -0.06]], (t) => 0.036 * (1.2 - 0.6 * t), { radial: 4, nseg: 4 }), c, y);
       }
-      for (const z of [-0.24, -0.08, 0.08]) add(bone, sweep([[-0.21, 0.32, z], [0, 0.25, z], [0.21, 0.32, z]], 0.02, { radial: 4, nseg: 4 }), c, y);
       add(chitin, sac({ r: [0.23, 0.026, 0.105], seg: 8, ring: 4, stalk: 0, sq: [0.4, 0.45] }).rotateX(0.2).translate(0, FOOT_Y, -0.565), c, y);
-      add(bone, sweep([[0, FOOT_Y, -0.565], [0.01, 0.14, -0.48], [0, 0.04, -0.1], [0.02, 0.05, 0.4], [0.03, 0.14, 0.62]], 0.034, { radial: 5, nseg: 7, knot: 0.2 }), c, y);
-      add(glow, sweep([[-0.46, 0.73, -0.16], [-0.473, 0.61, 0.1]], 0.007, { radial: 3, nseg: 1 }), c, y);
-      add(glow, sweep([[0.46, 0.73, -0.16], [0.473, 0.61, 0.1]], 0.007, { radial: 3, nseg: 1 }), c, y);
+      add(bone, sweep([[0, FOOT_Y, -0.565], [0.01, FOOT_Y - 0.12, -0.52], [0, 0.16, -0.22]], 0.045, { radial: 5, nseg: 5, knot: 0.3 }), c, y);
+      add(glow, sweep([[-0.46, 0.95, -0.16], [-0.473, 0.83, 0.1]], 0.007, { radial: 3, nseg: 1 }), c, y);
+      add(glow, sweep([[0.46, 0.95, -0.16], [0.473, 0.83, 0.1]], 0.007, { radial: 3, nseg: 1 }), c, y);
     });
     return { base: far ? { bone, chitin } : { bone, chitin, sinew: flesh, glow } };
   },
@@ -407,12 +416,12 @@ const KIND = {
     v.tip = []; v.hook = []; v.hookQ = []; v.face = []; v.faceQ = []; v.wq = []; v.wp = [];
     const local = (c, y, x, h, z) => new THREE.Vector3(c[0] + x * Math.cos(y) + z * Math.sin(y), h, c[1] - x * Math.sin(y) + z * Math.cos(y));
     const E = new THREE.Euler(), gq = dev.qInv.clone().invert();
-    L.seats.forEach((c, i) => {
-      const y = yawOf(c), b = boomPath(L, i)[0], side = i % 2 ? -1 : 1;
+    L.seats.forEach((cell, i) => {
+      const y = yawOf(cell), c = inOf(cell), b = boomPath(L, i)[0], side = i % 2 ? -1 : 1;
       v.tip.push(new THREE.Vector3(b[0], b[1] - 0.05, b[2]));
-      v.hook.push(local(c, y, -side * 0.4, 0.88, -0.2));                                  // (at the arm the hose hangs over)
+      v.hook.push(local(c, y, -side * 0.42, 1.1, -0.2));                                  // (at the arm the hose hangs over)
       v.hookQ.push(gq.clone().multiply(new THREE.Quaternion().setFromEuler(E.set(-0.5, y - side * 0.9, 0, 'YXZ'))));
-      v.face.push(local(c, y, 0, 1.17, 0.16));
+      v.face.push(local(c, y, 0, 1.39, 0.16));
       v.faceQ.push(gq.clone().multiply(new THREE.Quaternion().setFromEuler(E.set(0.3, y, 0, 'YXZ'))));
     });
     L.pipes.forEach((c, i) => {
