@@ -11,6 +11,7 @@ here: a ring on deck 1, a hall loop on deck 2 (a Drone's hand station) and on de
   W8  the message: what changed only, never over 1.5 KB, nothing to a far hive, none for v1
   W9  the women: true counts, the halt felt by temper, one word in two hours; every line within the Hollow's rules
   W10 the Works' factors; the hoist beside the capsules; the time it all takes
+  W11 the castes' chores at the ways (where chores.py has them)
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_transit.py
 """
@@ -599,9 +600,44 @@ def w10():
     check(ms < 2.0, "W10 a turn of a hive's ways: %.3f ms" % ms)
 
 
+@guarded
+def w11():
+    try:
+        from sentient.hollow import chores as CH
+    except ImportError:
+        print("     W11 the castes' chores are not in this tree yet")
+        return
+    if "rack" not in CH.HIVE_JOBS:
+        print("     W11 chores.py does not take the ways' work yet (its seam: runs/ways2/chores_seam.patch)")
+        return
+    H, hive = rig(player=LOOMS)
+    ECO.put(hive, "resin", 5)
+    hive["units"].append("a9")
+    go(H, hive, 5)
+    dev = dev_of(hive, "loom:1")
+    L.put(hive, "silk", 3, dev)
+    waits = CH._tray_waits({"dev": dev, "hive": hive})
+    W.jam(H, hive, "loop3", 9.0, "someone")
+    check(not waits and CH._tray_waits({"dev": dev, "hive": hive}), "W11 a tray whose way stands waits for a Drone's hands")
+    j = [x for x in CH.hive_jobs(H, hive, "wright", H.now()) if x["k"] == "ways" and x["job"] == "unjam"]
+    ok = j and not CH.do(H, hive, None, "unjam", H.s.player.id, **j[0]["kw"]) and CH.do(H, hive, None, "unjam", "a9", **j[0]["kw"])
+    check(ok and W.state(hive, "loop3")["st"] == "run" and hive["eco"]["stats"]["chores"]["unjam"] == 1, "W11 a Wright's chore frees it, the player's hand never")
+    hive["ways"]["w"]["loop2"]["wear"] = 0.6
+    r0 = ECO.stock_of(hive, "resin")
+    j = [x for x in CH.hive_jobs(H, hive, "wright", H.now()) if x["job"] == "grease"]
+    ok = j and CH.do(H, hive, None, "grease", "a9", **j[0]["kw"])
+    check(ok and W.state(hive, "loop2")["wear"] == 0 and abs(r0 - ECO.stock_of(hive, "resin") - 0.2) < 1e-6, "W11 greased for 0.2 resin")
+    H.s.player.pos = [10.5, 36.0, 68.5]
+    L.put(hive, "clotsilk", 3, dev_of(hive, "arbour:1"))
+    go(H, hive, 3)
+    j = [x for x in CH.hive_jobs(H, hive, "drone", H.now()) if x["job"] == "rack"]
+    ok = j and CH.do(H, hive, None, "rack", "a9", **j[0]["kw"])
+    check(ok and any(x["res"] == "clotsilk" for x in hive["ways"]["ride"]), "W11 a Drone hangs the arbour's goods")
+
+
 if __name__ == "__main__":
     t0 = time.time()
-    for f in (w1, w2, w3, w4, w5, w6, w7, w8, w9, w10):
+    for f in (w1, w2, w3, w4, w5, w6, w7, w8, w9, w10, w11):
         f()
     print("%s in %.1f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     sys.exit(1 if FAILS else 0)

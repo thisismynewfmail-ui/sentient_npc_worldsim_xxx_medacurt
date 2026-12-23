@@ -94,12 +94,12 @@ TAKE_LV, TIP_LV, TIP_NOISE = 0.03, 0.06, ("crash", 0.8)
 # the castes' work at a way, as chores no machine hosts (chores.hive_jobs takes jobs(); chores.do calls do_job)
 CHORES = {
     "unjam": {"job": "unjam", "caste": ("wright",), "when": None, "w": 1.4, "dur": 8.0, "anim": "work", "needs": {},
-              "fn": "ways", "unseen_h": None, "claim": "hive:way", "ttl": 60.0, "boost": None, "score": None},
+              "fn": "way_unjam", "unseen_h": None, "claim": "hive:way", "ttl": 60.0, "boost": None, "score": None},
     "grease": {"job": "grease", "caste": ("wright",), "when": None, "w": 0.5, "dur": 7.0, "anim": "work",
-               "needs": {"resin": GREASE_RESIN}, "fn": "ways", "unseen_h": None, "claim": "hive:way", "ttl": 60.0,
+               "needs": {"resin": GREASE_RESIN}, "fn": "way_grease", "unseen_h": None, "claim": "hive:way", "ttl": 60.0,
                "boost": None, "score": None},
     "rack": {"job": "rack", "caste": ("drone",), "when": None, "w": 0.95, "dur": 4.0, "anim": "work", "needs": {},
-             "fn": "ways", "unseen_h": None, "claim": "hive:way", "ttl": 45.0, "boost": None, "score": None},
+             "fn": "way_rack", "unseen_h": None, "claim": "hive:way", "ttl": 45.0, "boost": None, "score": None},
 }
 
 
