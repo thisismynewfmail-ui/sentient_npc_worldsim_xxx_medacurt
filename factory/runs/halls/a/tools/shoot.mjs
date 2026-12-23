@@ -31,6 +31,13 @@ for (const it of list) {
   // (--pw 0.15 / a shot's pw: the decks' power; --dead / a shot's dead: the hive given up)
   const pw = s.pw !== undefined ? s.pw : A.pw !== undefined ? +A.pw : data.plan || data.hives ? 1 : undefined, dead = s.dead !== undefined ? s.dead : !!A.dead;
   if (C.game.hollow && pw !== undefined) for (const h of C.game.hives) { h.alive = !dead; C.game.hollow.onMsg({ t: 'hollow', kind: 'levels', hive: h.id, pw: Array.isArray(pw) ? pw : [pw, pw, pw] }); }
+  // (--ways [stock 0..20]: the racks of the plan's `ways` running (hollow/ways.js, when the web folder has it), every load at that stock; --halt: they stand)
+  if (A.ways && C.game.hollow && data.plan && data.plan.ways) {
+    const { LOADS } = await import('file://' + web + '/js/hollow/vessels.js'), W = {}, q = {}, v = A.halt ? 0 : 0.9, stock = typeof A.ways === 'string' ? +A.ways : 15;
+    for (const w of data.plan.ways) W[w.id] = [3.3, v * (w.k || 1), v * (w.k || 1), 1, A.halt ? 'halt' : 'run'];
+    for (const l of LOADS) q[l] = stock;
+    C.game.hollow.onMsg({ t: 'hollow', kind: 'ways', hive: data.plan.hive, w: W, q, ride: [] });
+  }
   const spot = s.exact ? s.pos : clearSpot(C.world, PH, s.pos, s.look, s.hall !== undefined);
   const sh = Object.assign({}, spot && s.look ? aim(spot, s.look) : s, { hour: A.hour !== undefined ? +A.hour : s.hour, name });
   if (s.keepAim) { sh.yaw = s.yaw; sh.pitch = s.pitch; }

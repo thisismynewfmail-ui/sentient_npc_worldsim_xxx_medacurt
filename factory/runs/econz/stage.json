@@ -13,7 +13,7 @@
  "id": "econz",
  "run": "wf_6a4bfa0c-6ac",
  "started": "2026-12-19T04:33:30.307Z",
- "now": "re-verify 2",
+ "now": "in the trunk",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -68,5 +68,5 @@
  "branch": "fp/econz",
  "head": "cee9ef4d51905110cefd3c85e977a38b42b03504",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }

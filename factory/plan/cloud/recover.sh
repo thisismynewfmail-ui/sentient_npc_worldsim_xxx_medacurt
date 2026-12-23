@@ -13,7 +13,9 @@ if [ $fresh = 1 ]; then      # the lists of a lost machine: what it had of its o
   python3 - "$N" "$F" <<'PY'
 import json, sys
 n, F = sys.argv[1:]; m = json.load(open(F + "/plan/cloud/machines.json"))[n]
-own = [i for i in m if i.startswith("d") and not i.startswith("d7-")] if int(n) <= 8 else m; extra = [i for i in m if i not in own]
+import os, subprocess
+r = subprocess.run(["git", "-C", os.environ["REPO"], "show", f"refs/remotes/wip/farm-{n}:factory/refs.txt"], capture_output=True, text=True).stdout.split()[::2]      # what its carrier brought: those packages have no branch of their own that is up to date
+own = [i for i in m if i.startswith("d") and not i.startswith("d7-")] if int(n) <= 8 else [i for i in m if i not in r]; extra = [i for i in m if i not in own] + [i for i in r if i not in m]
 open(F + "/farm_packages.txt", "w").write(" ".join(own) + "\n")
 if extra: open(F + "/farm_extra.txt", "w").write(" ".join([n] + extra) + "\n")
 PY
@@ -28,8 +30,9 @@ for i in $EXTRA; do                       # packages that travel in the carrier:
 done
 for i in $OWN $EXTRA; do                  # reports: this machine's own, saved with the package; a file that is newer here stays
   d=$F/runs/$i; mkdir -p "$d"; t=refs/remotes/wip/$i-notes; case " $OWN " in *" $i "*) ;; *) t=refs/remotes/wip/farm-$N;; esac
-  if { [ $fresh = 1 ] || [ ! -f "$d/stage.json" ]; } && git cat-file -e "$t:factory/runs/$i" 2>/dev/null; then rm -f "$d"/{stage.json,last_steps.md,uncommitted.patch,uncommitted_base.txt}; git archive "$t" "factory/runs/$i" 2>/dev/null | tar -x --strip-components=3 -C "$d" && echo "$i: reports back from GitHub"; fi
+  if { [ $fresh = 1 ] || [ ! -f "$d/stage.json" ]; } && git cat-file -e "$t:factory/runs/$i" 2>/dev/null; then rm -f "$d"/{stage.json,last_steps.md,uncommitted.patch,uncommitted_base.txt}; git archive "$t" "factory/runs/$i" 2>/dev/null | tar -x --strip-components=3 -C "$d" 2>/dev/null && echo "$i: reports back from GitHub"; fi
 done
+bash "$F/plan/tools/clean_trees.sh" $OWN $EXTRA      # (a stopped verifier's trees: its successor makes them again under the same names)
 [ $fresh = 1 ] || { python3 -B "$F/plan/tools/stage.py" --write; bash "$F/plan/tools/save_edits.sh" $OWN $EXTRA; }      # (the container is still there: its own records are the newest)
 grep -q '^https://claude.ai/code/session_' "$F/farm_session.txt" 2>/dev/null || echo "FIRST write this session's own URL (https://claude.ai/code/<session id>) into $F/farm_session.txt, one line, then run this again"
 echo; python3 -B "$F/plan/cloud/resume_args.py" $OWN $EXTRA

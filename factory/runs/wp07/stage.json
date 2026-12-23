@@ -13,7 +13,7 @@
  "id": "wp07",
  "run": "wf_51e48cc4-f14",
  "started": "2026-12-15T06:45:33.504Z",
- "now": "build",
+ "now": "in the trunk",
  "have": {},
  "agents": [
   [
@@ -28,5 +28,5 @@
  "branch": "fp/wp07",
  "head": "71a6d5c27bd725d1e725c42cafb4c985931e3200",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }

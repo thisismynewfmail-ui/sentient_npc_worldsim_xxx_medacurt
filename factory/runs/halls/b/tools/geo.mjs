@@ -2,7 +2,7 @@
 //   WEB=$PWD/web node --import tools/gl/three_hook.mjs tools/geo.mjs --world <dir> [--only a,b] [--deck n] [--low] [--v] [--why [prefix]] [--slow ms]
 import { args, lab } from './lab.mjs';
 const A = args(), L = await lab(A.world, { rails: A.rails, rename: A.rename, low: !!A.low }), H = L.halls, want = A.only ? new Set(A.only.split(',')) : null;
-if (A.vmax) H.tune.v = +A.vmax;
+if (A.vmax) H.tune.v = +A.vmax; if (A.price) H.tune.price = +A.price;
 const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
 const slow = []; let cur = '';
 H._step = function (until) {

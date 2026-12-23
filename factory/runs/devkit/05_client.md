@@ -70,7 +70,7 @@ const KIND = {
     s.tide += (0.04 * live + 0.3 * s.spin) * dt; v.water.uFlow = s.tide / Math.max(0.01, f.t % 3600);                 // a current: summed up, NEVER an eased uFlow (trap 0)
     pulseStep(dev, 0.22, f); v.hoodDv.uPh = dev.ph;
     if (!f.full) return;                                           // the rest is drawn near only
-    tray(dev, v, dt);                                              // the true number of pieces, set down and lifted off one by one (2.9)
+    tray(dev, v, f);                                               // the true number of pieces, set down and lifted off one by one (2.9). CHANGED: hand over `f`, not `dt`: the number made 32 bytes a frame (trap 1)
   },
   onFx(D, dev, v, m) { if (v && m.kind === 'hollow_jam') v.s.kick = 1; },     // v is null while it is not built; draw only, fx.js has sounded it
 };
@@ -372,7 +372,7 @@ The server half: `tests/test_hollow_kind.py --kind <key>` (its U5 plays every `h
 `s.tide += speed * dt; dv.uFlow = s.tide / Math.max(.01, f.t % 3600);` (then 1.7 %, all of it the flow itself: run); `gland`'s `uFlow` is the same; beads in a `vein`: `s.bead = (s.bead + speed * dt) % spacing; dv.uSpeed = s.bead / Math.max(.01, f.t % 3600);`. A speed set once in `build` is fine. `uScroll`, `uPh`, `uBT`, `uLevel` are places, not speeds: move them freely.
 
 **Bytes, errors, fail soft**
-1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. Also: `Math.hypot`, `Euler.set`, a `let` merged from several branches, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,
+1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. CHANGED: the demo's `tray(dev, v, dt)` made 32 (run), `tray(dev, v, f)` with `f.dt` read inside makes 0: **who copied it before 13:00 changes it**. Also: `Math.hypot`, `Euler.set`, a `let` merged from several branches, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,
    emptying an array to length 0, `setHex`, `world.lightAt`. Write vector components one by one; keep numbers in fields first made as fractions, or in a `Float64Array` on `v`. `run.py` prints the function and line.
 2. *A throw in `frame` is caught, once a frame, for ever*: the body freezes, her crowd double and `hx` stop, 5 kB of garbage a frame (run). `run.py` prints the first errors.
 3. *A throw in `build`* leaves the bare `base` and then an error EVERY frame at dev:3640 (run). *A throw in `parts(1)`*: nothing drawn, `parts` run again every frame, 61 times in 60 (run). *In `parts(.45)`*: one error, an EMPTY far model: the machine vanishes at 48 m (run).

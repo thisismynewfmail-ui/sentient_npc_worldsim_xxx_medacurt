@@ -78,3 +78,15 @@ devkit test_hollow_factory_client rc=1 33s fails=1 log=/tmp/claude-0/s/700943689
 devkit drafts rc=0 158s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/120918_31906_drafts.log
 devkit heapbase rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11711_heapbase.log
 devkit run rc=1 13s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125710_10261_run.log
+devkit run rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125710_10259_run.log
+devkit drafts rc=0 58s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11695_drafts.log
+devkit run rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125951_7476_run.log
+devkit drafts rc=0 90s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11702_drafts.log
+devkit drafts rc=0 87s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11700_drafts.log
+devkit drafts rc=0 61s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/125722_11697_drafts.log
+devkit test_hollow_shaders rc=1 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130208_20310_test_hollow_shaders.log
+devkit heapbase_w rc=2 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130226_21366_heapbase_w.log
+devkit run rc=1 19s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130226_21374_run.log
+devkit test_hollow_factory_client rc=1 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130226_21368_test_hollow_factory_client.log
+devkit node rc=0 63s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130208_20305_node.log
+devkit test_hollow_factory_client rc=1 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/130329_25683_test_hollow_factory_client.log

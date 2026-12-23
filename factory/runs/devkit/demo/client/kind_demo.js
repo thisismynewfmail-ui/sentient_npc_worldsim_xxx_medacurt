@@ -87,8 +87,8 @@ function lay(D, dev, v, f) {
 // server's dev["tray"], which the browser never sees: work() publishes it (`st["tray"] = int(dev["tray"].get("salt", 0) + 1e-9)`).
 // Each piece has one number, v.at[i]: 0 not there, up to 1 on its way, 1 it lies, up to 2 being lifted off. One moves at a time: the
 // next one grows INSIDE the elbow's bone (nobody sees it appear), comes out and is set down; taken, the last goes first
-function tray(dev, v, dt) {
-  const at = v.at, A = v.salt.instanceMatrix.array, want = Math.floor(k01(dev.st.tray / PIECES) * PIECES + 0.01);
+function tray(dev, v, f) {                                                                  // (f, not f.dt: a number handed to a call is a new object)
+  const at = v.at, dt = f.dt, A = v.salt.instanceMatrix.array, want = Math.floor(k01(dev.st.tray / PIECES) * PIECES + 0.01);
   let i = 0;
   if (v.fresh) { for (; i < PIECES; i++) at[i] = i < want ? 1 : 0; }                       // (first seen: they simply lie there)
   else {
@@ -257,7 +257,7 @@ const KIND = {
     if (!f.full) return;                                    // (what follows is drawn near only)
     showClue(dev, v, f);
     lay(D, dev, v, f);
-    tray(dev, v, dt);
+    tray(dev, v, f);
   },
 
   // ---- an event of the server near this device (fx.js has already sounded it: draw only). v is null while it is not built

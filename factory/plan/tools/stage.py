@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from who import mine
 S = os.environ.get("S", "/tmp/claude-0/s/700943689241/scratchpad"); F = S + "/factory"; R = os.environ.get("REPO", "/home/user/sentient_npc_worldsim_xxx_medacurt")
 LAB = re.compile(r"^(build|verify|repair|re-verify|fix|check fix)(\d*) (\S+)(?: (\S+))?$")
+NO_RESULT = set()      # agents without a result in their journal: their last steps are always kept
 def git(*a):
     r = subprocess.run(["git", "-C", R, *a], capture_output=True, text=True, timeout=60); return r.stdout.strip() if r.returncode == 0 else ""
 def first_time(d, ev):
@@ -27,7 +28,15 @@ def written(d, agent, pid, stage, n, lens, post):
     try:
         q = f"{F}/runs/{pid}/{f}"; t0 = json.loads(open(f"{d}/agent-{agent}.jsonl", errors="replace").readline()).get("timestamp") or ""
         if time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(os.path.getmtime(q))) <= t0[:19]: return False, None
-        r = json.load(open(q)); v = r.get("verdict")
+        r = json.load(open(q))
+        if ("verif" in stage or stage == "check fix") and r.get("verdict") == "FAIL" and r.get("findings"): return True, "FAIL"      # (nothing it might still have found makes a FAIL a PASS: the repair can begin; its last steps are kept as well)
+        # (its LAST act: a builder that reports and goes on working - more commits, edits in the tree, minutes of steps - had not finished)
+        m = os.path.getmtime(q); end = [json.loads(l).get("timestamp") for l in open(f"{d}/agent-{agent}.jsonl", errors="replace").read().splitlines()[-5:] if '"timestamp"' in l][-1]
+        if end[:19] > time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(m + 150)): return False, None
+        if stage in ("build", "repair", "fix"):
+            b = f"fp/{pid}-r2" if post and git("rev-parse", "-q", "--verify", f"fp/{pid}-r2") else f"fp/{pid}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"
+            if int(git("log", "-1", "--format=%ct", b) or 0) > m + 5 or [l for l in git("-C", w, "status", "--porcelain").splitlines() if ".pyc" not in l]: return False, None
+        v = r.get("verdict")
         return (v in ("PASS", "FAIL"), v) if "verif" in stage or stage == "check fix" else (bool(r.get("commits") or r.get("summary")), None)
     except Exception: return False, None
 def runs():
@@ -46,6 +55,7 @@ def runs():
             r = done.get(e["agentId"], {}).get("result"); v = r.get("verdict") if isinstance(r, dict) else None
             st.append([m[1], int(m[2] or 0), m[3], m[4], e["agentId"], isinstance(r, dict), v])
         ph = {e.get("phase") for e in ev if e.get("type") == "started"}; post = bool(ph & {"Fix", "Check fix"}) or ph == {"Re-verify"}
+        NO_RESULT.update(x[4] for x in st if not x[5])
         for x in st:
             if not x[5]: x[5], x[6] = written(d, x[4], x[2], x[0], x[1], x[3], post)
         if st: out.append((first_time(d, ev), os.path.basename(d), [tuple(x) for x in st], post, d))
@@ -137,7 +147,7 @@ def main():
             try: old = json.load(open(p))
             except Exception: old = {}
             if d["launch"] is None: d["launch"] = old.get("launch")
-            steps = last_steps(where, [x[2] for x in d["agents"] if x[3] == "open"])
+            steps = last_steps(where, [x[2] for x in d["agents"] if x[3] == "open" or x[2] in NO_RESULT])
             q = f"{F}/runs/{i}/last_steps.md"
             try: was = open(q).read().split("\n", 2)[2].strip()
             except (OSError, IndexError): was = None

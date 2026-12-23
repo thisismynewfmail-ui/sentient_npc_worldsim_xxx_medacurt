@@ -35,6 +35,7 @@ for p in sorted(glob.glob(F + "/runs/*/stage.json")):
     if mine(d["id"]) and d["id"] not in closed and d["now"] not in ("finished", "in the trunk"): print(d["branch"])
 PY
 [ $fresh = 1 ] || { python3 -B "$F/plan/tools/stage.py" --write; bash "$F/plan/tools/save_edits.sh"; python3 -B "$F/plan/tools/agents_state.py"; bash "$F/plan/tools/gate_state.sh"; }
+bash "$F/plan/tools/clean_trees.sh" $(python3 -B "$F/plan/cloud/who.py" $(ls "$F/runs"))
 touch "$F/.main_container"
 [ "$(git config --get commit.gpgsign)" = true ] || echo "WARNING: commit signing is not on here"
 echo; echo "=== 1. packages of this machine: one Workflow call per line that 'goes on with' (scriptPath F/plan/<script>, args = the JSON object of the file named), all at once; no finished stage is done again"

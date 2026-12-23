@@ -12,7 +12,7 @@
  "id": "wp05",
  "run": "wf_fa1f5e8c-3f3",
  "started": "2026-12-18T01:02:27.770Z",
- "now": "re-verify 1",
+ "now": "in the trunk",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -49,5 +49,5 @@
  "branch": "fp/wp05",
  "head": "365907be4f08915e75528c0d8107e2fdc58e8e6b",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }

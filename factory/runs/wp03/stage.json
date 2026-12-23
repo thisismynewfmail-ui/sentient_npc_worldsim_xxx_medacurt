@@ -12,7 +12,7 @@
  "id": "wp03",
  "run": "wf_a81a010c-5ee",
  "started": "2026-12-17T23:46:06.674Z",
- "now": "re-verify 1",
+ "now": "in the trunk",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -49,5 +49,5 @@
  "branch": "fp/wp03",
  "head": "b540b7c7ecac01c20ebee975aa204e01bf54596e",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }

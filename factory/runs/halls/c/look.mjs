@@ -26,7 +26,7 @@ const build = () => { if (!HA || !ids.length) return; const t = hr(); HA.update(
 const await0 = () => {};
 fs.mkdirSync(A.out, { recursive: true });
 let racksG = null;
-if (A.racks || names.some((n) => SH[n].racks)) {                                                  // (stand-ins for the racks of transport.md in the rings of decks 2 and 3: composition only)
+if (!(data.plan.ways && data.plan.ways.length) && (A.racks || names.some((n) => SH[n].racks))) {                                                  // (stand-ins for the racks of transport.md in the rings of decks 2 and 3: composition only)
   const T3 = await import('three'), G = new T3.Group(), dark = new T3.MeshBasicMaterial({ color: 0x07090a }), bone = new T3.MeshBasicMaterial({ color: 0x2b2a22 }), cols = [0x5e0a0c, 0x8a7a14, 0x6fc7ff, 0x6a3a22, 0x3a2a6a, 0xb8662a, 0x9fb8b0];
   const im = (geo, mat, list) => { const m = new T3.InstancedMesh(geo, mat, list.length); list.forEach((x, i) => m.setMatrixAt(i, x)); m.frustumCulled = false; G.add(m); };
   const up = new T3.Vector3(0, 1, 0), box = [], ribs = [], ves = cols.map(() => []), rail = [];

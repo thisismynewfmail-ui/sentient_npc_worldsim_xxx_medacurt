@@ -1,8 +1,8 @@
 diff --git a/sentient/hollow/devices.py b/sentient/hollow/devices.py
-index 96c964f4..a96faf93 100644
+index 1dd8b6bb..f17be95a 100644
 --- a/sentient/hollow/devices.py
 +++ b/sentient/hollow/devices.py
-@@ -459,11 +459,7 @@ SPEC_POINT = ("wheel", "peal")          # [x, y, z] or [x, y, z, r]: a point (r
+@@ -491,11 +491,7 @@ SPEC_POINT = ("wheel", "peal")          # [x, y, z] or [x, y, z, r]: a point (r
  SPEC_MAP = ("gates",)                   # {name: cell}
  SPEC_KEEP = ("deck", "hall", "var", "tier", "wall", "sp")
  OCC_MAX = 16                            # a tile carries at most this many places (integration 3.8)
@@ -15,7 +15,7 @@ index 96c964f4..a96faf93 100644
  
  
  def _is_xyz(v):
-@@ -1779,8 +1775,9 @@ class Devices:
+@@ -2067,8 +2063,9 @@ class Devices:
      # ------------------------------------------------------------------ the tile's static geometry (integration 3.8)
      def geometry(self, hive, dev):
          """The tile's static g: sc - every slot's body frame (the server's body_at, as dev["body"] keeps it) minus the
@@ -27,7 +27,7 @@ index 96c964f4..a96faf93 100644
          censer's h (hang - a), the carillon's c (peal - a), the lung's land and R (RL: layout.md 4.2), the heart's win
          (its console's facing), the spark's sp, the palate's seg (and chute: tile()), the lavage's len (its path's
          cells).  Metres, world axes."""
-@@ -1792,7 +1789,7 @@ class Devices:
+@@ -2080,7 +2077,7 @@ class Devices:
              g["sc"] = [[_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)] for b in body
                         if isinstance(b, (list, tuple)) and len(b) >= 4]
          org = None
@@ -36,7 +36,7 @@ index 96c964f4..a96faf93 100644
              v = dev.get(key)
              if _is_xyz(v):
                  org = [v[0] + 0.5, v[1], v[2] + 0.5]
-@@ -1826,21 +1823,16 @@ class Devices:
+@@ -2114,21 +2111,16 @@ class Devices:
  
      # ------------------------------------------------------------------ the tile and the browsers
      def tile(self, hive, dev):
@@ -66,7 +66,7 @@ index 96c964f4..a96faf93 100644
          on = dev.get("on", True)
          try:
              pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
-@@ -1863,15 +1855,17 @@ class Devices:
+@@ -2156,15 +2148,17 @@ class Devices:
                      lk = dev["looks"]
              elif not nid and has:
                  lk[i] = None                                 # (a place freed by a bare write: nobody's look on it)
@@ -90,7 +90,7 @@ index 96c964f4..a96faf93 100644
  
      @staticmethod
      def _chute(hive, dev):
-@@ -1941,7 +1935,8 @@ class Devices:
+@@ -2234,7 +2228,8 @@ class Devices:
          return k
  
      def _on_chunk(self, ch):
@@ -100,7 +100,7 @@ index 96c964f4..a96faf93 100644
          for did in self.by_chunk.get((ch.cx, ch.cz), ()):
              hive, dev = self.get(did)
              if dev is None:
-@@ -1952,7 +1947,7 @@ class Devices:
+@@ -2245,7 +2240,7 @@ class Devices:
              except Exception:
                  t = None
              if not t or t.get("type") != "hdev" or int(t.get("v", 0)) != int(dev.get("v", 1)) or \
@@ -169,7 +169,7 @@ index cd78ac84..5bf1d391 100644
          check(t["shaftTurns"] is not None and t["shaftTurns"] != 0, "the line shafts turn with the line's torque (%s)" % t["shaftTurns"])
      b = res["buds"]
 diff --git a/tests/test_hollow_framework2.py b/tests/test_hollow_framework2.py
-index a06f2b7e..d70a92cf 100644
+index 5e1466a9..6cf7077e 100644
 --- a/tests/test_hollow_framework2.py
 +++ b/tests/test_hollow_framework2.py
 @@ -152,18 +152,43 @@ def looks_written(seed):
@@ -226,7 +226,7 @@ index a06f2b7e..d70a92cf 100644
      why = H.devices.transfer(n, cradle["id"], None, by="a1")
      check(why is None and frame["looks"][0] is None and cradle["looks"][0] == look and
            H.devices.state(hive, frame)["lk"] == [None] and H.devices.state(hive, cradle)["lk"] == [look],
-@@ -424,8 +449,9 @@ def geometry():
+@@ -440,8 +465,9 @@ def geometry():
          multi = [d for d in recs.values() if d[0]["kind"] in ("galvanic", "galley") and d[0]["g"].get("ax")]
          check(multi and all(abs(sum(e[0] for e in d[0]["g"]["sc"]) / len(d[0]["g"]["sc"]) - d[0]["g"]["ax"][0]) < 1e-3
                              for d in multi), "ax for a row kind with no hub: the centroid of its slots")
@@ -472,8 +472,32 @@ index 00000000..24f9e0df
 +
 +if __name__ == "__main__":
 +    sys.exit(main())
+diff --git a/tests/test_hollow_saves.py b/tests/test_hollow_saves.py
+index 621b7256..bac32a89 100644
+--- a/tests/test_hollow_saves.py
++++ b/tests/test_hollow_saves.py
+@@ -9,7 +9,7 @@ scratch script and copied in (never written by a tool into the repository).  Loa
+     touch to now plus what is left of her session, never 0 and never in the past; in the first seconds nobody is let go;
+   * the scar reads faded: no glow, no snapshot mark, the record's old word left as it was;
+   * records migrate on their first write: an old device record has no looks, proc, p, locks, sab or g until written;
+-    the tile reads it as it is (no private key shown), state() makes its geometry; a put writes its looks;
++    the tile reads it as it is (no private key shown), with the geometry made from its bodies; a put writes its looks;
+   * a pregnant captive of an older save is let go by the load (decisions.md: the Hollow never holds one): saved in every
+     way the hive holds someone - a loom and its crown, a berth, a frame, a pen, a cord, a stand, a ship's rack, loose,
+     out of the world - and loaded again, each is free before the hive's gate, on the ground, her pregnancy put forward by
+@@ -328,8 +328,8 @@ def main():
+             if keys is None or not set(d.get("st") or {}) <= keys or t["st"] != want:
+                 st_bad.append(d["id"])
+         tiles_ok = all(set(H.devices.tile(H.hives[H.devices.where[d["id"]]], d)) ==
+-                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"} for d in devs)
+-        geo = [H.devices.state(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
++                       {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg", "lk", "g"} for d in devs)
++        geo = [H.devices.tile(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
+         check(not st_bad and tiles_ok and all(isinstance(g.get("sc"), list) and len(g["sc"]) == len(d.get("body") or ())
+                                               for g, d in zip(geo, devs)),
+               "an old record's tile is read as it is - its st whole (every key it keeps is published: %d records), the "
 diff --git a/tests/test_hollow_standins.py b/tests/test_hollow_standins.py
-index c7dcba9c..230c56ff 100644
+index c7dcba9c..3c575f0d 100644
 --- a/tests/test_hollow_standins.py
 +++ b/tests/test_hollow_standins.py
 @@ -783,6 +783,25 @@ G('moods', () => {
@@ -496,13 +520,13 @@ index c7dcba9c..230c56ff 100644
 +    const e = E.map.get('r1');
 +    r.push([dock, who, hub.riding('r1'), !!(e && e.obj.visible !== false), !!hub.standins.drawn.get(B.key + ':0'), !!hub.standins.drawn.get(C.key + ':0')]);
 +  }
-+  return r;
++  return { rows: r };
 +});
 +
  // ================================================================== K. the v1 stand-ins' seats against the server's body_at
  G('seats', () => {
    const bad = [];
-@@ -1302,6 +1321,13 @@ def main():
+@@ -1302,6 +1321,14 @@ def main():
          check(N["crowd"] and N["drawn"] == "crowd" and N["R"] == 20 and N["n"] == 48 and N["shown"] == 48 and N["placed"] == 48,
                "a captive the crowd draws (a berth at %.1f m: its crowd radius %s m + 4) keeps her speech bubble every frame it is wanted, never "
                "flickering with her model's 8th-frame update (%d of %d frames shown, %d placed)" % (N["dist"], N["R"], N["shown"], N["n"], N["placed"]))
@@ -510,6 +534,7 @@ index c7dcba9c..230c56ff 100644
 +    O = part("awaited")
 +    if O:
 +        there, away = [False, True, True, True], [True, False, False, True]
++        O = O["rows"]
 +        check(O == [[0, 0] + there, [0, 1] + away, [1, 1] + there, [0, 1] + away, [2, 1] + there, [0, 2] + there],
 +              "a rider whose trip this browser was never told of is not seen in her station's bare cradle while its tile says she is under way (dock 0, who 1), "
 +              "live or a stand-in; she is there once it has docked, and nobody else is hidden ([dock, who, riding, she, a stand-in, one elsewhere]: %s)" % O)
@@ -2083,7 +2108,7 @@ index 00000000..81be37c7
 +    except BrokenPipeError:                      # (its reader had seen enough)
 +        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
 diff --git a/tools/hollow_people_gallery.mjs b/tools/hollow_people_gallery.mjs
-index dbf5d132..373f6930 100644
+index 2ce12b50..d97f98da 100644
 --- a/tools/hollow_people_gallery.mjs
 +++ b/tools/hollow_people_gallery.mjs
 @@ -3,6 +3,8 @@
@@ -2094,8 +2119,8 @@ index dbf5d132..373f6930 100644
 +// stands there: hollow_layouts_<kind>.png (hollow_layouts.mjs).
  //
  //   node tools/hollow_people_gallery.mjs [<out dir> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,
- //        standins,chores] [--zoom 1] [--dry-run]
-@@ -27,6 +29,7 @@
+ //        standins,chores] [--kinds <key>[,<key>]] [--zoom 1] [--dry-run]
+@@ -31,6 +33,7 @@
  import http from 'node:http';
  import fs from 'node:fs';
  import os from 'node:os';
@@ -2103,7 +2128,7 @@ index dbf5d132..373f6930 100644
  import path from 'node:path';
  import { spawnSync } from 'node:child_process';
  import { createRequire } from 'node:module';
-@@ -502,6 +505,15 @@ async function main() {
+@@ -507,6 +510,15 @@ async function main() {
    const srv = await serve();
    const base = `http://127.0.0.1:${srv.address().port}`;
    const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -2119,11 +2144,121 @@ index dbf5d132..373f6930 100644
    const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
    const errors = [];
    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+diff --git a/web/js/hollow/biomech.js b/web/js/hollow/biomech.js
+index 397d5940..716e0820 100644
+--- a/web/js/hollow/biomech.js
++++ b/web/js/hollow/biomech.js
+@@ -1092,12 +1092,14 @@ export function flexTubes(n, seg = 10, radial = 6) {
+   return flex;
+ }
+ // n camera-facing ribbons of `seg` segments in one owned geometry (two vertices a point, widened square to the line and
+-// the view in JS): set(i, pts, width, k, cam) - pts a reused Float32Array of (seg + 1) * 3 numbers, k the ribbon's
+-// strength written into its colour (an additive channel, watched by the light rule), cam the camera's position; hide(i);
+-// commit(). The Spark's bolt and fingertip sparks, the Galvanic pile's crawling arcs, a Ganglion's scream.
++// the view in JS): set(i, pts, width, k, cam) - pts a reused Float32Array of (seg + 1) * 3 numbers, k the ribbon's own
++// strength (written into its colour, by which every glow material multiplies its light: 1 as the material's uI has it, and
++// k * uI together keep the light rule), cam the camera's position; hide(i); commit(). A kind that writes the positions
++// itself has every ribbon at 1. The Spark's bolt and fingertip sparks, the Galvanic pile's crawling arcs, a Ganglion's
++// scream.
+ export function ribbonStrips(n, seg = 12) {
+   const per = (seg + 1) * 2, nv = n * per;
+-  const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), aT = new Float32Array(nv), aK = new Float32Array(nv);
++  const pos = new Float32Array(nv * 3), col = new Float32Array(nv * 3).fill(1), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), aT = new Float32Array(nv), aK = new Float32Array(nv);
+   const idx = new (nv > 65535 ? Uint32Array : Uint16Array)(n * seg * 6);
+   let ii = 0;
+   for (let t = 0; t < n; t++) for (let i = 0; i <= seg; i++) for (let s = 0; s < 2; s++) {
+@@ -1112,32 +1114,33 @@ export function ribbonStrips(n, seg = 12) {
+   g.setIndex(new THREE.BufferAttribute(idx, 1));
+   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+   let dirty = false;
++  // (every frame, ribbon by ribbon: nothing is made. A number handed to a call that is not inlined - Math.hypot among
++  // them - is a new heap number: the width and the strength go through wk, and set() is small enough to be inlined where
++  // it is called)
++  const wk = new Float64Array(2);
++  const lay = (i, pts, cam) => {
++    const o = i * per, width = wk[0], k = wk[1];
++    for (let p = 0; p <= seg; p++) {
++      const p0 = Math.max(0, p - 1) * 3, p1 = Math.min(seg, p + 1) * 3, x = pts[p * 3], y = pts[p * 3 + 1], z = pts[p * 3 + 2];
++      const tx = pts[p1] - pts[p0], ty = pts[p1 + 1] - pts[p0 + 1], tz = pts[p1 + 2] - pts[p0 + 2];
++      const vx = cam ? cam.x - x : 0, vy = cam ? cam.y - y : 1, vz = cam ? cam.z - z : 0;
++      let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, l = Math.sqrt(sx * sx + sy * sy + sz * sz);
++      if (!(l > 1e-9)) {                         // no camera on an upright ribbon, or seen along its length: across x (or z)
++        const tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
++        if (!(tl > 1e-9)) { sx = 1; sy = 0; sz = 0; } else if (Math.abs(tx) < 0.9 * tl) { sx = 0; sy = tz; sz = -ty; } else { sx = ty; sy = -tx; sz = 0; }
++        l = Math.sqrt(sx * sx + sy * sy + sz * sz) || 1;
++      }
++      const ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1) / l, v = (o + p * 2) * 3;
++      sx *= ww; sy *= ww; sz *= ww;
++      pos[v] = x - sx; pos[v + 1] = y - sy; pos[v + 2] = z - sz; pos[v + 3] = x + sx; pos[v + 4] = y + sy; pos[v + 5] = z + sz;
++      col[v] = k; col[v + 1] = k; col[v + 2] = k; col[v + 3] = k; col[v + 4] = k; col[v + 5] = k;
++    }
++    dirty = true;
++  };
+   const rib = {
+     geometry: g, n, seg, color: col,
+-    set(i, pts, width, k, cam) {
+-      if (i < 0 || i >= n) return;
+-      const o = i * per;
+-      for (let p = 0; p <= seg; p++) {
+-        const p0 = Math.max(0, p - 1) * 3, p1 = Math.min(seg, p + 1) * 3, x = pts[p * 3], y = pts[p * 3 + 1], z = pts[p * 3 + 2];
+-        let tx = pts[p1] - pts[p0], ty = pts[p1 + 1] - pts[p0 + 1], tz = pts[p1 + 2] - pts[p0 + 2];
+-        const vx = cam ? cam.x - x : 0, vy = cam ? cam.y - y : 1, vz = cam ? cam.z - z : 0;
+-        let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, l = Math.hypot(sx, sy, sz);
+-        if (!(l > 1e-9)) {                         // no camera on an upright ribbon, or seen along its length: across x (or z)
+-          const tl = Math.hypot(tx, ty, tz);
+-          if (!(tl > 1e-9)) { sx = 1; sy = 0; sz = 0; } else if (Math.abs(tx) < 0.9 * tl) { sx = 0; sy = tz; sz = -ty; } else { sx = ty; sy = -tx; sz = 0; }
+-          l = Math.hypot(sx, sy, sz) || 1;
+-        }
+-        const ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1);
+-        sx = sx / l * ww; sy = sy / l * ww; sz = sz / l * ww; void tx;
+-        for (let s = 0; s < 2; s++) {
+-          const v = (o + p * 2 + s) * 3, sg = s ? 1 : -1;
+-          pos[v] = x + sx * sg; pos[v + 1] = y + sy * sg; pos[v + 2] = z + sz * sg;
+-          col[v] = k; col[v + 1] = k; col[v + 2] = k;
+-        }
+-      }
+-      dirty = true;
+-    },
+-    hide(i) { if (i < 0 || i >= n) return; pos.fill(0, i * per * 3, (i + 1) * per * 3); col.fill(0, i * per * 3, (i + 1) * per * 3); dirty = true; },
++    set(i, pts, width, k, cam) { if (i >= 0 && i < n) { wk[0] = width; wk[1] = k; lay(i, pts, cam); } },
++    hide(i) { if (i < 0 || i >= n) return; pos.fill(0, i * per * 3, (i + 1) * per * 3); dirty = true; },
+     commit() { if (!dirty) return; P.needsUpdate = true; C.needsUpdate = true; dirty = false; },
+   };
+   return rib;
 diff --git a/web/js/hollow/bmat.js b/web/js/hollow/bmat.js
-index 0bd9aa10..23657fae 100644
+index a4656ab6..e47da5df 100644
 --- a/web/js/hollow/bmat.js
 +++ b/web/js/hollow/bmat.js
-@@ -513,16 +513,16 @@ void main() {
+@@ -156,6 +156,9 @@ uniform float uPh, uAmp, uK, uBT, uBT2, uBA, uBW, uSw;
+ in float aR;
+ out float vR;
+ #endif
++#ifdef VCOL
++in vec3 color;                      // a ribbon's own strength (biomech.js ribbonStrips); white where a geometry has none
++#endif
+ #ifdef BATCH
+ in vec4 iA;
+ in vec3 iC;
+@@ -207,6 +210,9 @@ void main() {
+   vCol = vec3(1.0);
+   vIC = 0.0;
+ #endif
++#ifdef VCOL
++  vCol *= color;
++#endif
+ #ifdef BATCH
+   vA = iA;
+   vGC = iC;
+@@ -398,7 +404,7 @@ void main() {
+   fragColor = vec4(col, 1.0);
+ }`;
+ // light that adds itself (additive): flat (uSoft 0), a soft disc on a quad (1), a corona of soft streaks (2), a slow swell
+-// travelling along filaments (3: aT along them), a noisy haze puff (4)
++// travelling along filaments (3: aT along them), a noisy haze puff (4); times an instance's colour and a ribbon's strength
+ export const GLOW_FRAG = /* glsl */`${FRAG_IN}
+ ${FRAG_T}
+ uniform vec3 uColor;
+@@ -513,16 +519,16 @@ void main() {
    col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
    fragColor = vec4(col, a);
  }`;
@@ -2145,7 +2280,7 @@ index 0bd9aa10..23657fae 100644
    float sep = smoothstep(-0.05, 0.45, p.y + (sw - 0.5) * 0.9);
    vec3 blood = vec3(0.4, 0.015, 0.04) * (0.5 + 1.0 * sw);
    vec3 gold = vec3(1.0, 0.8, 0.32) * (0.8 + 0.7 * sw);
-@@ -656,7 +656,8 @@ void main() {
+@@ -657,7 +663,8 @@ void main() {
  }`;
  // FLUID_FRAG (CLIENT 2.4): fluid in glass. uMode 0 a vessel (nothing above uLevel, a meniscus catching the light, the
  // lighter fraction floating up as uSep rises), 1 a tube's two bands (red outside, gold inside as uSep rises: aR across
@@ -2155,7 +2290,16 @@ index 0bd9aa10..23657fae 100644
  // seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw
  export const FLUID_FRAG = /* glsl */`${FRAG_IN}
  ${FRAG_T}
-@@ -1040,7 +1041,7 @@ export function makeMaterials(U, tex) {
+@@ -1033,7 +1040,7 @@ export function makeMaterials(U, tex) {
+   }
+   const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
+   const glow = (soft) => mk(GLOW_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0 },
+-    Object.assign({ family: 'glow', fixed: { uSoft: { value: soft } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
++    Object.assign({ family: 'glow', fixed: { uSoft: { value: soft } }, side: THREE.DoubleSide, defines: { USE_T: '', VCOL: '' } }, add));
+   m.glow = glow(0); m.glowSoft = glow(1); m.corona = glow(2); m.filament = glow(3); m.haze = glow(4);
+   const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0, uEtch: 0 });
+   m.glassB = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
+@@ -1041,7 +1048,7 @@ export function makeMaterials(U, tex) {
    const membPer = () => ({ uLL: ll(), uTint: rawCol(0.5, 0.5, 0.45), uAlpha: 0.6, uVeinC: rawCol(0.5, 0.1, 0.1), uVein: 0.5, uInnerC: rawCol(1, 1, 1), uInner: 0, uSeed: 0 });
    m.membB = mk(MEMB_FRAG, membPer(), { family: 'memb', fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
    m.membF = mk(MEMB_FRAG, membPer(), { family: 'memb', fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.DoubleSide });

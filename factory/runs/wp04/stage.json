@@ -13,7 +13,7 @@
  "id": "wp04",
  "run": "wf_9e94a95a-181",
  "started": "2026-12-17T23:46:06.679Z",
- "now": "re-verify 1",
+ "now": "in the trunk",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -50,5 +50,5 @@
  "branch": "fp/wp04",
  "head": "6a0b5e6778baafc28437251982ce1a6b2970d041",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }

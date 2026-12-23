@@ -5,9 +5,9 @@ root = os.path.abspath(sys.argv[1])
 sys.path.insert(0, root)
 sys.dont_write_bytecode = True
 from sentient.hollow import hive_gen as HG
-from sentient.hollow import hive2 as H2
+from sentient.hollow import hive_gen2 as G2
 from sentient.world import blocks as B
-G2 = H2 if hasattr(H2, "build_hive2") else __import__("sentient.hollow.hive2.gen", fromlist=["x"])
+ONLY = sys.argv[2:]                    # (sizes, to try the script)
 
 
 def raw(v):
@@ -29,7 +29,7 @@ def digest(p):
 
 
 n = 0
-for size in HG.SIZES:
+for size in ONLY or HG.SIZES:
     for doc in ("harvest", "labor", "archive", "transport", "choir"):
         for seed in (4242, 90210):
             p = G2.build_hive2(seed, doc, size)

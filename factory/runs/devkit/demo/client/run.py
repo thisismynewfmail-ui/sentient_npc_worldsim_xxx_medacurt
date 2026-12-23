@@ -115,6 +115,9 @@ def suite(tree, tmp, kind, only_heap):
     js = swap(js, "gc: !!globalThis.gc, builtAll", "own: globalThis.__own, gc: !!globalThis.gc, builtAll")
     js = swap(js, "const stA = devs.map((d) => d.st)",                                                 # (its busiest state, from the warm-up on)
               "const stA = devs.map((d) => (d.kind === '%s' && d.K.demo.st2 ? Object.assign({}, d.st, d.K.demo.st2) : d.st))" % kind)
+    js = js.replace("for (let i = 0; i < 90; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }\n    const w1 = [];",
+                    "for (let i = 0; i < 900; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }\n    const w1 = [];")      # (one kind alone: after 90
+    # frames V8 has not compiled the still scene yet, its base comes out at 719 bytes instead of 15, and hides whatever the kind makes)
     T.RUN_JS = "import * as INSP from 'node:inspector';\n" + js
     how = ("the middle of 600 frames" if "yardMs" in js else "the fastest of six rounds of 100 frames" if "for (let r = 0; r < 6; r++)" in js else
            "the mean over 600 frames") + ("" if "yardMs" in js else "; merge factory-next: its suite measures this better")

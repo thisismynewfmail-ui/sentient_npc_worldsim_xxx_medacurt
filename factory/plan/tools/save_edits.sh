@@ -21,7 +21,7 @@ done
 P0=${1:-}
 git -C "$R" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r w; do
   n=${w##*/}; case "$n" in fp-*|factory-next|next-*|trunk*|"${R##*/}") continue;; esac; [ -d "$w" ] || continue
-  o=$P0; for id in "$@"; do case "$n" in *"$id"*) o=$id;; esac; done; d="$F/runs/$o/other_trees"; [ -n "$o" ] && [ -d "$F/runs/$o" ] || continue
+  o=$P0; for id in "$@"; do case "$w" in *"$id"*) o=$id;; esac; done; d="$F/runs/$o/other_trees"; [ -n "$o" ] && [ -d "$F/runs/$o" ] || continue
   if [ -z "$(git -C "$w" status --porcelain -- . ':(exclude)*.pyc' 2>/dev/null | head -1)" ]; then rm -f "$d/$n.patch"; continue; fi
   ix="$T/ix.$n.$$"; rm -f "$ix"; h=$(git -C "$w" rev-parse HEAD); mkdir -p "$d"
   if GIT_INDEX_FILE="$ix" git -C "$w" read-tree HEAD && GIT_INDEX_FILE="$ix" git -C "$w" add -A -- . ':(exclude)*.pyc' 2>/dev/null && { echo "# worktree $n on $h"; GIT_INDEX_FILE="$ix" git -C "$w" diff --cached --binary HEAD; } > "$T/patch.$n.$$" && [ "$(stat -c %s "$T/patch.$n.$$")" -lt 4000000 ]; then

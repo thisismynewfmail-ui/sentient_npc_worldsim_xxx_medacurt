@@ -4,6 +4,8 @@ and F/runs/<id>/resume_args.json, and one line to launch: Workflow({scriptPath: 
 Reads runs/<id>/stage.json (plan/tools/stage.py --write, on every save), the launch files, the worktree.  The same command on a machine that is still there and on a fresh one (recover.sh runs it)."""
 import glob, json, os, subprocess, sys
 S = os.environ.get("S", "/tmp/claude-0/s/700943689241/scratchpad"); F = S + "/factory"; R = os.environ.get("REPO", "/home/user/sentient_npc_worldsim_xxx_medacurt")
+sys.path.insert(0, f"{F}/plan/cloud"); sys.dont_write_bytecode = True
+from who import mine
 def load(p):
     try: return json.load(open(p))
     except Exception: return None
@@ -35,7 +37,7 @@ def one(i):
         os.makedirs(d, exist_ok=True); json.dump(a, open(f"{d}/resume_args.json", "w"), indent=1)
         return f"{i}: goes on with [build, its first run]  script {script}  args {d}/resume_args.json"
     b = (st or {}).get("branch") or f"fp/{i}"; w = f"{R}/.claude/worktrees/{b.replace('/', '-')}"; have = (st or {}).get("have") or {}
-    dirty = [l[3:] for l in git("status", "--porcelain", w=w).splitlines() if ".pyc" not in l] if os.path.isdir(w) else []
+    dirty = [l[3:] for l in subprocess.run(["git", "-C", w, "status", "--porcelain"], capture_output=True, text=True, timeout=60).stdout.splitlines() if l.strip() and ".pyc" not in l] if os.path.isdir(w) else []
     e = f"{F}/runs/{b[3:]}" if os.path.exists(f"{F}/runs/{b[3:]}/uncommitted.patch") else d
     patch = os.path.exists(f"{e}/uncommitted.patch"); base_sha = (open(f"{e}/uncommitted_base.txt").read().strip() if os.path.exists(f"{e}/uncommitted_base.txt") else "")
     note = [f"# {i}: you go on where another agent was stopped", "",
@@ -46,6 +48,8 @@ def one(i):
     if dirty: note.append(f"- UNFINISHED EDITS are still in its worktree {w} ({len(dirty)} files: {', '.join(dirty[:8])}): `git -C {w} diff`. Read every hunk before you commit: one of them may be a trial change it made to prove a test.")
     elif patch: note.append(f"- UNFINISHED EDITS were saved as {e}/uncommitted.patch (made on {base_sha[:9]}): read it, then `git -C {w} apply --3way {e}/uncommitted.patch` and keep what is right. One hunk may be a trial change it made to prove a test.")
     else: note.append("- It left no uncommitted edits.")
+    other = sorted(p for p in glob.glob(f"{F}/runs/*/other_trees/*.patch") if mine(p.split("/runs/")[1].split("/")[0]))
+    if other: note.append("- Edits in trees that are no package's own (trial trees, scratch copies) were saved too; whose they are is not always known. Yours only if the tree's name or your notes say so: " + ", ".join(other[:12]))
     note += [f"- Notes for this package from others and from the coordinator: {d}/needs_routed.md, from_*.md, coordinator_look.md, and on a helper machine the newer copies in {d}/from_main/. Read them now and again before your report.", "- factory-next may have moved since: `git merge factory-next` into the branch before you test, if your brief builds on it.", "- If your stage is a verification, start it afresh: the stopped verifier's probes are in runs/<id>/verify*/ and may be used, its judgement may not.".replace("<id>", i), ""]
     old = f"{d}/resume_note.md"
     if os.path.exists(old) and not open(old).read().startswith(f"# {i}: you go on where"): os.replace(old, f"{d}/resume_note_before.md"); note.append(f"An older resume note: {d}/resume_note_before.md.")
@@ -58,7 +62,5 @@ def one(i):
 ids = [a for a in sys.argv[1:] if not a.startswith("--")]
 if "--all" in sys.argv or not ids:
     ids = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(f"{F}/runs/*/stage.json")) if not os.path.exists(f"{F}/farm_packages.txt") else open(f"{F}/farm_packages.txt").read().split() + (open(f"{F}/farm_extra.txt").read().split()[1:] if os.path.exists(f"{F}/farm_extra.txt") else [])
-sys.path.insert(0, f"{F}/plan/cloud"); sys.dont_write_bytecode = True
-from who import mine
 for i in dict.fromkeys(ids):
     if mine(i) or i in sys.argv[1:]: print(one(i))

@@ -12,7 +12,7 @@
  "id": "wp10",
  "run": "wf_d457ded4-e07",
  "started": "2026-12-18T01:02:27.773Z",
- "now": "re-verify 1",
+ "now": "in the trunk",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -49,5 +49,5 @@
  "branch": "fp/wp10",
  "head": "1e677e1f362371cfeac725e1fbe63c8b184191f0",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }

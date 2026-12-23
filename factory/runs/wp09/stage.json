@@ -31,7 +31,7 @@
  "id": "wp09",
  "run": "wf_eb9e4636-79e",
  "started": "2026-12-18T01:02:27.215Z",
- "now": "re-verify 1",
+ "now": "in the trunk",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -61,5 +61,5 @@
  "branch": "fp/wp09",
  "head": "9930923968baf7c45568ce2db4871903b8b7b898",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }

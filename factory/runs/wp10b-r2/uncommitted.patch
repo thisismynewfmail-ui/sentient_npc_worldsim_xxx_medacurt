@@ -1,126 +1,129 @@
 diff --git a/tests/test_hollow_biomech.py b/tests/test_hollow_biomech.py
-index ddf4d7ff..2e0b5d8a 100644
+index 2e0b5d8a..10d3ad9c 100644
 --- a/tests/test_hollow_biomech.py
 +++ b/tests/test_hollow_biomech.py
-@@ -49,15 +49,15 @@ def check(ok, what):
- # from the amended table fails here; the suite prints every part's count at both qualities
- # WP-10b (the art pass): the vertebra's default is the new one (rims and processes near; no heavier than WP-10's at any
- # quality - vertebra 301 -> 288, vertebralArch 4816 -> 4608, ribArch 5900 -> 5469); the ribCage's ribs are ribBands by
--# default (broad, flat, twisting, keeled; their rings follow the shape, not the length: 5155 -> 5442, and the lung's
--# cage lighter than WP-10's). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
-+# default (broad, flat, twisting, keeled; their rings follow the shape, not the length, and no rib costs more than
-+# WP-10's: 5155 -> 5280). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
- # (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube, WP-10's 5526). The forms are pinned after them; the piston
- # and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats quilted by
- # sinew straps, knuckled plates); the repair re-pinned the knuckles (seeded tubercles of their own sizes and spacing, some
- # fused), the flask's top (a ferrule, a short banded sleeve with a ring of scales, one feed tube down its side) and the
- # parts that carry knuckles.
- COUNTS = {
--    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 288, "vertebralArch": 4608, "ribCage": 5442, "ribCageZ": 5442,
-+    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 288, "vertebralArch": 4608, "ribCage": 5280, "ribCageZ": 5280,
-     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
-     "vesselFluid": 189, "vesselCap": 85, "ringTube": 539, "glandBulb": 391, "glandDuct": 175, "tendril": 68, "tendrilBundle": 354,
-     "plates": 2016, "spar": 152, "cable": 2864, "cableSheath": 198, "glyphBand": 130, "glyphFlat": 130, "lampBulb": 133,
-@@ -286,7 +286,16 @@ out.v1 = G(() => {
-       return r;
-     });
+@@ -614,11 +614,18 @@ out.bio = G(() => {
+     for (let i = 3; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); }
+     relief[n] = hi - lo;
    }
--  return { fps, cost };
-+  // and at every quality between, for what the rest is built of: a vertebra, a spar, the ribs of a cage however small
-+  const more = {}, cage = (c) => (o) => B.ribCage(Object.assign({ spine: false }, c, o)); let tried = 0;
-+  for (const [k, f, old] of [['vertebra', (o) => B.vertebra(o), { style: 'v1' }], ['spar', (o) => B.spar([0, 0, 0], [0.3, 1, 0.1], o), { end: 'plain' }],
-+    ['ribs', cage({}), { style: 'tube' }], ['ribs of a small cage', cage({ h: 0.6, w: 0.5, d: 0.4 }), { style: 'tube' }], ['ribs of a tiny cage', cage({ h: 0.3, w: 0.25, d: 0.2, n: 5 }), { style: 'tube' }]]) {
-+    for (let i = 15; i <= 50; i++) {
-+      const q = i / 50, a = f({ q }), b = f(Object.assign({ q }, old)), c = [a.index.count / 3, b.index.count / 3, a.attributes.position.count, b.attributes.position.count];
-+      tried++; if (c[0] > c[1] || c[2] > c[3]) (more[k] = more[k] || []).push([q, ...c]);
-+    }
++  // how the relief runs (WP-10b): [its mean step round the part (u), along it (v), how far the rows' means are apart]
++  const grain = {}, height = (n) => { const d = layer(L1.index.get(n)); return (x, y) => d[((y & 31) * 32 + (x & 31)) * 4 + 3]; };
++  for (const n of ['bio_flesh', 'bio_cart']) {
++    const h = height(n), rows = []; let u = 0, v = 0;
++    for (let y = 0; y < 32; y++) { let s = 0; for (let x = 0; x < 32; x++) { s += h(x, y); u += Math.abs(h(x + 1, y) - h(x, y)) / N; v += Math.abs(h(x, y + 1) - h(x, y)) / N; } rows.push(s / 32); }
++    grain[n] = [+u.toFixed(1), +v.toFixed(1), Math.round(Math.max(...rows) - Math.min(...rows))];
 +  }
-+  return { fps, cost, more, tried };
+   const ev = layer(L1.index.get('bio_env'));
+   let eMean = 0, eMax = 0;
+   for (let k = 0; k < N; k++) { const l = ev[k * 4] * 0.299 + ev[k * 4 + 1] * 0.587 + ev[k * 4 + 2] * 0.114; eMean += l / N / 255; eMax = Math.max(eMax, l / 255); }
+   return { names: L1.names, count: L1.count, size: L1.size, same: L1.data.every((v, i) => v === L2.data[i]), detail, zones, faces: [0, 1, 2, 3].map(face), memb: [mLo, mHi], plainGlyph,
+-    relief, env: [+eMean.toFixed(3), +eMax.toFixed(3)] };
++    relief, grain, env: [+eMean.toFixed(3), +eMax.toFixed(3)] };
  });
  
- // ---------------------------------------------------------------------------------------------- 1c. the ends of a bone
-@@ -783,6 +792,10 @@ def main():
-     check(not heavier, "the art pass's defaults cost no more than WP-10's at either quality - triangles and vertices of the new vertebra, "
-           "spines, band-ribbed cages (the Choir Lung's, the Root Bloom's trough), arches and spined seats (%s)"
-           % (heavier or ", ".join("%s %d/%d tris (WP-10 %d/%d)" % (k, cost[k][0][0], cost[k][0][1], t[0], t[1]) for k, (t, _) in WP10_COST.items())))
-+    more = v1.get("more")
-+    check(v1.get("tried") == 180 and more == {}, "nor at any quality between (0.3 to 1 by 0.02), for what the rest is built of: a vertebra, a spar, the ribs of "
-+          "the standard cage, of a small and of a tiny one (%s)" % ({k: "%d of 36, first q %g: tris %d/%d, verts %d/%d" % ((len(v),) + tuple(v[0])) for k, v in more.items()} if more
-+                                                                  else "%s pairs" % v1.get("tried")))
+ // ---------------------------------------------------------------------------------------------- 6. the materials in Node
+@@ -690,7 +697,7 @@ out.surf = G(() => {
+   return { step: M.SURF_STEP, jump: +jump.toFixed(4), sheenFrames, toneJump: +tj.toFixed(4), toneTop, junkOk: junk.every(Boolean), healed, quiet,
+     fracLod: /envSky\(reflect\(-V, N\), floor\(1\.0 \+ uSurf\.y \* 4\.0\)/.test(M.LIT_FRAG) && !/envSky\(reflect\(-V, N\), [^,]*\bro\b/.test(M.LIT_FRAG),
+     scaled: /curv \*= ks/.test(M.LIT_FRAG) && /near \* ks;/.test(M.LIT_FRAG) && /mix\(0\.3, smoothstep/.test(M.LIT_FRAG),
+-    matte: Object.fromEntries(['bone', 'flesh'].map((k) => [k, [M.SURF[k][0], M.SURF[k][1], M.LIT[k][3]]])) };   // (F0, roughness, gloss)
++    matte: Object.fromEntries(['bone', 'flesh', 'cart'].map((k) => [k, [M.SURF[k][0], M.SURF[k][1], M.LIT[k][3]]])) };   // (F0, roughness, gloss)
+ });
+ console.log(JSON.stringify(out));
+ """
+@@ -900,6 +907,9 @@ def main():
+     flat = {k: v for k, v in (bio.get("relief") or {}).items() if v < 120}
+     check(not bio.get("err") and bio.get("relief") and not flat,
+           "the lit detail layers carry their height in alpha, a relief of at least 120 of 255 (%s)" % (flat or bio.get("relief")))
++    gr = bio.get("grain") or {}
++    cg = gr.get("bio_cart") or [1, 0, 0]
++    check(cg[1] >= 1.8 * cg[0], "cartilage is painted ribbed: its relief is rings round the part, not streaks along it (mean step round and along: %s)" % cg[:2])
+     env = bio.get("env") or [1, 0]
+     check(not bio.get("err") and env[0] < 0.2 and env[1] > 0.4, "the hall the glossy surfaces mirror is dark but for its lamps (mean %s, brightest %s)" % tuple(env))
+     far = {k: v for k, v in (bio.get("detail") or {}).items() if not 0.38 <= v <= 0.5}
+@@ -943,9 +953,10 @@ def main():
+           "the mirrored hall is read at one level a material (from its base roughness, never the pixel's: no level boundary, no blotches) and the "
+           "lit shader scales its curvature, veins and bone age by uSheen (no switch as it reaches 0) (%s)" % {k: su.get(k) for k in ("fracLod", "scaled")})
+     mt = su.get("matte") or {}
+-    check(len(mt) == 2 and all(f0 <= 0.025 and ro >= 0.55 and gl <= 0.4 for f0, ro, gl in mt.values()),
+-          "what must read as dry stays dry: bone is matte ivory and flesh is dull, fibrous tissue - they mirror next to nothing, their roughness is over "
+-          "a half and their gloss low, so no crisp white highlight (as wet things have) stands on them (F0, roughness, gloss: %s)" % mt)
++    check(len(mt) == 3 and all(f0 <= 0.025 and ro >= 0.55 and gl <= 0.4 for f0, ro, gl in mt.values()),
++          "what must read as dry stays dry: bone is matte ivory, flesh dull, fibrous tissue, cartilage dull and ribbed, never a glossy membrane - they "
++          "mirror next to nothing, their roughness is over a half and their gloss low, so no crisp white highlight (as wet things have) stands on them "
++          "(F0, roughness, gloss: %s)" % mt)
+     print("\n%s in %.1fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
+     return 1 if FAILS else 0
  
-     # 1c. the ends of a bone: knobs and a groove from most sides, and from none a smooth round head. Where the two knobs stand
-     # in line the outline is an uneven one; a far spar's four or five sides are its two knobs only, in line a gable
-diff --git a/web/js/hollow/biomech.js b/web/js/hollow/biomech.js
-index bad3bfb5..d8073395 100644
---- a/web/js/hollow/biomech.js
-+++ b/web/js/hollow/biomech.js
-@@ -452,9 +452,10 @@ export function vertebralArch(path, o = {}) {
- // radians and flaring outward toward its tip; barrel-shaped (the middle ribs widest), each sloping down toward the front;
- // axis 'z' lays it on its back (the spine along z on the floor's side, the ribs rising round a trough or over a bed).
- // Bone: one geometry (ribs aK = rib index, the spine's vertebrae after them). WP-10b: each rib is a ribBand - broad, flat,
--// twisting, keeled, its head knobbed at the spine - on a spine of the new vertebrae, no heavier than WP-10's cage at
--// either quality (a band's rings follow its shape, not its length). o.style 'tube' (or 'v1') makes WP-10's cage exactly:
--// round-sectioned ribs on WP-10's vertebrae; o.vert: options for the spine's vertebrae (vertebra's)
-+// twisting, keeled, its head knobbed at the spine - on a spine of the new vertebrae, no rib and no vertebra heavier than
-+// WP-10's at any quality, however small the cage (a band's rings follow its shape, not its length, and give way to WP-10's
-+// count). o.style 'tube' (or 'v1') makes WP-10's cage exactly: round-sectioned ribs on WP-10's vertebrae; o.vert: options
-+// for the spine's vertebrae (vertebra's)
- export function ribCage(o = {}) {
-   const q = o.q === undefined ? 1 : o.q, h = pos(o.h, 1.8), w = pos(o.w, 1.0), d = pos(o.d, 0.8), n = Math.min(64, pos(o.n, 6)), v1 = o.style === 'tube' || o.style === 'v1';
-   const open = num(o.open, 0.9), r0 = pos(o.r0, 0.045), r1 = pos(o.r1, 0.014), flare = num(o.flare, 0.25);
-@@ -471,7 +472,8 @@ export function ribCage(o = {}) {
-         pts.push([sx * Math.sin(ph) * wi * fl, y + drop * 0.18 * Math.sin(Math.min(1, f * 2.5) * Math.PI) - drop * Math.pow(f, 1.6), Math.cos(ph) * di * fl]);
-       }
-       pts.unshift([0, y + 0.01, di + 0.02]);
--      if (!v1) list.push(ribBand(pts, r0 * 1.75, { k: 0.3, head: 1.0, tip: Math.max(0.2, r1 / r0 * 0.8), keel: 0.3, keelSide: sx, up: [0, 1, 0], aK: i, q, segs: 8, radial: 8, twist: 0.45 * sx }));
-+      const most = [qn(6, q, 3), clampI(Math.round(pathLength(pts) * 10 * q), 4, 96)];        // (the round rib below: its sides and its rings)
-+      if (!v1) list.push(ribBand(pts, r0 * 1.75, { k: 0.3, head: 1.0, tip: Math.max(0.2, r1 / r0 * 0.8), keel: 0.3, keelSide: sx, up: [0, 1, 0], aK: i, q, segs: 8, radial: 8, most, twist: 0.45 * sx }));
-       else list.push(sweep(pts, (t) => r0 + (r1 - r0) * Math.pow(t, 0.8), { profile: FLAT(0.58), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 1, 0] }));
-     }
+diff --git a/web/js/hollow/bmat.js b/web/js/hollow/bmat.js
+index 3ecb4069..5abc438c 100644
+--- a/web/js/hollow/bmat.js
++++ b/web/js/hollow/bmat.js
+@@ -243,7 +243,7 @@ in vec3 vGC;
+ #endif`;
+ // surfaces lit like the world: chitin (glossy black plates, a dim seam of light in each groove, a thin-film sheen), bone,
+ // flesh (light round its edges, a red rim where it thins), black metal, sinew (twisted glistening strands), a throat
+-// (rings closing inward), amber resin, cartilage (pale rings, a cool rim) - each over its painting from the bio layers
++// (rings closing inward), amber resin, cartilage (horn-grey, ribbed, dull) - each over its painting from the bio layers
+ export const LIT_FRAG = /* glsl */`${FRAG_IN}
+ ${FRAG_T}
+ ${GL_BIO}
+@@ -354,9 +354,9 @@ void main() {
+   } else if (uPat < 6.5) {                                           // amber resin: ribbed, glowing a little of itself
+     sh = 0.7 + 0.3 * plate;
+     base *= 0.85 + 0.3 * n;
+-  } else {                                                           // cartilage: pearly, light passing through (its rings are its form's)
++  } else {                                                           // cartilage: dull and ribbed, brown in its furrows (its large rings are its form's)
+     base *= (0.92 + 0.16 * n) * mix(vec3(1.0, 0.8, 0.8), vec3(0.94, 1.0, 1.06), smoothstep(0.3, 0.7, hgt));
+-    base = mix(base, base * vec3(1.0, 0.5, 0.52), vnet * 0.5);
++    base = mix(base, base * vec3(0.7, 0.58, 0.52), vnet * 0.4);
+     gloss *= 1.1 + 0.6 * smoothstep(0.4, 0.8, hgt);
    }
-@@ -1516,12 +1518,14 @@ export function boneKnot(at, r, o = {}) {
- // A vertebra of the Hollow's (vertebra's default since WP-10b; same frame and options: on +y, its back +z, the foramen
- // along y): a waisted body with a lip at each rim (near only), a neural ring taller than it is thick, a long spinous
- // process raking back and down to a point as a blade, transverse processes ending in tubercles, and (near, with
--// o.artic: spineColumn's) the articular processes over and under the ring that lock a column together. No heavier than
--// WP-10's vertebra at any quality (so no spine, cage, arch or seat built of it is). aK 0
-+// o.artic: spineColumn's) the articular processes over and under the ring that lock a column together. Without those no
-+// heavier than WP-10's vertebra at any quality (so no spine, cage, arch or seat built of it is): its body has two bands
-+// more near, and as many sides as WP-10's triangles pay for. aK 0
- function vertebraX(o = {}) {
-   const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.09), h = pos(o.h, 0.07), proc = pos(o.proc, 0.12), trans = pos(o.trans, 0.1), hero = isHero(q);
-+  const n5 = qn(5, q), paid = 12 * qn(12, q, 4) + 2 * n5 * (qn(12, q, 6) - qn(9, q, 6)) + 4 * n5 * (qn(4, q, 2) - qn(3, q, 2));     // (WP-10's body, and what its longer ring and sides cost over these)
-   const body = latheX(hero ? [[0, -h / 2], [r * 0.84, -h / 2], [r, -h * 0.42], [r * 0.95, -h * 0.3], [r * 0.8, 0], [r * 0.95, h * 0.3], [r, h * 0.42], [r * 0.84, h / 2], [0, h / 2]]
--    : [[0, -h / 2], [r * 0.86, -h / 2], [r, -h * 0.36], [r * 0.8, 0], [r, h * 0.36], [r * 0.86, h / 2], [0, h / 2]], { seg: hero ? 11 : 4, q });
-+    : [[0, -h / 2], [r * 0.86, -h / 2], [r, -h * 0.36], [r * 0.8, 0], [r, h * 0.36], [r * 0.86, h / 2], [0, h / 2]], { seg: hero ? Math.min(qn(11, q), Math.floor(paid / 16)) : 4 });
-   const ringR = r * 0.5, cz = r * 0.84 + ringR;
-   const ring = sweep(pathArc([0, 0, cz], ringR, 0, TAU, 12), r * 0.16, { closed: true, radial: 5, nseg: qn(9, q, 6), q, profile: FLAT(0.62) });
-   const spine = sweep([[0, h * 0.2, cz + ringR * 0.75], [0, -h * 0.05, cz + ringR + proc * 0.45], [0, -h * 0.6, cz + ringR + proc * 0.9], [0, -h * 1.25, cz + ringR + proc * 1.12]],
-@@ -1568,7 +1572,8 @@ export function spineColumn(path, o = {}) {
- // (1.3), tip (its width over w at the tip, 0.3), keel (0.25), keelSide (+1 or -1: which face carries it), twist (rad end
- // to end, 0.35), up, radial (8; 4 at the far quality: the band's edges and faces), segs (rings a metre, 14) up to maxSegs
- // rings in all (24: the band's shape is smooth, so a long rib needs no more rings than a short one), packed toward the
--// head near (its knob), aK, width ((t) => its width over w along it, instead of a rib's)
-+// head near (its knob), most ([sides, bands]: at most the triangles and the vertices of a capped tube of so many - its
-+// rings give way first, then its sides), aK, width ((t) => its width over w along it, instead of a rib's)
- export function ribBand(path, w, o = {}) {
-   path = solidPath(path); w = pos(w, 0.04);
-   const q = o.q === undefined ? 1 : o.q, k = Math.min(1, pos(o.k, 0.34)), head = Math.max(0, num(o.head, 1.3)), tipW = Math.max(0.01, num(o.tip, 0.3));
-@@ -1578,9 +1583,15 @@ export function ribBand(path, w, o = {}) {
-     const kk = k + (1 - k) * Math.exp(-((t / 0.05) ** 2)), c = Math.cos(a), sn = Math.sin(a);
-     return width(t) * (1 / Math.sqrt(c * c + (sn / kk) ** 2) + keel * kk * bumpA(a, side * Math.PI / 2, 0.32));
-   };
--  const nr = clampI(Math.round(Math.min(L * (o.segs || 14), o.maxSegs || 24) * q * (hero ? 1 : 0.8)), hero ? 4 : 3, 160), ts = [];
-+  const few = hero ? 4 : 3, ts = [];
-+  let radial = qn(cnt(o.radial, 8, 4, 32), q, hero ? 6 : 4), nr = clampI(Math.round(Math.min(L * (o.segs || 14), o.maxSegs || 24) * q * (hero ? 1 : 0.8)), few, 160);
-+  if (Array.isArray(o.most)) {
-+    const m = pos(o.most[0], 3), n = pos(o.most[1], 4), dear = () => radial * (nr + 1) > m * (n + 1) || (radial + 1) * (nr + 3) > (m + 1) * (n + 3);
-+    while (nr > few && dear()) nr--;
-+    while (radial > 3 && dear()) radial--;
-+  }
-   for (let i = 0; i <= nr; i++) { const u = i / nr; ts.push(hero ? u - 0.5 * u * Math.pow(1 - u, 4) : u); }   // (near: rings twice as close at the head)
--  return tubeGrid(path, rad, { ts, radial: cnt(o.radial, 8, 4, 32), minRadial: hero ? 6 : 4, q, cap: true, up: o.up, twist: num(o.twist, 0.35) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
-+  return tubeGrid(path, rad, { ts, radial, minRadial: 3, cap: true, up: o.up, twist: num(o.twist, 0.35) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
+   // the crevices darken by the painting's cavities only: the curvature comes a triangle at a time, so on a fine form
+@@ -910,14 +910,14 @@ export const LIT = Object.freeze({
+   sinew: [4, [0.27, 0.29, 0.25], 7, 1.2, 5, 4.0, 0.4, 0.5, 0.2, 0.05],          // CHITIN[5]
+   throat: [5, [0.32, 0.1, 0.13], 1, 0.6, 2, 1.5, 0.25, 0.2, 0.4, 0],            // FLESH[5]
+   resin: [6, [0.5, 0.3, 0.09], 9, 0.7, 3, 2.0, 0.4, 0.3, 0.3, 0],               // AMBER[3]
+-  cart: [7, [0.62, 0.66, 0.68], 6, 0.45, 6, 2.5, 0.5, 0.3, 0.4, 0],             // HBONE[5], cooled
++  cart: [7, [0.58, 0.59, 0.55], 6, 0.14, 6, 2.5, 0.6, 0.9, 0.25, 0],            // HBONE[5], greyed (ribbed and matte, never pearl)
+ });
+ // WP-10b: each lit material's surface as the hall's light finds it (uSurf): [F0 - how much of the hall it mirrors seen
+ // face on (it mirrors all of it at grazing), rough - 0 a mirror .. 1 a blur (also how much it mirrors), crease - how
+ // dark its crevices and creases go, through - light passing through it from behind (cartilage, flesh)]
+ export const SURF = Object.freeze({
+   chitin: [0.1, 0.15, 0.8, 0], bone: [0.02, 0.72, 0.9, 0.06], flesh: [0.02, 0.7, 1.0, 0.3], metal: [0.38, 0.28, 0.6, 0],
+-  sinew: [0.04, 0.24, 0.7, 0.1], throat: [0.03, 0.3, 0.8, 0.2], resin: [0.05, 0.12, 0.5, 0.3], cart: [0.035, 0.32, 0.6, 0.45],
++  sinew: [0.04, 0.24, 0.7, 0.1], throat: [0.03, 0.3, 0.8, 0.2], resin: [0.05, 0.12, 0.5, 0.3], cart: [0.02, 0.72, 0.85, 0.2],
+ });
+ 
+ // ------------------------------------------------------------------------------------------------- the shared uniforms
+diff --git a/web/js/textures.js b/web/js/textures.js
+index a8532752..ddbb138f 100644
+--- a/web/js/textures.js
++++ b/web/js/textures.js
+@@ -4520,15 +4520,19 @@ function bioSinew(t) {
+   }
+   return t;
  }
- // A vessel that is not a bottle: a lobed, leaning glass body blown long into a tapering neck, standing in a socket of
- // bone, gripped by knuckled claws that climb its belly and close on a bone ferrule round the neck, the neck rising into a
+-// cartilage: pearly blue-white and smooth, its fibres faint and running along the part, a soft mottle going pink where
+-// it thins - no rings of its own (the forms make them: ribTube, conduit, the spine's discs); its height a gentle swell
++// cartilage: grey horn-white, dull, ribbed round the part - broad growth rings, five a tile, narrow furrows between them that
++// wander, deepen and all but close, told by their relief and hardly by their colour (painted dark they were a cat's
++// stripes) - with short fibres drawn along it and small pits (the forms bring the large rings: ribTube, conduit, the
++// spine's discs)
+ function bioCart(t) {
+-  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16);
++  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16), wob = fbm(r, 2, 2), thin = vnoise(r, 4);
+   const h = new Float32Array(N);
+   for (let k = 0; k < N; k++) {
+-    h[k] = clamp(0.55 + (f[k] - 0.5) * 0.55 + (fib[k] - 0.5) * 0.2 + (fine[k] - 0.5) * 0.06);
+-    const c = mixc(mixc(C('#8794a0'), C('#dde3e4'), smooth(h[k])), C('#c8a2aa'), clamp((0.48 - f[k]) * 1.4) * 0.4);
+-    t.px(k & W, k >> 5, c);
++    const x = k & W, y = k >> 5, p = (((y + 0.5 + (wob[k] - 0.5) * 4) / S * 5) % 1 + 1) % 1, d = (0.5 - Math.abs(p - 0.5)) * S / 5;    // (texels from the nearest furrow)
++    const furrow = Math.exp(-((d / 1.25) ** 2)) * (0.45 + 0.75 * thin[k]);
++    h[k] = clamp(0.76 - furrow * 0.3 + (f[k] - 0.5) * 0.1 + (fib[k] - 0.5) * 0.08 + (fine[k] - 0.5) * 0.04);
++    const u = clamp(0.7 - furrow * 0.3 + (f[k] - 0.5) * 0.34 + (fib[k] - 0.5) * 0.22);
++    t.px(x, y, mixc(mixc(C('#8f8a7b'), C('#d8d5c6'), u), C('#a08a68'), clamp((0.5 - f[k]) * 1.6) * 0.3));
+   }
+   t.h = h;
+   return t;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""watch_farm.py - mirrors what the eight helper machines push (their notes branches into F/farm/<id>/) and prints one line per event worth knowing:
+"""watch_farm.py - mirrors what the sixteen helper machines push (their notes branches into F/farm/<id>/) and prints one line per event worth knowing:
 a package's first commits, a build report, a verdict, a repair report, a new or changed needs.md. State in F/farm/.state.json: a re-armed watch goes on where the last one ended."""
 import hashlib, io, json, os, re, subprocess, sys, tarfile, time
 F = "/tmp/claude-0/s/700943689241/scratchpad/factory"; R = "/home/user/sentient_npc_worldsim_xxx_medacurt"; W = "claude/bold-tesla-5qkxg2-wip/"
@@ -68,7 +68,9 @@ while True:
                 for i, sha in refs.items(): package(i, sha)
                 if names:
                     with tarfile.open(fileobj=io.BytesIO(git("archive", h, "factory", raw=True))) as t: take(t)
-            elif not re.match(r"^(d[1-7]-|ways|kit)", n): pass                       # (a package handed over half-way: its commits are nothing new; its reports are)
+            elif not re.match(r"^(d[1-7]-|ways|kit)", n):                       # (a package handed over half-way: its commits are nothing new; its reports are) - fp/<id> here follows its branch on GitHub
+                i = re.sub(r"-b[2-9]$", "", n)
+                if not os.path.isdir(f"{R}/.claude/worktrees/fp-{i}") and n == max(x for x in heads if re.sub(r"-b[2-9]$", "", x) == i): git("update-ref", f"refs/heads/fp/{i}", heads[n])
             elif not st["began"].get(n):
                 c = git("rev-list", "--count", f"refs/remotes/wip/{n}", "--not", "factory-next")
                 if c != "0": st["began"][n] = heads[n]; print(f"{n}: first commits on its branch ({c})", flush=True)

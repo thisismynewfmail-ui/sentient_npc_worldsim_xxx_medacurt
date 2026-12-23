@@ -13,7 +13,7 @@
  "id": "wp17",
  "run": "wf_dcb70bd0-bcc",
  "started": "2026-12-18T02:55:19.462Z",
- "now": "re-verify 1",
+ "now": "in the trunk",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -50,5 +50,5 @@
  "branch": "fp/wp17",
  "head": "d0ab93f4f285835aac4394d33bbd6d4fe6d9c28c",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:35Z"
+ "as_of": "2026-12-23T13:00Z"
 }
