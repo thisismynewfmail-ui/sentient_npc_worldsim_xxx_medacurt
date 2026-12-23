@@ -1,0 +1,2 @@
+d5-consoler-v test_hollow_registry rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler-v/logs/104346_3251_test_hollow_registry.log
+rc 0

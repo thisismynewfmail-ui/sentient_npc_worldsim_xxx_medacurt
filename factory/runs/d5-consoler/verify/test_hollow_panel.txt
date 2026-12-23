@@ -1,0 +1,2 @@
+d5-consoler-v test_hollow_panel rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler-v/logs/104354_3396_test_hollow_panel.log
+rc 0

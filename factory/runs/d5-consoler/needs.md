@@ -10,7 +10,7 @@
 * Client: whole numbers stored in a smoothed field (`vc ? 1 : 0`) can cost bytes a frame; 0.999 / 0.001 do not.
 * An alcove kind should print the 27 cells round its anchor in ITS OWN frame before a model is drawn.
 
-## A. tests/test_hollow_kind.py, tests/kinds/__init__.py (fp/wp31r 7f61f73; WP-31's owner). MEASURED: with the two patches 0 failures, without them 2
+## A. tests/test_hollow_kind.py, tests/kinds/__init__.py (fp/wp31r d01ac2e; WP-31's owner). MEASURED: with the two patches 0 failures, without them 2
 * U2 cannot read a med field that is a dictionary: `med.calls` = {sign: learnt}. `value_of` and `marks` should give the sum of its numbers when the value is a dict.
 * U4 cannot see `phrase`: the player's words travel in `ah["phrase_ev"]` (and `tap_ev`), which captive_mind._tick turns into events after SpyMind has listened. SpyMind.tick should note them as "phrase" / "tap" when set.
 * Reproduce: `python3 -B tests/test_hollow_kind.py --kind consoler --only U2,U4`.
@@ -22,14 +22,12 @@
 ## C. tests/test_hollow_factory_client.py
 * "every holding kind's pose is in HOLD_KINDS": the suite imports poses.js alone; the live kinds' poses register in poses_all.js. It should import that. (Fails for every live factory kind that has its own pose.)
 * N-5b expects exactly 40 cases; each live holding kind adds four (44 now, none moved). It should expect `4 * live kinds`.
-* sec_1 "arbour: pose arbour,healer (server arbour,healer)" fails on factory-next as well: arrays compared with !==.
 
-## D. tests/test_hollow_people.py `copy_modules`
-* It rewrites `from './x.js'` but not the bare `import './pose_x.js'` lines of poses_all.js: ERR_MODULE_NOT_FOUND. Add `re.sub(r"import '\./([a-z_]+)\.js'", r"import './\1.mjs'", txt)`. MEASURED: with it, 0 failures.
+## D. tests/test_hollow_people.py: fixed in factory-next (919cd4f). Nothing left.
 
-## E. tests/test_hollow_registry.py, test_hollow_minds2.py, test_hollow_controls_fuzz.py
-* Registry: "live_kinds(): the 14", the dump comparison (fixed on my side), and 10 more that are red on factory-next too. minds2: "no factory kind is live yet" is true no longer.
-* Fuzz S4 dies with `economy has no attribute '_fail'`, on factory-next too; with `--kinds consoler` the sections that need other kinds find none.
+## E. tests/test_hollow_minds2.py, test_hollow_controls_fuzz.py
+* minds2: "no factory kind is live yet: the MindSpec tables hold only a test's kinds" is no longer true with any live kind; it should take the live rows from the registry.
+* Fuzz S4 dies with `economy has no attribute '_fail'`, on factory-next too, so its I-CARE part never judges the Consoler. With `--kinds consoler` the sections that need other kinds find none.
 
 ## F. The Carillon's builder
 * The call taught here is `med.calls["ward"]`, 0..1.

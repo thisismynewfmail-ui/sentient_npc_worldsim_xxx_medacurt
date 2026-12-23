@@ -1,0 +1,2 @@
+d5-consoler-v test_hollow_minds2 rc=1 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler-v/logs/104408_3744_test_hollow_minds2.log
+rc 1

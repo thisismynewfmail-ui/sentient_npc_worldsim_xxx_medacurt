@@ -1,0 +1,2 @@
+d5-consoler-v test_hollow_words rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler-v/logs/104359_3548_test_hollow_words.log
+rc 0

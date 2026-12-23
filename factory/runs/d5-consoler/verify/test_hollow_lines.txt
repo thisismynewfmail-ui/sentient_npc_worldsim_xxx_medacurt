@@ -1,0 +1,2 @@
+d5-consoler-v test_hollow_lines rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler-v/logs/104357_3466_test_hollow_lines.log
+rc 0
