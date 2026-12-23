@@ -24,8 +24,11 @@ ROW = dict(
         {"job": "collect", "caste": ("drone",), "when": [["dev.tray.census", ">=", 8]], "w": 0.4, "dur": 4.0, "anim": "work",
          "needs": {}, "fn": "collect", "unseen_h": 6.0, "claim": "dev", "ttl": 60.0},
     ],
-    verbs={}, effects={}, harsh={"on": "up"},                          # (verbs and effects: written by its panel table)
+    # what its panel table (dev_tally.Tally.controls) compiles to, word for word: the dump reads the row alone
+    verbs={"dim": "sabotage", "silence": "sabotage", "tangle": "sabotage", "bands": "loot", "ov_open": "sabotage",
+           "ov_push": "sabotage"},
+    effects={"tangle": "freeze:census:1", "bands": "take:hive_band:1", "ov_open": "(step)", "ov_push": "break"},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {}, "gate": None},
-    live=False, distressing=False,
+    live=True, distressing=False,
 )
