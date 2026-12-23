@@ -25,3 +25,6 @@ The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/de
 READ runs/d1-lung/from_coordinator.md (10:57 UTC): the per-kind runner is in, LESSONS 60-105, what to do before you report.
 
 READ runs/d1-lung/from_coordinator.md points 5-8 (11:45 UTC) before you report.
+
+# REPAIR ROUND 1 (after the FAIL verdict; from 12:00 UTC). Probes: runs/d1-lung/repair/
+Findings S1..S8 (server), C1..C12 (client), L1..L4 (coordinator_look.md), F1 (LESSON 137/138: factory, in/out), LESSONS 110-139.
