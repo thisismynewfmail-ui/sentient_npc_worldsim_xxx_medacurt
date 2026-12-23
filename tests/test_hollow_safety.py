@@ -600,6 +600,7 @@ def _tabs_of(panel):
 @guarded
 def sec_verbs():
     from sentient.hollow import devices as D
+    from sentient.hollow import kindspec as KS
     from sentient.hollow import panel as P
     from sentient.core import errors
     print("-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, "
@@ -608,6 +609,8 @@ def sec_verbs():
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
           "every kind declares its panel verbs with a class (%s)" % decl)
+    # (wave 0's kinds, those of the first generation: a factory kind's verbs are its own table's, tests/test_hollow_kind.py)
+    decl = {kd: v for kd, v in decl.items() if 1 in KS.SPECS[kd]["gen"]}
     check(decl["frame"] == {"free": "release", "halt": "sabotage"} and decl["dynamo"] == {"free": "release", "jam": "sabotage", "unjam": "hive"}
           and all(decl[kd] == {"free": "release"} for kd in decl if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
           and all(decl[kd] == {} for kd in decl if not D.KINDS[kd].holds),
@@ -617,7 +620,7 @@ def sec_verbs():
     # the framework's free on every holding kind, nothing invented
     H = fake_h()
     hive = a_hive(H)
-    kinds = sorted(D.KINDS)
+    kinds = sorted(decl)
     devs = {}
     for i, kd in enumerate(kinds):
         dev = a_device(H, hive, kd, i + 1, slots=3 if kd == "dynamo" else 1, a=(i * 12, 60, 0))
@@ -1005,14 +1008,23 @@ def sec_guard():
 @guarded
 def sec_acts():
     from sentient.hollow import devices as D
+    from sentient.hollow import panel as P
     from sentient.core import errors
     print("-- a player's verb: never named for harm, never harsher than it says, a device-level verb its own place")
     G = getattr(D, "GUARDED", {})
-    harm_word = getattr(D, "harm_word", lambda v: False)
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     words = [x for x in HARM if isinstance(x, str) and x.strip()]
-    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and (v in words or harm_word(v)))
-    check(not clash, "no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) (%s)" % clash)
+
+    def named(v, c):
+        """The rule register() goes by: a part of the machine may be named, in the class CONTROLS gives it (a clamp is
+        released, a drain is sabotaged), and in no other; the test's own list by the same leave."""
+        return P.harm_name(v, c) or (v in words and c not in P.PART_WORDS.get(v, ()))
+    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and named(v, c))
+    check(not clash, "no kind declares a player's verb named for harm (panel.harm_name and the test's list) (%s)" % clash)
+    check(not named("clamp", "release") and not named("drain", "sabotage") and
+          all(named(v, c) for v, c in (("clamp", "care"), ("drain", "loot"), ("lock", "sabotage"), ("bleed", "release"),
+                                       ("draw_more", "care"), ("tighten", "sabotage"))),
+          "a machine's part passes in its own class alone; every other harm-named verb is caught")
 
     class Sly(D.Kind):
         kind = "rogue_sly"
@@ -1400,7 +1412,8 @@ def floor_fuzz(s, H, hive):
     t0 = time.time()
     rng = random.Random(4242)
     intimate = [p for p, v in PARTS.items() if v[5]]
-    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]
+    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds and H.devices.devices_of(hive, kd)]
+    check(len(kinds) >= 9, "the hive of this world has %d holding kinds to try (%s)" % (len(kinds), kinds))
     deaths, breaches, touched = [], [], []
     eased = {}
     let_out = {}
