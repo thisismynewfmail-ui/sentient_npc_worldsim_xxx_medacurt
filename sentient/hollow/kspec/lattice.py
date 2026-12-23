@@ -24,7 +24,7 @@ ROW = dict(
     exit=[({"any": [[["body.energy", "<", 0.15]], [["body.head_pain", ">=", 0.4]]]},
            ("somnarium", "cradle", "berth"), "spent")],
     entry=[["body.energy", ">=", 0.5], ["body.head_pain", "<", 0.2]],
-    fit={"apt": (("med.grade.mind", 1.0), ("intellectual", 0.3), ("curious", 0.1)), "hist": ("collude",)},
+    fit={"apt": (("med.grade.mind", 1.0), ("calm", 0.2), ("rested", 0.2)), "hist": ("collude",)},
     # her strength, and an ache behind the eyes that eases by itself in a few hours: never past 0.4
     # (body.pain is the body's own sum of its parts' pain: a third of what the head feels)
     med={"body.energy": {"in": -0.06}, "body.head_pain": {"in": 0.08, "cap": 0.4}, "body.pain": {"in": 0.026}},
@@ -74,7 +74,7 @@ ROW = dict(
         "reads": {"collude": "what the hive learns of her counting (x (1 - 0.6 collude)); a ring of 1.5 makes the sum false",
                   "dissent": "her share of the ring's consensus (x (1 - 0.8 dissent)), and more ache for her"},
         "readers": {"collude": "Lattice.wills", "dissent": "Lattice.wills"},
-        "bg": {"collude": 0.05, "dissent": 0.1},
+        "bg": {"collude": 0.05, "dissent": 0.05},
         "context": (),
         "words": {"watch": "watching the sphere", "sag": "resting her eyes"},
         "pains": "lattice", "persona": "lattice",

@@ -62,6 +62,8 @@ REACH = {
     "ache": lambda bed, her, t: bed.dev["proc"]["s"][her.slot].update(hp=0.249) if t == 2 else None,
     "spent": lambda bed, her, t: bed.dev["proc"]["s"][her.slot].update(hp=0.399) if t == 2 else None,
     "quiet": lambda bed, her, t: bed.act("pause") if t == 3 else None,
+    "verb:soothe": lambda bed, her, t: bed.dev["proc"]["s"][her.slot].update(hp=0.2) if t == 2 else None,
+    "chore:relay": lambda bed, her, t: bed.act("lift", her.slot) if t == 2 else None,
     "phrase": lambda bed, her, t: bed.act("speak", her.slot, "help") if t in (3, 6) else None,
     "collude": lambda bed, her, t: (_town_known(bed, her), bed.dev["proc"]["s"][her.slot].update(home_t=bed.now), her.set(courage=1.0, defiance=1.0, fear=0.1)),
     "dissent": lambda bed, her, t: her.set(anger=1.0, defiance=1.0, fear=0.1),

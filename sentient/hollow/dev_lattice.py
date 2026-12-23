@@ -164,11 +164,16 @@ def energy_rate(dev, slot, eff):
 class Vals(dict):
     """The panel's values, a dear one worked out when it is read (vals runs for every view of every place)."""
 
-    def __getitem__(self, key):
-        v = dict.__getitem__(self, key)
-        if callable(v):
-            v = self[key] = v()
+    def __init__(self, now, later):
+        dict.__init__(self, now)
+        self.later = later
+
+    def __missing__(self, key):
+        v = self[key] = self.later[key]()
         return v
+
+    def __contains__(self, key):
+        return dict.__contains__(self, key) or key in self.later
 
     def get(self, key, d=None):
         return self[key] if key in self else d
@@ -251,6 +256,12 @@ class Lattice(Kind):
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         r = self._mine(H, hive, dev, slot, n, ah, now)
         self._hand(dev, slot, n)
+        if r["net"] and r["out"] is None:                          # (a head that aches this much, or strength gone, from anywhere)
+            h = head_of(n.body)                                    # (0.005: her body mends a hair of it before this is read)
+            why = "ache" if h >= ACHE_OUT - 0.005 and h > r["hp"] + 0.01 else \
+                "energy" if f_(n.body.energy, 1.0) < ENERGY_OUT else None
+            if why:
+                self._drop(H, dev, {"r": r, "slot": slot, "nid": n.id}, why, now - dtc)
         eff = effort(hive, dev)
         rest = min(dtc, max(0.0, f_(proc_of(dev).get("pause_t")) - (now - dtc)))       # (the part of this second it is paused)
         on = dtc - rest if eff > 0 and r["net"] and r["out"] is None else 0.0
@@ -341,7 +352,14 @@ class Lattice(Kind):
         except Exception:
             errors.report("the Reckoning Lattice at its sums", who=dev.get("id"))
         self._show(hive, dev, now)
+        self._clue(H, hive, dev)
         return shown(dev, ROW["st"])
+
+    @staticmethod
+    def _clue(H, hive, dev):
+        """The clue stands in the housing's glyph from the start, not from the first time somebody opens the panel."""
+        if not (dev.get("st") or {}).get("clue"):
+            P.ensure_clues(H, hive, dev)
 
     def _run(self, H, hive, dev, dtc, now):
         pr, st = proc_of(dev), dev.setdefault("st", {})
@@ -625,7 +643,8 @@ class Lattice(Kind):
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """Each real second: what the counting is like, and what the ring round her is doing (read by scores the next second)."""
-        hv, dev = H.devices.get(ah.get("dev")) if hasattr(H, "devices") else (None, None)
+        get = getattr(getattr(H, "devices", None), "get", None)       # (a stand-in world may keep no devices)
+        hive, dev = (get(ah.get("dev")) or (None, None)) if get else (None, None)
         slot = ah.get("slot")
         if dev is None or not isinstance(slot, int):
             return
@@ -644,7 +663,7 @@ class Lattice(Kind):
         cm["lat_nb"], cm["lat_dis"], cm["lat_hp"] = round(near, 3), round(argue, 3), round(r["hp"], 3)
         cm["lat_home"] = f_(r["home_t"]) + HOME_S if r["home_t"] is not None else -1e9
         cm["lat_whis"] = f_(pr.get("whis_t"), -1e9)
-        w = n.d.get("hollow_where")
+        w = hive.get("name")
         if r["hp"] > 0.12 and r["net"]:
             n.mind.approach("discomfort", 0.15 + r["hp"], 0.03, None, "my head aches from the numbers going round in it", w, now)
         if c["held_d"] > 2.5 * GH and r["net"]:
@@ -758,6 +777,7 @@ class Lattice(Kind):
             "out": r["out"], "resting": rest, "hooded": hood, "housing": bool(pr.get("housing")), "set": bool(pr.get("set")),
             "whispered": f_(pr.get("whis_t")) > now, "fed": fed, "thrown": int(f_(pr.get("thrown"))),
             "unread": int(f_(pr.get("unread"))), "mh": round(r["mh"], 2), "dhp": round(dhp, 3),
+        }, {                                                       # (from here on: worked out when somebody reads it)
             # what each gives, how each thread trembles
             "shares": lambda: [round((1.0 - DISSENT_K * q["di"]) * bright_of(dev, i), 2) if on[i] else 0.0 for i, q in enumerate(rows)],
             "jit": lambda: [round(max(0.0, q["cl"] - COLLUDE_BG), 2) if on[i] else 0.0 for i, q in enumerate(rows)],
