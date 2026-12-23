@@ -1839,6 +1839,8 @@ def sec_doors(seed):
                 w.set(501, y, 469, door, state)
             w.set(503, y, 471, door, B.DOOR_LOCKED)            # (a pen's door beside the way out, shut: no way of hers)
         hive["pens"][0]["door"] = [503, 64, 471]
+        for leaf in (500, 501):                                # (and two pens' doors right over the gate's leaves, a deck up)
+            hive["pens"].append({"id": "h1:up%d" % leaf, "cells": [[leaf, 84, 468]], "door": [leaf, 84, 469], "occ": []})
         n = loose_in(H, "da", 21, (500.5, 64.0, 478.5))
         CM._cm(n)["hope"] = 0.6
         ctx = Doing(H)
