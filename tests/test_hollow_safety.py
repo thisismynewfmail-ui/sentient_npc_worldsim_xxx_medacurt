@@ -600,6 +600,7 @@ def _tabs_of(panel):
 @guarded
 def sec_verbs():
     from sentient.hollow import devices as D
+    from sentient.hollow import kindspec as KS
     from sentient.hollow import panel as P
     from sentient.core import errors
     print("-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, "
@@ -608,9 +609,12 @@ def sec_verbs():
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
           "every kind declares its panel verbs with a class (%s)" % decl)
+    # (pinned by name: wave 0's kinds, the ones a v1 hive builds; a factory kind, live or still a stub, answers to its own
+    #  table - and to everything else here)
+    v1 = [kd for kd in decl if 1 in ((KS.SPECS.get(kd) or {}).get("gen") or ())]
     check(decl["frame"] == {"free": "release", "halt": "sabotage"} and decl["dynamo"] == {"free": "release", "jam": "sabotage", "unjam": "hive"}
-          and all(decl[kd] == {"free": "release"} for kd in decl if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
-          and all(decl[kd] == {} for kd in decl if not D.KINDS[kd].holds),
+          and all(decl[kd] == {"free": "release"} for kd in v1 if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
+          and all(decl[kd] == {} for kd in v1 if not D.KINDS[kd].holds),
           "the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), "
           "the dynamo's unjam the hive's own, nothing on the fixtures")
     # the v2 tables the guard reads: every v1 kind through the legacy adapter (CONTROLS 2.16) - its classes are wave 0's,
@@ -632,9 +636,11 @@ def sec_verbs():
     for kd in kinds:
         k, C = P.kind_of(devs[kd], H, hive)
         v2[kd] = {v: c for v, c in C.classes.items() if c in D.VERB_CLASSES}
-    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} for kd in kinds)
+    # (a stub declares nothing yet: whoever a holding kind has, the framework's free is still offered her)
+    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} | ({"free"} if D.KINDS[kd].holds else set())
+              for kd in kinds)
           and all(v2[kd].get("free") == "release" for kd in kinds if D.KINDS[kd].holds),
-          "every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind "
+          "every v2 table (the legacy adapter's) offers only its kind's declared player's verbs, free on every holding kind "
           "(%s)" % {k: sorted(v) for k, v in v2.items() if v})
     offered_any = {}
     for kd in kinds:
@@ -1392,13 +1398,14 @@ def _profile(b, pr):
 
 def floor_fuzz(s, H, hive):
     from sentient.hollow import devices as D
+    from sentient.hollow import kindspec as KS
     from sentient.core import errors
     from sentient.life.body import PARTS
     print("-- the vital floor: every holding kind, game days, extreme bodies, 40x and 200x")
     t0 = time.time()
     rng = random.Random(4242)
     intimate = [p for p, v in PARTS.items() if v[5]]
-    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]
+    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds and KS.live(kd)]     # (a stub: no hive builds one)
     deaths, breaches, touched = [], [], []
     eased = {}
     let_out = {}
