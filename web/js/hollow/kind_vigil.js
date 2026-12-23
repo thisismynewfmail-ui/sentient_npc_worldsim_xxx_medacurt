@@ -16,7 +16,7 @@ import { timingGlow } from './panel_math.js';
 // her own light on her, in 32nds: the numbers made once, handed on whole (a number worked out for a call is a new heap number)
 const GLOW_ON = []; for (let i = 0; i <= 32; i++) GLOW_ON.push(0.35 + 0.55 * i / 32);
 GLOW_ON.push(null);
-const R = 0.465, FOOT = 0.08, TOP = 2.17, DOOR = Math.PI / 3;           // the glass: its radius, floor, top, half its door's arc
+const R = 0.486, FOOT = 0.08, TOP = 2.17, DOOR = Math.PI / 3;           // the glass: its radius, floor, top, half its door's arc
 const STALK = [[0.03, 0.0, 0.52], [-0.02, 0.6, 0.53], [0.02, 1.25, 0.54], [0.0, 1.85, 0.53], [-0.02, 2.4, 0.5], [0.0, 2.78, 0.33], [0.01, 2.9, 0.06], [0.0, 2.78, -0.09], [0.0, 2.56, -0.05]];
 const CURVE = new THREE.CatmullRomCurve3(STALK.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
 const on = (t, dx = 0, dy = 0, dz = 0) => { const p = CURVE.getPointAt(t); return [p.x + dx, p.y + dy, p.z + dz]; };
@@ -26,7 +26,7 @@ const RIBS = [0, 0.95, -0.95, 1.9, -1.9];                                // the 
 
 function shapes(g) {
   if (g.vigilShell) return;
-  const wall = [[R - 0.03, FOOT], [R - 0.004, 0.5], [R, 1.15], [R - 0.004, 1.75], [R - 0.05, TOP]];
+  const wall = [[R - 0.002, FOOT], [R - 0.002, 0.5], [R, 1.15], [R - 0.003, 1.78], [R - 0.05, TOP]];
   g.vigilShell = latheX(wall, { seg: 18, a0: Math.PI + DOOR, arc: TAU - 2 * DOOR });
   g.vigilDoor = latheX(wall, { seg: 9, a0: Math.PI - DOOR, arc: 2 * DOOR });
   g.vigilFar = latheX([wall[0], wall[2], wall[4]], { seg: 10 });
@@ -67,23 +67,23 @@ const KIND = {
     bone.push(rootFlare([0.03, 0, 0.5], [0, 1, 0], 0.1, { q: far ? 0.3 : 0.7, seg: 12, nv: 5, seed: 4, spread: 1.9, h: 0.26, roots: 4 }));
     bone.push(boneKnot(KNOT, 0.1, { q: k, seed: 12, sx: 1.2 }));
     // the base: a swollen ring of bone round her feet, a dark plate with the vent's slits, small roots gripping the floor
-    bone.push(latheX([[0.34, 0.085], [0.42, 0.11], [0.5, 0.1], [0.53, 0.07]], { seg: far ? 9 : 20 }));
+    bone.push(latheX([[0.455, 0.072], [0.485, 0.082], [0.515, 0.105], [0.55, 0.07]], { seg: far ? 9 : 20 }));
     chitin.push(latheX([[0.51, 0.1], [0.58, 0.09], [0.66, 0.072], [0.73, 0.066], [0.765, 0]], { seg: far ? 9 : 14 }));
-    chitin.push(latheX([[0, 0.078], [0.2, 0.08], [0.345, 0.074]], { seg: far ? 7 : 16 }));
+    chitin.push(latheX([[0, 0.078], [0.2, 0.08], [0.465, 0.072]], { seg: far ? 7 : 16 }));
     if (!far) for (let i = 0; i < 7; i++) { const a = (i + 0.6) / 7 * TAU, l = 0.72 + 0.05 * (i % 3); bone.push(sweep([ring(a, 0.49, 0.14), ring(a + 0.12, 0.58, 0.1), ring(a + 0.3, l, 0.075), ring(a + 0.42, l + 0.04, 0.0)], (t) => (0.04 - 0.028 * t) * (1 + 0.15 * Math.sin(t * 20)), { radial: 5, segs: 6, cap: true })); }
     // the ribs that hold the glass, fused into the ring below and the crown above, the middle one on the stalk
     RIBS.forEach((a, i) => {
-      const p = [ring(a, 0.488, 0.03), ring(a + 0.03, 0.488, 0.6), ring(a - 0.03, 0.492, 1.3), ring(a, 0.476, 1.9), ring(a * 0.96, 0.43, 2.2)];
+      const p = [ring(a, 0.512, 0.03), ring(a + 0.03, 0.508, 0.6), ring(a - 0.03, 0.51, 1.3), ring(a, 0.5, 1.9), ring(a * 0.96, 0.45, 2.2)];
       if (i || far) bone.push(ribBand(p, 0.036, { q: far ? 0.3 : 0.5, segs: far ? 3 : 7, tip: 0.6, head: 1.5, twist: 0.5, k: 0.7, keelSide: 1, up: ring(a, 1, 0) }));
       if (!far && i) chitin.push(tendonWrap(p, 0.1, 0.18, 0.03, { q: 0.4, turns: 1.5 }));
     });
     // the back between the ribs: a web of black skin, so that she stands before the dark and not before a wall
     if (!far) for (const s of [-1, 1]) {
-      const a = [ring(s * 0.12, 0.485, 0.12), ring(s * 0.1, 0.48, 1.1), ring(s * 0.08, 0.47, 2.1)], b = [ring(s * 0.95, 0.47, 0.12), ring(s * 0.95, 0.475, 1.1), ring(s * 0.93, 0.44, 2.1)];
-      chitin.push(webbing(a, b, { q: 0.6, nu: 8, nv: 3, sag: 0.05, sagDir: ring(s * 0.5, 1, 0), ties: 2 }));
+      const a = [ring(s * 0.12, 0.505, 0.12), ring(s * 0.1, 0.505, 1.1), ring(s * 0.08, 0.485, 2.1)], b = [ring(s * 0.95, 0.505, 0.12), ring(s * 0.95, 0.505, 1.1), ring(s * 0.93, 0.46, 2.1)];
+      chitin.push(webbing(a, b, { q: 0.6, nu: 8, nv: 3, sag: 0.03, sagDir: ring(s * 0.5, 1, 0), ties: 2 }));
     }
     // the rest behind her head: a slim black keel standing inside the glass
-    chitin.push(sweep([[0, 1.15, 0.4], [0, 1.4, 0.375], [0, 1.75, 0.37], [0, 1.98, 0.4]], (t) => 0.02 + 0.03 * Math.sin(Math.PI * t), { radial: far ? 4 : 7, segs: 5, cap: true }));
+    chitin.push(sweep([[0, 1.15, 0.45], [0, 1.4, 0.435], [0, 1.75, 0.435], [0, 1.98, 0.45]], (t) => 0.018 + 0.022 * Math.sin(Math.PI * t), { radial: far ? 4 : 7, segs: 5, cap: true }));
     // the hood: a dome of amber held in a cage of black horn, a thick crown under it with a socket for each lens
     const dome = (r, y0) => { const p = []; for (let i = 0; i <= (far ? 3 : 6); i++) { const a = i / (far ? 3 : 6) * Math.PI / 2; p.push([Math.cos(a) * r, y0 + Math.sin(a) * r * 0.72]); } return p.reverse(); };
     resin.push(latheX(dome(0.44, 2.22), { seg: far ? 8 : 18 }));
@@ -95,8 +95,8 @@ const KIND = {
     }
     if (!far) {
       for (let i = 0; i < LENS; i++) { const a = i / LENS * TAU + 0.13, w = i % 3 ? 1 : 1.4; chitin.push(latheX([[0.024 * w, 0.0], [0.04 * w, 0.008], [0.044 * w, -0.012], [0.05 * w, -0.05]], { seg: 6 }).rotateX(Math.PI / 2).rotateY(a).translate(...ring(a, 0.505, 2.185 + 0.012 * (i % 2)))); }
-      // the water spout: up the glass behind her right arm, bent toward her face; and the cell's bulb in the foot of the ring
-      chitin.push(sweep([ring(1.3, 0.435, 0.1), ring(1.27, 0.442, 0.7), ring(1.3, 0.44, 1.26), ring(1.5, 0.39, 1.38)], (t) => 0.014 - 0.006 * t, { radial: 5, segs: 6, cap: true }));
+      // the water spout: outside the glass at her back, through it over her shoulder; and the cell's bulb in the foot of the ring
+      chitin.push(sweep([ring(0.8, 0.52, 0.1), ring(0.78, 0.522, 0.8), ring(0.8, 0.52, 1.52), ring(0.95, 0.45, 1.62)], (t) => 0.014 - 0.006 * t, { radial: 5, segs: 6, cap: true }));
       resin.push(boneKnot([-0.26, 0.09, -0.44], 0.06, { q: 0.4, seed: 5 }));
       bone.push(sweep(pathArc([-0.26, 0.085, -0.44], 0.066, 0, TAU, 10), 0.014, { closed: true, radial: 4, segs: 10 }));
       for (let i = -2; i <= 2; i++) glow.push(sweep([[i * 0.055, 0.084, -0.29 + 0.02 * Math.abs(i)], [i * 0.05, 0.084, -0.2]], 0.006, { radial: 3, segs: 1 }));
@@ -139,7 +139,7 @@ const KIND = {
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler();
     const lay = (i, p, rx, ry, sx, sy) => v.soft.setMatrixAt(i, M.compose(new THREE.Vector3(...p), Q.setFromEuler(E.set(rx, ry, 0)), new THREE.Vector3(sx, sy, 1)));
     lay(0, [0, 0.03, -0.25], -Math.PI / 2, 0, 2.2, 2.2); lay(1, [0, 1.25, 0.34], 0, 0, 2.1, 3.7); lay(2, [0, 2.12, 0], -Math.PI / 2, 0, 1.0, 1.0);
-    lay(3, [0, -5, 0], 0, 0, 0.2, 0.2); lay(4, [KNOT[0], KNOT[1], KNOT[2] - 0.13], 0, 0, 0.34, 0.34); lay(5, [0, 2.4, -0.2], -0.5, 0, 0.8, 0.5);
+    lay(3, [0, -5, 0], 0, 0, 0.42, 0.42); lay(4, [KNOT[0], KNOT[1], KNOT[2] - 0.13], 0, 0, 0.34, 0.34); lay(5, [0, 2.4, -0.2], -0.5, 0, 0.8, 0.5);
     v.netDv = { uColor: rawCol(0.69, 1, 0.8), uI: 0 };
     v.net = D._flex(STRANDS, 5, 3, S.m.filament, v.netDv, v.att);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.o = new THREE.Vector3(); v.pole = []; v.loc = new Float32Array(STRANDS * 6); v.tag = new Uint8Array(STRANDS * 3); v.of = null;

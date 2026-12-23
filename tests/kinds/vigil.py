@@ -193,6 +193,12 @@ def checks(ctx):
     bed.act("perch", 0), bed.act("vent", 0)
     ctx.near("seated, warm air at her feet: what the watch takes of her", k.drain_h(bed.dev, s) / d0, 0.54)
 
+    # ---- 8b. eased by the vital floor: the panel says so and does not claim that she is sending
+    her.n.d["ahold"]["ease"] = "blood"
+    v = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+    ctx.check(v["word"] == "eased" and v["drain_x"] == 0.0 and v["eye_x"] == 0.0, "eased, the panel says that nothing runs (%s)" % v["word"])
+    her.n.d["ahold"].pop("ease")
+
     # ---- 9. the light rule: the picture of her light moves by steps the eye can bear
     vals, d = [], 0.0
     for i in range(1, len(lit)):

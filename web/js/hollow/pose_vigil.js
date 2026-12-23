@@ -11,7 +11,7 @@ import { c01, stand, arms, flinch, kickEnv, registerPose } from './poses.js';
 
 // THE PLACE, her frame, metres (x to her right, y up from the floor she stands on, z to her back: she faces -z).
 // The kind lays its perch under her hips wherever they are.
-export const PERCH = Object.freeze({ back: 0.1, drop: 0.14, shin: 0.1 });      // perched: her hips go this far back, and down
+export const PERCH = Object.freeze({ back: 0.05, drop: 0.14, shin: 0.1 });      // perched: her hips go this far back, and down
                                                                                  // by this share of her leg; her shins' slope
 const TAU = Math.PI * 2;
 const has = (m, a, b, c) => m === a || m === b || m === c;
@@ -33,14 +33,15 @@ registerPose('vigil', {
     const w = Math.sin(t * 0.08 * TAU + ph);
     p.pelvisZ = 0.03 * w * (1 - k); p.spineZ = -0.02 * w * (1 - k);
     // 2. the arms hang; a struggle draws the arms up under the net, now one, now the other, and turns her
-    arms(p, 0.0, 0.1);
+    arms(p, -0.05, 0.1);                                                        // (close in: the glass is a hand's breadth away)
     const wl = Math.sin(t * 2.1 + ph), wr = Math.sin(t * 1.8 + ph + 2.2), gl = wl > 0 ? wl * C.sg : 0, gr = wr > 0 ? wr * C.sg : 0;
-    p.shLX += 0.22 * gl; p.elL += 0.4 * gl; p.shRX += 0.22 * gr; p.elR += 0.4 * gr;
-    p.chestY = 0.12 * C.sg * Math.sin(t * 1.9 + ph);
+    p.shLX += 0.1 * gl; p.elL += 0.3 * gl; p.shRX += 0.1 * gr; p.elR += 0.3 * gr;
+    p.shLY -= 0.5 * gl; p.shRY += 0.5 * gr;                                      // (across her front: the glass is close on both sides)
+    p.chestY = 0.05 * C.sg * Math.sin(t * 1.9 + ph);
     // 3. what she does with herself. Worn out she sinks forward a little; hope straightens her and brings her to the glass
-    p.spineX = (p.spineX || 0) - 0.1 * C.sa * (1 - 0.6 * k); p.chestX = (p.chestX || 0) - 0.08 * C.sa;
+    p.spineX = (p.spineX || 0) - 0.05 * C.sa * (1 - 0.6 * k); p.chestX = (p.chestX || 0) - 0.04 * C.sa;
     const near = has(m, 'engaged', 'plead', 'call') || m === 'talk' ? 1 : 0;
-    o.lean = -0.07 * near * (1 - k) - 0.03 * ip;                                  // (forward: toward whoever is there)
+    o.lean = -0.03 * near * (1 - k) - 0.015 * ip;                                  // (forward: toward whoever is there)
     p.headX = (p.headX || 0) - 0.12 * ip + 0.3 * dk;
     // 4. keeping watch her head goes round slowly, wider than the mode's own turn; averting it turns away and stays there
     if (m === 'watch') p.headY = (p.headY || 0) + 0.22 * calm * Math.sin(t * 0.13 * TAU + ph);
@@ -58,7 +59,7 @@ registerPose('vigil', {
     o.follow = k < 0.02; o.look = dk < 0.5;
   },
   // on the perch her hips stand PERCH.back behind where she stood (eased by holdTurn); her feet hardly move
-  group(m, hold, out) { out.oz = PERCH.back * c01(hold && hold.perch); },
+  group(m, hold, out) { out.oz = PERCH.back * c01(hold && hold.perch) - 0.02; },
   head: 0.5,
   gallery: [
     { hold: { m: 'watch' }, label: 'watch' },

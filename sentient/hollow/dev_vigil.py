@@ -509,12 +509,15 @@ class Vigil(Kind):
     def session_s(self, H, hive, dev, slot, med):
         return ROW["session"]["cap_h"] * GH
 
-    def lamp_word(self, dev, s, occ):
+    def lamp_word(self, dev, s, occ, H=None):
         st = dev.get("st") or {}
         if not occ:
             return "empty"
         if s.get("dark") is not None:
             return "dark"
+        n = H.s.npcs.active.get(occ) if H is not None else None
+        if n is not None and (n.d.get("ahold") or {}).get("ease"):
+            return "eased"                                   # (the vital floor holds the machine off her: nothing runs, nothing is sent)
         if st.get("rel") == 2:
             return "blind"
         if st.get("loop"):
@@ -544,7 +547,7 @@ class Vigil(Kind):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
         s = self.look(H, dev)
         occ = (dev.get("occ") or [None])[0]
-        word = self.lamp_word(dev, s, occ)
+        word = self.lamp_word(dev, s, occ, H)
         sends = word == "sending"
         lt, charge = num(st.get("lt")), clamp(num((dev.get("tray") or {}).get("lumen")))
         end = self.end_of(H, occ) if occ else now
@@ -552,7 +555,7 @@ class Vigil(Kind):
         eye, saw, lit = self.left(dev, s, now, shift) if occ else (0.0, 0.0, 0.0)
         nerve, water = ECO.level(hive, "nerve", dev), ECO.level(hive, "water", dev)
         c = (now - num(s["t0"])) % BLOCK_S if occ else 0.0
-        hooded = bool(st.get("hood")) or word in ("dark", "resting", "empty")
+        hooded = bool(st.get("hood")) or word in ("dark", "resting", "empty", "eased")
         k = lt / HI
         sees = []
         if n is not None and not hooded:
@@ -570,7 +573,7 @@ class Vigil(Kind):
         lamps = self.lamps(H, hive, dev)
         return {
             "word": word, "lt": round(lt, 1), "hooded": hooded, "eye": round(num(s["eye"]), 3), "jn": int(num(pr.get("jn"))),
-            "eye_x": 0.0 if hooded else 1.0, "drain_x": self.drain_h(dev, s) / ENERGY_H if occ and s.get("dark") is None else 0.0,
+            "eye_x": 0.0 if hooded else 1.0, "drain_x": self.drain_h(dev, s) / ENERGY_H if occ and word not in ("dark", "eased") else 0.0,
             "seal": int(num(s.get("seal"))), "vent": bool(s.get("vent")), "charge": round(charge, 3), "full": charge >= 1.0 - 1e-6,
             "sees": sees, "eyes": {"pts": eyes or [[0, 0.0]], "now": 0},
             "face": {"brow": round(num(st.get("fl")), 2), "eyes": 0.1 if hooded or st.get("rel") == 1 else 0.9, "mouth": 0.3},
@@ -593,6 +596,7 @@ class Vigil(Kind):
             "ring": "still" if st.get("loop") else ("shut", "pulsing", "caught")[min(2, int(num(pr.get("jn"))))],
             "loop_left": T.held_words(max(0.0, num(pr.get("loop_t")) + LOOP_S - now)) if st.get("loop") else "a live picture",
             "said": {"empty": "Nobody stands in the glass. The hall is as dark as the hall is.",
+                     "eased": "Her body is failing. The glass asks nothing of her until somebody comes.",
                      "dark": "Her eyes gave out. The perch has her weight, and somebody will come for her.",
                      "blind": "She sees. The stalk carries nothing.", "looped": "The Cantor is looking at an empty hall.",
                      "hooded": "Under the hood her eyes are shut. The glass still burns.",
@@ -612,7 +616,7 @@ class Vigil(Kind):
         return out
 
     def lamp(self, H, hive, dev):
-        return self.lamp_word(dev, self.look(H, dev), (dev.get("occ") or [None])[0]) if (dev.get("occ") or [None])[0] else None
+        return self.lamp_word(dev, self.look(H, dev), (dev.get("occ") or [None])[0], H) if (dev.get("occ") or [None])[0] else None
 
     def emergency(self, H, hive, dev, slot):
         super().emergency(H, hive, dev, slot)
@@ -762,7 +766,7 @@ class Vigil(Kind):
         logs={"seen": "Seen: {who} at {place}", "sent": "Sentinel {unit} sent", "averted": "She looked away", "dark": "Her light is out",
               "lids": "A blank eye. The lids are drawn up", "replaced": "Blank an hour. Another will stand here"},
         states={"sending": ("sending", 0), "averted": ("averted", 1), "blind": ("blind", 2), "hooded": ("hooded", 1), "looped": ("looped", 1),
-                "resting": ("blinking", 0), "dark": ("dark", 2), "empty": ("empty", 0)},
+                "resting": ("blinking", 0), "dark": ("dark", 2), "eased": ("eased", 1), "empty": ("empty", 0)},
         toll={"eye": "fn:eye_x", "drain": "fn:drain_x", "hooded": "fn:hooded"}, exposure=("eye", "energy"), procedure=("dev.occ",))
 
 
