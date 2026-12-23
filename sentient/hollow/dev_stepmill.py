@@ -24,7 +24,7 @@ from . import panel_math as PM
 from . import panel_text as T
 from .dev_basic import from_spec
 from .dev_cradle import f_, has_caste, med_of, shown, sm_med, unseen
-from .devices import Kind, ache, hive_hand, register
+from .devices import DIRS, Kind, ache, hive_hand, register, yaw_of
 from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -76,6 +76,16 @@ class Stepmill(Kind):
 
     def st0(self, dev):
         return {"w": 0.0, "jam": 0, "stall": 0, "n": 0}
+
+    def body_at(self, dev, slot, n=None):
+        """The layout's cells (`sc`); a drum set down without them has its six places in the same frame: a row beside its axle,
+        one step to its right, each woman facing the drum (kind_stepmill.js `seats`)."""
+        if dev.get("sc"):
+            return super().body_at(dev, slot, n)
+        a, f = dev["a"], int(dev.get("f", 0) or 0) % 4
+        ax, az = DIRS[f]                                     # down the axle; (-az, ax) is its right hand
+        d = 6 - slot
+        return [a[0] + 0.5 + ax * d - az, a[1] + 0.0625, a[2] + 0.5 + az * d + ax], yaw_of((f + 3) % 4)
 
     # ================================================================================================ the one rule
     def look(self, dev, slot):

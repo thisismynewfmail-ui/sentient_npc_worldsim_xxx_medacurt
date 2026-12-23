@@ -154,6 +154,16 @@ def checks(ctx):
         kept = way in ("dark", "broken")
         ctx.check(had and out and bool(d.get("crown")) == kept and k.look(bed.dev, 0)["steps"] == 0.0,
                   "let out by %s: she is off the stair, %s" % (way, "her crown still the hive's" if kept else "no crown on her"))
+    # ---- set down without the layout's cells it holds them where the layout would (hive2/deck3.py `mill`, to scale)
+    off = 0.0
+    for f, turn in ((3, lambda x, z: (x, z)), (0, lambda x, z: (-z, x)), (1, lambda x, z: (-x, -z)), (2, lambda x, z: (z, -x))):
+        dev = {"a": [0, 0, 0], "f": f}
+        for i in range(6):
+            x, z = turn(i - 6, -1)                              # (the layout's: the axle's block at 45, 17, facing west; she at 39 + i, 16)
+            laid = dict(dev, sc=[[x, 0, z, (f + 3) % 4]] * 6)
+            (p, yaw), (q, yaw2) = k.body_at(dev, i), k.body_at(laid, i)
+            off = max(off, abs(yaw - yaw2), *(abs(u - v) for u, v in zip(p, q)))
+    ctx.check(off < 1e-9, "without the layout's cells she stands where the layout would put her (off by %.3f)" % off)
     # ---- the pawl, the shaft
     bed = ctx.bed(mind=False)
     bed.fill("rested")
