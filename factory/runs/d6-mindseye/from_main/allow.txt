@@ -1,7 +1,0 @@
-sentient/hollow/kspec/mindseye.py
-sentient/hollow/dev_mindseye.py
-sentient/hollow/klines/mindseye.py
-tests/kinds/mindseye.py
-web/js/hollow/kind_mindseye.js
-web/js/hollow/pose_mindseye.js
-docs/hollow-kinds/mindseye.md
