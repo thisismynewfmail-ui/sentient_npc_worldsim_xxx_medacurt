@@ -243,7 +243,7 @@ in vec3 vGC;
 #endif`;
 // surfaces lit like the world: chitin (glossy black plates, a dim seam of light in each groove, a thin-film sheen), bone,
 // flesh (light round its edges, a red rim where it thins), black metal, sinew (twisted glistening strands), a throat
-// (rings closing inward), amber resin, cartilage (pale rings, a cool rim) - each over its painting from the bio layers
+// (rings closing inward), amber resin, cartilage (horn-grey, ribbed, dull) - each over its painting from the bio layers
 export const LIT_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 ${GL_BIO}
@@ -356,7 +356,7 @@ void main() {
     base *= 0.85 + 0.3 * n;
   } else {                                                           // cartilage: pearly, light passing through (its rings are its form's)
     base *= (0.92 + 0.16 * n) * mix(vec3(1.0, 0.8, 0.8), vec3(0.94, 1.0, 1.06), smoothstep(0.3, 0.7, hgt));
-    base = mix(base, base * vec3(1.0, 0.5, 0.52), vnet * 0.5);
+    base = mix(base, base * vec3(0.7, 0.58, 0.52), vnet * 0.4);       // (no pearl since WP-10b's fix: dull, ribbed by its painting, brown in its veins)
     gloss *= 1.1 + 0.6 * smoothstep(0.4, 0.8, hgt);
   }
   // the crevices darken by the painting's cavities only: the curvature comes a triangle at a time, so on a fine form
@@ -910,14 +910,14 @@ export const LIT = Object.freeze({
   sinew: [4, [0.27, 0.29, 0.25], 7, 1.2, 5, 4.0, 0.4, 0.5, 0.2, 0.05],          // CHITIN[5]
   throat: [5, [0.32, 0.1, 0.13], 1, 0.6, 2, 1.5, 0.25, 0.2, 0.4, 0],            // FLESH[5]
   resin: [6, [0.5, 0.3, 0.09], 9, 0.7, 3, 2.0, 0.4, 0.3, 0.3, 0],               // AMBER[3]
-  cart: [7, [0.62, 0.66, 0.68], 6, 0.45, 6, 2.5, 0.5, 0.3, 0.4, 0],             // HBONE[5], cooled
+  cart: [7, [0.58, 0.59, 0.55], 6, 0.14, 6, 2.5, 0.6, 0.75, 0.25, 0],           // HBONE[5], greyed (ribbed and matte, never pearl)
 });
 // WP-10b: each lit material's surface as the hall's light finds it (uSurf): [F0 - how much of the hall it mirrors seen
 // face on (it mirrors all of it at grazing), rough - 0 a mirror .. 1 a blur (also how much it mirrors), crease - how
 // dark its crevices and creases go, through - light passing through it from behind (cartilage, flesh)]
 export const SURF = Object.freeze({
   chitin: [0.1, 0.15, 0.8, 0], bone: [0.02, 0.72, 0.9, 0.06], flesh: [0.02, 0.7, 1.0, 0.3], metal: [0.38, 0.28, 0.6, 0],
-  sinew: [0.04, 0.24, 0.7, 0.1], throat: [0.03, 0.3, 0.8, 0.2], resin: [0.05, 0.12, 0.5, 0.3], cart: [0.035, 0.32, 0.6, 0.45],
+  sinew: [0.04, 0.24, 0.7, 0.1], throat: [0.03, 0.3, 0.8, 0.2], resin: [0.05, 0.12, 0.5, 0.3], cart: [0.02, 0.72, 0.85, 0.2],
 });
 
 // ------------------------------------------------------------------------------------------------- the shared uniforms

@@ -4520,15 +4520,19 @@ function bioSinew(t) {
   }
   return t;
 }
-// cartilage: pearly blue-white and smooth, its fibres faint and running along the part, a soft mottle going pink where
-// it thins - no rings of its own (the forms make them: ribTube, conduit, the spine's discs); its height a gentle swell
+// cartilage: grey horn-white, dull, ribbed round the part - broad growth rings, five a tile, narrow furrows between them that
+// wander, deepen and all but close, told by their relief and hardly by their colour (painted dark they were a cat's
+// stripes) - with short fibres drawn along it and a soft mottle (the forms bring the large rings: ribTube, conduit, the
+// spine's discs)
 function bioCart(t) {
-  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16);
+  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16), wob = fbm(r, 2, 2), thin = vnoise(r, 4);
   const h = new Float32Array(N);
   for (let k = 0; k < N; k++) {
-    h[k] = clamp(0.55 + (f[k] - 0.5) * 0.55 + (fib[k] - 0.5) * 0.2 + (fine[k] - 0.5) * 0.06);
-    const c = mixc(mixc(C('#8794a0'), C('#dde3e4'), smooth(h[k])), C('#c8a2aa'), clamp((0.48 - f[k]) * 1.4) * 0.4);
-    t.px(k & W, k >> 5, c);
+    const x = k & W, y = k >> 5, p = (((y + 0.5 + (wob[k] - 0.5) * 4) / S * 5) % 1 + 1) % 1, d = (0.5 - Math.abs(p - 0.5)) * S / 5;    // (texels from the nearest furrow)
+    const furrow = Math.exp(-((d / 1.25) ** 2)) * (0.45 + 0.75 * thin[k]);
+    h[k] = clamp(0.8 - furrow * 0.38 + (f[k] - 0.5) * 0.1 + (fib[k] - 0.5) * 0.08 + (fine[k] - 0.5) * 0.04);
+    const u = clamp(0.7 - furrow * 0.3 + (f[k] - 0.5) * 0.34 + (fib[k] - 0.5) * 0.22);
+    t.px(x, y, mixc(mixc(C('#8f8a7b'), C('#d8d5c6'), u), C('#a08a68'), clamp((0.5 - f[k]) * 1.6) * 0.3));
   }
   t.h = h;
   return t;

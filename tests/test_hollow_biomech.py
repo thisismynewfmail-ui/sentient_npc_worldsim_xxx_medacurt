@@ -614,11 +614,18 @@ out.bio = G(() => {
     for (let i = 3; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); }
     relief[n] = hi - lo;
   }
+  // how the relief runs (WP-10b): [its mean step round the part (u), along it (v), how far the rows' means are apart]
+  const grain = {}, height = (n) => { const d = layer(L1.index.get(n)); return (x, y) => d[((y & 31) * 32 + (x & 31)) * 4 + 3]; };
+  for (const n of ['bio_flesh', 'bio_cart']) {
+    const h = height(n), rows = []; let u = 0, v = 0;
+    for (let y = 0; y < 32; y++) { let s = 0; for (let x = 0; x < 32; x++) { s += h(x, y); u += Math.abs(h(x + 1, y) - h(x, y)) / N; v += Math.abs(h(x, y + 1) - h(x, y)) / N; } rows.push(s / 32); }
+    grain[n] = [+u.toFixed(1), +v.toFixed(1), Math.round(Math.max(...rows) - Math.min(...rows))];
+  }
   const ev = layer(L1.index.get('bio_env'));
   let eMean = 0, eMax = 0;
   for (let k = 0; k < N; k++) { const l = ev[k * 4] * 0.299 + ev[k * 4 + 1] * 0.587 + ev[k * 4 + 2] * 0.114; eMean += l / N / 255; eMax = Math.max(eMax, l / 255); }
   return { names: L1.names, count: L1.count, size: L1.size, same: L1.data.every((v, i) => v === L2.data[i]), detail, zones, faces: [0, 1, 2, 3].map(face), memb: [mLo, mHi], plainGlyph,
-    relief, env: [+eMean.toFixed(3), +eMax.toFixed(3)] };
+    relief, grain, env: [+eMean.toFixed(3), +eMax.toFixed(3)] };
 });
 
 // ---------------------------------------------------------------------------------------------- 6. the materials in Node
@@ -690,7 +697,7 @@ out.surf = G(() => {
   return { step: M.SURF_STEP, jump: +jump.toFixed(4), sheenFrames, toneJump: +tj.toFixed(4), toneTop, junkOk: junk.every(Boolean), healed, quiet,
     fracLod: /envSky\(reflect\(-V, N\), floor\(1\.0 \+ uSurf\.y \* 4\.0\)/.test(M.LIT_FRAG) && !/envSky\(reflect\(-V, N\), [^,]*\bro\b/.test(M.LIT_FRAG),
     scaled: /curv \*= ks/.test(M.LIT_FRAG) && /near \* ks;/.test(M.LIT_FRAG) && /mix\(0\.3, smoothstep/.test(M.LIT_FRAG),
-    matte: Object.fromEntries(['bone', 'flesh'].map((k) => [k, [M.SURF[k][0], M.SURF[k][1], M.LIT[k][3]]])) };   // (F0, roughness, gloss)
+    matte: Object.fromEntries(['bone', 'flesh', 'cart'].map((k) => [k, [M.SURF[k][0], M.SURF[k][1], M.LIT[k][3]]])) };   // (F0, roughness, gloss)
 });
 console.log(JSON.stringify(out));
 """
@@ -900,6 +907,9 @@ def main():
     flat = {k: v for k, v in (bio.get("relief") or {}).items() if v < 120}
     check(not bio.get("err") and bio.get("relief") and not flat,
           "the lit detail layers carry their height in alpha, a relief of at least 120 of 255 (%s)" % (flat or bio.get("relief")))
+    gr = bio.get("grain") or {}
+    cg = gr.get("bio_cart") or [1, 0, 0]
+    check(cg[1] >= 1.8 * cg[0], "cartilage is painted ribbed: its relief is rings round the part, not streaks along it (mean step round and along: %s)" % cg[:2])
     env = bio.get("env") or [1, 0]
     check(not bio.get("err") and env[0] < 0.2 and env[1] > 0.4, "the hall the glossy surfaces mirror is dark but for its lamps (mean %s, brightest %s)" % tuple(env))
     far = {k: v for k, v in (bio.get("detail") or {}).items() if not 0.38 <= v <= 0.5}
@@ -943,9 +953,10 @@ def main():
           "the mirrored hall is read at one level a material (from its base roughness, never the pixel's: no level boundary, no blotches) and the "
           "lit shader scales its curvature, veins and bone age by uSheen (no switch as it reaches 0) (%s)" % {k: su.get(k) for k in ("fracLod", "scaled")})
     mt = su.get("matte") or {}
-    check(len(mt) == 2 and all(f0 <= 0.025 and ro >= 0.55 and gl <= 0.4 for f0, ro, gl in mt.values()),
-          "what must read as dry stays dry: bone is matte ivory and flesh is dull, fibrous tissue - they mirror next to nothing, their roughness is over "
-          "a half and their gloss low, so no crisp white highlight (as wet things have) stands on them (F0, roughness, gloss: %s)" % mt)
+    check(len(mt) == 3 and all(f0 <= 0.025 and ro >= 0.55 and gl <= 0.4 for f0, ro, gl in mt.values()),
+          "what must read as dry stays dry: bone is matte ivory, flesh dull, fibrous tissue, cartilage dull and ribbed, never a glossy membrane - they "
+          "mirror next to nothing, their roughness is over a half and their gloss low, so no crisp white highlight (as wet things have) stands on them "
+          "(F0, roughness, gloss: %s)" % mt)
     print("\n%s in %.1fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 
