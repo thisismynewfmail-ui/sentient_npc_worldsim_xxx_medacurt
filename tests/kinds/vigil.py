@@ -126,6 +126,39 @@ def checks(ctx):
     ctx.check(not scene(act="hood")[2], "hooded: nothing is reported")
     ctx.check(not scene(act="shade")[2], "the shade down: no light, nothing seen")
 
+    # ---- 3b. at 60x somebody who stays before the glass is not news every half second (bed.run: one server tick, a clock minute)
+    bed = ctx.bed()
+    _at(bed, 7.0)
+    her = bed.put("calm")
+    from sentient.hollow import devices as DV
+    H, k = bed.H, DV.KINDS["vigil"]
+    words, sent, t0 = [], len(bed.fx("hollow_seen")), H.s.tick_n
+    for _ in range(240):                                       # (four real minutes: ten game days' worth of standing there)
+        H.s.tick_n += 20
+        H.s.clock.t += 60.0
+        _stranger(bed, her)
+        her.n.body.energy = 1.0
+        s = bed.dev["proc"]["s"][0]
+        s["dark"], s["eye"] = None, 0.0
+        words += k.tick(H, bed.hive, bed.dev, 0, her.n, her.ah, 60.0, H.now()) or []
+    mins = (H.s.tick_n - t0) * 0.05 / 60.0
+    ctx.check(words.count("sight") <= mins + 1 and words.count("blink") <= mins + 1,
+              "at 60x a word at most once a real minute (%d sights, %d rests in %.0f minutes)" % (words.count("sight"), words.count("blink"), mins))
+    ctx.check(1 <= len(bed.fx("hollow_seen")) - sent <= 2 * mins + 1, "and a sighting at most twice (%d)" % (len(bed.fx("hollow_seen")) - sent))
+
+    # ---- 3c. what a hidden player does to the glass is never held against anybody, then or two game hours later
+    for verb, arg in (("hood", 0), ("shade", None), ("blind", None)):
+        bed = ctx.bed()
+        _at(bed, 7.0)
+        bed.put("calm")
+        bed.run(3)
+        bed.H.s.player.gamemode = "creative"
+        was = float(bed.hive.get("alarm") or 0.0)
+        ok = bed.act(verb, arg).ok
+        bed.run(110)
+        ctx.check(ok and float(bed.hive.get("alarm") or 0.0) <= was and not bed.dev.get("sab") and not bed.eco.get("seen"),
+                  "creative, %s: no alarm, no trace, nobody reported (alarm %.2f, sab %r)" % (verb, float(bed.hive.get("alarm") or 0.0), bed.dev.get("sab")))
+
     # ---- 4. a blank eye is noticed: she who keeps averting is replaced sooner, never kept longer
     bed = ctx.bed()
     _at(bed, 12.0)

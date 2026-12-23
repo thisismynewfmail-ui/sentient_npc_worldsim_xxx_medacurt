@@ -57,7 +57,8 @@ LOOP_S = 2.0 * GH             # a looped picture lasts two
 SPOUT_S = 2.0 * GH            # a Drone's flask of water in the spout
 OPEN_S = 40.0                 # the glass stands open this long once she is out
 SEEN_S = 60.0                 # a sighting is news to the hive this long
-AGAIN_S = 30.0                # and nobody is reported twice within this
+AGAIN_S = 30.0                # and nobody is reported twice within this: clock seconds and real ones (at 60x a clock minute is one)
+WORDS_S = {"sight": (4.0 * GH, 60.0), "blink": (REST_S, 60.0)}   # her event words: at most once in (clock seconds, real seconds)
 GATE_S = 0.5 * GH             # this long at the gate and she knows the way out
 CALM, ASLEEP, DESPAIR, LO, HI = 11.0, 7.0, 6.0, 8.0, 14.0
 LT_RATE = 4.0                 # how fast her light can move, levels a clock second (8 levels in 2 s)
@@ -221,7 +222,7 @@ class Vigil(Kind):
         if s["dark"] is not None and not was_dark:
             H.devices.log(dev, "dark", 1, name=self.first(H, n.id))
             evs.append("dark")
-        elif s["dark"] is None and resting(now, num(s["t0"])) and not rested and every(ah, "blink", now, REST_S):
+        elif s["dark"] is None and resting(now, num(s["t0"])) and not rested and self.word(H, n, ah, "blink", now):
             evs.append("blink")
         try:
             evs += self.see(H, hive, dev, n, ah, s, avert, guide, now, dtc)
@@ -235,6 +236,25 @@ class Vigil(Kind):
         if shown(dev, ROW["st"]):
             H.devices.touch(dev)
         return evs
+
+    @staticmethod
+    def notes(n):
+        """This hold's own notes, never saved: her words' and her sightings' real times."""
+        if not isinstance(getattr(n, "ahold_rt", None), dict):
+            n.ahold_rt = {}
+        return n.ahold_rt.setdefault("vigil", {})
+
+    def word(self, H, n, ah, key, now):
+        rt, t = self.notes(n), H.s.tick_n * 0.05
+        clock, real = WORDS_S[key]
+        if t - rt.get(key, -1e9) < real or not every(ah, key, now, clock):
+            return False
+        rt[key] = t
+        return True
+
+    def news(self, H, n, oid):
+        """Has it been long enough, in real time as well, since the hive was told of this one?"""
+        return H.s.tick_n * 0.05 - self.notes(n).get("seen:%s" % oid, -1e9) >= AGAIN_S
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
         """Her shift over, or her body failing: she only stands there, her eyes resting."""
@@ -318,11 +338,11 @@ class Vigil(Kind):
         for k in [k for k, t in s["rep"].items() if now - num(t) > AGAIN_S]:
             s["rep"].pop(k)
         g = s.get("sg")
-        if g is None and near and near[0] not in s["rep"] and not away:
+        if g is None and near and near[0] not in s["rep"] and not away and self.news(H, n, near[0]):
             nerve = ECO.level(hive, "nerve", dev)
             p = H.s.npcs.entity_pos(near[0]) or n.pos
             s["sg"] = {"id": near[0], "due": now + random.uniform(3.0, 6.0) * (2.0 - nerve), "p": [round(float(x), 1) for x in p]}
-            if every(ah, "sight", now, AGAIN_S):
+            if self.word(H, n, ah, "sight", now):
                 evs.append("sight")
         elif g is not None:
             if away:
@@ -331,6 +351,7 @@ class Vigil(Kind):
             elif now >= num(g.get("due")):
                 s["rep"][g["id"]], s["sg"] = round(now, 1), None
                 if self.dumb(dev, s) is None:
+                    self.notes(n)["seen:%s" % g["id"]] = H.s.tick_n * 0.05
                     self.relay(H, hive, dev, n.id, g, now)
         return evs
 
