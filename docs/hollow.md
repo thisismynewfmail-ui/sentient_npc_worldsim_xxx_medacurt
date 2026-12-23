@@ -1672,7 +1672,9 @@ beat lets the drain, the strain, the hoarseness and the hush fade (`dev_cradle.d
 | maw | `dev_maw.intake(H, hive, dev, n, by)`: search / scan / band - her pockets emptied into its tray ("What it took from her pockets"; a Keeper's hands empty them, her clothes stay hers) and the scan at 2 s, a removable band of black chitin closed round her left wrist at 4 s (`med.band`, `taken.band`: `dev_maw.band_record`; painless - it touches her hands only, at 0.2 or less; an older glyph gives way to it), through at 6 s to her first station (or out with an order for a pen); out of the world the same band on her record; the player under the arch: its ribs twitch; `search`, `band`, `through` |
 | echo | seated upright under the bell, a resonator plate at the side of her jaw (its only touch: head pressure 0.1); a forced line every 30 s (her kin's names); her voice kept after a game hour (slower while `ah["silence"]`): `med.voice`, `taken["voice"]`, every lure profile of her kin `voice: true`; `speak`, `silence`, `voice` |
 | vine | pods refill over 2 h; `dev_vine.serve(H, hive, dev, n)` (a meal at the basin), `dev_vine.bowl(H, hive, dev)` (a bowl of gel for a pen) |
-| skinvat, rest, nexus | `dev_fixtures.start(H, hive, dev, mask)` grows a Mask a new face over a game day (uses `hive["faces"]`); `rest(H, n, dtc)` mends an alien at a niche; `speak(H, hive, dev, on)` lights the Cantor's dais |
+| skinvat | holds nobody; `dev_fixtures.start(H, hive, dev, mask)` grows a Mask a new face over a game day (uses `hive["faces"]`) |
+| rest | holds no captive; `dev_fixtures.rest(H, n, dtc)` mends an alien at a niche |
+| nexus | holds nobody; `dev_fixtures.speak(H, hive, dev, on)` lights the Cantor's dais |
 
 The gallery (gallery.py): the hive's NPC Display Stands with its own taste (still and neutral postures, a slow turn or a
 sway, violet, green or cold-white fields, a veil, scan lines) varied stand by stand, cleaned by the stand's own rules;
