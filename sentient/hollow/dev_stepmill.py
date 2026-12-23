@@ -473,8 +473,8 @@ class Stepmill(Kind):
             "held": [
                 W.section("body", "What the stair takes", [
                     W.meter("strain", "Strain in her legs", src="med.strain", lo=0, hi=1, marks=[(0.55, "the shift should end", 1), (STRAIN_CAP, "she is taken off", 2)]),
-                    W.bars("climbing", "The climb", items=[("climb", "Climbing", "fn:climb"), ("will", "Dragging", "fn:will"),
-                                                           ("fit", "Rail true", "fn:fit")], scope="slot"),
+                    W.bars("climbing", "The climb", items=[("climb", "Climb", "fn:climb"), ("will", "Drag", "fn:will"),
+                                                           ("fit", "Rail", "fn:fit")], scope="slot"),
                     W.bones("legs", "Shins and feet", ["l_shin", "r_shin", "l_foot", "r_foot"], src="fn:legs", scope="slot"),
                     W.face("face", "Her face", src="fn:face", scope="slot")]),
                 W.wave("step", "Her step", src="fn:wave", shape="beat", scope="slot"),
