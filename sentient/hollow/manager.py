@@ -233,12 +233,30 @@ class HollowManager:
             errors.report("the Hollow: where a young person is put down", who=getattr(n, "id", None))
             return None
 
+    def minor_zones(self):
+        """[(hive id, x, z, r)]: a circle round every living hive holding all that minor_hive counts (its reach, the
+        compound's corners, MINOR_PAD) - npcs._minors_out's cheap test before it asks minor_out about anyone."""
+        return [(hid, float(h["x"]) + 0.5, float(h["z"]) + 0.5, float(h.get("r") or 44.0) + ROUTE.MINOR_PAD + 31.0)
+                for hid, h in self.hives.items() if not h.get("dead")]
+
+    def _minors_clear(self):
+        """Audit C1: a hive just founded may stand round someone under ADULT (a wanderer, a townsgirl, a follower; F6
+        "Hive here" keeps no distance from a town): she is put out at its gate spot at once (npcs._minors_out - a hive
+        new to it counts its pad as set down), before the rest of the tick, the browsers included, sees her there."""
+        mgr = getattr(self.s, "npcs", None)
+        if mgr is None or not hasattr(mgr, "_minors_out"):
+            return
+        try:
+            mgr._minors_out()
+        except Exception:
+            errors.report("the Hollow: the young put out of a new hive")
+
     def minor_out(self, n, placed=False):
-        """Audit C1(c): where one of the player's followers under ADULT must be put at once, or None - the hive's gate spot
-        when she stands in the hive itself (its compound, a hall), or when she was set down (placed: not walked - fast
-        travel's arrival beside the player before a hive's very gate, a catch-up, a hive founded round her, her first tick
+        """Audit C1: where someone under ADULT in the world must be put at once, or None - the hive's gate spot when she
+        stands in the hive itself (its compound, a hall), or when she was set down (placed: not walked - fast travel's
+        arrival beside the player before a hive's very gate, a catch-up, a drag, a hive founded round her, her first tick
         in the world) anywhere within MINOR_PAD round it.  One who walks through the pad's edge on her own way (no walk of a
-        minor's ever aims into it: minor_refused) is left to walk on."""
+        minor's ever aims into it: minor_refused) is left to walk on.  npcs._minors_out asks for everyone under ADULT."""
         try:
             if not ROUTE._young(n):
                 return None
@@ -601,11 +619,15 @@ class HollowManager:
             if gen >= 2:
                 from .found import FoundJob
                 self.refused = None
-                return FoundJob(self, town, rng, doctrine, size, at, why, gen).run()
-            return self._found(town, rng, doctrine, size, at, why, gen)
+                h = FoundJob(self, town, rng, doctrine, size, at, why, gen).run()
+            else:
+                h = self._found(town, rng, doctrine, size, at, why, gen)
         except Exception:
             errors.report("the Hollow: founding a hive")
             return None
+        if h is not None:
+            self._minors_clear()                        # (audit C1: grown round someone under ADULT - out at once)
+        return h
 
     def start_found(self, town, rng=None, doctrine=None, size=None, at=None, why="roll", gen=None, on_done=None):
         """Found a hive as a job (layout.md 17.4: its plan built in a worker, its siting and the rest in slices of the
@@ -1403,8 +1425,11 @@ class HollowManager:
             self._roll_wait += dt
             if self._roll_wait > 2.0:
                 self._maybe_roll()
+        n_hives = len(self.hives)
         self._found_step()
         self._jobs_step()
+        if len(self.hives) > n_hives:
+            self._minors_clear()                        # (audit C1: a hive founded round someone under ADULT - out at once)
         if self.restoring:
             self._restore_step()
         if self.stamper.queue:
