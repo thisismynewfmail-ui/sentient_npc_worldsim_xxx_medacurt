@@ -34,7 +34,7 @@ The whiskers rest on the skin at the temples, never piercing; sessions at most 3
 
 | | |
 |---|---|
-| block | 513 `hdev_mindseye` "Mind's-Eye Lathe", chair, light 5 |
+| block | 591 `hdev_mindseye` "Mind's-Eye Lathe", chair, light 5 |
 | decks, halls | 3: `wright_studio` |
 | tier | C |
 | places | 1, pose `mindseye` |

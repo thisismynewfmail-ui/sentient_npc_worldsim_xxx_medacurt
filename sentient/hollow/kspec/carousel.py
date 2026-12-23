@@ -8,7 +8,7 @@ ROW = dict(
              "What it learns of a woman decides which hall she goes to.",
     alien=("Ithaerek-Varr", "the turning that weighs"), gen=(2,), tier="A", module="dev_carousel", hooks=(),
     deck=(1,), hall=("hub",),
-    block={"id": 485, "label": "Grading Carousel", "shape": "cube", "rgb": (40, 46, 42), "light": 6},
+    block={"id": 563, "label": "Grading Carousel", "shape": "cube", "rgb": (40, 46, 42), "light": 6},
     slots=6, holds=True, capacity=False, crowned=False, pose="carousel", recovery=None, care=False, passage=False,
     free_label="Lower her plate", free_s=2.0, med_drift=False,
     # the tile: k the station the first plate stands at (0..5), tq the shaft's torque, act a bit a station at work, mute, pane

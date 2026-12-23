@@ -98,7 +98,7 @@ SLIDERS = ("sea", "mountains", "rugged", "rivers", "climate", "biome_scale", "de
 DEFAULTS = {
     "terrain": "continents", "sea": 0.0, "mountains": 0.0, "rugged": 0.0, "rivers": 0.0, "climate": 0.0, "biome_scale": 0.0,
     "era": "mixed", "density": 0.0, "kinds": list(KIND_KEYS), "lost": 1.0, "lost_kinds": list(LOST_KEYS), "ruins": 1.0,
-    "hidden": True, "llm_lore": False, "hollow": "sometimes",
+    "hidden": True, "llm_lore": False, "hollow": "sometimes", "androids": "standard",
 }
 # the Hollow (sentient/hollow/, docs/hollow.md): how likely a world is to hold alien hives, and how many.  Like "llm_lore" it
 # is in neither MAP_KEYS nor HIST_KEYS: the hives are stamped into the chunks at runtime and change no land or history
@@ -110,6 +110,17 @@ HOLLOW = [
     ("always", "Always", "Every world holds hives, near several towns."),
 ]
 HOLLOW_KEYS = [h[0] for h in HOLLOW]
+# androids (sentient/androids/, docs/androids.md): manufactured people in the towns that know how to make them, or can afford to buy
+# them old.  Decides only which towns carry a level of them ("androids" on the town: genesis.create_world, android_level below);
+# neither the land nor the history changes
+ANDROIDS = [
+    ("off", "None", "Nobody ever built one. (Factories, recyclers and machines never appear.)"),
+    ("few", "Few", "A rarity: a handful in the richest cities."),
+    ("standard", "Some", "Every modern city makes and mends them, and has a yard where they end; poorer places run on the worn-out ones."),
+    ("many", "Many", "There are more of them than anybody admits: at every counter, on every site, in every lamp."),
+]
+ANDROID_KEYS = [a[0] for a in ANDROIDS]
+ANDROID_K = {"off": 0.0, "few": 0.45, "standard": 1.0, "many": 1.8}
 # the options the world map (and so the chunk generator) depends on, and those the history depends on.  "llm_lore" (the
 # language model writes the world's lore on top of the built-in one, sentient/world/lore.py) is in neither: it changes
 # no land and no history, only the stories told about them.
@@ -166,7 +177,18 @@ def normalize(d):
     o["llm_lore"] = _flag(d.get("llm_lore"), DEFAULTS["llm_lore"])
     hv = d.get("hollow")
     o["hollow"] = hv if hv in HOLLOW_KEYS else DEFAULTS["hollow"]
+    av = d.get("androids")
+    o["androids"] = av if av in ANDROID_KEYS else DEFAULTS["androids"]
     return o
+
+
+def android_level(t, opts):
+    """How many androids a town has for its size (0 none .. 1 a modern city's .. 1.8): by what it knows how to make, or can buy."""
+    k = ANDROID_K[normalize(opts)["androids"]]
+    tech = float(t.get("tech", 0.4) or 0.0)
+    if k <= 0 or tech < 0.45 or t.get("destroyed") or t.get("hidden"):
+        return 0.0
+    return round(min(1.0, 0.25 + (tech - 0.45) * 2.4) * k, 3)
 
 
 def _changed(o, keys):
@@ -262,6 +284,9 @@ def schema():
                 {"key": "hollow", "type": "choice", "label": "The Hollow", "default": DEFAULTS["hollow"], "advanced": True,
                  "desc": "Alien hives that grow near towns, just out of sight, and take people in the night (18+).",
                  "choices": [{"value": k, "label": lab, "desc": desc} for k, lab, desc in HOLLOW]},
+                {"key": "androids", "type": "choice", "label": "Androids", "default": DEFAULTS["androids"], "advanced": False,
+                 "desc": "Manufactured people: for sale in the factories of modern cities, worn out in the poor ones, and awake in all of them.",
+                 "choices": [{"value": k, "label": lab, "desc": desc} for k, lab, desc in ANDROIDS]},
             ]},
             {"id": "lore", "title": "Lore", "options": [
                 # (sentient/world/lore.py: the built-in lore is always written; this adds the language model's on top)
