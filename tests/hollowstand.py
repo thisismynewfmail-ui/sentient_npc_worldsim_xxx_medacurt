@@ -12,8 +12,9 @@ suites (their additions go in their own files).
     trim_plan(plan)                           a build_hive2 plan as the fixture keeps it: PLAN_KEYS only, plain JSON
                                               (tuple keys as strings, tuples as lists, sets sorted)
     v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None)
-                                              a v2 hive record from the plan (devices of the kinds the game has - or of
-                                              `kinds` - with their deck and hall; pens; economy.init_eco)
+                                              a v2 hive record from the plan (devices of the live kinds, as the game
+                                              builds them - or of `kinds` - with their deck and hall; pens;
+                                              economy.init_eco)
     v1_hive(H, hid="h1", doctrine="labor", **kw)   a v1 hive record (no "gen", no "eco"), the stand-in's own
     device(H, hive, kind, deck=1, slots=None, i=None, a=None)   one more device record (a stand-in kind's too)
     woman(H, nid, seed=1, age=30.0, sex="f", med=None)          a person (NPC) with her record and index mirror
@@ -284,10 +285,12 @@ def _base_record(hid, seed, doctrine, size, at):
 
 
 def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
-    """A v2 hive record from a plan meta: devices of the kinds the game has (devices.KINDS; or of `kinds`), each with
-    its deck and hall from its spec (ECONOMY 1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
+    """A v2 hive record from a plan meta: devices of the live kinds, as HollowManager._make_record builds them (a stub's
+    place stays an empty bay: kindspec.live; or of the kinds `kinds` names, live or not), each with its deck and hall
+    from its spec (ECONOMY 1.3), the pens, the vaults; economy.init_eco.  Indexed in H.devices."""
     from sentient.hollow import devices as D
     from sentient.hollow import economy as ECO
+    from sentient.hollow import kindspec as KS
     plan = plan if plan is not None else load_plan()
     ox, oy, oz = at
 
@@ -297,7 +300,7 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
     want = set(kinds) if kinds is not None else None
     for spec in plan.get("devices") or ():
         k = spec.get("kind")
-        if k in ("pen", "stand") or k not in D.KINDS or (want is not None and k not in want):
+        if k in ("pen", "stand") or k not in D.KINDS or not (KS.live(k) if want is None else k in want):
             continue
         dev = H.devices.make(hive, spec, to_world, 0)
         dev["deck"] = int(spec.get("deck", 1))

@@ -367,7 +367,7 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
     stepped device's turn in one: turn_steps).  Returns True when the device was worked."""
     mgr = H.s.npcs
     wt = dev.get("wt")
-    wt = wt if type(wt) is float or type(wt) is int else _num(wt, now)
+    wt = wt if type(wt) is float and -math.inf < wt < math.inf else _num(wt, now)      # (NaN compares false: junk)
     dtc = now - wt
     dtc = 0.0 if dtc < 0.0 else GAME_DAY if dtc > GAME_DAY else dtc
     start = now - dtc

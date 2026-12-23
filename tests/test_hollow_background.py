@@ -1482,9 +1482,10 @@ def sec_reload():
     # junk where a save may hold it (NaN and Infinity read back, wrong shapes): the beat goes on, nothing raises
     from sentient.core import errors
     nerr = len(errors._seen)
-    d0 = sorted(saved["devices"])[3]
-    d1 = sorted(saved["devices"])[5]
-    saved["devices"][d0]["wt"] = float("nan")
+    full, empty = ([d for d in sorted(saved["devices"]) if bool(any(saved["devices"][d]["occ"])) is b] for b in (True, False))
+    d0, d1 = full[0], full[1]
+    for d in (d0, empty[0]):                            # (a clock that is no number, where someone is and where nobody is)
+        saved["devices"][d]["wt"] = float("nan")
     saved["devices"][d1]["ws"] = {"0": "junk", "x": [1, 2, 3], "1": ["nobody", float("inf")]}
     saved["devices"][d1]["res"] = ["nobody", None, None, None, "x"]
     saved["moves"] = [{"id": "nobody", "to": d0, "eta": "soon"}, "junk",
@@ -1499,7 +1500,8 @@ def sec_reload():
         BG.flush(H, saved, H.now())
     except Exception as e:
         ok = repr(e)
-    check(ok is True and len(errors._seen) == nerr and saved["devices"][d0]["wt"] == round(H.now(), 3)
+    check(ok is True and len(errors._seen) == nerr
+          and all(saved["devices"][d]["wt"] == round(H.now(), 3) for d in (d0, empty[0]))
           and not any(isinstance(m, dict) and m.get("id") == "nobody" for m in saved.get("moves") or ()),
           "RL: junk in the saved fields (a NaN clock, junk own clocks and reservations, junk moves and orders, a "
           "junk cursor) - the beat goes on, nothing raised or reported (%s), the junk moves dropped" % ok)
