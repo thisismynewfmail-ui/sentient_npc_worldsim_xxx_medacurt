@@ -1825,17 +1825,17 @@ def sec_doors(seed):
     settle (sap), Sentinels/escapes (forced)"); any other holds.  What she knows of a door is by the door itself."""
     print("-- M6: their doors - shut, open, broken, and slack for want of sap")
     from sentient.hollow import route as RT
-    # the gate, two leaves of it: one unlocked, open or gone is a way out; both shut hold her
+    # the gate, two leaves of it: one unlocked, open or gone is a way out; both shut hold her, and so does half a leaf
     out = {}
     door = B.bid("hollow_door")
-    for how, state in (("shut", None), ("unlocked", 0), ("open", 4), ("gone", "gone")):
+    for how, state in (("shut", None), ("half", "half"), ("unlocked", 0), ("open", 4), ("gone", "gone")):
         H = fresh_cm_world(seed)
         hive = H.hives["h1"]
         w = gate_blocks(H, wide=2)
         for y in (64, 65):
-            if state == "gone":
+            if state == "gone" or (state == "half" and y == 64):
                 w.set(501, y, 469, 0)
-            elif state is not None:
+            elif state not in (None, "half"):
                 w.set(501, y, 469, door, state)
             w.set(503, y, 471, door, B.DOOR_LOCKED)            # (a pen's door beside the way out, shut: no way of hers)
         hive["pens"][0]["door"] = [503, 64, 471]
@@ -1857,10 +1857,10 @@ def sec_doors(seed):
                 w.set(501, y, 469, door, 0)
             SOC._step(H, hive, 5.0, H.now(), "full")
             unlocked = [r["true"] for r in knows]
-    check(out["shut"] == (False, True, True, []) and all(out[k] == (True, False, False, [[500, 64, 469]])
-                                                         for k in ("unlocked", "open", "gone")),
-          "the gate shut holds her; one leaf of it unlocked, standing open or gone and she is out, not a blow struck - and she "
-          "knows the door by where it stands (%s)" % out)
+    check(out["shut"] == out["half"] == (False, True, True, []) and all(out[k] == (True, False, False, [[500, 64, 469]])
+                                                                       for k in ("unlocked", "open", "gone")),
+          "the gate shut holds her, the lower half of a leaf broken out of it too; one leaf of it unlocked, standing open or gone and "
+          "she is out, not a blow struck - and she knows the door by where it stands (%s)" % out)
     check(shut_again == [False] and unlocked == [True], "... and what she knows is true as long as it lets anybody through: false "
           "once it is shut again, true when a leaf is unlocked (%s, %s)" % (shut_again, unlocked))
     # a real factory, three decks down, its sap run out: she forces each door the sap held on her way up, on foot, and the
@@ -1915,11 +1915,13 @@ def sec_doors(seed):
     d = sap["door:1"]
     row = sorted(tuple(c) for c in d["cells"])
     took = {}
-    for who, strength, energy, k in (("rested", 0.5, 1.0, 1), ("strong", 1.0, 1.0, 1), ("spent", 0.5, 0.1, 1), ("three", 0.5, 1.0, 3)):
+    for who, strength, energy, k in (("rested", 0.5, 1.0, 1), ("again", 0.5, 1.0, 1), ("strong", 1.0, 1.0, 1), ("spent", 0.5, 0.1, 1),
+                                     ("three", 0.5, 1.0, 3)):
         w.b.clear()
         hive["doors"] = {i: {"slack": True} for i in sap}
         RT.doors_changed(H, hive)
-        ctx = Doing(H)
+        if who != "again":                                     # (the same door once more: what it took the first time is gone)
+            ctx = Doing(H)
         acts = []
         for i in range(k):
             n = loose_in(H, "p%s%d" % (who, i), 40 + i, (row[i][0] - 0.5, float(row[i][1]), row[i][2] + 0.5))
@@ -1939,8 +1941,8 @@ def sec_doors(seed):
         for n, act in acts:
             H.s.npcs.active.pop(n.id, None)
     check(abs(took["rested"] - 3.0) < 0.3 and took["strong"] < 0.8 * took["rested"] and took["spent"] > 1.8 * took["rested"]
-          and abs(took["three"] - 1.0) < 0.3, "a slack door gives by her strength and what she has left in her, and sooner to three "
-          "than to one (%s s)" % took)
+          and abs(took["three"] - 1.0) < 0.3 and abs(took["again"] - took["rested"]) < 0.2, "a slack door gives by her strength and what "
+          "she has left in her, and sooner to three than to one - shut again, it takes as much again (%s s)" % took)
     # the sap fails, and that is the window two of them waited for: the way they planned, together, through the door that gives
     w.b.clear()
     hive["doors"] = {}
@@ -2135,7 +2137,7 @@ def _pen_case(seed, watched, hours=2.0, asleep=0.0, leave=None):
             SOC.maybe_step(H, hive, H.now())
     lines = {v for pr in CL.LINES["soc.door"] for v in pr}
     return (SOC.knows(H, b.id, "door", 0.01, hive) > 0, SOC.tie(H, a.id, b.id), early,
-            any(x[1] == a.id and x[2] in lines for x in H.s.npcs.said), any(t in CL.THOUGHTS["soc.door"] for _, t in b.mind.thoughts))
+            sum(1 for x in H.s.npcs.said if x[1] == a.id and x[2] in lines), any(t in CL.THOUGHTS["soc.door"] for _, t in b.mind.thoughts))
 
 
 def sec_pens(seed):
@@ -2168,9 +2170,9 @@ def sec_pens(seed):
     check(dw < 1e-6 and abs(ties[True][0] - wt) < 1e-3, "and their tie grows once, not twice, while their minds run "
           "(watched %.4f, unwatched %.4f, closed form %.4f)" % (ties[True][0], ties[False][0], wt))
     told = [h for h in heard if h[0]]
-    check(told and all(t for _, _, t in told) and sum(1 for _, s_, _ in told if s_) >= 0.9 * len(told)
-          and not any(s_ or t for k, s_, t in heard if not k), "in the world it is whispered aloud and she has the thought of it - and "
-          "nothing of the kind where nothing passed (%d passed: %d said, %d thought of; %d not)"
+    check(told and all(t for _, _, t in told) and sum(1 for _, s_, _ in told if s_) >= 0.9 * len(told) and max(s_ for _, s_, _ in told) == 1
+          and not any(s_ or t for k, s_, t in heard if not k), "in the world it is whispered aloud, once, and she has the thought of it "
+          "- and nothing of the kind where nothing passed (%d passed: %d said, %d thought of; %d not)"
           % (len(told), sum(1 for _, s_, _ in told if s_), sum(1 for _, _, t in told if t), len(heard) - len(told)))
     slept = [_pen_case(seed * 1000 + 500 + i, True, hours, asleep=hours / 2.0) for i in range(trials)]
     fs = sum(1 for r in slept if r[0]) / float(trials)
