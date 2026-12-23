@@ -25,7 +25,9 @@ ROW = dict(
          "body.hunger": {"in": 0.0, "cap": 0.45}, "body.thirst": {"in": 0.0, "cap": 0.45},
          "body.energy": {"in": 0.0, "cap": 1.0}},                  # (eased at a running basin; slept back while she rests)
     stops=[],
-    body={"fed": True, "warmth": 0.9, "exertion": 0.05, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
+    # (her pacing: kept as low as the body's heat asks, but above the older machines' .08 - at or under it alloc.rest_for
+    # names the ward as the one place gentle enough to rest in, and a hive that has no ward then rests nobody)
+    body={"fed": True, "warmth": 0.9, "exertion": 0.085, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
           "conscious_floor": 0.0, "posture": "free"},
     # (the water a Drone carries is gathered off the walls: the hive's own line is what has run dry)
     chores=[

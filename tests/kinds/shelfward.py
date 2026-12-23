@@ -3,6 +3,7 @@ own checks of every kind): the springs wound by walking, the grilles that hold o
 on purpose, the thread that goes from hand to hand, the hanging grilles, the jammed niche."""
 import math
 
+from sentient.hollow import alloc
 from sentient.hollow.kindspec import SPECS
 
 
@@ -515,8 +516,16 @@ def _together(ctx):
               % (end[0] + end[1]))
 
 
+def _resting(ctx):
+    """The ward must not become the only rest of the gentle machines: a hive without one would rest nobody (alloc.rest_for)."""
+    plan = alloc.plan_of()
+    alone = [k for k in plan.order if k != "shelfward" and plan.rest_for(k) == ("shelfward",)
+             and alloc.exposure(SPECS[k]).get("exertion", 0.0) <= 0.03 + 1e-9]
+    ctx.check(not alone, "the older machines' women are not left with a ward as their one rest %s" % alone)
+
+
 def checks(ctx):
     for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise, _board, _place, _jam, _spouts, _jam_full, _heard, _entry, _tumblers,
-                 _hears_dark, _warm, _junk, _together, _room, _model):
+                 _hears_dark, _warm, _junk, _together, _resting, _room, _model):
         part(ctx)
     return ctx.results
