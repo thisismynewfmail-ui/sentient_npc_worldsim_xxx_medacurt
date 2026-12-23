@@ -148,7 +148,7 @@ DONE = {
     ("carousel", "mute"): "The clapper hangs wrapped. It swings and says nothing.",
     ("carousel", "lock"): "The ratchet takes. The wheel leans into it and swings to rest.",
     ("carousel", "cuffs"): "Both cuffs fall open. She rubs her wrists.",
-    ("carousel", "free"): "The plate sinks to the floor and she steps off it.",
+    ("carousel", "free"): "The treadle settles under her soles and she steps off it.",
     ("carousel", "cloud"): "The glyphs swim. The hive no longer trusts what it knew of her.",
     ("carousel", "jam"): "The ratchet bites the wedge and groans. Six empty plates stand still.",
     ("carousel", "band"): "A soft ring comes off the stack, its light still asleep.",

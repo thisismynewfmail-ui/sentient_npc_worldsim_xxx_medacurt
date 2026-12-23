@@ -32,6 +32,7 @@ const HIGH = [2.66, 3.0, 2.82, 2.64, 3.0, 2.72], VIA = [[0, 0.34], [1.2, 0.12], 
 // where an instrument stands from her right wrist: the cup under her fingertips, the clamp round the sleeve. WRIST: a woman of
 // 1.67 m, for whom WORK is written
 const AT_CUP = [0.52, 0.64, 0.2], AT_BAND = [0.52, 0.47, 0.08], WRIST = 0.76;
+const GOES = [LANCET, BAND, HORN], REACH = new Float32Array([...AT_CUP, 0.3, ...AT_BAND, 0.28, 0, 0, 0, 0]);      // (the last of each: how far outside it comes down)
 const PAWL = 18, WRAP = 19, BULB = 20;
 const PANE_AT = [0.2, -0.52, -0.2], PANE_YAW = -0.95, PW = 0.27, PH = 0.37;      // the pane's middle from its arm's tip, its turn, its half sizes
 
@@ -90,8 +91,8 @@ function plate(q, k, bone, chitin) {
   if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.3], [s * 0.6, 0.84, 0.17], [s * 0.605, 0.81, 0.03], [s * 0.545, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
   if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.78, 0.41], [s * 0.135, 0.92, PAD], [s * 0.145, 1.1, PAD + 0.05], [s * 0.16, 1.28, 0.49]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
   // the rail between her and the next: a low bow of bone from this plate's edge to that one's, on a foot of its own
-  put(bone, sweep([[0.42, 0.74, 0.32], [0.66, 0.68, 0.42], [0.95, 0.63, 0.42], [1.3, 0.615, 0.35], [1.68, 0.63, 0.155], [1.98, 0.68, -0.1], [2.01, 0.74, -0.36]], (t) => 0.026 + 0.012 * Math.abs(2 * t - 1), { q: 1, radial: far ? 3 : 4, nseg: far ? 5 : 9 }));
-  if (!far) put(bone, sweep([[1.3, 0.62, 0.35], [1.29, 0.3, 0.43], [1.27, -0.03, 0.34]], (t) => 0.02 + 0.03 * t * t, { q: 1, radial: 4, nseg: 3 }));
+  put(bone, sweep([[0.42, 0.74, 0.32], [0.66, 0.68, 0.42], [0.95, 0.63, 0.42], [1.21, 0.615, 0.51], [1.413, 0.63, 0.687], [1.558, 0.68, 0.938], [1.765, 0.74, 1.096]], (t) => 0.026 + 0.012 * Math.abs(2 * t - 1), { q: 1, radial: far ? 3 : 4, nseg: far ? 5 : 9 }));
+  if (!far) put(bone, sweep([[1.21, 0.62, 0.51], [1.25, 0.3, 0.46], [1.22, -0.03, 0.5]], (t) => 0.02 + 0.03 * t * t, { q: 1, radial: 4, nseg: 3 }));
   // where she stands: a low ridged lip round the treadle
   put(bone, sweep(pathArc([0, 0.006, 0], 0.37, 0, TAU, 16), 0.02, { q: 1, closed: true, radial: 3, nseg: far ? 9 : 14 }));
 }
@@ -303,20 +304,21 @@ function bulb(v, f) {
   const s = v.s, slot = (HORN - v.k + 6) % 6, h = v.wrist[slot], M = v.bones[BULB], t = v.tip[HORN], o = v.out[HORN], z = v.scl;
   const g = v.un[HORN] > 0.93 && v.seen[slot] && !v.going ? f.dt / 0.7 : -f.dt / 0.22;
   s.grip = s.grip + g < 0.001 ? 0.001 : s.grip + g > 1 ? 1 : s.grip + g;
-  const e = s.grip * s.grip * (3 - 2 * s.grip), q = 1 + 0.13 * s.grip * v.run * Math.sin(v.s.br * 2.4), E = M.copy(v.level[HORN]).elements, d = v.wr[slot] + 0.036;
+  const e = s.grip * s.grip * (3 - 2 * s.grip), q = 1.25 + 0.16 * s.grip * v.run * Math.sin(v.s.br * 2.4), E = M.copy(v.level[HORN]).elements, d = v.wr[slot] + 0.046;
   E[12] = t.x + (h.x + o.x * d - t.x) * e; E[14] = t.z + (h.z + o.z * d - t.z) * e; E[13] = t.y - 0.56 + (h.y - 0.03 - t.y + 0.56) * e;
-  z.x = z.z = q; z.y = 2 - q; M.scale(z);
+  z.x = z.z = q; z.y = 2.5 - q; M.scale(z);
 }
 // where the instruments that go to her hand must stand: worked out from her wrist, whatever her height
-function reach(v) { if (!v.going) { toWrist(v, LANCET, AT_CUP, 0.3); toWrist(v, BAND, AT_BAND, 0.28); toFace(v); } }
-function toWrist(v, i, k, x) {
-  const slot = (i - v.k + 6) % 6, w = v.work[i], u = v.via[i], o = v.out[i], c = v.un[i] < 0.3 ? 1 : 0.12, h = v.seen[slot] ? v.wrist[slot] : v.home[i];
-  w.x += (h.x - o.z * k[0] - o.x * k[2] - w.x) * c; w.y += (h.y + k[1] - w.y) * c; w.z += (h.z + o.x * k[0] - o.z * k[2] - w.z) * c;
-  u.x += (w.x - o.z * x - u.x) * c; u.z += (w.z + o.x * x - u.z) * c;
-}
-function toFace(v) {
-  const slot = (HORN - v.k + 6) % 6, w = v.work[HORN], h = v.seen[slot] ? v.wrist[slot] : v.home[HORN];
-  w.y += (v.faceY + (h.y - TOP - WRIST) * 1.6 - w.y) * (v.un[HORN] < 0.3 ? 1 : 0.12);
+// (one flat loop over numbers kept in typed arrays, so that it makes none)
+function reach(v) {
+  if (v.going) return;
+  for (let j = 0; j < 3; j++) {
+    const i = GOES[j], slot = (i - v.k + 6) % 6, w = v.work[i], u = v.via[i], o = v.out[i], c = v.un[i] < 0.3 ? 0.995 : 0.12, h = v.seen[slot] ? v.wrist[slot] : v.home[i];
+    if (i === HORN) { w.y += (WORK[HORN][1] + TOP + (h.y - TOP - WRIST) * 1.6 - w.y) * c; continue; }
+    const kx = REACH[j * 4], ky = REACH[j * 4 + 1], kz = REACH[j * 4 + 2], x = REACH[j * 4 + 3];
+    w.x += (h.x - o.z * kx - o.x * kz - w.x) * c; w.y += (h.y + ky - w.y) * c; w.z += (h.z + o.x * kx - o.z * kz - w.z) * c;
+    u.x += (w.x - o.z * x - u.x) * c; u.z += (w.z + o.x * x - u.z) * c;
+  }
 }
 // 4. near: the threads fill, the pane's chart beats
 function lights(dev, v, f) {
@@ -352,7 +354,7 @@ function beads(D, dev, v, f) {
       } else if (i === 12) { p.copy(DISH).applyMatrix4(B[12 + WEIGH]); z.x = z.z = 0.105; z.y = 0.006; want = 0.75 * v.un[WEIGH] * v.s.armK; }
       else if (i === 13) { p.copy(HEART).applyMatrix4(B[12 + PANE]); z.x = z.z = 0.019 + 0.006 * s.beat; z.y = z.x * 1.25; want = v.show * (0.7 + 0.3 * s.beat); kind = 1; }
       else if (i < LB) { p.copy(v.pawlAt); kind = 2; if (i === 14) { p.y += 0.13; z.x = z.y = z.z = 0.02; } else { p.y -= 0.02; z.x = z.z = 0.03 + 0.03 * s.hot; z.y = 0.02 + 0.02 * s.hot; } want = 0.1 + 0.8 * s.warm; if (s.hot > want) want = s.hot; }
-      else if (i < LM) { p.copy(v.elb[i - LB]); p.x += v.out[i - LB].x * 0.06; p.z += v.out[i - LB].z * 0.06; p.y -= 0.07; z.x = z.y = z.z = 0.03; want = 0.5 * v.s.armK; kind = 3; }
+      else if (i < LM) { p.copy(v.elb[i - LB]); p.x += v.out[i - LB].x * 0.1; p.z += v.out[i - LB].z * 0.1; p.y -= 0.05; z.x = z.y = z.z = 0.04; want = 0.55 * v.s.armK; kind = 3; }
       else { const j = i - LC; if (bk[i] < 0.004 && !((dev.st.ban | 0) >> j & 1)) continue; p.copy(v.bandAt[j]); z.x = z.y = z.z = 0.013; want = (dev.st.ban | 0) >> j & 1 && v.seen[j] && v.shut[j] > 0.6 ? 0.95 : 0; }
       const m = i * 16;
       A[m] = z.x; A[m + 5] = z.y; A[m + 10] = z.z; A[m + 12] = p.x; A[m + 13] = p.y; A[m + 14] = p.z; A[m + 15] = 1;
@@ -406,7 +408,7 @@ function stack(D, dev, v) {
     if (Math.abs(k - to) < 0.004) k = to; else v.setting = 1;  // (set down, or lifted off: then it costs nothing more)
     v.set[j] = k;
     p.x = STACK[0]; p.y = STACK[1] + j * 0.056 + 0.35 * (1 - k) * (1 - k); p.z = STACK[2]; D._toWorld(dev, p);
-    q.identity(); z.x = z.z = 0.074 * (k > 0.3 ? 1 : k / 0.3); z.y = 0.046 * (k > 0 ? 1 : 0.001);
+    q.identity(); z.x = z.z = 0.074 * (k > 0.3 ? 1 : k / 0.3); z.y = 0.036 * (k > 0 ? 1 : 0.001);
     v.cuffs.setMatrixAt(2 * N + j, v.m.compose(p, q, z));
   }
 }
@@ -495,7 +497,7 @@ const KIND = {
     if (!far) for (const y of [0.62, 0.8]) bone.push(sweep([[0.66, y, -4.0 - 0.12 * (y - 0.6)], [0.74, y + 0.05, -4.03], [0.79, y + 0.15, -4.08]], (t) => 0.024 * (1 - 0.9 * t), { radial: 4, nseg: 2, cap: true, q: 1 }));
     bone.push(boneKnot([0.66, 0.41, -3.955], 0.085, { q: far ? 0.3 : 0.5, seed: 61 }));       // (the joint it was mended at)
     // the bands' horn: up out of the bed's edge, a rib to hold it, the hive's finished bracelets on it one over another
-    bone.push(sweep([[STACK[0], 0, STACK[2]], [STACK[0], 0.12, STACK[2]], [STACK[0], 0.5, STACK[2]], [STACK[0], 0.9, STACK[2]], [STACK[0] + 0.02, 1.02, STACK[2] + 0.05]], (t) => 0.026 + 0.13 * Math.pow(Math.max(0, 1 - t * 5.5), 2) - 0.02 * t * t, { q: 1, radial: far ? 4 : 7, nseg: far ? 5 : 10, cap: true }));
+    bone.push(sweep([[STACK[0], 0, STACK[2]], [STACK[0], 0.12, STACK[2]], [STACK[0], 0.5, STACK[2]], [STACK[0], 0.9, STACK[2]], [STACK[0] + 0.02, 1.02, STACK[2] + 0.05]], (t) => 0.026 + 0.09 * Math.pow(Math.max(0, 1 - t * 5.5), 2) - 0.02 * t * t, { q: 1, radial: far ? 4 : 7, nseg: far ? 5 : 10, cap: true }));
     bone.push(ribBand([[-0.72, 0.1, -3.1], [-0.78, 0.55, -3.42], [-0.66, 0.98, -3.8], [STACK[0], 1.0, STACK[2] + 0.03]], 0.04, { q: far ? 0.4 : 0.7, segs: 8, radial: 6, tip: 0.35, up: [1, 0, 0] }));
     // the line shaft's end, out of the floor and in under the disc: ringed cartilage, dark
     const sh = conduit([[2.4, 0.0, 2.62], [2.55, 0.16, 2.42], [2.35, 0.2, 2.1], [2.05, 0.12, 1.8]], 0.12, { q: far ? 0.3 : 0.38, collarEvery: 0.42, ribs: 8, seed: 3 });
@@ -557,7 +559,7 @@ const KIND = {
     v.sh = six((i) => { const a = v.base0 + i * STEP; return V().set(Math.cos(a) * SH_R, SH_Y, Math.sin(a) * SH_R); });
     v.out = six((i) => { const a = v.base0 + i * STEP; return V().set(Math.cos(a), 0, Math.sin(a)); });
     v.pole = six((i) => V().copy(v.out[i]).multiplyScalar(0.8).setY(0.75));
-    v.work = six((i) => st2dev(v.base0 + i * STEP, WORK[i], V())); v.home = six((i) => st2dev(v.base0 + i * STEP, [0.34, WRIST, -0.04], V())); v.faceY = v.work[HORN].y;
+    v.work = six((i) => st2dev(v.base0 + i * STEP, WORK[i], V())); v.home = six((i) => st2dev(v.base0 + i * STEP, [0.34, WRIST, -0.04], V()));
     v.via = six((i) => st2dev(v.base0 + i * STEP, [VIA[i][0], HIGH[i], VIA[i][1]], V()));
     v.wrist = six(() => V()); v.bandAt = six(() => V()); v.seen = new Uint8Array(N); v.wr = new Float32Array(N).fill(0.05); v.dip = new Float32Array(N);
     v.set = new Float32Array(MAG); v.magAt = -1; v.setting = 1; v.paneS = undefined; v.paneTo = setHex(new THREE.Color(), dev.cfg && dev.cfg.pane, '#7fe0d0'); v.paneC = v.paneTo.clone();
@@ -582,7 +584,8 @@ const KIND = {
     v.beads = D._inst(S.g.carBead, S.m.glow, v.beadDv, NBEAD, near, true); v.beads.renderOrder = 11;
     v.beadK = new Float32Array(NBEAD).fill(0.01);
     { const M = new THREE.Matrix4(), C = new THREE.CatmullRomCurve3(MAST.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-      for (let i = LM; i < LC; i++) { const p = C.getPointAt(0.3 + (i - LM) * 0.155); v.beads.setMatrixAt(i, M.makeScale(0.2 - 0.012 * (i - LM), 0.018, 0.2 - 0.012 * (i - LM)).setPosition(p)); }
+      for (let i = LM; i < LC; i++) { const t = 0.3 + (i - LM) * 0.15, p = C.getPointAt(t), w = 0.165 * (1.5 - 0.5 * t) + 0.02;      // (five-sided: its flats lie at 0.8 of this)
+        v.beads.setMatrixAt(i, M.makeScale(w, 0.022, w).setPosition(p)); }
       for (let i = LR; i < NBEAD; i++) { const a = (i - LR + 0.5) / (NBEAD - LR) * TAU; v.beads.setMatrixAt(i, M.makeScale(0.05, 0.022, 0.05).setPosition(Math.cos(a) * 0.95, 0.5, Math.sin(a) * 0.95)); }
     }
     // the treadles she stands on, riding the wheel

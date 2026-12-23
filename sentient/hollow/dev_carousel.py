@@ -230,7 +230,7 @@ class Carousel(Kind):
     # ------------------------------------------------------------------------------------------------ its state
     def st0(self, dev):
         dev.setdefault("tray", {}).setdefault("census", 9.0)
-        return {"k": 0, "tq": 0.5, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0, "cuf": 0, "mag": 9}
+        return {"k": 0, "tq": 0.5, "act": 0, "mute": 0, "pane": 0, "jam": 0, "lock": 0, "cuf": 0, "ban": 0, "mag": 9}
 
     def _proc(self, dev):
         pr = dev.get("proc")

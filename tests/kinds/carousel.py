@@ -155,6 +155,32 @@ def _spared(ctx, c):
 JUNK = (None, "x", float("nan"), float("inf"), -float("inf"), [], {}, True, 1e300)
 
 
+def _shown(ctx, c):
+    """What the tile shows is so: whose bracelets hang open, whose has its light, how many finished bands are on the horn."""
+    b = ctx.bed()
+    her = b.woman("rested")
+    b.put(her)
+    i = b.dev["occ"].index(her.nid)
+    st, tray = b.dev["st"], b.dev["tray"]
+    b.run(GH * 0.7, every=5.0)
+    c(st["ban"] == 0 and st["cuf"] == 0, "before the sixth station no band, and her cuffs are shut (%s, %s)" % (st["ban"], st["cuf"]))
+    b.run(GH * 0.29, every=5.0)
+    c(st["ban"] == 1 << i, "at the bander her bracelet has its light (%s)" % st["ban"])
+    for have in (0.0, 0.7, 3.2, 12.0):
+        tray["census"] = have
+        b.run(1.0)
+        c(st["mag"] == int(tray["census"]), "%.1f bands are %d on the horn" % (tray["census"], st["mag"]))
+    b = ctx.bed()
+    her = b.woman("rested")
+    b.put(her)
+    i, st, got = b.dev["occ"].index(her.nid), b.dev["st"], []
+    b.run(5.0)
+    for v, place in (("lock", None), ("cuffs", i)):
+        got.append(b.act(v, slot=place).code)
+        b.run(8.0, every=1.0) if v == "lock" else None
+    c(got == ["ok", "ok"] and st["cuf"] == 1 << i, "her cuffs tripped, they hang open at once (%s, %s)" % (got, st["cuf"]))
+
+
 def _heals(ctx, c):
     """Junk in a save: the wheel puts it right and turns on."""
     bad = []
@@ -192,6 +218,7 @@ def checks(ctx):
     _far_truth(ctx, c)
     _spared(ctx, c)
     _heals(ctx, c)
+    _shown(ctx, c)
     b, her = _graded(ctx)
     e = b.hive["ledger"].get(her.nid) or {}
     g = e.get("g") or {}
