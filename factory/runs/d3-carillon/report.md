@@ -1,4 +1,68 @@
-# WP-D3.4 carillon: report
+# WP-D3.4 carillon: report after repair
+
+All 19 findings were confirmed; 18 are repaired on fp/d3-carillon, and S5 is a fault of the safety suite, handed on in needs.md. The model is rebuilt within its budget and draws every state a hand or the hive brings about; the server counts and promises only women who can come. The kind's own runner, the client gate and a real session pass. The safety and controls-fuzz suites are still red, for reasons outside this package's files.
+
+## Commits of the repair
+
+* c612599b2b53862bcb85c5718bb687ff1e7913bf
+* c73caa54c4aaaa546596e5b4fd47acd90aac687c
+* 33bc531b82f91e1b046694238a6ce3e0f5811751
+* 4618e77eb6e5b6a72e9e61e52dcf65dbf146dfed
+* 2fd6d0f308bd090ea9e033e1be0dd629e126ae4f
+* 9623f0db22000eb16b1c128d36fb356168deb36c
+* 3bbad8ed2f9fbd7431b36da4b32b80d21041cece
+
+## Acceptance
+
+* **test_hollow_kind --kind carillon, seeds 1 2 3 990017 4242**: PASS: 0 failed on each (includes the kind's own checks, server and browser half)
+* **mutations of the guards**: all red: 12 of the server (SP/mut.py), 13 of the browser's file (two needed a sharper check first; the check was sharpened)
+* **test_hollow_kind --world**: NOT RUN: the runner has no such option (rc 2). In its place verify/wrun.py, a real session: PASS, 6 of 6
+* **client gate (devkit)**: PASS: 0 failed; 0 bytes a frame, light step 0.20
+* **panel gate, mind gate (devkit)**: PASS
+* **test_hollow_registry, panel --kind carillon, lines, words, shaders, biomech, people, factory_client**: PASS. All but registry and panel ran one commit before the last (which changes one line of the browser file's dimming); so did captive_mind, minds2, controls_fuzz and safety
+* **test_hollow_devices**: PASS, 3 runs. It was red once (signs dimming 0.264 a frame as power fails); my fault, fixed in the last commit
+* **test_hollow_captive_mind, minds2 (--no-world)**: PASS
+* **test_hollow_castes2 --kind carillon --unit, merged with fp/wp23 in a scratch copy**: PASS
+* **test_hollow_controls_fuzz --kinds carillon**: 3 RED, not repaired: two lines find no care verb to judge (a fixture has none), S4 calls economy._fail, which does not exist. Judged from the lines; no fixture run on factory-next for comparison
+* **test_hollow_safety**: 4 RED. Three are red on clean factory-next too. One is only here: opening the panel writes st.clue and the suite compares st before and after (needs.md)
+* **devices gallery (device, panel, fx)**: rendered at 9623f0db, one commit before the last; automatic gates PASS (12,714 triangles, 9 draws, far 3,226, 3 beacons); pictures read, review.md ticked only where I could judge
+* **owncheck, signatures, worktree**: CLEAN (6 files), all commits signed, nothing uncommitted, nothing pushed
+
+## Findings
+
+* S1 one muffled chime: CONFIRMED, fixed; any stroke on a bound tube makes the pattern noise. While proving it on the new factory-next, chimes 13-16 were refused (a pick offers 12): the verb takes a number now.
+* S2 calls never fade after release: CONFIRMED for the learned calls, fixed (0.35 a day from release). The fading of hush itself is not this kind's record: needs.md.
+* S3 'Would answer' untrue: CONFIRMED, fixed for rounds, noise and a silent drum.
+* S4 play() counts women who cannot get up: CONFIRMED, fixed (held here, awake, unclaimed).
+* S5 safety suite red unreported: CONFIRMED as the suite's fault; reported, not fixed here.
+* S6 vals too slow: CONFIRMED, fixed; the hive is asked once a second.
+* C1 pull light: CONFIRMED, fixed; one bead per second stroke, at the collar as the hammer falls, never restarted while lit.
+* C2 triangles: CONFIRMED, fixed; at most 13,986 with all bound and all rows pinned.
+* C3 wedge: CONFIRMED, fixed; it stands at the drum, shuts the arm and ends a running peal. The sound of strokes fx.js already queued goes on (needs.md).
+* C4 caught spindle and stillness: CONFIRMED, fixed with st.still.
+* C5 mound, C6 loose parts, C7 tubes and striker: CONFIRMED, remodelled. The judgement of looks is mine, from pictures.
+* C8 far version: CONFIRMED, fixed; drum, hangers and arm are there.
+* C9 scrambled drum: CONFIRMED, fixed; pins askew and in the trough, the hand's rows on the drum (st.scr carries them).
+* C10 night: CONFIRMED, improved; resting signs dim, struck tube lit up its shaft, 3 beacons at 70 m. At 30 and 70 m it is still a dark shape with small lights.
+* C11 panel readings: CONFIRMED, fixed (chime numbers, order of strokes, 'Ready', no false needle).
+* C12 peal volume: CONFIRMED; fx.js on factory-next reads it now, so the label is 'Peal volume' and true. The unused node is gone.
+* C13 working-state cell: CONFIRMED, fixed; drum, arm and bound tubes in view, no `on` in demo.st. The wedge is mostly hidden in that cell, but plain from the stand.
+
+## Deviations
+
+(1) No pose_carillon.js: a fixture has no pose. (2) The ring is an oval of 1.64 x 1.25 m (the galleries' rails). (3) A stroke every 0.45 s, as fx.js sounds it; the pull's light runs for every second stroke only, to keep the light rule. (4) st.scr is now 1 plus twice the 18 places of the three rows; st.still is new. (5) The wedge goes in at the drum, not under the hammer, so that a player can see it. (6) Learned calls fade 0.35 a day after release (the table says 0.15 a day and gone in about 3 days, which do not agree).
+
+## Waiting on
+
+Nothing in this package. Waiting on others: the safety suite's comparison without st.clue, fx.js stopping queued strokes at a wedge, hush fading after release, the walk of a called woman (WP-23).
+
+Pictures: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carillon/gal3/ (gallery) and /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carillon/rep/ (states, night, far, place).
+
+---
+
+The builder's report before the repair, superseded where it differs:
+
+## WP-D3.4 carillon: report
 
 The Calling Carillon is built and live on fp/d3-carillon: model, panel, procedure, words, own checks and page, in 10 signed commits with a clean worktree. In a real session a hive builds it, it rings when asked and the peal reaches the browser. Not every gate is green: one line of the kind runner and several shared suites are red, each traced to the suite or matched on clean factory-next except two fuzz lines that need care verbs, which this fixture has none of. Hushed women do not yet walk to its call by themselves: that half is WP-23's.
 

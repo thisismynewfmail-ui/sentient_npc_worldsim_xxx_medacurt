@@ -1,0 +1,69 @@
+{
+ "commits": [
+  "c612599b2b53862bcb85c5718bb687ff1e7913bf",
+  "c73caa54c4aaaa546596e5b4fd47acd90aac687c",
+  "33bc531b82f91e1b046694238a6ce3e0f5811751",
+  "4618e77eb6e5b6a72e9e61e52dcf65dbf146dfed",
+  "2fd6d0f308bd090ea9e033e1be0dd629e126ae4f",
+  "9623f0db22000eb16b1c128d36fb356168deb36c",
+  "3bbad8ed2f9fbd7431b36da4b32b80d21041cece"
+ ],
+ "summary": "All 19 findings were confirmed; 18 are repaired on fp/d3-carillon, and S5 is a fault of the safety suite, handed on in needs.md. The model is rebuilt within its budget and draws every state a hand or the hive brings about; the server counts and promises only women who can come. The kind's own runner, the client gate and a real session pass. The safety and controls-fuzz suites are still red, for reasons outside this package's files.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind --kind carillon, seeds 1 2 3 990017 4242",
+   "result": "PASS: 0 failed on each (includes the kind's own checks, server and browser half)"
+  },
+  {
+   "name": "mutations of the guards",
+   "result": "all red: 12 of the server (SP/mut.py), 13 of the browser's file (two needed a sharper check first; the check was sharpened)"
+  },
+  {
+   "name": "test_hollow_kind --world",
+   "result": "NOT RUN: the runner has no such option (rc 2). In its place verify/wrun.py, a real session: PASS, 6 of 6"
+  },
+  {
+   "name": "client gate (devkit)",
+   "result": "PASS: 0 failed; 0 bytes a frame, light step 0.20"
+  },
+  {
+   "name": "panel gate, mind gate (devkit)",
+   "result": "PASS"
+  },
+  {
+   "name": "test_hollow_registry, panel --kind carillon, lines, words, shaders, biomech, people, factory_client",
+   "result": "PASS. All but registry and panel ran one commit before the last (which changes one line of the browser file's dimming); so did captive_mind, minds2, controls_fuzz and safety"
+  },
+  {
+   "name": "test_hollow_devices",
+   "result": "PASS, 3 runs. It was red once (signs dimming 0.264 a frame as power fails); my fault, fixed in the last commit"
+  },
+  {
+   "name": "test_hollow_captive_mind, minds2 (--no-world)",
+   "result": "PASS"
+  },
+  {
+   "name": "test_hollow_castes2 --kind carillon --unit, merged with fp/wp23 in a scratch copy",
+   "result": "PASS"
+  },
+  {
+   "name": "test_hollow_controls_fuzz --kinds carillon",
+   "result": "3 RED, not repaired: two lines find no care verb to judge (a fixture has none), S4 calls economy._fail, which does not exist. Judged from the lines; no fixture run on factory-next for comparison"
+  },
+  {
+   "name": "test_hollow_safety",
+   "result": "4 RED. Three are red on clean factory-next too. One is only here: opening the panel writes st.clue and the suite compares st before and after (needs.md)"
+  },
+  {
+   "name": "devices gallery (device, panel, fx)",
+   "result": "rendered at 9623f0db, one commit before the last; automatic gates PASS (12,714 triangles, 9 draws, far 3,226, 3 beacons); pictures read, review.md ticked only where I could judge"
+  },
+  {
+   "name": "owncheck, signatures, worktree",
+   "result": "CLEAN (6 files), all commits signed, nothing uncommitted, nothing pushed"
+  }
+ ],
+ "deviations": "(1) No pose_carillon.js: a fixture has no pose. (2) The ring is an oval of 1.64 x 1.25 m (the galleries' rails). (3) A stroke every 0.45 s, as fx.js sounds it; the pull's light runs for every second stroke only, to keep the light rule. (4) st.scr is now 1 plus twice the 18 places of the three rows; st.still is new. (5) The wedge goes in at the drum, not under the hammer, so that a player can see it. (6) Learned calls fade 0.35 a day after release (the table says 0.15 a day and gone in about 3 days, which do not agree).",
+ "blocked": "Nothing in this package. Waiting on others: the safety suite's comparison without st.clue, fx.js stopping queued strokes at a wedge, hush fading after release, the walk of a called woman (WP-23).",
+ "notes": "S1 one muffled chime: CONFIRMED, fixed; any stroke on a bound tube makes the pattern noise. While proving it on the new factory-next, chimes 13-16 were refused (a pick offers 12): the verb takes a number now.\nS2 calls never fade after release: CONFIRMED for the learned calls, fixed (0.35 a day from release). The fading of hush itself is not this kind's record: needs.md.\nS3 'Would answer' untrue: CONFIRMED, fixed for rounds, noise and a silent drum.\nS4 play() counts women who cannot get up: CONFIRMED, fixed (held here, awake, unclaimed).\nS5 safety suite red unreported: CONFIRMED as the suite's fault; reported, not fixed here.\nS6 vals too slow: CONFIRMED, fixed; the hive is asked once a second.\nC1 pull light: CONFIRMED, fixed; one bead per second stroke, at the collar as the hammer falls, never restarted while lit.\nC2 triangles: CONFIRMED, fixed; at most 13,986 with all bound and all rows pinned.\nC3 wedge: CONFIRMED, fixed; it stands at the drum, shuts the arm and ends a running peal. The sound of strokes fx.js already queued goes on (needs.md).\nC4 caught spindle and stillness: CONFIRMED, fixed with st.still.\nC5 mound, C6 loose parts, C7 tubes and striker: CONFIRMED, remodelled. The judgement of looks is mine, from pictures.\nC8 far version: CONFIRMED, fixed; drum, hangers and arm are there.\nC9 scrambled drum: CONFIRMED, fixed; pins askew and in the trough, the hand's rows on the drum (st.scr carries them).\nC10 night: CONFIRMED, improved; resting signs dim, struck tube lit up its shaft, 3 beacons at 70 m. At 30 and 70 m it is still a dark shape with small lights.\nC11 panel readings: CONFIRMED, fixed (chime numbers, order of strokes, 'Ready', no false needle).\nC12 peal volume: CONFIRMED; fx.js on factory-next reads it now, so the label is 'Peal volume' and true. The unused node is gone.\nC13 working-state cell: CONFIRMED, fixed; drum, arm and bound tubes in view, no `on` in demo.st. The wedge is mostly hidden in that cell, but plain from the stand."
+}

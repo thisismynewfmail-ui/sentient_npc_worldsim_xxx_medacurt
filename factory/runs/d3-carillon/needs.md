@@ -40,3 +40,12 @@
 
 
 **NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
+
+## Added by the repair (Dec 23)
+- Done since: the pins lock in the runner; fx.js reads `cfg.peal`.
+- **test_hollow_safety.py** ("nothing undeclared, unoffered, ill-argued or out of phase reaches it"): opening a panel writes `st.clue`, and the suite compares `st` before and after. Fix: compare without `clue`, or open the panel once before the first copy.
+- **fx.js `hollow_peal`**: all strokes are queued when the peal starts, so after a wedge the ones still queued sound on while the arm is shut. Fix: stop them when the nearest carillon's `st.wedge` is set or `st.still` is 1.
+- **Hush after release (WP-28 / whoever owns `med.hush`)**: this kind fades only the calls it taught (`med.calls`). selection.md says that hush fades as well.
+- **panel.py `CHIPS_MAX` = 12**: a `pick` with more choices silently refuses the rest, also when each has its own button. Any kind with such a verb is hit; `ArgSpec.num` is the way round it.
+- **test_hollow_controls_fuzz.py**: S4 calls `economy._fail`, which does not exist; I-CARE counts a fixture without care verbs as a failure.
+- **hollow_devices_gallery.mjs**: panel_carillon_seq.png shows the 'Still ringing' strip blank though the server sends its values.

@@ -22,3 +22,8 @@ Closed at 593e81e. Not run: kind --world (no such option), floor2 (absent), pane
 
 
 **NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carillon/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
+
+## Repair, closed at 3bbad8ed
+- [x] 19 findings confirmed, 18 fixed, S5 handed on
+- [x] checks and mutations, gates, gallery read, documents
+- [ ] kind --world: no such option

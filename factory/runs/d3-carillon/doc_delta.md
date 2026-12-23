@@ -7,3 +7,10 @@
 * INTEGRATION: an order's `call` is a hall's name, `med.calls` is keyed by pattern; `dev_carillon.pattern_of(hive, order)` translates.
 * The row names the framework's verbs too (`ov_open`, `ov_push`, `retune`, `rekey`), as the registry's dump requires.
 * No `pose_carillon.js`: a fixture has no pose module, and the stub generator writes none.
+
+## After the repair (these replace the lines above where they differ)
+* `st.still` is new: 0 free, 1 the spindle caught, 2 the alarm's stillness. `st.scr`: 0, or 1 plus twice the 18 places of the three hand-set rows, the first the lowest bit.
+* One muffled chime makes noise of every pattern that strikes it. A round promises nobody. `play` counts only women held on its deck, awake and unclaimed.
+* Learned calls fade 0.35 a day after release.
+* The wedge stands at the drum; it ends a running peal. The pull's light runs for every second stroke.
+* Near at most 13,986 triangles with every tube bound, 10 draws; far about 3,300, 4 draws. `peal` is the volume again (fx.js reads it).
