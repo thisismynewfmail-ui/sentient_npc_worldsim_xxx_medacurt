@@ -163,6 +163,36 @@ for (let i = 0; i < 3; i++) { FROM.push(new THREE.Vector3((i - 1) * 0.075, 0.36,
 const HOME = new THREE.Vector3(0, 2.2, -0.26);     // where the veil hangs with nobody under it: drawn up under the drum
 const Z_AXIS = new THREE.Vector3(0, 0, 1);
 
+// the veil's part of a frame, apart from the rest so that V8 keeps every number of it in registers (nothing is boxed)
+function veilFrame(D, dev, v, m, up) {
+  const s = v.s, dt = s.dt, run = s.run, cfg = dev.cfg || null;
+  // the veil: down before her face while it reads her, turning as her head turns; else drawn up under the drum
+  const down = m && !up && !s.shut && run > 0.02 ? 0 : 1;
+  s.lift = down > s.lift ? Math.min(down, s.lift + dt * 0.7) : Math.max(down, s.lift - dt * 0.7);
+  D._toWorld(dev, v.home.copy(HOME));
+  D._worldQuat(v.grp, v.hq);
+  const L = s.lift * s.lift * (3 - 2 * s.lift);
+  v.veil.position.copy(v.home); v.veil.quaternion.copy(v.hq);
+  if (m && L < 0.999) {
+    const hs = m.j.head.scale, hk = hs && hs.x > 0 ? hs.x : 1;                                       // (D._headScale, written out: a number returned is boxed)
+    v.p.x = 0; v.p.y = 3.4; v.p.z = HEAD_FRONT - VEIL_GAP / (m.s * hk);
+    m.j.head.localToWorld(v.p); D._worldQuat(m.j.head, D._q);
+    // (written out: a number handed to lerp or slerp is boxed; the two turns are never far apart, so a normalised blend will do)
+    const k = 1 - L, a = v.veil.position, q = v.veil.quaternion, w = D._q, g = q.x * w.x + q.y * w.y + q.z * w.z + q.w * w.w < 0 ? -k : k;
+    a.x += (v.p.x - a.x) * k; a.y += (v.p.y - a.y) * k; a.z += (v.p.z - a.z) * k;
+    q.x = q.x * L + w.x * g; q.y = q.y * L + w.y * g; q.z = q.z * L + w.z * g; q.w = q.w * L + w.w * g; q.normalize();
+  }
+  v.veil.scale.y = 1 - 0.45 * L;
+  v.veilDv.uPh = dev.ph * 1.7; v.veilDv.uSw = 0.0035 + 0.004 * (1 - L) * run;
+  const shim = cfg && Number.isFinite(cfg.shimmer) ? cfg.shimmer : 0.5;
+  s.tick = (s.tick + dt * 0.8) % 1;
+  v.veilDv.uI += glowStep((L > 0.5 ? 0.16 : 0.42 + 0.3 * shim * 0.44 * Math.sin(TAU * s.tick)) * dev.glowK * (0.25 + 0.75 * run) - v.veilDv.uI);
+  // its strands, up over the knot onto the drum
+  v.veil.updateMatrixWorld();
+  for (let i = 0; i < 3; i++) { v.a.copy(FROM[i]).applyMatrix4(v.veil.matrixWorld); D._toWorld(dev, v.b.copy(TO[i])); v.cords.set(i, v.a, v.b, -0.07, 0.0055); }
+  v.cords.commit();
+}
+
 const KIND = {
   tier: 'standard', at: [0, 1.3, -0.4], far: true, batch: false,
   seats: [seat(0, SEAT_Y, SEAT_Z)], pose: 'mimic',
@@ -170,7 +200,7 @@ const KIND = {
   demo: { st: { rec: 0.55, cov: 0, dim: 0, spoil: 0, mask: 0, clue: 0 }, st2: { rec: 0.85, cov: 0, dim: 0.25, spoil: 1, mask: 0, clue: 0 }, occ: 1 },
   reads: ['rec', 'cov', 'dim', 'spoil', 'mask', 'clue'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
-  view: [1.45, 4.6, 0.12, 2.35, 0.3], detail: [0, 1.5, -0.2, 2.1, 1.72, 0.05], cam: [4.6, 1.9, -0.12],
+  view: [1.45, 4.6, 0.12, 2.35, 0.3], detail: [0, 1.6, -0.3, 3.0, 2.5, 0.12], cam: [4.6, 1.9, -0.12],
   beacons: [[0, OVAL.y, OVAL.z, 0.9, 'glow', (d) => (0.25 + 0.45 * c01(d.st.rec)) * (1 - 0.6 * c01(d.st.cov)) * d.glowK], [DRUM[0], DRUM[1], DRUM[2], 0.5, 'glow']],
   pick: [[-0.85, 0, -0.55, 0.85, 2.65, -0.3], [-0.5, 0, -0.25, 0.5, 1.45, 0.7], [-0.5, 2.5, -0.35, 0.5, 2.95, 0.1]],
   // (three places behind her chair, the near side of the machine: the crank of the drum, the lids' lever and its root. No
@@ -290,8 +320,8 @@ const KIND = {
     v.cords = D._flex(3, 9, 3, S.m.sinew, dev.u, v.att);
     v.home = new THREE.Vector3(); v.hq = new THREE.Quaternion(); v.p = new THREE.Vector3(); v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.sc = new THREE.Vector3();
     v.q0 = new THREE.Quaternion(); v.q1 = new THREE.Quaternion().setFromAxisAngle(Z_AXIS, Math.PI);
-    v.s = { rec: 0.01, cov: 0.01, lift: 0.99, turn: 0.01, spin: 0.01, dash: 0.01, seam: 0.01 };
-    v.tint = ''; v.vcol = ''; v.heard = 0; v.tick = 0; v.dashed = false; v.lastCov = -1;
+    v.s = { rec: 0.01, cov: 0.01, lift: 0.99, turn: 0.01, spin: 0.01, run: 0.99, shut: 0.01, dt: 0.01, tick: 0.01 };
+    v.tint = ''; v.vcol = ''; v.heard = 0; v.dashed = false; v.lastCov = -1;
   },
 
   frame(D, dev, v, f) {
@@ -339,27 +369,8 @@ const KIND = {
       v.lids.setMatrixAt(1, D._m.compose(v.a, v.q1, v.sc));
       v.lids.instanceMatrix.needsUpdate = true;
     }
-    // the veil: down before her face while it reads her, turning as her head turns; else drawn up over the glass's brow
-    const down = m && !up && !cov && run > 0.02 ? 0 : 1;
-    s.lift = down > s.lift ? Math.min(down, s.lift + dt * 0.7) : Math.max(down, s.lift - dt * 0.7);
-    D._toWorld(dev, v.home.copy(HOME));
-    D._worldQuat(v.grp, v.hq);
-    const L = s.lift * s.lift * (3 - 2 * s.lift);
-    v.veil.position.copy(v.home); v.veil.quaternion.copy(v.hq);
-    if (m && L < 0.999) {
-      v.p.x = 0; v.p.y = 3.4; v.p.z = HEAD_FRONT - VEIL_GAP / D._headScale(m);
-      m.j.head.localToWorld(v.p); D._worldQuat(m.j.head, D._q);
-      v.veil.position.lerp(v.p, 1 - L); v.veil.quaternion.slerp(D._q, 1 - L);
-    }
-    v.veil.scale.y = 1 - 0.45 * L;
-    v.veilDv.uPh = dev.ph * 1.7; v.veilDv.uSw = 0.0035 + 0.004 * (1 - L) * run;
-    const shim = cfg && Number.isFinite(cfg.shimmer) ? cfg.shimmer : 0.5;
-    v.tick = (v.tick + dt * 0.8) % 1;
-    v.veilDv.uI += glowStep((L > 0.5 ? 0.16 : 0.42 + 0.3 * shim * 0.44 * Math.sin(TAU * v.tick)) * dev.glowK * (0.25 + 0.75 * run) - v.veilDv.uI);
-    // its strands, up over the knot onto the drum
-    v.veil.updateMatrixWorld();
-    for (let i = 0; i < 3; i++) { v.a.copy(FROM[i]).applyMatrix4(v.veil.matrixWorld); D._toWorld(dev, v.b.copy(TO[i])); v.cords.set(i, v.a, v.b, -0.07, 0.0055); }
-    v.cords.commit();
+    s.run = run; s.shut = cov; s.dt = dt;
+    veilFrame(D, dev, v, m, up);
   },
 };
 export default KIND;

@@ -90,8 +90,8 @@ The ticking is the drum, a tick for each ridge; the high thin note is the veil.
 
 She is talked with, never shown images of fear or grief. The filaments never touch her: they hang 0.11 m from her face
 and follow it, and a check fails the build under 0.08. No hand of the hive comes near her: they work at the crank and the
-lever behind her chair. Two game hours are the most, and neither the cover nor the dimmer makes them longer. Nobody under
-eighteen, and nobody pregnant, is ever put there.
+lever behind her chair. Two game hours are the most, and neither the cover nor the dimmer makes them longer. Only
+grown women are ever put there.
 
 ## The row
 
