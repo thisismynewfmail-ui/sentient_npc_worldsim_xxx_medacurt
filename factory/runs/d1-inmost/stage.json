@@ -1,32 +1,35 @@
 {
  "launch": {
-  "script": "fp_packages.js",
+  "script": "post_reverify.js",
   "base": "factory-next",
   "item": {
    "id": "d1-inmost",
    "title": "WP-D1.1 `inmost` - Inmost Heart",
    "device": "inmost",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "rounds": 4,
+   "extra": "READ FIRST: runs/d1-inmost/from_coordinator.md, everything in runs/d1-inmost/from_main/ (coordinator_look.md there is BINDING: no person inside the red organ behind an oval opening) and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d1-inmost",
  "run": "wf_cf002115-dc4",
  "started": "2026-12-23T12:42:42.741Z",
- "now": "re-verification of what is merged",
- "have": {},
+ "now": "finished",
+ "have": {
+  "rv": "PASS"
+ },
  "agents": [
   [
    "re-verify4",
    null,
    "adb444cb8fdab9a07",
-   "open",
-   null
+   "done",
+   "PASS"
   ]
  ],
  "post": true,
  "branch": "fp/d1-inmost",
  "head": "79f190ca7b68da7bcc89352bd3cfd3bb243d9045",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:51Z"
+ "as_of": "2026-12-23T13:11Z"
 }
