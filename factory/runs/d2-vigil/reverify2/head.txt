@@ -1,0 +1,14 @@
+head kind_3 | d2-vigil-rv2 test_hollow_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124345_26352_test_hollow_kind.log
+head kind_808 | d2-vigil-rv2 test_hollow_kind rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124350_26493_test_hollow_kind.log
+head kind_60606 | d2-vigil-rv2 test_hollow_kind rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124356_26771_test_hollow_kind.log
+head registry | d2-vigil-rv2 test_hollow_registry rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124402_27018_test_hollow_registry.log
+head words | d2-vigil-rv2 test_hollow_words rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124409_27643_test_hollow_words.log
+head lines | d2-vigil-rv2 test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124417_27949_test_hollow_lines.log
+head devices | d2-vigil-rv2 test_hollow_devices rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124418_27994_test_hollow_devices.log
+head standins | d2-vigil-rv2 test_hollow_standins rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124424_28175_test_hollow_standins.log
+head saves | d2-vigil-rv2 test_hollow_saves rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124435_28410_test_hollow_saves.log
+head creative | d2-vigil-rv2 test_hollow_creative rc=0 99s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124449_28624_test_hollow_creative.log
+head safety | d2-vigil-rv2 test_hollow_safety rc=1 114s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124628_31035_test_hollow_safety.log
+head chores | d2-vigil-rv2 test_hollow_chores rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124822_2624_test_hollow_chores.log
+head plan_msg | d2-vigil-rv2 test_hollow_plan_msg rc=1 95s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/124834_3056_test_hollow_plan_msg.log
+head panel | d2-vigil-rv2 test_hollow_panel rc=1 40s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil-rv2/logs/125010_5794_test_hollow_panel.log

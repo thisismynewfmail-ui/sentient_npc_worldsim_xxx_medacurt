@@ -46,7 +46,7 @@ def p():
                         if mode=="mixed" and i==30: b.come(h); b.come_near()
                         b.run(5,scale=5.0 if mode=="near5" else 1.0)
                         if s["dark"] is not None or s["nid"] is None: break
-                out.append((mode,round(says),None if s["dark"] is None else round(s["dark"]-t0),s["en"] and round(s["en"],3),round(h.n.body.energy,3) if not mode.startswith("far") else None))
+                out.append((mode,round(says),None if s["dark"] is None else round(s["dark"]-t0),s["en"] and round(s["en"],3),round(h.n.body.energy,3) if h.n is not None else None))
             print(care,e0,out)
 @T("A4 dark told once, random order of clocks, energies")
 def p():
