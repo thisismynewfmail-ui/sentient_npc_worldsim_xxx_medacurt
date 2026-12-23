@@ -1,0 +1,47 @@
+# needs.md: d5-consoler
+
+## For everyone
+* `devices.lower_end` rounds her new end to a tenth, which can round it UP: an easing then lengthens her stay by up to 0.05 s and I-CARE fails on some seeds (seen on seed 7).
+  Floor it first: `lower_end(H, nid, math.floor(t * 10.0) / 10.0)`. Better: floor inside `lower_end`.
+* The string `hollow_where` in a kind's module is taken for an fx name by test_hollow_kind U5. Use `H.devices.get(ah["dev"])[0]["name"]`.
+* A smoothed number in `work` (hum, flow) fails U8 for every kind whose session is shorter than a game day: she is let go within it, and one long step relaxes differently from 1200 short ones. Publish the wanted
+  value and let the browser smooth it.
+* A lock's `st.clue` is written only when a panel opens; U6 then sees "a junk verb changed the state", and the model has no clue to show before. Call `panel.ensure_clues(H, hive, dev)` once in `work`.
+* Client: whole numbers stored in a smoothed field (`vc ? 1 : 0`) can cost bytes a frame; 0.999 / 0.001 do not.
+* An alcove kind should print the 27 cells round its anchor in ITS OWN frame before a model is drawn.
+
+## A. tests/test_hollow_kind.py, tests/kinds/__init__.py (fp/wp31r 7f61f73; WP-31's owner). MEASURED: with the two patches 0 failures, without them 2
+* U2 cannot read a med field that is a dictionary: `med.calls` = {sign: learnt}. `value_of` and `marks` should give the sum of its numbers when the value is a dict.
+* U4 cannot see `phrase`: the player's words travel in `ah["phrase_ev"]` (and `tap_ev`), which captive_mind._tick turns into events after SpyMind has listened. SpyMind.tick should note them as "phrase" / "tap" when set.
+* Reproduce: `python3 -B tests/test_hollow_kind.py --kind consoler --only U2,U4`.
+
+## B. tests/test_hollow_castes2.py (fp/wp23): the generated `collect` check
+* It puts one unit of the first tray resource in and expects `collect` to open. `voices` is not in logistics.RIDES, so no belt and no Drone ever takes the reed out of the throat (right, for this kind).
+  Skip the check when no resource of the tray is in RIDES.
+
+## C. tests/test_hollow_factory_client.py
+* "every holding kind's pose is in HOLD_KINDS": the suite imports poses.js alone; the live kinds' poses register in poses_all.js. It should import that. (Fails for every live factory kind that has its own pose.)
+* N-5b expects exactly 40 cases; each live holding kind adds four (44 now, none moved). It should expect `4 * live kinds`.
+* sec_1 "arbour: pose arbour,healer (server arbour,healer)" fails on factory-next as well: arrays compared with !==.
+
+## D. tests/test_hollow_people.py `copy_modules`
+* It rewrites `from './x.js'` but not the bare `import './pose_x.js'` lines of poses_all.js: ERR_MODULE_NOT_FOUND. Add `re.sub(r"import '\./([a-z_]+)\.js'", r"import './\1.mjs'", txt)`. MEASURED: with it, 0 failures.
+
+## E. tests/test_hollow_registry.py, test_hollow_minds2.py, test_hollow_controls_fuzz.py
+* Registry: "live_kinds(): the 14", the dump comparison (fixed on my side), and 10 more that are red on factory-next too. minds2: "no factory kind is live yet" is true no longer.
+* Fuzz S4 dies with `economy has no attribute '_fail'`, on factory-next too; with `--kinds consoler` the sections that need other kinds find none.
+
+## F. The Carillon's builder
+* The call taught here is `med.calls["ward"]`, 0..1.
+
+## G. `consoler:4` stands in a mirrored alcove (MEASURED, seed 1234, medium harvest and large choir)
+* File / function: `sentient/hollow/hive2/spots.py`, `consolers()`: `alcove(1, (21, 32, 22, 33), (21, 33), NORTH, (21, 31), "spoke1_w")`.
+* What is wrong: every other Consoler alcove is open at local x -1..0, z -1..0 (the effigy's cell is at HER LEFT). This one's anchor (21, 33) facing NORTH has solid wall at local x -1 and the free cell at local x +1:
+  the effigy (at her left in CLIENT 6.8, the pose, the panel's words "at her left") would be drawn inside the wall, and the free cell would stay empty.
+* Reproduction: `cd <worktree> && $F/plan/bin/hrun d5-consoler light 300 $F/runs/d5-consoler/scratch/alcoves.py` and read the block for `consoler:4`.
+* Proposed fix (NOT YET PROVEN by a run): the same alcove with the anchor in its other cell: anchor `(22, 33)`, stand `(22, 31)`, so that the free cell lies at local x -1 as everywhere else.
+* Workaround in the kind if it is not fixed: none that is honest (mirroring the model needs a mirrored pose and seat as well). Better fixed in the plan.
+
+## H. The alcove footprints cover only the anchor cell (READ, not run)
+* `spots.py`, the alcove at the lung's side: its `fp` holds the anchor cell only, not the effigy's cell at local (-1, 0). Nothing stops another fixture or a walker's path from using the cell the effigy fills.
+  Proposed: the footprint of every Consoler alcove = anchor + local (-1, 0).
