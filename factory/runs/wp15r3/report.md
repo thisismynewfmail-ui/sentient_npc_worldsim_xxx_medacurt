@@ -83,11 +83,24 @@ Load average 30-54 on 4 cores the whole time (some 30 agents); every process got
 |---|---|---|
 | tests/test_hollow.py (heavy) | 1ae1e25 | rc 0, ALL OK, 105 checks, 1480 s (102235_20013) |
 | tests/test_hollow_creative.py (heavy) | 1ae1e25 | rc 0, all checks passed, 85 checks, 522 s (102235_20013) |
-| tests/test_hollow_econz.py (light) | 8087cd1 | rc 0 (093226_32429) |
+| tests/test_hollow_econz.py (light) | 8087cd1 | rc 0, ALL OK, 41 checks (093226_32429) |
 | tests/test_hollow_logistics.py (light) | 1ae1e25's files | 137 ok; its wall-clock line red, 6.27 s (095514_24381) |
 | the same, PYTHONHASHSEED 1, 77, 4242 (light) | 8087cd1 | 136 ok each; only the wall-clock line red (093938_11266, 094136_31249, 094246_7294) |
-| (open) timed: logistics, economy, background (and background on the base) | 1ae1e25 | |
+| the same (timed) | 1ae1e25 | 137 ok; only the wall-clock line red, 8.02 s (105633_11879) |
+| tests/test_hollow_economy.py (light, then timed) | 8087cd1, 1ae1e25 | 111 ok; only its wall-clock line red, 8.99 s and 14.73 s against 3 s (093210_30450, 105633_11879) |
+| tests/test_hollow_background.py (light, then timed) | 8087cd1, 1ae1e25 | **not green here**: every check that is not a timing passes; B6's CPU guards red (2, then 4 of them, 0.5-32 % over) and the suite's wall clock (093649_26602, 105633_11879) |
 | (open) mutations, fuzzes | 1ae1e25 | |
+
+**The reds are timings, and none comes from this package:**
+* Logistics' own line: the base tree, run in turn with this one, fails it too, 4 of 4 rounds (3.49-6.65 s; this one
+  4.92-8.18 s). The CPU of the whole run is 1.37 s there and 1.43 s here (r3_cpu_ab 094521_32435).
+* Background's B6: right after, in the same lane, the base tree failed one of the same guards and passed the others; its
+  beats had taken 14-38 % longer here than there. That could have been this package, so it was counted instead of
+  timed. B6 makes the same calls on both trees:
+  per near beat 23.09 thousand and 23.09, far 51.97 and 51.97, remote 108.67 and 108.65; 20,349,826 in all on the base,
+  20,349,791 here. Of the functions this package changed it enters only `_clean`, once, on both (r3_b6_count
+  110500_10707).
+* They still have to be seen green on a quiet machine: I could not show that here.
 
 ## 6. Hand-offs
 

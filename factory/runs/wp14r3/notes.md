@@ -50,3 +50,6 @@
   (hooks.switch_ok) -> most likely the hive took her from the pad (1 of 8 repeats in one world; 0 of 13 real suite runs of mine, 0 of 10+ of the
   builder's on de54ee0). checks 2 and 3 fail on `free` but do not print it. fp/nopreg ends it (she is pregnant there).
 - in the real suite she is clear after 99-399 of the 700 ticks.
+- batch one done 11:06: test_hollow_route rc 0 (75 checks), test_hollow_creative rc 0 (85), test_npc_states rc 1: one red, "and they see to it (['work'])"
+  = the base game's clothing check, nothing in the branch's diff reaches it; the builder had it green twice. Rerun on the untouched trunk and again on
+  the branch is in batch two (queued 11:06:24, log 110624_27374): base probe4 U1/U2, trunk npc_states, branch npc_states, merged town_watch, merged test_hollow.
