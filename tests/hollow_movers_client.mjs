@@ -1,0 +1,258 @@
+// The Ways' movers and loading arms on the browser's own code, in Node (run by test_hollow_movers_client.py; see there).
+import { registerHooks } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), JS = pathToFileURL(ROOT + '/web/js/hollow/').href;
+const three = pathToFileURL(ROOT + '/web/lib/three.module.min.js').href;
+registerHooks({ resolve(s, c, n) { return s === 'three' ? { url: three, shortCircuit: true, format: 'module' } : n(s, c); },
+  load(u, c, n) { return u.startsWith('file:') && u.endsWith('.js') ? { format: 'module', shortCircuit: true, source: fs.readFileSync(fileURLToPath(u), 'utf8') } : n(u, c); } });
+const THREE = await import('three');
+const MV = await import(JS + 'ways_movers.js'), ARM = await import(JS + 'ways_arms.js'), DV = await import(JS + 'devices.js'), DK = await import(JS + 'decks.js');
+const SI = await import(JS + 'standins.js'), PZ = await import(JS + 'poses_all.js'), CH = await import(JS + 'chores.js'), CD = await import(JS + 'conduits.js');
+const SC = await import(pathToFileURL(ROOT + '/tools/ways_scenes_movers.mjs').href);
+let bad = 0;
+const check = (ok, what) => { console.log((ok ? 'ok   ' : 'FAIL ') + what); if (!ok) bad++; };
+const warned = [];
+console.warn = (...a) => warned.push(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 300));
+
+// ---------------------------------------------------------------------------------------------- 1. the path
+{
+  const r = 28.55, ring = MV.fillet([[-r, 5, -r, r], [r, 5, -r, r], [r, 5, r, r], [-r, 5, r, r]], true), Q = new Float64Array(8);
+  check(Math.abs(ring.len - 2 * Math.PI * r) < 1e-6, 'a square rounded by its half side is a circle: ' + ring.len.toFixed(4));
+  let off = 0, tang = 0, jump = 0, px = null;
+  for (let s = 0; s < ring.len; s += 0.37) { Q[0] = s; MV.pathAtQ(ring, Q); off = Math.max(off, Math.abs(Math.hypot(Q[1], Q[3]) - r)); tang = Math.max(tang, Math.abs(Q[1] * Q[4] + Q[3] * Q[6]) / r); }
+  check(off < 1e-9 && tang < 1e-9, 'every point of it on the radius, every tangent square to it');
+  const S = SC.scenes();
+  for (const w of S.plan.ways) {
+    const p = MV.fillet(w.pts, w.loop);
+    px = null;
+    for (let s = 0; s <= p.len - 1e-9; s += 0.01) { Q[0] = s; MV.pathAtQ(p, Q); if (px) jump = Math.max(jump, Math.abs(Math.hypot(Q[1] - px[0], Q[2] - px[1], Q[3] - px[2]) - 0.01)); px = [Q[1], Q[2], Q[3]]; }
+  }
+  check(jump < 1e-4, 'the scene\'s ways are without a break: a centimetre along is a centimetre moved');
+  const h = 1e-4; check(Math.abs((MV.metres(3, 0.2, 0.9, 2.5, 1 + h) - MV.metres(3, 0.2, 0.9, 2.5, 1 - h)) / (2 * h) - (0.9 - 0.7 * Math.exp(-1 / 2.5))) < 1e-6, 'the metres run are the integral of the speed');
+  let vec = null; try { vec = JSON.parse(fs.readFileSync(ROOT + '/tests/ways_vectors.json', 'utf8')); } catch (e) { /* not there yet */ }
+  console.log('note  ways_vectors.json: ' + (vec ? 'present, keys ' + Object.keys(vec) : 'not there yet'));
+  for (const j of [null, 7, [], [[0, 0, 0]], [[0, 0, 0], [NaN, 1, 1]], [[0, 0, 0], 'x'], [[1, 1, 1], [1, 1, 1]]]) if (MV.fillet(j, false) || MV.fillet(j, true)) check(false, 'junk points give no path: ' + JSON.stringify(j));
+}
+
+// ---------------------------------------------------------------------------------------------- 2. nobody's space
+// the people themselves, measured again on the crowd figure: every pose this tree draws lies inside its layers of REACH
+{
+  const F = new SI.Figure(), V = new THREE.Vector3(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  let worst = 0, where = '', n = 0; const each = {};
+  for (const name of Object.keys(ARM.REACH)) {
+    const kind = name === 'healer' ? 'arbour' : name, slot = name === 'healer' ? 1 : 0, K = DV.kindDef(kind);
+    if (!K || !K.pose || !K.seats || !K.seats.length) continue;
+    const pose = SI.poseOfSlot(K.pose, slot);
+    if (pose !== name) continue;
+    n++;
+    const L = ARM.REACH[name], def = PZ.poseDef && PZ.poseDef(pose), modes = [...new Set([...(def && def.modes ? Object.keys(def.modes) : []), 'endure', 'struggle', 'watch'])];
+    for (const m of modes) for (const h of [150, 178, 192]) for (const b of [0, 3]) {
+      F.reset(Object.assign({}, SI.DEFAULT_LOOK, { h, b, seed: h + b }), 0); F.world.compose(V.set(0, 0, 0), q.identity(), one);
+      Object.assign(F.hold, { k: pose, m, sg: 1, sa: 0, ey: 1, at: [0, 0, 0], f: 0, s: slot, u: undefined });
+      for (let i = 0; i < 40; i++) {
+        F.pose(F.hold, 0.17);
+        if (i < 5) continue;
+        for (let j = 0; j < 17; j++) {
+          const o = j * 7, t = F.boxes; if (!t[o + 4]) continue;
+          for (let c = 0; c < 8; c++) {
+            V.set(t[o + 1] + (c & 1 ? 0.5 : -0.5) * t[o + 4], t[o + 2] + (c & 2 ? 0.5 : -0.5) * t[o + 5], t[o + 3] + (c & 4 ? 0.5 : -0.5) * t[o + 6]).applyMatrix4(F.J[t[o]]);
+            const k = Math.floor((V.y - ARM.LAYER0) / ARM.LAYER);
+            let best = Infinity;
+            for (let a = k - 1; a <= k + 1; a++) { const l = L[Math.max(0, Math.min(L.length - 1, a))]; best = Math.min(best, Math.max(l[0] - V.x, V.x - l[2], l[1] - V.z, V.z - l[3], 0)); }
+            const top = V.y - (ARM.LAYER0 + ARM.LAYER * L.length); if (top > 0) best = Math.max(best, top);
+            each[name] = Math.max(each[name] || 0, best);
+            if (best > worst) { worst = best; where = `${name}/${m}/${h} (${V.x.toFixed(2)}, ${V.y.toFixed(2)}, ${V.z.toFixed(2)})`; }
+          }
+        }
+      }
+    }
+  }
+  if (process.env.EACH) console.log(each);
+  check(n > 0 && worst < 0.12, `the people of ${n} poses, every mode, 1.50-1.92 m, stay within the space the arms keep out of (worst ${worst.toFixed(3)} m out ${where}; the arms keep 0.14 m of air)`);
+}
+// every arm of every kind at six places a rail may run: no point of a link, the hand or its load in her space, over every
+// move, at every place of the slot, drawn up by any part - the finest walk
+const RAILS = { front: [[0, 5.75, -3.2], [1, 0, 0]], near: [[0, 5.75, -2.2], [1, 0, 0]], back: [[0, 5.75, 3], [1, 0, 0]], left: [[-3, 5.75, 0], [0, 0, 1]], right: [[3, 5.75, 0], [0, 0, 1]], low: [[0, 3.9, -2.6], [1, 0, 0]] };
+const fake = (kind, a = 0) => ({ kind, key: '0,0,0', ox: 0, oy: 0, oz: 0, cos: Math.cos(a), sin: Math.sin(a), pos: [0, 0, 0], occ: ['p'], pw: 1, seed: 7 });
+{
+  let made = 0, none = [], touch = [], kinds = 0;
+  for (const kind of new Set([...Object.keys(ARM.OUT), ...Object.keys(ARM.IN)])) {
+    const K = DV.kindDef(kind); if (!K) continue;
+    kinds++;
+    let any = 0;
+    for (const w in RAILS) for (const a of [0, Math.PI / 2]) {
+      const dev = fake(kind, a), arm = ARM.planArm(RAILS[w][0], RAILS[w][1], dev, K, { do: 'both', seed: 7 });
+      if (!arm) continue;
+      made++; any++;
+      if (arm.a !== 'chute' && ARM.sweepArm(arm, ARM.spaceOf(dev, K), 2).body) touch.push(kind + '/' + w);
+    }
+    if (!any) none.push(kind);
+  }
+  check(!touch.length, `${made} arms at ${kinds} kinds: none ever enters the space of the person in the machine ${touch.join(' ')}`);
+  console.log('note  no arm at any of the six rails (their models on this tree are stubs, or the port is walled in): ' + (none.join(' ') || 'none'));
+  for (const k of ['loom', 'orrery', 'spinneret', 'palate']) check(!!ARM.planArm(RAILS.front[0], RAILS.front[1], fake(k), DV.kindDef(k), { do: 'both' }), 'the ' + k + ' has its arm');
+  // what a kind says itself goes before the table
+  const own = ARM.portOf('loom', { out: [1, 2, 3] }, 'out'); check(own.p[0] === 1 && own.p[2] === 3 && own.res[0] === 'plates', 'a kind\'s own `out` wins over the table');
+  check(ARM.portOf('nosuch', null, 'out') === null && ARM.portOf('constructor', {}, 'in') === null, 'an unknown kind has no port');
+}
+
+// ---------------------------------------------------------------------------------------------- 3. the timing
+const at = (a, o) => [a.v[o], a.v[o + 1], a.v[o + 2]], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+{
+  const io = new Float64Array(6), K = DV.kindDef('orrery');
+  let late = 0, far = 0, long = 0, runs = 0, short = 9, jerk = 0;
+  for (const v of [0.35, 0.6, 0.9, 1.2]) for (const start of [-2.6, -4, -7]) for (const dt of [1 / 60, 1 / 25]) {
+    const arm = ARM.planArm(RAILS.front[0], RAILS.front[1], fake('orrery'), K, { do: 'both' });
+    ARM.giveJob(arm, 1, 5, 'haem', 1);
+    let o = start, t = 0, t0 = -1, took = -1, hung = -1, was = at(arm, ARM.TIP);
+    for (let i = 0; i < 4000 && hung < 0; i++) {
+      o += v * dt; t += dt;
+      io[0] = dt; io[1] = v; io[2] = o; io[3] = 80; io[4] = 99; io[5] = 1;
+      const e = ARM.stepArm(arm, io);
+      if (arm.leg >= 0 && t0 < 0) t0 = t;
+      if (e === 1) { took = t; if (dist(at(arm, ARM.TIP), at(arm, ARM.POUT)) > 0.12) far++; }
+      if (e === 2) { hung = t; if (dist(at(arm, ARM.TIP), at(arm, ARM.HANG)) > 0.1 || Math.abs(o) > ARM.TRACK) late++; }
+      const p = at(arm, ARM.TIP); jerk = Math.max(jerk, dist(p, was) / dt); was = p;
+    }
+    runs++;
+    if (took < 0 || hung < 0) { late++; continue; }
+    long = Math.max(long, hung - t0); short = Math.min(short, hung - t0);
+  }
+  check(!late && !far, `${runs} moves at 0.35-1.2 m/s, 25 and 60 frames a second: the piece taken at the machine's own tray and hung on its own slot as it passed`);
+  check(long <= 3.05 && short >= 2, `from the first reach to the letting go ${short.toFixed(2)}-${long.toFixed(2)} s`);
+  check(jerk < 20, `never a jump: at most ${jerk.toFixed(1)} m/s at the claw`);
+  // a halted way: it waits; somebody near: it draws up, and goes on when she has gone
+  const arm = ARM.planArm(RAILS.front[0], RAILS.front[1], fake('orrery'), K, { do: 'both' });
+  ARM.giveJob(arm, 1, 5, 'haem', 1);
+  let o = -2.4, v = 0.9, e2 = 0, waited = true, fl = 0, up = 0;
+  const step = (n, near) => { for (let i = 0; i < n; i++) { o += v / 60; io[0] = 1 / 60; io[1] = v; io[2] = o; io[3] = 80; io[4] = near; io[5] = 1; const e = ARM.stepArm(arm, io); if (e === 2) e2++; if (e === 4) fl++; } };
+  step(70, 99); step(14, 0.9); up = arm.n[ARM.N_F]; check(fl === 1 && up > 0.99, 'somebody at 0.9 m: drawn up within a quarter of a second'); v = 0;
+  const y = arm.v[ARM.TIP + 1]; step(120, 0.9); check(arm.n[ARM.N_F] === 1 && Math.abs(arm.v[ARM.TIP + 1] - y) < 0.1 && e2 === 0, 'it stays up while she stands there');
+  o = -2.2; step(600, 99); waited = arm.got && e2 === 0; check(waited, 'the way halted short of it: it holds what it took and waits');
+  v = 0.9; step(400, 99); check(e2 === 1 && !arm.got, 'the way runs again: hung');
+  io[5] = 0; const y1 = arm.v[ARM.TIP + 1]; for (let i = 0; i < 300; i++) { io[0] = 1 / 60; io[2] = NaN; io[4] = 99; io[5] = 0; ARM.stepArm(arm, io); } check(arm.v[ARM.TIP + 1] < y1 - 0.25, 'without power it sags');
+}
+
+// ---------------------------------------------------------------------------------------------- 4. the whole part
+const mats = {}, MADE = [];
+const made = (name) => mats[name] || (mats[name] = new THREE.MeshBasicMaterial());
+const matOf = new Proxy({}, { get: (t, k) => (typeof k === 'string' ? made(k) : undefined) });
+const stand = (o = {}) => {
+  const S = SC.scenes(), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 400), devs = new Map();
+  for (const d of S.devs) { const K = DV.kindDef(d.kind), key = d.pos.join(','); devs.set(key, { key, kind: d.kind, K, id: d.dev, pos: d.pos, ox: d.pos[0] + 0.5, oy: d.pos[1], oz: d.pos[2] + 0.5, cos: 1, sin: 0, occ: ['p'], pw: 0.9, seed: 11, g: null }); }
+  const plan = DK.cleanPlan(S.plan), game = { scene, camera: cam, player: { pos: [0, 0, 0] }, entities: { map: new Map() } }, sounds = [];
+  const lv = new Map([[S.hive, { haem: 0.8, water: 0.7, sap: 0.5, serum: 0.5 }]]);
+  const net = { P: plan, built: true, runs: S.plan.runs.map((r) => ({ id: r.id, type: r.type, D: CD.densePath(r.pts) })), litDv: [0, 1, 2, 3].map(() => ({ uLL: new THREE.Vector3(0, 0.9, 1) })) };
+  const hub = { game, devices: { devs, U: {}, S: { m: matOf } }, decks: { cur: plan, deck: 2, list: [plan], plans: new Map([[plan.id, plan]]), seenIn: () => true }, conduits: { nets: new Map([[S.hive, net]]), levels: lv }, fx: { mover: (...a) => sounds.push(a) } };
+  const M = MV.makeMovers(hub, o);
+  cam.position.set(12, S.floor + 2, 5);
+  return { S, scene, cam, hub, M, game, sounds, lv, step: (n, dt = 1 / 60) => { for (let i = 0; i < n; i++) M.update(dt, cam); } };
+};
+{
+  const T = stand();
+  check(MV.makeMovers(T.hub, { x: 1 }) === T.M && T.M.env.x === 1, 'one part a hub: a second call returns it with its env merged in');
+  T.M.onMsg(T.S.plan); T.M.onMsg(T.S.live); T.M.buildNow(); T.step(400);
+  const H = T.M.hives.get('g1'), rail = H.by.get('d2.hall.rail');
+  check(H.arms.length === 4 && H.arms.every((A) => A.arm), 'the four machines of the scene have their arms');
+  // a ride: held by the arm, then on its slot
+  const A = H.arms.find((x) => x.st.dev.startsWith('orrery'));
+  for (const x of H.arms) x.feed = 1e6;
+  T.step(400);
+  const L = rail.L, pick = () => { let b = -1, bd = 99; for (let k = 0; k < rail.slots; k++) { const o = ((A.st.s - k * rail.pitch - L[6]) % rail.len + rail.len) % rail.len; if (o > 2.8 && o < bd) { bd = o; b = k; } } return b; };
+  const k = pick();
+  T.M.onMsg(Object.assign(SC.ride(T.S, k, 'haem'), { w: {} }));
+  check(T.M.holding('g1', 'd2.hall.rail', k) === 1, 'a ride just named: still in the arm\'s keeping (holding 1)');
+  let hungAt = null, t = 0;
+  for (; t < 12 && T.M.holding('g1', 'd2.hall.rail', k); t += 1 / 60) T.step(1);
+  if (!T.M.holding('g1', 'd2.hall.rail', k)) hungAt = A.arm.n[ARM.N_OFF];
+  check(hungAt !== null && Math.abs(hungAt) <= ARM.TRACK, `hung after ${t.toFixed(1)} s, ${hungAt === null ? '-' : hungAt.toFixed(2)} m from the station`);
+  check(T.sounds.some((s) => s[0] === 'take') && T.sounds.some((s) => s[0] === 'hang'), 'the claw and the hook are heard');
+  T.M.onMsg(Object.assign({}, T.S.live, { w: {}, ride: [] })); check(rail.ride[k] === 0, 'a ride that is over is over');
+  // a slot that has got away: another slot carries it, the named one is filled out of sight
+  const j = pick(); T.game.player.pos = at(A.arm, ARM.ELB).map((v, i) => (i === 1 ? v - 1 : v)); T.step(5);
+  T.M.onMsg(Object.assign(SC.ride(T.S, j, 'haem'), { w: {} })); T.step(420); T.game.player.pos = [0, 0, 0]; let lent = null;
+  for (let i = 0; i < 1500 && !lent; i++) { T.step(1); for (let q = 0; q < rail.slots; q++) if (T.M.carrying('g1', 'd2.hall.rail', q)) lent = q; }
+  check(lent !== null && lent !== j && T.M.holding('g1', 'd2.hall.rail', j) === 2, 'kept from its slot by somebody near, it hangs the piece on one that passes later (carrying), never on nothing');
+  // supply: what it takes from a slot truly hangs there
+  let wrong = 0, taken = 0; for (const x of H.arms) x.feed = 0;
+  for (let i = 0; i < 6000; i++) { T.step(1); for (const x of H.arms) if (x.arm.job && x.arm.job.dir < 0 && !x.seen) { x.seen = true; taken++; const J = x.arm.job; if (rail.name[J.k] !== J.res || rail.gap[J.k] || !x.arm.inn.res.includes(J.res)) wrong++; } }
+  check(taken > 0 && !wrong, `${taken} supplies taken, each from a slot that carries what the machine eats`);
+  // the states: a way that halts stands; a rope without speed stands; levels at nothing stop the pumps
+  const s0 = H.by.get('d2.hall.belt').L[6];
+  T.M.onMsg({ kind: 'ways', hive: 'g1', w: { 'd2.hall.belt': [s0, 0.7, 0, 1.2, 'halt'] } }); T.step(900);
+  const s1 = H.by.get('d2.hall.belt').L[6]; T.step(60);
+  check(Math.abs(s1 - s0 - 0.84) < 0.02 && Math.abs(H.by.get('d2.hall.belt').L[6] - s1) < 1e-3, 'a halted belt runs out 0.84 m (v0 tau) and stands');
+  T.lv.get('g1').haem = 0; T.lv.get('g1').water = 0; T.step(600); const ph = H.pumps.map((p) => p.ph[0]); T.step(120);
+  check(H.pumps.length >= 2 && H.pumps.every((p, i) => p.ph[0] === ph[i]), `${H.pumps.length} pumps stand when nothing flows`);
+  T.lv.get('g1').haem = 1; T.step(600); const p1 = H.pumps.map((p) => p.ph[0]); T.step(60); check(H.pumps.some((p, i) => p.ph[0] > p1[i]) && Math.max(...H.pumps.map((p) => p.ph[1])) <= 0.5, 'and beat with the flow, never over 0.5 Hz');
+  // a resync eases a difference away, no jump
+  const W = H.by.get('d2.hall.rope'); T.step(1); const was = W.L[6]; T.M.onMsg({ kind: 'ways', hive: 'g1', w: { 'd2.hall.rope': [was - 0.8, 0.8, 0.8, 1, 'run'] } }); T.step(1); let d = Math.abs(W.L[6] - was); check(d < 0.05, 'a resync 0.8 m off moves nothing at once'); T.step(600); check(Math.abs(W.L[5]) < 0.01, 'and is eased away');
+
+  // budgets
+  const cost = (p) => { T.cam.position.set(...p); T.step(30); let draws = 0, tris = 0; T.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T.M.group && !o.parent.visible)) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; draws++; tris += o.isInstancedMesh ? n * o.count : n; }); return [draws, Math.round(tris)]; };
+  let worst = [0, 0]; for (const v of T.S.views) { const c = cost(v.from); worst = [Math.max(worst[0], c[0]), Math.max(worst[1], c[1])]; }
+  check(worst[0] <= 8, 'draws at most 8 a deck: ' + worst[0]);
+  check(worst[1] <= 95000, `triangles with every mover there is in one hall, nothing culled: ${worst[1]}`);
+  // a hall as the design fills one: its rail's arms, a belt, small throats
+  const T2 = stand(); T2.M.onMsg(Object.assign({}, T2.S.plan, { ways: T2.S.plan.ways.filter((w) => /rail|belt|post/.test(w.id)) })); T2.M.onMsg(T2.S.live); T2.M.buildNow(); T2.step(300);
+  let w2 = 0; for (const v of T2.S.views) { T2.cam.position.set(...v.from); T2.step(10); let tris = 0; T2.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T2.M.group && !o.parent.visible)) return; const n = o.geometry.index.count / 3; tris += o.isInstancedMesh ? n * o.count : n; }); w2 = Math.max(w2, tris); }
+  check(w2 <= 60000, `triangles with arms, a belt, small throats and pumps: ${Math.round(w2)} of 60 000`);
+  T2.M.dispose();
+  T.cam.position.set(20, T.S.floor + 3, 14); T.step(600);
+  const ms = []; for (let i = 0; i < 900; i++) { const a = performance.now(); T.M.update(1 / 60, T.cam); ms.push(performance.now() - a); } ms.sort((a, b) => a - b);
+  check(ms[855] < 0.5 * (+process.env.SLOW || 1), `script a frame: median ${ms[450].toFixed(3)} ms, 95th percentile ${ms[855].toFixed(3)} ms (budget 0.5)`);
+  if (globalThis.gc) {
+    for (const x of H.arms) x.feed = 1e6; T.step(1500);
+    const win = []; for (let w = 0; w < 7; w++) { gc(); const a = process.memoryUsage().heapUsed; for (let i = 0; i < 300; i++) T.M.update(0.016, T.cam); win.push((process.memoryUsage().heapUsed - a) / 300); } win.sort((a, b) => a - b);
+    check(win[3] < 100, `no allocation a frame: ${win[3].toFixed(0)} bytes (the measuring's own in it)`);
+  }
+  // the goods' light is steady; every material is the hub's own
+  check(T.M.gdv.uI === 0.4 && T.M.lit.uGlowI === 0, 'no light of its own moves');
+  const own = new Set(Object.values(mats)); let strange = 0; T.M.group.traverse((o) => { if (o.isMesh && !own.has(o.material)) strange++; }); check(!strange, 'every mesh wears a material of the hub: no program of its own');
+  check(!T.M.errors.length, 'no error on the way ' + T.M.errors.join(' | '));
+  const geos = []; T.M.group.traverse((o) => { if (o.isMesh) o.geometry.addEventListener('dispose', () => geos.push(1)); }); let nG = 0; T.M.group.traverse((o) => { if (o.isMesh) nG++; });
+  T.M.dispose(); check(geos.length === nG && !T.scene.children.includes(T.M.group), `disposed: all ${nG} geometries freed, nothing left in the scene`);
+}
+
+// ---------------------------------------------------------------------------------------------- 5. junk
+{
+  const T = stand(), J = [undefined, null, NaN, Infinity, -1, 1e12, '', 'x', [], {}, [[]], [NaN], () => 1, true], pick = (i) => J[i % J.length];
+  let threw = null, r = 3;
+  const rnd = () => (r = (Math.imul(r, 1103515245) + 12345) >>> 0) >>> 8;
+  try {
+    for (const j of J) { T.M.onMsg(j); T.M.onMsg({ kind: 'plan', hive: 'g1', ways: j }); T.M.onMsg({ kind: 'ways', hive: j, w: j, q: j, ride: j }); T.step(2); }
+    for (let i = 0; i < 260; i++) {
+      const ways = JSON.parse(JSON.stringify(T.S.plan.ways));
+      for (let n = 0; n < 5; n++) { const w = ways[rnd() % ways.length], keys = Object.keys(w), key = keys[rnd() % keys.length]; if (rnd() & 1 && Array.isArray(w[key]) && w[key].length) { const q = w[key][rnd() % w[key].length]; if (q && typeof q === 'object') { const kk = Object.keys(q); q[kk[rnd() % kk.length]] = pick(rnd()); } else w[key][0] = pick(rnd()); } else w[key] = pick(rnd()); }
+      T.M.onMsg(Object.assign({}, T.S.plan, { ways }));
+      T.M.onMsg({ kind: 'ways', hive: 'g1', w: { 'd2.hall.belt': [pick(rnd()), pick(rnd()), pick(rnd()), pick(rnd()), pick(rnd())], 'd2.hall.rail': [1, 2, 3, pick(rnd())] }, q: { haem: pick(rnd()), nosuch: 4 }, ride: [[pick(rnd()), pick(rnd()), pick(rnd()), pick(rnd())], ['d2.hall.rail', 3, 'nosuch', 2]] });
+      if (i % 20 === 0) T.M.buildNow();
+      T.step(3);
+    }
+    T.game.entities.map.set('a', null); T.game.entities.map.set('b', { pos: [1, 2, 3] }); T.game.entities.map.set('c', { pos: ['x'], last: { type: 'npc' }, model: {} }); T.game.player = null; T.step(3);
+    T.M.update(NaN, null); T.M.update(1 / 60, {}); T.hub.decks = null; T.hub.conduits = null; T.hub.devices = null; T.step(3);
+  } catch (e) { threw = e; }
+  check(!threw, 'junk plans, words, rides, people: nothing thrown ' + ((threw && threw.stack) || ''));
+  let nan = 0; for (const p of T.M.pools) for (let i = 0; i < p.mesh.count * 16; i++) if (!(p.a[i] - p.a[i] === 0)) nan++;
+  check(!nan, 'and no matrix of it is not a number');
+  check(!T.M.errors.length, 'nor caught on the way: ' + T.M.errors.join(' | '));
+  check(MV.makeMovers(null) === null && MV.makeMovers(7) === null, 'no hub, no part');
+}
+
+// ---------------------------------------------------------------------------------------------- 6. the doors
+{
+  const o = { on: 1, n: 9, res: 'x' };
+  CH.backRack({ tend: { k: 'orrery', j: 'collect' } }, { n: 2 }, o); check(o.on === true && o.n === 2, 'a Drone collecting: a piece a cycle in its back-rack');
+  CH.backRack({ tend: { k: 'orrery', j: 'haul' } }, null, o); check(o.on && o.n === 3, 'hauling: full');
+  CH.backRack({ tend: { k: 'orrery', j: 'haul' }, pack: ['salt', 1] }, null, o); check(o.res === 'salt' && o.n === 1, 'the server\'s word goes before');
+  let bad2 = 0; for (const s of [null, 7, {}, { tend: 3 }, { tend: { j: 'crank' } }, { tend: { j: 'constructor' } }, { pack: 'x' }, { pack: [1, 2] }, { pack: ['salt', NaN] }]) { CH.backRack(s, null, o); if (o.on || o.n || o.res) bad2++; } check(!bad2, 'any other work, or junk: not worn');
+  check(CD.pumpSites(null).length === 0 && CD.pumpSites({ built: true, runs: 'x' }).length === 0 && CD.pumpSites({ built: true, runs: [{ type: 'constructor' }, { type: 'haem' }], P: null }).length === 0, 'no mains, no pumps');
+  const T = stand(), chest = new THREE.Object3D(); chest.position.set(12, T.S.floor + 1.2, 7); chest.scale.setScalar(0.055); chest.updateMatrixWorld(true);
+  T.M.onMsg(T.S.plan); T.game.entities.map.set('d', { pos: [12, T.S.floor, 7], last: { type: 'npc', tend: { k: 'orrery', j: 'haul' } }, model: { s: 0.055, j: { chest }, B: { chestH: 11, chestD: 4 }, _co: { n: 0 } } });
+  T.step(1); const o1 = (T.M.carts.mesh.count - 1) * 16, a = T.M.carts.a; check(Math.hypot(a[o1 + 12] - 12, a[o1 + 14] - 7) < 0.45 && a[o1 + 14] > 7.1, 'the back-rack rides on its back');
+}
+check(!warned.length, 'nothing warned ' + warned.slice(0, 4).join(' || '));
+console.log(bad ? bad + ' FAILED' : 'all passed');
+process.exit(bad ? 1 : 0);

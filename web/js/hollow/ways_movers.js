@@ -32,6 +32,7 @@ const DROOP = 0.28, SPAN = 5.2;        // the rope's sag between two yokes, and 
 const CAP = { ribs: 760, limbs: 340, carts: 120, flasks: 200, cases: 160 };
 const TAU = Math.PI * 2;
 const fin = (v) => typeof v === 'number' && v - v === 0;
+const LINK_W = new Float64Array([0.16, 0.12, 0.125]);                      // the links' breadth: the upper one, a hook's boom, the lower one
 const c01 = (v) => (v > 0 ? (v < 1 ? v : 1) : 0);
 const isPt = (p) => Array.isArray(p) && p.length >= 3 && fin(p[0]) && fin(p[1]) && fin(p[2]) && Math.abs(p[0]) < 1e7 && Math.abs(p[1]) < 1e4 && Math.abs(p[2]) < 1e7;
 const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
@@ -276,7 +277,7 @@ class Movers {
     this.group = new THREE.Group(); this.group.name = 'hollow-movers'; this.group.matrixAutoUpdate = false;
     if (this.game && this.game.scene) this.game.scene.add(this.group);
     this.hives = new Map();
-    this.time = 0; this._dt = 0; this._errs = new Set(); this.stats = { arms: 0, ribs: 0, ways: 0, ms: 0 };
+    this._dt = 0; this._errs = new Set(); this.stats = { arms: 0, ribs: 0, ways: 0, ms: 0 };
     this.lit = { uLL: new THREE.Vector3(0, 0.75, 1), uGlowC: rawCol(0.36, 1, 0.54), uGlowI: 0, uFloorY: -1e4 };
     this.gdv = { uLL: this.lit.uLL, uColor: rawCol(1, 1, 1), uI: 0.4 };
     const S = shapes(), M = this.m;
@@ -286,7 +287,7 @@ class Movers {
     this.flasks = new Pool(S.flask, M.cryst, this.gdv, CAP.flasks, true, this.group, 'flasks');
     this.cases = new Pool(S.case, M.cryst, this.gdv, CAP.cases, true, this.group, 'cases');
     this.pools = [this.ribs, this.limbs, this.carts, this.flasks, this.cases];
-    this.F = new Float64Array(16);         // the frame's own numbers (the camera, a pump's phase ...)
+    this.F = new Float64Array(24);         // the frame's own numbers (the camera, a pump's phase ...)
     this.io = new Float64Array(6);
     this.men = new Float64Array(3 * 48); this.nMen = 0;
     this.pack = { on: false, n: 0, res: null };
@@ -420,7 +421,7 @@ class Movers {
       const A = acc[s.deck].bone;
       for (const t of [-0.42, 0.42]) for (const f of [0, Math.PI]) A.push(ribBand([-1.45, -0.75, 0, 0.75, 1.45].map((a) => P(t * (1 - 0.12 * Math.cos(a)), f + a, r + 0.07)), 0.05, { q: 0.45, segs: 10, head: 1.5 }));
       for (const a of [0.35, Math.PI - 0.35, -Math.PI / 2]) A.push(longBone(P(-0.44, a, r + 0.1), P(0.44, a, r + 0.1), { r: 0.026, q: 0.5, segs: 6 }));
-      H.pumps.push({ p: s.p, T: [T.x, T.y, T.z], S: [S.x, S.y, S.z], U: [U.x, U.y, U.z], r: s.r, deck: s.deck, key: s.key, ph: new Float64Array(2), seed: (Math.abs(s.p[0] * 7 + s.p[2] * 3) % 6.28) });
+      H.pumps.push({ p: s.p, T: [T.x, T.y, T.z], S: [S.x, S.y, S.z], U: [U.x, U.y, U.z], r: s.r, deck: s.deck, key: s.key, ph: new Float64Array(3), seed: (Math.abs(s.p[0] * 7 + s.p[2] * 3) % 6.28) });
       yield;
     }
     for (let d = 0; d < 4; d++) {
@@ -574,8 +575,8 @@ class Movers {
   // ---------------------------------------------------------------------------------------------- the frame
   update(dt, camera) {
     const F = this.F;
-    F[3] = fin(dt) && dt > 0 ? Math.min(0.1, dt) : 0;
-    this.time += F[3];
+    F[3] = dt > 0 ? dt : 0; if (F[3] > 0.1) F[3] = 0.1;
+    F[15] += F[3];                       // (the part's own clock)
     const cam = camera && camera.position ? camera : this.game && this.game.camera, p = cam && cam.position;
     if (!p || !this.hives.size) return;
     F[0] = p.x; F[1] = p.y; F[2] = p.z;
@@ -709,17 +710,17 @@ class Movers {
           if (!x) break;
           const c1 = Math.cos(a) * rr, s1 = Math.sin(a) * rr, y = (j - c / 2) * 0.07;
           B[0] = Q[1] + x[0] * c1 + z[0] * s1 + Q[4] * y; B[1] = Q[2] + x[1] * c1 + z[1] * s1 + Q[5] * y; B[2] = Q[3] + x[2] * c1 + z[2] * s1 + Q[6] * y;
-          this._lump(res, a);
+          F[14] = a; this._lump(res);
         }
         continue;
       }
       // a frame to stand in: along the way, upright, across
       let y = Q[2], tilt = 0;
       if (t === 3) {
-        F[7] = s; y += this._sagF(W);
+        F[7] = s; this._sagF(W); y += F[12];
         // it swings back as the rope starts and forward as it stops, and a little of itself always; at a drop it tips right over
-        tilt = Math.max(-0.5, Math.min(0.5, -L[L_A] / 6)) + 0.05 * Math.sin(this.time * 1.7 + k * 2.1) * Math.min(1, Math.abs(L[L_V]) * 2);
-        const tip = this._tip(W);
+        tilt = Math.max(-0.5, Math.min(0.5, -L[L_A] / 6)) + 0.05 * Math.sin(F[15] * 1.7 + k * 2.1) * Math.min(1, Math.abs(L[L_V]) * 2);
+        this._tip(W); const tip = F[13];
         if (tip >= 0) { tilt += 2.1 * tip; }
         if (F[8] === 0 && !ride) m = 0;
       }
@@ -742,15 +743,15 @@ class Movers {
         const g = (j - (m - 1) / 2) * 0.17, lift = t === 3 ? -0.04 + 0.05 * (j & 1) : 0.02;
         F[9] = Q[1] + upx * drop; F[10] = y + upy * drop; F[11] = Q[3] + upz * drop;
         B[0] = F[9] + fx * g + upx * lift; B[1] = F[10] + fy * g + upy * lift; B[2] = F[11] + fz * g + upz * lift;
-        if (t === 3) { this._lump(res, k + j * 2); B[0] = F[9] + fx * g * 0.6 + sx * (0.1 - 0.2 * (j & 1)) - upx * 0.1; B[1] = F[10] + fy * g * 0.6 - upy * 0.1; B[2] = F[11] + fz * g * 0.6 + sz * (0.1 - 0.2 * (j & 1)) - upz * 0.1; this._lump(res, k * 3 + j); continue; }
+        if (t === 3) { F[14] = k + j * 2; this._lump(res); B[0] = F[9] + fx * g * 0.6 + sx * (0.1 - 0.2 * (j & 1)) - upx * 0.1; B[1] = F[10] + fy * g * 0.6 - upy * 0.1; B[2] = F[11] + fz * g * 0.6 + sz * (0.1 - 0.2 * (j & 1)) - upz * 0.1; F[14] = k * 3 + j; this._lump(res); continue; }
         const w = G_W[res], hh = G_H[res];
         B[3] = sx * w; B[4] = 0; B[5] = sz * w; B[6] = upx * hh; B[7] = upy * hh; B[8] = upz * hh; B[9] = fx * w; B[10] = fy * w; B[11] = fz * w;
         this._goods(res);
       }
     }
   }
-  _sagF(W) { const u0 = this.F[7] / W.len * W.spans, u = u0 - Math.floor(u0); return W.spans ? -DROOP * 4 * u * (1 - u) : 0; }
-  // a bucket at F[7] metres: how far it is tipped (0..1, or -1) by the drop station it passes; F[8]: whether it is full there
+  _sagF(W) { const u0 = this.F[7] / W.len * W.spans, u = u0 - Math.floor(u0); this.F[12] = W.spans ? -DROOP * 4 * u * (1 - u) : 0; }          // (into F[12]: a number handed back would be made anew each time)
+  // a bucket at F[7] metres: F[13] how far it is tipped (0..1, or -1) by the drop station it passes; F[8]: whether it is full there
   // (filled at the last load station behind it, emptied at the last drop); what falls out of it falls
   _tip(W) {
     const F = this.F, s = F[7], T = W.sts;
@@ -764,15 +765,15 @@ class Movers {
       if (T[i].do === 'drop' && d < 1.4 && W.L[L_V] > 0.05) {
         // (what fell out of it, on its way down to the station's mouth)
         const t = d / W.L[L_V], y = 4.9 * t * t, foot = T[i].p ? Math.max(0.3, Q[2] - T[i].p[1]) : 2.5;
-        if (y < foot && t < 1.2) for (let j = 0; j < 3; j++) { B[0] = Q[1] - Q[4] * d + (j - 1) * 0.09; B[1] = Q[2] - 0.75 - y * (1 - j * 0.12); B[2] = Q[3] - Q[6] * d + ((j * 7) % 3 - 1) * 0.08; this._lump(W.res[0] === EMPTY ? RES_I.salt : W.res[0], j * 2 + t * 5); }
+        if (y < foot && t < 1.2) for (let j = 0; j < 3; j++) { B[0] = Q[1] - Q[4] * d + (j - 1) * 0.09; B[1] = Q[2] - 0.75 - y * (1 - j * 0.12); B[2] = Q[3] - Q[6] * d + ((j * 7) % 3 - 1) * 0.08; F[14] = j * 2 + t * 5; this._lump(W.res[0] === EMPTY ? RES_I.salt : W.res[0]); }
       }
     }
     if (last > 9e5) F[8] = 1;
-    return out;
+    F[13] = out;
   }
-  // a rough lump of a resource at B's place, turned by a
-  _lump(res, a) {
-    const c = Math.cos(a) * 0.115, s = Math.sin(a) * 0.115;
+  // a rough lump of a resource at B's place, turned by F[14]
+  _lump(res) {
+    const a = this.F[14], c = Math.cos(a) * 0.115, s = Math.sin(a) * 0.115;
     B[3] = c; B[4] = 0.05 * Math.sin(a * 3); B[5] = s; B[6] = -0.045 * Math.sin(a * 3); B[7] = 0.1; B[8] = 0.03 * Math.cos(a * 2); B[9] = -s; B[10] = 0.03; B[11] = c;
     this._paint(this.cases, res);
   }
@@ -868,6 +869,8 @@ class Movers {
       if (J) {
         let o = J.k * W.pitch + L[L_S] - A.st.s;
         o %= W.len; if (o < 0) o += W.len;
+        // (a way set anew under it, or a loop's length off: that is no job for this arm any more)
+        if (arm.leg < 0 && o > 16 && o < W.len - 16) { if (J.dir > 0) W.hold[J.home === undefined ? J.k : J.home] = 0; arm.jobs.shift(); continue; }
         // a slot that got away: what was meant for it goes on the next (and the slot it was named for is filled out of sight)
         if (o < W.len * 0.5 && o > ARM.TRACK * 0.8 && !J.set && L[L_V] > 0.02) {
           if (J.dir > 0 && J.home === undefined) { J.home = J.k; W.hold[J.k] = 2; }
@@ -937,8 +940,8 @@ class Movers {
     if (arm.a === 'chute') { this._chute(A); return; }
     // the links
     E[8] = v[ARM.POLE]; E[9] = v[ARM.POLE + 1]; E[10] = v[ARM.POLE + 2];
-    this._link(arm, ARM.ROOT, ARM.ELB, hook ? 0.12 : 0.16);
-    if (hook) { E[0] = v[ARM.ELB]; E[1] = v[ARM.ELB + 1]; E[2] = v[ARM.ELB + 2]; E[3] = v[ARM.WRI]; E[4] = v[ARM.WRI + 1]; E[5] = v[ARM.WRI + 2]; E[6] = 0.04; E[7] = 0.04; span(I); } else this._link(arm, ARM.ELB, ARM.WRI, 0.125);
+    this._link(arm, ARM.ROOT, ARM.ELB, hook ? 1 : 0);
+    if (hook) { E[0] = v[ARM.ELB]; E[1] = v[ARM.ELB + 1]; E[2] = v[ARM.ELB + 2]; E[3] = v[ARM.WRI]; E[4] = v[ARM.WRI + 1]; E[5] = v[ARM.WRI + 2]; E[6] = 0.04; E[7] = 0.04; span(I); } else this._link(arm, ARM.ELB, ARM.WRI, 2);
     const hx = v[ARM.HDIR], hy = v[ARM.HDIR + 1], hz = v[ARM.HDIR + 2], wx = v[ARM.WRI], wy = v[ARM.WRI + 1], wz = v[ARM.WRI + 2];
     E[0] = wx; E[1] = wy; E[2] = wz; E[3] = wx + hx * 0.17; E[4] = wy + hy * 0.17; E[5] = wz + hz * 0.17; E[6] = 0.1; E[7] = 0.1; E[8] = tx; E[9] = 0; E[10] = tz; span(I);
     // the joints' clasps
@@ -974,7 +977,8 @@ class Movers {
     }
   }
   // a link from joint a to joint b: a sleeve as long as it is grown, and out of it, as far as it must reach, a thinner bone
-  _link(arm, a, b, w) {
+  _link(arm, a, b, kind) {
+    const w = LINK_W[kind];
     const v = arm.v, I = this.limbs, dx = v[b] - v[a], dy = v[b + 1] - v[a + 1], dz = v[b + 2] - v[a + 2], l = Math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-9, s = Math.min(0.97, arm.n[ARM.N_L] * 0.92 / l);
     E[0] = v[a]; E[1] = v[a + 1]; E[2] = v[a + 2]; E[3] = v[a] + dx * s; E[4] = v[a + 1] + dy * s; E[5] = v[a + 2] + dz * s; E[6] = w; E[7] = w; span(I);
     if (s > 0.96) return;
@@ -998,7 +1002,7 @@ class Movers {
       if (u0 < 0 || u0 > 1) continue;
       const u = u0 * u0 * 0.7 + u0 * 0.3;
       B[0] = ax + dx * u + ox * ((j & 1) * 0.08 - 0.04); B[1] = ay + dy * u + 0.06; B[2] = az + dz * u + oz * ((j & 1) * 0.08 - 0.04);
-      this._lump(A.has, j * 2 + F[3] + u * 7);
+      F[14] = j * 2 + u * 7; this._lump(A.has);
     }
   }
 
@@ -1006,21 +1010,27 @@ class Movers {
   // three rows of four shoes on cams, pressed on in turn: a wave along the main as fast as the hive's level of it drives it
   // (at most every 2.5 s), standing when nothing flows
   _pumps(H) {
-    const F = this.F, C = this.hub.conduits, Lv = C && C.levels && C.levels.get(H.id), R = this.ribs;
-    for (let i = 0; i < H.pumps.length; i++) {
-      const p = H.pumps[i], dx = p.p[0] - F[0], dy = p.p[1] - F[1], dz = p.p[2] - F[2], d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 > SEE * SEE * 0.5 || !this._seen(H, p.deck)) continue;
-      const lv = Lv && fin(Lv[p.key]) ? c01(Lv[p.key]) : 0, want = lv > 0.02 ? 0.12 + 0.28 * lv : 0;
-      p.ph[1] += Math.max(-0.2 * F[3], Math.min(0.2 * F[3], want - p.ph[1])); p.ph[0] += p.ph[1] * F[3];
-      const T = p.T, S = p.S, U = p.U;
-      for (let k = 0; k < 3; k++) {
-        const w = Math.cos((p.ph[0] - k / 3) * TAU + p.seed), press = w > 0 ? w * w : 0, r = p.r + 0.085 - 0.05 * press, t = (k - 1) * 0.24;
-        for (let j = 0; j < 4; j++) {
-          const a = (j + 0.5) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), nx = S[0] * c + U[0] * s, ny = S[1] * c + U[1] * s, nz = S[2] * c + U[2] * s, ex = -S[0] * s + U[0] * c, ey = -S[1] * s + U[1] * c, ez = -S[2] * s + U[2] * c, w2 = p.r * 0.72 + 0.03;
-          const x = p.p[0] + T[0] * t + nx * r, y = p.p[1] + T[1] * t + ny * r, z = p.p[2] + T[2] * t + nz * r;
-          E[0] = x - ex * w2; E[1] = y - ey * w2; E[2] = z - ez * w2; E[3] = x + ex * w2; E[4] = y + ey * w2; E[5] = z + ez * w2; E[6] = 0.17; E[7] = 0.3; E[8] = T[0]; E[9] = T[1]; E[10] = T[2];
-          span(R);
-        }
+    const C = this.hub.conduits, Lv = (C && C.levels && C.levels.get(H.id)) || null;
+    H.tick = (H.tick | 0) + 1;
+    const read = H.tick % 15 === 1;
+    for (let i = 0; i < H.pumps.length; i++) this._pump(H, H.pumps[i], Lv, read);
+  }
+  _pump(H, p, Lv, read) {
+    const F = this.F, R = this.ribs, dx = p.p[0] - F[0], dy = p.p[1] - F[1], dz = p.p[2] - F[2], d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 > SEE * SEE * 0.5 || !this._seen(H, p.deck)) return;
+    if (read) { const lv = Lv ? Lv[p.key] : 0; p.ph[2] = lv > 0.02 ? lv < 1 ? 0.12 + 0.28 * lv : 0.4 : 0; }      // (four times a second: a number read out of an object is made anew)
+    F[16] = p.ph[2] - p.ph[1]; F[17] = 0.2 * F[3]; if (F[16] > F[17]) F[16] = F[17]; else if (F[16] < -F[17]) F[16] = -F[17];
+    p.ph[1] += F[16]; p.ph[0] += p.ph[1] * F[3];
+    const T = p.T, S = p.S, U = p.U;
+    for (let k = 0; k < 3; k++) {
+      F[17] = Math.cos((p.ph[0] - k / 3) * TAU + p.seed); if (F[17] < 0) F[17] = 0;
+      F[18] = p.r + 0.085 - 0.05 * F[17] * F[17];
+      const r = F[18], t = (k - 1) * 0.24;
+      for (let j = 0; j < 4; j++) {
+        const a = (j + 0.5) * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), nx = S[0] * c + U[0] * s, ny = S[1] * c + U[1] * s, nz = S[2] * c + U[2] * s, ex = -S[0] * s + U[0] * c, ey = -S[1] * s + U[1] * c, ez = -S[2] * s + U[2] * c, w2 = p.r * 0.72 + 0.03;
+        const x = p.p[0] + T[0] * t + nx * r, y = p.p[1] + T[1] * t + ny * r, z = p.p[2] + T[2] * t + nz * r;
+        E[0] = x - ex * w2; E[1] = y - ey * w2; E[2] = z - ez * w2; E[3] = x + ex * w2; E[4] = y + ey * w2; E[5] = z + ez * w2; E[6] = 0.17; E[7] = 0.3; E[8] = T[0]; E[9] = T[1]; E[10] = T[2];
+        span(R);
       }
     }
   }
