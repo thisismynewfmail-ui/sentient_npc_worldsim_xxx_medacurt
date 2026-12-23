@@ -1,0 +1,20 @@
+--- /tmp/claude-0/s/700943689241/scratchpad/factory/plan/tools/stage.py	2026-12-23 12:59:28.000556097 +0000
++++ /tmp/claude-0/s/157414047693/scratchpad/stage_fixed.py	2026-12-23 13:02:31.963098925 +0000
+@@ -9,6 +9,8 @@
+ LAB = re.compile(r"^(build|verify|repair|re-verify|fix|check fix)(\d*) (\S+)(?: (\S+))?$")
+ def git(*a):
+     r = subprocess.run(["git", "-C", R, *a], capture_output=True, text=True, timeout=60); return r.stdout.strip() if r.returncode == 0 else ""
++def fp_run(d, ev):
++    return any('of one work package of the Hollow factory: it was built, verified and repaired' in open(f"{d}/agent-{e['agentId']}.jsonl", errors='replace').readline() for e in ev if e.get('type') == 'started')
+ def first_time(d, ev):
+     for e in ev:
+         if e.get("type") == "started":
+@@ -45,7 +47,7 @@
+             if not m: continue
+             r = done.get(e["agentId"], {}).get("result"); v = r.get("verdict") if isinstance(r, dict) else None
+             st.append([m[1], int(m[2] or 0), m[3], m[4], e["agentId"], isinstance(r, dict), v])
+-        ph = {e.get("phase") for e in ev if e.get("type") == "started"}; post = bool(ph & {"Fix", "Check fix"}) or ph == {"Re-verify"}
++        ph = {e.get("phase") for e in ev if e.get("type") == "started"}; post = bool(ph & {"Fix", "Check fix"}) or (ph == {"Re-verify"} and not fp_run(d, ev))
+         for x in st:
+             if not x[5]: x[5], x[6] = written(d, x[4], x[2], x[0], x[1], x[3], post)
+         if st: out.append((first_time(d, ev), os.path.basename(d), [tuple(x) for x in st], post, d))
