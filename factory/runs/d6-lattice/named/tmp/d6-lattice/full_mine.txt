@@ -1,0 +1,14 @@
+tests/test_hollow_kind.py --kind lattice :: rc=0 11s fails=0
+tests/test_hollow_panel_kind.py --kind lattice :: rc=0 10s fails=0
+tests/test_hollow_minds2.py --kind lattice :: rc=0 1s fails=0
+tests/test_hollow_factory_client.py --kind lattice :: rc=0 7s fails=0
+tests/test_hollow_people.py --kind lattice :: rc=1 128s fails=1
+FAIL nothing of lattice inside her body or through her skirt, at every seat (6; 932110 points of it within her reach)
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/proofs/icare.py :: rc=0 4s fails=0
+tests/test_hollow_floor2.py --kind lattice :: rc=2 0s fails=0
+tests/test_hollow_castes2.py --kind lattice --unit :: rc=2 0s fails=0
+tests/test_hollow_shaders.py --kinds lattice :: rc=0 3s fails=0
+tests/test_hollow_kind.py --kind lattice --world :: rc=0 44s fails=0
+tests/test_hollow_registry.py :: rc=0 4s fails=0
+tests/test_hollow_captive_mind.py :: rc=0 50s fails=0
+tests/test_hollow_framework2.py :: rc=0 4s fails=0
