@@ -29,7 +29,7 @@ const HIGH = [[-0.98, 2.62, -0.16], [0.92, 2.78, -0.3]];           // where the 
 const MARK = [0.02, 2.04, 1.0];                                  // the glyph, over her head, on the trunk's face
 const LINE_AT = [-0.46, 0.52, 0.78];                               // the root's mouth her line comes out of
 const COLD = [0.5, 0.5, 0.47], GOLD = [1.0, 0.7, 0.24], AMBER = [1.0, 0.52, 0.12], BLACK = [0.1, 0.055, 0.02], CLEAR = [0.34, 0.36, 0.33];
-const FRONDS = 12, VIALS = 6;
+const FRONDS = 12, VIALS = 6, EMBER = '#ff5a1a';
 
 // the four fans: where each stalk leaves the crown, its bend, how far its fingers reach, the ways they point.  One finger of
 // the third is broken short and bound
@@ -136,14 +136,17 @@ const TINT = new THREE.Color();
 
 // ---- the frame's parts, near her: small functions that take only objects (nothing they work out is boxed on the way)
 function boughs(D, dev, v, f) {
-  const st = dev.st, s = v.s, n = v.n, dt = f.dt, run = st.on !== false ? dev.pwK : 0;
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK;
   // 3. the boughs: high, stirring; a new dose brings them down in ten seconds to the outside of each upper arm, over the
   // sleeve; two seconds; up again in six.  Bound, they hang where the pin holds them
   const dose = st.dose | 0, m = D._model(f.occ[0]);
   if (n.dose < 0 || dose < n.dose) n.dose = dose;
   if (dose > n.dose) { n.dose = dose; if (m) s.down = 0.001; }
   s.bind += ((st.bind ? 1 : 0) - s.bind) * (1 - Math.exp(-dt * 3));
-  if (s.down >= 0) { s.down += dt * (0.25 + 0.75 * run); if (s.down > 18) s.down = -1.01; }
+  if (s.down >= 0) {                                                  // (stopped, dark or bound: their tendons draw them home the way they came)
+    if (s.down < 10) s.down += run > 0 && !st.bind ? dt * run : -0.5 * dt; else s.down += dt * (0.25 + 0.75 * run);
+    if (s.down > 18 || s.down < 0) s.down = -1.01;
+  }
   const k = s.down < 0 ? 0 : s.down < 10 ? smooth(s.down / 10) : s.down < 12 ? 1 : 1 - smooth((s.down - 12) / 6);
   const free = run * (1 - s.bind);
   for (let i = 0; i < 2; i++) {
@@ -200,15 +203,15 @@ function wheel(D, dev, v, f) {
 }
 
 function bole(D, dev, v, f) {
-  const st = dev.st, s = v.s, n = v.n, dt = f.dt, run = st.on !== false ? dev.pwK : 0;
+  const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK;
   // 6. the press: the column climbs with what the fronds hold and stirs in strokes; the coral goes gold twig by twig
   s.press += ((st.press ? 1 : 0) * run - s.press) * (1 - Math.exp(-dt * 1.2));
   s.fr += (c01(st.fr) - s.fr) * (1 - Math.exp(-dt * 0.9));
   s.stroke += dt * TAU * 0.5 * s.press; if (s.stroke > 6283) s.stroke -= 6283.185307179586;
   v.col.uLevel = 0.12 + 0.72 * Math.max(s.press * (0.9 + 0.04 * Math.sin(s.stroke)), 0.75 * s.fr);
   v.col.uFlow = 0.05 + 0.5 * s.press; v.col.uBub = 0.1 + 0.5 * s.press;
-  v.col.uI += glowStep((0.08 + 0.34 * s.press + 0.22 * s.fr) * dev.glowK - v.col.uI);
-  v.gem.uI += glowStep((0.25 + 0.4 * s.press + 0.25 * s.fr) * dev.glowK - v.gem.uI);
+  v.col.uI += glowStep((0.08 + 0.34 * s.press + 0.22 * s.fr) * (0.25 + 0.75 * live) * dev.glowK - v.col.uI);
+  v.gem.uI += glowStep((0.25 + 0.4 * s.press + 0.25 * s.fr) * (0.25 + 0.75 * live) * dev.glowK - v.gem.uI);
   if (Math.abs(s.fr - n.gold) > 4e-3 || n.tip !== (s.down >= 12 ? 1 : 0)) {
     n.gold = s.fr; n.tip = s.down >= 12 ? 1 : 0;
     const C = v.gems.instanceColor.array;
@@ -221,11 +224,11 @@ function bole(D, dev, v, f) {
 }
 
 function ties(D, dev, v, f) {
-  const st = dev.st, s = v.s, m = D._model(f.occ[0]);
+  const st = dev.st, s = v.s, live = st.on !== false ? c01(dev.pw * 5) : 0, m = D._model(f.occ[0]);
   // 7. the glyph: cut and all but dark until the boughs are bound
   const cl = st.clue ? st.clue.bind : null, tok = Array.isArray(cl) && cl.length === 3 ? (cl[0] | 0) * 36 + (cl[1] | 0) * 6 + (cl[2] | 0) : -1;
   if (tok !== v.wordN && v.mark.uI < 0.03) { v.wordN = tok; v.word[0] = tok < 0 ? 222 : tok; setWord(v.mark, v.word); }
-  v.mark.uI += glowStep((tok === v.wordN && tok >= 0 ? 0.42 + 0.5 * s.bind : 0) * dev.glowK - v.mark.uI);
+  v.mark.uI += glowStep((tok === v.wordN && tok >= 0 ? 0.42 + 0.5 * s.bind : 0) * (0.25 + 0.75 * live) * dev.glowK - v.mark.uI);
   // 8. what lies on her: a tendon over each wrist, and the line
   const T = v.ties;
   if (m) {
@@ -260,7 +263,7 @@ const KIND = {
   beacons: [[0, 0.1, 0.8, 2.2, '#ff5a1a', (d) => 0.25 + 0.6 * c01(d.st.tmp)], [0, 3.0, 0.6, 1.6, 'glow']],
   pick: [[-0.8, 0, -0.95, 0.95, 1.5, 1.5], [-0.5, 1.5, 0.3, 0.95, 3.6, 1.6], [-1.9, 3.3, -0.9, 1.9, 4.8, 1.7]],
   service: { refill: ['reach_up', [0.62, 1.94, 0.6], 'canister'], elute: ['tap', [0.9, 1.3, 0.6], 'flask'], collect: ['lift', [-0.8, 1.16, 0.46], 'serum_vial'],
-    unjam: ['lever', [0.5, 1.7, 0.75]], _: ['probe', [-0.6, 0.9, 0.7], 'wand'] },
+    unjam: ['lever', [0.5, 1.7, 0.75]], _: ['tend', [-0.6, 0.9, 0.7]] },
   sound: { r: 16, fn: 'thorn' },
 
   parts(q) {
@@ -378,22 +381,23 @@ const KIND = {
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.c = new THREE.Vector3(); v.rise = new THREE.Vector3(0, 0.1, 0);
     v.s = { tmp: 0.01, fan: 0.01, ph: 0.01, beat: 0.01, fr: 0.01, press: 0.01, bind: 0.01, gall: 0.99, turn: 0.01, down: -1.01, stroke: 0.01, crack: 0.01 };
     v.n = { dose: -1, vi: -1, gold: -1, gall: -1, turn: 9, pin: -1, tip: -1 };
-    v.hue = null; v.tick = 0; v.heard = 0; v.leaf = 0;
+    v.hue = null; v.ember = null; v.tick = 0; v.heard = 0; v.leaf = 0;
   },
 
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s, n = v.n, dt = f.dt, run = st.on !== false ? dev.pwK : 0;
+    const st = dev.st, s = v.s, n = v.n, dt = f.dt, live = st.on !== false ? c01(dev.pw * 5) : 0, run = live * dev.pwK;
+    const lit = (0.25 + 0.75 * live) * dev.glowK, cfg = dev.cfg;
     // 1. her fever, in the roots: a slow swell of light, a sixth up and down
     s.tmp += (c01(st.tmp) - s.tmp) * (1 - Math.exp(-dt * 0.6));
-    dev.ph += TAU * 0.4 * dt; if (dev.ph > 6283) dev.ph -= 6283.185307179586;
-    const pulse = 1 + 0.15 * Math.sin(dev.ph), warm = (0.16 + 0.62 * s.tmp) * pulse * (0.35 + 0.65 * run) * dev.glowK;
-    // (the one tree in the hive with a fire of its own colour, unless the player gave the device another)
-    if (v.hue !== dev.look.hue) { v.hue = dev.look.hue; if (v.hue === HIVE_GLOW) setHex(dev.u.uGlowC, '#ff5a1a'); }
+    dev.ph += TAU * 0.4 * dt * live; if (dev.ph > 6283) dev.ph -= 6283.185307179586;
+    const pulse = 1 + 0.15 * Math.sin(dev.ph), warm = (0.16 + 0.62 * s.tmp) * pulse * lit;
+    // (the one tree in the hive with a fire of its own colour, its cosmetic `ember`, unless the player gave the whole device a hue)
+    if (v.hue !== dev.look.hue || v.ember !== cfg.ember) { v.hue = dev.look.hue; v.ember = cfg.ember; setHex(dev.u.uGlowC, v.hue === HIVE_GLOW ? v.ember : v.hue, EMBER); }
     if (v.gdv) v.gdv.uI += glowStep(warm - v.gdv.uI);
-    v.fanDv.uInner += glowStep((0.05 + 0.32 * s.tmp) * dev.glowK - v.fanDv.uInner);
+    v.fanDv.uInner += glowStep((0.05 + 0.32 * s.tmp) * 2 * c01(cfg.leaf, 0.5) * lit - v.fanDv.uInner);   // (the cosmetic `leaf`)
     // 2. the leaves: a sleeper's breath, or a fan
     s.fan += (c01(st.fan) * run - s.fan) * (1 - Math.exp(-dt * 0.9));
-    s.beat += dt * TAU * (0.09 + 0.55 * s.fan); if (s.beat > 6283) s.beat -= 6283.185307179586;
+    s.beat += dt * live * TAU * (0.09 + 0.55 * s.fan); if (s.beat > 6283) s.beat -= 6283.185307179586;
     v.fanDv.uPh = s.beat; v.fanDv.uAmp = (0.018 + 0.1 * s.fan) * (0.3 + 0.7 * run);
     if (!f.full) return;
     boughs(D, dev, v, f); wheel(D, dev, v, f); bole(D, dev, v, f); ties(D, dev, v, f);

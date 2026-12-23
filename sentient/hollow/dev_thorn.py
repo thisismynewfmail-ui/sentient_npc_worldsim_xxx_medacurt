@@ -491,8 +491,6 @@ class Thorn(Kind):
             pr["kt"] = round(now, 1)
             self.keep(H, hive, dev, now)
         self.paint(dev, H.now())
-        if not isinstance(dev["st"].get("clue"), dict):
-            P.ensure_clues(H, hive, dev)                                # (the glyph's three rings show before any panel is open)
         self.alone(H, hive, dev, dtc, now)
         return shown(dev, ROW["st"])
 
@@ -924,8 +922,8 @@ class Thorn(Kind):
         override="Spring the chair", overload=True, hive_verbs=("restart", "retune", "unjam", "refill", "elute"),
         toll={"temp": "fn:temp", "flow": "p.flow", "pressing": "fn:pressing", "dose_due": "fn:coming"},
         states={"dosing": ("dosing", 2), "burning": ("burning", 2), "pressing": ("pressing", 1), "watching": ("watching", 0), "bound": ("bound", 1)},
-        cos=[Cos("ember", "color", "Root ember hue", "#ff8a3a"), Cos("leaf", "range", "Leaf glow", 0.5, lo=0, hi=1, step=0.05)],
-        presets={"Hive": {"ember": "#ff8a3a", "leaf": 0.5}, "Coal": {"ember": "#c04020", "leaf": 0.3}},
+        cos=[Cos("ember", "color", "Root ember hue", "#ff5a1a"), Cos("leaf", "range", "Leaf glow", 0.5, lo=0, hi=1, step=0.05)],
+        presets={"Hive": {"ember": "#ff5a1a", "leaf": 0.5}, "Coal": {"ember": "#c04020", "leaf": 0.3}},
         logs={"dose": "A dose for {name}", "press": "Pressed: {n} doses", "reaction": "A reaction: she is barred", "skip": "{name} passed over: the course waits"},
         exposure=("fever", "plasma_ml", "dose"), procedure=("st.press", "s.py"))
 

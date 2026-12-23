@@ -95,7 +95,8 @@ heat, dust, whose blood has learned. **Tamper**: the binding.
 | Take serum vials | loot | up to three, from the rack |
 
 **The lock's clue** is the glyph on the trunk over her head: its three rings show the pattern.
-**Looks:** root ember hue, leaf glow; presets Hive and Coal.
+**Looks:** root ember hue (the seams), leaf glow (0: dark leaves); presets Hive and Coal. A hue chosen for the
+whole device wins over the ember's.
 
 ## The model
 
@@ -105,6 +106,7 @@ heat, dust, whose blood has learned. **Tamper**: the binding.
 | the leaves beat | `st.fan` |
 | the boughs come down, tap, and go up again | `st.dose` |
 | the boughs hang pinned high | `st.bind` |
+| leaves, embers and boughs stand still and the light sinks to a quarter; boughs on their way go home | no power, stopped or bound |
 | the coral turns from white to gold | `st.fr` |
 | the column in the glass moves | `st.press` |
 | vials on the wheel | `st.vi` |
