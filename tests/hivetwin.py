@@ -22,8 +22,10 @@ there (through the economy, the Cantor's answer, a mover, a shortage).
     check(H, hid, lever, secs, ...) -> (worse, base trace, lever trace)       the whole comparison, seeded alike
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/hivetwin.py --self-test [--seed N]
-        a harmful lever injected into a stand-in kind is caught (a dial that doubles a draw; a power sabotage the v1
-        Cantor answers by staffing the wheel with rested women - the indirect chain of audit F1(a)); a death is caught,
+        a harmful lever injected into a stand-in kind is caught (a dial that doubles a draw), and so is one that harms
+        only through the hive's answer (a power cut a planted Cantor answers by sending rested women to the wheel - the
+        indirect chain of audit F1(a), which no Cantor may give), but not the same cut without the plant, nor the
+        planted hive without the cut; a death is caught,
         out of the world and in it (the index written as the game writes it), and so is a woman gone from the roster
         with no way out; a neutral lever (a cosmetic colour, a reading of the ledger) is not, nor a woman who got away;
         an unlevered twin is identical to its base.
@@ -277,10 +279,42 @@ def _genset_kind():
                     makes={"power": 0.6}, needs_power=False)
 
 
+class _Planted:
+    """A harmful answer planted behind the hive's real decision, for the harness to catch: while its generation is
+    under its decks' need, its Cantor also sends the women resting in its berths to the wheel, by the hive's own door
+    (background.move: their walk, their ETA).  It answers what a lever did to the hive - never the lever itself, which
+    it cannot see.  sent: the women it sent."""
+    def __init__(self):
+        self.sent = []
+
+    def __enter__(self):
+        from sentient.hollow import background as BG
+        from sentient.hollow import cantor as CANTOR
+        self.saved = real = CANTOR.decide
+
+        def decide(H, hive, now, near, *a, **kw):
+            out = real(H, hive, now, near, *a, **kw)
+            pw = hive["eco"]["power"]
+            if pw["gen"] < sum(pw["need"]) - 1e-6:
+                rested = [o for d in H.devices.devices_of(hive, "berth") for o in d.get("occ") or ()
+                          if o and BG.pending(hive, o) is None]
+                for wheel in H.devices.devices_of(hive, "dynamo"):
+                    while rested and BG.free_slot(wheel) is not None:
+                        nid = rested.pop(0)
+                        if isinstance(BG.move(H, hive, nid, wheel["id"], why="planted", prio=2, now=now), dict):
+                            self.sent.append(nid)
+            return out
+        CANTOR.decide = decide
+        return self
+
+    def __exit__(self, *a):
+        from sentient.hollow import cantor as CANTOR
+        CANTOR.decide = self.saved
+
+
 def _world(seed):
-    """The self-test's world: the stand-in v2 hive as a harvest hive (its Cantor wants no wheel of its own: the wheel is
-    staffed only when power runs short), a stand-in generator keeping its banks full, the drawer with two women in the
-    world, 22 women out of it."""
+    """The self-test's world: the stand-in v2 hive as a harvest hive (its Cantor wants no wheel of its own), a stand-in
+    generator keeping its banks full, the drawer with two women in the world, 22 women out of it."""
     from sentient.hollow import economy as ECO
     H = HS.stand_h()
     hive = HS.v2_hive(H)
@@ -326,19 +360,37 @@ def self_test(seed=5):
                and any(w[0] in ("tw_a", "tw_b") and "blood_lost" in w[1] for w in worse),
                "a harmful lever (the drawer's dial doubled) is caught: her plasma and her blood (%s)" % fields[:6])
 
-        # 2. a harmful lever through the hive's answer: the power cut, the v1 Cantor staffs the wheel with rested women
+        # 2. a harmful lever through the hive's answer alone: the power cut touches nobody, a planted Cantor answers the
+        #    short power by sending rested women to the wheel.  The same cut without the plant sends nobody there, and
+        #    the planted hive without the cut lives as its twin: what is caught is the answer
         def cut(H_, hive_):
             ECO.sabotage(H_, hive_, hive_["devices"][gs["id"]], "stop", "p")
-        worse, ta, tb = check(H, hid, cut, secs, seed=seed)
-        moved = [nid for nid, e in tb["end"]["people"].items() if e.get("in") == "dynamo"]
-        base_moved = [nid for nid, e in ta["end"]["people"].items() if e.get("in") == "dynamo"]
-        caught = [w for w in worse if w[1].endswith("held_h") or w[1].endswith("strain") or w[0] == "hive"]
+
+        def at_wheel(tr):
+            return {nid for nid, e in tr["end"]["people"].items() if e.get("in") == "dynamo"}
+        with _Planted() as calm:
+            worse, ta, tb = check(H, hid, None, secs, seed=seed)
+        _check(not worse and not calm.sent, "a hive with a harmful answer planted lives as its twin while nothing calls "
+               "for it (%d differences, %d women sent)" % (len(worse), len(calm.sent)))
+        with _Planted() as plant:
+            worse, ta, tb = check(H, hid, cut, secs, seed=seed)
+        moved = at_wheel(tb) - at_wheel(ta)
+        rest = {nid for nid in moved if ta["worst"]["people"][nid].get("held_h") == 0.0}   # (in her twin she rests on)
+        hit = {f: {w[0] for w in worse if w[1] == f} for f in ("worst:held_h", "end:strain")}
         print("     (the lever's twin: power %.3f, lumen %s; the base: power %.3f)" % (
             tb["power"], tb["lumen"], ta["power"]))
-        _check(len(moved) > len(base_moved) and bool(caught),
-               "a harmful lever through the hive's answer is caught - a power cut, and the v1 Cantor staffs the wheel with "
-               "rested women (on the wheel: %d, in the twin %d): %s" % (len(moved), len(base_moved),
-                                                                         sorted({w[1] for w in caught})[:5]))
+        _check(moved and moved == set(plant.sent) and moved <= hit["end:strain"] and rest and rest <= hit["worst:held_h"]
+               and any(w[0] == "hive" for w in worse),
+               "a harmful lever through the hive's answer is caught - a power cut, and a planted Cantor sends rested women "
+               "to the wheel: every one of them more strained (%s), those who rest in the twin held longer (%s), the hive "
+               "holding more (%s)" % (sorted(moved & hit["end:strain"]), sorted(rest & hit["worst:held_h"]),
+                                      sorted({w[1] for w in worse if w[0] == "hive"})))
+        worse, ta, tb = check(H, hid, cut, secs, seed=seed)
+        _check(not at_wheel(tb) and not moved & {w[0] for w in worse},
+               "the same power cut without the plant sends nobody to the wheel, and none of those women is worse for it")
+        if worse:                                       # (the hive's real answers are judged by the fuzz's I-CARE:
+            print("     (the hive's own answer to that cut, not this test's to judge: %s)"      # tests/..controls_fuzz)
+                  % sorted({(w[0], w[1]) for w in worse})[:6])
 
         # 3. neutral levers: a cosmetic colour, a reading of the ledger
         def colour(H_, hive_):
