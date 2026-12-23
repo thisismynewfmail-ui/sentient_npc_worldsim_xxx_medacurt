@@ -35,7 +35,7 @@ ROW = dict(
          "w": 1.25, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 0.5, "claim": "dev",
          "ttl": 60.0},
     ],
-    verbs={"speak": "care", "cock": "sabotage", "closecock": "sabotage", "cut": "release", "tap": "loot", "dial": "care"},
+    verbs={"speak": "care", "cock": "sabotage", "closecock": "sabotage", "cut": "release", "free": "release", "tap": "loot", "dial": "care"},
     effects={"cock": "(step)", "closecock": "line_zero:flow:2", "tap": "take:lumen_cell:1"},
     harsh={"on": "up"},
     mind={
@@ -68,5 +68,5 @@ ROW = dict(
     amb={"sight": True, "adds": ("bpm", "steady")},
     doctrine={"wants": {"choir": 1.3}, "gate": None},
     distressing=True,
-    live=False,
+    live=True,
 )
