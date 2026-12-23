@@ -1,0 +1,24 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "d5-consoler",
+   "title": "WP-D5.2 `consoler` - Consoler",
+   "device": "consoler",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one).",
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": [
+     {
+      "repair": true,
+      "verdict": "FAIL"
+     }
+    ]
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKHdKN6vpL9YxWHKqxX"
+}

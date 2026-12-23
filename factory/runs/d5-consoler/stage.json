@@ -11,8 +11,8 @@
   }
  },
  "id": "d5-consoler",
- "run": "wf_be3c07e6-a92",
- "started": "2026-12-23T09:39:20.638Z",
+ "run": "wf_15cb92cc-2d2",
+ "started": "2026-12-23T12:42:55.392Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -26,44 +26,9 @@
  },
  "agents": [
   [
-   "build",
-   null,
-   "a2e5bc4f35a498906",
-   "done",
-   null
-  ],
-  [
-   "verify",
-   "server",
-   "a8615b436159339cb",
-   "done",
-   "FAIL"
-  ],
-  [
-   "verify",
-   "client",
-   "abeae5f5af3ab86fb",
-   "done",
-   "FAIL"
-  ],
-  [
-   "repair",
-   null,
-   "a71a9370562395381",
-   "done",
-   null
-  ],
-  [
-   "re-verify",
-   null,
-   "a8796efde99384bbf",
-   "done",
-   "FAIL"
-  ],
-  [
    "repair2",
    null,
-   "a2795f3490ed21e98",
+   "a5ba08bd69e8e91db",
    "open",
    null
   ]
@@ -72,5 +37,5 @@
  "branch": "fp/d5-consoler",
  "head": "942b118792bd5566f4a22a5a83617289b3c874b2",
  "uncommitted": 4,
- "as_of": "2026-12-23T12:38Z"
+ "as_of": "2026-12-23T12:51Z"
 }

@@ -61,7 +61,7 @@ index dafb5dac..d38dd8e1 100644
      ctx.check(t == (("r_forearm", "pressure", 0.1),), "nothing but the loose cuff over her sleeve touches her %s" % (t,))
      ctx.check(DC.where_is(bed.H, bed.hive, "nobody") == "not held here", "a voice whose owner is gone is said to be gone")
 diff --git a/web/js/hollow/kind_consoler.js b/web/js/hollow/kind_consoler.js
-index 87fe8619..d178387e 100644
+index 87fe8619..930c238b 100644
 --- a/web/js/hollow/kind_consoler.js
 +++ b/web/js/hollow/kind_consoler.js
 @@ -8,7 +8,9 @@
@@ -139,23 +139,24 @@ index 87fe8619..d178387e 100644
    s.tick = (s.tick + dt * 1.2 * TAU * (0.4 + 0.6 * s.hum) * s.run) % TAU;
  }
  function resin(dev, v, f) {
-@@ -214,6 +230,15 @@ function reeds(dev, v, f) {
-     }
-     COL.r = 0.1; COL.g = 0.078; COL.b = 0.05; paint(v, REEDS + i);       // (beads of dark bone: they stand out against a lit reed)
-   }
-+  // the kept reed: it grows out of the rim when the hive draws one for her, and is gone at a pull; its light is not the machine's
-+  const kr = st.reed ? 0.999 : 0.001, kd = (kr - s.reed) * (1 - Math.exp(-f.dt * (kr > s.reed ? 1.1 : 9)));
-+  s.reed += kd;
-+  if (kd > 1e-4 || kd < -1e-4 || v.m0[STOPS] < 0) {
-+    v.m0[STOPS] = 1; const w = 0.0115 * c01(s.reed * 5); MX.makeScale(w, KL * s.reed, w).setPosition(KX, REED_Y - 0.02, KZ);
-+    v.reeds.setMatrixAt(KEPT, MX); v.reeds.instanceMatrix.needsUpdate = true;
-+  }
-+  let kk = 0.14 * s.live + 0.95 * s.vc * s.hum * (0.8 + 0.2 * Math.sin(s.tick)) + 0.4 * s.say; if (kk > top) kk = top;
-+  COL.r = (PALE.r + (VIOLET.r - PALE.r) * t) * kk; COL.g = (PALE.g + (VIOLET.g - PALE.g) * t) * kk; COL.b = (PALE.b + (VIOLET.b - PALE.b) * t) * kk; paint(v, KEPT);
-   // the ember where a face would be: it breathes with the body
-   const e = (0.34 + 0.2 * s.hum + 0.1 * Math.sin(dev.ph)) * s.live;
+@@ -219,6 +235,16 @@ function reeds(dev, v, f) {
    COL.r = EMBER.r * e; COL.g = EMBER.g * e; COL.b = EMBER.b * e; paint(v, GLOWS - 1);
-@@ -268,7 +293,7 @@ function arm(D, dev, v, f, m) {
+   v.reeds.instanceColor.needsUpdate = true;
+ }
++// the kept reed: it grows out of the rim when the hive draws one for her, and is gone at a pull; its light is not the machine's
++// (its matrix is written where it lies: a number handed to a function each frame is boxed)
++function kept(dev, v, f) {
++  const s = v.s, am = v.amber, t = Math.min(1, s.say * 2.2), top = 1.2 - 0.62 * t, kr = dev.st.reed ? 0.999 : 0.001;
++  s.reed += (kr - s.reed) * (1 - Math.exp(-f.dt * (kr > s.reed ? 1.1 : 9)));
++  const M = v.reeds.instanceMatrix, a = M.array, o = KEPT * 16, w = 0.0115 * Math.min(1, s.reed * 5), h = KL * s.reed;
++  if (Math.abs(a[o + 5] - h) > 1e-4) { a[o] = a[o + 10] = w; a[o + 5] = h; M.needsUpdate = true; }
++  let k = 0.14 * s.live + 0.95 * s.vc * s.hum * (0.8 + 0.2 * Math.sin(s.tick)) + 0.4 * s.say; if (k > top) k = top;
++  COL.r = (PALE.r + (VIOLET.r - PALE.r) * t) * k; COL.g = (PALE.g + (VIOLET.g - PALE.g) * t) * k; COL.b = (PALE.b + (VIOLET.b - PALE.b) * t) * k; paint(v, KEPT);
++}
+ function sign(dev, v) {
+   const cl = dev.st.clue, glow = dev.glowK;
+   // 3. the sign of the collar's order (the panel's three rings make the same composite)
+@@ -268,7 +294,7 @@ function arm(D, dev, v, f, m) {
    const e = f.occ[0], held = !!(m || (dev.occ && dev.occ[0])), mode = e && e.last && e.last.hold ? e.last.hold.m : null, off = m !== null && AWAY.has(mode);
    s.near += ((held ? 0.999 : 0.001) - s.near) * (1 - Math.exp(-dt * 1.2 * (0.02 + s.live)));
    const want = st.hand && held && s.live > 0.05 ? 1 : 0;
@@ -164,18 +165,23 @@ index 87fe8619..d178387e 100644
    // ... and with nobody there, or no life in it, the hand sinks on the plates between them - not before it is off her
    const down = s.jam > 0.5 ? s.dn : held && s.live > 0.05 ? 0.001 : 0.999;
    if (s.h < 0.1 || down < s.dn) s.dn += (down - s.dn) * (1 - Math.exp(-dt * 1.1));
-@@ -281,6 +306,10 @@ function arm(D, dev, v, f, m) {
+@@ -281,6 +307,15 @@ function arm(D, dev, v, f, m) {
    // 6. where the hand is: over the back of hers, laid along her own forearm, so that no bone of it can touch her however she
    // sits; it rises and comes down square to her arm, and only high over it does it go aside
    if (m) hers(D, dev, v, m); else { AX.copy(HER.ax); NO.copy(HER.no); A.x = HOME[0]; A.y = HOME[1]; A.z = HOME[2]; }
 +  // ... and once it leaves her it follows her arm no more: straight up from where she was, however she pulls away under it
 +  s.lk = want ? (s.h < 0.03 ? 0.999 : Math.min(0.999, s.lk + dt * 1.5)) : s.h < 0.03 ? 0.999 : 0.001;
-+  if (want || s.h < 0.03) { v.hAx.lerp(AX, s.lk); unit(v.hAx); v.hNo.lerp(NO, s.lk); unit(v.hNo); v.hA.lerp(A, s.lk); }
++  if (want || s.h < 0.03) {
++    const k = s.lk, x = v.hAx, n = v.hNo, a = v.hA;
++    x.x += (AX.x - x.x) * k; x.y += (AX.y - x.y) * k; x.z += (AX.z - x.z) * k; unit(x);
++    n.x += (NO.x - n.x) * k; n.y += (NO.y - n.y) * k; n.z += (NO.z - n.z) * k; unit(n);
++    a.x += (A.x - a.x) * k; a.y += (A.y - a.y) * k; a.z += (A.z - a.z) * k;
++  }
 +  AX.copy(v.hAx); NO.copy(v.hNo); A.copy(v.hA);
    NR[UP_] = 1 - s.h; ease(BY, s.h * 2.2); ease(SUNK, s.dn); NR[SUNK] *= 1 - NR[BY]; NR[AIRY] = 1 - NR[SUNK];
    place(dev, s, f);
    // 7. the arm: shoulder, elbow, wrist, and five fingers and a thumb, held a finger's width over the back of her hand
-@@ -355,9 +384,10 @@ const KIND = {
+@@ -355,9 +390,10 @@ const KIND = {
    tier: 'standard', at: [-0.5, 1.3, 0], far: true, batch: true,
    seats: [seat(SX, SEAT, SZ, 0)], pose: 'consoler',
    standin: { on: 'endure', off: 'watch', mix: [['calm', 0.2], ['despair', 0.15], ['defiant', 0.1]] },
@@ -189,7 +195,7 @@ index 87fe8619..d178387e 100644
    view: [1.3, 4.3, 0.1, -0.35, 2.9], detail: [-0.5, 1.5, -0.1, 1.8, -0.2, 0.12], cam: [4.4, 1.7, -0.14],
    beacons: [[EX, 1.25 + DY, 0, 0.8, '#ffb060', (d) => (d.st.on !== false && d.st.jam !== true ? c01(d.pw * 5) : 0.1) * (0.35 + 0.5 * c01(d.st.hum)) * d.glowK]],
    pick: [[-1.48, 0, -0.42, 0.46, 0.86, 0.48], [-1.45, 0.8, -0.35, -0.72, 2.3, 0.48]],
-@@ -401,7 +431,12 @@ const KIND = {
+@@ -401,7 +437,12 @@ const KIND = {
      if (far) bone.push(sweep(LONG_SPINE, 0.055, { radial: 5, nseg: 14, cap: true }));
      else {
        const sp = spineColumn(LONG_SPINE, { q: 0.3, pitch: 0.31, scale: (t) => 1.25 - 0.35 * t + 0.1 * Math.sin(t * 9), vert: { r: 0.052, h: 0.17, proc: 0.028, trans: 0.06 }, back: [0, 0.2, 1], discs: 0, seed: 4 });
@@ -203,7 +209,7 @@ index 87fe8619..d178387e 100644
      }
      chitin.push(rootFlare([0.42, 0, 0.38], [0, 1, 0], 0.075, { q: far ? q : 0.4, h: 0.22, spread: 1.9, roots: 4, seed: 11 }));
      // the back between its two sides: hide sagging toward the wall, and ribs of the figure's side that lie along it: long ones
-@@ -462,12 +497,16 @@ const KIND = {
+@@ -462,12 +503,16 @@ const KIND = {
      v.boneDv = Object.assign({}, dev.u, { uBones: v.bones });
      const sk = D._mesh(S.g.conBones, S.m.mv('bone', 'SKIN'), v.boneDv, near);
      sk.frustumCulled = false;
@@ -217,23 +223,30 @@ index 87fe8619..d178387e 100644
      v.reeds.renderOrder = 10; v.reeds.instanceColor.array.fill(0.01);
      for (let i = 0; i < REEDS; i++) v.reeds.setMatrixAt(i, MX.makeScale(0.0085, reedL(i), 0.0085).setPosition(reedX(i), REED_Y, reedZ(i)));
      for (let i = 0; i < STOPS; i++) v.reeds.setMatrixAt(REEDS + i, MX.makeScale(0, 0, 0));
-+    v.reeds.setMatrixAt(KEPT, MX);
++    v.reeds.setMatrixAt(KEPT, MX.makeScale(1e-4, 1e-4, 1e-4).setPosition(KX, REED_Y - 0.02, KZ));
      v.reeds.setMatrixAt(GLOWS - 1, MX.makeScale(0.017, 0.07, 0.013).setPosition(NECK[0] + 0.012, NECK[1] + 0.115, NECK[2] - 0.035));
      // the sign in the collar: one of the hive's composites, steady
      v.sign = { uColor: dev.u.uGlowC, uI: 0.01, uCells: 1, uTw: 0 };
-@@ -475,8 +514,9 @@ const KIND = {
+@@ -475,7 +520,8 @@ const KIND = {
      const face = D._mesh(S.g.quad, S.m.glyph, v.sign, near);
      face.position.set(COLLAR[0], PLATE_Y, PLATE_Z - 0.0145); face.rotation.set(0, Math.PI, 0); face.scale.setScalar(0.085); face.renderOrder = 11;
      v.w = new THREE.Vector3(); v.cuff = new THREE.Vector3(0.2, SEAT + 0.01, -0.1); v.arm = new THREE.Vector3(0.001, 1, 0.001);
 -    v.s = { h: 0.01, dn: 0.01, turn: 0.01, bow: 0.01, near: 0.01, hum: 0.11, vc: 0.01, say: 0.001, said: 0.001, cx: 0.09, cz: 0.09, creep: 0.01, tick: 0.01, live: 0.9, run: 0.5, jam: 0.01 };
--    v.ph = dev.st.ph; v.hex = ''; v.m0 = [-1, -1, -1];
 +    v.s = { h: 0.01, dn: 0.01, turn: 0.01, bow: 0.01, near: 0.01, hum: 0.11, vc: 0.01, say: 0.001, said: 0.001, cx: 0.09, cz: 0.09, creep: 0.01, tick: 0.01, live: 0.9, run: 0.5, jam: 0.01, lk: 0.999, flow: 0.01, way: 0.01, reed: 0.01 };
 +    v.hAx = HER.ax.clone(); v.hNo = HER.no.clone(); v.hA = new THREE.Vector3(HOME[0], HOME[1], HOME[2]);   // (her arm as the hand last had it)
-+    v.ph = dev.st.ph; v.hex = ''; v.m0 = [-1, -1, -1, -1];
+     v.ph = dev.st.ph; v.hex = ''; v.m0 = [-1, -1, -1];
    },
  
-   frame(D, dev, v, f) {
-@@ -492,8 +532,8 @@ const KIND = {
+@@ -483,7 +529,7 @@ const KIND = {
+     state(dev, v, f);
+     pulseStep(dev, 0.2 * c01(v.s.run * 4), f);              // (its breath: twelve a minute, whoever is beside it; none without power)
+     resin(dev, v, f);
+-    reeds(dev, v, f);
++    reeds(dev, v, f); kept(dev, v, f);
+     v.boneDv.uGlowI += glowStep(dev.u.uGlowI - v.boneDv.uGlowI);
+     if (!f.full) return;
+     sign(dev, v);
+@@ -492,8 +538,8 @@ const KIND = {
      cuff(D, dev, v, m);
    },
  
