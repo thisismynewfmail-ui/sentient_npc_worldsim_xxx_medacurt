@@ -1,0 +1,35 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "ways3",
+   "title": "WAYS3 The racks in the browser",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/from_coordinator.md in full (binding: design v1.1). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/interface.md."
+  }
+ },
+ "id": "ways3",
+ "run": "wf_95ce90c2-cd6",
+ "started": "2026-12-23T12:43:32.314Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "adcae55cd7bd6b177",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/ways3",
+ "head": "f166b831597d41aa093a79941c2358bc199e9bf7",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T13:20Z"
+}
