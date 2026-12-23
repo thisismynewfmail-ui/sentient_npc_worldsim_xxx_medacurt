@@ -1,0 +1,42 @@
+live kitm hivetwin rc=1 36s fails=1 104647_31415_hivetwin.log
+FAIL a harmful lever through the hive's answer is caught - a power cut, and the v1 Cantor staffs the wheel with rested women (on the wheel: 0, in the twin 0): ['worst:held_h']
+live kitm test_hollow_background rc=1 243s fails=14 104647_31409_test_hollow_background.log
+FAIL B2: on the loom the slices keep the closed form (strain 0.3011, exact 0.5000 after 12 gh); the stub's 1 s calls lose the drift's fraction to the loom's rounding (0.2866) - why B2 compares the kinds the stub gets right
+FAIL EQ along the day: near = remote at ECONOMY 9.1's 120 s beat - stocks worst 4.28 (stock.food 0 vs 2.14, 4.8 gh), staffing worst 0.77 (loom 1337 vs 1440 s, 9.6 gh), 0 sample(s) with someone elsewhere; the start-up 5.49 (stock.food 1.06 vs 6, 2.4 gh)
+FAIL EQ at the end of the day: near = far = remote (120 s) - every stock, output and session within 1 %, the banks and lines within 0.01 (remote 0.05), the cells within 0.1 (1), the bodies within 0.005 (0.03) - 324 values; worst far: out.h1:loom:2.made 7 vs 8; stock.gel 23.72 vs 23.37; worst remote: out.h1:loom:2.made 7 vs 8; med.w17.hoarse 1 vs 0.98
+FAIL EQ: the same women in the same places at the end; the staffing of every kind within 10 % (B-EQ) - worst 5.26 % far, 57.89 % remote
+FAIL B-EQ over 3 game days: near = remote (120 s beats) at every 120 clock s from 4.8 gh - stocks worst 4.28 (stock.food 0 vs 2.14, 4.8 gh), staffing worst 0.92 (loom 1319 vs 1440 s, 9.6 gh), 0 sample(s) with someone elsewhere; the start-up 5.47 (stock.food 1.07 vs 6, 2.4 gh); at the end the same women in the same places, decks release/release/dim vs release/release/dim (the three runs took 38.34 s)
+FAIL sec_b4 ran (IndexError: list index out of range)
+FAIL RL: junk in the saved fields (a NaN clock, junk own clocks and reservations, junk moves and orders, a junk cursor) - the beat goes on, nothing raised or reported (True), the junk moves dropped
+FAIL D6: three one-day steps at the remote tier, then the 0 women still held brought back into the world (catch_up; 8 were set down when their deck went dark or a brown-out let them go, 22 moved to a pen on a lit deck once the care reserve was spent): nobody dead, no vital past a hard mark, the frame's women at or under its stop (0.32 blood lost), every body value in range ([])
+FAIL B6: its near beat 5.91 ms mean, 15.43 ms max of CPU (<= 3 / <= 8, the Cantor's decisions and the gallery included); the cursor's slice 0.465 ms (<= 1); wall clock 22.02 / 70.54 ms; the ledger 3.86 ms of it
+FAIL B6: its far beat (every device's turn, 20 clock s) 19.27 ms mean, 26.06 ms max of CPU (<= 8 / <= 12: ECONOMY 9.6's own 12 ms max; the mean at twice 9.6's 4 ms, which is reported - a doubled cost is caught, a shared machine's load is not; the v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor 7.20 ms, wall 153.38 / 321.03 ms; the ledger 5.01 ms of it (the power makers' and the cells' makers' turns inside)
+FAIL B6: the remote tier's beat (ECONOMY 9.1's 120 clock s; a held woman's device in 3 steps, the stepped devices in turns of 20 s) 21.47 ms mean, 22.41 ms max of CPU (<= 16 / <= 24), the cursor 8.42 ms, wall 106.11 / 127.70 ms, the ledger 4.44 ms - 8.94 ms of CPU a game hour, less than the far tier's 48.19 (the remote tier's point)
+FAIL B6: three large stand-in hives within 400 blocks (their far tiers overlap), the player inside the first (['near', 'far', 'far']): its near beat 6.43 ms mean, 16.19 ms max of CPU (<= 3 / <= 8); the others' far beats 19.85 ms mean, 24.86 ms max (<= 12); the busiest second 34.45 ms - round 3 of 3 (every round: near 6.46/22.78 far 21.41/33.54; near 6.42/16.12 far 22.15/40.29; near 6.43/16.19 far 19.85/24.86)
+FAIL nothing went wrong ([('ValueError', ('beat2.py', 48, '_guard'), ('background.py', 298, 'cursor'), ('background.py', 404, 'work_one'))])
+FAIL the suite ran in 230.54 s (< 20 s, 18.3 s of it B6's extra rounds)
+live kitm test_hollow_cantor2 rc=1 34s fails=4 104647_31400_test_hollow_cantor2.log
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 3.666 ms <= 3.0 ms (the median of 7 rounds' medians: 3.666, 3.689, 3.636, 3.663, 3.667, 3.629, 3.812; wall 25.167 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 3.322 ms <= 3.0 ms (the median of 7 rounds' medians: 3.248, 3.453, 3.315, 3.322, 3.320, 3.378, 3.412; wall 23.551 ms)
+FAIL A12 on the real registry (47 live kinds, 60 women weighed, 18 moves a decision): 3.131 ms <= 3.0 ms (round medians 3.130, 3.131, 3.145, 3.168, 2.989, 3.133, 3.048)
+FAIL the pure sections run in under 3 s (21.92 s)
+live kitm test_hollow_economy rc=1 34s fails=2 104647_31403_test_hollow_economy.log
+FAIL nothing went wrong ([('ValueError', ('devices.py', 1576, 'CM'), ('captive_mind.py', 3963, '<module>'), ('captive_mind.py', 523, 'load_klines'))])
+FAIL the suite ran in 32.53 s (< 3 s)
+live kitm test_hollow_growth rc=1 690s fails=9 104647_31412_test_hollow_growth.log
+FAIL U4 no place free: a pen ([])
+FAIL U6 the bloom cap under three (no Root Bloom): no growth planned - 'next: a fourth Labor Loom, the Loom Hall'
+FAIL U6 at most two queued (2)
+FAIL U6 a non-live kind is never grown (7 shells of factory kinds left alone)
+FAIL U6 the same alcoves with their kinds not live: nothing planned
+FAIL the stand-in sections in 18.48 s (< 5 s)
+FAIL W2 a growth into a saved chunk not loaded: its record, its writes queued in hive['edits'] (0)
+FAIL W2 ... made when the chunk loads: block 0, tile None, nothing left queued (0)
+FAIL the world sections in 665 s (< 240 s: W6 walks the women out for real)
+live kitm test_hollow_logistics rc=1 22s fails=6 104647_31406_test_hollow_logistics.log
+FAIL no Lung built: the goods post rides on pneuma's founding value without wearing it down
+FAIL a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in one goods capsule of 3 crates (6, 6, 2), 0.004 pneuma a crate, riding 8 s; nothing banked yet, all in the pipeline ({'plates': 8.0, 'gems': 2.0})
+FAIL care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the reserve as it stood at the last pass, no pass over the devices)
+FAIL take(lumen): only the whole cells above the care reserve (1 of 10; the battery 8.50 >= 7.68)
+FAIL a game day's catch-up sends a capsule a ride, at most 200 crates in one beat (18 capsules, 0.001 s)
+FAIL the suite ran in 18.23 s (< 3 s)

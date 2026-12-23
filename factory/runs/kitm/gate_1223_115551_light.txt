@@ -1,0 +1,36 @@
+SKIP (not there yet) tests/test_hollow_balance.py
+SKIP (not there yet) tests/test_hollow_halls.py
+SKIP (not there yet) tests/test_hollow_castes2.py --unit
+[tests/test_hollow_lines.py] test_hollow_lines rc=0 94s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115552_20119_test_hollow_lines.log
+[tests/test_hollow_growth.py --unit] test_hollow_growth rc=0 247s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115552_20148_test_hollow_growth.log
+[tests/test_hollow_econz.py] test_hollow_econz rc=1 314s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115552_20127_test_hollow_econz.log
+[tests/test_hollow_factory_client.py --kind tally] test_hollow_factory_client rc=1 99s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115556_21075_test_hollow_factory_client.log
+[tests/test_hollow_factory_client.py --kind mirrorhands] test_hollow_factory_client rc=1 71s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20801_test_hollow_factory_client.log
+[tests/test_hollow_words.py] test_hollow_words rc=0 403s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115552_20122_test_hollow_words.log
+[tests/test_hollow_logistics.py] test_hollow_logistics rc=0 42s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115553_20158_test_hollow_logistics.log
+[tests/test_hollow_panel.py --kind murmur] test_hollow_panel rc=1 309s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20806_test_hollow_panel.log
+[tests/test_hollow_panel.py --kind orrery] test_hollow_panel rc=1 126s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115556_20889_test_hollow_panel.log
+[tests/test_hollow_factory_client.py --kind palate] test_hollow_factory_client rc=1 104s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20898_test_hollow_factory_client.log
+[tests/test_hollow_registry.py] test_hollow_registry rc=1 131s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115552_20130_test_hollow_registry.log
+[tests/test_hollow_factory_client.py --kind shelfward] test_hollow_factory_client rc=0 58s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115557_21132_test_hollow_factory_client.log
+[tests/test_hollow_saves.py] test_hollow_saves rc=0 470s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115553_20207_test_hollow_saves.log
+[tests/test_hollow_panel.py --kind palate] test_hollow_panel rc=1 154s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115557_20938_test_hollow_panel.log
+[tests/test_hollow_kind.py --kind tally] test_hollow_kind rc=0 29s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115556_21108_test_hollow_kind.log
+[tests/test_hollow_panel.py --kind spinneret] test_hollow_panel rc=1 120s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115557_21096_test_hollow_panel.log
+[tests/test_hollow_factory_client.py --kind mimic] test_hollow_factory_client rc=1 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20707_test_hollow_factory_client.log
+[tests/test_hollow_panel_math.py] test_hollow_panel_math rc=1 39s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115552_20112_test_hollow_panel_math.log
+[tests/test_hollow_kind.py --kind ignition] test_hollow_kind rc=1 65s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20493_test_hollow_kind.log
+[tests/test_hollow_panel.py --kind tally] test_hollow_panel rc=1 130s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115556_21113_test_hollow_panel.log
+[tests/test_hollow_factory_client.py --kind galvanic] test_hollow_factory_client rc=1 156s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20462_test_hollow_factory_client.log
+[tests/test_hollow_factory_client.py --kind stepmill] test_hollow_factory_client rc=1 171s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115556_21106_test_hollow_factory_client.log
+[tests/test_hollow_background.py] test_hollow_background rc=1 892s fails=10 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115553_20162_test_hollow_background.log
+[tests/test_hollow_factory_client.py --kind consoler] test_hollow_factory_client rc=1 148s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115553_20381_test_hollow_factory_client.log
+[tests/test_hollow_tools.py] test_hollow_tools rc=1 65s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115553_20202_test_hollow_tools.log
+[tests/test_hollow_kind.py --kind lattice] test_hollow_kind rc=0 197s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20551_test_hollow_kind.log
+[tests/test_hollow_panel.py --kind bellows] test_hollow_panel rc=1 263s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115554_20263_test_hollow_panel.log
+[tests/test_hollow_panel.py --kind orchard] test_hollow_panel rc=1 393s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20934_test_hollow_panel.log
+[tests/test_hollow_factory_client.py --kind yoke] test_hollow_factory_client rc=1 93s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115557_21444_test_hollow_factory_client.log
+[tests/test_hollow_factory_client.py --kind orchard] test_hollow_factory_client rc=1 66s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115556_20899_test_hollow_factory_client.log
+[tests/test_hollow_panel.py --kind vigil] test_hollow_panel rc=1 500s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115557_21402_test_hollow_panel.log
+[tests/test_hollow_kind.py --kind mirrorhands] test_hollow_kind rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115555_20797_test_hollow_kind.log
+[tests/test_hollow_kind.py --kind vigil] test_hollow_kind rc=0 91s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/115557_21400_test_hollow_kind.log
