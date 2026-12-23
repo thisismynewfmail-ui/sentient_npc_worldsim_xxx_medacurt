@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d4-spinneret",
+   "title": "WP-D4.2 `spinneret` - Clot Spinneret",
+   "device": "spinneret",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d4-spinneret",
+ "run": "wf_427ae698-366",
+ "started": "2026-12-23T09:39:13.189Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "afd39d460bc7b4754",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "ad2377342c8fa9a0f",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a72994d34df1dd436",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a65990def5531e3c4",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d4-spinneret",
+ "head": "931d1d80573aa2bf017f691d6779d2b2117acd8e",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
