@@ -256,6 +256,9 @@ function arcsStep(v, s, S) {
   v.arc.commit();
 }
 
+// the switch closed?  (a string that was never stopped carries no such key yet)
+const runs = (st) => st.on === undefined || !!st.on;
+
 const KIND = {
   tier: 'hero', at: [0, 1.5, 0], far: true, origin: [0, SEAT.h, SEAT.z],
   seats: seats8(1), pose: 'galvanic',
@@ -271,9 +274,9 @@ const KIND = {
   view: [1.9, 10.5, 0.14, 0.62, -0.5], detail: [1, 1.1, -0.35, 2.3, 0.5, 0.16], cam: [10, 3, -0.15],
   beacons: [[PILE_X, 1.5, 0, 1.1, 'glow', (d) => (d.kv === 'galvanic' ? c01(d.st.pile) * d.glowK : 0)], [-PILE_X, 1.5, 0, 1.1, 'glow', (d) => (d.kv === 'galvanic' ? 0 : c01(d.st.pile) * d.glowK)],
     [0, 2.6, 0, 0.7, 'glow', (d) => 0.7 * c01(d.st.cur) * d.glowK]],
-  pick: [[-8.2, 0, -0.6, 8.2, 3, 0.9], [-10.6, 0, -0.7, -9.4, 2.7, 0.7], [9.4, 0, -0.7, 10.6, 2.7, 0.7]],
+  pick: [[-8.2, 0, -0.5, 8.2, 3, 0.9], [-10.6, 0, -0.7, -9.4, 2.7, 0.7], [9.4, 0, -0.7, 10.6, 2.7, 0.7]],
   // where the units' hands go: the switch root on the middle column (x 0: the same place whichever way the row runs), never at her
-  service: { restart: ['lever', [0, 1.5, -0.42]], brine: ['pour', [0, 0.92, -0.4], 'canister'], retune: ['probe', [0, 1.1, -0.42], 'wand'], _: ['probe', [0, 1.1, -0.42], 'wand'] },
+  service: { restart: ['lever', [0, 1.5, -0.53]], brine: ['pour', [0, 0.92, -0.5], 'canister'], retune: ['probe', [0, 1.1, -0.5], 'wand'] },
   sound: { r: 18, fn: 'galvanic' },
   parts,
 
@@ -310,7 +313,7 @@ const KIND = {
 
   frame(D, dev, v, f) {
     const st = dev.st, s = v.s, dt = f.dt, S = v.side, q = Array.isArray(st.q) && st.q.length >= N ? st.q : ZERO8;
-    const cells = st.cells | 0, br = st.br | 0, on = st.on ? 1 : 0, cur = c01(st.cur) * dev.pwK;
+    const cells = st.cells | 0, br = st.br | 0, on = runs(st) ? 1 : 0, cur = c01(st.cur) * dev.pwK;
     // 1. how far the light gets: to the first cell that is neither closed nor bridged; nowhere with the switch up
     let stop = N + 3;
     if (!on) stop = 0;
@@ -361,7 +364,7 @@ const KIND = {
   hx(D, dev, v, s, out) {
     const st = dev.st, q = Array.isArray(st.q) ? st.q[s] : 0, cells = st.cells | 0, br = st.br | 0;
     out.drn = c01(1.05 - 1.2 * c01(q));
-    out.off = st.on && st.open && !((cells >> s) & 1) && !((br >> s) & 1) ? 1 : 0;
+    out.off = runs(st) && st.open && !((cells >> s) & 1) && !((br >> s) & 1) ? 1 : 0;
   },
   onFx(D, dev, v, m) { if (v && m.kind === 'hollow_arc') v.s.crack = 1; },
 };
@@ -381,6 +384,6 @@ export function sound(D, dev, au, k, f) {
   if (!v) return;
   const e = au.vol.effects, beat = Math.floor(f.t * 1.7);
   if (e > 0.01 && beat !== dev._beat) { dev._beat = beat; if (Math.sin(beat * 12.9898 + dev.seed) > 0.35 && v.s.pile > 0.08) au._burst(3400, 0.02, 0.03 * k * v.s.pile / e, 6); }
-  const up = !dev.st.on;
+  const up = !runs(dev.st);
   if (e > 0.01 && up !== v.heard) { v.heard = up; au._burst(420, 0.07, 0.09 * k / e, 3); }                 // the knife's clunk
 }

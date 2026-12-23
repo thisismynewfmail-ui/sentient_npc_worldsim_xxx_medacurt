@@ -385,8 +385,13 @@ class Galvanic(Kind):
         """On her seat's surface: over its block's 0.625 m, a little before the cell's middle so that her shins hang clear
         of it (pose_galvanic.js SEAT is the same)."""
         sc = dev.get("sc")
-        c = sc[slot] if isinstance(sc, list) and 0 <= slot < len(sc) else dev["a"]
-        f = int(c[3] if len(c) > 3 else dev.get("f", 0)) & 3
+        if isinstance(sc, list) and 0 <= slot < len(sc):
+            c = sc[slot]
+            f = int(c[3] if len(c) > 3 else dev.get("f", 0)) & 3
+        else:                                            # (no plan of its places: the row about its block)
+            f = int(dev.get("f", 0)) & 3
+            a, side, off = dev["a"], DIRS[(f + 1) & 3], 2 * slot - (SEATS - 1)
+            c = [a[0] + side[0] * off, a[1], a[2] + side[1] * off]
         return [c[0] + 0.5 + DIRS[f][0] * SEAT_FWD, c[1] + SEAT_H, c[2] + 0.5 + DIRS[f][1] * SEAT_FWD], yaw_of(f)
 
     def line(self, H, hive, dev):

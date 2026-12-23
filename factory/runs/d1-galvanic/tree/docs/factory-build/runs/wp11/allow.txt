@@ -1,4 +1,0 @@
-sentient/hollow/panel.py
-sentient/hollow/panel_text.py
-sentient/hollow/alarm.py
-tests/test_hollow_panel.py

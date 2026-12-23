@@ -1,6 +1,0 @@
-# hrun wp17 heavy 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp17/mutate.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp17/mut M2,M16
-# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17  start 2026-12-18T04:03:40+00:00
-M2 the queue ignores the I/O budget                        rc=1  1 FAIL  FAIL B3: queued operations run by priority then age (bfdaceg), a key once (False), within 4 loads an
-M16 a failing woman to a working kind                      rc=1  2 FAIL  FAIL B4: refused - {'minor': 'not an adult woman', 'man': 'not an adult woman', 'not ours': "not the
-caught 2 of 2
-# rc=0  36s

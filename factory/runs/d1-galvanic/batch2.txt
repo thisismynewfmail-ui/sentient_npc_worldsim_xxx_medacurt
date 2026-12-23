@@ -1,0 +1,13 @@
+light tests/test_hollow_background.py
+light tests/test_hollow_chores.py
+light tests/test_hollow_holds.py
+light tests/test_hollow_words.py
+light tests/test_hollow_decks.py
+light tests/test_hollow_framework2.py
+light tests/test_hollow_logistics.py
+light tests/test_hollow_econz.py
+light tests/test_hollow_cantor2.py
+light tests/test_hollow_panel_client.py
+light tests/test_hollow_biomech.py
+light tests/test_hollow_work_devices.py
+light tests/test_hollow_body_devices.py

@@ -1,9 +1,0 @@
-M1 lumen loot ignores the reserve             rc=1  1 FAIL  FAIL D3: lumen loot refused at the reserve and half a cell above it; above, only what lies over it (5 of 5; 3.
-M2 discharge ignores the reserve              rc=1  3 FAIL  FAIL E1: 1200 x 1 s = 1 x 1200 s - every stock, lumen, the cistern, the stored lines and the banks within 1 % 
-M3 lumen rationing ignores the reserve        rc=1  1 FAIL  FAIL E3/D3: a non-care consumer of lumen (the skin vat) gets nothing at the reserve, the reserve kept (2.360)
-M4 a dark deck lets its care kinds go         rc=1  4 FAIL  FAIL E2 FAILED: deck 2 dark - its frame and organ let go, its cradle (care, on the reserve) kept; decks 1 and 
-M5 no dark moves                              rc=1  1 FAIL  FAIL D3: deck 1 dark - its women out of the world (two in a berth, the frame's set down loose) moved to the li
-M6 care_critical ignores the water tag        rc=1  1 FAIL  FAIL F1: a drought of the hive's own is care-critical (['water']); the same drought under the player's tag is 
-M7 sabotage writes no tags                    rc=1  5 FAIL  FAIL E9 stop: st.on False, pr.stopped; tagged line:pneuma and deck:1, by the player ([])
-M8 sabotage raises an alarm                   rc=1  2 FAIL  FAIL E9: no effect raised an alarm (F-5: the panel's raise_alarm is the one door) - 27 calls
-M9 care is rate-capped like the rest          rc=1  1 FAIL  FAIL E3: care past the pile's cap still draws in full from the cells (0.100 pu of care, fed 0.667)

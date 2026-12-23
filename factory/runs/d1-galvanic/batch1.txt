@@ -1,0 +1,22 @@
+heavy tests/test_hollow_factory_client.py
+light tests/test_hollow_people.py
+light tests/test_hollow_standins.py
+light tests/test_hollow_safety.py
+light tests/test_hollow_background.py
+light tests/test_hollow_saves.py
+light tests/test_hollow_chores.py
+light tests/test_hollow_holds.py
+light tests/test_hollow_words.py
+light tests/test_hollow_decks.py
+light tests/test_hollow_framework2.py
+light tests/test_hollow_logistics.py
+light tests/test_hollow_econz.py
+light tests/test_hollow_cantor2.py
+light tests/test_hollow_panel_client.py
+light tests/test_hollow_biomech.py
+light tests/test_hollow_work_devices.py
+light tests/test_hollow_body_devices.py
+heavy tests/test_hollow.py
+heavy tests/test_hollow_captive_mind.py
+heavy tests/test_hollow_controls_fuzz.py --kind galvanic
+browser tests/test_hollow_shaders.py
