@@ -1,9 +1,11 @@
 # WP-D6.5 mirrorhands: report
 
-Mirror Hands is built in its seven files, live, and merged up to factory-next 46b0af4b. Glass sleeves copy a woman's trade into the hive's library; a reel fills in two true hours, a Wright cranks the spool into the looms, and a pattern she spoiled on purpose can jam a loom hours later. The per-kind runner passes: 127 ok, 0 failed, 3 skipped. Three suites still fail one check each that is not a fault in this kind: registry and minds2 do not allow for a live kind, and controls_fuzz calls a function that does not exist. The economy and cantor2 suites also fail, and one kit check fails on a glow the framework owns.
+Mirror Hands is built in its seven files, live, and merged up to factory-next edca05be. Glass sleeves copy a woman's trade into the hive's library; a reel fills in two true hours, a Wright cranks the spool into the looms, and a pattern she spoiled on purpose can jam a loom hours later. The per-kind runner passes with 134 ok, 0 failed, 2 skipped, and the fit, pose, mind, client and one-panel gates pass. Four shared suites still fail: registry and cantor2 because the framework loads extra modules for any live kind with mind events, controls_fuzz on a missing function, and economy and cantor2 on time limits.
 
 ## Commits
 
+- 0746d37e281b689eefa7182abddfea4479a2a9c9 Merge factory-next into fp/d6-mirrorhands: the runner's second half, one kind's panel on its own, the suites over live kinds
+- da9a2fb93e57fc9abf5bba9fa1954b207d3d018b Mirror Hands: the machine keeps out of her body at every size, and a spared woman carries no load
 - 926444bb9454ebb6b8091b862279319b84bfc45d Merge factory-next into fp/d6-mirrorhands: one lock a place, the player's pick reaches the effect
 - 6080a87757ab6d14de9549eac8f5eda125eed652 Mirror Hands: switched off, it lets her hands be and its lights go down
 - 28293525e559feb1193d72985b2421293a7ec1af Merge factory-next into fp/d6-mirrorhands: the per-kind runner
@@ -18,45 +20,71 @@ Mirror Hands is built in its seven files, live, and merged up to factory-next 46
 
 ## Acceptance
 
-- **test_hollow_kind --kind mirrorhands**: pass: 127 ok, 0 failed, 3 skipped (U5 no effect of its own; U-C and G4 wait for code not in the game). --world is described in the runner's help but not built yet, so the real session was not run
-- **lines, words, devices, captive_mind --no-world**: pass on the final merge
-- **people --no-browser, shaders (browser)**: pass at 6080a877, before the last merge, which changed only server and test files
-- **factory_client**: pass in the timed lane on the final merge. Earlier loaded runs missed the 0.05 ms frame limit, for older kinds only
-- **panel**: pass in the timed lane on the final merge; under load the first run missed the 0.3 ms values limit on another kind (orrery, 0.383 ms)
-- **registry**: 1 FAIL, caused by a kind being live: the dump comparison. panel.py adds framework verbs to a live kind's row and the dump tool loads no kinds. Passes on factory-next (checked at d6a9bea)
-- **minds2**: 1 FAIL, caused by a kind being live: the suite expects that none is
-- **controls_fuzz**: 1 FAIL, same on factory-next: it calls economy._fail, which does not exist
-- **economy**: 1 FAIL: its 3 s runtime limit (4.85 s; not re-run after the last two merges). factory-next also missed it (3.69 s)
-- **cantor2**: 5 FAIL at the merge of c838d9c7, the same five on factory-next at 1418ad42: two rule checks, two decision times, the runtime. Not re-run after 46b0af4b changed that suite
-- **devkit panel gate, 20 walks, timed**: pass on the final merge. Whether it reaches the spool varies: two earlier runs said never offered
-- **devkit client check**: 1 FAIL: switched off, the shared body glow stays lit. The framework writes it, and the kit's own demo, the loom, cradle and dynamo fail the same check. This kind's own parts rest and dim. Otherwise 7 draws, 13,466 triangles, 0 bytes a frame
-- **devices gallery**: no gate failure at 6080a877; device sheet read. Panels and row read in the renders just before it
-- **people gallery, holds**: console clean; the four mirrorhands rows read: seated, neutral, dressed. Rendered before the later merges
+- **test_hollow_kind --kind mirrorhands (runner 7adb5dd0)**: pass: 134 ok, 0 failed, 2 skipped (U5: no effect of its own; U-C: chores.py is not in the game yet). --world does not exist yet
+- **test_hollow_panel_kind --kind mirrorhands**: pass, every control pressed in the browser code
+- **minds2, panel, devices, lines, words, captive_mind --no-world, people --no-browser, shaders**: pass
+- **factory_client (timed lane)**: pass
+- **registry**: 1 FAIL, not on factory-next: kindspec._event imports life.mind for any live row with events
+- **cantor2**: 4 FAIL: the same import in its purity check, and three time limits that factory-next also misses
+- **controls_fuzz**: 1 FAIL, same on factory-next: section S4 calls economy._fail, which does not exist
+- **economy**: 1 FAIL, same on factory-next: its 3 s runtime limit (3.62 s in the timed lane; factory-next 4.22 s under load)
+- **devkit check_fit, 8 modes, 3 heights**: pass: nothing deeper than 2 cm in her body, nothing through a skirt, soles within 4.5 cm. It failed all three before I rebuilt the stool, footrest and sleeves
+- **devkit check_pose, check_mind**: pass
+- **devkit client check**: pass: 7 draws, 13,546 triangles, 0 bytes a frame, at rest and dark when switched off or without power
+- **devices gallery**: no gate failure; final sheet read. The grey anchor block shows at the seat
+- **people gallery, holds**: ran clean; the four mirrorhands rows read: seated, neutral, dressed
 - **owncheck**: CLEAN, 7 files; worktree clean; every commit signed
 
-Command form, from the worktree root: `F/plan/bin/hrun d6-mirrorhands <lane> <timeout> tests/test_hollow_<suite>.py`. Failing suites were also run on a bare export of factory-next.
+Command form, from the worktree root: `F/plan/bin/hrun d6-mirrorhands <lane> <timeout> tests/test_hollow_<suite>.py`. registry, cantor2, controls_fuzz and economy were also run on a bare export of factory-next edca05be.
+
+## check_fit
+
+`check_fit.py mirrorhands --modes work,defiant:0.08:0.05,slump:0:0.55,watch,despair:0:1,panic:0.6,struggle:1,endure`
+
+```
+ok   the kind builds and runs, the pose is registered (no errors)
+     141795 points of the machine within her reach, 1152 moments; seat at (0.00, 0.64, -0.08)
+ok   no solid part of the machine deeper than 20 mm inside her body
+     touching her (allowed): bone | shin+foot (stood on) 4.6 cm; bone (instanced) | hair 3.5 cm; glassF (moving) | hair 2.9 cm; filament (instanced) | hand (holds on) 2.4 cm; glassF (moving) | hand (holds on) 2.3 cm; filament (instanced) | hair 2.2 cm; bone (instanced) | thigh 2.0 cm; att:sinew (moving) | forearm 1.8 cm; bone (instanced) | hand (holds on) 1.5 cm; bone (instanced) | head 1.4 cm
+ok   nothing stands through her skirt's cloth
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.000 filament (instanced) hand R 0.000 filament (instanced) back 0.117 chitin             soles 0.04 / 0.04 over bone
+  1.50 m, state 2   hand L 0.199 bone (instanced)   hand R 0.199 bone (instanced)   back 0.117 chitin             soles 0.04 / 0.04 over bone
+  1.67 m, state 1   hand L 0.000 filament (instanced) hand R 0.000 filament (instanced) back 0.122 chitin             soles 0.02 / 0.01 over bone
+  1.67 m, state 2   hand L 0.182 bone (instanced)   hand R 0.183 bone (instanced)   back 0.122 chitin             soles 0.02 / 0.01 over bone
+  1.92 m, state 1   hand L 0.000 glassF (moving)    hand R 0.000 glassF (moving)    back 0.130 chitin             soles -0.02 / -0.03 over bone
+  1.92 m, state 2   hand L 0.157 bone (instanced)   hand R 0.158 bone (instanced)   back 0.130 chitin             soles -0.02 / -0.03 over bone
+ok   both soles within 4.5 cm of what carries them at every height
+
+0 failure(s)
+```
 
 ## Pictures read
 
-- out/d6-mirrorhands/final2/mirrorhands.png (the last look)
-- out/d6-mirrorhands/final/mirrorhands.png, panel_mirrorhands.png, _failing, _empty, _seq
-- out/d6-mirrorhands/v7/rows_mirrorhands.png; an earlier custom view from the front and her left
-- out/d6-mirrorhands/tabs: Held, Machine and Tamper at full length (before the Palate row was removed)
-- out/d6-mirrorhands/people_final/hollow_holds.png, the four mirrorhands rows
+- out/d6-mirrorhands/final3/mirrorhands.png, the last look
+- out/d6-mirrorhands/b4 and b5: from behind, from the front and close from her side, without the anchor block
+- out/d6-mirrorhands/people_final2/hollow_holds.png, the four mirrorhands rows
+- out/d6-mirrorhands/final/panel_*.png and out/d6-mirrorhands/tabs (Held, Machine, Tamper at full length), before the last changes to the panel's values
+- out/d6-mirrorhands/v7/rows_mirrorhands.png, before the stool was rebuilt
 
-## Faults the pictures and suites found, fixed
+## Faults found and fixed after the machine first looked finished
 
-- `Color.lerp`, `_raise`, `glowStep` and `c01` boxed numbers in frame(): 82 to 0 bytes a frame
-- a woman just set in read as resting, so the sleeves stood off her arms: she now reads as followed
-- 24 filaments and long trade names overlapped on the panel: 12 and one-word names
-- the panel claimed a gain for the gut's recipe that nothing gives: removed
-- warmth was lost on seating, so an unrelated act raised her projected strain: kept
-- a stopped machine went on following her with every thread lit: it rests and dims now
+- the seat stood in short women's shins, ribs through long skirts, round sleeves through square forearms, her feet in the footrest
+- a fright dragged her arms, and the sleeves with them, into her chest
+- the sleeves were drawn mirrored
+- switched off, it went on following her with every thread lit
+- while the floor eased her the panel said her load was at the limit
+- the panel claimed a gain for the gut's recipe that nothing gives
+- `collect` stored its goods itself, which the castes' code reads as not done
+- the row did not name the panel engine's own verbs, which failed the registry's dump check
+- every other chore prodded with a wand: it tends now
+- numbers boxed in frame(): 82 to 0 bytes a frame
 
 ## Deviations
 
-Seat at (0, 0.64, -0.08) instead of (0, 0.48, 0.1), because the anchor block is solid to 0.625. Exertion 0.08 instead of 0.12, which reached deadly heat in one huge step. Budget 9 draws and 14k triangles near instead of 6 and 6k. Glass is drawn only near. Warmth stays with the sleeves when the woman is changed. The panel shows no gain for the Palate, because nothing reads the cooking knowledge yet. The fine plate at 0.1 x crafting has no rule in the economy.
+Seat at (0, 0.64, -0.08) instead of (0, 0.48, 0.1), above the anchor block, which is solid to 0.625. Exertion 0.08 instead of 0.12, which reached deadly heat in one huge step. Budget 9 draws and 14k triangles near instead of 6 and 6k. Glass is drawn only near. The sleeves cover her hands and the lower part of her forearms, not the whole forearm, because longer ones cut into her upper arms. Warmth stays with the sleeves when the woman is changed. The panel shows no gain for the Palate, because nothing reads the cooking knowledge yet. The fine plate at 0.1 x crafting has no rule in the economy.
 
 ## Notes
 
-needs.md lists the faults in others' files. Two will hit every kind: the registry dump check once a kind is live, and the body glow that ignores the off switch. Not checked: the spool's icon (a magenta stand-in in the gallery panel; its drawing has since landed) and the Hive and Looks tabs as pictures.
+Until the framework stops drawing the anchor block, a grey slab shows at the seat; I viewed the stool without it in a scratch copy. By mistake I once ran the Mending Arbour builder's commit script, which had replaced mine in the shared scratch folder; git refused it and their branch is unchanged. Not checked: a real session, the spool's icon in the game, the sleeve-glow dial and the Hive and Looks tabs as pictures. The panel pictures I read predate the last changes to its values. needs.md has the details.
