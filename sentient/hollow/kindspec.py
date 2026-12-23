@@ -48,6 +48,7 @@ import importlib
 import json
 import math
 import re
+import sys
 
 GAME_HOUR = 50.0                    # clock seconds a game hour (== sentient.life.memory.GAME_HOUR: tested)
 GAME_DAY = 24.0 * GAME_HOUR
@@ -1303,7 +1304,7 @@ def _cross(where, row, strict):
 
 
 # ====================================================================== the registry
-SPECS = {}                          # kind -> its row (rows are dicts: panel.compile_controls writes verbs and effects)
+SPECS = {}                          # kind -> its row (its file's; a table never writes into it)
 BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned)
 _INDEX = {}
 
@@ -1699,6 +1700,16 @@ REPAIR_PLUS = {"gems": ("dynamo", "galvanic", "ignition", "vigil", "orrery"),
                "silk": ("ganglion", "lattice", "mindseye", "mirrorhands", "memory", "vigil")}
 
 
+def acts_of(kind):
+    """(verbs, effects) of a kind: its compiled table's where its class has one (panel.compile_controls: the framework's own
+    among them), else its row's."""
+    dv = sys.modules.get(__package__ + ".devices")
+    k = getattr(dv, "KINDS", {}).get(kind)
+    if getattr(k, "controls", None) is not None:
+        return dict(k.verbs), dict(k.effects)
+    return field(kind, "verbs", 2) or {}, field(kind, "effects", 2) or {}
+
+
 def chores_for(kind, gen=1):
     """The kind's ChoreSpecs in a hive of generator `gen`: its own (gen 2: with its v2 overrides) and, in a gen-2 hive,
     the generic repair and regrow - and service for a kind with a sabotage verb or dials (G-8)."""
@@ -1706,7 +1717,7 @@ def chores_for(kind, gen=1):
     if gen != 2:
         return own
     jobs = {c["job"] for c in own}
-    verbs = field(kind, "verbs", 2)
+    verbs = acts_of(kind)[0]
     for c in GENERIC_CHORES:
         if c["job"] in jobs:
             continue

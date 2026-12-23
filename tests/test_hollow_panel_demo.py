@@ -8,6 +8,10 @@ In your own dev_<key>.py the imports are relative (`from . import panel as P`, `
 fields come from your KindSpec row, the last line is `register(YourKind)`, and DONE and LOG live in klines/<key>.py.
 """
 import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))        # (the file read by itself: the game's modules)
 
 from sentient.core.rng import clamp
 from sentient.hollow import devices as DV
