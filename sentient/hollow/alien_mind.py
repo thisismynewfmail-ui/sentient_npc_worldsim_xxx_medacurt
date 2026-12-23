@@ -1146,9 +1146,8 @@ def _distress(H, ctx, n, hive, see, now, add):
                                   "after": dev["id"], "call": None, "legs": None})
             if isinstance(got, dict):
                 told[o.id] = now
-                cs = (hive.get("eco") or {}).get("cantor")
-                if isinstance(cs, dict) and isinstance(cs.get("after"), dict):
-                    cs["after"][o.id] = {"dev": dev["id"], "why": "after", "t": round(now, 1)}
+                if isinstance(hive.get("eco"), dict):
+                    CT._cs(hive)["after"][o.id] = {"dev": dev["id"], "why": "after", "t": round(now, 1)}
                 AA.think(n, ctx, "keeper")
                 continue
         censer = _censer(H, hive, dev)
@@ -1195,7 +1194,8 @@ def _slipped(H, ctx, n, hive, mine, tend, now, add):
     tab = C.table(H, hive, "slipped")
     for nid in sorted(tab, key=tab.get):
         o = ctx.active.get(nid)
-        if now - float(tab[nid]) > SETTLE_FRESH or (o is not None and not o.d.get("crown")):
+        gone = AA.claimed(H, "settle:" + nid, None, now, ttl=60.0)      # (somebody is on his way to her already)
+        if (now - float(tab[nid]) > SETTLE_FRESH and not gone) or (o is not None and not o.d.get("crown")):
             del tab[nid]
         elif o is not None and C.deck_at(hive, o.pos) in mine and not AA.claimed(H, "settle:" + nid, n.id, now, ttl=60.0) \
                 and (AA.rt_of(n).get("ch_no") or {}).get("settle:" + nid, -1.0) <= now:

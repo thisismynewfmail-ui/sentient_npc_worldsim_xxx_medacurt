@@ -308,8 +308,8 @@ def is_open(H, hive, dev, c, now):
     broken = bool(dev.get("broken"))
     if broken != (c.job == "regrow") or (broken and isinstance(dev.get("regrow"), dict)):
         return False
-    if c.ledger and not ECO.is_v2(hive):
-        return False
+    if (c.ledger or 1 not in (KS.SPECS.get(dev.get("kind")) or {}).get("gen", ())) and not ECO.is_v2(hive):
+        return False                                    # (the factory's own machines live off its books: none without them)
     try:
         return _true(c, H, hive, dev, now)
     except Exception:

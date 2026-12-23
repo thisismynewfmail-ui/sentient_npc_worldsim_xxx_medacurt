@@ -1374,6 +1374,7 @@ class HollowSettle(HollowAction):
         if her is None or not her.alive or not self._hers(her) or her.d.get("tether"):
             return "done"
         cell, at, kind = self._at(her)
+        claim(self.H, "settle:" + her.id, npc.id, ctx.now())
         if self.phase == "go":
             r = self.walk(npc, ctx, dt)
             if r == "stuck" or self.over(90.0):

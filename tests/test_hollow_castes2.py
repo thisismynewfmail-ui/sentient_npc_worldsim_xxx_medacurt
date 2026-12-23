@@ -973,6 +973,23 @@ def alone(x):
     from sentient.hollow import gallery as GAL
     keep = (CT.decide, CT.decide_v2, GAL.stock)
     CT.decide = CT.decide_v2 = GAL.stock = lambda *a, **k: None
+
+    def led():
+        """Whom a Keeper has on his cord, or has set out for."""
+        got = set()
+        for u in keepers(x):
+            got.add((x.mgr.active[u].d["hollow"].get("lead") or {}).get("id"))
+            cur = act(x, u)
+            if cur is not None and cur.name in ("hollow_order", "hollow_lead", "hollow_subdue"):
+                got.add(cur.kw.get("target"))
+        return got - {None}
+
+    def settled(i):
+        """(who is on a cord already comes to where she was going first: she would sit down in the section's own machine)"""
+        going = led()
+        x.h["orders"] = [o for o in x.h.get("orders") or [] if o.get("id") in going]
+        return not going
+    ticks(x, 6000, settled)
     was, x.h["orders"] = x.h.get("orders") or [], []
     try:
         yield
@@ -1041,10 +1058,16 @@ def turned(x, *devs):
         C.forget(x.H, x.h)
 
 
-def free_dev(x, kinds, deck, not_in=()):
-    """An empty machine of these kinds on the deck with a stand, the nearest to the hive's middle first - or None."""
+def off(dev, d, m=8.0):
+    """Is this machine's stand a walk away from that one's?  (Side by side, a Keeper hands her across in a breath.)"""
+    return dev is None or abs(d["stand"][0] - dev["stand"][0]) + abs(d["stand"][2] - dev["stand"][2]) >= m
+
+
+def free_dev(x, kinds, deck, not_in=(), away=None):
+    """An empty machine of these kinds on the deck with a stand (a walk away from `away`), the nearest to the hive's middle
+    first - or None."""
     ds = [d for d in x.h["devices"].values() if d["kind"] in kinds and C.deck_of(x.h, d) == deck and d.get("stand")
-          and not d.get("broken") and not any(d.get("occ") or ()) and d["id"] not in not_in]
+          and not d.get("broken") and not any(d.get("occ") or ()) and d["id"] not in not_in and off(away, d)]
     return min(ds, key=lambda d: (abs(d["stand"][0] - x.h["x"]) + abs(d["stand"][2] - x.h["z"]), d["id"]), default=None)
 
 
@@ -1231,13 +1254,14 @@ def dock(x, st):
         st["st"]["dock"] = 1
 
 
-def room(x, kinds, deck, not_in=()):
+def room(x, kinds, deck, not_in=(), away=None):
     """free_dev - or, all of them taken, one whose occupant is let go to a berth first."""
-    d = free_dev(x, kinds, deck, not_in)
+    d = free_dev(x, kinds, deck, not_in, away)
     if d is not None:
         return d
     for d in sorted(x.h["devices"].values(), key=lambda d: d["id"]):
-        if d["kind"] in kinds and C.deck_of(x.h, d) == deck and d.get("stand") and not d.get("broken") and d["id"] not in not_in:
+        if d["kind"] in kinds and C.deck_of(x.h, d) == deck and d.get("stand") and not d.get("broken") and d["id"] not in not_in \
+                and off(away, d):
             for nid in [o for o in d["occ"] if o]:
                 n = x.mgr.active.get(nid)
                 b = free_dev(x, ("berth",), 1, not_in)
@@ -1262,9 +1286,9 @@ def w_capsule(x, seed):
     Tube = tube_kind()
     works = ("cocoon", "loom")
     s3 = room(x, works, 3)
-    s1 = room(x, ("berth",), 1, (s3["id"],))
-    to = room(x, ("berth",), 1, (s1["id"], s3["id"]))
     frm = room(x, works, 3, (s3["id"],))
+    s1 = room(x, ("berth",), 1)
+    to = room(x, ("berth",), 1, (s1["id"],), away=s1)        # (the berths last: whoever sat in the others was moved to one)
     with alone(x), standins(x, ("tt_tube", Tube, TUBE)), \
             turned(x, (s3, "tt_tube", 1, {"dock": 2, "eta": 0.0}), (s1, "tt_tube", 1, {"dock": 2, "eta": 0.0})):
         her = captive(x, frm)
@@ -1446,10 +1470,9 @@ def w_distress(x, seed):
     from sentient.hollow import captive_mind as CM
     H, h, mgr = x.H, x.h, x.mgr
     Breath = breath_kind()
-    ds = []
-    for _ in range(3):
-        ds.append(room(x, ("berth",), 1, [d["id"] for d in ds]))
-    bed, seat, cen = ds
+    bed = room(x, ("berth",), 1)
+    seat = room(x, ("berth",), 1, (bed["id"],), away=bed)
+    cen = room(x, ("berth",), 1, (bed["id"], seat["id"]))
     roles = AL.ROLES["calm"]
     AL.ROLES["calm"] = ("tt_calm",)
     try:
@@ -1484,6 +1507,9 @@ def w_distress(x, seed):
             check((((h["eco"].get("cantor") or {}).get("after") or {}).get(her.id) or {}).get("dev") == bed["id"],
                   "... the Cantor remembers where she goes back to")
             h["orders"] = []
+            for u in keepers(x):                    # (whoever had set out on that order: back to his own work)
+                if (getattr(act(x, u), "kw", None) or {}).get("target") == her.id:
+                    put(x, mgr.active[u], mid(mgr.active[u].d["hollow"]["home"]))
             put(x, k, mid(bed["stand"]))
             if (her.d.get("ahold") or {}).get("dev") != bed["id"]:
                 captive_back = H.devices.put(her, bed["id"], None, by=h.get("cantor"))
@@ -1640,6 +1666,7 @@ def w_hands(x, seed):
 
         def crate(i):
             h["eco"]["line"]["pneuma"] = 0.0
+            h["eco"].setdefault("fb", {})["walk"] = {"tag": False, "by": None}      # (the ledger's own word for it: economy.fallbacks)
             for u in H.units_of(h, "drone"):
                 n = mgr.active.get(u)
                 if n is not None and n.d["hollow"].get("crate"):
@@ -1654,6 +1681,7 @@ def w_hands(x, seed):
               "K the tube without breath: a Drone (%s) carries the crate from deck 3 up to the Vault Hall in its arms (decks %s, tend %s, "
               "%s ticks)" % (ev.get("by"), sorted(ev["decks"]), sorted(ev["tend"]), got))
         h["eco"]["line"]["pneuma"] = 1.0
+        h["eco"]["fb"].pop("walk", None)
         # ---- a crown that slipped
         loom = room(x, ("loom",), 3)
         her = captive(x, loom)
@@ -1717,7 +1745,7 @@ def w_hands(x, seed):
         heart = next(d for d in h["devices"].values() if d["kind"] == "frame" and d.get("stand"))
         ticks(x, 20)
         h["alarm"] = 0.7
-        up = [mgr.active[u] for u in h["units"] if u in mgr.active]
+        up = [mgr.active[u] for u in h["units"] if u in mgr.active and not mgr.active[u].body.unconscious]
         CT.heart_stop(H, h, heart)
         ticks(x, 10)
         at = {n.id: list(n.pos) for n in up}
@@ -1814,7 +1842,7 @@ def world(seed, only=None):
         ticks(X(s, s.hollow, {}, ws), 30)
         p = s.player
         near_ = sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: (t["x"] - p.pos[0]) ** 2 + (t["z"] - p.pos[2]) ** 2)
-        h = next((h for h in (s.hollow.found_hive(t, random.Random(seed + i), "labor", "small") for i, t in enumerate(near_[:12]))
+        h = next((h for h in (s.hollow.found_hive(t, random.Random(seed + i), "labor", "small") for i, t in enumerate(near_))
                   if h is not None), None)
         if not check(h is not None and C.gen_of(h) == 2, "a small factory hive founded (%s)" % ((h or {}).get("id"),)):
             return
