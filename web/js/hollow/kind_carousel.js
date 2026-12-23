@@ -31,7 +31,7 @@ const REST = [[0, 2.66, 1.2], [0.1, 2.58, 1.28], [-0.08, 2.72, 1.16], [0.04, 2.6
 const HIGH = [2.66, 3.0, 2.82, 2.64, 3.0, 2.72], VIA = [[0, 0.34], [1.2, 0.12], [0.62, -1.02], [0, 0.82], [-1.26, -0.24], [1.2, 0.02]];
 // where an instrument stands from her right wrist: the cup under her fingertips, the clamp round the sleeve. WRIST: a woman of
 // 1.67 m, for whom WORK is written
-const AT_CUP = [0.52, 0.64, 0.2], AT_BAND = [0.52, 0.47, 0.08], WRIST = 0.76;
+const AT_CUP = [0.56, 0.64, 0.2], AT_BAND = [0.52, 0.47, 0.08], WRIST = 0.76;
 const GOES = [LANCET, BAND, HORN], REACH = new Float32Array([...AT_CUP, 0.3, ...AT_BAND, 0.28, 0, 0, 0, 0]);      // (the last of each: how far outside it comes down)
 const PAWL = 18, WRAP = 19, BULB = 20;
 const PANE_AT = [0.2, -0.52, -0.2], PANE_YAW = -0.95, PW = 0.27, PH = 0.37;      // the pane's middle from its arm's tip, its turn, its half sizes
@@ -89,7 +89,7 @@ function plate(q, k, bone, chitin) {
   for (const [y, r, w] of far ? [[0.5, 0.53, 0.05], [1.06, 0.49, 0.05]] : [[0.44, 0.54, 0.046], [0.8, 0.51, 0.05], [1.2, 0.51, 0.04]]) rib(y, r, w);
   put(bone, sweep([[0, -0.02, 0.49], [0, 0.4, 0.58], [0, 0.95, 0.52], [0, 1.36, 0.6], [0, 1.68 + tall, 0.82]], (t) => 0.06 - 0.045 * t * t, { q: 1, radial: far ? 4 : 6, segs: far ? 3 : 7, knot: far ? 0 : 0.17, cap: true }));
   if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.3], [s * 0.6, 0.84, 0.17], [s * 0.605, 0.81, 0.03], [s * 0.545, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
-  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.78, 0.41], [s * 0.135, 0.92, PAD], [s * 0.145, 1.1, PAD + 0.05], [s * 0.16, 1.28, 0.49]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
+  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.72, 0.42], [s * 0.135, 0.85, PAD], [s * 0.14, 0.98, PAD + 0.02], [s * 0.155, 1.14, 0.46]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
   // the rail between her and the next: a low bow of bone from this plate's edge to that one's, on a foot of its own
   put(bone, sweep([[0.42, 0.74, 0.32], [0.66, 0.68, 0.42], [0.95, 0.63, 0.42], [1.21, 0.615, 0.51], [1.413, 0.63, 0.687], [1.558, 0.68, 0.938], [1.765, 0.74, 1.096]], (t) => 0.026 + 0.012 * Math.abs(2 * t - 1), { q: 1, radial: far ? 3 : 4, nseg: far ? 5 : 9 }));
   if (!far) put(bone, sweep([[1.21, 0.62, 0.51], [1.25, 0.3, 0.46], [1.22, -0.03, 0.5]], (t) => 0.02 + 0.03 * t * t, { q: 1, radial: 4, nseg: 3 }));

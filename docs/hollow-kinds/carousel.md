@@ -12,32 +12,35 @@ What it learns of a woman decides which hall she goes to.
 The factory's sorting brain, made visible. Every newcomer - and every captive again after three game days in rotation
 (two in archive hives) - stands on one of six cradle-plates near the rim of a black disc six metres across. A mast of
 vertebrae goes up through its middle and never turns; six long bone arms hang folded from the mast's crown, and each
-unfolds only over a plate with a woman on it. The disc turns sixty degrees at a time, 6 swings a game hour (times the
+unfolds only over a plate with a woman on it: up over her head, down outside her, and then in to her hand or her face,
+and back the same way before the disc moves. A rail of bone runs from plate to plate. The disc turns sixty degrees at a time, 6 swings a game hour (times the
 Lung's rhythm and the deck's power): six swings are one grading.
 
 | station | what happens | what the hive reads |
 |---|---|---|
-| plate | the disc under her feet dips and settles | build |
+| plate | the treadle under her soles goes down two centimetres | build |
 | lancets | five drops climb five glass threads | blood type, haemoglobin, platelets, titre, marrow |
 | horn and grip | one long breath, one squeeze of a bulb | stamina, voice |
 | bell | a clapper behind her says when it likes | nerve |
 | pane | lines of light on glass beside her | mind; the anatomy study |
-| bander | a soft bracelet over her sleeve | her place in the Tally |
+| bander | a soft bracelet over her sleeve, a small light on it | her place in the Tally |
 
 A reading is as sure as the dial and the dwell that took it. Where it is too unsure the Cantor takes the middle of all
-women instead. What it learns is her ledger entry; the Cantor sends her on by it, through one of six gates.
+women instead. Out of the world her own record is opened once, when the grading ends; until it has been, her entry is
+marked unsure and nothing is guessed. What it learns is her ledger entry; the Cantor sends her on by it, through one of six gates.
 
 ## The chain behind it
 
 Climbers on the Endless Stair turn the line shaft; the shaft turns the disc. Under a torque of 0.3 the disc moves at a
 third of the pace, and only with a Keeper leaning on the long lever at its edge (chore `turn`); in the player's sight with no Keeper
-there it stands. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
+there it stands. The finished bands stand on a horn at the bed's near edge, as many as the tray holds. Each woman read leaves a ledger entry, a grade and a band; a newcomer leaves town dust as well, a new
 subject a reflex (only if the bell rang for her) and a line of anatomy (only if the pane was lit).
 
 ## What she can do
 
 Falter: shallow breath, a slack grip, a stare at the wrong lamp. Stamina, voice and nerve then read low, times
-(1 - 0.35 falter), and she goes somewhere gentler. A second reading that disagrees with the first is noted in her entry.
+(1 - 0.35 falter), and she goes somewhere gentler. A reading that disagrees with the last sure one is noted in her entry.
+While the floor spares her she rides on and no arm comes to her.
 Women on neighbouring plates whisper it to each other over the rail. Her other modes: endure, watch, plead, panic.
 
 ## What a player can do
@@ -50,7 +53,8 @@ Women on neighbouring plates whisper it to each other over the rail. Her other m
 * **Cloud** her entry: the hive no longer trusts what it knew of her. **Jam** the empty wheel: nobody in the hive is
   graded until a Wright has cleared it. **Take a band:** a spare, four a game day.
 
-Clues: beads of amber at the pawl are the lock, red ones a jam; the bell's clapper hangs wrapped when it is muted; the
+Clues: a ring of amber round the ratchet is the lock; an ember under a raised pawl, with every arm stuck half out, a
+jam; arms folded tight mean it is switched off, arms hanging slack that it has no power; the bell's clapper hangs wrapped when it is muted; the
 seam under the rim is the deck's power; a slow, even swing means somebody is pushing.
 
 ## Where and how
@@ -79,13 +83,14 @@ replaces the Maw's burned mark in every hive (never a burn; an old mark fades wi
 | places | 6, pose `carousel`; not counted as room for captives |
 | release | "Lower her plate" |
 | power | 0.01 a place at work, let go second when a deck runs short |
-| makes a game hour | ledger 1, grade 1, census 1, towndust 0.2, reflex 0.04, anatomy 0.06 |
+| makes a game hour | ledger 1, grade 1, census 1 |
+| makes once from each new woman | towndust 0.2, reflex 0.04 (bell heard), anatomy 0.06 (pane lit) |
 | uses a game hour | torque 0.3 |
 | holds | a tray of census 12 |
 | wanted most by | the transport doctrine |
 
-How the rates are read: a woman graded: an entry in the ledger, a grade, a band; town-dust a newcomer, reflex and
-anatomy a new subject. Under torque 0.3 a Keeper turns it at a third of the pace.
+How the rates are read: a woman graded: an entry in the ledger, a grade, a band. She leaves for a gate once the entry of
+this visit is written (`ledger.fin`); an older entry is only why she came. Under torque 0.3 a Keeper turns it at a third of the pace.
 
 The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
 
@@ -98,6 +103,9 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 | `pane` | 0 | the lantern pane lit |
 | `jam` | 0 | the ratchet jammed |
 | `lock` | 0 | the ratchet locked |
+| `cuf` | 0 | the plates whose cuffs hang open (6 bits) |
+| `ban` | 0 | the women whose bracelet has its light (6 bits) |
+| `mag` | 0 | whole bands on the bander's stack, 0..12 |
 
 Its files: `sentient/hollow/kspec/carousel.py`, `sentient/hollow/dev_carousel.py`, `sentient/hollow/klines/carousel.py`,
 `web/js/hollow/kind_carousel.js`, `web/js/hollow/pose_carousel.js`, `tests/kinds/carousel.py`. The design: plan.md
