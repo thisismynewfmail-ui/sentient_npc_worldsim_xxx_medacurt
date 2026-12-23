@@ -21,6 +21,10 @@ THOUGHTS = {
     ],
 }
 
+PERSONA = None
+WORDS = {}
+PAINS = None
+
 DONE = {
     ("tally", "dim"): "You pinch the glow out of her vial. Somewhere above, feet turn that way.",
     ("tally", "tangle"): "The tendons bind. The drum groans round once more and stands.",

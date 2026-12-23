@@ -86,4 +86,4 @@ many of those held are heard), Hive (the rounds), Tamper, Looks (palette hive, e
 | `bd` | 0 | whole spare bands on the comb, 0 to 12 |
 
 Its files: `sentient/hollow/kspec/tally.py`, `sentient/hollow/dev_tally.py`, `sentient/hollow/klines/tally.py`,
-`web/js/hollow/kind_tally.js`, `web/js/hollow/pose_tally.js` (it poses nobody), `tests/kinds/tally.py`.
+`web/js/hollow/kind_tally.js`, `tests/kinds/tally.py`. It poses nobody, so it has no pose module.
