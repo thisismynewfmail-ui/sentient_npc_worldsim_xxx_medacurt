@@ -56,13 +56,13 @@ CLASS = {
                     risk=.45, intellect=.34, creativity=.14, musicality=.12, empathy=.3, romance=.0, faith=.05, greed=.04, humor=.2),
         blurb="A box on tracks with a socket on top. It was never meant to have anybody in it."),
     "errand": dict(
-        label="Errand Robot", plural="Errand Robots", short="Errand", wears=False, sex="m", height=1.05, mass=52.0, price=520.0,
-        stuff=dict(shell="tin, brass and whatever the workshop had", hp=1.0, brittle=0.8, shock=1.0, leak=0.8, rust=1.2),
-        power=0.4, dex=0.5, speed=1.0, feel=0.55, show=0.5, odd=0.035, share=0.2, gov=0.72,
-        temper=dict(openness=.5, conscientiousness=.78, extraversion=.5, agreeableness=.62, neuroticism=.36, impulsivity=.32, aggression=.14,
-                    risk=.46, intellect=.42, creativity=.34, musicality=.34, empathy=.46, romance=.0, faith=.1, greed=.08, humor=.42),
-        blurb="Small, and made for one thing. Every one of them goes about on something different and is proud of it - until somebody "
-              "needs the socket for a head that belonged on other shoulders."),
+        label="Yard Machine", plural="Yard Machines", short="Yard", wears=False, sex="m", height=1.05, mass=84.0, price=520.0,
+        stuff=dict(shell="black iron, wet hose, old porcelain and bone", hp=1.15, brittle=0.8, shock=1.0, leak=1.1, rust=1.3),
+        power=0.45, dex=0.5, speed=1.0, feel=0.55, show=0.5, odd=0.05, share=0.2, gov=0.72,
+        temper=dict(openness=.44, conscientiousness=.76, extraversion=.28, agreeableness=.5, neuroticism=.44, impulsivity=.26, aggression=.2,
+                    risk=.44, intellect=.46, creativity=.32, musicality=.3, empathy=.46, romance=.0, faith=.16, greed=.06, humor=.2),
+        blurb="What the yards make of what is left over. A back, some hands, a hose, whatever is short this month; one trade cut into the frame; "
+              "and a head to steer it, because a head is cheaper than a governor. Every piece of it was somebody's. It is all written down."),
 }
 
 
@@ -184,43 +184,47 @@ MODELS = {
         _m("crawler", "Crawler Transporter", "University Robotics Lab", 1966, 3, "carried rockets once, at one mile an hour", ("museum", "builder"), openness=.1),
     ],
     "errand": [
-        _m("stork", "Lamplighter", "Halden Gasworks", 1961, 2, "two iron stilts, a pole and a pocket of wicks; it goes over the crowd, not through it", ("road",), conscientiousness=.08, extraversion=-.1),
-        _m("panecrab", "Pane Crab", "Ordway Office Supply", 1998, 2, "eight cups and a squeegee: up one wall and down the next, looking in", ("clean", "hotel"), openness=.2, extraversion=.06),
-        _m("snail", "Mop Snail", "St. Brannock Sanitary Works", 1979, 1, "a bucket coiled up on a wet foot; nobody has ever been hurried by it", ("clean", "clinic"), neuroticism=-.16, impulsivity=-.2),
-        _m("samovar", "Samovar", "Continental Porter Co.", 1968, 3, "four litres, always hot, and twelve glasses that ring when it crosses a kerb", ("cafe", "hotel"), agreeableness=.16, extraversion=.12),
-        _m("pillar", "Pillar Box", "Royal Mail Mechanicals", 1953, 2, "cast iron, waddles, knows everybody's hand", ("post",), conscientiousness=.12, faith=.1),
-        _m("bintoad", "Bin Toad", "Reclamation Board", 1991, 1, "squats, waits, and has it before it lands", ("sweep", "scrap"), impulsivity=.16, humor=.12),
-        _m("moth", "Night Moth", "Bastion Security", 2009, 3, "canvas wings, a searchlight, and a great wish to be nearer the lamp", ("guard",), neuroticism=.12, risk=.1),
-        _m("gasbag", "Town Crier", "Pointsale Systems", 1994, 2, "a balloon with opinions about the weather", ("station", "stage"), extraversion=.3, humor=.1),
-        _m("pallbearer", "Pallbearer", "Messrs. Crole & Daughter", 1947, 3, "four long legs under black crape; it has never once been late", ("clinic", "porter"), faith=.4, empathy=.18, humor=-.2),
-        _m("ladder", "Walking Ladder", "Calder Mill Works", 1974, 1, "eleven rungs, a hammer, a mouthful of nails", ("builder", "workshop"), risk=.12, humor=.08),
-        _m("eel", "Drain Eel", "Department of Works", 1986, 2, "four metres of pipe that likes the dark and does not like rats", ("sweep", "guard"), aggression=.16, extraversion=-.14),
-        _m("barber", "Hedge Barber", "Parks Department", 1996, 2, "six legs, two pairs of shears, and views about edges", ("park", "farm"), creativity=.22, conscientiousness=.06),
-        _m("rocker", "Rocking Horse", "Tuppence & Sons, Toymakers", 1938, 3, "dappled by hand; the saddle is worn through in the middle", ("nursery", "school"), empathy=.26, agreeableness=.16, musicality=.1),
-        _m("gamp", "Gamp", "Continental Porter Co.", 1958, 2, "an umbrella stand on a spring that cannot bear to see anybody wet", ("hotel", "escort"), neuroticism=.18, agreeableness=.2),
-        _m("waiter", "Dumb Waiter", "Ordway Office Supply", 1965, 2, "a hatch, a bell, a shelf that goes up and down; it knows where you put it", ("porter", "hotel", "kitchen"), conscientiousness=.14, intellect=.08),
-        _m("crowwheel", "Crow Wheel", "Harrow & Daughters", 1977, 1, "a cage that rolls, a coat that flaps, a face for the crows to think about", ("farm", "park"), risk=.14, extraversion=.1),
-        _m("flue", "Flue Brush", "Halden Gasworks", 1956, 1, "a ball of bristles with somebody balanced on it; black by breakfast", ("sweep", "forge"), humor=.16, conscientiousness=-.06),
-        _m("organ", "Street Organ", "Schwarzwald Uhrwerk", 1931, 4, "forty-one pipes, nine tunes, and a tin monkey it is not on speaking terms with", ("music", "stage", "arcade"), musicality=.5, extraversion=.2),
-        _m("cobbler", "Paving Beetle", "Department of Roads", 1983, 2, "carries its own street in its back", ("road", "builder"), conscientiousness=.1, openness=-.1),
-        _m("hound", "Lantern Hound", "Civic Trust Fabrication", 1989, 3, "a flame in a cage of ribs, four long legs, and nowhere it would rather be than in front of you", ("escort", "guard"), agreeableness=.22, empathy=.1, risk=.12),
+        _m("gibbet", "Gibbet Lamp", "Parish Lighting Board", 1961, 2, "three legs and a gallows; what is hung from it burns, and the hands round the mast each have a light to put up", ("road",), conscientiousness=.08, faith=.1),
+        _m("glazier", "Glazier", "Ordway Reclaim", 1998, 2, "eight arms off eight people, and a blade; up one wall and down the next, looking in", ("clean", "hotel"), openness=.2, extraversion=.06),
+        _m("scour", "Scour", "St. Brannock Sanitary Works", 1979, 1, "a boiler on two backs that run as tracks; hair for brushes, teeth for a scraper, and a window in the tank", ("clean", "clinic"), neuroticism=-.16, impulsivity=-.2),
+        _m("feeder", "Feeder", "Mercy Street Kitchens", 1968, 3, "forty litres, always hot, that pulls itself along on two arms; it has several spouts, and it is patient", ("cafe", "clinic"), agreeableness=.16, empathy=.1),
+        _m("courier", "Dead-Letter Courier", "Dead Letter Office", 1953, 2, "running blades and a drum of twelve faces; it says your letter to you with the nearest", ("post",), conscientiousness=.12, creativity=.1),
+        _m("maw", "Maw", "Reclamation Board", 1991, 1, "a hopper on four rams, two shafts that turn in toward each other, and arms of its own to feed them", ("sweep", "scrap"), impulsivity=.16, aggression=.08),
+        _m("vigil", "Vigil", "Bastion Security", 2009, 3, "four fans, a light, four people's eyes, and a back that hangs down behind with a hand on the end", ("guard",), neuroticism=.12, risk=.1),
+        _m("lung", "Crying Lung", "Civic Address Company", 1994, 2, "a pair of them, sewn up tight and still going; a horn in the mouth of whoever is under it", ("station", "stage"), extraversion=.2, neuroticism=.08),
+        _m("bearer", "Bone Bearer", "Messrs. Crole & Daughter", 1947, 3, "black lacquer and gilt on four tall legs; two rows of ribs that open under it, and close", ("clinic", "porter"), faith=.4, empathy=.18, humor=-.1),
+        _m("scaffold", "Walking Scaffold", "Calder Mill Works", 1974, 1, "a back for each rail and thigh bones for rungs; somebody goes up and down between them with a torch", ("builder", "workshop"), risk=.12, conscientiousness=.06),
+        _m("gullet", "Drain Gullet", "Department of Drains", 1986, 2, "four metres of pipe that has learned to swallow, and three rings of teeth that do not turn the same way", ("sweep", "guard"), aggression=.16, extraversion=-.1),
+        _m("reaper", "Line Reaper", "Harrow & Daughters", 1996, 2, "it was built to take limbs off a moving line; it does wheat now, at the same height", ("park", "farm"), aggression=.08, conscientiousness=.06),
+        _m("knacker", "Knacker", "Halden Yard", 1938, 3, "a saw, an apron, and a rail of what he has had off others, going round behind his head", ("scrap", "workshop"), empathy=-.12, conscientiousness=.12, intellect=.08),
+        _m("pall", "Pall", "Crole Tannery", 1958, 2, "one skin on seven long fingers; it keeps the rain off you, and it is warm to the touch", ("hotel", "escort"), neuroticism=.18, agreeableness=.16),
+        _m("larder", "Cold Larder", "Northern Cold Stores", 1965, 2, "six drawers and a motor; it knows what is in all of them, and one of them does not stay shut", ("porter", "hotel", "kitchen"), conscientiousness=.14, intellect=.08),
+        _m("wheel", "Breaking Wheel", "Assize & County Supply", 1977, 1, "two iron rims with eight arms for spokes, told to hold on; in the middle, in irons, whoever it was for", ("farm", "park"), neuroticism=.2, extraversion=.06),
+        _m("clinker", "Clinker", "Halden Gasworks", 1956, 1, "what was raked out of the furnace, on two wire brushes, with the furnace", ("sweep", "forge"), neuroticism=-.1, risk=.12),
+        _m("choir", "Glass Choir", "Schwarzwald Uhrwerk", 1931, 4, "thirteen throats in glass, a lung for all of them, nine hymns, and an arm that has never stopped turning the handle", ("music", "stage", "arcade"), musicality=.5, creativity=.12),
+        _m("paviour", "Paviour", "Department of Roads", 1983, 2, "a roller, a stamp, a kettle of tar, and jaws that will make road of anything", ("road", "builder"), conscientiousness=.1, openness=-.1),
+        _m("courser", "Courser", "Civic Trust Fabrication", 1989, 3, "made to catch people up; four long bones, a cold light in the ribs, and now it is told to go in front", ("escort", "guard"), empathy=.1, risk=.14),
     ],
 }
 INDEX = {c: {m["key"]: i for i, m in enumerate(ms)} for c, ms in MODELS.items()}
 N_MODELS = 20
+# (what they were called before the yards had them: worlds saved then say it by name here and there)
+INDEX["errand"].update({"stork": 0, "panecrab": 1, "snail": 2, "samovar": 3, "pillar": 4, "bintoad": 5, "moth": 6, "gasbag": 7, "pallbearer": 8, "ladder": 9, "eel": 10, "barber": 11, "rocker": 12,
+                        "gamp": 13, "waiter": 14, "crowwheel": 15, "flue": 16, "organ": 17, "cobbler": 18, "hound": 19})
 
-# the little ones, each on something of its own: how high its socket is off the ground (metres, to the top of the collar), how fast it goes
-# (times a body's own pace), how far off the ground it hangs, whether it came with arms, and what it is that it goes about on
-#              tall  pace  fly   arms   on
+# the yard machines, each on something of its own: how high its socket is off the ground (metres, to the top of the collar), how fast it goes
+# (1: a person's pace), how high it flies, has it arms, and what it goes about on
 CHASSIS = {
-    "stork": (2.78, 1.15, 0.0, 0, "on stilts"), "panecrab": (0.56, 0.95, 0.0, 0, "on eight cups"), "snail": (0.66, 0.55, 0.0, 0, "on a wet foot"),
-    "samovar": (1.45, 0.8, 0.0, 0, "on trolley wheels"), "pillar": (1.43, 0.72, 0.0, 0, "at a waddle"), "bintoad": (0.80, 1.05, 0.0, 0, "by hops"),
-    "moth": (2.51, 1.5, 2.3, 0, "on canvas wings"), "gasbag": (3.69, 0.85, 3.2, 0, "under a balloon"), "pallbearer": (1.29, 0.8, 0.0, 0, "on four long legs"),
-    "ladder": (2.12, 0.85, 0.0, 1, "one side at a time"), "eel": (0.58, 1.3, 0.0, 0, "on its belly"), "barber": (0.62, 1.05, 0.0, 0, "on six legs"),
-    "rocker": (1.31, 0.8, 0.0, 0, "on its rockers"), "gamp": (1.40, 1.25, 0.0, 0, "on a spring"), "waiter": (1.16, 0.9, 0.0, 1, "on castors"),
-    "crowwheel": (0.72, 1.7, 0.0, 0, "in a wheel"), "flue": (1.19, 1.25, 0.0, 1, "on a ball"), "organ": (1.48, 0.7, 0.0, 0, "on cart wheels"),
-    "cobbler": (0.70, 0.75, 0.0, 0, "on six short legs"), "hound": (1.22, 1.75, 0.0, 0, "on four long legs"),
+    "gibbet": (2.80, 1.15, 0.0, 0, "on three legs"), "glazier": (0.63, 0.95, 0.0, 0, "on eight hands"), "scour": (0.76, 0.6, 0.0, 0, "on two backs"),
+    "feeder": (1.11, 0.75, 0.0, 0, "on its knuckles"), "courier": (1.58, 1.2, 0.0, 0, "on two blades"), "maw": (0.97, 0.95, 0.0, 0, "on four rams"),
+    "vigil": (2.51, 1.5, 2.3, 0, "on four fans"), "lung": (3.62, 0.85, 3.2, 0, "under a pair of lungs"), "bearer": (1.58, 0.8, 0.0, 0, "on four tall legs"),
+    "scaffold": (1.53, 0.85, 0.0, 1, "one side at a time"), "gullet": (0.77, 1.3, 0.0, 0, "on its belly"), "reaper": (0.91, 1.05, 0.0, 0, "on six spikes"),
+    "knacker": (1.50, 0.85, 0.0, 0, "on two great feet"), "pall": (1.18, 1.1, 0.0, 0, "on six cables"), "larder": (1.53, 0.85, 0.0, 1, "on castors"),
+    "wheel": (0.43, 1.7, 0.0, 0, "in a wheel"), "clinker": (0.99, 1.25, 0.0, 1, "on two wire brushes"), "choir": (0.82, 0.7, 0.0, 0, "on cart wheels"),
+    "paviour": (0.78, 0.75, 0.0, 0, "behind a roller"), "courser": (0.98, 1.75, 0.0, 0, "on four long bones"),
 }
+# those there is not the room for indoors
+BIG = ("gibbet", "vigil", "lung", "bearer", "scaffold", "reaper", "knacker", "pall", "wheel", "choir", "paviour")
 
 
 def chassis(c, i):

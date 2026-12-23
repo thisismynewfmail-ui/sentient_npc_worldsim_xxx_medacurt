@@ -46,7 +46,7 @@ def summary(sm, d):
         sm["carrier"] = ad.get("carried")
         sm["acls"] = ad.get("cls")
         if t is not None and t.get("c") == "errand":
-            sm["chassis"] = K.model("errand", t["m"])["key"]          # (which of the small ones it goes about on)
+            sm["chassis"] = K.model("errand", t["m"])["key"]          # (which of the yard machines it goes about on)
         else:
             sm.pop("chassis", None)
         if ad.get("at") and not ad["at"].get("p"):
@@ -179,7 +179,7 @@ def snapshot(mgr, n, o):
     if ad.get("gr"):
         a["gr"] = ad["gr"]                             # (how far against its will, and in what way: bond.py)
     if n.__dict__.get("_sp") and not n.thing:
-        a["sp"] = n._sp                                # (one of the small ones: up a wall, somebody on its back, an umbrella up: errand.py)
+        a["sp"] = n._sp                                # (a yard machine: up a wall, somebody in its ribs, how much hangs on its rail: errand.py)
     pod = n.d.get("pod")
     if pod:
         a["pod"] = 1

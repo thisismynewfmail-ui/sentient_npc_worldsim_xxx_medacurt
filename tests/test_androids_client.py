@@ -93,14 +93,15 @@ out.tried = tried; out.low = low;
   run(m, { anim: 'walk', speed: v, mv: [v, 0] }, 2, () => { z -= v / 30; const f = feet(m), G = m.gait; [['L', 0], ['R', 1]].forEach(([s, i]) => { const down = G[s][2] < 0.7 && G[s][2] > 0.08; w.kick = Math.max(w.kick, -m.j['knee' + s].rotation.x); if (down) { w.side = Math.max(w.side, Math.abs(f[i].x)); if (was && was[i]) w.slide = Math.max(w.slide, Math.hypot(f[i].x - was[i][0], f[i].z + z - was[i][1])); w.n++; } if (!was) was = [null, null]; was[i] = down ? [f[i].x, f[i].z + z] : null; }); });
   out.walk = w; m.dispose();
 }
-// ---- the small ones that go on legs: a foot that is down stays where it is while the body goes over it; and all of them hold together
+// ---- the yard machines: a foot (a hand, a spike) that is down stays where it is while the body goes over it; and all of them hold together, whatever they are at
 {
   out.small = {}; for (const [i, k] of D.KEYS.errand.entries()) {
-    const v = 1.1, m = run(new P.HumanModel(app('errand', i)), { anim: 'walk', speed: v, mv: [v, 0], ad: { f: 'whole', c: 1, l: 'track' } }, 1.5), legs = Object.keys(m.rig).filter((n) => /c$/.test(n) && m.rig[n.slice(0, -1) + 'a'] && m.rig[n.slice(0, -1) + 'b']), w = { legs: legs.length, slide: 0, n: 0, lo: 9, hi: -9 }, was = {}; let z = 0;
-    for (const pass of [0, 1]) run(m, { anim: 'walk', speed: v, mv: [v, 0], ad: { f: 'whole', c: 1, l: 'track' } }, 2, () => { z -= v / 30; m.group.updateMatrixWorld(true); for (const n of legs) { const p = new V3().setFromMatrixPosition(m.rig[n].matrixWorld); w.lo = Math.min(w.lo, p.y); w.hi = Math.max(w.hi, p.y); const at = [p.x, p.y, p.z + z], b = was[n]; if (pass && b && b[1] < w.lo + 0.004 && at[1] < w.lo + 0.004) { w.slide = Math.max(w.slide, Math.hypot(at[0] - b[0], at[2] - b[2])); w.n++; } was[n] = at; } });
-    for (const n in m.rig) { const r = m.rig[n].rotation, q = m.rig[n].position; if (![r.x, r.y, r.z, q.x, q.y, q.z].every(fin)) note(`${k}: its ${n} is not a number`); }
-    for (const x of [{ anim: 'work', ad: { f: 'whole', c: 1, l: 'track', sp: { cl: 1, um: 1, ld: 1, hp: 1 } } }, { anim: 'lick' }, { anim: 'bite' }, { anim: 'idle', uncon: true }]) run(m, { ad: { f: 'whole', c: 1, l: 'track' }, ...x }, 0.7);
-    for (const n in m.rig) { const r = m.rig[n].rotation, q = m.rig[n].position; if (![r.x, r.y, r.z, q.x, q.y, q.z].every(fin)) note(`${k}, at work or in the dark: its ${n} is not a number`); }
+    const v = 1.1, m = run(new P.HumanModel(app('errand', i)), { anim: 'walk', speed: v, mv: [v, 0], ad: { f: 'whole', c: 1, l: 'track' } }, 1.5), limbs = Object.keys(m.rig).filter((n) => /c$/.test(n) && m.rig[n].isObject3D && m.rig[n.slice(0, -1) + 'a'] && m.rig[n.slice(0, -1) + 'b']).map((n) => (m.rig[n.slice(0, -1) + 'd'] ? n.slice(0, -1) + 'd' : n)), L = {}, was = {}; let z = 0;
+    for (const pass of [0, 1]) run(m, { anim: 'walk', speed: v, mv: [v, 0], ad: { f: 'whole', c: 1, l: 'track' } }, 2, () => { z -= v / 30; m.group.updateMatrixWorld(true); for (const n of limbs) { const w = L[n] || (L[n] = { slide: 0, n: 0, lo: 9, hi: -9 }), p = new V3().setFromMatrixPosition(m.rig[n].matrixWorld); w.lo = Math.min(w.lo, p.y); w.hi = Math.max(w.hi, p.y); const at = [p.x, p.y, p.z + z], b = was[n]; if (pass && b && b[1] < w.lo + 0.008 && at[1] < w.lo + 0.008) { w.slide = Math.max(w.slide, Math.hypot(at[0] - b[0], at[2] - b[2])); w.n++; } was[n] = at; } });
+    // (the ones it stands on; the rest are arms)
+    const F = Object.values(L).filter((w) => w.lo < 0.16), w = { legs: F.length, slide: Math.max(0, ...F.map((q) => q.slide)), n: Math.min(99, ...F.map((q) => q.n)), lo: Math.min(9, ...F.map((q) => q.lo)), lift: Math.min(9, ...F.map((q) => q.hi - q.lo)) };
+    const sound = (when) => { for (const n in m.rig) { const o = m.rig[n]; if (typeof o === 'number' && !fin(o)) note(`${k}, ${when}: ${n} is not a number`); if (!o || !o.isObject3D) continue; const r = o.rotation, q = o.position; if (![r.x, r.y, r.z, q.x, q.y, q.z].every(fin)) note(`${k}, ${when}: its ${n} is not a number`); } }; sound('walking');
+    for (const x of [{ anim: 'work', ad: { f: 'whole', c: 1, l: 'track', sp: { cl: 1, um: 1, ld: 1, dn: 1, rg: 1, n: 5 } } }, { anim: 'snatch' }, { anim: 'harvest' }, { anim: 'fit' }, { anim: 'bite' }, { anim: 'talk', talk: 1, expr: ['scared', 0.9] }, { flinch: 1, expr: ['angry', 1] }, { anim: 'idle', uncon: true }, { anim: 'idle' }]) { run(m, { ad: { f: 'whole', c: 1, l: 'track' }, ...x }, 0.7); sound(x.anim || 'hit'); }
     out.small[k] = w; m.dispose();
   }
 }
@@ -192,7 +193,7 @@ def main():
         from sentient.androids.catalog import CHASSIS
         tall = {k: v for r in rs for k, v in (r.get("tall") or {}).items()}
         odd = {k: (v, CHASSIS[k][0]) for k, v in tall.items() if abs(v - CHASSIS[k][0]) > 0.06}
-        check(len(tall) == 20 and not odd, "the twenty small bodies are as tall as the server thinks" + (": not %s" % odd if odd else ""))
+        check(len(tall) == 20 and not odd, "the twenty yard machines are as tall as the server thinks" + (": not %s" % odd if odd else ""))
         for c, want in SIZE.items():
             for k, w in zip(("head", "body", "leg"), want):
                 v = [x for r in rs for x in r["size"].get(c, {}).get(k, ())]
@@ -201,8 +202,8 @@ def main():
     if f:
         check(f["tried"] > 300, "%d things done by six kinds of unit" % f["tried"])
         w = {k: v for k, v in f["small"].items() if v["legs"]}
-        bad = {k: v for k, v in w.items() if k != "bintoad" and (v["slide"] > 0.016 or v["n"] < 8 or not -0.02 <= v["lo"] < 0.08 or v["hi"] < v["lo"] + 0.03)}
-        check(len(f["small"]) == 20 and len(w) >= 7 and not bad, "%d of the small ones go on legs, and their feet stay where they are put" % len(w) + (": not %s" % bad if bad else ": %s" % {k: v["legs"] for k, v in w.items()}))
+        bad = {k: v for k, v in w.items() if (v["slide"] > 0.018 or v["n"] < 2 or v["lo"] < -0.02 or v["lift"] < 0.03)}
+        check(len(f["small"]) == 20 and len(w) >= 7 and not bad, "%d of the yard machines go on legs, and what is down stays where it is put" % len(w) + (": not %s" % bad if bad else ": %s" % {k: v["legs"] for k, v in w.items()}))
         check(all(-0.02 <= y < 0.2 for v in f["low"].values() for y in v), "standing, their ankles are over the floor: %s" % f["low"])
         w = f["walk"]
         check(w["slide"] < 0.035 and w["n"] > 20, "a foot she has put down stays there (moves %.1f cm at most)" % (w["slide"] * 100))

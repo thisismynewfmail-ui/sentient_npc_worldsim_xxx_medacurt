@@ -220,14 +220,14 @@ class Town:
             return (o[0] + (lat if dx == 0 else 0), o[1], o[2] + (lat if dz == 0 else 0), f)
         return None
 
-    # what kind of place has which of the small ones (errand.py): (weight, what it takes: (tag of the place, how much of it))
-    ERRANDS = {"stork": (3.0, "old"), "panecrab": (3.0, "new"), "snail": (3.0, None), "samovar": (3.0, "cold"), "pillar": (4.0, None), "bintoad": (3.5, "poor"), "moth": (2.2, "new"),
-               "gasbag": (2.0, "big"), "pallbearer": (2.0, "old"), "ladder": (2.4, None), "eel": (2.6, "poor"), "barber": (2.6, "green"), "rocker": (1.8, "rich"), "gamp": (2.0, "wet"),
-               "waiter": (2.0, "rich"), "crowwheel": (2.4, "green"), "flue": (2.4, "old"), "organ": (1.8, "rich"), "cobbler": (2.6, "poor"), "hound": (2.2, None)}
+    # what kind of place has which of the yard machines (errand.py): (weight, what it takes: (tag of the place, how much of it))
+    ERRANDS = {"gibbet": (3.0, "old"), "glazier": (3.0, "new"), "scour": (3.0, None), "feeder": (3.0, "cold"), "courier": (4.0, None), "maw": (3.5, "poor"), "vigil": (2.2, "new"),
+               "lung": (2.0, "big"), "bearer": (2.0, "old"), "scaffold": (2.4, None), "gullet": (2.6, "poor"), "reaper": (2.6, "green"), "knacker": (2.6, "poor"), "pall": (2.0, "wet"),
+               "larder": (2.0, "rich"), "wheel": (2.4, "green"), "clinker": (2.4, "old"), "choir": (1.8, "rich"), "paviour": (2.6, "poor"), "courser": (2.2, None)}
 
     def errands(self):
-        """The small ones, each on its beat: what sort of town it is says which.  Where money is short, more of them steered by somebody
-        who used to be taller."""
+        """The yard machines, each on its beat: what sort of town it is says which.  Where money is short, more of them steered by somebody
+        who used to have a body of their own."""
         rng, t = self.rng, self.t
         if self.size < 1 or not self.es or self.lvl <= 0.0:
             return

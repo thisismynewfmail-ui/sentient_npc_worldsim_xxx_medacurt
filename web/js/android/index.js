@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import './model.js';
 import { Lamps } from './lamps.js';
+import { YardSound } from './yard_sound.js';
 import './icons.js';
 import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
@@ -17,10 +18,11 @@ export class Androids {
     this.game = game; this.t = 0; this.boards = new Map();
     this.fixtures = game.reg && game.scene ? new Fixtures(game) : null;                    // the machines, the bins, the pods
     this.lamps = game.scene ? new Lamps(game) : null;                                      // lights that go about with somebody
+    this.yard = new YardSound(game);                                                       // ... and what one hears of them coming
     const who = (id) => { const e = game.entities && game.entities.map.get(id); return e && e.last ? (game.entities.speech.has(id) ? { ...e.last, speech: 1 } : e.last) : null; }; setSeen(who); setWornSeen(who); this.who = who;
     setWind(() => { const v = game.env && game.env.target; return v ? [v.windDir[0], v.windDir[1], v.wind] : [1, 0, 0.3]; });
   }
-  update(dt) { this.t += dt; if (this.lamps) this.lamps.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
+  update(dt) { this.t += dt; if (this.lamps) this.lamps.update(dt); this.yard.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
 
   // your own kite, while it is up: the string goes from your hand
   _kite(dt) {
@@ -130,14 +132,19 @@ export class Androids {
     else if (a === 'dust') A.smoke(p, { n: 1, size: 0.09, life: 0.7, grow: 1.9, color: 0xd8ccb0, rise: 0.05 });
     else if (a === 'vend' && this.fixtures) this.fixtures.work(p);
     else if (a === 'glint') A.sparks([p[0] + 0.5, p[1] + 0.6, p[2] + 0.5], up, 0xffe6a0, 9);
-    else if (a === 'wet' || a === 'squeak') A.debris([p[0] + (a === 'squeak' ? 0.5 : 0), p[1] + (a === 'squeak' ? 0.5 : 0.15), p[2] + (a === 'squeak' ? 0.5 : 0)], { n: 9, color: 0xa8d8ea, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.8 });
+    else if (a === 'wet' || a === 'squeak') { const q = a === 'squeak' ? 0.5 : 0; A.debris([p[0] + q, p[1] + (q || 0.15), p[2] + q], { n: 7, color: a === 'wet' ? 0x6d4a42 : 0x9aa8a4, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.8 }); if (a === 'wet') A.debris([p[0], p[1] + 0.1, p[2]], { n: 4, color: 0x3a1c18, size: 0.02, dir: up, push: 0.4, speed: 0.6, life: 0.7 }); }
+    else if (a === 'saw') { A.sparks([p[0], p[1] + 0.35, p[2]], up, 0xffb060, 16); for (const t of [500, 1000, 1500]) setTimeout(() => { if (this.game) { A.sparks([p[0], p[1] + 0.35, p[2]], [0.4, 0.6, 0.2], 0xffb060, 12); A.debris([p[0], p[1] + 0.3, p[2]], { n: 4, color: 0x1c4650, size: 0.02, dir: up, push: 0.6, speed: 0.9, life: 0.9 }); } }, t); }
+    else if (a === 'hook') A.debris([p[0], p[1] + 1.8, p[2]], { n: 3, color: 0x1c4650, size: 0.018, dir: up, push: 0.1, speed: 0.2, life: 1.1 });
+    else if (a === 'bale') { A.debris([p[0], p[1] + 0.6, p[2]], { n: 10, color: 0x55301f, size: 0.035, dir: up, push: 0.9, speed: 1.1, life: 1.0, bounce: true }); A.smoke([p[0], p[1] + 0.5, p[2]], { n: 2, size: 0.2, life: 1.0, grow: 1.8, color: 0x4a4038 }); }
+    else if (a === 'drawer') { const q = Number.isInteger(p[0]) ? 0.5 : 0; A.smoke([p[0] + q, p[1] + 0.5, p[2] + q], { n: 5, size: 0.16, life: 1.7, grow: 2.2, color: 0xdfeaf0, rise: -0.12 }); }
+    else if (a === 'cry') A.smoke([p[0], p[1] - 0.2, p[2]], { n: 3, size: 0.24, life: 1.2, grow: 2.4, color: 0xb8a89a, rise: 0.05 });
     else if (a === 'pour') A.smoke([p[0], p[1] + 0.9, p[2]], { n: 3, size: 0.08, life: 1.3, grow: 2.0, color: 0xf2f2f2, rise: 0.5 });
     else if (a === 'soot') { const q = Number.isInteger(p[0]) ? 0.5 : 0; A.smoke([p[0] + q, p[1] + 0.6, p[2] + q], { n: 5, size: 0.18, life: 1.8, grow: 2.2, color: 0x2a2624, rise: 0.4 }); }
     else if (a === 'thump') { const q = Number.isInteger(p[0]) ? 0.5 : 0; A.smoke([p[0] + q, p[1] + (q ? 1.05 : 0.05), p[2] + q], { n: 2, size: 0.16, life: 0.7, grow: 1.8, color: 0xb8ae9a, rise: 0.12 }); }
-    else if (a === 'snip') A.debris([p[0] + 0.4, p[1] + 0.5, p[2] + 0.4], { n: 6, color: 0x7aa84a, size: 0.026, dir: up, push: 0.7, speed: 0.8, life: 0.9 });
-    else if (a === 'flap') A.debris([p[0], p[1] + 1.0, p[2]], { n: 8, color: 0xd9b454, size: 0.03, dir: up, push: 1.0, speed: 1.0, life: 1.2 });
+    else if (a === 'shear') A.debris([p[0] + 0.4, p[1] + 0.5, p[2] + 0.4], { n: 8, color: 0x93793c, size: 0.028, dir: up, push: 0.9, speed: 1.0, life: 0.9 });
+    else if (a === 'shriek') { A.sparks([p[0], p[1] + 0.1, p[2]], up, 0xffa040, 14); A.sparks([p[0], p[1] + 0.7, p[2]], up, 0xffd890, 8); }
     else if (a === 'spot') A.sparks([p[0], p[1] + 0.2, p[2]], up, 0xfff2c0, 14);
-    else if (a === 'hammer') A.sparks([p[0] + 0.5, p[1] + 0.5, p[2] + 0.5], up, 0xffd070, 4);
+    else if (a === 'hammer') { for (const t of [0, 450, 900, 1350]) setTimeout(() => { if (this.game) A.sparks([p[0] + 0.5, p[1] + 0.5, p[2] + 0.5], up, 0xdff4ff, 7); }, t); }
     else if (a === 'puff') A.smoke(p, { n: 2, size: 0.16, life: 2.2, grow: 2.6, color: 0xcfc9c0, rise: 0.35 });
     else if (a === 'snap2') { A.debris([p[0], p[1] + 0.1, p[2]], { n: 9, color: 0x5a4a34, size: 0.03, dir: up, push: 1.0, speed: 1.4, life: 0.9 }); A.sparks([p[0], p[1] + 0.2, p[2]], up, 0xffd070, 6); }
     else if (a === 'coin') A.sparks([p[0], p[1] + 1.0, p[2]], up, 0xffe08a, 4);
@@ -162,33 +169,46 @@ export class Androids {
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on'))); setTimeout(() => el.classList.remove('on'), 6200); setTimeout(() => el.remove(), 7900);
     const au = this.game.audio; if (au && au.ensure) (bad ? [220, 207, 196, 147] : [392, 494, 587, 784, 740]).forEach((f, i) => au._tone(f, 1.8, 0.07, 'sine', 0.998, i * 0.5));
   }
-  // the small ones at their work (sentient/androids/errand.py).  True: it was one of theirs
+  // the yard machines at their work (sentient/androids/errand.py).  True: it was one of theirs
   _smallsound(m, au, v) {
     const T = (...a) => au._tone(...a), N = (...a) => au._burst(...a), R = Math.random;
     switch (m.a) {
-      case 'glint': T(1760, 0.5, 0.05 * v, 'sine', 1.01); T(2637, 0.4, 0.03 * v, 'sine', 1.0, 0.06); N(400, 0.12, 0.12 * v, 0.8, 'lowpass'); break;
-      case 'squeak': for (let i = 0; i < 6; i++) T(1100 + (i % 2) * 260, 0.16, 0.05 * v, 'triangle', i % 2 ? 0.8 : 1.3, i * 0.5 + R() * 0.05); break;
-      case 'wet': for (let i = 0; i < 4; i++) N(700 + R() * 500, 0.22, 0.2 * v, 1.0, 'bandpass', i * 0.24); break;
-      case 'pour': for (let i = 0; i < 9; i++) T(380 + i * 45, 0.14, 0.04 * v, 'sine', 1.15, 0.1 + i * 0.14); N(1600, 1.4, 0.1 * v, 0.8, 'bandpass', 0.1); T(2200, 0.3, 0.04 * v, 'triangle', 1, 1.7); break;
-      case 'post': N(900, 0.05, 0.4 * v, 2); T(300, 0.1, 0.08 * v, 'square', 0.7, 0.05); N(2200, 0.08, 0.2 * v, 3, 'bandpass', 0.16); break;
-      case 'lick': T(240, 0.16, 0.16 * v, 'sine', 2.6); N(1200, 0.08, 0.3 * v, 1.4, 'bandpass', 0.14); T(420, 0.12, 0.16 * v, 'sine', 0.4, 0.3); break;
-      case 'cough': N(320, 0.22, 0.5 * v, 0.9, 'lowpass'); T(130, 0.24, 0.16 * v, 'sawtooth', 0.6); for (let i = 0; i < 4; i++) N(1500 + R() * 900, 0.04, 0.3 * v, 3, 'bandpass', 0.24 + i * 0.08); break;
-      case 'spot': for (let i = 0; i < 4; i++) T(i % 2 ? 1480 : 1180, 0.15, 0.14 * v, 'square', 1, i * 0.17); break;
-      case 'cry': [392, 523, 392, 523].forEach((f, i) => { T(f, 0.24, 0.12 * v, 'sawtooth', 1.01, i * 0.2); T(f * 1.5, 0.22, 0.05 * v, 'square', 1, i * 0.2); }); break;
-      case 'lid2': N(200, 0.4, 0.5 * v, 0.8, 'lowpass'); T(82, 1.6, 0.2 * v, 'sine', 0.99, 0.3); break;
-      case 'thump': N(120, 0.16, 0.9 * v, 0.9, 'lowpass'); T(74, 0.2, 0.34 * v, 'sine', 0.6); N(900, 0.03, 0.2 * v, 2); break;
-      case 'hammer': for (let i = 0; i < 4; i++) { N(2100, 0.03, 0.5 * v, 4, 'bandpass', i * 0.42); T(620, 0.08, 0.1 * v, 'triangle', 0.8, i * 0.42); } break;
-      case 'rung': N(1300, 0.04, 0.34 * v, 3); T(440, 0.08, 0.08 * v, 'triangle', 1.1); break;
-      case 'bite': N(2600, 0.05, 0.6 * v, 4); N(500, 0.1, 0.4 * v, 1.2, 'bandpass', 0.03); break;
-      case 'snip': for (let i = 0; i < 2; i++) { N(4200, 0.03, 0.3 * v, 5, 'bandpass', i * 0.16); N(2900, 0.03, 0.2 * v, 5, 'bandpass', i * 0.16 + 0.05); } break;
-      case 'creak': T(210, 0.5, 0.06 * v, 'sawtooth', 1.4); T(250, 0.5, 0.06 * v, 'sawtooth', 0.7, 0.9); [660, 880, 990].forEach((f, i) => T(f, 0.3, 0.03 * v, 'sine', 1, 0.1 + i * 0.5)); break;
-      case 'fwump': N(260, 0.2, 0.7 * v, 0.7, 'lowpass'); N(1400, 0.1, 0.3 * v, 1, 'bandpass', 0.02); break;
-      case 'ding': T(1568, 1.1, 0.14 * v, 'sine', 0.996); T(3136, 0.6, 0.05 * v, 'sine', 0.99); break;
-      case 'flap': for (let i = 0; i < 7; i++) N(700 + (i % 2) * 300, 0.06, 0.4 * v, 1.4, 'bandpass', i * 0.13); for (let i = 0; i < 5; i++) N(1900, 0.03, 0.3 * v, 5, 'bandpass', 0.05 + i * 0.19); break;
-      case 'soot': for (let i = 0; i < 5; i++) N(1100 + R() * 700, 0.24, 0.14 * v, 0.7, 'bandpass', i * 0.34); break;
-      case 'coin': T(2093, 0.3, 0.1 * v, 'sine', 1.0); T(3136, 0.25, 0.07 * v, 'sine', 1, 0.07); N(3400, 0.03, 0.2 * v, 6); break;
-      case 'bark': for (let i = 0; i < 2; i++) { T(330, 0.1, 0.24 * v, 'sawtooth', 0.55, i * 0.26); N(700, 0.09, 0.4 * v, 1.2, 'bandpass', i * 0.26); } break;
-      case 'organ': this._organ(m, v); break;
+      // a light, out of one hand and into the dark
+      case 'glint': N(2600, 0.09, 0.3 * v, 1.2); N(320, 0.4, 0.2 * v, 0.8, 'lowpass', 0.08); T(1760, 0.6, 0.03 * v, 'sine', 1.0, 0.1); break;
+      // palms, and then the blade
+      case 'squeak': for (let i = 0; i < 3; i++) N(520 + R() * 160, 0.05, 0.3 * v, 1.4, 'bandpass', i * 0.12); for (let i = 0; i < 4; i++) T(940 + (i % 2) * 220, 0.3, 0.035 * v, 'triangle', i % 2 ? 0.7 : 1.35, 0.5 + i * 0.62); break;
+      // teeth on stone, and what comes up going down
+      case 'wet': for (let i = 0; i < 5; i++) N(2500 + R() * 500, 0.06, 0.16 * v, 3, 'bandpass', i * 0.19); for (let i = 0; i < 3; i++) { N(420 + R() * 200, 0.26, 0.24 * v, 1, 'bandpass', 0.1 + i * 0.3); T(120, 0.2, 0.1 * v, 'sine', 0.55, 0.2 + i * 0.3); } break;
+      case 'pour': for (let i = 0; i < 6; i++) T(170 + i * 16, 0.16, 0.1 * v, 'sine', 0.7, 0.1 + i * 0.2); N(4200, 1.3, 0.05 * v, 0.7, 'highpass', 0.1); break;
+      // swallowed: and the tube takes it
+      case 'post': N(700, 0.06, 0.5 * v, 2); N(1500, 0.6, 0.18 * v, 0.7, 'bandpass', 0.08); N(320, 0.09, 0.4 * v, 1.2, 'lowpass', 0.66); break;
+      // the drum comes round, a face at a time; and it clears somebody's throat
+      case 'face': for (let i = 0; i < 6; i++) N(1900 - i * 90, 0.02, 0.34 * v, 5, 'bandpass', i * 0.09); T(150, 0.7, 0.05 * v, 'sawtooth', 0.92, 0.7); T(226, 0.6, 0.03 * v, 'sawtooth', 1.05, 0.74); N(900, 0.5, 0.06 * v, 1, 'bandpass', 0.72); break;
+      case 'snatch': for (let i = 0; i < 9; i++) N(1500 + i * 60, 0.014, 0.24 * v, 5, 'bandpass', i * 0.022); N(420, 0.08, 0.5 * v, 1.4, 'bandpass', 0.24); N(900, 0.03, 0.4 * v, 2, 'bandpass', 0.5); break;
+      case 'bale': T(48, 1.2, 0.3 * v, 'sawtooth', 0.8); for (let i = 0; i < 7; i++) N(700 + R() * 1400, 0.07, 0.3 * v, 2, 'bandpass', 0.15 + i * 0.12); N(180, 0.2, 0.8 * v, 0.9, 'lowpass', 1.15); break;
+      case 'spot': N(1300, 0.03, 0.5 * v, 4); for (let i = 0; i < 3; i++) { T(330, 0.26, 0.09 * v, 'sawtooth', 1, 0.1 + i * 0.42); T(311, 0.26, 0.09 * v, 'sawtooth', 1, 0.1 + i * 0.42); } break;
+      // it breathes in, for some time; and then
+      case 'cry': N(620, 0.95, 0.22 * v, 0.7); [174.6, 207.7, 261.6].forEach((f, i) => { T(f, 1.3, 0.1 * v, 'sawtooth', 0.97, 0.95 + i * 0.03); T(f * 1.006, 1.3, 0.05 * v, 'square', 0.97, 0.97); }); N(1100, 1.1, 0.08 * v, 0.8, 'bandpass', 0.95); break;
+      // eight ribs, one after another
+      case 'lid2': for (let i = 0; i < 8; i++) { N(1250 - i * 40, 0.025, 0.4 * v, 5, 'bandpass', i * 0.11); T(300 - i * 9, 0.06, 0.05 * v, 'triangle', 0.8, i * 0.11); } N(150, 0.4, 0.5 * v, 0.8, 'lowpass', 0.9); break;
+      case 'thump': N(105, 0.22, 1.0 * v, 0.9, 'lowpass'); T(58, 0.26, 0.4 * v, 'sine', 0.6); N(900, 0.03, 0.24 * v, 2); N(1500, 0.1, 0.08 * v, 1, 'bandpass', 0.05); break;
+      // the torch
+      case 'hammer': for (let i = 0; i < 16; i++) N(3600 + R() * 1600, 0.05, 0.16 * v, 2, 'bandpass', i * 0.13 + R() * 0.05); T(100, 2.0, 0.05 * v, 'sawtooth', 1.0); break;
+      case 'rung': N(1500, 0.035, 0.36 * v, 4); T(470, 0.09, 0.06 * v, 'triangle', 0.9); break;
+      case 'bite': N(2600, 0.05, 0.5 * v, 4); N(460, 0.14, 0.5 * v, 1.2, 'bandpass', 0.03); for (let i = 0; i < 3; i++) N(1200, 0.04, 0.2 * v, 3, 'bandpass', 0.12 + i * 0.06); T(110, 0.4, 0.1 * v, 'sine', 0.5, 0.2); break;
+      case 'shear': for (let i = 0; i < 2; i++) { N(3600, 0.1, 0.2 * v, 2.4, 'bandpass', i * 0.22); N(640, 0.04, 0.36 * v, 2, 'bandpass', 0.08 + i * 0.22); } break;
+      case 'unfurl': T(78, 0.7, 0.07 * v, 'sawtooth', 1.6); for (let i = 0; i < 7; i++) N(1100, 0.02, 0.2 * v, 5, 'bandpass', i * 0.07); N(380, 0.16, 0.6 * v, 0.8, 'lowpass', 0.55); break;
+      // a drawer, on runners; the cold comes out of it
+      case 'drawer': N(210, 0.6, 0.34 * v, 0.9, 'lowpass'); for (let i = 0; i < 6; i++) N(1700, 0.014, 0.12 * v, 4, 'bandpass', i * 0.08); N(260, 0.09, 0.6 * v, 1.2, 'lowpass', 0.58); N(5200, 0.7, 0.03 * v, 0.6, 'highpass', 0.5); break;
+      case 'shriek': for (const [f, t] of [[1180, 0], [1236, 0.02], [905, 0.5]]) T(f, 0.6, 0.06 * v, 'sawtooth', 0.8, t); for (let i = 0; i < 9; i++) N(2700 + R() * 1200, 0.03, 0.26 * v, 6, 'bandpass', 0.05 + i * 0.1); T(74, 0.9, 0.12 * v, 'sawtooth', 1.1); break;
+      case 'soot': for (let i = 0; i < 7; i++) N(2500 + R() * 700, 0.14, 0.16 * v, 1.2, 'bandpass', i * 0.24); N(260, 0.7, 0.24 * v, 0.8, 'lowpass', 1.3); break;
+      // into the palm; and it closes
+      case 'coin': T(2093, 0.3, 0.08 * v, 'sine', 1.0); N(3400, 0.03, 0.2 * v, 6); for (let i = 0; i < 4; i++) N(1500, 0.02, 0.24 * v, 5, 'bandpass', 0.3 + i * 0.06); break;
+      // two notes, that want answering
+      case 'tone': T(247, 0.5, 0.12 * v, 'sine', 1.0); T(370, 0.5, 0.05 * v, 'sine', 1.0); T(233, 0.9, 0.12 * v, 'sine', 0.99, 0.55); break;
+      case 'saw': T(180, 0.5, 0.07 * v, 'sawtooth', 2.4); T(430, 1.7, 0.06 * v, 'sawtooth', 0.86, 0.5); for (let i = 0; i < 9; i++) N(3000 + R() * 900, 0.16, 0.2 * v, 1.6, 'bandpass', 0.55 + i * 0.17); T(380, 0.7, 0.05 * v, 'sawtooth', 0.3, 2.2); break;
+      case 'hook': for (let i = 0; i < 5; i++) N(3200 + R() * 1300, 0.025, 0.22 * v, 8, 'bandpass', i * 0.07); N(520, 0.07, 0.4 * v, 1.6, 'bandpass', 0.34); T(196, 0.12, 0.05 * v, 'triangle', 0.8, 0.34); break;
+      case 'choir': this._choir(m, v); break;
       // what one carries (rigs.js)
       case 'ping': T(420 + (m.f || 0) * 1500, 0.14, 0.1 * v, 'sine', 1.0); T(840 + (m.f || 0) * 3000, 0.08, 0.03 * v, 'sine', 1.0); break;
       case 'puff': N(520, 0.7, 0.06 * v, 0.6, 'lowpass'); break;
@@ -200,16 +220,20 @@ export class Androids {
     }
     return true;
   }
-  // nine tunes on forty-one pipes: a bass that goes oom-pah-pah (or oom-pah), a tune over it that breathes a little out of true
-  _organ(m, v) {
-    const au = this.game.audio, r = seeded(4111 + (m.tune || 0) * 977), three = r() < 0.6, beat = 0.24 + r() * 0.08, root = 261.6 * 2 ** (Math.floor(r() * 5) / 12), S = r() < 0.3 ? [0, 2, 3, 5, 7, 8, 11, 12, 14, 15] : [0, 2, 4, 5, 7, 9, 11, 12, 14, 16], n = three ? 3 : 4, bars = Math.floor(20 / (beat * n)), ch = [0, 0, 5, 7, 0, 5, 7, 0], vol = 0.05 * v;
-    const phrase = (o) => { const p = []; let i = o; for (let b = 0; b < 4; b++) for (let k = 0; k < n; k++) { if (k && r() < 0.24) { p.push(null); continue; } i = Math.max(0, Math.min(S.length - 1, i + [-2, -1, -1, 1, 1, 2, 3][Math.floor(r() * 7)])); p.push(i); } p[p.length - 1] = null; return p; }, A = phrase(3), B = phrase(5), all = [A, A, B, A];
-    for (let b = 0; b < bars; b++) {
-      const t0 = 0.05 + b * n * beat, c = ch[b % 8], ph = all[Math.floor(b / 4) % 4];
-      au._tone(root / 2 * 2 ** (c / 12), beat * 0.9, vol * 1.5, 'triangle', 1, t0); for (let k = 1; k < n; k++) for (const q of [0, 4, 7]) au._tone(root * 2 ** ((c + q) / 12), beat * 0.42, vol * 0.42, 'square', 1, t0 + k * beat);
-      for (let k = 0; k < n; k++) { const q = ph[(b % 4) * n + k]; if (q === null || q === undefined) continue; const f = root * 2 * 2 ** (S[q] / 12); au._tone(f, beat * 0.95, vol, 'square', 1.002, t0 + k * beat); au._tone(f * 2.006, beat * 0.9, vol * 0.34, 'triangle', 0.998, t0 + k * beat); }
-      if (b % 2 === 0) au._burst(6000, 0.05, 0.05 * v, 3, 'bandpass', t0);
+  // Nine hymns, on thirteen throats.  Four parts, slow; each voice a little out from the next, as people are; and all of them stop for breath at
+  // the same time, because there is only the one lung
+  _choir(m, v) {
+    const au = this.game.audio, r = seeded(5209 + (m.tune || 0) * 977), root = 98 * 2 ** (Math.floor(r() * 6) / 12), S = r() < 0.75 ? [0, 2, 3, 5, 7, 8, 10] : [0, 1, 3, 5, 7, 8, 10], beat = 0.82 + r() * 0.24, vol = 0.03 * v, at = (d) => { const o = Math.floor(d / 7); return root * 2 ** (o + S[((d % 7) + 7) % 7] / 12); };
+    const walk = [0, 3, 4, 0, 5, 3, 4, 0].map((d) => (r() < 0.2 ? (d + 2) % 7 : d)); let t = 0.1, top = 11 + Math.floor(r() * 3);
+    for (let p = 0; p < 4; p++) {
+      N2(520, 0.6, 0.1 * v, t); t += 0.55;
+      for (let k = 0; k < 4; k++) {
+        const c = walk[(p * 4 + k) % 8], long = k === 3 ? 1.9 : 1, d = beat * long; top += [-1, 0, 1, 1, -2][Math.floor(r() * 5)]; top = Math.max(9, Math.min(15, top)); const near = [c + 7, c + 9, c + 11, c + 14].reduce((a, b) => (Math.abs(b - top) < Math.abs(a - top) ? b : a));
+        [[c, 1.3], [c + 4, 0.8], [c + 9, 0.75], [near, 1.1]].forEach(([n, g], i) => { const f = at(n); for (const q of [-0.0032, 0.0041]) au._tone(f * (1 + q * (1 + i * 0.3)), d * 1.04, vol * g * 0.8, 'triangle', 0.996, t + Math.random() * 0.03); au._tone(f * 1.002, d * 1.0, vol * g * 0.16, 'sawtooth', 0.994, t + 0.02); }); t += d;
+      }
     }
+    // (one of them goes on for a moment after the others)
+    au._tone(at(9), 1.6, vol * 0.7, 'triangle', 0.97, t - 0.1); function N2(f, d, g, w) { au._burst(f, d, g, 0.7, 'bandpass', w); }
   }
   // the darker ones.  Most of them are quiet
   _darksound(m, au, v) {

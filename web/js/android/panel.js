@@ -233,13 +233,14 @@ export class AndroidWindow {
     if (at.keys) { const press = (i, e) => { this.op('use:note:' + i); e.classList.add('down'); setTimeout(() => e.classList.remove('down'), 160); }; b.appendChild(h('div', { class: 'and-keys', title: 'Each is tied to something that hurts. Five or more, and everything hears it' }, Array.from({ length: at.keys }, (_, i) => { const e = h('button', { class: 'and-pk', onpointerdown: () => press(i, e) }, 'CDEFGABC'[i]); return e; }))); }
   }
 
-  // one of the small ones: what those legs are for, what it can be asked for, and what whoever is on top makes of it
+  // a yard machine: what the frame is for, what it can be asked for, what whoever is on top makes of it - and the yard's own page on whose it is made of
   _trade(st) {
     const b = clear(this.dev), T = st.trade, [v, word, why] = T.feel || [0, '', ''], B = st.bond; b.style.display = '';
     const btn = ([k, w, kind]) => h('button', { class: 'btn small ' + (T.ask && k.startsWith('ask:' + T.ask) ? 'primary' : kind === 'now' ? '' : 'on'), onclick: () => this.act(k) }, w);
     b.appendChild(h('div', { class: 'and-trade' }, h('div', { class: 'tr-h' }, h('b', {}, T.name), h('span', { class: 'muted' }, 'goes about ' + T.on + '; ' + T.does), T.note ? h('span', { class: 'tr-n' }, T.note) : null,
       h('span', { class: 'tr-f', title: '\u201c' + why + '.\u201d' }, feelDot(v, word, why), h('i', { style: { color: FEEL_COL(v) } }, titleCase(word) + (Math.abs(v) > 0.12 ? ': \u201c' + why + '\u201d' : '')))),
       (T.asks || []).length ? h('div', { class: 'tr-a' }, T.asks.map(btn)) : null,
+      (T.don || []).length ? h('div', { class: 'tr-d' }, h('div', { class: 'tr-dt' }, 'Made out of'), T.don.map(([w, nm, how]) => h('div', { class: 'tr-dl', title: nm + ': ' + how }, h('span', {}, w), h('b', {}, nm), h('i', {}, how)))) : null,
       B ? h('div', { class: 'muted tr-b' }, ({ stolen: 'Taken from ' + B.from, found: 'Found in ' + B.from, bought: 'Bought', made: 'Made to order', won: 'Talked into leaving ' + B.from }[B.how] || 'Yours') + ', ' + (B.days < 1 ? 'today' : B.days + (B.days === 1 ? ' day ago' : ' days ago')) + ' \u2013 ' + B.word + '.') : null));
   }
 

@@ -25,6 +25,7 @@ import { buildTorso } from './torso.js';
 import { buildHead } from './heads.js';
 import { rigOf } from './rigs.js';
 import { AndroidFace } from './face.js';
+import { STILL } from './yard.js';
 import { androidMaterial } from './mat.js';
 import { Moves } from './moves.js';
 import { dress } from './clothes.js';
@@ -41,8 +42,10 @@ const TURN = { android_rack: [0.5, 0.2, 0.3], cortex_terminal: [0.6, 0.2, 0.4], 
   head_ear: [0.12, 0.06, 0.08], head_loyal: [0.1, 0.05, 0.08], head_saint: [0.3, 0.1, 0.5], head_pawn: [0.6, 0.55, 0.3], head_judge: [0.7, 0.1, 0.7], head_loom: [0.35, 0.08, 0.4], head_scraper: [0.1, 0.45, 0.05], head_trophy: [0.7, 0.15, 0.4], head_numbers: [0.2, 0.08, 0.3],
   head_litany: [0.7, 0.2, 0.4], head_herald: [0.2, 0.15, 0.15], head_threnody: [0.12, 0.08, 0.12] };
 
-// what an errand robot is doing when it is doing it (sentient/androids/errand.py)
-const WORKING = new Set(['sweep', 'wipe', 'work', 'reach_up', 'reach', 'water', 'farm', 'build', 'offer', 'play', 'shelter', 'bear', 'call', 'mop', 'pour', 'look_around']), NONE = {};
+// what a yard machine is doing when it is doing it (sentient/androids/errand.py)
+const WORKING = new Set(['sweep', 'wipe', 'work', 'reach_up', 'reach', 'water', 'farm', 'build', 'offer', 'play', 'shelter', 'bear', 'call', 'mop', 'pour', 'look_around', 'harvest', 'fit']), NONE = {};
+// what a face shows, as a frame has it: [shrinking from it, squaring up to it, let down by it]
+const MOOD = { scared: [1, 0, 0], scream: [1, 0, 0], gasp: [0.7, 0, 0], worried: [0.45, 0, 0.1], uneasy: [0.25, 0, 0], surprised: [0.3, 0, 0], pain: [0.55, 0.1, 0.2], agony: [0.9, 0.2, 0.3], wince: [0.5, 0, 0], seized: [0.9, 0, 0], angry: [0, 1, 0], gritted: [0.1, 0.8, 0], disgusted: [0, 0.4, 0], sad: [0, 0, 0.8], crying: [0.1, 0, 1], ashamed: [0.2, 0, 0.6] };
 
 // ------------------------------------------------------------------------------------------------- parts, made once
 const cache = new Map();
@@ -98,7 +101,7 @@ export class AndroidModel extends HumanModel {
     const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c);
     this.face = { tex: face.tex, hl: face.hl, update: (st) => { face.update(st, this._fdt || 0.033); this.face.hl = face.hl; }, dispose: () => face.dispose() };
     const mat = this.mat = this.faceMat = androidMaterial({ face: face.tex });
-    mat.userData.uDirt.value = clamp(app.dirt || 0) * 0.9;
+    mat.userData.uDirt.value = Math.max(clamp(app.dirt || 0) * 0.9, P.torso && P.torso.errand ? 0.34 : 0);
     this.materials = [mat];
     this.mask = null; this.tells = new Blink(this.cls, app.seed || 7, this); this.cloakF = 0; this.cloakOn = false;
     const J = (name, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
@@ -198,7 +201,7 @@ export class AndroidModel extends HumanModel {
     if (this.group.parent) this.group.parent.remove(this.group);
   }
 
-  voice() { const c = this.cls, r = ((this.app.seed || 7) % 97) / 97; return { f: { basic: 118, fembot: 205, nandroid: 262, labor: 76, tracked: 140, errand: 320 }[c] + r * 34, kid: false, robot: { basic: 1, tracked: 1, errand: 0.7, labor: 0.8, fembot: 0.4, nandroid: 0.3 }[c] }; }
+  voice() { const c = this.cls, r = ((this.app.seed || 7) % 97) / 97; return { f: { basic: 118, fembot: 205, nandroid: 262, labor: 76, tracked: 140, errand: 92 }[c] + r * 34, kid: false, robot: { basic: 1, tracked: 1, errand: 0.95, labor: 0.8, fembot: 0.4, nandroid: 0.3 }[c] }; }
   setPregnancy() {}
 
   // what flies off when they are struck (weapons/impact.js), and what they ring like: chips of the shell in its own colour, sparks, coolant
@@ -256,17 +259,26 @@ export class AndroidModel extends HumanModel {
     if (!ctx.far) this._swing(dt, s);
   }
 
-  // ---- one of the little ones: on stilts, in a wheel, by hops ... its own joints, gone about in its own way (errands.js)
+  // ---- a yard machine: it goes on what it was given, on joints of its own (errands.js).  What its frame is told, every frame: how it is going and what
+  // it is doing; what it feels (the frame shrinks from things, and squares up to them); what has just hit it; what it is looking at; how much is left in the cell
   _errand(dt, s, ad, ctx) {
-    let v = (s.mv && s.mv[0] < 0 ? -1 : 1) * (s.speed || 0) / this.s; const j = this.j, S = this.s, G = this.go || (this.go = { gone: (this.app.seed || 1) % 40, k: 0, on: 1, work: 0, at: 0, act: '', v: 0, climb: 0 }), e = (r) => 1 - Math.exp(-dt * r), on = this.power > 0.1 ? 1 : 0;
+    let v = (s.mv && s.mv[0] < 0 ? -1 : 1) * (s.speed || 0) / this.s; const j = this.j, S = this.s, G = this.go || (this.go = { gone: (this.app.seed || 1) % 40, k: 0, on: 1, work: 0, at: 0, act: '', v: 0, climb: 0, af: 0, fear: 0, anger: 0, grief: 0, j: [0, 0], jv: [0, 0], rat: 0 }), e = (r) => 1 - Math.exp(-dt * r), on = this.power > 0.1 ? 1 : 0;
     // (up a wall there is no ground speed to go by: how fast it rises is how fast its feet go)
     if ((ad.sp || {}).cl && ctx.worldPos) { const y = ctx.worldPos.y; if (this._wy !== undefined && dt > 0) v = clamp((y - this._wy) / dt / S, -60, 60); this._wy = y; } else this._wy = undefined;
     if (G.act !== s.anim) { G.act = s.anim; G.at = 0; } else G.at += dt;
-    G.v += (v - G.v) * e(9); G.gone += v * dt; G.k += ((Math.abs(v) > 1.2 ? 1 : 0) - G.k) * e(7); G.on += (on - G.on) * e(on ? 2.2 : 3.4); if (Math.abs(on - G.on) < 0.002) G.on = on; G.work += ((on && WORKING.has(s.anim) ? 1 : 0) - G.work) * e(5); G.climb += (((ad.sp || {}).cl ? 1 : 0) - G.climb) * e(4);
+    const v0 = G.v; G.v += (v - G.v) * e(9); G.af += ((dt > 0 ? clamp((G.v - v0) / dt, -260, 260) : 0) - G.af) * e(14);
+    G.gone += v * dt; G.k += ((Math.abs(v) > 1.2 ? 1 : 0) - G.k) * e(7); G.on += (on - G.on) * e(on ? 2.2 : 3.4); if (Math.abs(on - G.on) < 0.002) G.on = on; G.work += ((on && WORKING.has(s.anim) ? 1 : 0) - G.work) * e(5); G.climb += (((ad.sp || {}).cl ? 1 : 0) - G.climb) * e(4);
+    const M = MOOD[(s.expr || NONE)[0]] || NONE, mi = clamp(((s.expr || NONE)[1] || 0) * 1.35) * on; G.fear += ((M[0] || 0) * mi - G.fear) * e(6); G.anger += ((M[1] || 0) * mi - G.anger) * e(6); G.grief += ((M[2] || 0) * mi - G.grief) * e(4);
+    for (let n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n; n > 0; n--) for (const i of [0, 1]) { G.jv[i] += (-110 * G.j[i] - 4.6 * G.jv[i]) * h; G.j[i] = clamp(G.j[i] + G.jv[i] * h, -0.5, 0.5); } G.rat *= Math.exp(-dt * 2.4); const ch = ad.c ?? 1;
     this.root.rotation.set(0, 0, 0); this.root.position.set(0, 0, 0); j.hips.position.set(0, 0, 0); j.hips.rotation.set(0, 0, 0); j.spine.rotation.set(0, 0, 0); j.chest.rotation.set(0, 0, 0);
-    this.P.torso.go(this.rig, { dt, t: this.t, v: G.v, gone: G.gone, k: G.k, on: G.on, work: G.work, act: s.anim, at: G.at, turn: this.yawV || 0, climb: G.climb, talk: s.talk || 0, sp: ad.sp || NONE, far: ctx.far }, this);
+    this.P.torso.go(this.rig, { dt, t: this.t, v: G.v, gone: G.gone, k: G.k, on: G.on, work: G.work, act: s.anim, at: G.at, turn: this.yawV || 0, yv: this.yawV || 0, af: G.af, climb: G.climb, talk: s.talk || 0, fear: G.fear, anger: G.anger, grief: G.grief, jolt: G.j, rattle: G.rat, low: clamp((0.24 - ch) / 0.24), ch, glitch: clamp(ad.g || 0), lx: this.headYaw || 0, ly: this.headPitch || 0, sp: ad.sp || NONE, far: ctx.far }, this);
     if (!on) j.neck.rotation.x = lerp(j.neck.rotation.x, -0.42, 0.2);
     this._tilted = G.climb > 0.01;
+  }
+  // (struck: the frame rings with it, and rocks the way it was sent)
+  react(r, part, dir, sev, dt, ev, o) {
+    const at = super.react(r, part, dir, sev, dt, ev, o), G = this.go; if (G && this.rig && Array.isArray(dir)) { const y = this.group.rotation.y, c = Math.cos(y), n = Math.sin(y), x = dir[0] * c - dir[dir.length - 1] * n, z = dir[0] * n + dir[dir.length - 1] * c, k = 1.2 + clamp(sev || 0.4) * 2.6; G.jv[0] -= x * k; G.jv[1] += z * k; G.rat = Math.max(G.rat, 0.35 + clamp(sev || 0.4) * 0.65); }
+    return at;
   }
 
   // ---- what hangs from the head: each lock a weight on a thread.  It streams out behind her as she sets off and drops as she stops, is
@@ -414,7 +426,7 @@ export function loose(look, body, o = {}) {
   const limb = (d, n, root, bend) => { if (n.endsWith('arm')) { put(root, 'upper', d); const f = at(root, 0, -d.U, 0, bend); put(f, 'fore', d); const h = at(f, 0, -d.L, 0); put(h, 'hand', d); const q = at(h, 0, -d.knuckle, 0, 0, (n[0] === 'l' ? 1 : -1) * 0.5); put(q, 'fingers', d); return d.U + d.L + d.H; } put(root, 'thigh', d); const k = at(root, 0, -d.A, 0, -bend); put(k, 'shin', d); put(at(k, 0, -d.B, 0), 'foot', d); return d.A + d.B; };
   let size, mid = 0;
   if (p.s === 'torso') {
-    const h = at(inner, 0, 0, 0); put(h, 'hips'); if (e.tracked) { put(h, 'tracks'); for (const q of e.spin) put(at(h, ...q.at), q.j); } let pose = null; if (e.rig) { const J = { hips: h, root: inner }; for (const q of e.rig) if (q.on !== 'chest') put(J[q.j] = at(J[q.on] || h, ...q.at), q.j); J.chest = J.spine = J.neck = new THREE.Object3D(); for (const q of e.rig) if (!J[q.j]) J[q.j] = new THREE.Object3D(); pose = () => e.go(J, { dt: 0.03, t: 1.3, v: 0, gone: 3, k: 0, on: 1, work: 0, act: 'idle', at: 0, turn: 0, climb: 0, talk: 0, sp: NONE }, { root: inner, s: 1 }); } const sp = at(h, e.tracked ? e.post[0] : 0, e.hipsH, e.tracked ? e.post[1] : 0); put(sp, 'spine'); const c = at(sp, 0, e.waistH, 0); put(c, 'chest');
+    const h = at(inner, 0, 0, 0); put(h, 'hips'); if (e.tracked) { put(h, 'tracks'); for (const q of e.spin) put(at(h, ...q.at), q.j); } let pose = null; if (e.rig) { const J = { hips: h, root: inner }; for (const q of e.rig) if (q.on !== 'chest') put(J[q.j] = at(J[q.on] || h, ...q.at), q.j); J.chest = J.spine = J.neck = new THREE.Object3D(); for (const q of e.rig) if (!J[q.j]) J[q.j] = new THREE.Object3D(); pose = () => e.go(J, { ...STILL, on: o.on ? 1 : 0 }, { root: inner, s: 1 }); } const sp = at(h, e.tracked ? e.post[0] : 0, e.hipsH, e.tracked ? e.post[1] : 0); put(sp, 'spine'); const c = at(sp, 0, e.waistH, 0); put(c, 'chest');
     for (const n in p.on) { const d = part(p.on[n]), s = SIDE[n]; d.used = 1; limb(d, n, n.endsWith('arm') ? at(c, s * (e.sh[0] + d.inset), e.sh[1], e.sh[2], 0, s * 0.06) : at(h, s * Math.max(e.hip[0], d.w / 2 + 0.05), 0, e.hip[1]), 0.12); }
     const H = e.hipsH + e.waistH + e.chestH; size = [e.chestW + 1, H + 1, e.chestD]; mid = H / 2; if (pose) { pose(); const f = e.frame || [0, H]; if (e.lift) h.position.y -= e.lift; size = [Math.max(10, (f[1] - f[0]) * 0.6), f[1] - f[0], 10]; mid = (f[0] + f[1]) / 2 - (e.lift || 0); }
   } else { const L = limb(e, p.s, at(inner, 0, 0, 0), o.bend ?? 0.3); size = [e.w || 2, L, e.w || 2]; mid = -L / 2; }

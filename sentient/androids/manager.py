@@ -74,7 +74,7 @@ class AndroidManager:
         from .devices import Devices
         self.devices = Devices(self)          # what the machines do, each with the mind that is in it
         from .errand import Errands
-        self.errands = Errands(self)          # ... and the small ones that go about: on stilts, on eight cups, under a balloon
+        self.errands = Errands(self)          # ... and the yard machines: on eight hands, on two backs, under a pair of lungs
         from .rigs import Rigs
         self.rigs = Rigs(self)                # ... and what one carries: a lantern, a shield, something on the shoulder
         from .kin import Kin
@@ -1023,7 +1023,7 @@ class AndroidManager:
             except Exception:
                 errors.report("androids: the open window")
         for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now)),
-                         ("what the machines do by themselves", lambda: self.devices.step(dt, now)), ("the small ones", lambda: self.errands.step(dt, now)),
+                         ("what the machines do by themselves", lambda: self.devices.step(dt, now)), ("the yard machines", lambda: self.errands.step(dt, now)),
                          ("what is carried", lambda: self.rigs.step(dt, now)), ("the two of them", lambda: self.kin.step(dt, now))):
             try:
                 fn()

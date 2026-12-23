@@ -23,7 +23,7 @@ from . import station as ST
 
 DROP_TAGS = ("romantic", "flirtatious", "destitute", "wealthy", "aristocratic", "comfortable", "spendthrift", "frugal", "child", "teen", "elderly",
              "gothic", "punk", "traditional", "rustic", "outdoorsy")
-VANITY = {"basic": 0.04, "tracked": 0.06, "errand": 0.35, "labor": 0.3, "fembot": 0.85, "nandroid": 1.0}
+VANITY = {"basic": 0.04, "tracked": 0.06, "errand": 0.22, "labor": 0.3, "fembot": 0.85, "nandroid": 1.0}
 
 
 def build(rng, d, phen, culture, tier=1):
@@ -713,7 +713,7 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
                      "track": " You have no legs: you %s." % P.goes_on(n.part("torso")), None: " You cannot move from the spot."}[g]
     style = {"basic": "You speak flatly, in short exact statements, like a report. You have been told you have no emotions; you sometimes notice evidence otherwise and do not comment on it.",
              "tracked": "You speak in very short, plain statements.",
-             "errand": "You are a small robot made for one job. You speak in quick, short, lively sentences, full of your trade and proud of it; you take most things literally and people's bad manners to heart, for a minute.",
+             "errand": "You are the head on a machine that a scrapyard put together out of pieces of other androids, and your own mind was made the same way, out of what was left of several. You speak calmly and exactly, in short plain sentences, without exclamation marks: \"we\" for what the machine does, \"one of us\" for what somebody in there remembers. You say dreadful things as simple facts, with a dry courtesy, and you are never cute.",
              "fembot": "You speak with dry warmth and a wariness under it: you were built to be looked at and you know how people talk to things.",
              "nandroid": "You speak with old-fashioned, warm, slightly anxious good manners. You feel everything keenly, you apologise too much, you want to be useful, and being used as a tool humiliates you.",
              "labor": "You speak slowly, in few words, with a deadpan kindness. You know how strong you are."}[n.ad["cls"]]

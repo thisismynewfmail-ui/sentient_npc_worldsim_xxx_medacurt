@@ -11,11 +11,11 @@ BOND = {
         "fem": ["Don't look at me like that, {who}. You know whose I am. You know what he'd - what they'd do. Don't look at me.", "I'm not going to say it's right. I'm going to walk past it with my hands where everyone can see them."],
         "nan": ["I'm so sorry, {who}. I'm not allowed. I'm not allowed, and I'm not brave, and I'm so very sorry.", "I'll dust round you. I'll be quick. Don't - please don't ask me. I know better, I do know better."],
         "lab": ["Know which lever it is. Know whose lever it is.", "Not mine to undo. Sorry."],
-        "err": ["Switch is there. Switch is THERE. No. No, I know. Not my switch."],
+        "err": ["The switch is there. The hand has gone out to it twice. No. It is not our switch."],
     },
     "kb_plain": {
         "flat": ["Item in use. Not my item.", "I do not touch what I have not been given."], "fem": ["Not my business. I've had that explained to me."], "nan": ["I'm sure there's a reason. There's always a reason. I'll do the other room first."],
-        "lab": ["Boss's."], "err": ["Not mine. Next."],
+        "lab": ["Boss's."], "err": ["Not ours to open. Go on."],
     },
     # ====================================================================== taken
     "take_no": {

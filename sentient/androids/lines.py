@@ -1,6 +1,6 @@
 """What androids say without a language model.
 
-Every key has a set of lines for each voice: "flat" (a basic unit, a tracked one: reports), "fem" (a fembot), "nan" (a nandroid), "err" (an errand robot),
+Every key has a set of lines for each voice: "flat" (a basic unit, a tracked one: reports), "fem" (a fembot), "nan" (a nandroid), "err" (a yard machine),
 "lab" (a labor robot).  pick() chooses the voice by who is speaking - the class of the head, whatever it is standing on - and bends
 it by temperament: a unit with nothing of its class's nerves (a maid who came out fearless, a guard who came out tender) borrows
 from "bold" or "soft" where a key has them.  Fill-ins: {who} whoever it is about, {part} the part, {model} the part's model,
@@ -457,7 +457,7 @@ from .device_lines import DEVICE as _DEVICE                              # noqa:
 L.update(_DEVICE)
 from .dark_lines import DARK_LINES as _DARK                              # noqa: E402  (... the darker ones)
 L.update(_DARK)
-from . import errand_lines as _E                                        # noqa: E402  (... the small ones: a voice of their own, and their trades)
+from . import errand_lines as _E                                        # noqa: E402  (... the yard machines: several in there, taking turns, and their trades)
 L.update(_E.ERRAND)
 from .rig_lines import RIG as _RIG                                     # noqa: E402  (... and as something carried on a belt)
 L.update(_RIG)
@@ -484,7 +484,7 @@ def pick(rng, n, key, /, **kw):
     if not t:
         return ""
     v = voice(n)
-    pool = list(t.get(v) or (t.get("lab") if v == "err" else None) or t.get("flat") or [])      # (a little one says it as a lifter would, till it has its own way)
+    pool = list(t.get(v) or (t.get("lab") if v == "err" else None) or t.get("flat") or [])      # (one of the yard's says it as a lifter would, till it has its own way)
     st = n.stats
     tp = (n.phen or {}).get("temper", {})
     if v != "flat":

@@ -427,7 +427,7 @@ export function makeChunkMaterials(atlasTex) {
     // the regional snow depth around the player (4 x 4 weather cells: x0, z0, cells across the world, cell size)
     uSnowField: { value: new Float32Array(16) }, uSnowWin: { value: new THREE.Vector4(0, 0, 16, 128) }, uSnowMax: { value: 0 }, uAltSnowY: { value: 96 },
     uGroundFx: { value: 1 }, uTintOn: { value: 1 },
-    // lights that go about: a lantern in the hand, a hound with a flame in it (android/lamps.js)
+    // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
     uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
     // sun shadows (shadows.js; off by default)
     uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
