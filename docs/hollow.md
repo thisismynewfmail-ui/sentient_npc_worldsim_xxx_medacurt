@@ -77,13 +77,17 @@ Server, `sentient/hollow/`:
 | `logistics.py` | conveyor belts, the gullets, the vaults; in a v2 hive with its ledger logistics v2 - trays, belts by torque, a gullet a deck, goods capsules by pneuma, the Drones' stairs, the Vault Hall mirror and the hoard with its router |
 | `economy.py` | a v2 hive's ledger: power per deck and its bands, the lines, the stocks, debts, the lumen care reserve, sabotage effects and their attribution tags, loot, the need vector, the `levels` message |
 | `beat2.py` | a v2 hive's beat, in the design's order |
+| `cantor.py` | the Cantor, the hive's will: every 30 clock seconds the stock moved on (an order for a Keeper in the world, at once out of it), the looms and the wheel staffed, the missions sent out, worn Masks given new faces |
 | `alloc.py` | the Cantor v2's pure parts for v2 hives: the need vector, the wants, a woman's fit, the bounded allocation, the shift rosters, the first place, the movers' budget, the Cantor's view, the hive's answers to resistance |
 | `background.py` | a v2 hive at little cost by the same rules: the cadence tiers (near / far / remote), the device-work cursor, the I/O queue, pending moves out of the world and the `moves` message |
 | `growth.py`, `ambient.py`, `social.py` | repair and growth, the ambient record, social life: stubs the v2 beat already calls (to be filled) |
 | `captive_mind.py`, `captive_lines.py` | a captive's mind in any device, and her lines |
+| `holds.py` | the two holds a captive walks in: the tow tether and the thrall crown |
+| `gallery.py` | the hive's own NPC Display Stands: a rested captive to an empty stand, each hive's still and neutral settings, a Wright adjusting one now and then |
 | `alien_mind.py`, `alien_actions.py`, `alien_lines.py` | the castes' minds (their candidates, the alarm, the hive's people out of the world), their actions (`HollowAction`, the `hollow_*` actions) and their words |
 | `ufo.py` | harrow-ships |
 | `town_watch.py` | what people make of it: suspicion, terror, the missing, alarms, curfew |
+| `hooks.py` | where the Hollow reaches into the rest of the game: small functions npcs.py, brain.py and the others call, each call guarded |
 
 Browser, `web/js/hollow/`: `index.js` (the hub `Hollow`, created by game.js), `alien.js` (true form, mask tells; used by
 person.js and skin.js), `poses.js` (device poses; used by person.js), `poses_all.js` (`poses.js` with every registered
