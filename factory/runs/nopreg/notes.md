@@ -1,6 +1,6 @@
 # NOPREG - working notes (the Hollow never takes a pregnant woman)
 
-Branch fp/nopreg, worktree .claude/worktrees/fp-nopreg, base factory-next f43b66c, merged up to 3e7bfb4 (8844bb8).
+Branch fp/nopreg, worktree .claude/worktrees/fp-nopreg, base factory-next f43b66c, merged up to 90af7d5 (6aea4703).
 
 ## Checklist
 - [x] hollow.takeable(n_or_rec) in sentient/hollow/__init__.py - COMMITTED FIRST as 75600db (WP-23 copied it verbatim)
@@ -17,8 +17,8 @@ Branch fp/nopreg, worktree .claude/worktrees/fp-nopreg, base factory-next f43b66
 - [x] tests/test_hollow_saves.py: the older save (9f744be)
 - [x] words and pictures scan
 - [x] report.md, doc_delta.md, owncheck CLEAN
-- [ ] test_hollow.py, _ufo (ok), _saves (ok), _safety, _creative green on the merged tree
-- [ ] builder_report.json
+- [x] test_hollow_ufo, _saves, _safety, _creative green; test_hollow.py: 1 intermittent red in 3 runs (report.md 5)
+- [x] builder_report.json
 
 ## For WP-23
 - takeable(n_or_rec): an NPC, an index entry or a record; junk is refused.

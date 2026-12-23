@@ -1,0 +1,54 @@
+{
+ "commits": [
+  "75600db9 hollow.takeable: may the Hollow take this person now (target_ok, and not pregnant)",
+  "12fa22ec The ships, the raids and lures and the devices ask hollow.takeable before they take",
+  "d05cc585 An older save's pregnant captives are let go by the load; every taking path driven",
+  "9f744be6 test_hollow_saves: an older save's pregnant captives are let go when it loads",
+  "1eed00b8 test_hollow_nopreg: a beam, the pad, and the steps that follow a load",
+  "195c8ce7 test_hollow_nopreg: a Mask she walks after already",
+  "e23abb12 The let-go at a load: a save cut short, and a damaged note of whose she is",
+  "6aea4703 Merge factory-next (90af7d5) into fp/nopreg"
+ ],
+ "summary": "Every taking path in ufo.py, cantor.py's pick and devices.py's puts (the Maw's intake and the player's canister included) refuses a pregnant woman through hollow.takeable / takeable_id, and an older save's pregnant captive is let go before the gate on load, her pregnancy put forward by the time she was held. The code was already committed and in factory-next. This session merged factory-next, re-ran the acceptance and mutation proofs and closed the papers; no code changed. The rule is not whole until WP-23 merges: until then units can still take her.",
+ "acceptance": [
+  {
+   "name": "test_hollow_nopreg.py",
+   "result": "PASS, with 18 SKIP (15 WP-23's files, 3 manager.py), log 125408"
+  },
+  {
+   "name": "test_hollow_nopreg.py on a scratch merge with fp/wp23 715c4054 (no conflict)",
+   "result": "PASS, 3 SKIP (manager.py), log 125734"
+  },
+  {
+   "name": "test_hollow.py",
+   "result": "INTERMITTENT: 1 FAILED in the first run (an alien's walk to a deck-3 stand never arrived, log 125413), then passed twice on the same tree (hash seeds 0 and 1, logs 130436, 131411). Cause not found."
+  },
+  {
+   "name": "test_hollow_ufo.py",
+   "result": "PASS, log 125948"
+  },
+  {
+   "name": "test_hollow_saves.py",
+   "result": "PASS, log 130055"
+  },
+  {
+   "name": "test_hollow_safety.py (whole)",
+   "result": "PASS, log 130118"
+  },
+  {
+   "name": "test_hollow_creative.py",
+   "result": "PASS, log 130300"
+  },
+  {
+   "name": "mutation proofs",
+   "result": "19 of 19 caught on stand-ins (logs 125431, 125622); the let-go switched off in a real save fails 11 checks (log 131824)"
+  },
+  {
+   "name": "owncheck against factory-next",
+   "result": "CLEAN, but over 0 files: the branch is already merged there, so it proves nothing about the earlier commits"
+  }
+ ],
+ "deviations": "takeable_id added: the index entry can miss a pregnancy her record has, so picks out of the world read both. The let-go covers every way of being held, not only devices. manager.py's take, abduct_record and ufo_check are unchanged (restore only); the lines are in needs.md 1. background.py needed no change from this package.",
+ "blocked": "Nothing blocked the work. Outstanding elsewhere: the alien files' refusals arrive with WP-23's merge.",
+ "notes": "1) The earlier agent's logs and probes were lost with the machine; its larger mutation set (42 plus WP-23's lines) is its word only, I repeated 20. 2) test_hollow.py's red: the tree equals factory-next's, and one run with this package's rule switched off passed, which does not rule the package out. 3) test_hollow_safety.py logs a caught AttributeError at perception.py:72 ('float' has no attribute 'get', 4 times); no check fails; not looked into. 4) To decide: a Mask's lure speaks as 'your daughter' / 'Mother' (alien_actions.py 3047-3049) and dev_memory.py 192 weighs a captive's daughter; left as family ties, but 'offspring' read strictly covers them. dev_berth.py's docstring still says 'a pregnancy waits' (WP-21b). 5) F6 at a pregnant woman says the ship is not ready and may found a hive for nothing (needs.md 1). 6) doc_delta.md entries 4 and 5 go in with or after WP-23. Papers: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/report.md, doc_delta.md, needs.md, for_wp23.md."
+}
