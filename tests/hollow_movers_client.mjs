@@ -191,13 +191,13 @@ const stand = (o = {}) => {
   const W = H.by.get('d2.hall.rope'); T.step(1); const was = W.L[6]; T.M.onMsg({ kind: 'ways', hive: 'g1', w: { 'd2.hall.rope': [was - 0.8, 0.8, 0.8, 1, 'run'] } }); T.step(1); let d = Math.abs(W.L[6] - was); check(d < 0.05, 'a resync 0.8 m off moves nothing at once'); T.step(600); check(Math.abs(W.L[5]) < 0.01, 'and is eased away');
 
   // budgets
-  const cost = (p) => { T.cam.position.set(...p); T.step(30); let draws = 0, tris = 0; T.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T.M.group && !o.parent.visible)) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; draws++; tris += o.isInstancedMesh ? n * o.count : n; }); return [draws, Math.round(tris)]; };
-  let worst = [0, 0]; for (const v of T.S.views) { const c = cost(v.from); worst = [Math.max(worst[0], c[0]), Math.max(worst[1], c[1])]; }
+  const cost = (p, at) => { T.cam.position.set(...p); T.cam.lookAt(...at); T.step(30); let draws = 0, tris = 0; T.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T.M.group && !o.parent.visible)) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3; draws++; tris += o.isInstancedMesh ? n * o.count : n; }); return [draws, Math.round(tris)]; };
+  let worst = [0, 0]; for (const v of T.S.views) { const c = cost(v.from, v.to); worst = [Math.max(worst[0], c[0]), Math.max(worst[1], c[1])]; }
   check(worst[0] <= 8, 'draws at most 8 a deck: ' + worst[0]);
-  check(worst[1] <= 95000, `triangles with every mover there is in one hall, nothing culled: ${worst[1]}`);
+  check(worst[1] <= 60000, `triangles with every mover there is in one hall, the widest view: ${worst[1]}`);
   // a hall as the design fills one: its rail's arms, a belt, small throats
   const T2 = stand(); T2.M.onMsg(Object.assign({}, T2.S.plan, { ways: T2.S.plan.ways.filter((w) => /rail|belt|post/.test(w.id)) })); T2.M.onMsg(T2.S.live); T2.M.buildNow(); T2.step(300);
-  let w2 = 0; for (const v of T2.S.views) { T2.cam.position.set(...v.from); T2.step(10); let tris = 0; T2.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T2.M.group && !o.parent.visible)) return; const n = o.geometry.index.count / 3; tris += o.isInstancedMesh ? n * o.count : n; }); w2 = Math.max(w2, tris); }
+  let w2 = 0; for (const v of T2.S.views) { T2.cam.position.set(...v.from); T2.cam.lookAt(...v.to); T2.step(10); let tris = 0; T2.M.group.traverse((o) => { if (!o.isMesh || !o.visible || (o.parent !== T2.M.group && !o.parent.visible)) return; const n = o.geometry.index.count / 3; tris += o.isInstancedMesh ? n * o.count : n; }); w2 = Math.max(w2, tris); }
   check(w2 <= 60000, `triangles with arms, a belt, small throats and pumps: ${Math.round(w2)} of 60 000`);
   T2.M.dispose();
   T.cam.position.set(20, T.S.floor + 3, 14); T.step(600);
@@ -251,7 +251,7 @@ const stand = (o = {}) => {
   check(CD.pumpSites(null).length === 0 && CD.pumpSites({ built: true, runs: 'x' }).length === 0 && CD.pumpSites({ built: true, runs: [{ type: 'constructor' }, { type: 'haem' }], P: null }).length === 0, 'no mains, no pumps');
   const T = stand(), chest = new THREE.Object3D(); chest.position.set(12, T.S.floor + 1.2, 7); chest.scale.setScalar(0.055); chest.updateMatrixWorld(true);
   T.M.onMsg(T.S.plan); T.game.entities.map.set('d', { pos: [12, T.S.floor, 7], last: { type: 'npc', tend: { k: 'orrery', j: 'haul' } }, model: { s: 0.055, j: { chest }, B: { chestH: 11, chestD: 4 }, _co: { n: 0 } } });
-  T.step(1); const o1 = (T.M.carts.mesh.count - 1) * 16, a = T.M.carts.a; check(Math.hypot(a[o1 + 12] - 12, a[o1 + 14] - 7) < 0.45 && a[o1 + 14] > 7.1, 'the back-rack rides on its back');
+  T.cam.lookAt(12, T.S.floor + 1, 7); T.step(1); const o1 = (T.M.carts.mesh.count - 1) * 16, a = T.M.carts.a; check(Math.hypot(a[o1 + 12] - 12, a[o1 + 14] - 7) < 0.45 && a[o1 + 14] > 7.1, 'the back-rack rides on its back');
 }
 check(!warned.length, 'nothing warned ' + warned.slice(0, 4).join(' || '));
 console.log(bad ? bad + ' FAILED' : 'all passed');

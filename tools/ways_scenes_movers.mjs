@@ -46,11 +46,11 @@ export function scenes() {
   const views = [
     V('hall', [2, y + 3.2, 1.2], [26, y + 4.2, 16], { fov: 66 }), V('rope_far', [2.2, y + 1.7, 20], [30, y + 7.6, 13], { fov: 62 }), V('rope_near', [16, y + 6.6, 9.4], [22, y + 8.6, 12.6]),
     V('rope_tip', [22.5, y + 6.9, 15], [27.8, y + 8.5, 12]), V('screws_near', [34, y + 1.7, 15.2], [36.9, y + 2.6, 17.9]), V('screws_far', [22, y + 1.7, 11], [37, y + 5, 18]),
-    V('belt_near', [15.4, y + 3.9, 18.7], [18.4, y + 2.9, 20.9]), V('belt_under', [24, y + 1.7, 17.6], [28, y + 3.2, 20.9]), V('post_near', [2.4, y + 3.1, 8.2], [0.6, y + 3.4, 9.8]), V('arm_close', [9.2, y + 4.6, 11.6], [6.9, y + 5.2, 9.9]), V('hand_close', [8.2, y + 4.0, 11.9], [6.6, y + 4.2, 10.4], { fov: 40 }), V('pump', [6.4, y + 4.4, 19.8], [8.2, y + 5, 21.5]),
+    V('belt_near', [15.4, y + 3.9, 18.7], [18.4, y + 2.9, 20.9]), V('belt_under', [24, y + 1.7, 17.6], [28, y + 3.2, 20.9]), V('post_near', [2.4, y + 3.1, 8.2], [0.6, y + 3.4, 9.8]), V('arm_close', [9.2, y + 4.6, 11.6], [6.9, y + 5.2, 9.9]), V('hand_close', [8.2, y + 4.0, 11.9], [6.6, y + 4.2, 10.4], { fov: 40 }), V('pack', [4.9, y + 1.9, 7.6], [3.3, y + 1.2, 5.5], { fov: 40 }), V('pump', [6.4, y + 4.4, 19.8], [8.2, y + 5, 21.5]),
   ];
   const strips = MACHINES.map(([kind, x, res], i) => {
     const side = kind === 'palate' || kind === 'orrery' ? 1 : kind === 'spinneret' ? -1 : 0;
-    return { name: 'arm_' + kind, st: i, res, from: [x + 0.5 + (side || 1) * 6.2, y + 3.5, 10.4], to: [x + 0.5 + side * 0.9, y + 3.25, 10.8], fov: 62 };
+    return { name: 'arm_' + kind, st: i, res, from: [x + 0.5 + (side || 1) * 5.4, y + 3.4, 9.6], to: [x + 0.5 + side * 0.3, y + 3.55, 11.1], fov: 74 };
   });
   return { hive: HIVE, floor: FLOOR, plan, live, levels, devs, views, strips, room: [X1, Y1, Z1] };
 }
@@ -120,6 +120,16 @@ async function pageSetup({ S, data, w, h }) {
     };
   } else G.racks = () => {};
   G.look = (v) => { cam.fov = v.fov || 50; cam.updateProjectionMatrix(); cam.position.set(...v.from); cam.lookAt(...v.to); cam.updateMatrixWorld(); };
+  // a plain wooden woman, walking with a full back-rack: what the chores' body gives the movers is only her chest's joint
+  if (hub.movers) {
+    const px = 1.66 / 32, body = new THREE.Group(), cloth = new THREE.MeshLambertMaterial({ color: 0x2b2f3a }), skin = new THREE.MeshLambertMaterial({ color: 0x9a7a66 }), hair = new THREE.MeshLambertMaterial({ color: 0x1a1412 });
+    const box = (w, h, d, x, y, z, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); body.add(b); return b; };
+    for (const k of [-1, 1]) { box(3.4, 12, 3.6, k * 1.9, 6, k * 1.2, cloth); box(2.8, 11, 3, k * 5.1, 17.5, 0, cloth); }
+    box(7.6, 11.4, 4, 0, 17.7, 0, cloth); box(7, 7, 7, 0, 27, 0, skin); box(7.4, 5, 7.4, 0, 28.4, 0.5, hair);
+    const chest = new THREE.Object3D(); chest.position.set(0, 12, 0); body.add(chest);
+    body.scale.setScalar(px); body.position.set(3.2, S.floor, 5.4); body.rotation.y = 0.5; body.updateMatrixWorld(true); scene.add(body);
+    game.entities.map.set('drone', { pos: [3.2, S.floor, 5.4], last: { type: 'npc', tend: { k: 'orrery', j: 'haul' } }, model: { s: px, j: { chest }, B: { chestH: 11, chestD: 4 }, _co: { n: 0 } } });
+  }
   G.ms = [];
   G.step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) { hub.update(dt, cam); } };
   G.draw = () => { G.racks(); renderer.info.reset(); renderer.render(scene, cam); };
@@ -178,7 +188,7 @@ async function main() {
   const errors = [], report = { views: {}, strips: {} };
   try {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
-    page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
+    page.on('console', (m) => { if (/GL Driver Message|KHR_parallel_shader_compile/.test(m.text())) return; if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); });
     page.on('pageerror', (e) => errors.push('pageerror: ' + String((e && e.stack) || e).slice(0, 600)));
     await page.goto('http://127.0.0.1:' + (args.port || 8863) + '/');
     const S = scenes();
