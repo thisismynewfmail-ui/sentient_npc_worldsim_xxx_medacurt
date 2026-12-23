@@ -41,8 +41,9 @@ beat), "since" (growth keeps the hive's time from here), "wear_t" (the last beat
 (economy.py's), "t", "idle_t", "low_t", "crew", "nocrew_t", "heart_t", "hungry", "stumble", "leaderless", "failing"
 (the clock time its crew-less fall began), "out" ({nid: when her walk out of the world ends}), "led" ({nid: when an
 open pen last started her for the gate}), "fell" (the seal-doors it let fall: [{"cell", "meta"}]), "off" (the ids of
-the devices its fall stopped: a stir starts these again, no other), "dormant", "dormant_t", "why"}; hive["grown"] is the one list of grown devices
-(N-17: manager.grow_device appends to it; the cap counts it, and CAP_GROW the queue's entries of a kind with it).
+the devices its fall stopped: a stir starts these again, no other), "dormant", "dormant_t", "why"};
+hive["grown"] is the one list of grown devices (N-17: manager.grow_device appends to it; the cap counts it, and CAP_GROW
+the queue's entries of a kind with it).
 
 Rules that are this module's own (each written down where it is applied):
   * a chore near the player is a Wright's in the world (the chore index, WP-23); the hive does it itself only unseen -
@@ -1503,7 +1504,8 @@ def _go_dormant(H, hive, now, why):
 
 def _fail(H, hive, now, why):
     """The crew is gone: the hive fails.  Its machines stop (devices off; dec["off"] remembers which were on, should a
-    crew come back: _stir), the work it had planned is dropped (no Wright to do it) and so are its Keepers' orders (no Keeper), every woman it holds is let go of whatever held her
+    crew come back: _stir), the work it had planned is dropped (no Wright to do it)
+    and so are its Keepers' orders (no Keeper), every woman it holds is let go of whatever held her
     (_let_go_all: a device, a gallery stand, a cord, a crown, a pen) and its seal-doors fall from their frames
     (_unseal).  The women are loose in it now - it is alive but crewless (dec["failing"]) until the last of them has
     walked out."""

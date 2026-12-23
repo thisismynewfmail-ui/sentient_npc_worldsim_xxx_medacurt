@@ -907,16 +907,16 @@ def u10_decline():
     dec = hive["eco"]["decline"]
     failing = dec.get("failing") is not None
     still = not any(ECO.running(d) for d in devs.values())
-    devs[hurt]["broken"] = True                     # (its anchor broken while it lay still: Devices.on_block_broken's way)
+    devs[hurt]["broken"] = True                     # (its anchor broken while it lay still)
     w0, t_fail = devs[idle]["wear"], devs[idle]["gt"]
     run(H, hive, 2 * GH, 50.0)
     dec["fell"] = [{"cell": [hive["x"] + 1, hive["y"] - 14, hive["z"] + 1], "meta": 34}]
     hive["doors"] = {"door:1": {"slack": True, "fell": True}, "door:2": {"slack": True}}
     H.s.npcs.index["wr0"]["alive"] = True
-    back_t = H.now()
-    run(H, hive, 50.0, 50.0)
+    run(H, hive, 100.0, 50.0)                       # (the beat it stirs in, and one of growth's own after it)
     now_on = {i for i, d in devs.items() if ECO.running(d)}
-    worn, most = devs[idle]["wear"] - w0, G.WEAR_IDLE * G._PER_GH * 1.5 * (back_t + 50.0 - t_fail) / GH
+    worn, most = devs[idle]["wear"] - w0, G.WEAR_IDLE * G._PER_GH * 1.5 * (H.now() - t_fail) / GH
+    most += G._PER_GH * 1.5 * 50.0 / GH             # (and at work the beat after)
     check(still and stopped not in ran and now_on == ran - {hurt} and "off" not in dec and
           devs[hurt].get("on") is False and devs[stopped].get("on") is False,
           "U10 its crew back while it fails: the %d machines its fall stopped run again (%d do); one off before it "
