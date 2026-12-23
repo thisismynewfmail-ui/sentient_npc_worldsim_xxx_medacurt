@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d2-arbour",
+   "title": "WP-D2.5 `arbour` - Mending Arbour",
+   "device": "arbour",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d2-arbour",
+ "run": "wf_8552ed3c-44b",
+ "started": "2026-12-23T09:39:03.180Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "aaafc07339eddbb7a",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "ada1f37f12bdf5bfb",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a7fba5801cfcb99da",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a01839f2e3149f323",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d2-arbour",
+ "head": "fd64804709753583f0121ae99c04bf87f4463bc6",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:38Z"
+}
