@@ -6,7 +6,7 @@ import { SEATS, seat, flinch, kickEnv, registerPose } from './poses.js';
 
 // the middle of a palm lying on its plate, in HER SEAT'S FRAME (metres: x to her right, y up from the seat's surface, z to
 // her back), and how far under it the plate's face lies
-export const PLATE = Object.freeze({ x: 0.31, y: 0.125, z: -0.2, under: 0.035 });
+export const PLATE = Object.freeze({ x: 0.3, y: 0.22, z: -0.19, under: 0.05 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
 // The closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), solved after the torso is set.
@@ -61,14 +61,12 @@ registerPose('ganglion', {
     p.headX = (p.headX || 0) + 0.1 * C.sa;
     // the hands: on the plates; struggling, now one palm comes up off its plate and is drawn back, now the other
     const wL = Math.sin(C.t * 1.8 + C.ph), wR = Math.sin(C.t * 1.6 + C.ph + 2.2);
-    // (two fingers of her right hand keep time when she knocks: `tap`)
-    const knock = C.m === 'tap' ? Math.max(0, Math.sin(C.t * 6.3)) * (Math.sin(C.t * 1.05) > 0 ? 0.012 : 0) : 0;
     HAND[3] = 0.09;
     let off = wL > 0 ? C.sg * wL : 0;
     HAND[0] = -PLATE.x; HAND[1] = PLATE.y + 0.08 * off; HAND[2] = PLATE.z + 0.06 * off;
     reach(p, o, C, -1);
     off = wR > 0 ? C.sg * wR : 0;
-    HAND[0] = PLATE.x; HAND[1] = PLATE.y + 0.08 * off + knock; HAND[2] = PLATE.z + 0.06 * off;
+    HAND[0] = PLATE.x; HAND[1] = PLATE.y + 0.08 * off; HAND[2] = PLATE.z + 0.06 * off;
     reach(p, o, C, 1);
     // an order arriving: a small turn of the head, as at a name called in another room
     const s = kickEnv(h, 'sig', 0.12, 0.1, 0.6);

@@ -27,7 +27,7 @@ from . import panel_text as T
 from . import social as SOC
 from .dev_basic import from_spec
 from .dev_cradle import every, f_, fx, has_caste, shown, unseen
-from .devices import Kind, ache, hive_hand, register
+from .devices import Kind, ache, hive_hand, register, yaw_of, DIRS
 from .panel import Alarm, ArgSpec, Cos, Dial, Seq, Step, Verb
 from .panel import Wd as W
 
@@ -47,6 +47,7 @@ PAIR_S, SLACK_S = 20.0, 60.0                 # two screams this close, and how l
 SCREAM_GAP = 45.0                            # clock s between two screams of one woman
 SURGE = 0.25                                 # what a crowned woman's own will gains, once, as her crown slackens
 TAP_GAP, TAP_P = 60.0, 0.3                   # a sign of her own slipped along the trunk: how often it is tried, how often it takes
+SEAT_H, SEAT_F = 0.64, 0.13                  # her seat over the anchor cell's floor and before its middle, m (kind_ganglion.js SEAT_Y, SEAT_Z)
 ROUTE_H = 0.1                                # a glimpse shows her a way out this often in a game hour
 GLIMPSE_H = 0.8                              # game hours of true signal to a glimpse, about
 DARK_S = 2.0                                 # clock s for the plates to go dark once the cap is off
@@ -79,6 +80,11 @@ class Ganglion(Kind):
     # ================================================================================================= the record
     def st0(self, dev):
         return {"nv": 0.0, "fe": 0, "fid": 0.0, "sh": 0, "gnd": 0, "damp": 0}
+
+    def body_at(self, dev, slot, n=None):
+        """On the cushion over the anchor's own stool block, her back to the spine."""
+        a, (dx, dz) = dev["a"], DIRS[int(dev.get("f", 0)) % 4]
+        return [a[0] + 0.5 + dx * SEAT_F, a[1] + SEAT_H, a[2] + 0.5 + dz * SEAT_F], yaw_of(dev.get("f", 0))
 
     def look(self, dev, slot=0):
         """Her record at the device, for reading (a copy with defaults)."""
@@ -127,7 +133,9 @@ class Ganglion(Kind):
 
     def wills(self, ah):
         """(scream, tap): her will against it, 0..1; out of the world their constants."""
-        return KS.will(ah, "scream", SCREAM_BG), KS.will(ah, "tap", TAP_BG)
+        if ah is None:
+            return SCREAM_BG, TAP_BG
+        return clamp(f_(ah.get("scream"))), clamp(f_(ah.get("tap")))
 
     def carried(self, hive, dev, ns, n=None, ah=None):
         """What gets through her true, 0..1: alert x (1 - noise), softer on a dim deck."""
@@ -406,6 +414,7 @@ class Ganglion(Kind):
         for k in ("cap_t", "dark_felt", "silent"):
             _pr(dev).pop(k, None)
         ECO.resume(dev, by, hive=hive)
+        st.pop("on", None)              # until kits: resume writes a key the row does not declare
         H.devices.log(dev, "restart")
         if push:
             H.devices.touch(dev, now=True)
