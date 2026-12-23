@@ -1,0 +1,76 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d2-yoke",
+   "title": "WP-D2.1 `yoke` - Twin Yoke",
+   "device": "yoke",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d2-yoke",
+ "run": "wf_7a5dc3fc-418",
+ "started": "2026-12-23T09:37:59.807Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a14063adf098dbe08",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "aaf9cc9d3aca80919",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a07770de7948d0b85",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a1bbfa39204b89631",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "acbc8331cd36e7b12",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "ab21df56869a36bf0",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d2-yoke",
+ "head": "a11726415e9f28c59317289dfa73fb9303cde856",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
