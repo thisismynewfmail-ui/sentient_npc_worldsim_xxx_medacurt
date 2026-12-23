@@ -7,7 +7,9 @@ M=[("the seat time is the capture's","p.update(who=nid, t0=round(t, 3))","p.upda
 ("the ambient record ignores the cowl, the rest and the ease","        if self.bars(hive, dev, now, eased):\n            return 0.0, 0.0","        if False:\n            return 0.0, 0.0"),
 ("the last horn written wins","if o.get(\"kind\") == self.kind and any(o.get(\"occ\") or ()):","if o is dev:"),
 ("eased is not a bar","        if eased:\n            return \"eased\"\n",""),
-("asleep she drinks","return \"She cannot swallow now.\" if f_(getattr(n.body, \"consciousness\", 1.0), 1.0) < AWAKE else None","return None")]
+("asleep she drinks","return \"She cannot swallow now.\" if f_(getattr(n.body, \"consciousness\", 1.0), 1.0) < AWAKE else None","return None"),
+("the cut has no lasting effect"," effect=KEY_CUT,",""),
+("the picked deck is not shown at once"," | 1 << (arg - 1)","")]
 try:
     for name,a,b in M:
         assert src.count(a)==1,(name,src.count(a)); open(P,"w").write(src.replace(a,b))
