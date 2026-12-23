@@ -665,9 +665,9 @@ class Lexicon(Kind):
         worn = c["hoarse"] / HOARSE_CAP
         catch = 1.4 - d["resist"] if c["held_d"] % CATCH_S > CATCH_S - CATCH_FOR else 0.0      # (it cracks: first after an hour of asking)
         free = c.get("nres", 0.0)
-        return {"answer": 0.42 + 0.3 * c["F"] + 0.2 * c["shy"] + 0.15 * c["disciplined"] - 0.2 * c["Ag"] - 0.2 * c["stub"],
+        return {"answer": 0.62 + 0.3 * c["F"] + 0.2 * c["shy"] + 0.15 * c["disciplined"] - 0.2 * c["Ag"] - 0.2 * c["stub"],
                 "lie": 0.6 * d["resist"] + 0.3 * c["intellectual"] + 0.2 * c["kind"] + 0.15 * free - 0.25 * c["F"] - 0.1 * worn,
-                "silence": 0.65 * d["resist"] + 0.3 * c["stub"] + 0.15 * c["Ag"] - 0.1 * c["outgoing"] + 0.1 * worn,
+                "silence": 0.55 * d["resist"] + 0.3 * c["stub"] + 0.15 * c["Ag"] - 0.1 * c["outgoing"] + 0.1 * worn,
                 "hoarse": 1.1 * worn + 0.3 * c["tired"] - 0.35 + catch}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):

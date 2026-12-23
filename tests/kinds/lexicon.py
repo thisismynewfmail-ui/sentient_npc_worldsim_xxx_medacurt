@@ -83,6 +83,16 @@ def checks(ctx):
     ctx.check(rec and all(r.get("owner") for r in rec), "every thing routed is remembered with whose it was (%d)" % len(rec))
     ctx.near("the hour cost her voice 0.08", her.med["hoarse"], 0.08, rel=0.03)
 
+    # ---- the player's own voice through the wall
+    bed = ctx.bed()
+    her = bed.put("rested")
+    bed.run(5)
+    t0 = her.feel("trust")
+    ok = bed.act("speak", 0, "help")
+    bed.run(2)
+    ctx.check(ok and any(x.get("why") == "a voice that asked me nothing" for x in her.n.mind.sources.get("trust", ())),
+              "a voice from outside that asks her nothing: she trusts it a little (%.2f, was %.2f)" % (her.feel("trust"), t0))
+
     # ---- will: what she keeps back, what she says wrong
     a, b = ctx.beds(2, mind=False)
     for x, pin in ((a, dict(silence=1.0)), (b, dict(lie=1.0))):
