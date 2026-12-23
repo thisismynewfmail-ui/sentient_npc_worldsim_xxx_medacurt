@@ -985,6 +985,570 @@ def sec_fuzz(kinds, full=False, gate=False):
             check(True, "F-Z %s: %s (%.1f s)" % (kind, ", ".join("%s %d" % (k_, v) for k_, v in sorted(stats.items())), time.process_time() - t0))
 
 
+# ====================================================================== F-R: where a failing body goes
+# The places of recovery the factory adds (economy_minds.md 8.2), as rows of a test until their packages are live.
+RECOVERY = {
+    "orchard": dict(slots=6, deck=(2,), recovery={"treats": ("water", "food", "blood", "cold", "heat", "plasma", "hb", "plt"),
+                                                  "prio": 1, "rates": {}}),
+    "arbour": dict(slots=2, deck=(2,), recovery={"treats": ("injury", "blood"), "prio": 1, "rates": {}}),
+    "somnarium": dict(slots=4, deck=(3,), recovery={"treats": ("strain", "energy"), "prio": 1, "rates": {}}),
+}
+# ... and the order the design gives, first to last (niche: no device)
+ORDER_82 = {"water": ("orchard", "cradle", "berth"), "food": ("orchard", "cradle", "berth"), "blood": ("orchard", "cradle", "berth", "arbour"),
+            "cold": ("orchard", "cradle", "berth"), "heat": ("cradle", "orchard", "berth"), "air": ("cradle",),
+            "plasma": ("orchard", "cradle", "berth"), "hb": ("orchard", "cradle", "berth"), "plt": ("orchard", "cradle", "berth"),
+            "strain": ("somnarium", "cradle"), "energy": ("somnarium", "cradle"), "hoarse": ("cradle",), "injury": ("arbour", "cradle")}
+
+
+class Kinds:
+    """Stand-in kinds for the length of a scene, whatever they replaced put back after: Kinds(orchard={row}, ...)."""
+
+    def __init__(self, live=True, classes=None, **rows):
+        self.rows, self.live, self.classes = rows, live, classes or {}
+
+    def __enter__(self):
+        for key, row in self.rows.items():
+            HS.standin_kind(key, self.classes.get(key), **row)
+            KS.SPECS[key]["live"] = self.live
+            if key not in KS.BLOCK_ORDER:
+                KS.BLOCK_ORDER = KS.BLOCK_ORDER + (key,) if isinstance(KS.BLOCK_ORDER, tuple) else KS.BLOCK_ORDER + [key]
+                KS._INDEX[key] = 900 + len(self.rows)
+        return self
+
+    def __exit__(self, *a):
+        for key in self.rows:
+            HS.forget_kind(key)
+            if key not in KS.SPECS:
+                KS.BLOCK_ORDER = type(KS.BLOCK_ORDER)(k for k in KS.BLOCK_ORDER if k != key)
+                KS._INDEX.pop(key, None)
+        return False
+
+
+def with_recovery():
+    return Kinds(**RECOVERY)
+
+
+def scene(gen=2, scale=40.0):
+    """An empty hive at its best, and its clock."""
+    H = HS.stand_h()
+    hive = new_hive(H, gen)
+    rich(hive)
+    H.s.clock.scale = scale
+    return H, hive
+
+
+def at(H, hive, kind, x, z=0, deck=1, i=None, **kw):
+    """A device of the kind on a deck, x and z metres from the hive's middle."""
+    dev = HS.device(H, hive, kind, deck=deck, i=i, a=[int(x), 60 - 3 - 11 * deck, int(z)], **kw)
+    rich(hive)
+    return dev
+
+
+def fill_up(H, hive, dev, rng, tag="z"):
+    """Every place of it taken (by women out of the world)."""
+    for s, o in enumerate(dev["occ"]):
+        if o is None:
+            w = HS.woman(H, "%s%s%d" % (tag, dev["id"].replace(":", ""), s), seed=rng.randrange(1 << 30), age=30.0)
+            HS.hold_out(H, hive, dev, w, s)
+
+
+def failing_at(n, vital, how="hard"):
+    """Her body past the vital's soft or hard mark (how), or a step from death ("lethal")."""
+    clear, soft, hard, lethal = D.FLOOR[vital]
+    v = {"soft": 0.5 * (soft + hard), "hard": hard + 0.02 * (lethal - hard), "lethal": lethal - 0.002 * (lethal - hard)}[how]
+    b = n.body
+    if vital == "blood":
+        b.blood = b.blood_max * (1.0 - v)
+        if how == "lethal":
+            b.parts["l_forearm"]["bleed"] = 40.0
+    elif vital == "water":
+        b.dehyd, b.thirst = v, 1.0
+    elif vital == "food":
+        b.starve, b.hunger = v, 1.0
+    elif vital == "air":
+        b.spo2 = 98.0 - v
+    elif vital == "cold":
+        b.temp = 37.0 - v
+    else:
+        b.temp = 37.0 + v
+
+
+def one_tick(H, women=(), env=None):
+    """One tick of the server for these women: the held update or a loose body's own step, then the framework's."""
+    step = 0.05 * H.s.clock.scale
+    H.s.tick_n += 1
+    H.s.clock.t += step
+    for n in women:
+        if n.d.get("ahold"):
+            if getattr(n, "ahold_rt", None):
+                n.ahold_rt["par"] = H.s.tick_n & 1      # (the held take their steps every other tick: this one is hers)
+            H.devices.update_held(n, 0.05, step / GH, H.s.clock.t)
+        elif n.alive:
+            n.body.tick(step, dict(env or LOOSE), step / GH)
+    H.devices.step(0.05)
+    return step
+
+
+def hold(H, hive, dev, n, slot=None):
+    why = H.devices.put(n, dev["id"], slot, by="a1", how="keeper")
+    if why is not None:
+        raise AssertionError("the %s would not take her in: %s" % (dev["kind"], why))
+    return n.d["ahold"]
+
+
+def orders_of(hive, nid):
+    return [o for o in hive["orders"] if isinstance(o, dict) and o.get("id") == nid]
+
+
+def sec_recovery():
+    head("F-R: where a failing body goes - the kind for the vital, her own deck first, 24 m, else beside it with an order")
+    rng = random.Random("%d recovery" % OPT.seed)
+    with with_recovery():
+        for need, want in ORDER_82.items():
+            got = KS.recovery_for(need, 2)
+            check(got == want, "a woman short of %s goes to %s (%s)" % (need, " then ".join(want), " ".join(got)), only="F-R")
+        check(KS.recovery_for("blood", 2, bleeding=True) == ("arbour", "orchard", "cradle", "berth"),
+              "... and while a part of her bleeds to the arbour first", only="F-R")
+        check(not any("somnarium" in D.recovery_kinds(v, 2) for v in list(D.FLOOR) + [None, "vital"]),
+              "a failing vital is never sent to the somnarium", only="F-R")
+        check(all(KS.recovery_for(v, 1) == ("cradle", "berth") for v in list(D.FLOOR) + [None]),
+              "a first hive has its own two: the cradle, then the rack", only="F-R")
+
+        # her own deck first, then the kind, then the way
+        H, hive = scene()
+        src = at(H, hive, "loom", 0, 0, 2)
+        n = newcomer(H, "r1", rng, at=[0.5, 38.0, 0.5])
+        devs = {"cradle here": at(H, hive, "cradle", 8, 0, 2), "berth here": at(H, hive, "berth", 3, 0, 2),
+                "orchard here, far": at(H, hive, "orchard", 20, 0, 2), "orchard here": at(H, hive, "orchard", 12, 0, 2),
+                "orchard above": at(H, hive, "orchard", 2, 0, 1), "arbour here": at(H, hive, "arbour", 5, 0, 2),
+                "somnarium here": at(H, hive, "somnarium", 4, 0, 2)}
+        name = {d["id"]: k for k, d in devs.items()}
+        places = lambda v, **kw: [name[d["id"]] for d in H.devices.recovery_places(hive, v, n.id, src, **kw)]     # noqa: E731
+        got = places("water")
+        check(got == ["orchard here", "orchard here, far", "cradle here", "berth here", "orchard above"],
+              "her own deck first, then the kind, then the nearest: %s" % ", ".join(got), only="F-R")
+        check(places("water", near=D.LET_OUT_R)[-1] == "berth here" and places("heat")[0] == "cradle here" and places("air") == ["cradle here"],
+              "at once only on her own deck; a fever to the cradle; no air: the cradle alone", only="F-R")
+        n.body.parts["l_shin"]["bleed"] = 1.0
+        check(places("blood", body=n.body)[0] == "arbour here", "a bleeding woman to the arbour", only="F-R")
+        n.body.parts["l_shin"]["bleed"] = 0.0
+        # what stands in the way of a place
+        first = lambda v="water": (places(v) or [None])[0]     # noqa: E731
+        for d in devs.values():
+            if d["kind"] == "orchard":
+                d["on"] = False
+        check(first() == "cradle here", "a place switched off is none", only="F-R")
+        devs["cradle here"]["broken"] = True
+        check(first() == "berth here", "nor a broken one", only="F-R")
+        hive["power"] = 0.0
+        check(first() is None, "nor a stasis pod in a hive with no power", only="F-R")
+        rich(hive)
+        devs["orchard here"]["on"] = devs["orchard here, far"]["on"] = True
+        fill_up(H, hive, devs["orchard here"], rng)
+        check(first() == "orchard here, far", "nor a full one", only="F-R")
+        hive["eco"]["power"]["failed"][1] = True
+        check(first() == "orchard above", "nor one on a dark deck", only="F-R")
+        rich(hive)
+
+        # let out at a hard mark: moved on at once within reach, beside it with an order beyond it
+        for vital in D.FLOOR:
+            H, hive = scene()
+            src = at(H, hive, "loom", 0, 0, 2)
+            near = {k: at(H, hive, k, 10 + 2 * i, 0, 2) for i, k in enumerate(("berth", "cradle", "orchard", "somnarium"))}
+            n = newcomer(H, "m1", rng, at=[0.5, 38.0, 0.5])
+            hold(H, hive, src, n)
+            one_tick(H, [n])
+            failing_at(n, vital)
+            b0 = D.vital_needs(n.body)[vital]
+            if vital in ("cold", "heat"):               # (the band holds her there: only what a hook did to her takes her out)
+                D.Devices._floor(H.devices, n, D.KINDS["loom"], hive, src, n.d["ahold"], n.ahold_rt, 0.0, H.now())
+            else:
+                one_tick(H, [n])
+            want = ORDER_82[vital][0]
+            ah = n.d.get("ahold") or {}
+            check(ah.get("dev") == near[want]["id"] and D.tended(H, n) is None and not orders_of(hive, n.id),
+                  "let go past its hard mark (%s %.3g): in the %s at once, 10 m off (%s)" % (vital, b0, want, ah.get("kind")), only="F-R")
+        for dist, deck2, what in ((25, 2, "25 m off"), (4, 1, "a deck above, 11 m off")):
+            H, hive = scene()
+            src = at(H, hive, "loom", 0, 0, 2)
+            d2 = at(H, hive, "orchard", dist, 0, deck2)
+            n = newcomer(H, "m2", rng, at=[0.5, 38.0, 0.5])
+            hold(H, hive, src, n)
+            one_tick(H, [n])
+            failing_at(n, "blood")
+            one_tick(H, [n])
+            o = orders_of(hive, n.id)
+            td = D.tended(H, n)
+            check(n.d.get("ahold") is None and td and td["why"] == "floor" and td["v"] == "blood" and td["to"] == d2["id"]
+                  and len(o) == 1 and o[0]["prio"] == 3 and o[0]["why"] == "failing" and o[0]["to"] == d2["id"],
+                  "the only place %s: set down beside it, tended, one order at prio 3 to it (%s)" % (what, o), only="F-R")
+            check(math.dist(n.pos, src["a"]) < 4.0 and n.d["taken"]["stage"] == "loose",
+                  "... where a Keeper finds her: beside the device, loose", only="F-R")
+
+        # a step from death: set down from every kind, a place of recovery too
+        for kind in ("loom", "cradle", "orchard", "berth"):
+            H, hive = scene()
+            src = at(H, hive, kind, 0, 0, 2)
+            at(H, hive, "cradle", 5, 0, 2)
+            n = newcomer(H, "l1", rng, at=[0.5, 38.0, 0.5])
+            hold(H, hive, src, n)
+            hive["power"] = 0.0 if D.KINDS[kind].stasis else 1.0
+            one_tick(H, [n])
+            H.s.clock.scale = 200.0
+            failing_at(n, "blood", "lethal")
+            one_tick(H, [n])
+            check(n.body.alive and n.d.get("ahold") is None and D.tended(H, n) and n.body.blood_loss < D.FLOOR["blood"][3],
+                  "a step from death in the %s: set down beside it, alive (blood loss %.3f), tended" % (kind, n.body.blood_loss), only="F-R")
+
+        # her order: renewed while it lasts, never dropped from under a Keeper, sent elsewhere when its place is gone
+        H, hive = scene()
+        src = at(H, hive, "loom", 0, 0, 2)
+        o1, o2 = at(H, hive, "orchard", 30, 0, 2), at(H, hive, "orchard", 40, 0, 2)
+        n = newcomer(H, "q1", rng, at=[0.5, 38.0, 0.5])
+        hold(H, hive, src, n)
+        one_tick(H, [n])
+        failing_at(n, "food")                           # (the slowest to mend: failing all through the scene)
+        one_tick(H, [n])
+        o = orders_of(hive, n.id)[0]
+        t0 = o["t"]
+        for _ in range(60):
+            one_tick(H, [n])
+        check(orders_of(hive, n.id) == [o] and o["t"] - t0 >= D.TEND_EVERY - 5.0 and o["to"] == o1["id"],
+              "her order stands, the same one, its time renewed (%.0f s on)" % (o["t"] - t0), only="F-R")
+        o["by"], o["bt"] = "k7", H.now()
+        fill_up(H, hive, o1, rng)
+        for _ in range(40):
+            one_tick(H, [n])
+        check(orders_of(hive, n.id) == [o] and o.get("by") == "k7", "a Keeper is on its way: never taken out of its hands, full or not", only="F-R")
+        o["bt"] = H.now() - 200.0
+        for _ in range(40):
+            one_tick(H, [n])
+        got = orders_of(hive, n.id)
+        check(len(got) == 1 and got[0]["to"] == o2["id"] and D.tended(H, n)["to"] == o2["id"],
+              "nobody carried it out and its place is full: the next best (%s)" % [x.get("to") for x in got], only="F-R")
+        o2["broken"] = True
+        for _ in range(40):
+            one_tick(H, [n])
+        check(D.tended(H, n) is not None and D.vital_needs(n.body)["food"] <= D.FLOOR["food"][2] + 0.02,
+              "no place left: she stays where she is, tended", only="F-R")
+        o2["broken"] = False
+        for _ in range(40):
+            one_tick(H, [n])
+        check([x["to"] for x in orders_of(hive, n.id)] == [o2["id"]], "a place mended: she is sent for within %g s" % D.TEND_EVERY, only="F-R")
+
+        # as many orders as there are places, one woman a place
+        H, hive = scene()
+        src = [at(H, hive, "loom", 6 * i, 0, 2, i=500 + i) for i in range(4)]
+        two, six = at(H, hive, "cradle", 60, 0, 2), at(H, hive, "orchard", 66, 0, 2)
+        ns = []
+        for i, d in enumerate(src):
+            w = newcomer(H, "c%d" % i, rng, at=[0.5, 38.0, 0.5])
+            hold(H, hive, d, w)
+            ns.append(w)
+        one_tick(H, ns)
+        for w in ns:
+            failing_at(w, "food")
+        one_tick(H, ns)
+        to = collections.Counter(o["to"] for o in hive["orders"])
+        check(to[six["id"]] == 4 and len(hive["orders"]) == 4, "four failing at once, an orchard's six places: an order each (%s)" % dict(to),
+              only="F-R")
+        for s_ in range(5):
+            w = HS.woman(H, "cf%d" % s_, seed=s_ + 50)
+            HS.hold_out(H, hive, six, w, s_)
+        for _ in range(40):
+            one_tick(H, ns)
+        to = collections.Counter(o["to"] for o in hive["orders"])
+        check(to[two["id"]] >= 1 and to[six["id"]] >= 1 and len(hive["orders"]) == 4,
+              "... one place left there and one in a cradle: neither forgotten, none asked for all (%s)" % dict(to), only="F-R")
+
+        # out of the world: nobody sees her walked there - she is there, on whatever deck
+        H, hive = scene()
+        src = at(H, hive, "loom", 0, 0, 2)
+        far = at(H, hive, "orchard", 60, 0, 1)
+        n = newcomer(H, "x1", rng, at=[0.5, 38.0, 0.5])
+        hold(H, hive, src, n)
+        one_tick(H, [n])
+        failing_at(n, "food")
+        one_tick(H, [n])
+        H.s.npcs.sync_record(n)
+        gone(H, n)
+        for _ in range(80):
+            one_tick(H)
+        tk = H.s.npcs.index[n.id].get("taken") or {}
+        check(tk.get("dev") == far["id"] and D.tended(H, n.id) is None, "out of the world she is taken there, a deck away (%s)" % tk.get("dev"), only="F-R")
+
+    # a first hive: its own two kinds, the same rules
+    H, hive = scene(1)
+    src = HS.device(H, hive, "loom", i=1, a=[0, 50, 0])
+    cr = HS.device(H, hive, "cradle", i=2, a=[30, 50, 0])
+    n = newcomer(H, "v1", rng)
+    hold(H, hive, src, n)
+    one_tick(H, [n])
+    failing_at(n, "blood")
+    one_tick(H, [n])
+    o = orders_of(hive, n.id)
+    check(n.d.get("ahold") is None and len(o) == 1 and o[0]["to"] == cr["id"] and D.tended(H, n), "a first hive does the same with its cradle (%s)" % o,
+          only="F-R")
+
+
+# ====================================================================== D1(a): a let-out woman, while nobody comes
+COLD_DARK = {"temp_c": -8.0, "wet": 0.7, "warmth": 0.4, "exertion": 0.05}       # a dark deck under winter ground, its floor awash
+STREET = {"temp_c": 4.0, "wet": 0.3, "warmth": 0.8, "exertion": 0.2}
+
+
+def watch(H, women, hours, env, scale=None, each=None):
+    """So many game hours of the server's ticks over these women; returns {nid: {vital: the most it came to}}."""
+    if scale is not None:
+        H.s.clock.scale = scale
+    top = {n.id: D.vital_needs(n.body) for n in women}
+    for i in range(int(round(hours * GH / (0.05 * H.s.clock.scale)))):
+        one_tick(H, women, env)
+        for n in women:
+            for v, x in D.vital_needs(n.body).items():
+                if x > top[n.id][v]:
+                    top[n.id][v] = x
+        if each is not None:
+            each(i)
+    return top
+
+
+def let_out(H, hive, src, n, vital=None, more=()):
+    """She fails in the device and the floor lets her out beside it: her needs at that moment."""
+    hold(H, hive, src, n)
+    one_tick(H, [n])
+    for v in more:
+        failing_at(n, v, "hard")
+    if vital:
+        failing_at(n, vital, "hard")
+    if vital in ("cold", "heat") or set(more) & {"cold", "heat"}:       # (the halls' band would warm her first)
+        D.Devices._floor(H.devices, n, D.KINDS[src["kind"]], hive, src, n.d["ahold"], n.ahold_rt, 0.0, H.now())
+        H.devices.step(0.05)                                # (as the server's tick goes on, once the bodies are done)
+    else:
+        one_tick(H, [n])
+    return D.vital_needs(n.body)
+
+
+def sec_let_out():
+    head("D1(a): let out by the floor, and nobody comes - twelve game hours on a cold dark deck")
+    rng = random.Random("%d let out" % OPT.seed)
+    for scale in (40.0, 200.0):
+        cases = [(v, ()) for v in D.FLOOR] + [("blood", ("water", "food", "cold", "air"))]
+        for vital, more in cases:
+            H, hive = scene(scale=scale)
+            src = at(H, hive, "loom", 0, 0, 2)
+            n = newcomer(H, "a1", rng, at=[0.5, 38.0, 0.5])
+            hive["eco"]["power"]["failed"][1] = True        # (no place of recovery anywhere; her deck dark)
+            tag = "%s%s at %gx" % (vital, " and all the others" if more else "", scale)
+            need = let_out(H, hive, src, n, vital, more)
+            if not check(n.d.get("ahold") is None and D.tended(H, n), "%s: let out beside it, tended" % tag, only="D1"):
+                continue
+            top = watch(H, [n], 12.0, COLD_DARK)[n.id]
+            over = {v: (round(top[v], 3), round(max(D.FLOOR[v][2], need[v]), 3)) for v in top
+                    if top[v] > max(D.FLOOR[v][2], need[v]) + 1e-6}
+            check(n.body.alive and not over, "%s: twelve hours on she lives, nothing past its hard mark%s" % (tag, " but %s" % over if over else ""), only="D1")
+            check(D.tended(H, n) is not None and n.d.get("ahold") is None and n.d["taken"]["stage"] == "loose" and not orders_of(hive, n.id),
+                  "%s: watched all that time, held by nothing" % tag, only="D1")
+            b = n.body
+            check(b.temp >= D.HALL_BAND[0] - 1e-6 and b.hunger <= D.FED_MAX + 0.02 and b.thirst <= D.FED_MAX + 0.02
+                  and abs(D.vital_needs(b)["heat"]) < 2.0,
+                  "%s: warmed to the halls' band and fed as the halls feed (core %.1f C, hunger %.2f, thirst %.2f)" % (
+                      tag, b.temp, b.hunger, b.thirst), only="D1")
+
+    # no procedure and no restraint: nothing of the machine goes on, and anyone may take her away
+    H, hive = scene()
+    src = at(H, hive, "frame", 0, 0, 2)
+    n = newcomer(H, "a2", rng, at=[0.5, 38.0, 0.5])
+    let_out(H, hive, src, n, "blood")
+    med0 = {f: D._f(n.d["med"].get(f)) for f in ("plasma", "hb", "plt", "strain", "hoarse")}
+    n.pos = [6.5, 38.0, 2.5]                                # (she gets up and walks)
+    watch(H, [n], 3.0, COLD_DARK)
+    check(n.pos == [6.5, 38.0, 2.5] and n.pose is None and all(D._f(n.d["med"].get(f)) <= v + 1e-9 for f, v in med0.items()),
+          "she may get up and walk; nothing is done to her any more", only="D1")
+    n.d.pop("taken")
+    H.s.npcs.index[n.id].pop("taken", None)
+    one_tick(H, [n])
+    check(n.d.get("tended") is None and "tended" not in H.s.npcs.index[n.id], "taken out of there by anyone: out of the hive's hands, the watch ends", only="D1")
+
+    # beyond the hive's walls: her marks stand, its warmth and food do not
+    H, hive = scene()
+    src = at(H, hive, "loom", 0, 0, 1)
+    n = newcomer(H, "a3", rng)
+    H.inside = lambda hive_, pos, margin=0.0: pos[0] < 100.0
+    let_out(H, hive, src, n, "cold")
+    n.pos = [200.5, 60.0, 0.5]
+    t0 = n.body.temp
+    top = watch(H, [n], 6.0, COLD_DARK)[n.id]
+    check(n.body.alive and top["cold"] <= max(D.FLOOR["cold"][2], 37.0 - t0) + 1e-6 and n.body.temp < D.HALL_BAND[0],
+          "carried out into the winter: never past the mark, and not warmed out there (core %.1f C)" % n.body.temp, only="D1")
+
+    # a wound somebody gives her after that is theirs: she can die of it, as anyone would - and not of her own
+    for ml, dies in ((60.0, True), (0.0, False)):
+        H, hive = scene()
+        hive["eco"]["power"]["failed"][1] = True
+        src = at(H, hive, "loom", 0, 0, 2)
+        n = newcomer(H, "a4", rng, at=[0.5, 38.0, 0.5])
+        hold(H, hive, src, n)
+        one_tick(H, [n])
+        n.body.parts["l_forearm"]["bleed"] = 60.0           # (a wound she had as the floor let her out)
+        failing_at(n, "blood")
+        one_tick(H, [n])
+        watch(H, [n], 0.2, COLD_DARK)
+        ok0 = n.body.alive and n.body.blood_loss <= D.FLOOR["blood"][2] + 0.02 and D.tended(H, n) is not None
+        n.body.parts["r_thigh"]["bleed"] += ml
+        watch(H, [n], 4.0, COLD_DARK)
+        check(ok0 and n.body.alive is not dies, "%s (blood loss %.3f)" % (
+            "a wound someone gives her there kills her, as it would anyone" if dies else "the wound she was let out with never does", n.body.blood_loss), only="D1")
+
+    # the ends of the record
+    def fresh(nid, vital="food", gen=2):
+        H_, hive_ = scene(gen)
+        s_ = at(H_, hive_, "loom", 0, 0, 2) if gen == 2 else HS.device(H_, hive_, "loom", i=1, a=[0, 38, 0])
+        n_ = newcomer(H_, nid, rng, at=[0.5, 38.0, 0.5])
+        let_out(H_, hive_, s_, n_, vital)
+        assert D.tended(H_, n_), "not let out"
+        return H_, hive_, s_, n_
+    H, hive, src, n = fresh("e1")
+    cr = at(H, hive, "cradle", 60, 0, 2)
+    check(H.devices.put(n, src["id"], None, by="a1", how="keeper") == "failing", "a working device will not have her while she fails", only="D1")
+    H.devices.put(n, cr["id"], None, by="a1", how="keeper")
+    one_tick(H, [n])
+    check(D.tended(H, n) is None and "tended" not in H.s.npcs.index[n.id], "in a place of recovery the watch is over", only="D1")
+    H, hive, src, n = fresh("e2")
+    maw = at(H, hive, "maw", 30, 0, 1)
+    H.devices.put(n, maw["id"], None, by="a1", how="intake")
+    one_tick(H, [n])
+    check(D.tended(H, n) is not None, "passing through the arch does not end it", only="D1")
+    H, hive, src, n = fresh("e3")
+    n.d["taken"]["stage"] = "pen"
+    one_tick(H, [n])
+    still = D.tended(H, n) is not None
+    n.body.starve = 0.0
+    n.body.hunger = 0.2
+    for _ in range(3):
+        one_tick(H, [n])
+    check(still and D.tended(H, n) is None, "in a niche: as long as she fails, no longer", only="D1")
+    H, hive, src, n = fresh("e4")
+    n.body.starve = 0.0
+    n.body.hunger = 0.2
+    watch(H, [n], 1.0, COLD_DARK)
+    check(D.tended(H, n) is not None, "her body clear again but nobody has taken her in: watched still", only="D1")
+    H.devices.put(n, src["id"], None, by="a1", how="keeper")
+    one_tick(H, [n])
+    check(D.tended(H, n) is None and n.d.get("ahold"), "clear, and at work again: over", only="D1")
+    H, hive, src, n = fresh("e5")
+    n.body.alive = False
+    one_tick(H, [n])
+    check(n.d.get("tended") is None, "dead: over", only="D1")
+    # saved and loaded, in the world and out of it
+    H, hive, src, n = fresh("e6")
+    for _ in range(25):
+        one_tick(H, [n])
+    td = dict(n.d["tended"])
+    H.s.npcs.sync_record(n)
+    same = lambda a, b: {k: v for k, v in a.items() if k != "top"} == {k: v for k, v in b.items() if k != "top"}     # noqa: E731
+    check(json.loads(json.dumps(td)) == td and same(H.s.npcs.index[n.id]["tended"], td) and D.tended(H, n.id) == td,
+          "the record is plain JSON, the index has it too", only="D1")
+    gone(H, n)
+    for _ in range(45):
+        one_tick(H)
+    n = back(H, n.id)
+    H.devices.tended.clear()                                # (as after a load: nobody remembers her)
+    n.body.temp = 34.2
+    top = watch(H, [n], 6.0, COLD_DARK)[n.id]
+    check(D.tended(H, n) is not None and top["cold"] <= D.FLOOR["cold"][2] + 1e-6 and n.body.temp >= D.HALL_BAND[0] - 1e-6,
+          "loaded again she is watched as before (core %.1f C)" % n.body.temp, only="D1")
+    # the power gone, her session's bound: tended whatever her body - a well woman set down on a cold deck
+    for why in ("power", "bound"):
+        H, hive = scene()
+        src = at(H, hive, "frame", 0, 0, 2)
+        n = newcomer(H, "p1", rng, at=[0.5, 38.0, 0.5])
+        hold(H, hive, src, n)
+        one_tick(H, [n])
+        H.devices.release(n, why)
+        td = D.tended(H, n)
+        top = watch(H, [n], 12.0, COLD_DARK, scale=200.0)[n.id]
+        check(td and td["why"] == why and td["v"] is None and D.vital_level(n.body)[0] == 0 and top["cold"] < D.FLOOR["cold"][1],
+              "let out well (%s): twelve hours on the cold deck and she is well still (coldest %.1f C)" % (why, 37.0 - top["cold"]), only="D1")
+    H, hive = scene()
+    src = at(H, hive, "frame", 0, 0, 2)
+    n = newcomer(H, "p2", rng, at=[0.5, 38.0, 0.5])
+    hold(H, hive, src, n)
+    one_tick(H, [n])
+    H.devices.release(n, "freed", by="p")
+    check(D.tended(H, n) is None, "freed by the player, and well: hers to walk away", only="D1")
+
+
+def sec_shed(full=False):
+    """D1(d), its stand-in part: every Keeper busy, the hive short of power (each deck in SHED, or gone dark), two game days.
+    (The world part - the deck's own air, the Keepers' walks - is WP-30's.)"""
+    head("D1(d): the floor on every deck, all Keepers busy, the hive in SHED")
+    rng = random.Random("%d shed" % OPT.seed)
+    kinds = [k for k in FIRST if KS.SPECS[k]["live"] and KS.SPECS[k]["holds"] and not D.KINDS[k].recovery and not D.KINDS[k].passage]
+    for deck in (1, 2, 3):
+        for scale in (40.0, 200.0) if full else ((40.0, 200.0)[(OPT.seed + deck) % 2],):
+            random.seed(rng.random())
+            H, hive = scene(scale=scale)
+            use = rng.sample(kinds, 4)
+            women = []
+            for i, (prof, pr) in enumerate(PROFILES.items()):
+                dev = at(H, hive, use[i % 4], 30 * (i % 4), 6 * (i // 4), deck, i=400 + i)
+                n = newcomer(H, "s%d" % i, rng, at=[dev["a"][0] + 0.5, dev["a"][1], dev["a"][2] - 1.5])
+                hold(H, hive, dev, n)
+                give(n, pr)
+                n.prof = prof
+                women.append(n)
+            for i in range(4):                              # (places there are: far off, and nobody walks her there)
+                at(H, hive, "cradle", 150 + 4 * i, 0, deck, i=450 + i)
+            pw = hive["eco"]["power"]
+
+            def dark():
+                for dev_ in hive["devices"].values():
+                    dev_["mx"], dev_["sat"] = 1.4, {}
+                pw.update(bank=[0.2] * 3, band=["shed"] * 3, failed=[False] * 3, care_f=[0.5] * 3)
+            dark()
+            need0 = {n.id: D.vital_needs(n.body) for n in women}
+            bad = Found()
+            state = {"out": {}, "tick": 0}
+
+            def look(i):
+                now = H.now()
+                state["tick"] = i
+                if i % int(20.0 / (0.05 * scale)) == 0:
+                    H.devices.work(hive, 20.0, now)
+                    dark()
+                for n in women:
+                    lv, vital = D.vital_level(n.body)
+                    ah = n.d.get("ahold")
+                    if not n.body.alive:
+                        bad.add((n.prof, "death"), "deck %d, %gx, %s: she died (%s)" % (deck, scale, n.prof, n.body.cause_of_death))
+                        n.body.alive = True
+                        n.body.blood = n.body.blood_max
+                    if ah is None and n.id not in state["out"]:
+                        state["out"][n.id] = D.vital_needs(n.body)
+                    top = state["out"].get(n.id) or need0[n.id]
+                    need = D.vital_needs(n.body)
+                    if lv >= 2 and need[vital] > max(D.FLOOR[vital][2], top[vital]) + 1e-6 and (ah is None or (n.ahold_rt or {}).get("first")):
+                        bad.add((n.prof, vital), "deck %d, %gx, %s: %s at %.3g (%s)" % (
+                            deck, scale, n.prof, vital, need[vital], "held in the " + ah["kind"] if ah else "waiting beside it"))
+                    td = D.tended(H, n)
+                    if ah is None and not td:
+                        bad.add((n.prof, "untended"), "deck %d, %gx, %s: out of it and not watched" % (deck, scale, n.prof))
+                    if ah is None and td and i % 20 == 0 and now - td["t"] > 60.0 and D.failing(H, n) and not orders_of(hive, n.id):
+                        bad.add((n.prof, "asked"), "deck %d, %gx, %s: failing beside it for %d s and nobody is sent for" % (
+                            deck, scale, n.prof, now - td["t"]))
+            watch(H, women, 48.0, dict(COLD_DARK, temp_c=2.0), each=look)
+            out = [n for n in women if n.d.get("ahold") is None]
+            fail = [n for n in out if D.failing(H, n)]
+            for n in fail:
+                o = orders_of(hive, n.id)
+                if not (len(o) == 1 and o[0]["prio"] == 3 and H.now() - o[0]["t"] <= D.TEND_EVERY + 2.0):
+                    bad.add((n.prof, "order"), "deck %d, %gx, %s: failing beside it and no order stands for her (%s)" % (deck, scale, n.prof, o))
+            for t in bad.lines():
+                check(False, "D1(d) " + t, only="D1D")
+            check(not bad.n, "deck %d at %gx in SHED, nobody coming for two game days (%s): %d of 13 let out, %d failing still and sent for, "
+                  "nobody dead, nothing past its hard mark" % (deck, scale, ", ".join(sorted(set(use))), len(out), len(fail)), only="D1D")
+
+
 # ====================================================================== the command line
 def kinds_of(text):
     """--kind: a comma list of registered kinds, "live" or "all" (kindspec.BLOCK_ORDER's order)."""
@@ -1007,6 +1571,9 @@ def kinds_of(text):
 GATE = ("F-L", "F-Z")                               # what one kind's gate runs (--kind)
 SECTIONS = collections.OrderedDict((
     ("F-L", lambda kinds, gate: sec_ladder(kinds)),
+    ("F-R", lambda kinds, gate: sec_recovery()),
+    ("D1", lambda kinds, gate: sec_let_out()),
+    ("D1D", lambda kinds, gate: sec_shed(full=OPT.full)),
     ("F-Z", lambda kinds, gate: sec_fuzz(kinds, full=OPT.full, gate=gate)),
 ))
 
@@ -1055,4 +1622,7 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    if os.environ.get("PYTHONHASHSEED") != "0":         # (which tick a held woman's is goes by her id's hash: a run again is the same run)
+        os.environ["PYTHONHASHSEED"] = "0"
+        os.execv(sys.executable, [sys.executable, "-B", os.path.abspath(__file__)] + sys.argv[1:])
     sys.exit(main())

@@ -1326,9 +1326,9 @@ def _derive():
 
 
 # Where the order of economy_minds.md 8.2 is not the rows' own prio, in a factory hive: a fever goes to the Hush Cradle
-# before the Orchard (sedated, she cools to the halls' band), and lost blood to the Mending Arbour first only while a part
-# of her still bleeds - closed, the Orchard gives it back.  (need, kind) -> its rank for that need
-RECOVERY_RANK = {("heat", "cradle"): 0, ("blood", "arbour"): 9}
+# before the Orchard (sedated, she cools to the halls' band), and lost blood to the Mending Arbour only while a part of
+# her still bleeds, and then there first - closed, the Orchard gives it back.  (need, kind) -> its rank for that need
+RECOVERY_RANK = {("heat", "cradle"): 0, ("blood", "arbour"): 9, ("bleeding", "arbour"): 0}
 
 
 def recovery_for(need=None, gen=1, bleeding=False):
@@ -1345,8 +1345,8 @@ def recovery_for(need=None, gen=1, bleeding=False):
         if not r or not (need is None or need in r["treats"] or (need == "vital" and set(r["treats"]) & set(VITALS))):
             continue
         rank = r["prio"]
-        if gen == 2 and not (need == "blood" and bleeding):
-            rank = RECOVERY_RANK.get((need, k), rank)
+        if gen == 2:
+            rank = RECOVERY_RANK.get(("bleeding" if need == "blood" and bleeding else need, k), rank)
         out.append((rank, _INDEX[k], k))
     return tuple(k for _, _, k in sorted(out))
 

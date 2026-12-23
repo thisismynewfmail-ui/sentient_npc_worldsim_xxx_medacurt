@@ -1387,7 +1387,8 @@ class _SavedBody:
 #     {"v": the vital she was let out on, or None (the power gave out, her session's bound: her body was well),
 #      "why": how she came out of the device - one of TENDED_OUT, or any other way out while her body was failing,
 #      "t": clock time, "hive": id, "dev", "kind": the device she came out of,
-#      "to": the place of recovery a Keeper was last sent to take her to (a device id) or None, "ot": when (clock time)}
+#      "to": the place of recovery a Keeper was last sent to take her to (a device id) or None, "ot": when (clock time),
+#      "top": {vital: the most it may come to}, only for a vital that was past its hard mark - the guard's own}
 #
 # While it stands (Devices._tend_body, after each step of her body in the world):
 #   * no vital goes past its hard mark - nor, past it already when she was let out, any further - and no step her body can
@@ -3361,15 +3362,17 @@ class Devices:
         clock second for one at rest, each tick while she bleeds."""
         now = self._now()
         step = max(0.0, _f(dt)) * _f(self.s.clock.scale, 1.0)
-        for nid in list(self.tended):
-            n = self.s.npcs.active.get(nid)
-            if n is None:
-                continue                            # (out of the world her body stands still: _round has her)
-            td = n.d.get("tended")
+        # (by the records themselves: one back in the world this very tick - or after a load - is watched from its first
+        #  step on.  Out of the world her body stands still: _round has her)
+        for n in [n for n in self.s.npcs.active.values() if n.d.get("tended") is not None]:
+            nid = n.id
             try:
+                self._back(n)
+                td = n.d.get("tended")
                 if not isinstance(td, dict) or self._tend_over(n, td):
                     self._tend_end(nid, n)
                     continue
+                self.tended.add(nid)
                 rt = self._tend_rt(n, td)
                 rt["acc"] += step
                 if rt["acc"] < 1.0 and not n.body.total_bleed() > 0.0:
@@ -3384,11 +3387,14 @@ class Devices:
 
     def _tend_rt(self, n, td):
         """The guard's own notes on her (runtime, never saved): the most each vital may come to from here on, her wounds'
-        bleeding and her core as the guard last left them.  Made when she is let out, or when she is back in the world."""
+        bleeding and her core as the guard last left them.  Made when she is let out, or when she is back in the world -
+        then with the marks her record kept (td["top"]: what was past its hard mark when the guard last saw her)."""
         rt = getattr(n, "tend_rt", None)
         if rt is None or rt.get("t") != td.get("t"):
             b = n.body
             need = vital_needs(b)
+            if isinstance(td.get("top"), dict):
+                need = {v: min(need[v], _f(td["top"].get(v))) for v in need}
             for _, p in body_parts(b):
                 if _f(p.get("bleed")) > 0.0:
                     p["dressed"] = True              # (the wounds she came out with: bound - each clots five times as fast)
@@ -3427,6 +3433,7 @@ class Devices:
         need = vital_needs(b)
         for v in cap:
             cap[v] = max(FLOOR[v][2], min(cap[v], need[v]))       # (as she mends, so does the mark she is held to)
+        td["top"] = {v: round(cap[v], 4) for v in cap if cap[v] > FLOOR[v][2]}
 
     def _tend_blood(self, b, rt, step):
         """Her blood, held (_tend_body): the wounds she came out of the device with never take her loss past her mark, nor
@@ -3460,29 +3467,39 @@ class Devices:
     def _fetch(self, hive, nid, td, vital, now, pos, body=None):
         """The hive told to take a let-out woman to recovery: an order for a Keeper (prio 3, why "failing": above everything
         else a Keeper does) to the best free place that treats her vital (recovery_places), not one other such orders fill
-        already.  One that stands for her is kept while its place can still take her or a Keeper is carrying it out - only
-        its time renewed: never dropped from under a Keeper on its way.  Returns the order, or None: no place is free (she
-        is asked for again in TEND_EVERY - and stays tended)."""
+        already.  One that stands for her is kept while its place can still take her - counting those sent there before
+        her, while there is another - or a Keeper is carrying it out; only its time is renewed: never dropped from under a
+        Keeper on its way.  Returns the order, or None: no place is free (she is asked for again in TEND_EVERY - and stays
+        tended)."""
         td["ot"] = round(_f(now), 1)
         if not isinstance(hive, dict) or hive.get("dead"):
             return None
         orders = [o for o in hive.get("orders") or () if isinstance(o, dict)]
         kinds = recovery_kinds(vital, gen_of(hive))
-        for o in orders:
+
+        def kept(o):
+            o["t"] = round(_f(now), 1)
+            td["to"] = o["to"]
+            return o
+        stands = None
+        for i, o in enumerate(orders):
             if o.get("id") != nid or _f(o.get("prio"), 1.0) < 3.0:
                 continue
             hv, d2 = self.get(o.get("to")) if isinstance(o.get("to"), str) else (None, None)
             claimed = bool(o.get("by")) and now - _f(o.get("bt"), -1e18) < 90.0
             if _failing_order(o) and hv is hive and d2.get("kind") in kinds and self._up(hive, d2) \
                     and (claimed or self.free_slot(d2, nid) is not None):
-                o["t"] = round(_f(now), 1)
-                td["to"] = d2["id"]
-                return o
+                before = sum(1 for x in orders[:i] if x.get("to") == o["to"] and _failing_order(x))
+                if claimed or before < sum(1 for x in d2.get("occ") or () if not x):
+                    return kept(o)
+                stands = o
             if claimed and not _failing_order(o):
                 return None                          # (being taken to the warmth of a lit pen: economy's; from there on)
         spoken = collections.Counter(o.get("to") for o in orders if o.get("id") != nid and _failing_order(o))
         places = self.recovery_places(hive, vital, nid, pos, body=body)
         open_ = [d for d in places if sum(1 for o in d.get("occ") or () if not o) > spoken.get(d["id"], 0)]
+        if stands is not None and not open_:
+            return kept(stands)
         td["to"] = None
         for d2 in open_ or places:
             from . import cantor as CANTOR
@@ -3686,8 +3703,7 @@ class Devices:
         or whose device is gone closed, hdev_close); once a real second the round (_round: the women no device holds now)
         and the held who left the world forgotten."""
         tt = self._tt()
-        if self.tended:
-            self._tend_step(dt)
+        self._tend_step(dt)
         if self.dirty:
             for did in list(self.dirty):
                 if tt - self.pushed.get(did, -1e9) >= PUSH_MIN:
