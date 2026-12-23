@@ -109,7 +109,7 @@ the trunk; sedation never above 0.25; cage pressure capped; the healer's place c
 
 | | |
 |---|---|
-| block | 503 `hdev_arbour` "Mending Arbour", carpet, light 5 |
+| block | 581 `hdev_arbour` "Mending Arbour", carpet, light 5 |
 | decks, halls | 2: `recovery` |
 | tier | A |
 | places | 2, pose `arbour`, `healer`; not counted as room for captives |
