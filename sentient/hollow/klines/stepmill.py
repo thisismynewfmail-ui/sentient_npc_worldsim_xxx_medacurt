@@ -130,7 +130,7 @@ DONE = {
     "crown": "The crown lets go, dead weight in your hands.",
     "free": "She steps off onto a floor that stays where it is.",
     "salve": "Cool gel over the raw places. She lets out a breath.",
-    "guide": "The rail settles true. Six pairs of shoulders come down.",
+    "guide": "The rail settles true.",
     "jam": "The drum grinds, shudders and stands. Overhead the shaft runs down.",
     "cover": "The cover comes up on strings of grease.",
     "slip": "The shaft drops off its gear and spins free.",

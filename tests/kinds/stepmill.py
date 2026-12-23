@@ -89,6 +89,39 @@ def checks(ctx):
     bed.run(30)
     ctx.check("restart" in bed.open_chores() and bed.do("restart") and bed.dev["st"]["stall"] in (0, 4) and not k.look(bed.dev, 2)["still"],
               "half a game hour later a Wright lets her stall go again")
+    # ---- each hand-stopped stall by its own clock: one that has stood long enough does not take a fresh one with it
+    bed = ctx.bed(mind=False)
+    bed.fill("rested")
+    bed.run(5)
+    bed.act("stopstall", slot=0)
+    bed.run(26)
+    bed.act("stopstall", slot=3)
+    did = bed.do("restart")
+    a, b = k.look(bed.dev, 0)["still"], k.look(bed.dev, 3)["still"]
+    ctx.check(did and a is None and b == "hand" and "restart" not in bed.open_chores(), "a restart lets go the stall that has stood, not the one stopped a moment ago (%s, %s)" % (a, b))
+    bed.run(26)
+    ctx.check(bed.do("restart") and not k.look(bed.dev, 3)["still"], "and that one half a game hour after its own stop")
+    # ---- six women, six paces: hers is hers, on the tile and in her gait
+    bed = ctx.bed(mind=False)
+    six = bed.fill("rested")
+    for i, h in enumerate(six):
+        h.pin(resist=1.0 if i == 1 else 0.0)
+    bed.run(20)
+    c, sp = bed.dev["st"]["c"], [bed.snap(h)["sp"] for h in six[:3]]
+    ctx.check(c // 10 % 10 == 4 and c % 10 == 9 and c // 100 % 10 == 9 and sp[1] < 0.5 * sp[0] and abs(sp[0] - sp[2]) < 0.011, "she who drags her heels goes slower than her neighbours (st.c %06d, %s m/s)" % (c, sp))
+    # ---- salve helps at every strain, in the world and out of it (the cap is no reason to refuse it)
+    for out in (False, True):
+        for s in (0.3, 0.54, 0.58, 0.6):
+            bed = ctx.bed(mind=False).equip()
+            her = bed.put("rested", out=out)
+            if out:
+                bed.far(1)
+                her.sm.setdefault("med", {})["strain"] = s
+            else:
+                bed.run(1)
+                her.set(strain=s)
+            got = bed.act("salve", slot=her.slot)
+            ctx.check(got.ok and her.med["strain"] < s - 0.02, "salve at strain %.2f%s: %.3f (%s)" % (s, " out of the world" if out else "", her.med["strain"], got.code))
     # ---- the trap rule: the jam with six women aboard
     bed = ctx.bed(mind=False)
     six = bed.fill("rested")
@@ -127,6 +160,76 @@ def checks(ctx):
     bed.act("crown", slot=3)
     _run(bed, 60)
     ctx.check("restart" not in bed.open_chores() and k.look(bed.dev, 3)["still"] == "hand", "no hand starts a stall under a bare head")
+    # ... nor if it came off on a wedged drum while nobody saw her, and the wedge is drawn afterwards
+    bed = ctx.bed(mind=False).equip()
+    her = bed.put("rested")
+    bed.run(3)
+    bed.leave(her)
+    bed.act("jam")
+    bed.far(3)
+    ok = bed.act("crown", slot=her.slot).ok and bed.do("unjam")
+    n0, s0 = k.look(bed.dev, her.slot)["steps"], her.med.get("strain", 0.0)
+    bed.far(50, 5)
+    bed.come(her)
+    bed.run(10)
+    ctx.check(ok and k.look(bed.dev, her.slot)["steps"] == n0 and her.med.get("strain", 0.0) == s0 and bed.snap(her)["sp"] == 0.0,
+              "crown off on a wedged drum out of the world: no step and no strain once it turns again")
+    # ---- what the panel says is why: wedged, broken, at rest, sparing her
+    said = {}
+    for why in ("jam", "broken", "off", "ease", "run"):
+        bed = ctx.bed(mind=False).equip()
+        her = bed.put("rested")
+        her.pin(resist=0.0)
+        bed.run(3)
+        if why == "jam":
+            bed.act("jam")
+        elif why == "broken":
+            bed.dev["broken"] = True
+        elif why == "off":
+            bed.dev["st"]["on"] = False
+        elif why == "ease":
+            her.ah["ease"] = "blood"
+        v = k.vals(bed.H, bed.hive, bed.dev, her.slot, her.n, None)
+        said[why] = v["word"]
+        ctx.check(v["jam"] == (why == "jam") and (v["climb"] > 0) == (why == "run"), "%s: jam %s, climb %.1f" % (why, v["jam"], v["climb"]))
+    ctx.check(len(set(said.values())) == 5 and "wedged" in said["jam"] and "sparing" in said["ease"] and "wedged" not in said["off"] + said["broken"],
+              "five causes, five sentences %s" % said)
+    # ---- what a save has spoilt heals
+    for junk in (None, "x", 5, {}, [None], ["a", 3], [{}], [{"still": 3, "e": "x", "steps": "q", "still_t": None}] * 2):
+        bed = ctx.bed(mind=False)
+        a, b = bed.put("rested"), bed.put("rested", slot=1, out=True)
+        bed.run(2)
+        bed.dev["proc"].update(s=junk, fit="x", idle_n=None, cover_t="x", restart_t="x")
+        try:
+            v = k.vals(bed.H, bed.hive, bed.dev, 0, a.n, None)
+            bed.run(5)
+            bed.far(20)
+            why = "" if isinstance(v["steps"], str) and bed.dev["st"]["w"] > 0.1 and len(bed.dev["proc"]["s"]) >= 2 else "st %s" % bed.dev["st"]
+        except Exception as e:
+            why = "%s: %s" % (type(e).__name__, e)
+        ctx.check(not why, "a stall record of %.40r heals %s" % (junk, why))
+    # ---- the gear box shows what was done to it: the lid up, the wheel out of mesh, the lamp dark; and it passes
+    bed = ctx.bed(mind=False).equip()
+    bed.fill("rested")
+    bed.run(3)
+    seen = [bed.dev["st"]["box"]]
+    for v in ("cover", "slip", "cell"):
+        bed.wait(5)
+        got = bed.act(v)
+        ctx.check(got.ok, "%s is done (%s %s)" % (v, got.code, got.text))
+        bed.run(4)
+        seen.append(bed.dev["st"]["box"])
+    ctx.check(seen == [0, 1, 3, 7] and not bed.act("cell").ok, "the gear box shows it: %s, and an empty lamp gives no second cell" % seen)
+    _run(bed, 340)
+    ctx.check(bed.dev["st"]["box"] == 0, "hours later the shaft is in mesh, the lid down, the lamp lit (%s)" % bed.dev["st"]["box"])
+    # ---- the rail's words count the shoulders there are
+    words = []
+    for n in (0, 1, 6):
+        bed = ctx.bed(mind=False)
+        if n:
+            bed.fill("rested", n=n)
+        words.append(bed.act("guide").text)
+    ctx.check("shoulders" not in words[0] and "Her shoulders" in words[1] and "Six pairs" in words[2], "the rail set true, over nobody, one and six: %s" % words)
     # ---- spent: her stall stops at 0.08; driven up again at 0.35
     bed = ctx.bed(mind=False)
     her = bed.put("rested")

@@ -13,7 +13,7 @@ ROW = dict(
     free_label="Help her down off the steps", free_s=2.0, med_drift=False,
     draw=0.005, idle=0.0, needs_power=True, shed=4,
     makes={"torque": 0.15, "heat": 0.04}, eats={"crowns": 0.0}, stores={}, heat=0.0, mult=("rhythm", "tone", "grip"), tray={},
-    st={"w": 0.05, "jam": 0, "stall": 0, "n": 0},
+    st={"w": 0.05, "jam": 0, "stall": 0, "n": 0, "c": 0, "box": 0},
     session={"kind": "shift", "cap_h": 8.0},
     exit=[({"any": [[["med.strain", ">=", 0.6]], [["body.energy", "<", 0.12]]]}, ("somnarium",), "spent")],
     entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7]],
