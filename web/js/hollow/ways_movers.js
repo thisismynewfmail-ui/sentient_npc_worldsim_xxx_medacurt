@@ -15,7 +15,7 @@
 // within SEE metres and on a deck the camera sees. Nothing is made in a frame: typed scratch, matrices written in place, no
 // number handed to a call. Fail soft: junk ways, stations, resources draw nothing and throw nothing.
 import * as THREE from 'three';
-import { sweep, latheX, ribBand, longBone, boneKnot, rootFlare, collarAt, mergeX, withAttr, rawCol, seeded, cyl } from './biomech.js';
+import { sweep, latheX, ribBand, longBone, boneKnot, rootFlare, mergeX, withAttr, rawCol, seeded, cyl } from './biomech.js';
 import { APPLY, makeMaterials, makeUniforms, deviceTextures } from './bmat.js';
 import { pumpSites } from './conduits.js';
 import { deckAtY } from './decks.js';
@@ -236,10 +236,11 @@ function shapes() {
   const rib = ribBand([[0, 0, 0], [0, 0.5, 0.06], [0, 1, 0]], 0.5, { k: 0.3, head: 1.05, tip: 0.55, keel: 0.35, twist: 0, q: 0.5, segs: 6, radial: 8, up: [0, 0, 1] });
   // a limb: two bones grown side by side, crossing once, a tendon down their back, bound by three collars of vertebra with a
   // spur each - a forearm of no creature's
-  const limbs = [longBone([-0.24, 0, 0], [0.2, 1, 0.05], { r: 0.27, ends: 1.6, crest: 0.25, bow: 0, q: 0.45, segs: 6, radial: 5 }), longBone([0.26, 0, 0.05], [-0.22, 1, 0], { r: 0.2, ends: 1.7, crest: 0.2, bow: 0, q: 0.45, segs: 5, radial: 4, seed: 5 }),
+  const knob = (r) => (t) => r * (1 + 0.75 * Math.exp(-((t / 0.07) ** 2)) + 0.6 * Math.exp(-(((1 - t) / 0.06) ** 2)) + 0.16 * Math.sin(t * 9));
+  const limbs = [sweep([[-0.22, 0, 0], [-0.13, 0.35, 0.06], [0.05, 0.7, 0.02], [0.16, 1, 0.03]], knob(0.31), { radial: 7, nseg: 6, q: 1, cap: true }), sweep([[0.26, 0.01, 0.04], [0.2, 0.35, -0.08], [0, 0.7, -0.06], [-0.2, 0.99, 0]], knob(0.2), { radial: 5, nseg: 5, q: 1, cap: true }),
     sweep([[0, 0.03, 0.4], [0.05, 0.3, 0.62], [-0.03, 0.62, 0.6], [0, 0.97, 0.36]], () => 0.1, { radial: 3, nseg: 4, q: 1 })];
   for (const [y, w] of [[0.16, 0.62], [0.47, 0.5], [0.8, 0.56]]) {
-    limbs.push(sweep([[-w, y, 0], [-w * 0.5, y + 0.012, w * 0.86], [w * 0.5, y - 0.012, w * 0.86], [w, y, 0], [w * 0.5, y + 0.01, -w * 0.8], [-w * 0.5, y, -w * 0.8]], 0.13, { closed: true, radial: 4, nseg: 6, q: 1, profile: (a) => [Math.cos(a), Math.sin(a) * 0.5] }));
+    limbs.push(round(sweep([[-w, y, 0], [-w * 0.5, y + 0.012, w * 0.86], [w * 0.5, y - 0.012, w * 0.86], [w, y, 0], [w * 0.5, y + 0.01, -w * 0.8], [-w * 0.5, y, -w * 0.8]], 0.075, { closed: true, radial: 3, nseg: 7, q: 1 })));
     limbs.push(sweep([[0, y, w * 0.8], [0, y + 0.03, w * 1.3], [0, y + 0.075, w * 1.75]], (t) => 0.17 * (1 - t) + 0.02, { radial: 3, nseg: 2, q: 1 }));
   }
   const limb = mergeX(limbs.map(plain));
@@ -247,7 +248,7 @@ function shapes() {
   const c = [];
   for (let i = 0; i < 4; i++) {
     const z = -0.42 + i * 0.28, w = i === 0 || i === 3 ? 0.46 : 0.5;
-    c.push(sweep([[-w, 0.02, z], [-w * 1.04, -0.42, z], [-w * 0.62, -0.86, z * 0.9], [0, -0.97, z * 0.86], [w * 0.62, -0.86, z * 0.9], [w * 1.04, -0.42, z], [w, 0.02, z]], (t) => 0.034 + 0.02 * Math.sin(Math.PI * t), { radial: 3, nseg: 7, q: 1 }));
+    c.push(sweep([[-w, 0.02, z], [-w * 1.04, -0.42, z], [-w * 0.62, -0.86, z * 0.9], [0, -0.97, z * 0.86], [w * 0.62, -0.86, z * 0.9], [w * 1.04, -0.42, z], [w, 0.02, z]], (t) => 0.034 + 0.02 * Math.sin(Math.PI * t), { radial: 3, nseg: 5, q: 1 }));
   }
   for (const s of [-1, 1]) c.push(sweep([[s * 0.46, 0, -0.56], [s * 0.52, 0.02, -0.2], [s * 0.52, 0.02, 0.2], [s * 0.46, 0, 0.56]], () => 0.04, { radial: 3, nseg: 3, q: 1, cap: true }));
   c.push(sweep([[0, -0.94, -0.62], [0, -1.02, -0.2], [0, -1.02, 0.2], [0, -0.94, 0.62]], (t) => 0.05 + 0.04 * Math.sin(Math.PI * t), { radial: 4, nseg: 4, q: 1, cap: true }));
@@ -255,12 +256,14 @@ function shapes() {
   const cart = mergeX(c.map(plain));
   // the goods, hung by their tops at y 0, a metre wide and high (scaled): an angular flask with a stopper in a claw, a banded case
   const flask = mergeX([latheX([[0.001, 0], [0.14, 0], [0.16, -0.07], [0.12, -0.11], [0.12, -0.2], [0.2, -0.24], [0.46, -0.42], [0.5, -0.55], [0.47, -0.9], [0.36, -1], [0.001, -1]].reverse(), { seg: 7, q: 1 })].map(plain));
-  const case_ = mergeX([[1, 1, 0], [1.07, 0.1, -0.24], [1.07, 0.1, -0.74]].map(([w, h, y]) => new THREE.BoxGeometry(w, h, w * 0.78, 1, 1, 1).translate(0, y - h / 2, 0)).concat([new THREE.BoxGeometry(0.3, 0.08, 0.12).translate(0, 0.03, 0)]).map(plain));
+  const case_ = mergeX([[1, 1, 0], [1.07, 0.14, -0.3]].map(([w, h, y]) => new THREE.BoxGeometry(w, h, w * 0.78, 1, 1, 1).translate(0, y - h / 2, 0)).concat([new THREE.BoxGeometry(0.3, 0.08, 0.12).translate(0, 0.03, 0)]).map(plain));
   return { rib: across(plain(rib), 3), limb: across(limb, 7), cart, flask, case: case_ };
 }
 // (a span is drawn k times as long as it is broad, and the program carries a normal as it carries a point: its share along the
 // span is made k * k times smaller here, so that it stands square on the drawn surface)
 const across = (g, k) => { const a = g.attributes.normal.array, f = 1 / (k * k); for (let i = 1; i < a.length; i += 3) a[i] *= f; return g; };
+// (a collar's normals straight out from the limb's middle: so few faces would else shade as a bright edge)
+const round = (g) => { const p = g.attributes.position.array, a = g.attributes.normal.array; for (let i = 0; i < a.length; i += 3) { const l = Math.hypot(p[i], p[i + 2]) || 1; a[i] = p[i] / l; a[i + 1] = 0; a[i + 2] = p[i + 2] / l; } return g; };
 const plain = (g) => { for (const k of ['aT', 'aW', 'aR', 'aK']) withAttr(g, k, 0); return g; };
 
 // ------------------------------------------------------------------------------------------------- the part
@@ -415,7 +418,7 @@ class Movers {
       const T = new THREE.Vector3(...s.t).normalize(), S = new THREE.Vector3(T.z, 0, -T.x).normalize(), U = new THREE.Vector3().crossVectors(S, T).normalize(), r = s.r + 0.1;
       const P = (t, a, k) => [s.p[0] + T.x * t + S.x * Math.cos(a) * k + U.x * Math.sin(a) * k, s.p[1] + T.y * t + S.y * Math.cos(a) * k + U.y * Math.sin(a) * k, s.p[2] + T.z * t + S.z * Math.cos(a) * k + U.z * Math.sin(a) * k];
       const A = acc[s.deck].bone;
-      for (const t of [-0.42, 0.42]) for (const f of [0, Math.PI]) A.push(ribBand([-1.45, -0.75, 0, 0.75, 1.45].map((a) => P(t * (1 - 0.12 * Math.cos(a)), f + a, r + 0.07)), 0.05, { q: 0.6, segs: 12, head: 1.5 }));
+      for (const t of [-0.42, 0.42]) for (const f of [0, Math.PI]) A.push(ribBand([-1.45, -0.75, 0, 0.75, 1.45].map((a) => P(t * (1 - 0.12 * Math.cos(a)), f + a, r + 0.07)), 0.05, { q: 0.45, segs: 10, head: 1.5 }));
       for (const a of [0.35, Math.PI - 0.35, -Math.PI / 2]) A.push(longBone(P(-0.44, a, r + 0.1), P(0.44, a, r + 0.1), { r: 0.026, q: 0.5, segs: 6 }));
       H.pumps.push({ p: s.p, T: [T.x, T.y, T.z], S: [S.x, S.y, S.z], U: [U.x, U.y, U.z], r: s.r, deck: s.deck, key: s.key, ph: new Float64Array(2), seed: (Math.abs(s.p[0] * 7 + s.p[2] * 3) % 6.28) });
       yield;
@@ -480,9 +483,9 @@ class Movers {
         }
         if (sg) {
           const p = (k, y) => [m[0] + x * sg * k, m[1] + y, m[2] + z * sg * k];
-          A.bone.push(ribBand([p(best, -0.75), p(best * 0.6, -0.62), p(0.1, -0.36), p(-0.32, -0.1)], 0.07, { q: 0.6, segs: 9, tip: 0.5, head: 1.7 }));
-          A.bone.push(longBone(p(best, -0.05), p(0.33, -0.05), { r: 0.026, q: 0.5, segs: 6 }));
-          A.bone.push(rootFlare(p(best - 0.01, -0.75), [-x * sg, 0, -z * sg], 0.05, { q: 0.4 }));
+          A.bone.push(ribBand([p(best, -0.75), p(best * 0.6, -0.62), p(0.1, -0.36), p(-0.32, -0.1)], 0.07, { q: 0.45, segs: 8, tip: 0.5, head: 1.7 }));
+          A.bone.push(sweep([p(best, -0.02), p((best + 0.33) / 2, -0.09), p(0.33, -0.05)], (t) => 0.024 + 0.03 * Math.pow(1 - t, 5), { radial: 4, nseg: 4, q: 1 }));
+          A.bone.push(rootFlare(p(best - 0.01, -0.75), [-x * sg, 0, -z * sg], 0.05, { q: 0.4, seg: 8, nv: 4 }));
         } else {
           const v = this._vault(H, m[0], m[1] + 0.3, m[2]) + 0.3;
           if (v === v && v < 14) for (const k of [-1, 1]) { const p = (d, y) => [m[0] + x * k * d, m[1] + y, m[2] + z * k * d]; A.bone.push(sweep([p(0.36, -0.12), p(0.44, 0.35), p(0.42, v * 0.6), p(0.62, v)], (t) => 0.028 + 0.05 * Math.pow(t, 5) + 0.012 * Math.exp(-t * 14), { radial: 5, nseg: 8, q: 1, cap: true })); }
@@ -495,10 +498,14 @@ class Movers {
   *_post(H, W, A) {
     for (const [a, b] of this._open(W, 2)) {
       const L = b - a, w0 = a + L * 0.36, w1 = a + L * 0.64;
-      for (const [s, e] of [[a, w0], [w1, b]]) A.cart.push(sweep(this._line(W, s, e, 0.25), (t) => 0.062 + 0.01 * Math.cos(t * (e - s) / 0.12 * TAU), { radial: 5, nseg: Math.max(5, Math.round((e - s) / 0.06)), q: 1 }));
-      A.glass.push(sweep(this._line(W, w0, w1, 0.2), () => 0.056, { radial: 8, nseg: 4, q: 1 }));
-      const line = this._line(W, a, b, 0.2);
-      for (const t of [0.36, 0.64]) A.bone.push(collarAt(line, t, 0.066, { spines: 1, q: 0.4 }));
+      for (const [s, e] of [[a, w0], [w1, b]]) A.cart.push(sweep(this._line(W, s, e, 0.25), (t) => 0.062 + 0.011 * Math.cos(t * (e - s) / 0.16 * TAU), { radial: 5, nseg: Math.max(5, Math.round((e - s) / 0.08)), q: 1 }));
+      A.glass.push(sweep(this._line(W, w0, w1, 0.2), () => 0.056, { radial: 6, nseg: W.path.n > 1 ? 3 : 1, q: 1 }));
+      for (const t of [w0, w1]) {                                          // (a collar of bone where glass meets cartilage, a spur on its back)
+        const m = this._line(W, t, t, 1)[0], T = new THREE.Vector3(Q[4], Q[5], Q[6]), X = new THREE.Vector3(-Q[6], 0, Q[4]); if (X.lengthSq() < 1e-4) X.set(1, 0, 0); X.normalize();
+        const Y = new THREE.Vector3().crossVectors(X, T), at = (g, r) => [m[0] + (X.x * Math.cos(g) + Y.x * Math.sin(g)) * r, m[1] + (X.y * Math.cos(g) + Y.y * Math.sin(g)) * r, m[2] + (X.z * Math.cos(g) + Y.z * Math.sin(g)) * r];
+        A.bone.push(sweep([0, 1, 2, 3, 4, 5].map((i) => at(i / 6 * TAU, 0.073)), 0.021, { closed: true, radial: 4, nseg: 7, q: 1 }));
+        A.bone.push(sweep([at(Math.PI / 2, 0.075), at(Math.PI / 2 + 0.2, 0.12), at(Math.PI / 2 + 0.5, 0.17)], (u) => 0.022 * (1 - u) + 0.003, { radial: 3, nseg: 2, q: 1 }));
+      }
       const m = this._line(W, a, a, 1)[0], h = Math.hypot(Q[4], Q[6]), v = this._vault(H, m[0], m[1] + 0.2, m[2]) + 0.2;
       if (h > 0.5 && v === v && v < 3.5) A.bone.push(ribBand([[m[0], m[1] + v, m[2]], [m[0] - Q[6] / h * 0.14, m[1] + v * 0.5, m[2] + Q[4] / h * 0.14], [m[0] - Q[6] / h * 0.1, m[1], m[2] + Q[4] / h * 0.1], [m[0], m[1] - 0.09, m[2]]], 0.034, { q: 0.45, segs: 8, head: 1.8 }));
       yield;
@@ -509,7 +516,7 @@ class Movers {
   // a bucket rope: a cable of sinew bound with cartilage, drooping between yokes of bone hung from the vault
   *_rope(H, W, A) {
     const bob = (s) => this._sag(W, s);
-    for (const [a, b] of this._open(W, 6)) { A.cart.push(sweep(this._line(W, a, b, 0.6, 0, 0, bob), (t) => 0.034 + 0.01 * Math.cos(t * (b - a) / 0.3 * TAU), { radial: 4, segs: 9, maxSegs: 60, q: 1 })); yield; }
+    for (const [a, b] of this._open(W, 6)) { A.cart.push(sweep(this._line(W, a, b, 0.6, 0, 0, bob), (t) => 0.034 + 0.01 * Math.cos(t * (b - a) / 0.46 * TAU), { radial: 4, segs: 6.5, maxSegs: 48, q: 1 })); yield; }
     bob(0);
     for (let i = 0; i < W.spans + (W.loop ? 0 : 1); i++) {
       const s = i / W.spans * W.len;
@@ -519,7 +526,7 @@ class Movers {
       A.bone.push(sweep([p(0.1, v), p(0.2, v * 0.72), p(0.05, v * 0.36 + 0.1), p(0, 0.16)], (t) => 0.05 + 0.09 * Math.pow(1 - t, 6) + 0.022 * Math.cos(t * v / 0.42 * TAU), { radial: 5, nseg: Math.min(24, Math.max(6, Math.round(v * 6))), q: 1, cap: true }));
       for (const k of [-1, 1]) A.bone.push(ribBand([p(0, 0.3), p(k * 0.16, 0.2, k * 0.1), p(k * 0.15, 0.0, k * 0.2), p(k * 0.03, -0.06, k * 0.26)], 0.05, { q: 0.5, segs: 11, head: 1.5 }));
       A.bone.push(boneKnot(p(0, 0.17), 0.085, { q: 0.4 }));
-      if (v0 === v0) A.bone.push(rootFlare(p(0.1, v - 0.01), [0, -1, 0], 0.09, { q: 0.5 }));
+      if (v0 === v0) A.bone.push(rootFlare(p(0.1, v - 0.01), [0, -1, 0], 0.09, { q: 0.4, seg: 8, nv: 4 }));
       yield;
     }
   }
@@ -533,13 +540,13 @@ class Movers {
     for (let k = 0; k < 3; k++) {
       const pts = [];
       for (let i = 0; i <= Math.ceil(L / 0.35); i++) { const s = Math.min(L, i * 0.35), a = k / 3 * TAU + s * 0.55; Q[0] = s; pathAtQ(W.path, Q); pts.push([0, 1, 2].map((c) => Q[1 + c] + (F.x[c] * Math.cos(a) + F.z[c] * Math.sin(a)) * 0.285)); }
-      A.bone.push(sweep(pts, (t) => 0.026 + 0.014 * Math.pow(Math.abs(Math.cos(t * L / 1.1 * Math.PI)), 6) + 0.03 * (Math.exp(-t * L * 4) + Math.exp(-(1 - t) * L * 4)), { radial: 5, segs: 6, maxSegs: 90, q: 1, cap: true }));
+      A.bone.push(sweep(pts, (t) => 0.026 + 0.014 * Math.pow(Math.abs(Math.cos(t * L / 1.1 * Math.PI)), 6) + 0.03 * (Math.exp(-t * L * 4) + Math.exp(-(1 - t) * L * 4)), { radial: 4, segs: 3.6, maxSegs: 60, q: 1, cap: true }));
     }
     yield;
     for (let s = 0.12; s < L; s += 1.1) {
       Q[0] = s; pathAtQ(W.path, Q);
       const ring = []; for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; ring.push([0, 1, 2].map((c) => Q[1 + c] + (F.x[c] * Math.cos(a) + F.z[c] * Math.sin(a)) * 0.262)); }
-      A.bone.push(sweep(ring, 0.026, { closed: true, radial: 4, nseg: 14, q: 1 }));
+      A.bone.push(sweep(ring, 0.026, { closed: true, radial: 4, nseg: 11, q: 1 }));
     }
     A.bone.push(rootFlare([line[0][0], line[0][1] - 0.12, line[0][2]], [0, 1, 0], 0.2, { q: 0.7, roots: 5, h: 0.3, spread: 1.7 }));
     yield;
@@ -636,8 +643,8 @@ class Movers {
       if (W.rock.length && this._hidden(W)) continue;
       pathAtQ(W.path, Q);
       const dx = Q[1] - F[0], dy = Q[2] - F[1], dz = Q[3] - F[2], r2 = dx * dx + dy * dy + dz * dz;
-      if (r2 > SEE * SEE * 0.36) continue;
-      const far = r2 > FINE * FINE;
+      if (r2 > SEE * SEE * 0.27) continue;
+      const far = r2 > FINE * FINE * 0.6;
       if (far && ((i - turn) & 1)) continue;
       const h = Math.sqrt(Q[4] * Q[4] + Q[6] * Q[6]) + 1e-9, x = -Q[6] / h, z = Q[4] / h, w = ((i - turn) & 1) ? -0.31 : 0.31;       // (they taper from alternate sides, as ribs interleave)
       E[0] = Q[1] - x * w; E[1] = Q[2]; E[2] = Q[3] - z * w; E[3] = Q[1] + x * w; E[4] = Q[2]; E[5] = Q[3] + z * w;
@@ -696,7 +703,7 @@ class Movers {
       }
       if (t === 4) {
         // loose matter lying on the thread, carried up and round it
-        const c = m * 2;
+        const c = r2 > FINE * FINE ? m : m * 2;
         for (let j = 0; j < c; j++) {
           const a = k * 2.4 + j * 1.9, rr = 0.1 + 0.05 * ((j * 7 + k) % 3) / 2, x = W.ax ? W.ax.x : null, z = W.ax ? W.ax.z : null;
           if (!x) break;
@@ -721,8 +728,8 @@ class Movers {
       const drop = t === 3 ? -0.52 : 0.33;
       B[0] = Q[1] + upx * drop; B[1] = y + upy * drop; B[2] = Q[3] + upz * drop;
       B[3] = sx * wide; B[4] = 0; B[5] = sz * wide; B[6] = upx * high; B[7] = upy * high; B[8] = upz * high; B[9] = fx * deep; B[10] = fy * deep; B[11] = fz * deep;
-      put(this.carts);
-      if (t === 3) {
+      if (r2 < SEE * SEE * 0.6) put(this.carts);
+      if (t === 3 && r2 < SEE * SEE * 0.4) {
         // its bail: two claws from the cable to the rim
         for (let g = -1; g < 2; g += 2) {
           E[0] = Q[1]; E[1] = y + 0.02; E[2] = Q[3]; E[3] = B[0] + sx * g * 0.22; E[4] = B[1]; E[5] = B[2] + sz * g * 0.22; E[6] = 0.07; E[7] = 0.06; E[8] = ux; E[9] = 0; E[10] = uz;
@@ -920,7 +927,7 @@ class Movers {
     // its stalk and its strut
     E[8] = tx; E[9] = 0; E[10] = tz;
     if (A.ceil > 0.3 && A.ceil < 14) {
-      const m = Math.max(1, Math.min(8, Math.round(A.ceil / (near ? 0.85 : 1.9))));
+      const m = Math.max(1, Math.min(8, Math.round(A.ceil / (near ? 0.85 : 3.4))));
       for (let j = 0; j < m; j++) {                                        // (a column of its own vertebrae, thickening into the vault)
         const u = j / m, u1 = (j + 1.04) / m;
         E[0] = rx + sx * 0.1 * u1 * u1; E[1] = ry + A.ceil * u1; E[2] = rz + sz * 0.1 * u1 * u1; E[3] = rx + sx * 0.1 * u * u; E[4] = ry + A.ceil * u; E[5] = rz + sz * 0.1 * u * u; E[6] = 0.12 + 0.07 * u1 * u1; E[7] = E[6]; span(I);
