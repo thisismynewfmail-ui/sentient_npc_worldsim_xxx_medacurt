@@ -7,12 +7,12 @@
    "title": "WP-D5.2 `consoler` - Consoler",
    "device": "consoler",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "READ the last part (After the pause) of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-consoler/from_coordinator.md first. EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d5-consoler",
- "run": "wf_15cb92cc-2d2",
- "started": "2026-12-23T12:42:55.392Z",
+ "run": "wf_d6b6a84f-6da",
+ "started": "2026-12-23T23:50:35.625Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a5ba08bd69e8e91db",
+   "ad209258c7db8f35e",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d5-consoler",
- "head": "1fefd73dacbf960f31f3452f31d607ef1a26dc98",
- "uncommitted": 1,
- "as_of": "2026-12-23T13:19Z"
+ "head": "9570d4c2dfe77a1a3d6f141455244f4bc247502f",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T23:59Z"
 }

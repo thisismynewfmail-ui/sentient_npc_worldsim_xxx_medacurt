@@ -1,0 +1,16 @@
+ok   the kind builds and runs, the pose is registered (no errors)
+     223446 points of the machine within her reach, 864 moments; seat at (-0.10, 0.90, -0.12)
+ok   no solid part of the machine deeper than 20 mm inside her body
+     touching her (allowed): sinew | thigh (sat on) 4.6 cm; bone | shin+foot (stood on) 4.5 cm; bone (moving) | hand (holds on) 1.9 cm; bone | thigh (sat on) 1.3 cm; bone (moving) | torso 1.3 cm
+ok   nothing stands through her skirt's cloth
+
+what she rests on (calm; m from the hand, the back, the soles to the nearest solid thing; aim for < 0.02, soles too):
+  1.50 m, state 1   hand L 0.072 bone (moving)      hand R 0.005 bone (moving)      back 0.077 sinew              soles 0.04 / 0.04 over bone
+  1.50 m, state 2   hand L 0.165 sinew              hand R 0.005 bone (moving)      back 0.077 sinew              soles 0.04 / 0.04 over bone
+  1.67 m, state 1   hand L 0.067 bone (moving)      hand R 0.004 bone (moving)      back 0.082 sinew              soles 0.01 / 0.01 over bone
+  1.67 m, state 2   hand L 0.186 sinew              hand R 0.004 bone (moving)      back 0.082 sinew              soles 0.01 / 0.01 over bone
+  1.92 m, state 1   hand L 0.067 bone (moving)      hand R 0.003 bone (moving)      back 0.090 sinew              soles -0.03 / -0.02 over bone
+  1.92 m, state 2   hand L 0.082 bone (moving)      hand R 0.003 bone (moving)      back 0.090 sinew              soles -0.03 / -0.02 over bone
+ok   both soles within 4.5 cm of what carries them at every height
+
+0 failure(s)
