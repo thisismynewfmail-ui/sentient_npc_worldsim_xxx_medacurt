@@ -476,6 +476,8 @@ class Breeders:
             return self._notify(conn, "Nobody in that capsule any more.")
         if (sm.get("age") or 0.0) < CHILD_AGE:
             return self._notify(conn, "The machine won't take a child.")
+        if sm.get("andr"):
+            return self._notify(conn, "The machine wants somebody born. This one was made.")
         sex = sm.get("sex")
         slot = "male" if sex == "m" else "female"
         if tile.get(slot):

@@ -234,6 +234,9 @@ def legend_say(rng, npc, ctx):
 
 
 def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
+    if npc.d.get("android"):
+        from ..androids import persona as ANDROID
+        return ANDROID.prompt(npc, ctx, other_name, other_id)
     t = sorted(npc.tags.items(), key=lambda kv: -kv[1])
     traits = ", ".join(k.replace("profession:", "works as ") for k, v in t[:10] if not k.startswith("_"))
     emos = ", ".join("%s (%s)" % (k, "; ".join(npc.mind.explain(k)) or "no clear reason") for k, v in npc.mind.dominant(3))
@@ -335,6 +338,9 @@ def classify(text):
 def template_reply(rng, npc, text, ctx, player):
     if npc.d.get("display"):
         return DM.reply(rng, npc, text, ctx, player)      # held in a Display Stand's field (ai/display_mind.py)
+    if npc.d.get("android"):
+        from ..androids import persona as ANDROID
+        return ANDROID.reply(rng, npc, text, ctx, player)  # an android: it knows what it is (sentient/androids/persona.py)
     if npc.d.get("species") or npc.d.get("ahold") or npc.d.get("tether") or npc.d.get("crown") or npc.d.get("taken"):
         try:
             from ..hollow import hooks as HOLLOW

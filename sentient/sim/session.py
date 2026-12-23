@@ -201,6 +201,11 @@ class Session:
         from ..hollow.manager import HollowManager
         self.hollow = HollowManager(self)
         self.subsystems.append(self.hollow)
+        # the androids: made people, their heads and parts, the machines heads end up in, the factories and the recyclers (see
+        # sentient/androids/)
+        from ..androids.manager import AndroidManager
+        self.androids = AndroidManager(self)
+        self.subsystems.append(self.androids)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})
@@ -232,7 +237,9 @@ class Session:
         progress("Economy", 0.72)
         self.economy.genesis()
         progress("Raising the people", 0.74)
-        self.npcs.genesis(lambda l, f: progress(l, 0.74 + 0.2 * f), only=only)
+        self.npcs.genesis(lambda l, f: progress(l, 0.74 + 0.18 * f), only=only)
+        progress("Switching on the androids", 0.93)
+        self.androids.genesis(only=only)
         progress("Choosing where you wake", 0.95)
         self.player = Player(name=options.get("player_name", "Wanderer"))
         self.player.starter_kit(town["culture"] if town else "hearth", rng)
@@ -767,6 +774,8 @@ class Session:
                 rec.append(self.world.client_tile(tile))      # an NPC Display Stand: its settings and occupant
             elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
                 rec.append(self.world.client_tile(tile))      # a Hollow device: its state, occupants and looks
+            elif tile and B.FURNITURE[bid] == "amount":
+                rec.append(self.world.client_tile(tile))      # an android's machine, or a bin of parts
             out.append(rec)
         if out:
             self.send(conn, {"t": "blocks", "list": out})
@@ -964,6 +973,8 @@ class Session:
             tile = self.displays.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/display.py)
         if bid == B.BREEDER and getattr(self, "breeders", None) is not None:
             tile = self.breeders.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/breeder.py)
+        if B.FURNITURE[bid] == "amount" and getattr(self, "androids", None) is not None:
+            tile = self.androids.new_tile(bid, actor, meta)  # a machine a head goes in, a dock, a bin of parts (androids/manager.py)
         if B.SHAPE[bid] == "crop":
             meta = 0
         self._knock_out(x, y, z, cur, bid)
@@ -1022,6 +1033,8 @@ class Session:
         elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
             # a Hollow device (only on its own anchor block): drawn as it is, not empty until its next state push
             self.outbox_blocks[-1].append(self.world.client_tile(tile))
+        elif tile and B.FURNITURE[bid] == "amount":
+            self.outbox_blocks[-1].append(self.world.client_tile(tile))      # an android's machine (and whose head is in it), a bin of parts
 
     def _on_tile(self, x, y, z, tile):
         """A tile browsers show changed without its block (a sign's words): sent with its block, like an edit."""

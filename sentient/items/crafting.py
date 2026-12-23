@@ -410,6 +410,31 @@ S("expedition_pack", "expedition_pack", {"cloth_canvas": 2, "rope": 1, "leather"
 S("bedroll", "b:bedroll", {"cloth_canvas": 2, "wool": 1}, "cartographer_table", 1, 6.0, "crafting")
 S("compass_lodge", "compass", {"iron_ingot": 1, "b:glass": 1}, "cartographer_table", 2, 8.0, "crafting")
 
+# androids: what the assembly cradle and the reclamation press turn out (parts themselves are mended there: sentient/androids/works.py)
+S("servo_core", "servo_core", {"steel_ingot": 1, "wire": 1, "gear": 1}, "assembly_cradle", 1, 6.0, "crafting")
+S("power_cell", "power_cell", {"copper_ingot": 1, "wire": 1, "tin_ingot": 1}, "assembly_cradle", 1, 4.0, "crafting", n=2)
+S("coolant", "coolant", {"glass_bottle": 1, "lye": 1}, "assembly_cradle", 1, 3.0, "crafting", n=2)
+S("shell_polish", "shell_polish", {"beeswax": 1, "lime": 1}, "assembly_cradle", 1, 2.0, "crafting", n=3)
+S("android_rack", "b:android_rack", {"steel_ingot": 1, "scrap_metal": 4, "wire": 1}, "assembly_cradle", 1, 8.0, "crafting")
+S("charge_dock", "b:charge_dock", {"steel_ingot": 2, "wire": 4, "power_cell": 1}, "assembly_cradle", 1, 10.0, "crafting")
+S("cortex_terminal", "b:cortex_terminal", {"steel_ingot": 2, "wire": 4, "b:glass": 1, "servo_core": 1}, "assembly_cradle", 2, 14.0, "crafting")
+S("cortex_server", "b:cortex_server", {"steel_ingot": 3, "wire": 6, "servo_core": 2}, "assembly_cradle", 2, 16.0, "crafting")
+S("head_lamp", "b:head_lamp", {"iron_ingot": 2, "b:glass": 1, "wire": 1}, "assembly_cradle", 1, 6.0, "crafting")
+S("iron_post", "b:iron_post", {"iron_ingot": 1}, "assembly_cradle", 1, 2.0, "crafting", n=2)
+S("head_harness", "b:head_harness", {"leather": 3, "iron_ingot": 1, "nails": 4}, "recycler_press", 1, 5.0, "crafting")
+S("head_plinth", "b:head_plinth", {"b:marble": 1, "brass_ingot": 1}, "assembly_cradle", 1, 6.0, "crafting")
+S("head_sign", "b:head_sign", {"b:planks_dark": 2, "iron_ingot": 1, "wire": 1}, "assembly_cradle", 1, 6.0, "crafting")
+S("head_turnstile", "b:head_turnstile", {"iron_ingot": 3, "wire": 1}, "assembly_cradle", 1, 6.0, "crafting")
+S("head_vendor", "b:head_vendor", {"steel_ingot": 2, "b:glass": 2, "gear": 2, "wire": 1}, "assembly_cradle", 2, 12.0, "crafting")
+S("head_jukebox", "b:head_jukebox", {"b:planks_dark": 4, "brass_ingot": 2, "wire": 2, "gear": 1}, "assembly_cradle", 2, 12.0, "crafting")
+S("head_scarecrow", "b:head_scarecrow", {"stick": 4, "rope": 2, "cloth_canvas": 1}, None, 1, 4.0, "crafting")
+S("head_intercom", "b:head_intercom", {"iron_ingot": 1, "wire": 2}, "assembly_cradle", 1, 5.0, "crafting")
+S("limb_bin", "b:limb_bin", {"scrap_metal": 6, "nails": 4}, "recycler_press", 1, 5.0, "crafting")
+S("body_stand", "b:body_stand", {"iron_ingot": 2, "nails": 2}, "recycler_press", 1, 5.0, "crafting")
+S("scrap_iron", "iron_ingot", {"scrap_metal": 4}, "recycler_press", 1, 5.0, "smithing")
+S("scrap_steel", "steel_ingot", {"scrap_metal": 6, "coal": 1}, "recycler_press", 2, 8.0, "smithing")
+S("governor_shunt", "governor_shunt", {"servo_core": 1, "wire": 1, "persona_lattice": 1}, "assembly_cradle", 3, 20.0, "crafting")
+
 # station upgrades: refine materials, then upgrade the profession block to unlock better recipes
 UPGRADES = {}
 for st in B.STATIONS:

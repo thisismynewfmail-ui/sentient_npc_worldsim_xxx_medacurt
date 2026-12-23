@@ -1,0 +1,279 @@
+"""Where the androids reach into the rest of the game (docs/androids.md "Hooks").
+
+The existing systems call these small functions - each call site is a guarded line or two - so that what is particular to an
+android is decided here and in the files round it, not scattered through npcs.py, brain.py, social.py and the rest:
+
+* `make`: a record becomes an NPC or an AndroidNPC;  `kept`: the generic activation, a town's background life, traders and
+  journeys leave them alone (manager.py brings them in; nothing happens to one behind the player's back);
+* `update`: a head, a body with no way to move, one in a machine or in somebody's arms is the manager's, not the brain's;
+* `brain` / `own` / `human`: what an android may do, what it does that people don't (acts.py), what people do about one (people.py);
+* `percept`, `snapshot`, `after_hit`, `chat_act`, `small_talk`, `death`: senses, the wire, blows, words, ends;
+* `refused`: machines made for living bodies (the Display Stand, the Breeder, the Hollow's) do not take one.
+"""
+import math
+
+from ..core import errors
+from ..life.npc import NPC
+from . import is_android, HEAD, SLOT_NAMES
+from . import lines as X
+from . import parts as P
+from . import persona as AP
+from .person import AndroidNPC
+
+
+def make(d):
+    return AndroidNPC(d) if d.get("android") else NPC(d)
+
+
+def M(mgr):
+    return getattr(mgr.s, "androids", None)
+
+
+def kept(sm):
+    return bool(sm and sm.get("andr"))
+
+
+def summary(sm, d):
+    """Its line in the index (npcs.py _summary)."""
+    if d.get("android"):
+        ad = d["android"]
+        sm["andr"] = 1
+        ps = ad.get("parts") or {}
+        t = ps.get("torso")
+        sm["thing"] = bool(ad.get("at") or ad.get("carried") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
+        sm["carrier"] = ad.get("carried")
+        sm["acls"] = ad.get("cls")
+    return sm
+
+
+def update(mgr, n, dt, gh, now):
+    m = M(mgr)
+    return m.update(n, dt, gh, now) if m is not None else False
+
+
+def eye_of(n, crouched=False):
+    """How high its eyes are off its feet (a person: 1.62, crouched 1.25)."""
+    return n.eye_h if is_android(n) else (1.25 if crouched else 1.62)
+
+
+# ====================================================================== the brain
+def schedule(n, out):
+    """No nights, no days off, no meals."""
+    out["night"], out["meal"] = False, False
+    out["working"] = bool(n.profession) and bool((n.d.get("job") or {}).get("key"))
+    return out
+
+
+def brain(br, ctx, n, out, add, sch):
+    """Before anything a person might want: what an android cannot get out of.  True: these are all its candidates."""
+    if not is_android(n):
+        return False
+    from . import acts
+    try:
+        return acts.bound(br, ctx, n, out, add, sch)
+    except Exception:
+        errors.report("an android's bounds", who=n.id)
+        return False
+
+
+def own(br, ctx, n, out, add, sch):
+    """...and after: what it does that people don't."""
+    if not is_android(n):
+        return
+    from . import acts
+    try:
+        acts.candidates(br, ctx, n, out, add, sch)
+    except Exception:
+        errors.report("an android's candidates", who=n.id)
+
+
+def human(br, ctx, n, out, add, sch):
+    """What people do about the androids they see."""
+    if is_android(n) or M(ctx) is None or not M(ctx).ids:
+        return
+    from . import people
+    try:
+        people.candidates(br, ctx, n, out, add, sch)
+    except Exception:
+        errors.report("a person's candidates about androids", who=n.id)
+
+
+# ====================================================================== senses and the wire
+def percept(mgr, n, o, pc):
+    """How somebody sees an android: what it is, what shape it is in - never "undressed", never a corpse while it is somebody."""
+    pc["android"] = o.ad["cls"]
+    pc["form"] = "machine" if o.ad.get("at") else o.form()
+    pc["immodest"] = 0.0
+    pc["dark"] = bool(o.body.unconscious)
+    pc["worn"] = round(1.0 - o.body.health(), 2)
+    if o.ad.get("carried"):
+        pc["held_by"] = o.ad["carried"]
+
+
+def snapshot(mgr, n, o):
+    """The fields of a snapshot an android has besides a person's."""
+    ad, b = n.ad, n.body
+    a = {"f": n.form(), "l": b.gait(), "c": round(b.charge, 2), "g": round(b.glitch, 2)}
+    at = ad.get("at")
+    if at:
+        a["m"] = at["m"]
+        a["b"] = list(at["p"])
+        a["d"] = at["f"]
+    if ad.get("carried"):
+        a["car"] = ad["carried"]
+        if ad.get("dark"):
+            a["dk"] = 1
+    if n.thing and not at:
+        a["r"] = [round(n.tilt[0], 2), round(n.tilt[1], 2)]
+        if not n.on_ground or abs(n.vel[0]) + abs(n.vel[2]) > 0.05:
+            a["v"] = [round(v, 2) for v in n.vel]
+    if b.heat > 0.5:
+        a["h"] = round(b.heat, 2)
+    if ad.get("wired"):
+        a["w"] = 1
+    pod = n.d.get("pod")
+    if pod:
+        a["pod"] = 1
+    o["ad"] = a
+    o["sex"] = n.phen.get("sex", "f")
+    if n.thing:
+        o["anim"], o["pose"] = "head", None
+        o["sit"] = o["sleep"] = False
+    if o.get("uncon") and not n.thing:
+        o["anim"] = "unconscious"
+
+
+def held_look(mgr, n, o):
+    """Somebody with a part or a head in their hands: what it looks like (the browser draws it there)."""
+    k = n.held
+    if k not in (HEAD, "android_part"):
+        return
+    for it in n.inv.slots:
+        if it and it.get("k") == k and it.get("look"):
+            o["hh"] = [it.get("aid"), it["look"], it.get("body")]
+            return
+
+
+# ====================================================================== blows
+def after_hit(mgr, tid, res, by, now):
+    """After a blow has landed on one (npcs.py attack): limbs that let go fall where they are; a head sent flying; its looks."""
+    n = mgr.active.get(tid)
+    m = M(mgr)
+    if n is None or m is None or not is_android(n):
+        return
+    ev = res.get("events") or []
+    p0 = mgr.entity_pos(by)
+    yaw = math.atan2(-(n.pos[0] - p0[0]), -(n.pos[2] - p0[2])) if p0 else 0.0
+    for e in [e for e in ev if e.startswith("sever:")]:
+        m.sever(n, e[6:], by)
+    if n.thing and not n.ad.get("at") and not n.ad.get("carried"):
+        k = min(1.0, 0.25 + float(res.get("dmg") or 0.0) / 30.0)
+        m.kick(by, n, k, yaw, line=False)
+    if "spark" in ev or any(e.startswith("sever:") for e in ev):
+        m.look_changed(n)
+    if "spark" in ev or res.get("dt") == "shock":
+        mgr.s.app.broadcast({"t": "fx", "kind": "andr", "a": "spark", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": round(n.body.glitch, 2),
+                             "cls": n.ad["cls"], "zap": res.get("dt") == "shock", "part": res.get("part")})
+    if "dark" in ev:
+        m.went_dark(n)
+        return
+    if n.body.unconscious:
+        return
+    if res.get("dt") == "shock":
+        AP.say(mgr, n, "zapped", 0.95, force=True)
+        n.mind.feel("fear", 0.35 + 0.35 * n.body.glitch, by, "the current went through me", None, now)
+        n.mind.remember(now, "shocked", "%s put a current through me" % mgr.name_of(by), by, [round(x) for x in n.pos], -0.9, 0.9, tags=["android", "violation"])
+    elif not any(e.startswith("sever:") for e in ev):
+        AP.say(mgr, n, "hit", 0.5)
+    m._sync(n)
+
+
+# ====================================================================== words
+def chat_act(mgr, n, act, conn):
+    """What an android agreed to in conversation (npcs.py _chat_act).  None: as with anybody."""
+    p = mgr.s.player
+    m = M(mgr)
+    if n.thing:
+        # no legs, no hands: going along means being carried
+        if act == "follow":
+            n.ad["willing"] = p.id
+        return "none" if act not in ("laugh", "cry", "nod") else act
+    if act == "follow":
+        own = n.ad.get("own")
+        n.d["job_was"] = n.d.get("job") or n.d.get("job_was")
+        n.d["job"] = None
+        n.ad.pop("post", None)
+        if own != p.id and m is not None:
+            m.take_over(n, p.id, own, n.pos)
+        AP.hist(n, mgr.now(), "went along with %s" % p.name)
+    elif act == "go_home" and n.d.get("job_was"):
+        n.d["job"] = n.d.pop("job_was")
+        if n.id in p.party:
+            p.party.remove(n.id)
+        n.d["party"] = False
+        mgr.index[n.id]["party"] = False
+        return "go_home"
+    elif act == "give_gift":
+        return None
+    return None
+
+
+def small_talk(mgr, a, b):
+    """A line of an android's own in a chat with somebody (npcs.py conversation_turn), and what the other makes of it.  None: a's
+    no android."""
+    if not is_android(a):
+        return None
+    rng = mgr.rng
+    kin = is_android(b)
+    if kin and b.thing:
+        key = "kin_head"
+    elif kin and b.body.health() < 0.55:
+        key = "kin_hurt"
+    else:
+        key = rng.choice(("idle", "about_work", "greet_friend", "serve" if (a.d.get("job") or {}).get("store") else "idle"))
+    line = X.garble(rng, X.pick(rng, a, key, who=b.d["first"], town=mgr.town_name(a)), a.body.glitch) or "..."
+    mgr.say(a, line)
+    if kin:
+        b.mind.adjust(a.id, like=0.03, trust=0.03)
+        a.mind.adjust(b.id, like=0.03, trust=0.03)
+        return X.pick(rng, b, rng.choice(("greet_friend", "idle")), who=a.d["first"])
+    like = 0.02 + 0.02 * b.tags.get("kind", 0) - 0.03 * b.tags.get("rude", 0)
+    b.mind.adjust(a.id, like=like, familiarity=0.03)
+    return rng.choice(["Ha. Listen to it.", "Is that so?", "They've got you talking, have they?", "Hm. Good point, actually.", "You're a funny one."]) if rng.random() < 0.7 else None
+
+
+def death(mgr, n, cause, killer=None):
+    """Nothing kills one but the press: whatever else would have (a fall, a fire, an unseen hand) breaks the head instead, and
+    whoever is in it waits in the dark for somebody to have it mended.  True: seen to."""
+    if not is_android(n):
+        return False
+    m = M(mgr)
+    h = n.part("head")
+    if h is not None:
+        h["q"], h["hp"] = 0, 1.0
+    n.body.alive, n.body.cause_of_death = True, None
+    n.body.unconscious = True
+    AP.hist(n, mgr.now(), "head broken (%s)" % (cause or "nobody knows how"))
+    if m is not None:
+        m.went_dark(n)
+    return True
+
+
+def refused(d):
+    """Is this one an android, for the machines that only take the living?"""
+    d = d if isinstance(d, dict) else getattr(d, "d", None) or {}
+    return bool(d.get("android") or d.get("andr"))
+
+
+def client_item(it):
+    """What the browser is told of a part lying about (sim/entities.py snapshot)."""
+    out = {}
+    if it.get("look"):
+        out["look"] = it["look"]
+    if it.get("body"):
+        out["body"] = it["body"]
+    return out
+
+
+__all__ = ["make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "human", "percept", "snapshot", "held_look", "after_hit", "chat_act",
+           "small_talk", "death", "refused", "client_item", "is_android", "SLOT_NAMES"]
