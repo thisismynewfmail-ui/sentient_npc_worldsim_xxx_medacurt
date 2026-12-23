@@ -1,65 +1,7 @@
-# d3-carousel: the last steps of the agent that had not finished (stage: repair 1; run wf_5f6ea140-b5b; written 2026-12-23T13:04Z)
+# d3-carousel: the last steps of the agent that had not finished (stage: repair 1; run wf_5f6ea140-b5b; written 2026-12-23T13:17Z)
 
 ## agent ae3967c2e5e030452
 
-- GOT   1229:            Verb("halt", "care", label="Halt the wheel", tip="It stops at the next station. A Keeper sets it going again.", / 1231:            Verb("mute", "care", label="Mute the startle bell", tip="No fright, and no reading of her nerve, until a Wright fi
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; python3 -B - <<'E'
-p='tests/kinds/carousel.py'; s=open(p).read()
-a=s.index("        for _ in range(8):\n            for k, v in pin"); e=s.index("        s0, low, act = her.med")
-s=s[:a]+'''        for k, v in pin.items():                                # (as the machine finds her at one tick; the body's own step moves both on)
-            setattr(her.n.body, k, v)
-        b.k.tick(b.H, b.hive, b.dev, 0, her.n, her.ah, 0.0, b.now)
-        her.n.body.spo2, her.n.body.unconscious = 98.0, False
-'''+s[e:]
-open(p,'w').write(s)
-E
-cd /tmp/claude-0/s/225170488610/scratchpad/mt2; cp /home/user/sentient_npc_worldsim_xxx
-- GOT   ok   U-S  at its stop, body.spo2 <= 94.0, it takes her no further (body.spo2, med.strain) / ok   U-S  at its stop, body.spo2 <= 94.0, none of the 10 things a hand can do there sets it on her again (band, cloud, dial bell, dial grip, dial horn, dial lancet, halt,
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; python3 -B - <<'E'
-p='docs/hollow-kinds/carousel.md'; s=open(p).read()
-a="While the floor spares her she rides on and no arm comes to her.\n"; assert a in s
-s=s.replace(a,a+"A woman who faints on the plate, or whose breath runs short, is asked nothing more on that visit, whatever she does after.\n"); open(p,'w').write(s)
-E
-S=/tmp/claude-0/s/225170488610/scratchpad; cat > $S/m5 <<'E'
-Hollow factory: the Grading Carousel asks nothing more of a woman who came to a stop, and its beads keep the light rule
-
-Once she faints or her breath runs short, the rest of the visit passes her by (it went on to the horn and the 
-- GOT   signed / c7b9cfbf Hollow factory: the Grading Carousel asks nothing more of a woman who came to a stop, and its beads keep the light rule /        seat 1: wheel.bone | upper arm 9.5 cm at (1.02, 1.15, 2.40) (1.50 m, broad and long-haired, endure) /        seat 1: wh
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; grep -n "slotFrame\|carried\|st2" tests/test_hollow_people.py tests/test_hollow_factory_client.py tests/test_hollow_devices.py tests/test_hollow_standins.py tools/hollow_devices_gallery.mjs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/client/*.{py,mjs} 2>/dev/null | cut -c1-230 | head -50; git log --oneline -4 factory-next -- tests/test_hollow_people.py
-- GOT   tests/test_hollow_people.py:1518:        carried = {cm._hm(k, m) for m in cm.KIND_MODES[k] + ("talk", "limp")} | {"enter"} / tests/test_hollow_people.py:1519:        stray = sorted(m for (k2, m), (w, base) in got.items() if k2 == k and w != base and m not in car
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; sed -n 2150,2345p tests/test_hollow_people.py | cut -c1-240; tail -3 /tmp/claude-0/s/225170488610/scratchpad/fits.log
-- GOT   const nm = nameOf(o); /     if (SOFT.has(nm)) return; /     const st = (dev.vis.statics || []).find((s) => s.mesh === o), label = tag + (st ? (st.part === 'base' ? '' : st.part + '.') + st.mat : nm + (o.isInstancedMesh ? ' (instanced)' : ' (moving)')); /     let who
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; sed -n 2055,2150p tests/test_hollow_people.py | cut -c1-260; grep -n "carriedFrame" -A14 web/js/hollow/devices.js | head -40; sed -n 2345,2420p tests/test_hollow_people.py | cut -c1-220
-- GOT   class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), LENIENT)); } } / globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } }; / g
-- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; cd $S/mt2; cp $W/web/js/hollow/*carousel.js web/js/hollow/; python3 -B - <<'E'
-p='tests/test_hollow_people.py'; s=open(p).read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)
-r("""    D.update(DT, cam);
-    if (each) each(i);""","""    D.update(DT, cam);
-    // a carried kind (slotFrame) has taken her along in this very frame: she stands where her place is now, and what is worn
-    // or held of the machine is put on her there
-    if (dev.K.carried) {
-      for (const e of game.entities.map.values()) if (D.carriedFrame(e.last.h
-- GOT   d3-carousel test_hollow_kind rc=1 20s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/125436_16569_test_hollow_kind.log / 61:FAIL U-S  at its stop, body.spo2 <= 94.0, after the player's cloud: body.spo2 97.5497, 97.5862 without 
-- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; grep -n "add_argument\|\-\-world\|--live" tests/test_hollow_kind.py | head; cat > $S/acc2.sh <<'E'
-S=/tmp/claude-0/s/225170488610/scratchpad; r(){ N=10 $S/run.sh "$@"; }
-r light 900 tests/test_hollow_registry.py
-r light 900 tests/test_hollow_safety.py --unit
-r light 900 tests/test_hollow_cantor2.py
-r light 900 tests/test_hollow_controls_fuzz.py --unit --kind carousel
-r light 900 tests/test_hollow_economy.py
-for t in "minds2 --kind carousel" lines words "captive_mind --no-world" chores framework2 saves holds biomech nopreg kept seams background "panel --kind carousel" 
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel/r3/p1.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel/r3/p2.png
-- GOT   8:    python3 -B tests/test_hollow_kind.py --live                  every live kind: a line a kind, and whatever failed / 10:    python3 -B tests/test_hollow_kind.py --kind lung --world     the real session: a small factory hive with the kind in it / 15:        -v 
-- GOT   
-- GOT   
-- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; grep -v "^ok\|^#" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/125512_17641_test_hollow_kind.log | head; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel/f5; mkdir -p $O; (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d3-carousel browser 900 node tools/hollow_devices_gallery.mjs --kinds carousel --sheets device,row,fx,panel --out $O > $S/gal2.log 2>&1; echo DONE >> $S/gal2.log) & 
-S=/tmp/claude-0/s/225170488610/scratchpad; sleep 112; cat $S/gal2.log | tail -3; ls /tmp/claude-0/s/700943689241/scratchpad/factory/
-- GOT   the real session (seed 1681946779), a small factory hive with carousel in it / skip W    its ledger: this tree's founding gives a factory hive none yet (WP-30), the runner did (economy.init_eco) /  / == carousel (seed 1681946779) in the real session / skip W    the hi
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel/f5/panel_carousel.png
 - DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs; f=$(ls -t $L/*check_fit.log | sed -n 2p); grep -A12 "FAIL" $f | cut -c1-230; tail -3 $(ls -t $L/*people.log | head -1) | cut -c1-300;  python3 -c "
 import json;print(json.load(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-carousel/f5/report.json')).keys())"; cat /tmp/claude-0/s/225170488610/scratchpad/ppl.log | tail -3|cut -c1-300
 - GOT   
@@ -94,3 +36,45 @@ o=$(timeout 115 $H d3-carousel light 600 tests/test_hollow_factory_client.py --k
 - DID   Bash:  | sleep 100; tail -8 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/summary.txt | cut -c1-120; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/byg71t6g3.output;  ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs | head -5
 - GOT   d3-carousel test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/ / d3-carousel check_fit rc=1 105s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/125354 / d3-carousel test_h
 - GOT   d3-carousel test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/ / d3-carousel check_fit rc=1 105s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/125354 / d3-carousel test_h
+- SAID  Machine is busy. The patched people-suite result, with the woman carried properly, is in; reading it.
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs; grep -v "^ok" $L/125436_16573_test_hollow_people.log | cut -c1-260; cut -c1-250 $L/125748_21616_check_fit.log | tail -25; grep -n "'the walk\|sg" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/look/check_fit.py | head -5
+- GOT   # hrun d3-carousel light 1500 :: python3 -B tests/test_hollow_people.py --kind carousel / # cwd /tmp/claude-0/s/225170488610/scratchpad/mt2  root /tmp/claude-0/s/225170488610/scratchpad/mt2  queued 2026-12-23T12:54:36+00:00 / # start 2026-12-23T12:56:22+00:00 on l
+- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; cd $S/mt2; cp tests/test_hollow_people.py tests/dbg_people.py; python3 -B - <<'E'
+p='tests/dbg_people.py'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)
+r("for (const st of [demo.st || {}, demo.st2].filter(Boolean)) for (const [mode, sg, sa] of MODES) {","for (const [mode, sg, sa] of MODES) for (const kk of [0, 1, 2, 3, 4, 5]) { const st = Object.assign({}, demo.st, { k: kk, act: 63, pane: 1, cuf: 0 });")
+r("run(mode, sg, sa, 41, (i) => {\n        if (i < 20 || i % CFG.every) return;","run(mode, sg, sa, 125, (i) => {\n        if (moments === 0 && i < 60 || i % 3) return;")
+r("where = [h, loo
+- GOT   (Bash completed with no output)
+- DID   Bash:  | sleep 60; S=/tmp/claude-0/s/225170488610/scratchpad; cat $S/dbg.log | cut -c1-200; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs; ls -t $L | head -4; f=$(ls -t $L/*dbg_people.log | head -1); grep -v "^ok" $f | cut -c1-420; cat /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/prio.txt | head -3
+- GOT   summary.txt / 125748_21616_check_fit.log / 130505_717_dbg_people.log / 130209_28366_test_hollow_holds.log / # hrun d3-carousel light 900 :: python3 -B tests/dbg_people.py --kind carousel / # cwd /tmp/claude-0/s/225170488610/scratchpad/mt2  root /tmp/claude-0/s/225170488
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel; python3 -B - <<'E'
+p='web/js/hollow/kind_carousel.js'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a[:60]); s=s.replace(a,b)
+r("  if (s.wait > 0) s.wait -= dt;\n","  if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0 && reaching(v.un)) s.wait = 0.01; }      // (never under an arm that is still out)\n")
+r("// 1. the swing. A new k:","const reaching = (un) => { for (let i = 0; i < N; i++) if (un[i] > 0.03) return true; return false; };\n// 1. the swing. A new k:")
+open(p,'w').write(s)
+E
+sleep 75; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs; f=$(ls -t $L
+- GOT   # hrun d3-carousel light 900 :: python3 -B tests/dbg_people.py --kind carousel / # cwd /tmp/claude-0/s/225170488610/scratchpad/mt2  root /tmp/claude-0/s/225170488610/scratchpad/mt2  queued 2026-12-23T13:05:05+00:00 / d3-carousel test_hollow_framework2 rc=0 5s fail
+- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; until grep -q DBGDONE $S/dbg.log; do sleep 4; done; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs; f=$(ls -t $L/*dbg_people.log | head -1); grep -v "^ok" $f | cut -c1-420; grep -A12 "^FAIL" $L/125748_21616_check_fit.log | cut -c1-200 | head -8
+- DID   Bash:  | sleep 115; tail -2 /tmp/claude-0/s/225170488610/scratchpad/dbg.log
+- DID   Bash:  | sleep 115; tail -2 /tmp/claude-0/s/225170488610/scratchpad/dbg.log; tail -3 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/summary.txt | cut -c1-90
+- GOT   Command running in background with ID: brdgnz4xn. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/brdgnz4xn.output. If it exits while you are still working you will be notified,
+- GOT   (Bash completed with no output)
+- GOT   d3-carousel test_hollow_framework2 rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratc / d3-carousel test_hollow_saves rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad / d3-carousel check_fit rc=1 192s fails=1 log=/tmp/claude-0/s/700943689241/scrat
+- DID   Bash:  | for i in $(seq 1 110); do grep -q DBGDONE /tmp/claude-0/s/225170488610/scratchpad/dbg.log && break; sleep 5; done; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/dc54b8fe-7faf-55b9-b72a-a3c4d7620636/tasks/brdgnz4xn.output; ps aux | grep "hrun" | grep -v grep | awk '{for(i=13;i<=17;i++)printf $i" ";print""}' | sort | uniq -c | cut -c1-150
+- GOT   1 /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun z6 heavy 1800 /tmp/claude-0/s/700943689241/scratchpad/factory/out/z6/snap/k/test /       1 /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun z6 heavy 1800 /tmp/claude-0/s/700943689241/sc
+- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; cat $S/dbg.log; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs; ls -t $L | head -4; grep -v "^ok" $(ls -t $L/*dbg_people.log | head -1) | cut -c1-430; grep -A6 "^FAIL" $L/125748_21616_check_fit.log | cut -c1-200; tail -4 $(ls -t $L/*holds.log | head -1)
+- GOT   d3-carousel dbg_people rc=1 297s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/130505_717_dbg_people.log / DBGDONE / summary.txt / 130505_717_dbg_people.log / 125748_21616_check_fit.log / 130209_28366_test_hollow_holds.log / # hrun d3-c
+- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; cd $S/mt2; cp /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d3-carousel/web/js/hollow/kind_carousel.js web/js/hollow/; python3 -B - <<'E'
+s=open('tests/dbg_people.py').read()
+a=s.index("        if (moments === 0 && i < 60 || i % 3) return;")
+s=s[:a]+"        if (kk === 1 && i % 6 === 0) { const v = dev.vis, f3 = (q) => q.toArray().map((x) => x.toFixed(2)).join(' '); console.error('TR', i, 'un', v.un[1].toFixed(2), 'go', v.going, 'tip', f3(v.tip[1]), 'via', f3(v.via[1]), 'work', f3(v.work[1]), 'wrist', f3(v.wrist[0]), 'seen', v.seen[0], 'el', f3(v.elb[1])); } if (i < 1e9) { moments++; return; }\n"+s[a:]
+s=s.replace('"heights": [1
+- GOT   1207:def node_run(node, tmp, name, js): / 1208-    with open(os.path.join(tmp, name), "w", encoding="utf-8") as f: / 1209-        f.write(js.replace("import('three')", "import('file://%s')" % THREE)) / 1210-    r = subprocess.run([node, os.path.join(tmp, name)], cap
+- DID   Bash:  | S=/tmp/claude-0/s/225170488610/scratchpad; cd $S/mt2; sed -i '1210a\    print("\\n".join(l for l in r.stderr.splitlines() if l.startswith("TR")))' tests/dbg2.py; timeout 590 /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d3-carousel light 300 tests/dbg2.py --kind carousel | cut -c1-100; grep "^TR" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/logs/*dbg2.log | head -1)
