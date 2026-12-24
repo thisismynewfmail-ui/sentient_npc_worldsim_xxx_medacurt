@@ -11,8 +11,13 @@ runs of every drawn type, stations, tanks, growth slots) in a stand-in world:
   * conduits (11.1 #13): every deck's sheaths and veins in at most 4 draws (plus the instancers, the shafts, the tanks);
     a capsule's place monotone along its path and arriving at its station at `dur` (clamped 4..25 s), a reroute moving
     it on from where it is, its rider hidden while it rides; sparks never more than 32 a deck however fast they come;
-  * tanks follow the levels message (eased, at most 0.08 a second, unknown until named); a bud thickens with its gr,
-    cracks near the end and is dropped once its cell holds a device's anchor (audit A5: a burl and a husk of shards);
+  * the swallow (decisions.md: the tube's own cartilage swelling round the car as it passes), on a recorded real plan, by
+    the triangles drawn: every vertex of the car under the swell all along the server's goods trips and through the joins,
+    the swell's ends inside the tube, what grips the tube opening with it, no jump from frame to frame or at a reroute; a
+    branch laid along another run's line ends where it comes to it (one tube, and no trip that doubles back);
+  * tanks follow the levels message (eased, at most 0.08 a second, unknown until named); a bud thickens with its gr, a
+    matte ridged knot wider than tall, lights along its ridges near the end, and crumbles and sinks once its cell holds a
+    device's anchor;
   * pending moves (audit 2 #5): a woman of the moves message walks her leg as a crowd figure - along the deck's floor
     around a wall, at the server's clock - and is let go when the leg ends;
   * the living hall's uniforms (world.js) written within the light rule (0.02 a frame); the shared grade and the cheap
@@ -35,6 +40,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
+from hollowstand import NODE_PACE   # noqa: E402
 FAILS = []
 
 
@@ -62,7 +68,7 @@ const reg = { blocks: DATA.blocks };
 const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 const out = {};
 const G = (fn) => { try { return fn(); } catch (e) { return { err: String(e.stack || e).slice(0, 1500) }; } };
-const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+const H = 192, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 // ---- a stand-in world (chunks by 'cx,cz': ids, meta, tiles, light), with the chunk materials' shared uniforms
 function makeWorld() {
   const chunks = new Map();
@@ -126,8 +132,9 @@ function planMsg(extra = {}) {
     buds: [{ id: 'grow:frame:1', a: [25, 75, 60], f: 1, deck: 2, kinds: ['frame'], gr: 0 }, { id: 'grow:berth:1', a: [25, 86, 60], f: 0, deck: 1, kinds: ['berth'], gr: 0 }] }, extra);
 }
 // ---- a real plan, recorded: hive_gen2.build_hive2(77, 'transport', 'medium') + HollowManager.plan_msg at (2000, 72, 3000),
-// rot 0 - its decks, stair runs, wells, trachea runs and stations as the server sends them (the two hub branches end on one
-// point of the Spine; the light-shaft and the spire shaft run from deck 1's ceiling to the surface). Its Drover's Ring:
+// rot 0 - its decks, stair runs, wells, trachea runs, the rooms those run through and its stations as the server sends them
+// (the two hub branches are laid down the Spine's own line to one point of it, the second along the first's; the light-shaft
+// and the spire shaft run from deck 1's ceiling to the surface, the column ends 3 cells under it). Its Drover's Ring:
 // anchor [2000, 58, 3013], hub (its model's origin) under the light-shaft at (2000.5, 3020.5); its Spark Gallery: anchor
 // [1996, 58, 2980], the spire's foot (its origin) at (1998.5, 2982.5)
 const REAL = {"hive":"rt","kind":"plan","gen":2,"rot":0,"ext":[1942,2949,2057,3051],"surf":72,"decks":[{"id":1,"y0":58,"y1":68},{"id":2,"y0":47,"y1":56},{"id":3,"y0":36,"y1":45}],
@@ -139,6 +146,14 @@ const REAL = {"hive":"rt","kind":"plan","gen":2,"rot":0,"ext":[1942,2949,2057,30
     {"id":"branch_hub_works","type":"trachea","deck":1,"r":0.45,"pts":[[2023.5,64.5,3025.5],[2018.5,62.5,3012.5],[2008.5,63.5,3006.5],[2008.5,62.5,2999.5],[2002.83,62.5,2997.17]]},
     {"id":"branch_coil","type":"trachea","deck":3,"r":0.45,"pts":[[2032.5,43.5,3004.5],[2030.5,39.5,2999.5],[2016.5,39.5,2999.5],[2002.83,40.5,2997.17]]},
     {"id":"chute","type":"trachea","deck":1,"r":0.45,"pts":[[2026.5,63.5,2980.5],[2026.5,61.5,2980.5]]}],
+  "halls":[
+    {"id":"lock_shaft","deck":1,"kind":"shaft","box":[2024,66,2993,2025,71,2994]},{"id":"intake","deck":1,"kind":"hall","box":[2010,58,2992,2026,67,3003]},{"id":"spoke1_e","deck":1,"kind":"spoke","box":[2006,58,2998,2011,63,3001]},
+    {"id":"landing_d1","deck":1,"kind":"landing","box":[1992,58,2992,2007,67,3007]},{"id":"column_core","deck":3,"kind":"shaft","box":[1995,36,2995,2004,68,3004]},{"id":"landing_d2","deck":2,"kind":"landing","box":[1992,47,2992,2007,56,3007]},
+    {"id":"throat_d2","deck":2,"kind":"throat","box":[1970,47,2970,2029,53,3029]},{"id":"landing_d3","deck":3,"kind":"landing","box":[1992,36,2992,2007,45,3007]},{"id":"throat_d3","deck":3,"kind":"throat","box":[1970,36,2970,2029,42,3029]},
+    {"id":"recovery","deck":2,"kind":"hall","box":[1976,47,3032,2014,54,3046]},{"id":"recovery_link","deck":2,"kind":"corridor","box":[1998,47,3027,2001,51,3032]},{"id":"spoke_d2_s","deck":2,"kind":"spoke","box":[1998,47,3006,2001,51,3027]},
+    {"id":"hub","deck":1,"kind":"hall","box":[2010,58,3012,2026,67,3028]},{"id":"hub_link_n","deck":1,"kind":"corridor","box":[2016,58,3010,2020,63,3014]},{"id":"vestibule","deck":1,"kind":"hall","box":[2006,58,3002,2011,64,3011]},
+    {"id":"coil_hall","deck":3,"kind":"hall","box":[2032,36,2974,2055,45,3013]},{"id":"coil_link","deck":3,"kind":"corridor","box":[2027,36,2998,2032,40,3001]},{"id":"spoke_d3_e","deck":3,"kind":"spoke","box":[2006,36,2998,2027,40,3001]},
+    {"id":"atelier","deck":1,"kind":"hall","box":[2016,58,2972,2028,66,2990]}],
   "stations":[{"dev":"hv:throatway:1","run":"spine","s":0.0},{"dev":"hv:throatway:2","run":"spine","s":6.0},{"dev":"hv:throatway:3","run":"spine","s":47.42},{"dev":"hv:throatway:4","run":"spine","s":54.42},
     {"dev":"hv:throatway:5","run":"branch_recovery","s":1.35},{"dev":"hv:throatway:6","run":"branch_hub_blood","s":0.0},{"dev":"hv:throatway:7","run":"branch_hub_works","s":0.0},{"dev":"hv:throatway:8","run":"branch_coil","s":4.47}],
   "wells":[{"id":"column","box":[1995,36,2995,2004,68,3004],"decks":[1,2,3]},{"id":"light","box":[1999,67,3019,2000,71,3020],"decks":[1]},{"id":"bell","box":[1969,58,2994,1979,66,3006],"decks":[1]},
@@ -161,9 +176,74 @@ const D = hub.devices, DECKS = hub.decks, C = hub.conduits;
 for (const c of w.chunks.values()) D.onChunk(c);
 const cam = game.camera;
 const at = (x, y, z) => { cam.position.set(x, y, z); cam.lookAt(x + 1, y, z + 1); cam.updateMatrixWorld(); };
+/*NODE_PACE*/
 const frames = (n, dt = 1 / 30, each) => { for (let i = 0; i < n; i++) { env.clock.t += dt; env.clockAt = performance.now(); hub.update(dt, cam); if (each) each(i); } };
 const devOf = (k) => { const v = DEVS[k]; return D.devAt(v[1], v[2], v[3]); };
 const seeAll = () => Object.fromEntries(Object.keys(DEVS).map((k) => { const d = devOf(k); return [k, d ? d.see : null]; }));
+
+// ---- what is drawn, as triangles in the world (nine numbers each): of every visible mesh under root that pick takes, its
+// drawn range, an instancer's every instance
+function trisOf(root, pick) {
+  const T = [], v = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  root.updateMatrixWorld(true);
+  root.traverseVisible((o) => {
+    if (!o.isMesh || !pick(o)) return;
+    const g = o.geometry, pos = g.attributes.position, ix = g.index, i1 = Math.min(ix ? ix.count : pos.count, g.drawRange.start + g.drawRange.count);
+    for (let k = 0; k < (o.isInstancedMesh ? o.count : 1); k++) {
+      if (o.isInstancedMesh) { o.getMatrixAt(k, m4); m4.premultiply(o.matrixWorld); } else m4.copy(o.matrixWorld);
+      for (let i = g.drawRange.start; i < i1; i++) { v.fromBufferAttribute(pos, ix ? ix.getX(i) : i).applyMatrix4(m4); T.push(v.x, v.y, v.z); }
+    }
+  });
+  return T;
+}
+// how far along a ray (from o, unit direction d) a triangle (at i in T) lies, or -1
+function rayTri(ox, oy, oz, dx, dy, dz, T, i) {
+  const e1x = T[i + 3] - T[i], e1y = T[i + 4] - T[i + 1], e1z = T[i + 5] - T[i + 2], e2x = T[i + 6] - T[i], e2y = T[i + 7] - T[i + 1], e2z = T[i + 8] - T[i + 2];
+  const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, det = e1x * px + e1y * py + e1z * pz;
+  if (Math.abs(det) < 1e-12) return -1;
+  const tx = ox - T[i], ty = oy - T[i + 1], tz = oz - T[i + 2], u = (tx * px + ty * py + tz * pz) / det;
+  if (u < -1e-6 || u > 1 + 1e-6) return -1;
+  const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dy * qy + dz * qz) / det;
+  return v < -1e-6 || u + v > 1 + 1e-6 ? -1 : (e2x * qx + e2y * qy + e2z * qz) / det;
+}
+// how many of a car's points (its own frame, its axis z) show through the triangles T round it: a ray from the axis out
+// through the point meets none of them beyond it. (T sorted into cells of height and angle round that axis first)
+function shows(points, inv, T) {
+  const NZ = 26, NA = 24, cell = Array.from({ length: NZ * NA }, () => []), L = new Float64Array(T.length), v = new THREE.Vector3(), zi = (z) => Math.floor((z + 1.3) * 10), DA = Math.PI * 2 / NA;
+  for (let i = 0; i < T.length; i += 9) {
+    let z0 = 9, z1 = -9, r0 = 9, a0 = 0, lo = 0, hi = 0;
+    for (let k = 0; k < 9; k += 3) {
+      v.set(T[i + k], T[i + k + 1], T[i + k + 2]).applyMatrix4(inv); L[i + k] = v.x; L[i + k + 1] = v.y; L[i + k + 2] = v.z;
+      z0 = Math.min(z0, v.z); z1 = Math.max(z1, v.z); r0 = Math.min(r0, Math.hypot(v.x, v.y));
+      let a = Math.atan2(v.y, v.x); if (!k) { a0 = lo = hi = a; } else { a = a0 + Math.atan2(Math.sin(a - a0), Math.cos(a - a0)); lo = Math.min(lo, a); hi = Math.max(hi, a); }
+    }
+    if (z1 < -1.25 || z0 > 1.25) continue;
+    const all = r0 < 0.3 || hi - lo > 2.4, i0 = all ? 0 : Math.floor(lo / DA), i1 = all ? NA - 1 : Math.floor(hi / DA);
+    for (let z = Math.max(0, zi(z0)); z <= Math.min(NZ - 1, zi(z1)); z++) for (let a = i0; a <= i1; a++) cell[z * NA + ((a % NA) + NA) % NA].push(i);
+  }
+  let n = 0;
+  for (const [x, y, z] of points) {
+    const r = Math.hypot(x, y), C0 = cell[Math.max(0, Math.min(NZ - 1, zi(z))) * NA + ((Math.floor(Math.atan2(y, x) / DA) % NA) + NA) % NA];
+    if (r > 0.02 && !C0.some((i) => rayTri(0, 0, z, x / r, y / r, 0, L, i) > r - 1e-6)) n++;
+  }
+  return n;
+}
+// the ends of a skin of triangles: the points of the edges only one of its triangles has - a flat lid's (all its triangles
+// round one point) not counted, so an end closed by a lid is found as an open one is
+function rimsOf(T) {
+  const K = (i) => Math.round(T[i] * 1000) + ',' + Math.round(T[i + 1] * 1000) + ',' + Math.round(T[i + 2] * 1000), val = new Map(), tri = [];
+  for (let i = 0; i < T.length; i += 9) {
+    const k = [K(i), K(i + 3), K(i + 6)];
+    if (k[0] === k[1] || k[1] === k[2] || k[0] === k[2]) continue;
+    tri.push([k, i]); for (const x of k) val.set(x, (val.get(x) || 0) + 1);
+  }
+  const E = new Map();
+  for (const [k, i] of tri) {
+    if (k.some((x) => val.get(x) >= 16)) continue;
+    for (let a = 0; a < 3; a++) { const b = (a + 1) % 3, e = k[a] < k[b] ? k[a] + '|' + k[b] : k[b] + '|' + k[a], h = E.get(e); if (h) h.n++; else E.set(e, { n: 1, i: i + a * 3 }); }
+  }
+  return [...E.values()].filter((e) => e.n === 1).map((e) => [T[e.i], T[e.i + 1], T[e.i + 2]]);
+}
 
 // ---------------------------------------------------------------- 1. deck culling
 out.cull = G(() => {
@@ -226,6 +306,9 @@ out.stairs = G(() => {
   r.slab = [go(17.5, 80, 17.5).deck, go(17.5, 85.5, 17.5).deck, go(17.5, 86.2, 17.5).deck, go(17.5, 85.5, 17.5).deck, go(17.5, 84.9, 17.5).deck];
   D2.forget('hst');
   const PR = D2.onPlan(REAL), far = [1960, 2960];
+  // a fall from the surface past the top deck's ceiling (its cells end at 69), into the slab and out under it
+  D2.cur = null; D2.deck = -1;
+  r.fall = [73.62, 69.5, 68, 60].map((y) => go(2002, y, 3010).deck);
   r.realClimbs = [];
   for (const eye of [1.62, 1.27]) {
     r.realClimbs.push(climb(PR, 2, 1, PR.portals.find((p) => p.id === 'stair_d1d2_w'), far, far, eye));
@@ -234,7 +317,11 @@ out.stairs = G(() => {
   }
   // wells: on the surface beside the light-shaft's top (the Paddock's grate), then beside the spire shaft's top
   const span = (pos, ox, oz, my) => ({ pos, K: { span: 'well' }, g: {}, f: 0, ox, oz, mid: { x: ox, y: my, z: oz } });
-  const drover = span([2000, 58, 3013], 2000.5, 3020.5, 60.2), plain = { pos: [2000, 58, 3013], K: {}, g: {}, f: 0 };
+  const drover = span([2000, 58, 3013], 2000.5, 3020.5, 60.2);
+  // (a device of a kind that spans no well, its record as the manager keeps it: its model's origin and middle at the very
+  // place the Drover's are; and a span device whose tile came first with its model at its anchor, then with its own place)
+  const plain = { pos: [2000, 58, 3013], K: {}, g: { x: 1 }, f: 0, ox: 2000.5, oz: 3020.5, mid: { x: 2000.5, y: 60.2, z: 3020.5 } };
+  const late = span([2000, 58, 3010], 2000.5, 3010.5, 60.2);
   const deck2 = span([2000, 47, 3019], 2000.5, 3020.5, 49.2), wide = span([2012, 58, 3032], 2012.5, 3032.5, 60.2);
   const ignition = span([1996, 58, 2980], 1998.5, 2982.5, 60.5);
   go(1960, 73.62, 2960);
@@ -242,23 +329,36 @@ out.stairs = G(() => {
   go(2002.5, 73.62, 3020);
   r.grate = { deck: D2.deck, wells: PR.wells.filter((w) => w.seen).map((w) => w.id), drover: D2.visible(drover), droverWell: D2.wellOf(drover), plain: D2.visible(plain),
     deck2: D2.visible(deck2), wide: D2.visible(wide), walker: D2.hides(2003, 58, 3020), beyond: D2.hides(2010, 58, 3020), deck1Batches: D2.deckSeen(1) };
+  // the same 5.5 m off the grate, on the courtyard's grass; then the courtyard's middle, right over the Vital Column
+  go(2006.5, 73.62, 3020);
+  r.near = { wells: PR.wells.filter((w) => w.seen).map((w) => w.id), drover: D2.visible(drover) };
+  go(2000, 73.62, 3000);
+  r.court = { deck: D2.deck, wells: PR.wells.filter((w) => w.seen).map((w) => w.id), batches: [1, 2, 3].map((d) => D2.deckSeen(d)), organ: D2.visible({ pos: [2000, 40, 3000], K: { span: 'column' }, g: {}, f: 0 }) };
+  go(2002.5, 73.62, 3020);
+  r.late = [D2.visible(late)]; late.ox = 2000.5; late.oz = 3020.5; late.mid = { x: 2000.5, y: 60.2, z: 3020.5 }; late.g = {}; r.late.push(D2.visible(late));
+  late.ox = 2000.5; late.oz = 3010.5; late.mid = null; late.f = 2; r.late.push(D2.visible(late));
   go(2001.5, 73.62, 2982);
   r.spire = { wells: PR.wells.filter((w) => w.seen).map((w) => w.id), ignition: D2.visible(ignition), ignitionWell: D2.wellOf(ignition), drover: D2.visible(drover) };
   // the trachea's ways: every pair of stations joined, on the synthetic plan (two branches ending on one point of the
   // Spine) and on the real one (the Intake's and the Works' branches likewise)
   const routes = (P) => {
+    const yt = [];
     const runs = P.runs.filter((x) => x.type === 'trachea').map((x) => ({ id: x.id, type: x.type, r: x.r, D: CD.densePath(x.pts) }));
     const net = { runs, P };
     let ok = 0, all = 0, ms = 0;
     const miss = [];
+    CD.tripPath(net, P.stations[0].dev, P.stations[1].dev);        // (the graph made: once a network)
     for (const a of P.stations) for (const b of P.stations) {
       if (a === b) continue;
       all++;
-      const t0 = performance.now(), path = CD.tripPath(net, a.dev, b.dev);
-      ms = Math.max(ms, performance.now() - t0);
+      yt.push(yard());
+      // (its least time of three: what the machine does meanwhile is not the trip's)
+      let path = null, t = Infinity;
+      for (let k = 0; k < 3; k++) { const t0 = cpu(); path = CD.tripPath(net, a.dev, b.dev); t = Math.min(t, cpu() - t0); }
+      ms = Math.max(ms, t);
       if (path && path.len > 0) ok++; else miss.push(a.dev + '>' + b.dev);
     }
-    return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1) };
+    return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1), slow: slowOf(yt) };
   };
   r.routesSyn = routes(DK.cleanPlan(planMsg({ hive: 'hsr' })));
   r.routesReal = routes(DK.cleanPlan(REAL));
@@ -272,18 +372,16 @@ out.conduits = G(() => {
   const net = C.nets.get('hs');
   r.built = !!(net && net.built); r.buildErr = net && net.err ? String(net.err) : null;
   // the build in small steps (CLIENT 3.8's budget: the frame gives it 3 ms and a step always runs): the same plan's
-  // network made again a step at a time, each step timed - four times over, and a step counts at its least: what came on top
-  // of it was the shared machine's (the same steps in the same order: their number is checked)
-  { const HN = Object.getPrototypeOf(net).constructor; let st = null; r.stepsSame = true;
-    for (let k = 0; k < 4; k++) {
-      const n2 = new HN(C, DECKS.plan('hs')), one = [];
-      while (n2.step) { const t0 = performance.now(); if (n2.step.next().done) n2.step = null; one.push(performance.now() - t0); }
+  // network made again a step at a time, three times over, each step's least time (the same step does the same work every
+  // time; a busy machine only ever adds to it), judged by the yardstick taken beside it
+  { const HN = Object.getPrototypeOf(net).constructor, st = [], yt = [];
+    for (let k = 0; k < 3; k++) {
+      const n2 = new HN(C, DECKS.plan('hs'));
+      for (let i = 0; n2.step; i++) { const t0 = cpu(); if (n2.step.next().done) n2.step = null; const t = cpu() - t0; if (k === 0) { st.push(t); yt.push(yard()); } else st[i] = Math.min(st[i], t); }
       n2.dispose();
-      if (st && st.length !== one.length) r.stepsSame = false;
-      st = st ? st.map((x, i) => Math.min(x, one[i])) : one;
     }
     st.sort((a, b) => a - b);
-    r.steps = { n: st.length, median: +st[st.length >> 1].toFixed(2), p90: +st[Math.floor(st.length * 0.9)].toFixed(2), max: +st[st.length - 1].toFixed(1) }; }
+    r.steps = { n: st.length, median: +st[st.length >> 1].toFixed(2), p90: +st[Math.floor(st.length * 0.9)].toFixed(2), max: +st[st.length - 1].toFixed(1), slow: slowOf(yt) }; }
   r.draws = net.deckG.map((g) => g.children.filter((o) => o.isMesh && !o.isInstancedMesh && ['cart', 'flesh', 'chitin', 'core'].includes(o.name)).length);
   r.names = net.deckG.map((g) => g.children.map((o) => o.name || (o.isInstancedMesh ? 'inst' : '?')).join(','));
   r.runs = net.runs.map((x) => x.id + ':' + x.pieces.map((p) => p.deck).join('/'));
@@ -315,20 +413,15 @@ out.conduits = G(() => {
     // drawn while in transit (the car and its bulge), seen on its deck
     frames(30);
     r.capDrawn = C.capMesh ? C.capMesh.car.count : -1;
-    // the car at its one size (biomech's CAR, as docked: never scaled down); the swell round it clearing it, its ends
-    // inside the tube, nothing lit
+    // the car at its one size (biomech's CAR, as docked: never scaled down); the swell round it the matte cartilage's, one
+    // skin among its own deck's tubes, lit by the very light they are lit by, nothing on it or the car lit
     if (C.capMesh) {
       const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
-      C.capMesh.car.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const carS = [s4.x, s4.y, s4.z].map((v) => +v.toFixed(4));
-      // (the swell drawn on the deck of the tube it rides: one swell draw a deck, each lit as that deck's tubes are)
-      const BS = C.capMesh.bands || [C.capMesh.band], SW = BS.find((b) => b.count > 0) || BS[0];
-      SW.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const bandS = +s4.x.toFixed(3);
-      const bg = SW.geometry; bg.computeBoundingBox();
-      let endR = 0; const bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) if (Math.abs(bp.getZ(i)) > 1.5) endR = Math.max(endR, Math.hypot(bp.getX(i), bp.getY(i)));
-      const cv = new THREE.Vector3(); CD.capPos(cap, C.time, cv); const cd = Math.max(0, DK.deckAtY(net.P, cv.y)), cl = net.litDv[cd];
-      r.car = { scale: carS, dims: C.carDims.map((v) => +v.toFixed(2)), band: bandS, rHere: +cap.path.rad[cap.i].toFixed(2), bandLen: +(bg.boundingBox.max.z - bg.boundingBox.min.z).toFixed(2),
-        endR: +endR.toFixed(3), glow: [C.capMesh.car.userData.dv.uGlowI, SW.userData.dv.uGlowI], bandMat: SW.material.name,
-        light: { deck: cd, swellDeck: BS.indexOf(SW), tubes: !!cl && SW.userData.dv.uLL === cl.uLL } };
+      C.capMesh.car.getMatrixAt(0, m4); m4.decompose(p4, q4, s4);
+      const cv = new THREE.Vector3(); CD.capPos(cap, C.time, cv);
+      const cd = Math.max(0, DK.deckAtY(net.P, cv.y)), on = [0, 1, 2, 3].filter((d) => net.swell && net.swell[d] && net.swell[d].mesh.visible), S = on.length ? net.swell[on[0]].mesh : null;
+      r.car = { scale: [s4.x, s4.y, s4.z].map((v) => +v.toFixed(4)), dims: C.carDims.map((v) => +v.toFixed(2)), deck: cd, swells: on, among: !!S && S.parent === net.deckG[cd],
+        mat: S && S.material.name, glow: [C.capMesh.car.userData.dv.uGlowI, S && S.userData.dv.uGlowI], light: !!S && S.userData.dv.uLL === net.litDv[cd].uLL };
     }
     // a reroute (from null) at half way: on from where it is now
     const here = new THREE.Vector3(); CD.capPos(cap, C.time, here);
@@ -352,6 +445,146 @@ out.conduits = G(() => {
   frames(240, 1 / 30, () => { net.spark.acc += 6; for (let d = 1; d < 4; d++) { const M = net.sparkMesh[d]; if (M) { maxSp = Math.max(maxSp, M.count); anySp += M.count; } } });
   r.sparks = { max: maxSp, any: anySp };
   for (let i = 0; i < 12; i++) game.entities.map.delete('a' + i);
+  return r;
+});
+
+// ---------------------------------------------------------------- 2b. the swallow: the tube's own wall round the car
+// (the recorded real plan's trachea, built and drawn under the overseer's view; the car and the swell read as the triangles
+// they draw, so nothing here knows how the swell is made)
+out.swallow = G(() => {
+  const r = {}, g2 = makeGame(), h2 = new Hollow(g2), C2 = h2.conduits, c2 = g2.camera;
+  g2.hollow = h2; g2.admin.camOn = true;
+  h2.onMsg(Object.assign({ t: 'hollow' }, REAL));
+  c2.position.set(2000, 80, 3000);
+  const tick = (dt) => { h2.decks.update(c2); C2.update(dt, c2); };
+  C2.buildNow(); tick(1 / 60);
+  const net = C2.nets.get('rt'), P = net.P, st = P.stations.map((s) => s.dev), isSwell = (o) => !!o.material && o.material.name === 'hollow-matte-swell';
+  // the tubes' wall: every sheath's triangles, in cells 2 m wide
+  const wall = trisOf(net.group, (o) => o.name === 'cart'), key = (x, y, z) => Math.floor(x / 2) + ',' + Math.floor(y / 2) + ',' + Math.floor(z / 2);
+  const tubes = net.runs.filter((x) => x.type === 'trachea'), nearest = (D, p) => {
+    let bd = Infinity, bx = 0, by = 0, bz = 0, bs = 0; const q = D.pts;
+    for (let i = 0; i + 1 < D.n; i++) {
+      const a = i * 3, dx = q[a + 3] - q[a], dy = q[a + 4] - q[a + 1], dz = q[a + 5] - q[a + 2], u = Math.max(0, Math.min(1, ((p[0] - q[a]) * dx + (p[1] - q[a + 1]) * dy + (p[2] - q[a + 2]) * dz) / Math.max(1e-9, dx * dx + dy * dy + dz * dz)));
+      const x = q[a] + dx * u, y = q[a + 1] + dy * u, z = q[a + 2] + dz * u, d = (p[0] - x) ** 2 + (p[1] - y) ** 2 + (p[2] - z) ** 2;
+      if (d < bd) { bd = d; bx = x; by = y; bz = z; bs = D.cum[i] + (D.cum[i + 1] - D.cum[i]) * u; }
+    }
+    return [Math.sqrt(bd), bx, by, bz, bs];
+  };
+  // how far a point stands out of the tubes: from its nearest place on their lines, past the last of the wall that way
+  // (looked for a little either side along the tube too: a point in the very plane of a seam has no triangle of its own).
+  // all: past the knots, collars and flares round the tubes too - whatever stands there and hides it
+  const cellsOf = (T) => { const M = new Map(); for (let i = 0; i < T.length; i += 9) { const k = key((T[i] + T[i + 3] + T[i + 6]) / 3, (T[i + 1] + T[i + 4] + T[i + 7]) / 3, (T[i + 2] + T[i + 5] + T[i + 8]) / 3); if (!M.has(k)) M.set(k, []); M.get(k).push(i); } return M; };
+  const solid = trisOf(net.group, (o) => o.name === 'cart' || o.name === 'chitin' || o.name === 'flesh'), sCells = cellsOf(solid), cells = cellsOf(wall);
+  const standsOut = (p, all) => {
+    let c = [Infinity], D = null; for (const x of tubes) { const n = nearest(x.D, p); if (n[0] < c[0]) { c = n; D = x.D; } }
+    const d = c[0]; if (d < 1e-3) return -0.5;                     // (on the tube's own line)
+    const dx = (p[0] - c[1]) / d, dy = (p[1] - c[2]) / d, dz = (p[2] - c[3]) / d, near = [], W = all ? solid : wall, C0 = all ? sCells : cells;
+    for (let i = -2; i <= 2; i += 2) for (let j = -2; j <= 2; j += 2) for (let k = -2; k <= 2; k += 2) for (const w0 of C0.get(key(c[1] + i, c[2] + j, c[3] + k)) || []) near.push(w0);
+    let at = 0, bd = Infinity; for (let i = 0; i + 1 < D.n; i++) { const e = (D.pts[i * 3] + D.pts[i * 3 + 3] - 2 * c[1]) ** 2 + (D.pts[i * 3 + 1] + D.pts[i * 3 + 4] - 2 * c[2]) ** 2 + (D.pts[i * 3 + 2] + D.pts[i * 3 + 5] - 2 * c[3]) ** 2; if (e < bd) { bd = e; at = i * 3; } }
+    const tx = D.pts[at + 3] - D.pts[at], ty = D.pts[at + 4] - D.pts[at + 1], tz = D.pts[at + 5] - D.pts[at + 2], tl = Math.hypot(tx, ty, tz) || 1;
+    let far = 0;
+    for (const e of [0, 0.03, -0.03]) for (const w0 of near) far = Math.max(far, rayTri(c[1] + tx / tl * e, c[2] + ty / tl * e, c[3] + tz / tl * e, dx, dy, dz, W, w0));
+    return d - far;
+  };
+  // what grips the Spine's wall - its collars, its clamps, the tendons round it: every point of the other sheaths' meshes by
+  // it that stands clear of the wall when no car is near - farther from the tube's line than any of the wall's own points
+  // there: one sunk between them, over a flat of the seven-sided wall, the rounder swell may cover (the knots of bone where
+  // runs meet, and what grips the other run there, aside)
+  const crest = new Float32Array(400);
+  for (let i = 0; i < wall.length; i += 3) { const n = nearest(net.byRun.get('spine').D, [wall[i], wall[i + 1], wall[i + 2]]); if (n[0] < 1.35) for (let k = Math.max(0, Math.floor(n[4] * 5) - 1); k <= Math.floor(n[4] * 5) + 1; k++) crest[k] = Math.max(crest[k], n[0]); }
+  const spine = net.byRun.get('spine').D, knots = [], grips = [];
+  for (const x of tubes) for (const i of [0, x.D.n - 1]) { const p = [x.D.pts[i * 3], x.D.pts[i * 3 + 1], x.D.pts[i * 3 + 2]]; if (tubes.some((y) => y !== x && nearest(y.D, p)[0] < 1.5)) knots.push(p); }
+  net.group.traverse((o) => {
+    if (!o.isMesh || (o.name !== 'chitin' && o.name !== 'flesh')) return;
+    const a = o.geometry.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) {
+      const p = [a[i], a[i + 1], a[i + 2]];
+      const n = nearest(spine, p);
+      if (n[0] < 1.6 && n[0] > crest[Math.floor(n[4] * 5)] + 0.005 && !tubes.some((x) => x.D !== spine && nearest(x.D, p)[0] < 1.4) && !knots.some((k) => Math.hypot(k[0] - p[0], k[1] - p[1], k[2] - p[2]) < 1.75)) grips.push([a, i, p[0], p[1], p[2]]);
+    }
+  });
+  // a trip a step at a time, the car held where the step puts it: how many of the car's outermost points show, how far the
+  // swell's ends stand out of the tube, how much of what grips the tube the swell covers and how far it opens
+  const inv = (u) => { let a = 0, b = 1; for (let i = 0; i < 36; i++) { const m = (a + b) / 2; if (CD.ease(m) < u) a = m; else b = m; } return (a + b) / 2; };
+  let points = null;
+  const ride = (from, to, step) => {
+    C2.caps.length = 0;
+    h2.onFx({ kind: 'hollow_capsule', id: 'sw', from: st[from], to: st[to], dur: 10, cargo: 'goods' });
+    const c = C2.caps[0], o = { len: +c.path.len.toFixed(1), n: 0, held: 0, shows: 0, at: [], ends: 0, out: 0, most: 0 }, m4 = new THREE.Matrix4(), v = new THREE.Vector3(), G = { points: 0, covered: 0, opens: 0, at: [] };
+    for (let s = 0; s <= c.path.len; s += step) {
+      c.t0 = C2.time - inv(s / c.path.len) * c.dur; c.amp = 1; tick(0);
+      if (!points) {
+        const q = C2.capMesh.car.geometry.attributes.position, far = new Map();
+        for (let i = 0; i < q.count; i++) { const v = [q.getX(i), q.getY(i), q.getZ(i)], k = Math.round(v[2] * 40) + ',' + Math.floor((Math.atan2(v[1], v[0]) / Math.PI + 1) * 12), w = far.get(k); if (!w || Math.hypot(v[0], v[1]) > Math.hypot(w[0], w[1])) far.set(k, v); }
+        points = [...far.values()]; r.points = points.length;
+      }
+      const T = trisOf(C2.group, isSwell);
+      o.n++;
+      if (C2.capMesh.car.count > 0) { o.held++; C2.capMesh.car.getMatrixAt(0, m4); const n = shows(points, m4.invert(), T); if (n) { o.shows++; if (o.at.length < 4) o.at.push(+s.toFixed(1) + ' m: ' + n); }
+        if (from === 3) {                                          // (up the Spine)
+          const near = [];
+          for (const [a, i, x, y, z] of grips) { v.set(a[i], a[i + 1], a[i + 2]); G.opens = Math.max(G.opens, Math.hypot(v.x - x, v.y - y, v.z - z)); v.applyMatrix4(m4); if (Math.abs(v.z) < 1 && Math.hypot(v.x, v.y) < 1.9) near.push([v.x, v.y, v.z]); }
+          const k = near.length - shows(near, m4, T); G.points += near.length; G.covered += k; if (k && G.at.length < 4) G.at.push(+s.toFixed(1) + ' m: ' + k);
+        } }
+      const R = rimsOf(T);
+      for (const e of R) { o.ends++; const d = standsOut(e, true); if (d > 0.02) o.out++; if (d > o.most) o.most = +d.toFixed(3); }
+    }
+    if (from === 3) r.grips = { of: grips.length, points: G.points, covered: G.covered, opens: +G.opens.toFixed(3), at: G.at };
+    return o;
+  };
+  // the server's goods trip up the whole Spine (deck 3's station to the Fold's), the surface lock's down to it, and two
+  // through the joins: the Coil's to the Recovery Wing's, the hub's two to one another
+  r.goods = ride(3, 1, 0.45); r.lock = ride(0, 1, 0.45); r.joins = [ride(7, 4, 0.9), ride(5, 6, 0.9)];
+  // the same goods trip in time, 60 frames a second: how much any ring of the skin grows or shrinks in a frame, how far
+  // the car turns in one, its place never jumping; then turned back at half way: the same rings as far out as they were
+  const rings = () => { const M = new Map(); for (const S of net.swell || []) if (S && S.mesh.visible) for (let k = 0; k < S.n; k++) { const q = k * 75, a = S.pos.array, x = (a[q] + a[q + 36]) / 2, y = (a[q + 1] + a[q + 37]) / 2, z = (a[q + 2] + a[q + 38]) / 2, R = Math.hypot(a[q] - x, a[q + 1] - y, a[q + 2] - z); if (R > 1e-3) M.set([x, y, z].map((v) => v.toFixed(2)).join(), R); } return M; };
+  { C2.caps.length = 0; tick(0);
+    h2.onFx({ kind: 'hollow_capsule', id: 'sw', from: st[3], to: st[1], dur: 12, cargo: 'goods', nid: 'n5' });
+    const m4 = new THREE.Matrix4(), ax = new THREE.Vector3(), at0 = new THREE.Vector3(), a1 = new THREE.Vector3(), p1 = new THREE.Vector3(), p2 = new THREE.Vector3(), p3 = new THREE.Vector3();
+    let prev = rings(), had = false, big = 0, jump = 0, turn = 0, step = 0, back = null, open = 0;
+    const held = Float32Array.from(grips.flatMap((g) => [g[2], g[3], g[4]]));
+    r.first = null;
+    for (let f = 0; f < 60 * 19; f++) {
+      if (f === 390) {                                             // (6.5 s in: sent back to where it came from)
+        const was = rings();
+        h2.onFx({ kind: 'hollow_capsule', id: 'sw', from: null, to: st[3], dur: 8, cargo: 'goods', nid: 'n5' }); tick(0);
+        let d = 0, same = 0; for (const [k, v] of rings()) if (was.has(k)) { same++; d = Math.max(d, Math.abs(v - was.get(k))); }
+        back = { same, of: was.size, most: +d.toFixed(3) };
+      }
+      tick(1 / 60);
+      const now = rings();
+      // (a ring's change, less what the swell's own slope passing by makes of it: at most 1.2 m a metre the car has gone)
+      const c = C2.caps[0]; if (c) CD.capPos(c, C2.time, p2);
+      const went = c && f && f !== 390 ? p2.distanceTo(p3) : 0; p3.copy(p2);
+      for (const [k, v] of now) if (prev.has(k)) { const d = Math.abs(v - prev.get(k)); big = Math.max(big, d); jump = Math.max(jump, d - 1.2 * went); }
+      for (let k = 0, q = 0; k < grips.length; k++, q += 3) { const a = grips[k][0], i = grips[k][1]; open = Math.max(open, Math.hypot(a[i] - held[q], a[i + 1] - held[q + 1], a[i + 2] - held[q + 2])); held[q] = a[i]; held[q + 1] = a[i + 1]; held[q + 2] = a[i + 2]; }
+      if (f === 0) { const T = trisOf(C2.group, isSwell); r.first = -9; for (let i = 0; i < T.length; i += 9) r.first = Math.max(r.first, standsOut([T[i], T[i + 1], T[i + 2]])); r.first = +r.first.toFixed(3); }
+      prev = now;
+      if (C2.capMesh.car.count) { C2.capMesh.car.getMatrixAt(0, m4); a1.setFromMatrixColumn(m4, 2); p1.setFromMatrixPosition(m4); if (had) { turn = Math.max(turn, a1.angleTo(ax) * 180 / Math.PI); step = Math.max(step, p1.distanceTo(at0)); } ax.copy(a1); at0.copy(p1); had = true; } else had = false;
+    }
+    r.time = { grow: +big.toFixed(3), jump: +jump.toFixed(3), turn: +turn.toFixed(1), step: +step.toFixed(3), open: +open.toFixed(3), back,
+      after: { caps: C2.caps.length, rings: rings().size, car: C2.capMesh.car.count, riding: h2.riding('n5'), grips: grips.filter(([a, i, x, y, z]) => a[i] !== x || a[i + 1] !== y || a[i + 2] !== z).length } }; }
+  // one tube where the plan lays two: each run's length as drawn and as planned, the metres of it that lie along another's
+  // line; every trip begins and ends exactly at its stations' metres; the hub's stations' way to one another
+  r.own = {}; r.along = 0;
+  for (const x of tubes) {
+    const plan = P.runs.find((q) => q.id === x.id); r.own[x.id] = [+x.D.len.toFixed(1), +CD.densePath(plan.pts).len.toFixed(1)];
+    for (const y of tubes) if (y !== x) { let m = 0; for (let i = 0; i < x.D.n; i++) if (nearest(y.D, [x.D.pts[i * 3], x.D.pts[i * 3 + 1], x.D.pts[i * 3 + 2]])[0] < 0.5) m += 0.5; r.along = Math.max(r.along, m); }
+  }
+  { let off = 0; const a = new THREE.Vector3(), b = new THREE.Vector3();
+    for (const s of P.stations) for (const e of P.stations) if (s !== e) {
+      const path = CD.tripPath(net, s.dev, e.dev), z = path.n * 3 - 3; CD.pathAt(net.byRun.get(s.run).D, s.s, a); CD.pathAt(net.byRun.get(e.run).D, e.s, b);
+      off = Math.max(off, Math.hypot(path.pts[0] - a.x, path.pts[1] - a.y, path.pts[2] - a.z), Math.hypot(path.pts[z] - b.x, path.pts[z + 1] - b.y, path.pts[z + 2] - b.z));
+    }
+    r.off = +off.toFixed(4); }
+  // where a tube passes from one deck's mesh to the next's a collar holds the seam: of the seams, those with none near
+  r.seams = [0, 0];
+  for (const x of tubes) for (let k = 1; k < x.pieces.length; k++) { const p = x.pieces[k].pts[0]; r.seams[0]++; if (!net.grips.some((q) => q.run === x.id && q.r < 2 && Math.hypot(q.mid.x - p[0], q.mid.y - p[1], q.mid.z - p[2]) < 0.35)) r.seams[1]++; }
+  r.errs = C2.errors;
+  // what it made is given back
+  let made = 0, freed = 0;
+  for (const S of net.swell || []) if (S) { made++; S.g.addEventListener('dispose', () => freed++); }
+  C2.dispose(); r.freed = [freed, made];
   return r;
 });
 
@@ -404,6 +637,7 @@ out.buds = G(() => {
   // nothing opens: the crust keeps its turn (the knot's) whatever the crack; no light of its own inside
   r.crustTurn = +Math.max(qHalf.angleTo(crustQ()), kHalf.angleTo(drawn().q), qHalf.angleTo(kHalf)).toFixed(5);
   r.instancers = M ? Object.keys(M).filter((k) => M[k] && M[k].isInstancedMesh).sort() : null;
+  r.knotMat = M.knot.material.name;
   // the seams lie on the knot's surface (within 3 cm of its vertices in the shape): light only along its ridges
   { const kp = B.knot.attributes.position, ki = B.knot.index.array, sp = B.seams.attributes.position, tri = new THREE.Triangle(), v = new THREE.Vector3(), cpt = new THREE.Vector3();
     let worst = 0;
@@ -590,6 +824,23 @@ out.map = G(() => {
     const st = calls.at.filter((a) => a[0].includes(' to '));
     const key = (a) => Math.round(a[1]) + ',' + Math.round(a[2]);
     r.towerLabels = { texts: st.map((a) => a[0]), points: st.map(key), distinct: new Set(st.map(key)).size, xs: new Set(st.map((a) => Math.round(a[1]))).size };
+    // every label a box of its text (6 px a letter here): none on another - the deck's title among them - on a small real
+    // hive's second deck (hive_gen2 seed 16846, choir, rotation 3: a stair tower 14 cells from the hive's edge) at four
+    // scales, with two towers side by side, and with a crowd of them
+    const lay = (P, sc) => {
+      const M3 = Object.assign(Object.create(MapWindow.prototype), { _deckHive: () => P, _deckOf: () => 2, scale: sc, deckEl: null, deckBtns: null }), mx = (P.ext[0] + P.ext[2]) / 2, mz = (P.ext[1] + P.ext[3]) / 2;
+      calls.at.length = 0;
+      M3._drawDecks(g, (x) => (x - mx) * sc + 400, (z) => (z - mz) * sc + 300, 800, 600);
+      const B = calls.at.map(([s, x, y]) => [s, x - s.length * 3, y - 8, x + s.length * 3, y + 2]);
+      let on = 0; for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (B[i][1] < B[j][3] && B[i][3] > B[j][1] && B[i][2] < B[j][4] && B[i][4] > B[j][2]) on++;
+      return { on, titles: B.filter((b) => b[0].includes('deck 2')).length, up: B.filter((b) => b[0] === 'up to The Fold').length, down: B.filter((b) => b[0] === 'down to The Engine Deck').length };
+    };
+    const small = DK.cleanPlan(Object.assign({}, REAL, { hive: 'hm3', ext: [1951, 2951, 2043, 3048], runs: [], halls: [], stations: [], portals: [
+      { id: 'stair_d1d2_w', box: [2004, 47, 3010, 2015, 61, 3016], a: 1, b: 2 }, { id: 'stair_d1d2_se', box: [2018, 47, 2965, 2029, 61, 2971], a: 1, b: 2 },
+      { id: 'stair_d2d3_w', box: [2004, 36, 3010, 2015, 50, 3016], a: 2, b: 3 }, { id: 'stair_d2d3_se', box: [2018, 36, 2965, 2029, 50, 2971], a: 2, b: 3 }] }));
+    r.edgeLabels = [0.9, 1, 1.1, 1.3].map((sc) => lay(small, sc));
+    const row = (n, dx) => DK.cleanPlan(planMsg({ hive: 'hm4', halls: [], portals: Array.from({ length: n }, (_, i) => [{ id: 'u' + i, box: [8 + i * dx, 75, 40, 12 + i * dx, 89, 48], a: 1, b: 2 }, { id: 'd' + i, box: [8 + i * dx, 64, 40, 12 + i * dx, 78, 48], a: 2, b: 3 }]).flat() }));
+    r.nearLabels = lay(row(2, 9), 1.5); r.crowdLabels = lay(row(9, 7), 1.5);
   }
   return r;
 });
@@ -616,6 +867,7 @@ out.junk = G(() => {
   r.wild = wild ? { runs: wild.runs.map((x) => x.id + ':' + x.pts.length + ':' + Math.round(lenOf(x))), dense: Math.max(...wild.runs.map((x) => CD.densePath(x.pts).n)),
     huge: wild.halls.find((h) => h.id === 'huge').box, buds: wild.buds.length, tanks: wild.tanks.length } : null;
   r.wideExt = DK.cleanPlan(planMsg({ hive: 'j5', ext: [0, 0, 1e9, 1e9] })) === null;
+  r.farDecks = DK.cleanPlan(planMsg({ hive: 'j6', decks: [{ id: 1, y0: 86, y1: 96 }, { id: 2, y0: -4000, y1: -3990 }, { id: 3, y0: 3000, y1: 3010 }] })).decks.map((d) => d.id);
   hub.onMsg(big);
   frames(3);
   for (const m of [{ t: 'hollow', kind: 'moves' }, { t: 'hollow', kind: 'moves', hive: 'hs', list: 'x' }, { t: 'hollow', kind: 'plan', hive: 5 }]) hub.onMsg(m);
@@ -667,6 +919,8 @@ out.heapLive = G(() => {
   hub.onFx({ kind: 'hollow_capsule', id: 'heapcap', from: st[0].dev, to: st[1].dev, dur: 25, cargo: 'goods', nid: 'n77' });
   const round = () => C.update(1e-4, cam);
   const r = { caps: C.caps.length };
+  // (well on its way, its swell out and something that grips the tube opening with it)
+  { const c = C.caps[C.caps.length - 1], held = () => (c.net.grips || []).filter((g) => g.on).length; c.t0 -= 5; c.amp = 1; for (let k = 0; k < 120 && !held(); k++) { c.t0 -= 0.05; C.update(0, cam); } r.grips = held(); }
   r.noMoves = youngPer(round);
   const t0 = env.clock.t;
   hub.onMsg({ t: 'hollow', kind: 'moves', hive: 'hs', list: [{ nid: 'n78', lk: null, legs: [{ from: [8.5, 75, 12.5], to: [8.5, 75, 30.5], deck: 2, t0: t0 - 1, t1: t0 + 1e6 }] }] });
@@ -705,7 +959,7 @@ def main():
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         target = "file://" + os.path.join(tmp, "three_plain.mjs").replace("\\", "/")
-        for sub in ("", "hollow", "weapons", "android"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):
@@ -722,7 +976,7 @@ def main():
         with open(os.path.join(tmp, "data.json"), "w") as f:
             json.dump(data, f)
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
-            f.write(RUN_JS)
+            f.write(RUN_JS.replace("/*NODE_PACE*/", NODE_PACE))
         url = "file://" + tmp.replace("\\", "/")
         r = subprocess.run([node, "--expose-gc", "--no-concurrent-recompilation", os.path.join(tmp, "run.mjs"), url], capture_output=True, text=True, timeout=240, cwd=tmp)
         try:
@@ -781,19 +1035,25 @@ def judge(res):
         check(s["slab"] == [2, 2, 1, 1, 2], "only the slab between two decks keeps the deck the camera came from (%s)" % s["slab"])
         check(len(s["realClimbs"]) == 6 and all(want(c) for c in s["realClimbs"]),
               "the same on a real plan's stair runs (decks 2 > 1 and 3 > 2, both eye heights: %s)" % s["realClimbs"])
+        check(s["fall"] == [0, 0, 1, 1], "a camera that falls from the surface is on the top deck once under its ceiling (at y 73.6, 69.5, 68, 60: %s)" % s["fall"])
         su, gr, sp = s["surfaceAway"], s["grate"], s["spire"]
         check(su["deck"] == 0 and not su["drover"] and not su["wells"], "on the surface away from the shafts nothing below is drawn (%s)" % su)
         check(gr["deck"] == 0 and "light" in gr["wells"] and gr["drover"] and gr["droverWell"] == "light" and gr["deck1Batches"],
               "on the surface at the Paddock's grate the Drover's Ring (a kind that spans the light-shaft, anchored 7 m off it) is drawn (%s)" % gr)
         check(not gr["plain"] and not gr["deck2"] and not gr["wide"],
-              "a device of no span at the same anchor, a span device on a deck the shaft does not list, one 9 m off its footprint: not drawn (%s)" % gr)
+              "a device of no span with the same anchor, model and middle, a span device on a deck the shaft does not list, one 9 m off its footprint: not drawn (%s)" % gr)
+        ne, co = s["near"], s["court"]
+        check(ne["wells"] == ["light"] and ne["drover"], "5.5 m from the grate, on the courtyard, the shaft is still seen down (%s)" % ne)
+        check(co["deck"] == 0 and co["wells"] == [] and co["batches"] == [False] * 3 and not co["organ"],
+              "in the middle of the courtyard, on the solid ground over the Vital Column, nothing of the decks is drawn (%s)" % co)
+        check(s["late"] == [False, True, False], "a span device's well is found again when its tile's geometry or its facing changes (%s)" % s["late"])
         check(not gr["walker"] and gr["beyond"], "a woman walking 3 m from the shaft's foot is seen down it, one 9 m off is not (%s)" % gr)
         check("spire" in sp["wells"] and sp["ignition"] and sp["ignitionWell"] == "spire" and not sp["drover"],
               "at the spire shaft's top the Spark Gallery (its spire up the shaft) is drawn, the Drover's Ring is not (%s)" % sp)
         rs, rr = s["routesSyn"], s["routesReal"]
         check(rs["ok"] == rs["all"] == 12, "every pair of the synthetic plan's stations is joined, two branches ending on one point of the Spine (%s)" % rs)
-        check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60,
-              "every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point (%s)" % rr)
+        check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60 * rr["slow"],
+              "every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point (each trip's least time of three; %s)" % rr)
     # 2. conduits
     k = res["conduits"]
     if not bad("conduits", k):
@@ -802,8 +1062,8 @@ def judge(res):
               "every deck's sheaths and veins in at most 4 draws (cartilage, flesh, chitin, the vein; %s - %s)" % (k["draws"], k["names"]))
         check(k["shafts"] >= 2, "the line shaft turns in straight stretches (%d meshes)" % k["shafts"])
         stp = k.get("steps") or {}
-        check(k["stepsSame"] and stp.get("n", 0) >= 60 and stp.get("median", 9) <= 2 and stp.get("p90", 99) <= 6,
-              "the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long (%s ms)" % stp)
+        check(stp.get("n", 0) >= 60 and stp.get("median", 9) <= 2 * stp.get("slow", 1) and stp.get("p90", 99) <= 6 * stp.get("slow", 1),
+              "the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long (each step's least of three builds: %s ms)" % stp)
         check(k["vis2"] == [False, False, True, False] and k["visLanding"][1:] == [True, True, True],
               "the conduits of a deck shown with the deck (deck 2 alone; the three from a landing, down the column: %s %s)" % (k["vis2"], k["visLanding"]))
         cp = k.get("cap") or {}
@@ -816,18 +1076,40 @@ def judge(res):
         check(tr.get("min", 0) >= 0.7 and tr.get("max", 0) <= 1.0 and tr.get("wide", 0) > 0 and tr.get("narrow", 0) > 0,
               "the trachea two blocks wide (1.0) where the plan's rooms give it room, never under 0.7 (stretches %s; room in the column %s, in rock %s, in a hall %s)" % (tr, cl.get("column"), cl.get("rock"), cl.get("hall")))
         car = k.get("car") or {}
-        check(car.get("scale") == [1, 1, 1] and abs(car.get("dims", [0, 0, 0])[2] - 2.3) < 0.05 and car.get("band", 0) >= 0.98 and car.get("band", 0) >= car.get("rHere", 9) * 1.09,
-              "the car in transit at its one size (2.3 m, as docked), the tube's cartilage swelling past it (%s)" % car)
-        check(car.get("bandLen", 0) >= 2.6 and car.get("endR", 1) * 0.98 < 0.7 and car.get("glow") == [0, 0] and car.get("bandMat") == "hollow-matte-swell",
-              "the swell long enough to clear the car, its ends inside the tube, matte, nothing on it or the car lit (%s)" % car)
-        lt = car.get("light") or {}
-        check(lt.get("tubes") is True and lt.get("swellDeck") == lt.get("deck"),
-              "the swell lit as the tube it swells out of: its deck's light and power, not the camera's (%s)" % lt)
+        check(car.get("scale") == [1, 1, 1] and abs(car.get("dims", [0, 0, 0])[2] - 2.3) < 0.05, "the car in transit at its one size (2.3 m, as docked: %s)" % car)
+        check(car.get("mat") == "hollow-matte-swell" and car.get("glow") == [0, 0], "the swell the tube's cartilage made matte, nothing on it or the car lit (%s)" % car)
+        check(car.get("swells") == [car.get("deck")] and car.get("among") and car.get("light"),
+              "the swell one skin among its own deck's tubes, lit as they are: that deck's light and power, not the camera's (%s)" % car)
         check(k.get("reroute", {}).get("jump", 9) < 0.05 and k["reroute"]["dur"] == 8, "a reroute moves it on from where it is (%s)" % k.get("reroute"))
         check(k["riding"] and not k.get("ridingAfter", True), "a captive riding is hidden while it rides, shown again after (%s, %s)" % (k["riding"], k.get("ridingAfter")))
         check(k["clamp"] == [4, 25], "a trip's length clamped to 4..25 s (%s)" % k["clamp"])
         check(k["junkCaps"] == 0, "junk capsule effects make no capsule (%d)" % k["junkCaps"])
         check(k["sparks"]["max"] <= 32 and k["sparks"]["any"] > 0, "sparks never more than 32 a deck however fast they come (%s)" % k["sparks"])
+    # 2b. the swallow
+    q = res["swallow"]
+    if not bad("the swallow", q):
+        rides = [("up the Spine to the Fold", q["goods"]), ("from the surface lock", q["lock"]), ("through the Spine's joins", q["joins"][0]), ("between the hub's two stations", q["joins"][1])]
+        for name, o in rides:
+            check(o["held"] > 0 and o["shows"] == 0, "%s the car never shows through the swell: %d places held of %d, its %d outermost points at each (%s)" % (name, o["held"], o["n"], q["points"], o))
+            check(o["ends"] >= o["n"] and o["out"] == 0, "%s the swell's ends are inside the tube everywhere: no rim stands out of it (%s)" % (name, o))
+        check(q["goods"]["held"] >= 0.8 * q["goods"]["n"], "the tube's wall takes the whole car in on at least 8 places of 10 up the Spine (%s of %s)" % (q["goods"]["held"], q["goods"]["n"]))
+        tm = q["time"]
+        check(q["first"] is not None and -9 < q["first"] < 0, "the swell grows out of the wall: in the trip's first frame it is all still inside the tube (its nearest point %s m from standing out)" % q["first"])
+        check(tm["jump"] <= 0.03 and tm["grow"] <= 0.15 and tm["open"] <= 0.12 and tm["turn"] <= 6 and tm["step"] <= 0.25,
+              "frame by frame no ring of it jumps - its size changes only as the swell's slope goes by - nor what grips the tube, and the car never snaps round a bend (at most %s m, %s m more than the slope makes, %s m, %s degrees, %s m a frame)" % (tm["grow"], tm["jump"], tm["open"], tm["turn"], tm["step"]))
+        gp = q.get("grips") or {}
+        check(gp.get("of", 0) > 300 and gp.get("points", 0) > 1000 and gp.get("covered") == 0 and gp.get("opens", 0) > 0.1,
+              "what grips the tube - collars, clamps, tendons - opens with it: none of it that is seen at rest is covered by the swell up the Spine (%s)" % gp)
+        bk = tm["back"] or {}
+        check(bk.get("same", 0) >= 0.7 * bk.get("of", 99) and bk.get("most", 9) <= 0.03, "turned back at half way, the wall round it stays as it was (%s)" % bk)
+        check(tm["after"] == {"caps": 0, "rings": 0, "car": 0, "riding": False, "grips": 0}, "after the trip nothing of it is left, and every point that opened is exactly where it stood (%s)" % tm["after"])
+        ow = q["own"]
+        check(ow["branch_hub_blood"][0] < ow["branch_hub_blood"][1] - 4 and ow["branch_hub_works"][0] < ow["branch_hub_works"][1] - 15 and ow["spine"][0] == ow["spine"][1]
+              and ow["branch_recovery"][0] == ow["branch_recovery"][1] and q["along"] <= 2.5,
+              "a branch the plan lays along another run's line ends where it comes to it: one tube, never two in one place (metres drawn and planned: %s; at most %s m along another)" % (ow, q["along"]))
+        check(q["joins"][1]["len"] < 40 and q["off"] < 0.002, "trips turn at the join, not at the branch's far end (the hub's two stations %s m apart by tube), and begin and end exactly at their stations (%s m off)" % (q["joins"][1]["len"], q["off"]))
+        check(q["seams"][0] >= 2 and q["seams"][1] == 0, "a collar holds every seam where a tube passes from deck to deck (seams, bare ones: %s)" % q["seams"])
+        check(not q["errs"] and q["freed"][0] == q["freed"][1] > 0, "nothing failed, and what it made is given back (%s, %s)" % (q["errs"], q["freed"]))
     # 3. tanks, buds
     t = res["tanks"]
     if not bad("tanks", t):
@@ -846,6 +1128,7 @@ def judge(res):
               "light shows along its ridges only near the end (none dormant or half grown; %s %s)" % (b["crack"], b["glow"]))
         check(b["seamOff"] <= 0.03 and b["instancers"] == ["crust", "knot", "seams"],
               "that light is only the seams on its ridges (within %s of the knot's surface: no glow inside it, no pool; instancers %s)" % (b["seamOff"], b["instancers"]))
+        check(b["knotMat"] == "hollow-matte-knot", "the knot is matte: horn without the chitin's oily sheen (%s)" % b["knotMat"])
         check(b["crustTurn"] < 1e-4, "nothing opens: the crust keeps the knot's own turn whatever the crack (%s rad)" % b["crustTurn"])
         sk = b.get("sinking") or {}
         check(sk.get("w", 0) > 1 and sk.get("ratio", 1) < b["ratios"][-1] and b.get("sunkTop") is not None and b["sunkTop"] <= 0.01,
@@ -909,6 +1192,11 @@ def judge(res):
         tl = mp.get("towerLabels") or {}
         check(sorted(tl.get("texts", [])) == ["down to The Engine Deck", "up to The Fold"] and tl.get("distinct") == 2 and tl.get("xs") == 1,
               "a stair tower serving two runs from one footprint gets one label: its two lines one over the other, never written on each other (%s)" % tl)
+        ed, nl, cr = mp.get("edgeLabels") or [], mp.get("nearLabels") or {}, mp.get("crowdLabels") or {}
+        check(len(ed) == 4 and all(e == {"on": 0, "titles": 1, "up": 2, "down": 2} for e in ed),
+              "a stair by the hive's edge: its label keeps out of the deck's own title, and both towers are labelled at every scale (%s)" % ed)
+        check(nl == {"on": 0, "titles": 1, "up": 2, "down": 2}, "two stair towers side by side are both labelled, the second's label put where there is room (%s)" % nl)
+        check(cr.get("on") == 0 and 3 <= cr.get("up", 0) < 9 and cr.get("up") == cr.get("down"), "nine towers in a row 96 px long, each label 144 px wide: three of them find room - over, under, beside - and none is written over another (%s)" % cr)
     j = res["junk"]
     if not bad("junk", j):
         check(all(j["rejected"]), "junk plans are refused (%s)" % j["rejected"])
@@ -921,6 +1209,7 @@ def judge(res):
               "a wild run point is dropped, a run wholly outside the hive dropped, a zigzag cut at 600 m: no run of more than ~1200 dense points (%s)" % wi)
         check(wi.get("huge") == [-48, 75, -48, 128, 80, 128] and wi.get("buds") == 0 and wi.get("tanks") == 0 and j.get("wideExt"),
               "a box a million wide is clipped to the hive's room, a bud far off dropped, a tank's bay 60 wide refused, an extent a billion wide refused (%s, %s)" % (wi, j.get("wideExt")))
+        check(j["farDecks"] == [1], "a deck far off its surface - 4 km down, 3 km up - is refused (%s)" % j["farDecks"])
         check(not j["errs"] and not j["nan"], "junk never throws or makes NaN anywhere in the hub (%s)" % j["errs"][:5])
     hp = res["heap"]
     if not bad("heap", hp):

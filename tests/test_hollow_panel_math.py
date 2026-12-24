@@ -40,29 +40,18 @@ import math
 import os
 import random
 import re
-import resource
 import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-import hollowstand as HS                      # noqa: E402
-
 FAILS = []
-
-
-def kids():
-    """The finished children's (node's) processor seconds."""
-    r = resource.getrusage(resource.RUSAGE_CHILDREN)
-    return r.ru_utime + r.ru_stime
-
-
-CLOCK = HS.SuiteClock()
+from hollowstand import SuiteClock   # noqa: E402
+CLOCK = SuiteClock()
 
 from sentient.hollow import panel_math as P   # noqa: E402
 
@@ -1232,14 +1221,11 @@ def main():
     worked()
     coverage()
     known()
-    CLOCK.pace.tick()
     stand = stand_values()
     cases = build_cases(stand)
-    CLOCK.pace.tick()
     properties(cases)
-    CLOCK.pace.tick()
     node_part(cases)
-    CLOCK.judge(check, 5.0, "the suite, node included,", extra=-kids())
+    CLOCK.judge(check, 5.0, children=True)
     print("%d FAILED" % len(FAILS) if FAILS else "all passed", flush=True)
     return 1 if FAILS else 0
 

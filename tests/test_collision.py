@@ -2,7 +2,8 @@
 
     python tests/test_collision.py          (needs Node.js; a few seconds)
 
-For every block, every meta value 0-31 (facing, upper/lower, open/closed, top/bottom half...) and, for
+For every block, every meta value 0-31 (0-63 for stairs, which turn corners, and a spread of 0-255 for the kit, whose
+meta carries its variant: facing, upper/lower, open/closed, top/bottom half...) and, for
 fences, walls, panes and gates, every combination of neighbours on the four sides, the collision boxes from
 web/js/shapes.js (client) are compared with sentient/world/blocks.py collision_boxes() (server).  Any
 difference is listed and the script exits with status 1.  Without Node.js the test is skipped.
@@ -47,7 +48,8 @@ def main():
             continue
         fence_like = B.SHAPE[bid] in ("fence", "wall", "pane", "gate")
         nb_sets = [tuple(c) for c in itertools.product((0, stone, bid), repeat=4)] if fence_like else [(0, 0, 0, 0)]
-        for meta in range(32):
+        metas = range(64) if B.SHAPE[bid] == "stairs" else [0, 1, 2, 3, 4, 9, 122, 255] if B.IS_KIT[bid] else range(32)
+        for meta in metas:
             for nbs in nb_sets:
                 cases.append((bid, meta, list(nbs)))
     tmp = tempfile.mkdtemp(prefix="collide_")

@@ -281,7 +281,7 @@ def era_checks():
         known = [c["culture"] for c in hist.civs if not c.get("hidden")]
         types = {t["type"] for t in living}
         invs = {e["text"] for e in hist.events if e["type"] == "invention"}
-        era_inv = [i[0] for i in H2.ERA_INVENTIONS[era]]
+        era_inv = [H2.NOT_THERE.get(i[1], i)[0] for i in H2.ERA_INVENTIONS[era]]          # (no motor car in a world without cars)
         check(all(lo - 1e-6 <= v <= hi + 1e-6 for v in techs) and all(t.get("era") == era for t in hist.towns),
               "%s: town technology in %.2f..%.2f (%.2f..%.2f) and every town knows its era" % (era, lo, hi, min(techs), max(techs)))
         check(set(known) <= set(H2.ERA_CULTURES[era]), "%s: only its own peoples rise (%s)" % (era, ", ".join(sorted(set(known)))))
