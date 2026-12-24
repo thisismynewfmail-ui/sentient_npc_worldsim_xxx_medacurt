@@ -155,6 +155,13 @@ def percept(mgr, n, o, pc):
     pc["worn"] = round(1.0 - o.body.health(), 2)
     if o.ad.get("carried"):
         pc["held_by"] = o.ad["carried"]
+    st = o.ad.get("stolen")
+    if st and str(st[0]) == n.id and pc.get("dist", 99.0) < 12.0 and mgr.brains.get(n.id) is not None:
+        # one's own, that was taken: that stops anybody in their tracks, whatever they were on their way to (recall.py: once in a day or so)
+        from . import recall
+        if recall.would_ask(n, o, mgr.now()):
+            n.recall_t = 0.0
+            n.next_think = min(getattr(n, "next_think", 0.0), mgr.now())
 
 
 def snapshot(mgr, n, o):
