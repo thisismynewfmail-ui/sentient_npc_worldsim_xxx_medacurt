@@ -350,6 +350,7 @@ export class Entities {
     const quick = !e.model && this._atOnce(e); if (q && q.e !== e) return !quick;               // (only a new look: there is no hurry, they have a body)
     if (e.modelFail !== undefined && performance.now() / 1000 - e.modelFail < 5) return true;
     if (!q) {
+      const was = this.pool.get(e.id); if (was && was.key !== this.appKeys.get(e.id)) { this.pool.delete(e.id); was.model.dispose(); }        // (they have changed since)
       if (quick || this.pool.has(e.id)) return false;
       const m = HumanModel.begin(this.apps.get(e.id)); if (!m) return false;
       q = this.making = { e, id: e.id, key: this.appKeys.get(e.id), model: m.model, gen: m.gen, at: 0 };
@@ -478,6 +479,7 @@ export class Entities {
   // whose dispose() threw, left ghost items, frozen people and their name tags stuck on the screen - even over the menu
   // and the next game)
   _remove(e) {
+    if (this.making && this.making.e === e) this._unmake();
     if (!this._keepBody(e)) this._dropModel(e);
     this.group.remove(e.obj);
     if (e.label) { e.label.remove(); e.label = null; }
@@ -920,7 +922,7 @@ export class Entities {
     const unseen = !far && dist > 4 && this._frustum && !this._frustum.intersectsSphere(_sph.set(_v3.set(st.pos[0], st.pos[1] + 1, st.pos[2]), 1.4));
     // (their joints: somebody well out of the picture, whom nothing holds or is tied to, is left as they were posed until they are posed
     // again - matrices.js; with the sun's shadows on everybody casts one)
-    const own = s.type === 'npc' && !hold && !mach && !(s.disp || s.collar || s.leash || s.hook || s.tether || s.lead || s.beam || s.crown || s.fi || s.dn || s.al || s.ad && (s.ad.m || s.ad.car || s.ad.pl));
+    const own = s.type === 'npc' && !hold && !mach && !(s.disp || s.breed || s.collar || s.leash || s.hook || s.tether || s.lead || s.beam || s.crown || s.fi || s.dn || s.al || s.ad && (s.ad.m || s.ad.car || s.ad.pl));
     const was = e.obj.done; e.obj.idle = false; e.obj.done = false; e.own = own;
     if (far && frame % 3 !== e.turn % 3 && !fresh) { e.obj.done = was && own; return null; }                       // (as they were: nothing to work out if they have not moved either)
     if (unseen && frame % 4 !== e.turn % 4 && !fresh) {
