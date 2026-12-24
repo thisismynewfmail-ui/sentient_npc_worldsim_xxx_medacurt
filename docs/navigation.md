@@ -41,6 +41,9 @@ From a cell to its 8 neighbours at the same level, one up, or one to three down:
   through floors or tables); more than 1.2 down is a `drop`;
 * diagonals only on the level and only if both sides are open; doors cost extra and are flagged `door`;
   low ceilings are flagged `duck`; water `swim`; ladders `ladder`.
+* **Crawling.** A gap one block high (`CRAWL_H` 0.95 m) is a way for whoever can go on hands and knees: `PathSearch._crawl_in` puts cells flagged `crawl` into
+  the path, at the cost `NPCManager.crawl_cost(n)` gives (more for the old, the proud and the well dressed, less for a child or somebody running; `None`: not
+  this one), the mover goes down (`height_of`), and the snapshot says so. `tests/test_crawl.py`.
 
 Ladders and the builders' scaffolding (`B.CLIMB`; scaffolding is not solid on the server) are climbed straight up
 and down their column, one cell past the top. From a ladder node the next move may be up onto a ledge of any shape
