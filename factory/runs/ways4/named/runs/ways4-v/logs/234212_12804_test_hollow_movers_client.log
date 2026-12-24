@@ -1,0 +1,76 @@
+# hrun ways4-v timed 900 :: python3 -B tests/test_hollow_movers_client.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  queued 2026-12-24T23:42:12+00:00
+# start 2026-12-24T23:42:12+00:00 on heavy01
+ok   a square rounded by its half side is a circle: 179.3849
+ok   every point of it on the radius, every tangent square to it
+ok   the scene's ways are without a break: a centimetre along is a centimetre moved
+ok   the metres run are the integral of the speed
+ok   corners that want more of a side than it has share it as the server shares it
+ok   and a slot carries what the server says it carries
+note  tests/ways_vectors.json is not on this branch
+ok   the people of 24 poses, every mode, 1.50-1.92 m, stay within the space the arms keep out of (worst 0.077 m out healer/watch/192 (0.09, 1.55, 0.39); the arms keep 0.14 m of air)
+ok   272 arms at 26 kinds: none ever enters the space of the person in the machine 
+note  no arm at any of the six rails (their models on this tree are stubs, or the port is walled in): galvanic shelfward
+ok   the loom has its arm
+ok   the orrery has its arm
+ok   the spinneret has its arm
+ok   the palate has its arm
+ok   47 stations as the server plans them, rails up to 9 m over the floor: each has its arm 
+ok   none of them enters anybody's space, none needs longer than 4.4 s from its first reach to the slot 
+ok   66 goods the kinds' rows name: each has its arm or its reason 
+ok   a kind's own `out` wins over the table
+ok   an unknown kind has no port
+ok   24 moves at 0.35-1.2 m/s, 25 and 60 frames a second: the piece taken at the machine's own tray and hung on its own slot as it passed
+ok   from the first reach to the letting go 2.92-2.92 s
+ok   never a jump: at most 10.2 m/s at the claw
+ok   somebody at 0.9 m: drawn up within a quarter of a second
+ok   it stays up while she stands there
+ok   the way halted short of it: it holds what it took and waits
+ok   the way runs again: hung
+ok   without power it sags
+ok   one part a hub: a second call returns it with its env merged in
+ok   the four machines of the scene have their arms
+ok   a ride just named: still in the arm's keeping (holding 1)
+ok   hung after 3.8 s, -0.13 m from the station
+ok   the claw and the hook are heard
+ok   a ride that is over is over
+ok   kept from its slot by somebody near, it hangs the piece on one that passes later (carrying), never on nothing
+ok   3 supplies taken, each from a slot that carries what the machine eats
+ok   a halted belt runs out 0.84 m (v0 tau) and stands
+ok   6 pumps stand when nothing flows
+ok   and beat with the flow, never over 0.5 Hz
+ok   a resync 0.8 m off moves nothing at once
+ok   and is eased away
+ok   draws at most 8 a deck: 8
+ok   triangles with every mover there is in one hall, the widest view: 55358
+ok   triangles with arms, a belt, small throats and pumps: 36516 of 60 000
+ok   script a frame: median 0.056 ms, 95th percentile 0.071 ms (budget 0.5)
+ok   no allocation a frame: 47 bytes (the measuring's own in it)
+ok   no light of its own moves
+ok   every mesh wears a material of the hub: no program of its own
+ok   no error on the way 
+ok   disposed: all 8 geometries freed, nothing left in the scene
+ok   stations named hive:kind:n find their machines
+ok   a ride booked 24 m ahead goes to the arm of its own station
+ok   it waits for that very slot and hangs the piece on it after 26 s
+ok   what is aboard already, or was taken off, is no arm's work
+ok   twenty seconds away, in half-second frames: the way ran on, 18.02 m
+ok   with the racks' own part there, the arms go by its metres to the last digit
+ok   and tell it what they hung and took: 6 times
+ok   a part whose way is of another length is not believed
+ok   nor junk; one that throws is named once
+ok   15 arms at one rail: 47120 triangles in the fullest of four views, 8 draws
+ok   and 0.053 ms a frame, 95th percentile 0.093 (budget 0.5)
+ok   junk plans, words, rides, people: nothing thrown 
+ok   and no matrix of it is not a number
+ok   nor caught on the way: 
+ok   no hub, no part
+ok   a Drone collecting: a piece a cycle in its back-rack
+ok   hauling: full
+ok   the server's word goes before
+ok   any other work, or junk: not worn
+ok   no mains, no pumps
+ok   the back-rack rides on its back
+ok   nothing warned 
+all passed
+# rc=0  16s (after 0s in the queue)

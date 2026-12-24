@@ -1,0 +1,10 @@
+# hrun ways4-v light 480 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/verify/walls.py /tmp/claude-0/s/066931837401/scratchpad/ways4-v/merged /tmp/claude-0/s/066931837401/scratchpad/ways4-v/plans
+# cwd /tmp/claude-0/s/066931837401/scratchpad/ways4-v/merged  root /tmp/claude-0/s/066931837401/scratchpad/ways4-v/merged  queued 2026-12-24T23:50:32+00:00
+# start 2026-12-24T23:50:35+00:00 on light3
+small d2.sanguine rack bellows:2 claw points in blocks 319 of 10800 [((66, -21, 29), 457, 198), ((66, -20, 29), 463, 53)]
+small d2.sanguine rack bellows:1 claw points in blocks 2778 of 10800 [((66, -19, 27), 463, 1287), ((66, -20, 27), 463, 1107)]
+small d2.sanguine rack orrery:1 pump points in blocks 4556 of 10800 [((66, -20, 14), 463, 2243), ((66, -21, 14), 457, 1071)]
+small d2.sanguine rack spinneret:1 hook points in blocks 97 of 10800 [((65, -21, 8), 457, 97)]
+small d3.loom rack loom:1 claw points in blocks 6687 of 10800 [((13, -30, -16), 454, 2368), ((13, -32, -16), 454, 1955)]
+small d3.loom rack loom:2 claw points in blocks 6717 of 10800 [((16, -30, -16), 462, 2371), ((16, -32, -16), 462, 1970)]
+small d3.loom rack loom:3 claw points in blocks 6735 of 10800 [((19, -30, -16), 454, 2377), ((19, -32, -16), 454, 1979)]

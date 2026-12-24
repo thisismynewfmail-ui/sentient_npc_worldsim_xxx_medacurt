@@ -1,3 +1,13 @@
+# NEWEST ENTRY (Dec 24, 23:50 UTC): read this first
+
+- Your shell may start in the worktree fp-ways4, whoever you are. Your own tree is /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-ways4: go there first and check `git branch --show-current` before every merge and commit.
+- One check, one repair, done (design/dark.md section 4, read it again: it changed). Nobody verifies after the repair, so the repairer proves each repair itself (a check that was red and is green) and looks at its own final pictures.
+- Only `bug` and `boundary` findings are repaired; everything else goes as one line into later.md. Findings whose only ground was the old "no gore, no lasting harm, no skulls" are void. The hard limits of dark.md section 2 stand unchanged.
+- The world is 192 high (chunk.H, never write 128). Transport stubs are blocks 993-1001. `hollow.takeable` refuses whoever is not dressed: a stand-in needs an outfit. Suites that copy web/js take the folders weapons, android and kit along.
+- The newest factory-next (3076f61c) is already merged into fp/ways4 at 0abaf934.
+
+---
+
 
 ## Dec 23, 12:42 UTC (binding)
 LESSONS 110-147 hold for this package. A new factory-next follows within the hour (wp21a, kitd, kitp, kitm, nopreg, wp31s, wp31r, integ, Tally, Carillon): merge it before the last tests.

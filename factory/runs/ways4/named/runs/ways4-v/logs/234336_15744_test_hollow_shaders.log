@@ -1,0 +1,32 @@
+# hrun ways4-v light 900 :: python3 -B tests/test_hollow_shaders.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  queued 2026-12-24T23:43:36+00:00
+# start 2026-12-24T23:43:36+00:00 on light1
+ok   no device shader fails to compile or link (none)
+ok   gl.getError() is 0 after every phase (0)
+ok   nothing about a shader or a program in the console ([])
+ok   every device material and variant makes at most 32 programs (32, over every kind of the tree, the warm-up scene and every part)
+     programs first drawn by a factory kind: lexicon (basic uv #1025 2050)
+     programs: :8, :3, :8, :8, :8, :8, :8, :8, :5, :1, :3, :5, :5, :2, :2, :1, :2, :1, :1, :1, :1, :1, :1, :1, :1, :1, :1, :2, :1, :2, :1, :1
+ok   the 47 kinds of the tree build and draw through materials v2, near and far ({'berth': 8, 'frame': 4, 'cocoon': 8, 'loom': 7, 'memory': 7, 'cradle': 4, 'organ': 4, 'dynamo': 4, 'maw': 6, 'echo': 6, 'vine': 4, 'skinvat': 7, 'rest': 4, 'nexus': 5, 'carousel': 4, 'tally': 5, 'shelfward': 4, 'censer': 6, 'carillon': 7, 'lavage': 4, 'drover': 6, 'consoler': 4, 'mimic': 4, 'lexicon': 6, 'ignition': 4, 'lung': 4, 'orrery': 4, 'spinneret': 4, 'thorn': 4, 'bellows': 4, 'bloom': 4, 'orchard': 4, 'arbour': 4, 'inmost': 7, 'lattice': 4, 'murmur': 6, 'galvanic': 4, 'stepmill': 4, 'galley': 4, 'yoke': 7, 'palate': 4, 'somnarium': 4, 'mindseye': 4, 'mirrorhands': 4, 'throatway': 4, 'vigil': 4, 'ganglion': 7})
+ok   every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; least 672 px)
+     per kind near (pixels covered of 320 x 240, draws, triangles): arbour 890/3/868, bellows 890/3/868, berth 7187/9/5410, bloom 891/3/868, carillon 6058/9/12714, carousel 890/3/868, censer 6781/9/13784, cocoon 3892/9/12894, consoler 890/3/868, cradle 672/6/6578, drover 18729/11/28456, dynamo 59337/6/21312, echo 8705/5/4232, frame 3390/7/5862, galley 890/3/868, galvanic 890/3/868, ganglion 2732/10/13558, ignition 890/3/868, inmost 22523/7/29283, lattice 891/3/868, lavage 891/3/868, lexicon 3008/9/13824, loom 3542/5/2562, lung 891/3/868, maw 21562/7/6516, memory 1815/6/2656, mimic 890/3/868, mindseye 891/3/868, mirrorhands 891/3/868, murmur 1924/9/12968, nexus 9645/4/2096, orchard 891/3/868, organ 3722/3/4744, orrery 891/3/868, palate 890/3/868, rest 5129/3/3292, shelfward 891/3/868, skinvat 6825/7/4836, somnarium 891/3/868, spinneret 891/3/868, stepmill 890/3/868, tally 5551/9/13558, thorn 891/3/868, throatway 890/3/868, vigil 890/3/868, vine 794/4/2054, yoke 11119/14/29998
+     (still a client stub, its placeholder drawn: carousel, shelfward, lavage, consoler, mimic, ignition, lung, orrery, spinneret, thorn, bellows, bloom, orchard, arbour, lattice, galvanic, stepmill, galley, palate, somnarium, mindseye, mirrorhands, throatway, vigil)
+ok   the warm-up scene of every program form compiles with compileAsync (119 objects)
+ok   every part of the library covers pixels with the material it is made for (67 parts; all drawn)
+ok   a glyph plaque draws its own token: two tokens, two pictures; the same token, the same picture ({'lit37': 908, 'lit81': 818, 'diff': 486, 'same': 0})
+ok   a vessel's fluid shows nothing above its level ({'full': 990, 'low': 329})
+ok   a coral shows only what has grown ({'grown': 255, 'young': 65})
+ok   a stand-in's face darkens the front of her head ({'plain': 654111, 'afraid': 623990})
+ok   the shared sheen and grade never switch a lit surface: one stepper frame (0.05) changes a bone sac by at most 24 of 255 a channel - the step down to the cheap level too - while the whole way changes it far more (max, mean: {'step1': [2, 0.092], 'step0': [2, 0.091], 'full': [32, 1.192], 'tone': [1, 0.109]})
+ok   a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m wide, and it shows (pixel sums {'max': 167781, 'huge': 167781, 'none': 46320, 'diff': 0})
+ok   the world's terrain shader compiles with the living-hall uniforms (no shader error)
+ok   inside the hive's box a deck's failing power darkens its block light (sums full [272148, 478504], power 0.05 [95648, 167700])
+ok   the living hall off: the power changes nothing (max channel change 0)
+ok   the beat brightens the flesh layer's veins and leaves stone alone (flesh 272148 -> 280704, stone 478504 -> 478504)
+ok   one frame's step of the living hall (0.02) changes a pixel by at most a few levels (1 of 255)
+ok   each deck its own power: deck 2's failing power darkens a face on deck 2, the other decks' does not (deck 2 at 0.05: [95648, 167700]; decks 1 and 3 at 0.05: [272148, 478504])
+ok   above the surface's band the living hall changes nothing (max channel change 0)
+ok   the lamps breathe with the Lung (+/-5 %: exhaled 743600, inhaled 822016), and not with the living hall off (781456, 781456)
+
+ALL OK in 20 s
+# rc=0  20s (after 0s in the queue)

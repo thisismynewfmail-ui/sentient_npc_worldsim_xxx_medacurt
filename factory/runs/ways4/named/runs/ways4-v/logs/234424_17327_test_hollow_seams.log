@@ -1,0 +1,17 @@
+# hrun ways4-v light 900 :: python3 -B tests/test_hollow_seams.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-ways4  queued 2026-12-24T23:44:24+00:00
+# start 2026-12-24T23:44:24+00:00 on light1
+-- names: what one module takes from another is there
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+ok   232 files of the Hollow, its suites and its tools: the 7656 names they take from the project's other modules are there, the arguments of 6956 calls fit ([])
+ok   311 browser modules: the 2561 names they import are exported where they are imported from ([])
+-- stand: the suites' stand-in hive is the hive the game records from the same plan
+ok   the same 84 devices, each with its kind, deck, hall, places and first state (only here: []; only in the game: []; different: [])
+ok   only live kinds: the place of a machine that is not built yet stays an empty bay (24 stubs in the registry)
+-- known: the factory's Cantor knows who was read and who was heard out
+ok   the plan's candidate carries what the index knows of her ({'in_berth_read': True, 'in_berth_unread': False, 'in_loom_read': True})
+ok   read out, she leaves the Memory Loom at the next decision (200 of 200, ['read'])
+ok   a woman already read is never called from her berth to the Memory Loom again (0 of 31 calls); one who was not is (24 of 24)
+ok   in the world her own record is read too (taken.*), out of it there is none to read ({'hive': 'h1', 'stage': 'held', 'mark': None, 't': 2600.0, 'read': True})
+0 failed; 7.2 s of the processor, 16.5 s by the clock on the wall (this machine 1.70 times as slow as a quiet one)
+# rc=0  17s (after 0s in the queue)
