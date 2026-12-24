@@ -757,6 +757,8 @@ class Place(Great):
         side = min(self.w, self.d)
         kinds = [k for k, least in SQUARES.get(self.c, SQUARES["hearth"]) if side >= least] or ["small"]
         name = kinds[(int(self.spec.get("seed", 1)) * 2654435761 >> 9) % len(kinds)]
+        if self.spec.get("square") and hasattr(self, "_q_" + str(self.spec["square"])):
+            name = str(self.spec["square"])                                                   # (the green of a hamlet: city4._plan_lane)
         self.extra["design"] = name
         getattr(self, "_q_" + name)()
         if self.left_stations:
@@ -787,13 +789,28 @@ class Place(Great):
 
     def _q_small(self):
         """Hardly more than a widening of the road: a well, a tree, a bench."""
-        self.lay(self.p_wild(self.p_rings(0, 3.0), share=0.05))
+        ring = self.p_rings(0, 3.0)
+        green = b("grass") if self.c not in ("sun", "ashen", "neo", "meridian") else self.pv[1]
+        self.lay(self.p_wild(lambda x, z: green if math.hypot(x - self.cx, z - self.cz) > 3.2 and abs(x - self.cx) > 1 else ring(x, z), share=0.05))
         if self.old or self.c in ("hearth", "sun", "frost", "verdant", "stone", "aurelian"):
             self.piece(self.cx, self.cz, "well_head", N_)
         else:
             self.piece(self.cx, self.cz, "water_pump", N_)
         for (x, z, _f) in self.quads(max(2, self.w // 2 - 2), max(2, self.d // 2 - 2))[2:]:
             self.tree(x, z)
+        for (x, z) in self.pairs([(self.cx - 2, self.cz + 1)]):
+            self.piece(x, z, "bench", E_ if x < self.cx else W_, front=True)
+        self.piece(1, 1, "notice_board", N_, front=True)
+        if self.w >= 9 and self.d >= 9:
+            self.piece(self.w - 2, 1, "trough" if self.old else "news_stand" if self.c in ("neo", "meridian") else "trough", N_)
+            self.light(self.cx + 1, 1, 0, up=2)
+            self.piece(1, self.cz, {"meridian": "swing", "neo": "vendor", "sun": "urn_stone", "ashen": "fire_barrel"}.get(self.c, "swing" if self.rr.random() < 0.5 else "hide_rack" if self.c == "frost" else "handcart"), E_, front=True)
+            g = {b("grass"), b("moss_block")}
+            for _ in range(self.w * self.d // 9):
+                x, z = self.rr.randrange(1, self.w - 1), self.rr.randrange(1, self.d - 1)
+                if (x, z) not in self.busy and (x, z) not in self.need and self.bp.get(x, 0, z) in g and not self.bp.blocks.get((x, 1, z), (0,))[0]:
+                    self.bp.phase = PH_FURNISH
+                    self.bp.set(x, 1, z, FLOWER if self.rr.random() < 0.45 else b("grass_tip"), self.rr.randrange(64))
         if self.spec.get("statue") and self.d >= 11:
             self.statue(self.cx, self.cz + 3, h=1)
 
@@ -1978,7 +1995,7 @@ SQUARES = {
     "elder": (("star_ring", 13), ("orrery", 13), ("silent_pool", 13)),
 }
 
-BUILDERS = {"plaza": "square", "garden": "garden", "graveyard": "graveyard", "field": "field", "camp": "camp", "windmill": "windmill", "lighthouse": "lighthouse", "market_hall": "market_hall", "mine": "mine"}
+BUILDERS = {"plaza": "square", "garden": "garden", "graveyard": "graveyard", "field": "field", "camp": "camp", "windmill": "windmill", "lighthouse": "lighthouse", "market_hall": "market_hall", "mine": "mine", "pagoda": "pagoda"}
 
 
 def build(spec):

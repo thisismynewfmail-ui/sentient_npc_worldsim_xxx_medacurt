@@ -1581,10 +1581,13 @@ def _works3(ctx, xa, za, xb, zb):
             for rz in range((za - 60) // 128, (zb + 60) // 128 + 1):
                 for p in ctx.poi_by_region.get((rx, rz), ()):
                     out.append((p["x"], p["z"], 30))
-    for rx in range((xa - 40) // 256, (xb + 40) // 256 + 1):
-        for rz in range((za - 40) // 256, (zb + 40) // 256 + 1):
-            for st in _wild_structures(ctx, rx, rz):
-                out.append((st["x"], st["z"], 15 if st["kind"] == "camp" else 10))
+    if getattr(ctx, "alone", None) is not None:
+        out += ctx.alone(xa, za, xb, zb)                           # (generation 4: what stands alone in the country is wilds4's)
+    else:
+        for rx in range((xa - 40) // 256, (xb + 40) // 256 + 1):
+            for rz in range((za - 40) // 256, (zb + 40) // 256 + 1):
+                for st in _wild_structures(ctx, rx, rz):
+                    out.append((st["x"], st["z"], 15 if st["kind"] == "camp" else 10))
     if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
         for rx in range((xa - 30) // FORM_REGION, (xb + 30) // FORM_REGION + 1):
             for rz in range((za - 30) // FORM_REGION, (zb + 30) // FORM_REGION + 1):

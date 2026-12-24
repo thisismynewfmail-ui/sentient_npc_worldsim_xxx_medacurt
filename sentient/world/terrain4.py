@@ -17,11 +17,11 @@ from . import terrain as T1
 from . import terrain2 as T2
 from .chunk import Chunk, CS, H
 from .lie import lie_of
-from . import wild4
+from . import wild4, wilds4
 from .terrain2 import (AIR, ASH, BASALT, BEDROCK, BI, BIOMES, CLAY, COARSE, CRACKED, DEEPSLATE, DIRT, DRY_GRASS, FERN, FLOWER, FREEZING, GRANITE, GRASS, GRASS_TIP, GRAVEL, ICE,
                        LAVA, LEAF_IDS, LIMESTONE, LITTER, MOSS, MUD, OBSIDIAN, OPEN3_PAD, PACKED_ICE, PODZOL, RED_SAND, SAND, SANDSTONE, SCRAP, SEA, SNOW_BLOCK, SNOW_LAYER, SNOWY,
                        STONE, STONE_BRICKS, SURF, TALL_GRASS, TERRA_BANDS, WATER, WATER_B, _cave_life3, _caves, _formations, _open_points3, _ores, _pois, _vegetation3,
-                       _wild, patch_thr)
+                       patch_thr)
 
 b = B.bid
 KID = B.KIT_ID
@@ -31,9 +31,19 @@ BLIGHT_HIDE, BLIGHT_SINEW, BLIGHT_BONE, BLIGHT_VEIN = b("blight_hide"), b("bligh
 
 
 def laid_near(ctx, xa, za, xb, zb):
-    """The cells between these corners that a town has laid - streets, lots, the banks round them - as a set, or None: no wild tree has its
-    foot there (its trunk would be cleared away, and its crown hang in the air beyond)."""
+    """The cells between these corners that a town has laid - streets, lots, the banks round them - or that something standing alone in the
+    country keeps clear (wilds4.py), as a set, or None: no wild tree has its foot there (its trunk would be cleared away, and its
+    crown hang in the air beyond)."""
     out = None
+    for _gx, _gz, s in wilds4.near(ctx, xa, za, xb, zb):
+        r = s[6]
+        if s[0] + r < xa or s[0] - r > xb or s[1] + r < za or s[1] - r > zb:
+            continue
+        out = set() if out is None else out
+        for x in range(max(xa, s[0] - r), min(xb, s[0] + r) + 1):
+            for z in range(max(za, s[1] - r), min(zb, s[1] + r) + 1):
+                if (x - s[0]) ** 2 + (z - s[1]) ** 2 <= r * r:
+                    out.add((x, z))
     for t in ctx.towns:
         R = t["r"] * 1.24 + 46
         if t["x"] + R < xa or t["x"] - R > xb or t["z"] + R < za or t["z"] - R > zb:
@@ -63,6 +73,10 @@ class GenContext(T2.GenContext):
 
     def laid(self, xa, za, xb, zb):
         return laid_near(self, xa, za, xb, zb)
+
+    def alone(self, xa, za, xb, zb):
+        """What stands alone in or near the box: [(x, z, radius)]."""
+        return [(s[0], s[1], s[6]) for _gx, _gz, s in wilds4.near(self, xa, za, xb, zb, 40)]
 
 
 def _hold_water(cols):
@@ -306,7 +320,7 @@ def generate(ctx, cx, cz):
     wild4.grow(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
     towns(ctx, ch, x0, z0, cols, surf_y, biome_n)
     _pois(ctx, ch, x0, z0)
-    _wild(ctx, ch, x0, z0)
+    wilds4.stamp(ctx, ch, x0, z0)
     if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
         _formations(ctx, ch, x0, z0)
     snow(ctx, ch, x0, z0, biome_n, water_lv)

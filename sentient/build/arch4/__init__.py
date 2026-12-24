@@ -176,14 +176,23 @@ def _place(spec):
     return None
 
 
+KIN = {"deep_hall": "stone_deep_hall", "bank_hq": "skyscraper"}
+
+
 def _build(spec):
     from . import dress
     from .places import BUILDERS
     kind = spec.get("kind")
+    if spec.get("arch") == "pagoda_temple" and min(int(spec.get("w", 9)), int(spec.get("d", 9))) >= 9:
+        bp = _place(dict(spec, kind="pagoda"))
+        if bp is not None:
+            return bp
     if kind in BUILDERS and not spec.get("arch"):
         bp = _place(spec)
         if bp is not None:
             return bp
+    if kind in KIN and not spec.get("arch"):         # (what the planner calls by its trade and the library by its form)
+        spec = dict(spec, arch=KIN[kind])
     if spec.get("arch"):
         from ..structures import catalogue as C
         a0 = C.get(spec["arch"])
@@ -196,7 +205,7 @@ def _build(spec):
             spec.pop("stations", None)
         if a0 is not None and a0.builder:
             return dress.other(_build_mega3(dict(spec, gen=3), a0), spec)
-    if kind in GEN2_KINDS or (kind in GEN2_TOWER_KINDS and not spec.get("arch")):
+    if kind in GEN2_KINDS and kind not in KIN or (kind in GEN2_TOWER_KINDS and not spec.get("arch")):
         return dress.other(_gen2_checked(spec), spec)
     from .engine import Engine4
     from .language import style_for
