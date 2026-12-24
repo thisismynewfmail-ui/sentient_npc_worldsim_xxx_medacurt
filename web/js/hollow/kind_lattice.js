@@ -186,7 +186,7 @@ function throne(k, q, out) {
   chitin.push(sac({ r: [0.26, 0.16, 0.165], sq: [0.4, 0.4], seg: 14, ring: 7, stalk: 0, q: far ? 0.4 : 0.55 }).translate(0, 0.46, 0.05));
   if (!far) for (const sx of [-1, 1]) for (let i = 0; i < 3; i++) { const z = -0.02 + 0.2 * i; bone.push(ribBand([[sx * 0.36, 0.02, z + 0.12], [sx * 0.47, 0.18, z + 0.06], [sx * 0.4, 0.34, z], [sx * 0.24, 0.42 - 0.03 * i, z - 0.02]], 0.042 - 0.004 * i, { q: 0.45, segs: 8, tip: 0.35, keelSide: sx, up: [0, 0, 1] })); }
   const seat = seatGeo('stool', { h: SEAT, w: 0.5, d: 0.5, q: far ? 0.25 : 0.4 });
-  sinew.push(seat.pad.scale(1, 1, 0.7).translate(0, 0, 0.03)); seat.frame.dispose();
+  sinew.push(seat.pad.scale(1, 1, 0.62).translate(0, 0, -0.005)); seat.frame.dispose();
   if (!far) bone.push(ribBand([[0.235, 0.59, 0.12], [0.26, 0.6, 0.0], [0.18, 0.595, -0.115], [0, 0.59, -0.125], [-0.18, 0.595, -0.115], [-0.26, 0.6, 0.0], [-0.235, 0.59, 0.12]], 0.032, { q: qq, segs: 12, tip: 1, head: 1, twist: 0, up: [0, 1, 0] }));
   // ribs from the back round behind her, open toward the middle; one of the thrones has a short one, bound with tendon
   const ribs = far ? [0.45] : [0.24, 0.5, 0.78];
@@ -206,7 +206,7 @@ function throne(k, q, out) {
     const px = s * PALM.x, py = SEAT + PALM.y - 0.16;                          // (a hand is a box: its grip lies so far over what it rests on)
     if (far) continue;
     bone.push(ribBand([[s * 0.4, 0.26, 0.14], [s * 0.6, 0.5, 0.06], [s * 0.66, 0.84, -0.12], [s * 0.54, py - 0.005, PALM.z - 0.02], [px + s * 0.075, py - 0.018, PALM.z - 0.01]], 0.034, { q: 0.5, tip: 0.8, head: 1.5, up: [0, 0, 1], twist: 0, keel: 0.2 }));
-    chitin.push(latheX([[0, 0.012], [0.042, 0.01], [0.05, 0.002], [0, -0.004]], { seg: 9 }).applyMatrix4(M4.makeTranslation(px + s * 0.075, py + 0.004, PALM.z)));
+    chitin.push(latheX([[0, 0.012], [0.036, 0.01], [0.043, 0.002], [0, -0.004]], { seg: 9 }).applyMatrix4(M4.makeTranslation(px + s * 0.083, py + 0.004, PALM.z)));
     // a padded band over the wrist: from the stalk's crown over and down on the inner side
     const z = PALM.z - 0.02, y = SEAT + PALM.y;
     sinew.push(ribBand([[px + s * 0.14, y - 0.15, z - 0.02], [px + s * 0.145, y + 0.04, z], [px, y + 0.15, z], [px - s * 0.12, y + 0.06, z], [px - s * 0.125, y - 0.03, z]], 0.026, { q: 0.5, k: 0.3, tip: 0.8, head: 1, twist: 0, up: [0, 0, 1], keel: 0 }));

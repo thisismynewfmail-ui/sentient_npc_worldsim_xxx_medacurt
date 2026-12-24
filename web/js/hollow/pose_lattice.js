@@ -10,7 +10,8 @@ export const PALM = Object.freeze({ x: 0.27, y: 0.48, z: -0.3 });
 const REST = -0.238;
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
-// Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
+// Closed form for the arm of person.js's figure and of folk/model.js's (B.grip tells which: the hand's and the shoulder's own
+// places) - the shoulder turned Z, X, Y, the elbow about X -, after the torso is set. HAND[0..2]:
 // the point for the GRIP (the middle of the closed hand), seat frame, metres; HAND[3]: how far the elbow stands out (rad).
 // side -1 her left, 1 her right. Writes p.sh?X/Y/Z and p.el?; HAND[4]: how far the grip stays from the point (m).
 // (A Float64Array in and out: a computed number passed to a helper is boxed, and a pose allocates nothing per frame.)
@@ -21,9 +22,9 @@ function reach(p, o, C, side) {
   const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
   const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
   const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * ((B.chestW + B.armW) / 2 - (B.grip ? 0.05 : 0)), ty = y1 - B.chestH + (B.grip ? 1.62 : 1.5), tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
   // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
+  const A = B.upperArm - 1.5, L = B.lowerArm - (B.grip || 1.3), b = Math.sqrt(L * L + 0.09);
   const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
   let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
   if (e < 0.02) e = 0.02;
@@ -63,6 +64,9 @@ registerPose('lattice', {
     // upright; tired or aching she sinks a little forward (forward is negative); arguing, she turns her shoulders from side to side
     p.spineX += 0.03 - 0.13 * sa - 0.05 * ache; p.chestX -= 0.07 * sa;
     p.chestY = 0.1 * sg * Math.sin(t * 1.9 + ph);
+    // (arms too short for the plates: she leans to them a little)
+    const near = (0.355 - (C.B.upperArm - 1.5 + C.B.lowerArm - (C.B.grip || 1.3)) * C.S) * 4.5;
+    p.spineX -= near < 0 ? 0 : near > 0.14 ? 0.14 : near;
     // the hands lie on the plates; now and then a finger's count: one hand lifts a finger's breadth and comes down
     const c = Math.sin(t * 1.7 + ph), lift = c > 0.6 ? (c - 0.6) * 0.03 : 0;
     const wL = Math.sin(t * 1.9 + ph), wR = Math.sin(t * 1.6 + ph + 2.1);
