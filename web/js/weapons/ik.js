@@ -50,7 +50,7 @@ export function around(S, a, b, u, side, o) {
 export function solveArm(shoulder, elbow, B, target, pole) {
   const S = shoulder.position;
   const L1 = Math.max(0.5, B.upperArm - 1.5);
-  const fy = B.lowerArm - 1.3, fz = 0.3;
+  const fy = B.lowerArm - (B.grip || 1.3), fz = 0.3;          // (B.grip: how far up from the fingers' end the fist closes)
   const L2 = Math.hypot(fy, fz);
   const alpha = Math.atan2(fz, fy);                    // the fist sits a little in front of the forearm's line
   const d = _v.copy(target).sub(S);

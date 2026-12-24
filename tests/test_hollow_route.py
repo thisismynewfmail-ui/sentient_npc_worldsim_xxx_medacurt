@@ -26,7 +26,10 @@
     its pair of segments bad for a while (then routes go round it, or there is none);
   * ECONOMY's adapter (legs): walks merged per deck, flights as stairs, times from the paces; route_time.
 
-    python tests/test_hollow_route.py [--quick]
+The same for the layout variants (hive2/variants.py: other halls in other sectors, the Long Throat winding): one of them
+in every run, another every day, in the quick form beside the first plan; --variants all proves every one in every size.
+
+    python tests/test_hollow_route.py [--quick] [--variants all | none | 3,7] [--sizes small,large] [--day N]
 """
 import math
 import os
@@ -92,15 +95,15 @@ def walk_legs(world, nav, start, legs, key):
     return True, len(legs), worst, pos
 
 
-def run_plan(size, doctrine, quick=False):
+def run_plan(size, doctrine, quick=False, variant=0):
     from sentient.ai import nav
     from sentient.hollow import hive_gen2 as G2
     from sentient.hollow import route as RT
     from sentient.hollow.hive2 import walk, graph as GR
     from sentient.world import blocks as B
-    tag = "%s/%s" % (size, doctrine)
+    tag = "%s/%s" % (size, doctrine) if not variant else "%s/%s variant %d" % (size, doctrine, variant)
     t0 = time.time()
-    h = G2.build(1234, doctrine, size)
+    h = G2.build(1234, doctrine, size, variant=variant)
     plan = G2._assemble(h, h.reach, True, t0)
     R = h.reach
     # -- the graph ------------------------------------------------------------------------------------------------------
@@ -436,17 +439,38 @@ def run_plan(size, doctrine, quick=False):
     print("     %s: %.1f s" % (tag, time.time() - t0))
 
 
+def option(name, default=None):
+    """An option's value: --name=value or --name value."""
+    for i, a in enumerate(sys.argv[1:], 1):
+        if a.startswith("--%s=" % name):
+            return a.split("=", 1)[1]
+        if a == "--" + name and i + 1 < len(sys.argv):
+            return sys.argv[i + 1]
+    return default
+
+
 def main():
+    from sentient.hollow.hive2.variants import TABLE
     quick = "--quick" in sys.argv
     t0 = time.time()
+    sizes = (option("sizes") or "small,medium,large").split(",")
     plans = [("small", "harvest"), ("medium", "harvest"), ("large", "archive")] if not quick else [("medium", "harvest")]
-    for size, doctrine in plans:
+    plans = [(s, d, quick, 0) for s, d in plans if s in sizes] if "--only-variants" not in sys.argv else []
+    asked, day = option("variants"), int(option("day", time.time() // 86400))
+    if asked in (None, ""):
+        every = [(s, "harvest", True, v) for v in range(1, len(TABLE)) for s in sizes]
+        layouts = [every[day * 37 % len(every)]] if every else []
+        print("the layout variant of day %d: %s" % (day, ", ".join("%d %s" % (v, s) for s, _d, _q, v in layouts) or "none"))
+    else:
+        vs = range(1, len(TABLE)) if asked == "all" else [] if asked == "none" else [int(v) for v in asked.split(",") if int(v)]
+        layouts = [(s, "harvest", True, v) for s in sizes for v in vs]
+    for size, doctrine, quick_, variant in plans + layouts:
         try:
-            run_plan(size, doctrine, quick=quick)
+            run_plan(size, doctrine, quick=quick_, variant=variant)
         except Exception as e:
             import traceback
             traceback.print_exc()
-            check(False, "%s/%s: no exception (%s)" % (size, doctrine, e))
+            check(False, "%s/%s variant %d: no exception (%s)" % (size, doctrine, variant, e))
     print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 

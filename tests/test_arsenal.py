@@ -427,7 +427,14 @@ def world(seed):
                 p.hotbar = 3
                 p.weapon_drawn = True
                 covered = False
+                from sentient.ai import actions as ACT
+                b_ = mgr.brains.get(gd.id)
                 for _ in range(16):
+                    # (on duty in that street, with an eye on it - not on the way home to put the kettle on)
+                    if b_ is not None and (b_.current is None or b_.current.name in ("use_prop", "idle", "sit", "wander", "eat", "fetch_food", "warm_up")):
+                        gd.yaw = math.atan2(-(p.pos[0] - gd.pos[0]), -(p.pos[2] - gd.pos[2]))
+                        b_.switch(ACT.Idle(dur=8.0), mgr)
+                        gd.next_perceive = 0
                     ticks(s, 20)
                     br = mgr.brains.get(gd.id)
                     if br and br.current is not None and br.current.name == "brandish" and br.current.target == p.id:

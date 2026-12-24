@@ -48,7 +48,7 @@ class AndroidNPC(NPC):
     def thing(self):
         """Is it, for the moment, something people step over and carry about?  (Then it has no brain of its own running: it cannot
         do anything about anything.  manager.py keeps it.)"""
-        return bool(self.ad.get("at") or self.ad.get("carried")) or self.form() != "whole"
+        return bool(self.ad.get("at") or self.ad.get("carried") or self.ad.get("pl")) or self.form() != "whole"
 
     def _body_kw(self):
         return {"mass": self.phen.get("weight", 60.0), "height": self.phen.get("height", 1.7), "sex": self.phen.get("sex", "f")}
@@ -71,7 +71,10 @@ class AndroidNPC(NPC):
         return self.body.part(slot)
 
     def form(self):
-        """What there is of them: "head" (that, alone), "bust" (a torso and no way to move it), "whole" (anything that can)."""
+        """What there is of them: "head" (that, alone), "bust" (a torso and no way to move it), "whole" (anything that can) - or "cube":
+        all of it, in a shape it did not choose (plant/flow.py)."""
+        if self.ad.get("cube"):
+            return "cube"
         t = self.part("torso")
         if t is None:
             return "head"
@@ -80,6 +83,8 @@ class AndroidNPC(NPC):
     def carryable(self):
         """Can it be picked up and carried like a thing?  A head, or a head and torso with no limb left on it - and not
         a frame that takes a crane."""
+        if self.ad.get("cube"):
+            return self.ad["cube"]["sz"] <= 0.62
         t = self.part("torso")
         if t is None:
             return True
@@ -90,6 +95,10 @@ class AndroidNPC(NPC):
         t = self.part("torso")
         h = self.part("head")
         head_h = SIZE.get((h or {}).get("c"), SIZE["basic"])[0]
+        if self.ad.get("cube"):
+            self.tall = self.ad["cube"]["sz"]
+            self.eye_h = self.tall * 0.62
+            return
         if t is None:
             self.eye_h, self.tall = 0.2, head_h
             return
@@ -155,6 +164,10 @@ class AndroidNPC(NPC):
                "outfit": self.outfit if self.can_wear() else self._hat_only(), "dirt": round(1.0 - self.body.hygiene, 1)}
         if self.ad.get("rig") and t is None:
             app["rig"] = self.ad["rig"]
+        if self.ad.get("cube"):
+            app["cube"] = self.ad["cube"]
+        if self.ad.get("blind"):
+            app["blind"] = 1
         # (enough of a person's fields that anything which only knows people still has somebody to draw)
         p = self.phen
         app.update({"w": p["weight"], "fat": p["body_fat"], "build": p["build"], "skin": p["skin"], "eye": p["eye"], "hair": p["hair"], "hairtex": p["hair_texture"],

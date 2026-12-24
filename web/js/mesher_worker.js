@@ -4,37 +4,75 @@
 // Vertices also carry the biome look of their spot (grass, foliage and water tints blended across biome borders,
 // how strongly the seasons shift them, how snow lies there) and whether the sky reaches them (no snow, wetness or
 // rain look under a roof); and each chunk reports what in it gives off ambient particles or glows (emitters).
-import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts } from './shapes.js';
+import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H, sinkInto } from './shapes.js';
 import { packBiomes, BIOME_STRIDE } from './biomes.js';
-import { EK } from './emitters.js';
+import { EK, emitWord, kindOf } from './emitters.js';
+import { modelOf, connOf, setTables, modelled } from './kit/index.js';
 
-const H = 128;
+const H = WORLD_H;
+let VARY = null;      // Uint16Array(layers): the first of a texture's other versions (textures.js VARIED), 0: it has none
 let FACES = null;     // Uint16Array(n*6): layer per face [bottom, top, north, south, west, east]
 let FRONT = null;     // Int32Array(n): front layer or -1
 let COLOR = null;     // block base colours (for flowers)
 let LEAVESMASK = null;
+let LAMPPOST = null;    // Uint8Array(n): a lamp on a post of several blocks
+let ROAD = null;        // Uint8Array(n): paint on a road: 1 a line, 2 a crossing
 let EMIT = null;        // Uint8Array(n): what a block gives off (EK in emitters.js), 0 nothing
 let EVERGREEN = null;   // Uint8Array(n): needle and palm foliage keeps its colour through the seasons
 let COVERS = null;      // Uint8Array(n): blocks that keep rain and snow off what is under them (not thin layers)
+let KLAYER = null;      // Map: a kit texture's name -> its layer
+let FINL = null;        // Uint16Array: the layer of each finish a wall's room side can have (kit.py FINISH_NAMES), CEIL0: from here on ceilings
+let CEIL0 = 255;
+let MODEL = null;       // Uint8Array(n): older blocks a model stands for (kit/old.js): beds, the trades' benches
+let OPQ = null;         // Uint8Array(n): what hides the faces behind it and stops light (a bench that is a model does not)
+let KFAR = null;        // Uint8Array(n): kit pieces drawn however far off (the carved parts of buildings, the street); the rest only near
+const FAR_TAGS = ['build', 'trim', 'street', 'awning', 'civic', 'modern', 'road'];
 const BIO = packBiomes();
 const BS = BIOME_STRIDE;
+const UNDER_LEAVES = 7;       // the daylight that reaches the floor of the deepest wood
+const UNDER_WATER = 5;        // ... and the bed of the sea
 const LEAF_EMITTERS = 40, GLOW_EMITTERS = 64;     // at most per chunk
 const EVERGREEN_LEAVES = ['leaves_pine', 'leaves_spruce', 'leaves_redwood', 'leaves_palm', 'leaves_jungle'];
 
 function buildTables() {
   const n = T.n;
+  LAMPPOST = new Uint8Array(n); for (let i = 0; i < n; i++) LAMPPOST[i] = T.name[i] === 'k_street_light' ? 1 : 0;
+  ROAD = new Uint8Array(n); for (let i = 0; i < n; i++) ROAD[i] = /^(step_)?asphalt_line/.test(T.name[i]) ? 1 : /^(step_)?asphalt_zebra/.test(T.name[i]) ? 2 : 0;
   EMIT = new Uint8Array(n); EVERGREEN = new Uint8Array(n); COVERS = new Uint8Array(n);
   const named = { coffee_cup: EK.cup, stove: EK.kitchen, cooking_range: EK.kitchen, noodle_counter: EK.kitchen, espresso_machine: EK.kitchen,
     bakery_oven: EK.kitchen, chimney_top: EK.chimney, campfire: EK.campfire, brazier: EK.brazier, leaves_maple: EK.maple,
     leaves_golden: EK.golden, leaves_autumn: EK.autumn, leaves_blossom: EK.blossom, leaves_oak: EK.deciduous, leaves_birch: EK.deciduous,
-    leaves_dark: EK.deciduous, leaves_acacia: EK.deciduous, leaves_willow: EK.deciduous };
+    leaves_dark: EK.deciduous, leaves_acacia: EK.deciduous, leaves_willow: EK.deciduous,
+    k_chimney_pots: EK.chimney, k_fire_bowl: EK.brazier, k_fire_barrel: EK.brazier, k_camp_tripod: EK.campfire, k_range: EK.kitchen, k_cauldron: EK.kitchen, k_fountain_jet: EK.fountain };
   for (let i = 0; i < n; i++) {
     const name = T.name[i];
     if (named[name]) EMIT[i] = named[name];
     else if (T.light[i] >= 9 && !T.liquid[i]) EMIT[i] = EK.glow;
     if (EVERGREEN_LEAVES.includes(name)) EVERGREEN[i] = 1;
     const sh = T.shape[i];
-    COVERS[i] = ((T.solid[i] && sh !== 'layer' && sh !== 'carpet') || T.liquid[i] || T.leaves[i]) ? 1 : 0;
+    COVERS[i] = ((T.solid[i] && sh !== 'layer' && sh !== 'carpet' && sh !== 'kit') || T.liquid[i] || T.leaves[i]) ? 1 : 0;
+  }
+}
+
+// Which parts of the chunk are what the page has of them already: those are not sent (a door somebody opens is one part in eight - and the
+// walls, the ground and the furniture of the whole chunk went to the graphics card anew with it, every time).  sum: of every part, for next time
+function sameAsBefore(out, have) {
+  out.sum = {}; out.same = null;
+  for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) {
+    const d = out[k];
+    if (!d) continue;
+    let a = 0x811c9dc5, b = 0x1b873593, n = 0;
+    for (const key of Object.keys(d).sort()) {
+      const v = d[key];
+      if (!v || !v.buffer) { n += Number(v) || 0; continue; }
+      const w = v.byteLength >> 2, q = v.byteOffset % 4 === 0 ? new Uint32Array(v.buffer, v.byteOffset, w) : null;
+      if (q) for (let i = 0; i < w; i++) { a = Math.imul(a ^ q[i], 0x01000193); b = Math.imul((b ^ q[i]) + ((b << 13) | (b >>> 19)), 0x85ebca6b | 1); }
+      const t = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+      for (let i = q ? w * 4 : 0; i < t.length; i++) { a = Math.imul(a ^ t[i], 0x01000193); b = Math.imul(b ^ t[i], 0x5bd1e995); }
+      n += v.byteLength;
+    }
+    const sum = out.sum[k] = (a >>> 0).toString(36) + ',' + (b >>> 0).toString(36) + ',' + n;
+    if (have[k] === sum) { (out.same || (out.same = {}))[k] = d.idx.length; out[k] = null; }
   }
 }
 
@@ -43,7 +81,13 @@ self.onmessage = (ev) => {
   if (m.type === 'init') {
     setup(m.blocks);
     buildTables();
+    KLAYER = new Map(m.kitTex || []);
+    KFAR = new Uint8Array(T.n); MODEL = new Uint8Array(T.n); OPQ = Uint8Array.from(T.opaque);
+    for (let i = 0; i < T.n; i++) if (modelled(i)) { MODEL[i] = 1; OPQ[i] = 0; }
+    m.blocks.forEach((b, i) => { if (b.kit && (b.tags || []).some((t) => FAR_TAGS.includes(t))) KFAR[i] = 1; });
+    if (m.kit) { setTables(m.kit); FINL = Uint16Array.from(m.kit.finishes, (n) => KLAYER.get(n) || 0); CEIL0 = m.kit.ceil0; }
     FACES = m.faces;
+    VARY = m.vary || new Uint16Array(1);
     FRONT = m.front;
     COLOR = m.colors;
     self.postMessage({ type: 'ready' });
@@ -52,8 +96,9 @@ self.onmessage = (ev) => {
   if (m.type === 'mesh') {
     try {
       const out = meshChunk(m);
+      sameAsBefore(out, m.have || {});
       const transfer = [];
-      for (const k of ['opaque', 'cutout', 'blend']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
+      for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
       transfer.push(out.light.buffer);
       if (out.emit) transfer.push(out.emit.buffer);
       self.postMessage(out, transfer);
@@ -126,6 +171,29 @@ class Builder {
   }
 }
 
+// the kit's own mesh (kit/model.js models): corners in blocks as floats - carved pieces stand a hair's breadth apart - a colour of
+// their own, contact shading, how they shine and what moves them (world.js reads it with KIT defined)
+class KitBuilder {
+  constructor() {
+    this.cap = 2048; this.n = 0;
+    this.pos = new Float32Array(this.cap * 3); this.nor = new Int8Array(this.cap * 4); this.uv = new Int16Array(this.cap * 2);
+    this.layer = new Uint16Array(this.cap); this.tint = new Uint8Array(this.cap * 4); this.light = new Uint8Array(this.cap * 4);
+    this.anim = new Int16Array(this.cap * 4); this.idx = new Uint32Array(this.cap * 1.5); this.ni = 0;
+  }
+  grow() {
+    const c = this.cap * 2, g = (a, k) => { const b = new a.constructor(c * k); b.set(a); return b; };
+    this.pos = g(this.pos, 3); this.nor = g(this.nor, 4); this.uv = g(this.uv, 2); this.layer = g(this.layer, 1); this.tint = g(this.tint, 4);
+    this.light = g(this.light, 4); this.anim = g(this.anim, 4); const ni = new Uint32Array(c * 1.5); ni.set(this.idx); this.idx = ni; this.cap = c;
+  }
+  tri2(b, back) { const i = this.ni, o = back ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]; for (let k = 0; k < 6; k++) this.idx[i + k] = b + o[k]; this.ni += 6; }
+  result() {
+    if (!this.n) return null;
+    const n = this.n;
+    return { pos: this.pos.slice(0, n * 3), nor: this.nor.slice(0, n * 4), uv: this.uv.slice(0, n * 2), layer: this.layer.slice(0, n), tint: this.tint.slice(0, n * 4),
+      light: this.light.slice(0, n * 4), anim: this.anim.slice(0, n * 4), idx: this.idx.slice(0, this.ni) };
+  }
+}
+
 // ----------------------------------------------------------------------------- meshing
 function meshChunk(m) {
   const P = m.pad, W = 16 + 2 * P;
@@ -136,7 +204,7 @@ function meshChunk(m) {
   const sky = new Uint8Array(N), blk = new Uint8Array(N);
   // (bare: the blocks a model stands in for (world.js setBare) - not drawn, and hiding nothing: the faces and the light round them)
   const bare = m.bare || null;
-  const opq = bare ? T.opaque.map((v, i) => (bare[i] ? 0 : v)) : T.opaque, leaves = T.leaves, liquid = T.liquid;
+  const opq = bare ? OPQ.map((v, i) => (bare[i] ? 0 : v)) : OPQ, leaves = T.leaves, liquid = T.liquid;
 
   // ---- sky light: straight down, then flood
   let maxY = 0;
@@ -148,8 +216,8 @@ function meshChunk(m) {
       if (id) {
         if (y > maxY) maxY = y;
         if (opq[id]) { lvl = 0; }
-        else if (leaves[id]) lvl = Math.max(0, lvl - 1);
-        else if (liquid[id]) lvl = Math.max(0, lvl - 2);
+        else if (leaves[id]) lvl = Math.max(Math.min(lvl, UNDER_LEAVES), lvl - 1);      // (some day always comes down through leaves)
+        else if (liquid[id]) lvl = T.tint[id] === 3 || T.wet[id] ? Math.max(Math.min(lvl, UNDER_WATER), lvl - 1) : Math.max(0, lvl - 2);
       }
       if (lvl === 0) break;
       sky[base + y] = lvl;
@@ -221,6 +289,7 @@ function meshChunk(m) {
   }
 
   const bOpaque = new Builder(), bCut = new Builder(), bBlend = new Builder();
+  const kFar = new KitBuilder(), kNear = new KitBuilder(), kBlend = new KitBuilder(), kLod = new KitBuilder(), kBeam = new KitBuilder();
   const pick = (id) => (T.pass[id] === 3 || T.liquid[id]) ? bBlend : T.pass[id] === 2 ? bCut : bOpaque;
   const tiles = m.tiles || {};
   const signs = m.signs || {};       // chunk index -> [lettering layer (-1: none yet), style, board layer (-1: its own)] (signs.js)
@@ -261,6 +330,11 @@ function meshChunk(m) {
   function faceLayer(id, mt, f) {
     const sh = T.shape[id];
     let L = FACES[id * 6 + f];
+    if (mt > 3 && T.wall[id] && FINL) {          // the side of a wall a room is on, the ceiling under a slab: in their finish
+      const q = mt >> 2;
+      if (q < FINL.length && (q >= CEIL0 ? f === 0 : f === [2, 5, 3, 4][mt & 3] || (f > 1 && T.wall[id] === 2))) return FINL[q];
+      return L;
+    }
     if (FRONT[id] >= 0 && f >= 2) {
       const facing = mt & 3;
       const fdir = [2, 5, 3, 4][facing]; // N->north face, E->east, S->south, W->west
@@ -292,9 +366,13 @@ function meshChunk(m) {
   // what gives off particles or glows: leaves only where they hang over open air (they fall from there), lamps
   // only where some side of them can be seen; both thinned out evenly to a few dozen per chunk
   const emit = [], leafC = [], glowC = [];
-  function addEmitter(k, id, x, y, z, lx, lz) {
+  function addEmitter(k, id, x, y, z, lx, lz, mt) {
+    if (T.shape[id] === 'kit') {
+      if (LAMPPOST[id] && getId(x, y + 1, z) === id) return;       // (a lamp post: its head gives the light, not every joint of it)
+      if (k === EK.glow || k === EK.brazier || k === EK.campfire) k = emitWord(k, mt);
+    }
     if (k >= EK.maple && k <= EK.deciduous) { if (getId(x, y - 1, z) === 0) leafC.push(lx, y, lz, k, id); return; }
-    if (k === EK.glow) {
+    if (kindOf(k) === EK.glow) {
       if (opq[getId(x + 1, y, z)] && opq[getId(x - 1, y, z)] && opq[getId(x, y + 1, z)] && opq[getId(x, y - 1, z)]
         && opq[getId(x, y, z + 1)] && opq[getId(x, y, z - 1)]) return;
       glowC.push(lx, y, lz, k, id);
@@ -318,9 +396,10 @@ function meshChunk(m) {
       const sh = T.shape[id];
       const mt = meta[base + y];
       if (sh === 'none') continue;
-      if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz); continue; }   // (a model stands in for it: its light alone)
-      if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz);
+      if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz, mt); continue; }   // (a model stands in for it: its light alone)
+      if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz, mt);
       if (T.furniture[id] === 'amount') continue;          // (the androids' machines and bins: android/fixtures.js draws them)
+      if (sh === 'kit' || MODEL[id]) { kitPiece(id, mt, x, y, z, lx, lz); continue; }
       if (sh === 'cube' || sh === 'station') {
         cube(id, mt, x, y, z, lx, lz);
       } else if (sh === 'liquid') {
@@ -438,7 +517,21 @@ function meshChunk(m) {
       const L = lights[k];
       lights[k] = [L[0], L[1], L[2] | (e << 2), snowAt(LC, o, lx, lz)];
     }
-    b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], faceLayer(id, mt, f), tints, flag, lights, flip, seas);
+    let L = faceLayer(id, mt, f);
+    if (L < VARY.length && VARY[L]) { const q = pickOf(m.cx * 16 + lx, y, m.cz * 16 + lz); if (q) L = VARY[L] + q - 1; }
+    b.quad(cs, f === 1 && ROAD[id] ? roadTurn(uvs, id, x, y, z) : rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], L, tints, flag, lights, flip, seas);
+  }
+
+  // which of a texture's four versions the block at a place of the world shows
+  function pickOf(x, y, z) { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 3) & 3; }
+
+  // what is painted on a road runs along it: a line toward its neighbours of the line (a step up or down as well), the bars of a
+  // crossing across the way the crossing goes
+  function roadTurn(uvs, id, x, y, z) {
+    const q = ROAD[id], is = (a, b) => { for (let d = -1; d <= 1; d++) if (ROAD[getId(a, y + d, b)] === q) return true; return false; };
+    let ax = 0, az = 0;
+    for (const s of [1, -1]) { for (let k = 1; k <= 6 && is(x + k * s, z); k++) ax++; for (let k = 1; k <= 6 && is(x, z + k * s); k++) az++; }
+    return (q === 1 ? ax > az : az > ax) ? uvs.map(([u, v]) => [v, u]) : uvs;
   }
 
   function rotUV(uvs, id, mt, f) {
@@ -525,7 +618,7 @@ function meshChunk(m) {
         }
         else if (T.shape[id] === 'lamp_post') tint = [255, 255, 255, 0];
         const fl = tint[3];
-        b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], layer, fl === 5 || fl === 6 ? tint : tintFor(LK, colO, fl), fl, lights, false,
+        b.quad(cs, f === 1 && ROAD[id] ? roadTurn(uvs, id, x, y, z) : rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], layer, fl === 5 || fl === 6 ? tint : tintFor(LK, colO, fl), fl, lights, false,
           seasonFor(LK, colO, fl, id));
       }
     }
@@ -538,6 +631,52 @@ function meshChunk(m) {
     const s = signs[String(((lx << 4) | lz) * H + y)];
     boxes(id, mt, x, y, z, lx, lz, [sp.board.concat([s ? { sign: s, text: sp.text } : null]),
       ...sp.parts.map((bx) => bx.concat([s ? { sign: s, text: [] } : null]))]);
+  }
+
+  // a piece of the kit: its baked model copied in, each corner lit by the cell its face looks into, shaded where the piece closes
+  // on itself, and - a part that moves - with the point it moves about.  What lies against a solid neighbour is left out
+  function kitPiece(id, mt, x, y, z, lx, lz) {
+    const get = (dx, dy, dz) => { const X = x + dx, Y = y + dy, Z = z + dz; if (Y < 0 || Y >= H || X < 0 || Z < 0 || X >= W || Z >= W) return [0, 0]; const i = idx(X, Y, Z); return [ids[i], meta[i]]; };
+    let sink = 0;
+    if (T.mount[id] === 'top' && y > 0) { const u = get(0, -1, 0); sink = sinkInto(u[0], u[1]); }
+    const M = modelOf(id, mt, connOf(id, mt, get), sink);
+    if (!M || !M.n) return;
+    const near = KFAR[id] ? kFar : kNear, v = 0.96 + hash(lx + 31, y, lz + 17) * 0.08;
+    const colO = (lx * 16 + lz) * BS, sb = snowAt(LK, colO, lx, lz), side = [0, 0, 0, 0, 0, 0];
+    for (let f = 0; f < 6; f++) { const d = FD[f].n; side[f] = opq[getId(x + d[0], y + d[1], z + d[2])] ? 1 : 0; }
+    const lit = (px, py, pz) => {
+      let X = Math.floor(px), Y = Math.floor(py), Z = Math.floor(pz);
+      if (Y < 0) Y = 0;
+      if (Y >= H) return 0xf000;
+      if (X < 0 || Z < 0 || X >= W || Z >= W || opq[ids[idx(X, Y, Z)]]) { X = x; Y = Math.min(H - 1, Math.max(y, Math.min(Y, y + 1))); Z = z; if (opq[ids[idx(X, Y, Z)]]) Y = y; }
+      const i = idx(X, Y, Z);
+      return (sky[i] << 12) | (blk[i] << 8) | (cov[X * W + Z] <= Y + 1 ? 1 : 0);
+    };
+    for (let q = 0; q < M.n; q++) {
+      const e = M.edge[q];
+      if (e >= 0 && side[e]) { const at = M.pos[q * 12 + 1]; if (e < 2 || (at < 16.01 && M.pos[q * 12 + 7] < 16.01) || opq[getId(x + FD[e].n[0], y + 1, z + FD[e].n[2])]) continue; }
+      const b = M.far && M.far[q] ? kLod : M.anim[q] === 60 ? kBeam : M.blend[q] ? kBlend : near;
+      const layer = KLAYER.get(M.tex[q]) || 0, nx = M.nor[q * 3], ny = M.nor[q * 3 + 1], nz = M.nor[q * 3 + 2], an = M.anim[q];
+      const e8 = M.e[q], c0 = M.col[q * 3] * v, c1 = M.col[q * 3 + 1] * v, c2 = M.col[q * 3 + 2] * v;
+      for (let back = 0; back <= (M.two[q] ? 1 : 0); back++) {
+        if (b.n + 4 > b.cap) b.grow();
+        const o = b.n, s = back ? -1 : 1;
+        for (let j = 0; j < 4; j++) {
+          const i = o + j, a = q * 12 + j * 3, px = M.pos[a] / 16, py = M.pos[a + 1] / 16, pz = M.pos[a + 2] / 16;
+          b.pos[i * 3] = lx + px; b.pos[i * 3 + 1] = y + py; b.pos[i * 3 + 2] = lz + pz;
+          b.nor[i * 4] = nx * 127 * (M.two[q] && ny < 0.8 ? s : 1); b.nor[i * 4 + 1] = ny * 127; b.nor[i * 4 + 2] = nz * 127 * (M.two[q] && ny < 0.8 ? s : 1); b.nor[i * 4 + 3] = M.g[q];
+          b.uv[i * 2] = Math.round(M.uv[q * 8 + j * 2] * 256); b.uv[i * 2 + 1] = Math.round(M.uv[q * 8 + j * 2 + 1] * 256);
+          b.layer[i] = layer;
+          b.tint[i * 4] = Math.min(255, c0); b.tint[i * 4 + 1] = Math.min(255, c1); b.tint[i * 4 + 2] = Math.min(255, c2); b.tint[i * 4 + 3] = e8;
+          const L = lit(x + px + nx * 0.35 * s + (0.5 - px) * 0.06, y + py + ny * 0.35 + (ny < 0.5 && py > 0.05 ? -0.03 : 0.03), z + pz + nz * 0.35 * s + (0.5 - pz) * 0.06);
+          b.light[i * 4] = (L >> 12) * 16; b.light[i * 4 + 1] = ((L >> 8) & 15) * 16; b.light[i * 4 + 2] = M.ao[q * 4 + j]; b.light[i * 4 + 3] = L & 1 ? 1 + Math.min(254, sb) : 0;
+          b.anim[i * 4] = an;
+          if (an) { b.anim[i * 4 + 1] = Math.round((lx * 16 + M.piv[q * 3]) * 8); b.anim[i * 4 + 2] = Math.round((y * 16 + M.piv[q * 3 + 1]) * 8); b.anim[i * 4 + 3] = Math.round((lz * 16 + M.piv[q * 3 + 2]) * 8); }
+        }
+        b.n += 4;
+        b.tri2(o, back);
+      }
+    }
   }
 
   function wallTorch(id, mt, x, y, z, lx, lz) {
@@ -609,7 +748,7 @@ function meshChunk(m) {
     const b = bBlend;
     const lvl = mt & 7;
     const above = getId(x, y + 1, z);
-    const full = above === id;
+    const full = above === id || T.wet[above] === 1 && T.tint[id] === 3;
     const h = full ? 1 : (lvl === 0 ? 14 / 16 : Math.max(2 / 16, (14 - lvl * 1.6) / 16));
     const colO = (lx * 16 + lz) * BS;
     let tint = [255, 255, 255, 6];
@@ -619,7 +758,7 @@ function meshChunk(m) {
       const d = FD[f];
       const nid = getId(x + d.n[0], y + d.n[1], z + d.n[2]);
       if (f === 1) { if (full) continue; }
-      else if (nid === id || opq[nid]) continue;
+      else if (nid === id || opq[nid] || T.wet[nid] === 1 && T.tint[id] === 3) continue;
       const L = lightAt(x + d.n[0], y + d.n[1], z + d.n[2]);
       const own = lightAt(x, y, z);
       const li = [Math.max(L[0], own[0]) * 16, Math.max(L[1], own[1]) * 16, 3 | ((f === 1 && cov[x * W + z] <= y + 1 ? 63 : 0) << 2), sb];
@@ -647,8 +786,8 @@ function meshChunk(m) {
   }
   thin(leafC, LEAF_EMITTERS);
   thin(glowC, GLOW_EMITTERS);
-  return { type: 'mesh', key: m.key, cx: m.cx, cz: m.cz, version: m.version, opaque: bOpaque.result(), cutout: bCut.result(), blend: bBlend.result(), light,
-    emit: new Int16Array(emit) };
+  return { type: 'mesh', key: m.key, cx: m.cx, cz: m.cz, version: m.version, opaque: bOpaque.result(), cutout: bCut.result(), blend: bBlend.result(),
+    kit: kFar.result(), kitNear: kNear.result(), kitBlend: kBlend.result(), kitLod: kLod.result(), kitBeam: kBeam.result(), light, emit: new Int16Array(emit) };
 }
 
 // ----------------------------------------------------------------------------- biome look

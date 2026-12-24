@@ -36,6 +36,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import clientjs                      # noqa: E402 - beside this file
+
 FAILS = []
 
 
@@ -131,7 +133,7 @@ function stoneWorld() {
     'SWC1'.split('').forEach((ch, i) => dv.setUint8(i, ch.charCodeAt(0)));
     dv.setInt32(4, cx, true); dv.setInt32(8, cz, true); dv.setUint32(12, 1, true); dv.setUint32(16, 0, true);
     const ids = new Uint16Array(buf, 20, VOL);
-    for (let i = 0; i < 256; i++) for (let y = 0; y < 60; y++) ids[i * 128 + y] = id.stone;
+    for (let i = 0; i < 256; i++) for (let y = 0; y < 60; y++) ids[i * 192 + y] = id.stone;
     w._ingest(cx, cz, buf);
   }
   return w;
@@ -292,11 +294,11 @@ def node_check(laid=None):
     try:
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         # every client module (only those the run imports are loaded; models.js is the stub below), the arsenal's beside them
-        for sub in ("", "weapons"):
+        for sub in ("", "weapons", "kit", "far"):
             os.makedirs(os.path.join(tmp, sub), exist_ok=True)
             for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js", sub)) if f.endswith(".js")):
                 with open(os.path.join(ROOT, "web", "js", sub, name + ".js"), "r", encoding="utf-8") as f:
-                    txt = re.sub(r"from '(\.\.?)/((?:weapons/)?[a-z_]+)\.js'", r"from '\1/\2.mjs'", f.read())
+                    txt = clientjs.mjs(f.read())
                 with open(os.path.join(tmp, sub, name + ".mjs"), "w", encoding="utf-8") as f:
                     f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:

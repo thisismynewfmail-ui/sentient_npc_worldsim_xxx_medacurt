@@ -21,10 +21,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAILS = []
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from hollowstand import SuiteClock   # noqa: E402
+
 TOOLS = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots", "hollow_tour")
 GALLERIES = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots")
 
@@ -86,7 +88,7 @@ def refused(tool, args, tmp, why, **kw):
 
 
 def main():
-    t0 = time.time()
+    clock = SuiteClock()
     if shutil.which("node") is None:
         print("skipped: no node on this machine")
         return 0
@@ -162,8 +164,7 @@ def main():
         shutil.rmtree(scratch, ignore_errors=True)
     after = set(os.listdir(ROOT))
     check(after == before, "nothing new at the repository's root after the runs (%s)" % sorted(after - before))
-    dt = time.time() - t0
-    check(dt < 10.0, "the suite ran in %.1f s (< 10 s)" % dt)
+    clock.judge(check, 10.0, children=True)
     print("%d checks failed" % len(FAILS) if FAILS else "all checks passed")
     return 1 if FAILS else 0
 
