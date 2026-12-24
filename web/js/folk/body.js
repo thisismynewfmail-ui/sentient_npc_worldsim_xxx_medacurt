@@ -28,7 +28,7 @@ export function profiles(B) {
     T(0.6, B.chestW, c * 0.97, c, chest),
     T(1.7, B.chestW, c + bust * 0.4 + pec * 0.6, c * 1.02, chest),
     T(3.3, B.chestW * 1.01, c + bust + pec, c * 1.03, chest),
-    T(4.7, m(0.35), c * 0.98 + bust * 0.34 + pec * 0.25 + bl * 0.2, c * 0.96, [['chest', 0.85], ['spine', 0.15]], 0.95),
+    T(5.0, m(0.4), c * 0.97 + bust * 0.3 + pec * 0.25 + bl * 0.2, c * 0.96, [['chest', 0.8], ['spine', 0.2]], 0.97),
     T(6.7, B.waistW + bl * 0.3, w + bl * 0.9, w * 0.94, [['spine', 0.8], ['chest', 0.1], ['hips', 0.1]]),
     T(7.6, n(0.08) + bl * 0.3, w * 1.02 + bl * 0.95, w * 1.0 + rear * 0.1, [['spine', 0.4], ['hips', 0.6]]),
     T(10.0, B.hipsW * 0.965, h * 0.98 + bl * 0.45, h * 0.98 + rear * 0.85, hips),

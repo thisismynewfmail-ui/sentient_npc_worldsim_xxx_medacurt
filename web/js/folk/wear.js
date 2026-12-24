@@ -71,7 +71,7 @@ export function tie(C, nm, x, r, col, o = {}) {
 export function hang(C, inst, o) {
   const { B } = C, q = C.prof.trunk.at(o.row ?? 7.4), len = q.y + o.len * B.thighLen, H = Math.max(2, Math.round(len)), fit = o.fit || 'regular', g = o.g ?? 0.34, r = C.rect(24, H); if (!r) return null; const cp = o.cp || cloth(inst, { span: [48, H * U], hem: H * U, loose: 0.9, y0: 10, weave: o.weave, pat: o.pat });
   C.fill(r, (x, y, w, h) => { const f = x < 8 ? ['right', x, 8] : x < 24 ? ['front', x - 8, 16] : x < 32 ? ['left', x - 24, 8] : ['back', x - 32, 16], c = { sx: x, sy: y, fx: f[1], fw: f[2], face: f[0] }; let k = cp(c); if (!k) return null; if (o.paint) { const e = o.paint(c, k, h); if (e === null) return null; k = e || k; } return k; });
-  const [fl, folds, deep] = { tight: [0.35, 0, 0], straight: [0.9, 0, 0], wrap: [1.1, 3, 0.02], regular: [1.9, 6, 0.035], loose: [2.2, 7, 0.045], flared: [3.7, 8, 0.05], full: [5.2, 10, 0.06], pleated: [2.6, 12, 0.06] }[fit] || [1.9, 6, 0.035], k = clamp(o.len / 1.05, 0.45, 1.5), cut = o.cut || 'all', w = q.w + g * 2, d = q.b - q.f + g * 2, sway = C.B.grow;
+  const [fl, folds, deep] = { tight: [0.35, 0, 0], straight: [0.9, 0, 0], wrap: [1.1, 3, 0.02], regular: [1.5, 6, 0.035], loose: [1.8, 7, 0.045], flared: [2.7, 8, 0.05], full: [3.7, 10, 0.055], pleated: [2.2, 12, 0.055] }[fit] || [1.5, 6, 0.035], k = clamp(o.len / 1.05, 0.45, 1.3), cut = o.cut || 'all', w = q.w + g * 2, d = q.b - q.f + g * 2, sway = C.B.grow;
   const p = { top: q.y, len, w0: o.w0 || w, d0: d, w1: (o.w1 || Math.max(w, B.hipsW + g * 2)) + fl * k * sway, d1: Math.max(d, B.hipsD + B.rear * 0.6 + g * 2) + fl * k * 0.8 * sway, z: B.rear * 0.4, folds: cut === 'front' || cut === 'back' ? 0 : folds, deep, rect: r, strip: [4, 8], cut, gap: o.gap || 1, tight: fit === 'tight' || cut === 'front' || cut === 'back', square: true, dip: fit === 'full' ? 0.4 : 0, cols: cut === 'front' || cut === 'back' ? 4 : 0 };
   C.skirts.push(new Drape(p, B)); C.pieces.push({ kind: 'skirt', name: 'skirt', len, sd: 4, sw: 8, o: [r[0], r[1]] }); return p;
 }
@@ -166,12 +166,12 @@ const EMBLEM = [['..XXXX..', '.X....X.', 'X..XX..X', 'X.X..X.X', 'X.X..X.X', 'X.
 function top(C, inst, s, jk) {
   const { L, B } = C, kind = s.kind || 'shirt', neck = s.neck || 'crew', tr = trimCol(s.trim || (C.cut.edge && !['tee', 'tank'].includes(kind) ? C.cut.edge : null)), loose = ['robe', 'sweater', 'tunic'].includes(kind), gown = ['dress', 'robe'].includes(kind) || !!s.skirt;
   const weave = kind === 'mail' ? 'mail' : s.mat === 'metal' ? 'plate' : kind === 'vest' || kind === 'corset' ? 'leather' : kind === 'sweater' ? 'knit' : kind === 'robe' ? 'silk' : kind === 'tunic' || kind === 'shirt' ? 'linen' : 'plain', cp = cloth(inst, { span: [48, 24], weave, loose: loose ? 1 : 0.4, lively: 0.08, pat: kind === 'sweater' && inst.pat === 'solid' ? 'solid' : undefined }), c2 = cp.c2, hi = ramp(cp.base, 0.42), lo = ramp(cp.base, -0.3);
-  const g = s.fit === 'tight' || kind === 'corset' ? 0.13 : kind === 'tee' || kind === 'tank' ? 0.17 : loose ? 0.3 : 0.2, sashed = !C.kid && !gown && !s.belt && !s.obi && !s.sash && C.cut.sash && ['shirt', 'tunic'].includes(kind) && !(jk && jk.kind === 'apron');
+  const g = s.fit === 'tight' || kind === 'corset' ? 0.13 : kind === 'tee' || kind === 'tank' ? 0.17 : loose ? 0.3 : 0.2, tucked = !gown && !!C.o.outer_bottom && C.shapeOf(C.o.outer_bottom).kind === 'skirt', sashed = !C.kid && !gown && !s.belt && !s.obi && !s.sash && C.cut.sash && ['shirt', 'tunic'].includes(kind) && !(jk && jk.kind === 'apron');
   if (kind === 'harness') {
     // straps and a ring: over whatever is under it
     const F = strip(C, 5, cp.base, { key: 'h' }); for (const q of [-1, 1]) { on(C, q * 1.75, 2.6, 0.75, 5.2, 0.3, F, { g: 0.12, tilt: q * 9 }); on(C, q * 1.6, 2.6, 0.75, 5.2, 0.3, F, { g: 0.12, back: 1, tilt: q * -12 }); C.S.box('chest', [q * 2.1, B.chestH + 0.24, 0], [0.75, 0.28, B.chestD], F); } hoop(C, 'trunk', 'hips', 5.1, 5.8, 0.16, cp.base); on(C, 0, 4.4, 1.0, 1.0, 0.35, C.swatch(C.cut.metal || STEEL, { gloss: 0.6 }), { g: 0.24 }); C.info.topLen = 6; return;
   }
-  const len = kind === 'corset' ? 8.6 : s.length ? ROWS[s.length] ?? 9.5 : kind === 'tunic' ? 12 : 9.5, end = sashed ? Math.min(len, 8.2) : len, off = neck === 'off_shoulder', r0 = kind === 'corset' ? 2.4 : off ? 1.6 : 0, hemT = len * U, lower = s.lower === 'hakama' ? hexToRgb(s.lower_col || '#4a4a52') : null, lcp = lower ? cloth({ ...inst, col: s.lower_col || '#4a4a52', pat: 'solid' }, { span: [48, 24], loose: 1, weave: 'linen' }) : null, collarC = neck === 'sailor' ? (lum(cp.base) > 0.6 ? [34, 46, 96] : c2) : null, under = [240, 238, 230];
+  const len = kind === 'corset' ? 8.6 : s.length ? ROWS[s.length] ?? 9.5 : kind === 'tunic' ? 12 : 9.5, end = sashed ? Math.min(len, 8.2) : tucked && len > 8.6 ? 8.6 : len, off = neck === 'off_shoulder', r0 = kind === 'corset' ? 2.4 : off ? 1.6 : 0, hemT = len * U, lower = s.lower === 'hakama' ? hexToRgb(s.lower_col || '#4a4a52') : null, lcp = lower ? cloth({ ...inst, col: s.lower_col || '#4a4a52', pat: 'solid' }, { span: [48, 24], loose: 1, weave: 'linen' }) : null, collarC = neck === 'sailor' ? (lum(cp.base) > 0.6 ? [34, 46, 96] : c2) : null, under = [240, 238, 230];
   C.info.topLen = len;
   // the cloth: necklines cut from the front; what is only drawn is drawn
   const paint = (c) => {
@@ -180,14 +180,14 @@ function top(C, inst, s, jk) {
     if ((c.face === 'left' || c.face === 'right') && r < 4 && kind === 'tank') return null;
     let k = cp(c); if (!k) return null; if (s.ragged && inst.q > 2 && r >= hemT - 2 && noise(c.sx >> 1, 7, cp.seed) < 0.4) return null;
     if (lcp && r >= 15) return ramp(lcp(c) || k, (f || b) && x % 3 === 0 ? -0.24 : 0);
-    if (r > 7 && r < 16 && (f || b)) k = ramp(k, r < 10 ? -0.2 : -0.14); if (r >= hemT - 1) k = ramp(k, -0.16); if (s.pocket && f && r >= 12 && r < 16 && m < 5) k = ramp(k, r === 12 ? -0.3 : -0.1); if (inst.pat === 'print' && f && r >= 4 && r < 12 && x >= 4 && x < 12) k = EMBLEM[(inst.seed || 0) % 5][r - 4][x - 4] === 'X' ? c2 : k;
+    if (r > 7 && r < 16 && (f || b)) k = ramp(k, r < 10 ? -0.1 : -0.07); if (r >= hemT - 1) k = ramp(k, -0.16); if (s.pocket && f && r >= 12 && r < 16 && m < 5) k = ramp(k, r === 12 ? -0.3 : -0.1); if (inst.pat === 'print' && f && r >= 4 && r < 12 && x >= 4 && x < 12) k = EMBLEM[(inst.seed || 0) % 5][r - 4][x - 4] === 'X' ? c2 : k;
     if (kind === 'corset' && f && m < 1) k = r % 2 ? k : c2; if (s.laced && kind !== 'corset' && f && m < 1.6 && r > 6 && r < 15) k = r % 2 ? ramp(k, -0.3) : c2; if (tr && neck === 'v' && f && r < 7.8 - m * 1.1) k = tr; if (tr === TRIM.neon && f && r === 9) k = tr; if (tr && len < 12 && r >= hemT - 2 && r < hemT) k = tr;
     if (kind === 'robe' && neck !== 'cross' && f && m < 1) k = tr || ramp(k, -0.3); if (s.crest && r > 3 && r < 6 && ((f && (x === 3 || x === 4 || x === 11 || x === 12)) || (b && m < 1))) k = [236, 232, 222]; if (s.rune && f && GLYPH[r - 7] && GLYPH[r - 7][x - 5] === 'X') k = RUNE;
     if (b && collarC && r < 11 && m < 6.6) k = r === 9 || (m > 4.6 && m < 5.6) ? under : collarC; if (tr && r < 1 && b) k = tr; return k;
   };
   lay(C, L.body, 'over', r0, len, paint); if (!off && kind !== 'corset') lid(C, L.body, 'over', 'top', (c) => (kind === 'tank' && c.fx > 5 && c.fx < 10 ? null : cp(c))); if (len >= 12) lid(C, L.body, 'over', 'bottom', lcp || cp);
   const gr = (r) => { const e = g + (loose && r > 5 ? 0.12 : 0) + (gown || r < 7.5 ? 0 : (r - 7.5) * (loose ? 0.05 : 0.02)) + (sashed && r > 6 ? 0.04 : 0); return [e, e, e]; }; shell(C, 'trunk', 'hips', L.body, 'over', r0, gown ? 8.4 : end, gr, { top: !off && kind !== 'corset', two: neck === 'v' || neck === 'laced' });
-  if (!gown && !sashed && len < 12 && kind !== 'mail') hoop(C, 'trunk', 'hips', len - 0.55, len, (r) => gr(r)[0] + 0.07, tr || (kind === 'sweater' ? lo : ramp(cp.base, -0.14)), { lively: 0.06, top: false, bottom: true });
+  if (!gown && !sashed && !tucked && len < 12 && kind !== 'mail') hoop(C, 'trunk', 'hips', len - 0.55, len, (r) => gr(r)[0] + 0.07, tr || (kind === 'sweater' ? lo : ramp(cp.base, -0.14)), { lively: 0.06, top: false, bottom: true });
   // the arms
   const sl = s.sleeve || (['tank', 'vest', 'wrap', 'corset'].includes(kind) ? 'none' : 'short'), rows = { none: 0, short: 5.1, puff: 4.1, long: 10.2, rolled: 6.9, wide: 7.4 }[s.rolled ? 'rolled' : sl] ?? 5.1, cuffC = s.cuffs && !tr ? (lum(c2) < 0.3 ? c2 : INK) : tr || ramp(cp.base, kind === 'sweater' ? -0.22 : -0.14);
   if (rows && kind !== 'vest' && kind !== 'wrap') {
@@ -198,20 +198,20 @@ function top(C, inst, s, jk) {
       if (sl === 'wide') bell(C, sd, cp, inst, rows - 0.3, ga, tr); else if (!s.ragged) { const w = s.rolled ? 1.0 : sl === 'long' ? 0.75 : s.cuffs ? 0.85 : 0.5; hoop(C, 'arm' + sd, 'shoulder' + sd, rows - (sl === 'long' ? 0.3 : 0.1), rows - (sl === 'long' ? 0.3 : 0.1) + w, ga + 0.13, s.rolled ? ramp(cp.base, 0.16) : cuffC, { lively: 0.07 }); if (sl === 'long' && s.cuffs) onLimb(C, 'arm' + sd, 'shoulder' + sd, sd, 10.3, 0.4, 0.4, 0.2, C.swatch(C.cut.metal || BRASS, { gloss: 0.6 }), { g: ga + 0.13 }); }
     }
   } else if (kind === 'vest' || kind === 'wrap') for (const sd of SD) hoop(C, 'arm' + sd, 'shoulder' + sd, 0.1, 0.7, g + 0.16, lo, { bottom: true });
-  neckline(C, inst, s, cp, { neck, g, tr, hi, lo, c2, kind, collarC, under });
+  const skirted = C.o.outer_bottom && (C.shapeOf(C.o.outer_bottom).kind === 'skirt'); neckline(C, inst, s, cp, { neck, g, tr, hi, lo, c2, kind, collarC, under, jk: jk && jk.kind !== 'apron' && jk.kind !== 'sash' });
   front(C, inst, s, cp, { neck, g, tr, hi, lo, c2, kind, len, gown, jk });
   // from the waist down
   if (gown) {
     const stole = s.stole ? (lum(cp.base) > 0.6 ? [40, 66, 128] : tr || c2) : null, ap = s.apron, n = THIGHS[s.length] ?? 1.05;
     hang(C, inst, { row: 7.4, len: n, fit: lower ? 'pleated' : s.skirt || (kind === 'robe' ? 'regular' : 'flared'), g: g + 0.08, weave: lower ? 'linen' : weave, cp: lower ? cloth({ ...inst, col: s.lower_col || '#4a4a52', pat: 'solid' }, { span: [48, 30], hem: 99, loose: 1, weave: 'linen', y0: 10 }) : null, paint: (c, k, h) => { const f = c.face === 'front', m = Math.abs(c.fx - 7.5); if (ap && f && m < 5.2 && c.sy < h * 0.72) return ramp(IVORY, (m > 4.4 || c.sy > h * 0.72 - 2 ? -0.14 : 0) + patch(c.fx, c.sy, 5) * 0.03); if (stole && f && m > 1.6 && m < 4 && c.sy < h - 2) return m > 3.2 && tr ? tr : stole; if (tr && c.sy >= h - 3 && c.sy < h - 1) return tr; if (tr && kind === 'robe' && neck !== 'cross' && f && m < 1) return tr; if (neck === 'cross' && !lower && f && c.fx > 9 && c.fx < 11) return ramp(k, -0.28); return k; } });
-  } else if (len >= 12 && !sashed) hang(C, inst, { row: 9.4, len: 0.42, fit: 'regular', g: g + 0.14, weave, cut: s.belt || C.cut.belt ? 'all' : 'open', gap: 0.7, paint: (c, k, h) => (tr && c.sy >= h - 3 && c.sy < h - 1 ? tr : k) });
+  } else if (len >= 12 && !sashed && !skirted) hang(C, inst, { row: 9.4, len: 0.42, fit: 'regular', g: g + 0.14, weave, cut: s.belt || C.cut.belt ? 'all' : 'open', gap: 0.7, paint: (c, k, h) => (tr && c.sy >= h - 3 && c.sy < h - 1 ? tr : k) });
   // round the waist
   if (s.obi) { const ob = obiColour(cp), a = s.obi === 'taiko' ? [5.3, 8.2] : s.obi === 'bow' ? [5.7, 8.0] : [6.4, 7.9]; hoop(C, 'trunk', 'hips', a[0], a[1], g + 0.26, ob); if (s.obi === 'taiko') hoop(C, 'trunk', 'hips', 6.55, 6.95, g + 0.38, [214, 70, 92]); knotBehind(C, s.obi, ob); }
   else if (s.sash) { const e = tr || c2; hoop(C, 'trunk', 'hips', 6.6, 8.1, g + 0.2, e); tie(C, 'sash', -1.9, 7.5, e, { g: g + 0.24, len: 4.2 }); }
   else if (s.belt) belt(C, 6.9, 7.8, g + 0.2, C.cut.belt || HIDE);
   else if (sashed) {
     // the wanderers' knot: a dark sash wound round and tied at the hip, the shirt's tail under it
-    const e = s.sash_col ? hexToRgb(s.sash_col) : C.cut.sash; if (end < len || len >= 8) { const F = patchOf(C, cp, 4.6, 2.5, 0.3, { y: 12, fn: (f, x, y, w, h) => (f === 'front' && y >= h - 1 && (x < 2 || x > 6) ? null : f === 'front' && y >= h - 2 && x < 1 ? null : undefined) }); on(C, 0.1, 9.9, 4.6, 2.5, 0.28, F, { g: 0.26 }); on(C, 0, 9.4, 5.2, 1.7, 0.28, patchOf(C, cp, 5, 1.7, 0.3, { y: 12 }), { g: 0.26, back: 1 }); }
+    const e = s.sash_col ? hexToRgb(s.sash_col) : C.cut.sash; if ((end < len || len >= 8) && !tucked) { const F = patchOf(C, cp, 4.6, 2.5, 0.3, { y: 12, fn: (f, x, y, w, h) => (f === 'front' && y >= h - 1 && (x < 2 || x > 6) ? null : f === 'front' && y >= h - 2 && x < 1 ? null : undefined) }); on(C, 0.1, 9.9, 4.6, 2.5, 0.28, F, { g: 0.26 }); on(C, 0, 9.4, 5.2, 1.7, 0.28, patchOf(C, cp, 5, 1.7, 0.3, { y: 12 }), { g: 0.26, back: 1 }); }
     hoop(C, 'trunk', 'hips', 6.75, 8.45, g + 0.2, e, { lively: 0.2 }); hoop(C, 'trunk', 'hips', 7.0, 7.9, g + 0.3, ramp(e, 0.06), { lively: 0.2 }); tie(C, 'sash', -2.0, 7.9, e, { g: g + 0.24, len: 3.2 });
   }
   if (C.cut.brace && !gown && !jk && !C.kid && ['shirt', 'tee', 'vest', 'tunic', 'sweater', 'tank'].includes(kind) && C.seed % 3) {
@@ -227,7 +227,7 @@ function bell(C, sd, cp, inst, r0, g, tr, k = 1) {
 }
 
 // what is round the neck, and lies on the breast
-function neckline(C, inst, s, cp, { neck, g, tr, hi, lo, c2, kind, collarC, under }) {
+function neckline(C, inst, s, cp, { neck, g, tr, hi, lo, c2, kind, collarC, under, jk }) {
   const { B } = C, both = (f) => { f(1); f(-1); }, light = lum(cp.base) > 0.72 ? ramp(cp.base, -0.12) : ramp(cp.base, 0.72);
   switch (neck) {
     case 'flaps': {
@@ -235,7 +235,7 @@ function neckline(C, inst, s, cp, { neck, g, tr, hi, lo, c2, kind, collarC, unde
       // in two halves, stepped at its ends, a patch of light on each, a tongue of cloth between
       const dk = lum(c2) < 0.3 ? c2 : INK; neckRing(C, -0.62, 0.86, 0.3, dk); on(C, 0, 0.75, 2.9, 1.5, 0.2, C.swatch(dk, { gloss: 0.03 }), { g: g * 0.8, taper: [0.45, 1] });
       const F = tile(C, 1.35, 2.5, 0.4, ramp(cp.base, 0.34)); both((q) => on(C, q * 1.74, 0.86, 1.35, 2.3, 0.36, F, { g: g + 0.02, tilt: q * -44 })); on(C, 0, 1.0, 5.2, 1.9, 0.3, tile(C, 5, 2, 0.5, ramp(cp.base, 0.24)), { g: g + 0.02, back: 1 });
-      if (s.yoke && B.grow > 0.5) { const Y = tile(C, 3, 2.0, 0.5, light, { lively: 0.045, fn: (f, x, y, w, h) => (f === 'front' && x > 1 && x < 4 && y > 0 && y < 3 ? ramp(light, 0.3) : undefined) }), e = tile(C, 0.5, 1, 0.5, light, { lively: 0.045 }), k = B.chestW / 5.3; both((q) => { on(C, q * 1.5 * k, 2.85, 3.0 * k, 2.1, 0.5, Y, { g: g + 0.12 }); on(C, q * 3.1 * k, 2.7, 0.42, 0.95, 0.4, e, { g: g + 0.07 }); }); on(C, -0.05, 3.9, 0.62, 1.8, 0.3, tile(C, 0.6, 1.8, 0.5, ramp(cp.base, 0.1)), { g: g + 0.36 }); }
+      if (s.yoke && B.grow > 0.5 && !jk) { const Y = tile(C, 3, 2.0, 0.5, light, { lively: 0.045, fn: (f, x, y, w, h) => (f === 'front' && x > 1 && x < 4 && y > 0 && y < 3 ? ramp(light, 0.3) : undefined) }), e = tile(C, 0.5, 1, 0.5, light, { lively: 0.045 }), k = B.chestW / 5.3; both((q) => { on(C, q * 1.5 * k, 2.85, 3.0 * k, 2.1, 0.5, Y, { g: g + 0.12 }); on(C, q * 3.1 * k, 2.7, 0.42, 0.95, 0.4, e, { g: g + 0.07 }); }); on(C, -0.05, 3.9, 0.62, 1.8, 0.3, tile(C, 0.6, 1.8, 0.5, ramp(cp.base, 0.1)), { g: g + 0.36 }); }
       break;
     }
     case 'collar': case 'sailor': {

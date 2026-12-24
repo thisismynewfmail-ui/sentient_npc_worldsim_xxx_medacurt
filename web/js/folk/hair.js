@@ -57,11 +57,11 @@ export function hair(C) {
 // ------------------------------------------------------------------------------------------------- the strands
 function sheet(C, H) {
   const { hc, wave, curl, dye } = H, s = C.seed + 41, W = 9, L = 16, r = (H.sheet = C.rect(W, L)), rg = (H.rag = C.rect(W, 3.5)); if (!r) return;
-  const l = lum(hc), dk = l < 0.14 ? 0.7 : l > 0.7 ? 0.8 : 1, rose = mix(ramp(hc, -0.32), l > 0.5 ? [206, 108, 104] : [176, 58, 70], l < 0.14 ? 0.12 : 0.34);
+  const l = lum(hc), sat = clamp((Math.max(...hc) - Math.min(...hc)) / 150), dk = l < 0.2 ? 0.42 : l > 0.7 ? 0.8 : 0.9, rose = mix(ramp(hc, -0.32), l > 0.5 ? [206, 108, 104] : [176, 58, 70], 0.04 + sat * 0.3);
   // (a patch is a skin pixel wide and one or two long, as on a skin; every fourth or so catches the light or loses it)
   const at = (H.tone = (x, y, len = L * U) => {
     const t = clamp(y / len), xx = x + (wave ? Math.round(Math.sin(y * 0.42) * 1.3 * wave) : 0); let k = curl ? patch(xx, y, s, 2, 2) * 0.24 + ((x * 2 + y) % 5 === 0 ? 0.08 : 0) : patch(xx, y, s, 2, 4) * 0.13 + patch(xx + 50, y, s + 1, 2, 2) * 0.07;
-    k = k * dk + (t < 0.05 ? -0.06 : t < 0.3 ? 0.08 + (t > 0.1 && t < 0.22 && patch(xx, 3, s + 7, 2, 9) > -0.6 ? 0.2 : 0) : t < 0.6 ? 0.0 : -0.06 - (t - 0.6) * 0.2); if (l < 0.12) k += t > 0.1 && t < 0.26 ? 0.17 : 0.05;
+    k = k * dk + (t < 0.05 ? -0.06 : t < 0.3 ? 0.08 + (t > 0.1 && t < 0.22 && patch(xx, 3, s + 7, 2, 9) > -0.6 ? 0.2 : 0) : t < 0.6 ? 0.0 : -0.06 - (t - 0.6) * 0.2); if (l < 0.2) k += t > 0.1 && t < 0.26 && patch(xx, 5, s + 3, 2, 9) > -0.3 ? 0.14 : 0;
     let c = ramp(hc, k); if (t > 0.4) c = mix(c, rose, clamp((t - 0.4) * 1.1) * (patch(xx, y, s + 9, 2, 4) > 0 ? 0.95 : 0.3)); if (dye && t > 0.42) c = mix(c, ramp(dye, k * 0.8), clamp((t - 0.42) * 3.4)); return c;
   });
   C.fill(r, (x, y, w, h) => at(x, y, h)); C.fill(rg, (x, y, w, h) => { const d = [0, 1, 0, 2, 1, 3][Math.floor(noise(x >> 1, 3, s + 2) * 6)]; return y >= h - d ? null : at(x, L * U - h + y); });
@@ -121,7 +121,7 @@ function scalp(C, H) {
 }
 // the hair's own edge on the face's canvas (face.js _base calls it): behind the fringe the brow is in hair, not bare
 function hairline(C, H) {
-  const { st, tone, cover, topOff } = H, F = st.fringe, was = C.facePaint, thin = F === 'edge' || F === 'recede', M = { blunt: 14, swept: 12, parted: 9, wispy: 11, side: 12, messy: 11, locs: 10, waves: 11, rolls: 8, curls: 11, crop: 7, side_m: 7, slick: 5, edge: 6, recede: 1, hawk: 0 }[F] ?? 9;
+  const { st, tone, cover, topOff } = H, F = st.fringe, was = C.facePaint, thin = F === 'edge' || F === 'recede', M = { blunt: 14, swept: 12, parted: 9, wispy: 11, side: 12, messy: 13, locs: 12, waves: 11, rolls: 9, curls: 14, crop: 14, side_m: 13, slick: 9, edge: 14, recede: 3, hawk: 0 }[F] ?? 9;
   C.facePaint = (g) => {
     for (let x = 0; x < 64; x += 4) {
       const m = Math.abs(x + 2 - 32) / 32, raw = F === 'recede' ? 2 + (m > 0.72 ? 6 : 0) : M + Math.pow(m, 2.4) * (st.side > 6 ? 24 : 12) + (F === 'parted' ? -Math.max(0, 8 - Math.abs(x + 2 - 32)) * 0.8 : 0) + (noise(x >> 2, 3, g.n) - 0.4) * 7 - (st.shaved ? 3 : 0), lim = Math.round(raw / 4) * 4;
@@ -181,9 +181,9 @@ function fringe(C, H) {
       for (let i = -2; i < 3; i++) S(i * 1.6, 8.0, -3.9, 1.7, 1.9, 1.7, 0, i % 2 ? 0.98 : 1.03); both((s) => S(s * 4.1, 5.6, -4.1, 0.8, 2.6, 0.8, s * 6, 0.95, E));
       if (st.fringe === 'rolls' && !topOff) both((s) => { C.S.box('head', [s * 2.25, 9.0 + g * 0.7, -2.7], [3.2, 2.1, 2.6], cut(H, 3, 2, 2.5, 1, 3), { rot: [0.12, s * 0.12, s * 0.22] }); C.S.box('head', [s * 2.25, 9.0 + g * 0.7, -4.06], [1.5, 1.0, 0.3], C.swatch(ramp(H.hc, -0.5), { gloss: 0 }), { rot: [0.12, s * 0.12, s * 0.22] }); }); break;
     case 'slick': if (!topOff) for (let i = -2; i < 3; i++) { const h = Math.abs(i) % 2 ? 0.16 : 0; S(i * 1.62, 8.05 + h, -3.8, 1.7, 1.7, 1.6, 0, 1.02 - h * 0.3, { y0: 1.5 }); C.S.box('head', [i * 1.66, 8.55 + g * 0.72 + h, -0.4], [1.72, 0.7, 6.4], cut(H, 1.7, 0.7, 6.4, i + 3, 2), { sh: 1.02 - h * 0.3 }); } break;
-    case 'crop': for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 1.36; S(x, 8.2 + (i % 2) * 0.2, -3.95, 1.4, 1.5 + (i % 2) * 0.3, 1.7, j(14), i % 2 ? 1.04 : 0.98, { tip: 0 }); } break;
+    case 'crop': for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 1.36; S(x, 7.7 + (i % 2) * 0.16, -4.05, 1.4, 2.1 + (i % 2) * 0.4, 1.5, j(12), i % 2 ? 1.04 : 0.96, { tip: 0 }); } S(0, 8.35, -2.2, 7.6, 0.9, 4.4, 0, 1.02, { tip: 0 }); break;
     case 'side_m':
-      S(-2.9, 8.35, -3.4, 2.0, 1.5, 2.4, -12, 0.98); S(-0.7, 8.75, -3.9, 2.7, 1.6, 2.6, 5, 1.05); S(1.75, 8.45, -4.1, 2.6, 1.7, 2.4, 16, 1.06); S(3.3, 7.45, -4.2, 1.8, 1.7, 1.6, 24, 1.0); S(3.95, 6.3, -4.1, 1.1, 1.5, 1.3, 12, 0.94, E); S(-3.8, 7.0, -3.9, 1.0, 1.8, 1.2, -4, 0.92); S(0.6, 9.05, -1.4, 5.6, 0.8, 3.4, 4, 1.0, { tip: 0 }); break;
+      S(-2.9, 8.35, -3.4, 2.0, 1.5, 2.4, -12, 0.98); S(-0.7, 8.75, -3.9, 2.7, 1.6, 2.6, 5, 1.05); S(1.75, 8.45, -4.1, 2.6, 1.7, 2.4, 16, 1.06); S(3.3, 7.45, -4.2, 1.8, 1.7, 1.6, 24, 1.0); S(3.95, 6.3, -4.1, 1.1, 1.5, 1.3, 12, 0.94, E); S(-3.8, 7.0, -3.9, 1.0, 1.8, 1.2, -4, 0.92); S(-1.2, 7.3, -4.4, 3.2, 1.5, 0.7, 8, 0.86); S(1.5, 7.1, -4.5, 2.8, 1.4, 0.8, 16, 0.92); S(0.6, 9.05, -1.4, 5.6, 0.8, 3.4, 4, 1.0, { tip: 0 }); break;
     case 'messy': both((s) => temple(s, st.side > 6 ? 1 : 0)); for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 1.42, q = (i % 2 ? 1 : -1) * 9 + j(16); S(x * 0.94, 8.4, -3.9, 1.7, 1.9, 2.6, q * 0.5, 1.04); S(x + q * 0.02, 6.55 + j(0.6), -4.95 - (i % 2) * 0.3, 1.6, 2.6, 1.05, q, i % 2 ? 1.05 : 0.98, E); } break;
     case 'curls': for (let i = 0; i < 8; i++) { const x = (i - 3.5) * 1.14, q = 1.6 + R() * 0.7; C.S.box('head', [x, 7.7 + g * 0.6 + j(0.8), -4.4 - (i % 2) * 0.4], [q, q, q], cut(H, q, q, q, i, 3 + (i % 3)), { rot: [j(0.6), j(0.6), j(0.8)], sh: i % 2 ? 1.04 : 0.96 }); } break;
     case 'locs': both((s) => temple(s, 0)); for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 1.5, l = 2.3 + R(); S(x, 8.2, -3.95, 1.05, 1.9, 2.6, 0, 1.02); S(x * 1.05, 6.9 - l * 0.4, -4.95, 1.0, l + 1.2, 1.0, x * 2, i % 2 ? 1.0 : 0.94); } break;
@@ -203,8 +203,9 @@ function sidelocks(C, H) {
 
 // ------------------------------------------------------------------------------------------------- behind
 function curtain(C, H) {
-  // falls of hair side by side down the back, each on its own
-  const { st, R, v } = H, n = 5, len = st.curtain, k = len > 7 ? 4 : 3;
+  // falls of hair side by side down the back: long, each on a chain of its own; to the shoulders, two courses of blocks on the head
+  const { st, R, v } = H, n = 5, len = st.curtain, k = len > 7 ? 4 : 3, zb = 3.5 + v * 0.62;
+  if (len < 7) { for (let i = 0; i < 6; i++) { const u = (i / 5 - 0.5) * 2, l = len * (0.8 + R() * 0.3) - 0.6, x = u * 3.7, z = zb + 0.5 - u * u * 0.7, o = (i % 2) * 0.22; fall(C, H, [[x, 2.4, z, 1.85], [x * 1.04, 0.5, z + 0.12 + o, 2.0], [x * 1.05, 0.5 - l * 0.55, z + 0.05 + o, 1.9], [x * (st.flick ? 1.2 : 1.0), 0.5 - l, z - 0.35 + (st.flick ? 0.7 : 0) + o, 1.1]], { out: [u * 0.3, 0, 1], t: 1.15, x0: i * 1.6, y0: 6, sh: i % 2 ? 1 : 0.94 }); } return; }
   for (let i = 0; i < n; i++) { const u = (i / (n - 1) - 0.5) * 2, l = len * (1 - Math.abs(u) * (st.hime ? 0 : 0.14)) + (R() - 0.5) * (st.hime ? 0 : 1), z = 3.35 + v * 0.6 - Math.abs(u) * 0.8; strand(C, H, { name: 'fall' + i, at: [u * 3.2, 1.0, z], w: 2.15, t: 1.5 - (i % 2) * 0.25, len: l, n: k, prof: st.flick ? [1, 1.08, 1, 0.7] : st.hime ? [1, 1.03, 1.03, 1.02] : [1, 1.1, 1, 0.5], keep: ['back', 'head'], stiff: 0.08, x0: i * 1.9 }); }
 }
 function bob(C, H) {

@@ -108,13 +108,15 @@ for (const name of String(args.cells ? 'cells' : args.sheet || 'peoples').split(
         const st = Object.assign({ anim: 'idle', expr: ['content', 0.5], speed: 0, yaw }, c.state || {}), H = m.dims.H, cam = c.cam || o.cam || 'full';
         const secs = c.secs || +(o.secs || 1.2), ahead = [0, 0.62, Math.PI / 2].includes(yaw);
         const eyeY = H * 0.87, look = c.look || (ahead ? [-Math.sin(yaw) * 4, eyeY, -Math.cos(yaw) * 4] : cam === 'head' || cam === 'bust' ? [0, eyeY, 4] : [0, H * 0.8, 4]);
-        for (let t = 0; t < secs; t += step) m.update(step, Object.assign({}, st, c.then && t >= c.at ? c.then : {}, c.look === null ? {} : { look }), { worldPos: new THREE.Vector3(0, 0, 0) });
+        // (somebody who walks goes somewhere, so that what hangs from them streams: carried back to the middle for the picture)
+        for (let t = 0; t < secs; t += step) { const q = Object.assign({}, st, c.then && t >= c.at ? c.then : {}, c.look === null ? {} : { look }), v = (q.speed || 0) * step; holder.position.x -= Math.sin(yaw) * v; holder.position.z -= Math.cos(yaw) * v; holder.position.y += (q.vy || 0) * step; m.group.updateMatrixWorld(true); m.update(step, q, { worldPos: holder.position.clone() }); }
+        const O = holder.position.clone();
         m.group.updateMatrixWorld(true);
         camera.fov = 24;
         if (cam === 'ref') { const p = m.j.head.localToWorld(new THREE.Vector3(0, 0, 0)), u = m.s, D = c.dist || 3.4, a = (c.pitch ?? 11) * Math.PI / 180, cy = p.y - (c.down ?? 7.1) * u; camera.fov = (2 * Math.atan(((c.units || 38.4) / 2) * u / D) * 180) / Math.PI; camera.position.set(p.x + (c.side || 0) * u, cy + Math.sin(a) * D, p.z + Math.cos(a) * D); camera.lookAt(p.x + (c.side || 0) * u, cy, p.z); }
         else if (cam === 'head' || cam === 'bust') { const p = m.j.head.localToWorld(new THREE.Vector3(0, cam === 'head' ? 4 : 1.2, 0)), d = 8 * m.s * (c.dist || (cam === 'head' ? 3.6 : 5.6)); camera.position.set(p.x, p.y + (cam === 'head' ? 0.02 : 0.06), p.z + d); camera.lookAt(p.x, p.y, p.z); }
         else { const hh = Math.max(0.9, H * (c.tall || 1.16)); camera.position.set(0, hh * (c.camY || 0.62), hh * 2.45); camera.lookAt(0, hh * 0.46, 0); }
-        camera.updateProjectionMatrix(); r.render(scene, camera); x.drawImage(r.domElement, (i % cols) * CW, Math.floor(i / cols) * (CH + cap));
+        if (cam === 'full') { camera.position.add(O); } camera.updateProjectionMatrix(); r.render(scene, camera); x.drawImage(r.domElement, (i % cols) * CW, Math.floor(i / cols) * (CH + cap));
         scene.remove(holder); m.dispose();
       } catch (e) { err = e; console.error(c.label + ': ' + (e.stack || e)); }
       x.fillStyle = err ? '#ff6a5a' : '#e8e4d8'; x.fillText(String(c.label || '').slice(0, 40), (i % cols) * CW + 4, Math.floor(i / cols) * (CH + cap) + CH + 11);

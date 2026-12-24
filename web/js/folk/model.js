@@ -123,6 +123,13 @@ export class PersonModel extends HumanModel {
     this.chains.step(dt, s, ctx); for (const k of this.skirts) k.step(dt, s, this, ctx);
   }
 
+  // where they are looking, as they are drawn: from between the eyes, along both of them (the vision cone of F7: debug.js) -> {at, yaw, pitch}
+  sight() {
+    const h = this.j && this.j.head, g = this.gaze; if (!h || !g) return null; const o = this._sight || (this._sight = { at: new THREE.Vector3(), yaw: 0, pitch: 0 });
+    h.updateWorldMatrix(true, false); o.at.set(0, 1.95, -4).applyMatrix4(h.matrixWorld); const a = (g.x[0] + g.x[1]) / 2, b = (g.y[0] + g.y[1]) / 2; _v.set(-Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)).transformDirection(h.matrixWorld);
+    o.yaw = Math.atan2(-_v.x, -_v.z); o.pitch = Math.asin(clamp(_v.y, -1, 1)); return o;
+  }
+
   // ------------------------------------------------------------------------------------------------- carrying a child
   _belly(C, mat) {
     this.belly = null;

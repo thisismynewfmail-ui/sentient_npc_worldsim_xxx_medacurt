@@ -38,7 +38,7 @@ export class Gaze {
     }
     if (T && !this.away) {
       this.point.copy(T); o.on = this.point;
-      for (let i = 0; i < 2; i++) { _q.copy(T); head.worldToLocal(_q); const x = _q.x - (i ? 1 : -1) * 2.05, y = _q.y - 2.35, z = _q.z + 4; yaw[i] = Math.atan2(-x, Math.max(0.3, -z)) + this.off[0]; pit[i] = Math.atan2(y, Math.hypot(x, z)) + this.off[1]; }
+      for (let i = 0; i < 2; i++) { _q.copy(T); head.worldToLocal(_q); const x = _q.x - (i ? 1 : -1) * 2.07, y = _q.y - 1.95, z = _q.z + 4; yaw[i] = Math.atan2(-x, Math.max(0.3, -z)) + this.off[0]; pit[i] = Math.atan2(y, Math.hypot(x, z)) + this.off[1]; }
     } else {
       o.on = null; let yy = this.idle[0], pp = this.idle[1];
       if (held && m._ho && m._ho.gaze) { yy = m.eyeYaw / 0.22 * YAW * 0.8; pp = -m.eyePitch / 0.22 * PITCH * 0.8; }

@@ -64,8 +64,12 @@ def update(mgr, n, dt, gh, now):
 
 
 def eye_of(n, crouched=False):
-    """How high its eyes are off its feet (a person: 1.62, crouched 1.25)."""
-    return n.eye_h if is_android(n) else (1.25 if crouched else 1.62)
+    """How high its eyes are off its feet (a person's: life/npc.py eye_height; one of the Hollow in its true form: 1.62, crouched 1.25)."""
+    if is_android(n):
+        return n.eye_h
+    if n.d.get("species"):
+        return 1.25 if crouched else 1.62
+    return n.eye_height(crouched)
 
 
 # ====================================================================== the brain
