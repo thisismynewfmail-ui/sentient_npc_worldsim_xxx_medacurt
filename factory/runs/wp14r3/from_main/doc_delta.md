@@ -23,7 +23,7 @@ and a girl of 15 out of the world whose last place is in its courtyard brought i
 **new** fragment
 
 ```
-and a girl of 15 out of the world (of any town) whose last place is in its courtyard brought into the world at its gate spot; no one born in a hive or its pad - a woman whose pregnancy is due has no birth while she stands in a hive's courtyard or in its pad outside the walls (a birth queued for her there waits too, her pregnancy back on her), and once she walks clear the child comes beside her, clear of every hive and pad in that very tick (never seen in one by the browsers); `npcs._birth` never sets a child at a mother's place in a hive;
+and a girl of 15 out of the world (of any town) whose last place is in its courtyard brought into the world at its gate spot; no one born in a hive or its pad - a woman whose pregnancy is due has no birth while she stands in a hive's courtyard or in its pad outside the walls (a birth queued for her there waits too, her pregnancy back on her), and once she walks clear the child comes beside her, clear of every hive and pad in that very tick (never seen in one by the browsers); `npcs._birth` never sets a child at a mother's place in a hive or its pad; one pregnancy, one child, and none while the Hollow has her - her town's background job sent before she was taken and back after it brings none, one comes once she is free and clear, and one too when she had it in the world or waited in a pad and left the world with it, written to disk meanwhile or not;
 ```
 
 (b) **old** fragment
@@ -50,7 +50,7 @@ calm or afraid; a catch-up only to the gate) and following again once the player
 calm or afraid; a catch-up from a place on the open ground far behind only to the gate) and following again once the player is out on open ground she can walk up to (a fright at the Hollow's own about the gate cut short);
 ```
 
-and its time `~75 s` -> `~90 s` (WP-14's delta sets `~75 s`; the new section adds 10-15 s).
+and its time `~75 s` -> `~150 s` (WP-14's delta sets `~75 s`; the two new sections add most of a minute; 130-160 s on Dec 23's machine).
 
 ## docs/npc-mind.md
 
@@ -66,11 +66,14 @@ a hand resting on the belly, and the birth at term (with an unknown father, a st
 
 ```
 a hand resting on the belly, and the birth at term (with an unknown father, a stranger's genes). Never in one of the
-Hollow's hives or within 8 blocks of it (decisions): a due pregnancy waits while the mother stands in a hive's compound,
-a hall or its pad - anyone, held or free (one held in a device never comes due there at all: `devices.update_held` runs
-no body tick) - and comes at the next five-second look once she is clear (`NPCManager.birth_waits`); a birth queued for
-her while she stands there (one come due on the road and queued at a journey's end before a hive's gate, one of her
-background life's for a woman come into the world since) waits the same way, her pregnancy put back on her as it was
-(`_birth_held`); and a child is set beside her mother only where that place is clear of every hive and its 8 blocks
+Hollow's hives or within 8 blocks of it, nor to anyone the Hollow has (decisions): a due pregnancy waits while the Hollow
+has the mother, and while she stands in a hive's compound, a hall or its pad - anyone, captive or not - and comes at the
+next five-second look once she is free and clear (`NPCManager.birth_waits`; one held in a device has no such look there -
+`devices.update_held` - so none comes while she is held); a birth queued for her meanwhile (one come due on the road and
+queued at a journey's end before a hive's gate, one for a woman out of the world whose last place lies in one) waits the
+same way, her pregnancy put back on her as it was (`_birth_held`). One pregnancy is one child: a town's background job
+brings a birth only for a woman whose life it lived and who still carries it when it comes back (`_merge_bg` - one taken,
+or come into the world, since keeps hers), the index's pregnancy follows her living body (`sync_record`), and a birth ends
+it in her written record too. A child is set beside her mother only where that place is clear of every hive and its 8 blocks
 (`_birth`; else she stays where `activate` brought her into the world, which keeps anyone under 18 out of a hive).
 ```

@@ -104,8 +104,8 @@ off, not clear) - the checker's SD scene and the decision's rule unmet.
   circle first (`HollowManager.minor_zones`, the test `_minors_out` makes), then `route.minor_hive`; `clear_of_hives(pos)`
   (in doubt: not clear); `birth_waits(n)`.
 - The wait at its source: `_update_npc`'s five-second look queues a due birth only when `not self.birth_waits(n)` - while
-  she stands in a hive or its pad (anyone: a loose captive, a visitor; one held in a device never comes due there at all,
-  `devices.update_held` runs no body tick) her pregnancy stays on her, as it is, saved with her, and comes at the first
+  she stands in a hive or its pad (anyone: a loose captive, a visitor; one held in a device has no such look there,
+  `devices.update_held`, so none comes while she is held) her pregnancy stays on her, as it is, saved with her, and comes at the first
   look after she is clear. The queued event now carries her pregnancy (`"preg"`).
 - The wait at the queue (`_birth_held`, in `step`'s drain): a birth queued by another path for a mother in the world who
   stands there - `sim/travel.py`'s `_settle_companions` (one come due on the road, queued at a journey's end before a hive's
@@ -287,11 +287,11 @@ Built from `de54ee0` (`git archive HEAD` + the worktree's files, then one guard 
    keep her nerve there, or to wait farther out, that is a rule of its own (the gate spot is `route.gate_spot`: the gate's
    outside drawn out until clear of the hive and `MINOR_PAD` + 1.5).
 3. **The rest of the decision is untouched, as told**: never taking a pregnant woman and the old save's let-go are another
-   package's. Until then, a woman taken while pregnant keeps her pregnancy paused while held in a device (no body tick
-   there); one loose in a hive or its pad now has no birth until she is clear.
+   package's. Until then, a woman taken while pregnant keeps her pregnancy while held in a device (no five-second look
+   there; her due date moves on in a stasis rack alone); one loose in a hive or its pad now has no birth until she is clear.
 4. **`sim/travel.py`** (not this package's file) still queues a birth come due on the road at a journey's end; the queue's
    hold covers it before a hive's gate (`_birth_held`; check (1) queues the same event). Nothing there changed.
-5. **A base-game race, not changed here (beyond this package):** a birth from a town's background life is merged into the
+5. **(Closed by repair 1, section 7.) A base-game race, not changed here (beyond this package):** a birth from a town's background life is merged into the
    queue for a mother who may have come into the world meanwhile; if her active body still carries the pregnancy, `_birth`
    makes the child from the event and her own five-second look can later make a second. In a hive or its pad the hold now
    keeps only her own pregnancy (one birth); elsewhere it is as before.

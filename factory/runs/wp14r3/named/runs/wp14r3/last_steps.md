@@ -1,9 +1,7 @@
-# wp14r3: the last steps of the agent that had not finished (stage: repair 1; run wf_468701f5-589; written 2026-12-23T23:54Z)
+# wp14r3: the last steps of the agent that had not finished (stage: repair 1; run wf_468701f5-589; written 2026-12-24T00:09Z)
 
 ## agent a70d047a0c0a6c59e
 
-- GOT   irl who really is 12. /  / **Fix.** Pick the mother with `o.sex == "f" and 18.0 <= o.age <= 45.0 and not o.sleeping` and drop the `set_age`. If the sections before also put the ages they changed back when they end, a grown woman is always about. /  / ### 4. The pad ha
-- GOT   <persisted-output> / Output too large (32KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/30fc7db1-ecee-5afd-9d76-d36cb132ebfa/tool-results/beg5fwqld.txt /  / Preview (start and end): / # wp14r3: the last steps of the age
 - GOT   <persisted-output> / Output too large (43.7KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/30fc7db1-ecee-5afd-9d76-d36cb132ebfa/tool-results/bhs2tf7g0.txt /  / Preview (start and end): / diff --git a/sentient/sim/npcs.py
 - DID   Bash:  | D=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/30fc7db1-ecee-5afd-9d76-d36cb132ebfa/tool-results; tail -c 14000 $D/beg5fwqld.txt | head -c 13000; echo; echo ======LAST; F=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3; tail -c 9000 $F/last_steps.md
 - DID   Bash:  | D=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/30fc7db1-ecee-5afd-9d76-d36cb132ebfa/tool-results; head -c 26000 $D/bhs2tf7g0.txt
@@ -79,3 +77,5 @@ sleep 1; p
 - DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt; python3 -B $F/plan/bin/owncheck.py --repo $PWD --base factory-next --head fp/wp14r3 --allow $F/runs/wp14r3/allow.txt; tail -c 2500 $F/runs/wp14r3/report.md; grep -n "^#" $F/runs/wp14r3/report.md; ls $F/runs/wp14r3/needs_routed.md $F/runs/wp14r3/from_*.md $F/runs/wp14r3/later.md 2>&1 | tail -4; git -C .claude/worktrees/fp-wp14r3 diff factory-next --stat; sed -n 1,58p $F/runs/wp14r3/doc_delta.md; grep -n "town_watch" docs/testing.md | cut -c1-200
 - GOT   ok   sentient/sim/npcs.py / ok   tests/test_hollow_town_watch.py / CLEAN (2 files) / expedition's member in beside its leader and clears `pos_valid`; a background merge would have put him back in /    his town, 800 m away - and in every run since `ff7df47` the man is 
 - DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; timeout 595 bash -c "while kill -0 2149 2>/dev/null; do sleep 3; done"; cut -c1-200 $O/mut.txt
+- GOT   == base / wp14r3 births_only rc=1 87s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/235139_2150_births_only.log / FAIL decisions: her town's job, sent before the Singing Ossuary took her, comes back with her birth (True): no child wh
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
