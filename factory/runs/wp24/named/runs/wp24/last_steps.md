@@ -1,9 +1,7 @@
-# wp24: the last steps of the agent that had not finished (stage: repair 1; run wf_1648a02b-eab; written 2026-12-23T23:57Z)
+# wp24: the last steps of the agent that had not finished (stage: repair 1; run wf_1648a02b-eab; written 2026-12-24T00:09Z)
 
 ## agent a43bac38e8ffa8167
 
-- GOT   0 / wp24 test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/234909_1645_test_hollow_lines.log / wp24 test_hollow_captive_mind rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/23490
-- SAID  The merge is signed and tree-clean. `test_hollow_words` is red on it, so I'll check that against plain factory-next.
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24; grep -A3 '^FAIL' $L/logs/234909_1646* | cut -c1-900; grep -h '^FAIL' $L/logs/234909_164[2345]*
 S=/tmp/claude-0/s/558492699037/scratchpad; rm -rf $S/next; mkdir $S/next; git archive be88ae38 | tar -x -C $S/next; cd $S/next; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_words.py 2>&1 | grep -A3 '^FAIL' | cut -c1-900
 cd -; for p in p01_esc_hold_alien p02_heard_pattern p03_window_roundtrip p05_event_mode p06_stale_dark p07_loom_rows p08_pen_whisper; do echo "== $p"; PYTHONDONTWRITEBYTECODE=1 timeout 200 python3 -B $L/verify/$p.py 2>&1 | tail -14 | cut 
@@ -85,3 +83,5 @@ q light 1700 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp24/repair/mut
 - DID   Monitor: wp24 suites that are red, and the end of the chain | f=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/d2aa24e7-824f-58d7-91f0-c3f89deed6aa/tasks/b0xgdjfyv.output; n=0; while :; do c=$(grep -c "rc=" $f); grep "rc=" $f | tail -n +$((n+1)) | grep -v "rc=0" | cut -c1-200; n=$c; grep -q "test_hollow_aliens rc=" $f && grep -q "run_mut4 rc=" $f && { echo ALLDONE; break; }; sleep 15; done
 - DID   Bash:  | f=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/d2aa24e7-824f-58d7-91f0-c3f89deed6aa/tasks/b0xgdjfyv.output; timeout 590 bash -c "until [ \$(grep -c rc= $f) -ge 14 ]; do sleep 5; done"; cut -c1-70 $f
 - GOT   Monitor started (task b1zeefvfj, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
+- GOT   wp24 test_hollow_minds2 rc=0 41s fails=0 log=/tmp/claude-0/s/700943689 / wp24 test_hollow_captive_mind rc=0 7s fails=0 log=/tmp/claude-0/s/7009 / wp24 test_hollow_minds2 rc=0 43s fails=0 log=/tmp/claude-0/s/700943689 / wp24 test_hollow_captive_mind rc=0 11s fails=0 
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
