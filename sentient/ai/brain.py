@@ -33,7 +33,10 @@ from . import spoils as SP                # ... and one that lies by somebody de
 from . import aftermath as AF             # ... and somebody it has been used on, to look after
 from . import law as LAW                  # ... and what a guard does about somebody who has done something
 from . import chase as CH                 # ... and somebody who comes for them, or runs after them
+from . import townlife_actions as TOWNLIFE   # ... the hours of the town they live in, and the things in their rooms
+from ..sim.townlife import TownLife as TOWN
 from . import traces as TRC               # ... and blood on the ground, with nobody by it
+from . import roadgang as RG              # ... and a lane or a road to be made, by whoever will come
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 from ..androids import hooks as ANDROIDS  # the androids (sentient/androids/): what one can do in the shape it is in, and what people do about them
 
@@ -41,8 +44,15 @@ GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure
           "travel", "worship"]
 GI = {g: i for i, g in enumerate(GROUPS)}
 # what is pushed aside while someone believes they are held captive (see ai/situation.py: life_on_hold)
+# what a body asks for, whatever its owner has in mind: these take somebody even from what they have decided to do, once they press
+BODILY = {"eat", "drink", "sleep", "hygiene"}
 LIFE_GROUPS = {"work", "shop", "social", "leisure", "travel", "curiosity", "chores", "worship", "dress"}
 N_FEAT = 16
+
+
+def _bodily(c):
+    """Whether a candidate [score, class, reason, kwargs] is the body asking: food and drink however they are come by, sleep, a fire."""
+    return c[1].group in BODILY or c[1] is A.WarmUp or c[3].get("want") in ("food", "drink")
 
 THOUGHTS = {
     "sleep": ["I can barely keep my eyes open.", "Time for bed.", "A good night's sleep would fix me right up."],
@@ -73,6 +83,7 @@ class Brain:
         self.start_state = None
         self.last_scores = []
         self.moral_cache = {}
+        self.tilt = {}                         # what the model said things are worth to them just now: name -> (factor, until)
         self.cooldown = {}
         self.interrupt = None
         self.cur_score0 = 0.0          # the score the current action was chosen with
@@ -111,15 +122,11 @@ class Brain:
         """Where the person 'should' be by the clock: returns dict of weights."""
         n = self.npc
         h = ctx.hour()
-        sh = n.d.get("sched") or {}
-        wake = sh.get("wake", 6.5)
-        bed = sh.get("bed", 22.0)
-        ws, we = sh.get("work", (8.0, 17.0))
-        night = h >= bed or h < wake
-        workday = ctx.day() % 6 != 5  # one rest day in six
-        working = workday and ws <= h < we and n.profession and n.age >= 16
-        meal = any(abs(h - m) < 0.75 for m in (wake + 0.5, 12.5, 18.5))
-        out = {"night": night, "working": working, "meal": meal, "evening": we <= h < bed, "h": h}
+        life = getattr(getattr(ctx, "s", None), "life", None)          # (their day, laid round the hours of the house they work in: sim/townlife.py)
+        sh = life.sched_of(n) if life is not None else dict({"wake": 6.5, "bed": 22.0, "work": (8.0, 17.0)}, **(n.d.get("sched") or {}))
+        out = TOWN.now_of(sh, h, ctx.day())
+        out["working"] = bool(out["working"] and n.profession and n.age >= 16)          # (one rest day in six)
+        out["meal"] = any(abs(h - m) < 0.75 for m in (sh["wake"] + 0.5, 12.5, 18.5))
         return ANDROIDS.schedule(n, out) if n.d.get("android") else out
 
     def candidates(self, ctx):
@@ -142,6 +149,9 @@ class Brain:
             return out
         if n.d.get("android") and ANDROIDS.brain(self, ctx, n, out, add, sch):
             return out                                         # (in its pod, on its dock with an empty cell: androids/acts.py)
+        H = getattr(ctx.s, "hire", None) if hasattr(ctx, "s") else None
+        if H is not None and not n.sleeping:
+            H.candidates(self, n, add)                         # (what they have given their word on, and are paid for: econ/hire.py)
         # --- emergencies -------------------------------------------------
         fear = m.emotions.get("fear", 0.0)
         threat = ctx.threat_of(n)
@@ -153,7 +163,7 @@ class Brain:
         courage = n.stats.get("courage", 0.5)
         protector = ctx.protector(n) if hasattr(ctx, "protector") else \
             (n.age >= 16 and b.health() > 0.4 and n.profession in ("guard", "soldier", "hunter"))
-        near_beast = ctx.beast_near(n) if hasattr(ctx, "beast_near") else None
+        near_beast = ctx.beast_near(n) if hasattr(ctx, "beast_near") and not ANDROIDS.at_its_post(n) else None
         # (once they are in a fight they bear more before they break: actions.py Fight has the same measure)
         infight = self.current is not None and self.current.name == "fight" and getattr(self.current, "target", None) == threat
         scared = fear > (courage + 0.3 if infight else courage * 0.9) or b.health() < (0.35 if infight else 0.4)
@@ -233,6 +243,9 @@ class Brain:
                 minds = 0.35 + n.values.get("modesty", 0.5) * 0.9
                 want = 1.2 + (shame_need * 0.8 + bare * 0.8) * minds + getattr(b, "cold_stress", 0.0) * 0.7
                 if kind == "ground":
+                    at = ctx.item_pos(data["item"])
+                    if at and math.dist(at, n.pos) < 8.0:
+                        want = max(want, 1.75 + shame_need)          # (a few steps, and it is over: before running off to hide)
                     add(want, A.PickUp, "There's something there I can put on", item=data["item"])
                 elif kind == "friend":
                     add(want * 0.97, A.AskClothes, "%s can lend me something" % ctx.name_of(data["other"]), other=data["other"])
@@ -369,6 +382,7 @@ class Brain:
             add(willing * 0.6 + (0.3 if trade and sch["working"] else 0), A.Build,
                 ("The town needs hands on the new %s" % kind) if proj[1].get("kind") != "addition" else "Let's brighten up the street",
                 project=proj[1], town=proj[0], joined=joined)
+        RG.candidate(self, ctx, n, add, sch)                     # a lane or a high road being made (generation 4: ai/roadgang.py)
         # a store owner whose town now has the refined materials improves their profession block
         if job and n.age >= 18 and sch["working"] and hasattr(ctx, "station_to_upgrade"):
             sta = ctx.station_to_upgrade(n)
@@ -477,7 +491,7 @@ class Brain:
         if piety > 0.3 and m.needs["spirituality"] < 0.6:
             pew = ctx.find_seat(n, "worship")
             if pew:
-                add((1 - m.needs["spirituality"]) * piety * 1.1, A.SitAt, "I should pray", anchor=pew, what="pray")
+                add((1 - m.needs["spirituality"]) * piety * 1.1, A.SitAt, "I should pray", anchor=pew[1], building=pew[0], what="pray")
         # --- curiosity: sticks, rocks, dropped things ------------------------------------
         item = ctx.interesting_item(n)
         if item:
@@ -509,6 +523,8 @@ class Brain:
             add(trip[0], A.Travel, trip[1], dest=trip[2], dest_town=trip[3])
         add(0.12, A.Wander, "Let's stretch my legs")
         add(0.08, A.Idle, "Just a moment")
+        # --- the hours of the town: closing up, opening, an evening out; and the things in the room they are in
+        TOWNLIFE.candidates(self, ctx, n, add, sch, exposed)
         # --- explorers v2: out on an expedition (or a miner who saw ore in the rock): see ai/journey.py -------------
         JOURNEY.candidates(self, ctx, n, out, add, sch, exposed)
         # --- the Hollow near: terror of them, the curfew, the missing searched for, a captive in their pens ---------
@@ -675,12 +691,20 @@ class Brain:
             cd = self.cooldown.get(c[1].name)
             if cd and ctx.now() < cd:
                 c[0] *= 0.25
+            w = self.tilt.get(c[1].name) if self.tilt else None
+            if w is not None:
+                c[0] *= w[0] if ctx.now() < w[1] else 1.0      # (what the model said it is worth to them: ai/agent.py weigh)
         cands.sort(key=lambda c: -c[0])
         self.last_scores = [(round(c[0], 3), c[1].name, c[2]) for c in cands[:8]]
         best = cands[0]
         cur = self.current
         if cur is not None and getattr(cur, "pinned", False):
             return cur                          # (held still from F6 or a harness: Stay)
+        if cur is not None and getattr(cur, "meant", False) and (type(cur) is best[1] or best[0] < (0.95 if _bodily(best) else 1.55)):
+            return cur                          # (their own decision - True LLM Mode, ai/agent.py: only what is urgent takes them from it, or a body that can't wait)
+        M = getattr(ctx.s, "minds", None) if hasattr(ctx, "s") else None
+        if M is not None and not force:
+            M.weigh(n, self, cands)
         if cur is not None and force:
             # an interrupt (a scream, a gunshot, a blow): only something urgent replaces an action that can't be
             # dropped, and only something clearly better replaces one that can
@@ -754,6 +778,8 @@ class Brain:
             pass
         if ok is not None and not interrupted and hasattr(ctx, "on_action_end"):
             ctx.on_action_end(n, act, ok)              # what worked (or didn't) is remembered
+        if getattr(act, "meant", False):
+            ctx.s.minds.ended(n, act, bool(ok), interrupted)       # (and thought about: ai/agent.py)
         if self.start_state is not None and act.group in GI:
             r = self.reward(self.start_state, self.snapshot_state())
             if interrupted:
