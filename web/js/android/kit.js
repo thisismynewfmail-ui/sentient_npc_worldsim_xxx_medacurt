@@ -319,7 +319,8 @@ export class Kit {
           else if (one) { if (down) this.tri3(P, Q, T, g); else this.tri3(T, Q, P, g); } else if (two) { if (down) this.tri3(Q, R, T, g); else this.tri3(T, R, Q, g); }
           continue;
         }
-        if (down) this.quad(P, Q, R, T, g, uv, sz); else this.quad(T, R, Q, P, g, uv, sz);
+        if (o.inv) { const vu = [uv[2], uv[3], uv[0], uv[1], uv[6], uv[7], uv[4], uv[5]]; if (down) this.quad(Q, P, T, R, g, vu, sz); else this.quad(R, T, P, Q, g, vu, sz); }      // (seen from within: the inside of a pot)
+        else if (down) this.quad(P, Q, R, T, g, uv, sz); else this.quad(T, R, Q, P, g, uv, sz);
       }
     }
     this.qid = id;

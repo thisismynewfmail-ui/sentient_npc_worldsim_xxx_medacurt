@@ -86,6 +86,8 @@ export class Audio {
   step(mat, loud = 1) { const m = MAT[mat] || MAT.stone; this._burst(m[0] * (0.8 + Math.random() * 0.4), m[1], m[2] * 0.35 * loud, 1.2); }
   hit(mat, loud = 1) { const m = MAT[mat] || MAT.stone; this._burst(m[0], 0.06, m[2] * 0.4 * loud, 2); }
   breakBlock(mat, loud = 1) { const m = MAT[mat] || MAT.stone; this._burst(m[0] * 0.7, 0.25, m[2] * 0.7 * loud, 0.8); this._burst(m[0] * 1.4, 0.15, m[2] * 0.3 * loud, 1, 'bandpass', 0.04); }
+  // a kettle, a vent, a fire that has been fed: a soft rush of air
+  breath(loud = 1) { this._burst(2600, 0.5, 0.12 * loud, 0.6, 'highpass'); this._burst(900, 0.35, 0.08 * loud, 0.8, 'bandpass', 0.05); }
   place(mat) { const m = MAT[mat] || MAT.stone; this._burst(m[0] * 0.6, 0.09, m[2] * 0.6, 1.5); }
   // the collar chain: a sharp clink as it snaps taut, a light rattle as it swings
   chain(loud = 0.5, taut = false) {
