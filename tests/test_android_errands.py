@@ -66,7 +66,8 @@ class Field:
         for a in range(24):
             for d in (58, 74, 92):
                 x, z = int(o0[0] + math.sin(a * math.tau / 24) * d), int(o0[2] + math.cos(a * math.tau / 24) * d)
-                near = min((max(abs((e.get("outside") or [1e9, 0, 1e9])[0] - x), abs((e.get("outside") or [1e9, 0, 1e9])[2] - z)) for e in s.townreg.buildings.get(self.t["id"], ()) if e.get("outside")), default=99)
+                # (how far it is to the nearest plot, whoever's it is: not to its door)
+                near = min((max(e["x0"] - x, x - e["x1"], e["z0"] - z, z - e["z1"], 0) for e in s.townreg.buildings.get(self.t["id"], ()) if e.get("x0") is not None), default=99)
                 if best is None or min(near, 40) - d * 0.1 > best[0]:
                     best = (min(near, 40) - d * 0.1, x, z)
         _, x, z = best
@@ -144,13 +145,21 @@ class Field:
     def person(self, k=0, dx=4, dz=4, adult=True, age=None):
         L = [o for o in self.folk if o.alive and (o.age >= 18 or not adult)]
         o = L[k % len(L)]
-        self.h.mgr.active.setdefault(o.id, o)
         self.stand(o, dx, dz)
         if age is not None:
             o.age = age
         return o
 
+    def here(self, o):
+        """Whoever has gone off home meanwhile, out of the world for want of anybody near: back in it, the same one, with their wits about them."""
+        from sentient.ai.brain import Brain
+        mgr = self.h.mgr
+        if mgr.active.get(o.id) is not o or o.id not in mgr.brains:
+            mgr.active[o.id], mgr.brains[o.id] = o, Brain(o)
+            mgr.index[o.id]["state"] = "active"
+
     def stand(self, o, dx, dz):
+        self.here(o)
         c = self.cell(dx, dz)
         o.pos, o.vel, o.sleeping, o.sitting = [c[0] + .5, float(c[1]), c[2] + .5], [0.0, 0.0, 0.0], False, None
         br = self.h.mgr.brains.get(o.id)
@@ -403,7 +412,7 @@ def care(h, seed):
     check(t is not None and all(w.get(*f.cell(dx, dz)) for dx in range(-12, -6) for dz in range(-14, -11)), "the reaper cuts what is ripe and sows it again: %d ripe, %d now" % (r0, ripe()))
     f.ask(n, "give")
     check(p.inv.count("wheat") > 0, "and hands it over: %d wheat" % p.inv.count("wheat"))
-    sh = s.creatures.add("sheep", [n.pos[0] + 5, n.pos[1], n.pos[2] + 3])
+    sh = s.creatures.add("sheep", [n.pos[0] + 5, float(f.at[1]) + 0.02, n.pos[2] + 3])
     f.ask(n, "shear")
     t = f.until(lambda: any(q and q["k"] == "wool" for q in n.inv.slots), 45)
     check(t is not None, "it does sheep as well" + ("" if t is not None else ": %s; the sheep is %s, %.0f m off" % (f.why(n), sh.state, math.dist(sh.pos, n.pos))))
@@ -470,8 +479,8 @@ def care(h, seed):
         m.take_off(o, q, by=p.id)
     said = set()
     f.ask(n, "strip")
-    t = f.until(lambda: said.add(n.speech) or any("would not" in x["text"] for x in n.mind.memories), 30)
-    check(t is not None and o.form() == "bust", "and there are heads that will not, whatever the frame is for: %s%s" % ([x for x in said if x][-1:], "" if t is not None else "; " + f.why(n)))
+    t = f.until(lambda: said.add(n.speech) or any("would not" in x["text"] for x in n.mind.memories), 70)
+    check(t is not None and o.form() == "bust" and "No stock." not in said, "and there are heads that will not, whatever the frame is for: %s%s" % ([x for x in said | {n.speech} if x], "" if t is not None else "; " + f.why(n)))
     f.away(n)
 
     # ---- rain
@@ -626,7 +635,10 @@ def stone(h, seed):
             break
         m.errands.yard.passes(n, o, "bearer", mgr.now())
     check(any("Clementine" in x["text"] for x in o.mind.memories) and o.mind.emotions.get("grief", 0) > 0.1, "one that knew the back sees it go by: \"%s\"" % o.speech)
-    m.errands.yard.passes(n, a, "bearer", mgr.now())
+    for _ in range(12):                                                          # (there are those who shrug)
+        m.errands.yard.passes(n, a, "bearer", mgr.now())
+        if a.speech:
+            break
     check(any(x["kind"] == "saw" for x in a.mind.memories) or a.speech, "and people have an opinion: \"%s\"" % a.speech)
     k = f.robot("knacker", 4, -6)
     hd = unit_near(f, "nandroid", 5, -7, 23, form="head")

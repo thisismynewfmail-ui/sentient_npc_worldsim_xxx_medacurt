@@ -400,7 +400,10 @@ def folk(h, seed):
     # ---- in the course of an afternoon
     st = PE.Notice(target=n.id)
     f.still()
-    m.fit(n, "torso", P.make("nandroid", 6, "torso", 4, "777777700000", "BB-1", 1990), quiet=True)
+    # (with legs to it: one that cannot stand is picked up off the ground, and that is another conversation)
+    bd = P.make("nandroid", 6, "torso", 4, "777777700000", "BB-1", 1990)
+    bd["on"] = {q: P.make("nandroid", 6, q, 4, "777777700000", "BB-1", 1990) for q in ("l_arm", "r_arm", "l_leg", "r_leg")}
+    m.fit(n, "torso", bd, quiet=True)
     f.stand(warm, 1, 0)
     n.pos = [warm.pos[0] + 1.2, warm.pos[1], warm.pos[2]]
     mgr.engaged.pop(warm.id, None)
@@ -456,11 +459,12 @@ def folk(h, seed):
     good = f.person(3, 6, -3)
     good.tags.update({"kind": 1.0, "empathetic": 1.0, "greedy": 0.0, "proud": 0.3})
     good.stats["courage"] = 0.9
+    good0 = good.mind.rel_of(p.id)["like"]                      # (whatever they have heard about the last one)
     x = taken(good, loves=True)
     x.mind.adjust(good.id, like=-0.4)
     t = f.until(lambda: x.id in m.claims, 40, 0.5)
     f.until(lambda: x.id not in m.claims, 45, 0.5)
-    check(t is not None and x.ad["own"] == p.id and not x.ad.get("stolen") and good.mind.rel_of(p.id)["like"] > 0, "somebody honest lets it be: \"%s\"" % good.speech)
+    check(t is not None and x.ad["own"] == p.id and not x.ad.get("stolen") and good.mind.rel_of(p.id)["like"] > good0, "somebody honest lets it be: \"%s\" (came %s, %s, %.2f then %.2f)" % (good.speech, t, x.ad["own"], good0, good.mind.rel_of(p.id)["like"]))
     f.clear(x)
     # ---- what is on your belt
     head = f.one("fembot", 2, 1, 0, "me", form="head")
