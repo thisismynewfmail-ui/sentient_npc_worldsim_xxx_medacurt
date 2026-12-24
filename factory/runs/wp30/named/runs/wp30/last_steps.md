@@ -1,89 +1,98 @@
-# wp30: the last steps of the agent that had not finished (stage: build; run wf_e2b609e8-91e; written 2026-12-24T00:08Z)
+# wp30: the last steps of the agent that had not finished (stage: build; run wf_412d969d-d91; written 2026-12-24T23:48Z)
 
-## agent afa529a11c647a38f
+## agent a917130aa31366363
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep -n "def u12\|def unit_12\|U12" tests/test_hollow_factory_world.py; git diff HEAD~1 HEAD -- web/js/player.js | head -150; grep -n "admin.key" -r sentient | head
-- GOT   # hrun wp30 heavy 900 :: python3 -B tests/test_hollow_factory_world.py --world / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30  queued 2026-12-23T23:49:
-- GOT   21:  U12 the browser's use key (player.js in Node): a machine's body answers where no block does, at its anchor / 1134:def u12_use_key(): / 1154:        check(asked == [(5, 60, 5), (5, 60, 5)], "U12 the server: a machine whose anchor is past a hand's reach is left
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; sed -n 1134,1210p tests/test_hollow_factory_world.py; grep -n "rmtree\|mkdtemp\|hollow_wire" tests/test_hollow_factory_world.py; grep -n "longest" tests/test_hollow_factory_world.py; grep -n "^import\|^from\|^} from" web/js/player.js; ls web/js web/js/weapons web/js/android; tail -20 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp30/s1.txt /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp30/s2.txt
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; for f in $(ls -t $F/runs/wp30/logs/*batch.sh.log | head -2); do grep -v "^#" $f | cut -c1-1200; done; grep -n "class Run" -A130 tests/test_hollow_factory_world.py
-- GOT   Exit code 1 / def u12_use_key(): /     """The server's half first: a machine's anchor out of a hand's reach (its body hangs or stands metres from it).""" /     from sentient.sim.interact import Interact /     from sentient.world import blocks as B /     with Wire() as (
-- GOT   === test_hive_v1_pin  rc=0 2s ok=1 / === test_hollow_factory_world --unit rc=1 2s ok=72 / 28:Traceback (most recent call last): / 35:FileNotFoundError: [Errno 2] No such file or directory: '/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/hollow_wire_ttpunol
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; git show 97f41321 --stat | tail -6; git show 97f41321 | head -120; grep -n "weapons\|android" tests/test_placement.py | head; grep -n "^USE_JS" -A75 tests/test_hollow_factory_world.py | grep -n "import\|mjs\|new Player\|game" | head -40; sed -n 95,120p tests/test_hollow_factory_world.py
-- GOT   Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx /  /  tests/kinds/carillon.py         | 2 +- /  tests/test_hollow_decks.py      | 2 +- /  tests/test_hollow_panel_kind.py | 2 +- /  3 files changed, 3 insertions(+), 3 deletions(-) / commit 97f4132124
+- GOT   16:export const CS = 16, H = WORLD_H, VOL = CS * CS * H; /     from sentient.hollow import logistics as L /     from sentient.hollow.manager import HollowManager /     from sentient.items import items as I /     from sentient.sim.interact import Interact /     from sent
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; python3 - <<'E'
 p="tests/test_hollow_factory_world.py";s=open(p).read()
-a=s.index('        for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js")) if f.endswith(".js")):\n            with open(os.path.join(ROOT, "web", "js", name + ".js")')
-b=s.index('        with open(os.path.join(tmp, "models.mjs")')
-s=s[:a]+'''        for sub in ("", "weapons", "android"):
-            src, to = os.path.join(ROOT, "web", "js", sub), os.path.join(tmp, sub)
-            os.makedirs(to, exist_ok=True)
-            for name in sorted(f for f in os.listdir(src) if f.endswith(".js")):
-                with open(os.pat
-- GOT   wp30 test_hollow_factory_world rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/235215_2695_test_hollow_factory_world.log / 56:ok   U12 the server: a machine whose anchor is past a hand's reach is left to its own panel's reach (
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp30
-git add tests/test_hollow_factory_world.py; (echo "Hollow factory: the use key's check takes the client's new folders along"; cat /tmp/claude-0/s/550356310506/scratchpad/trailer) | git commit -q -F -; git cat-file -p HEAD | grep -c ^gpgsig
-grep -n "def u15" -A75 tests/test_hollow_factory_world.py | head -130; sed -n 1525,1625p tests/test_hollow_factory_world.py; cat $O/play.py | head -120; cat $O/beq.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; (timeout 900 $F/plan/bin/hrun wp30 heavy 800 tests/test_hollow_ground.py --days > $F/out/wp30/s4.txt 2>&1 &) ; cat $(ls -t $F/runs/wp30/logs/*play.log | head -1); sed -n 120,260p $F/out/wp30/play.py
-- GOT   1 / 978:def u15_pace(): / 979-    from sentient.hollow import background as BG / 980-    from sentient.hollow import manager as M / 981-    with Wire() as (s, H): / 982-        hive = v2(H, "h1") / 983-        s.player.pos = [0.5, 47.0, 0.5] / 984-        near, far, third =
-- GOT   # hrun wp30 heavy 1200 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp30/play.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30  q
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; sleep 100; cat $F/out/wp30/s*.txt; cut -c1-900 $(ls -t $F/runs/wp30/logs/*ground.log | head -1); uptime
-- GOT   wp30 batch.sh rc=1 226s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234924_1653_batch.sh.log / wp30 batch.sh rc=1 247s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234924_1655_batch.sh.log / wp30 test_ho
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/out/wp30; cat pdays.py gamedays.py loomwhy.py; ls $F/runs/wp30/logs | tail -40; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep -n "def sec_days" -A75 tests/test_hollow_ground.py; tail -c 9500 $F/runs/wp30/last_steps.md | head -c 100; grep -n "loom" $F/runs/wp30/last_steps.md | cut -c1-900 | head -20
-- GOT   import sys,random,collections / sys.path[:0]=[".","tests"] / import hollowstand as HS, test_hollow_ground as G / from sentient.hollow import beat2, background as BG, cantor as C, alloc as A / from sentient.hollow.hive_gen2 import build_hive2 / doc,size=sys.argv[1:3]; mo
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep "FAIL\|ok \|seed" $F/runs/wp30/logs/125600_2481_gamedays.log; for a in "archive medium" "harvest medium"; do PYTHONDONTWRITEBYTECODE=1 python3 -B $F/out/wp30/pdays.py $a g; done; grep -n "turned_away\|lands_between" -r sentient tests | grep -v "^tests/test_hollow_factory_world" | head -30; grep -n "def days" -A60 tests/test_hollow_ground.py
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; timeout 500 $F/plan/bin/hrun wp30 heavy 400 $F/out/wp30/gamedays.py 3 5 7 11; cut -c1-330 $(ls -t $F/runs/wp30/logs/*gamedays.log | head -1)
-- GOT   seed 3 / ok   days: a small labor hive (81 devices, 20 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.62) / ok   days: a small labor hive (81 devices, 20 women), nobody near, 4 game days: somebody at the whee
-- GOT   wp30 gamedays rc=0 32s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/235427_3878_gamedays.log / # hrun wp30 heavy 400 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp30/gamedays.py 3 5 7 11 / # cwd /home/user/sentie
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; cat > $F/out/wp30/long.py <<'E'
-import sys,random,collections,time
+def r(a,b):
+    global s
+    assert s.count(a)==1,a; s=s.replace(a,b)
+r("const { World, VOL } =","const { World, VOL, H } =")
+r("ids[i * 128 + y]","ids[i * H + y]")
+r('for sub in ("", "weapons", "android"):','for sub in ("", "weapons", "android", "kit"):')
+r("        w.set = set_\n","        w.set = set_\n        w.tile_changed = lambda x, y, z: True\n")
+open(p,"w").write(s)
+E
+F=/tmp/claude-0/s/700943689241/scratchpad/factory; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_factory_world.py --unit | grep -A8 "FAIL\|Trace\|FAILED\|ALL OK"
+c
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / FAIL U12 player.js ran in Node (t finalizeResolution (node:internal/modules/esm/resolve:275:11) /     at m
+- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $S; rm -rf trial; git clone -q --shared --no-checkout /home/user/sentient_npc_worldsim_xxx_medacurt trial; cd trial; git config commit.gpgsign false; git config user.name t; git config user.email t@t; git checkout -q origin/fp/wp30; for b in wp22 kits integ wp15r3 kitc; do git merge --no-edit origin/fp/$b 2>&1 | grep -i "conflict"; if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "== $b"; git diff | head -120; break; fi; done
+- GOT   CONFLICT (content): Merge conflict in tests/test_hollow_background.py / CONFLICT (content): Merge conflict in tests/test_hollow_decks.py / CONFLICT (content): Merge conflict in tests/test_hollow_panel_math.py / CONFLICT (content): Merge conflict in tests/test_hollow
+- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $S/trial; git merge --abort; git diff --stat origin/fp/wp30 HEAD | tail -30 | cut -c1-100; export PYTHONDONTWRITEBYTECODE=1; time python3 -B $F/out/wp30/gamedays.py 3 5 7 2>&1 | grep "FAIL\|seed\|looms\|lowest" | cut -c1-200;  python3 -B $F/out/wp30/loomwhy.py harvest medium 5 | cut -c1-400; cat $F/out/wp30/r2/*.txt | cut -c1-90
+- GOT   sentient/hollow/alloc.py      | 480 +++++++++++++++++++++++------ /  sentient/hollow/background.py |  27 +- /  sentient/hollow/cantor.py     | 452 +++++++++++++++++++-------- /  sentient/hollow/economy.py    | 361 +++++++++++++++++----- /  sentient/hollow/kindspec.py 
+- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -h "FAIL" $F/runs/wp30/logs/*_test_hollow_factory_world.log | tail -3 | cut -c1-900; cd $S/trial; git merge --no-edit origin/fp/wp28 2>&1 | grep -i "conflict"; git diff | head -60;  git diff --name-only --diff-filter=U
+- GOT   2 FAILED in 2s /   FAILED: U12 player.js ran in Node (esolve:275:11) /   FAILED: u13_vaults ran to its end
+- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$(ls -t $F/runs/wp30/logs/*_test_hollow_factory_world.log | head -1); grep  "FAIL\|Error\|u12\|U12" $L | cut -c1-900;  cd $S/trial; git log --oneline -1; git status --short | head -3; ls sentient/hollow/chores.py; export PYTHONDONTWRITEBYTECODE=1;  python3 -B $F/out/wp30/gamedays.py 3 5 7 2>&1 | grep "FAIL\|seed\|looms\|lowest\|Error" | cut -c1-200;  python3 -B $F/out/wp30/loomwhy.py harvest medium 5 | cut -c1-400
+- GOT   FAIL W4 ... every stock within 15 % of its cap of the twin's ({'lumen': (0.63, 0.41)}) / 1 FAILED in 155s /   FAILED: W4 ... every stock within 15 % of its cap of the twin's ({'lumen': (0.63, 0.41)}) / 28b6ad46 Merge remote-tracking branch 'origin/fp/wp28' into HEAD
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; cat sentient/hollow/kspec/loom.py | head -120; grep -n "^def \|^class " sentient/hollow/alloc.py
+- GOT   """KindSpec row: the Labor Loom (sentient/hollow/kindspec.py; v1 values from dev_basic.Loom, dev_loom and the v1 tables of / cantor, holds, devices and alien_mind; the v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain / data.""" /  / _RESTED = 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; sed -n 398,534p sentient/hollow/alloc.py; sed -n 1566,1662p sentient/hollow/alloc.py; sed -n 2505,2660p sentient/hollow/alloc.py
+- GOT   def need_vector(lv): /     """The Cantor's need vector (economy_minds.md 5.2), each 0..1, from the hive's levels (a dict: economy.view and /     economy.needs' inputs, or the harness's model): /  /         stock, target, cap, pipeline, debt   {res: amount} - need clam
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+cat > $F/out/wp30/loomneed.py <<'E'
+"""why nobody is sent to the looms: loomneed.py <doctrine> <size> <seed>: every decision's want, gate count, exits"""
+import sys,random,collections
 sys.path[:0]=[".","tests"]
 import hollowstand as HS, test_hollow_ground as G
-from sentient.hollow import beat2, background as BG, economy as ECO
+from sentient.hollow import beat2, background as BG, alloc as A, economy as ECO
 from sentient.hollow.hive_gen2 import build_hive2
-doc,size,seed,days=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4])
+doc,size,seed=sys.argv[1],sys.argv[2],int(sys.argv[3])
 random.seed(seed)
 H=HS.stand_h(); H.lands_between=True
 hive=HS.v2_hive(H,HS.trim_plan(build_hive2(seed,doc,size)))
-HS.fill(H,hive,max(8,int(H.capacity_of(hive)*.45)),seed=seed)
-def beat(H,hive,dtc,now):
-    for _ in range(10): BG.land
-- GOT   12 {'held': 34} {'berth': 9, 'frame': 8, 'cradle': 2, 'organ': 4, 'dynamo': 3, 'loom': 3, 'cocoon': 5, 'pens': 0} [1.0, 1.0, 1.0] E 0.00 fb {'lamps': {'tag': False, 'by': None, 'decks': [1, 2]}} {'torque': 0.5, 'sap': 0.7, 'water': 0.6, 'pneuma': 0.6, 'rhythm'
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep -n "to_pen" -r sentient | head -20; grep -n "^def _run" -A110 sentient/hollow/beat2.py; sed -n 1700,1960p sentient/hollow/background.py; git -C . branch -a | grep -E "fp/(wp22|integ|kits|wp23|wp28|wp30)"; for b in fp/wp22 fp/integ fp/kits; do git log --oneline -3 HEAD..$b 2>/dev/null; done
-- GOT   sentient/hollow/background.py:51:                            back to a pen (to_pen) - the manager's _hive_beat, right after beat2.run / sentient/hollow/background.py:52:    to_pen(H, hive, nid, why, prio, now, wait)   a pending move (in the world an order) to th
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; for b in integ kits wp22 wp23 wp28; do echo "== $b"; git log --no-merges --oneline HEAD..fp/$b | wc -l; git diff --stat HEAD...fp/$b | tail -25; done; git diff HEAD...fp/integ -- sentient/hollow/beat2.py | head -60; grep -n "wp22\|kits\|integ\b" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/RESUME_NOW.md | cut -c1-500 | head -20
-- GOT   == integ / 1 /  tests/test_hollow_background.py | 209 +++++++++++++++++++++++++--------------- /  tests/test_hollow_econz.py      |   6 +- /  tests/test_hollow_minds2.py     |  12 ++- /  tests/test_hollow_panel_math.py |  19 +++- /  4 files changed, 157 insertions(+), 89 
-- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; cd $S; git clone -q --shared --no-checkout /home/user/sentient_npc_worldsim_xxx_medacurt trial; cd trial; git config commit.gpgsign false; git config user.name t; git config user.email <address>; git checkout -q origin/fp/wp30; for b in integ kits wp22; do echo "== $b"; git merge --no-edit origin/fp/$b 2>&1 | grep -i "conflict\|fail"; git diff --name-only --diff-filter=U; done; git status --short | head; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls $F/runs/kits $F/runs/wp22; head -40 $F/runs/kits/READY.md | cut -c1-900
-- GOT   == integ / == kits / CONFLICT (content): Merge conflict in sentient/hollow/cantor.py / Automatic merge failed; fix conflicts and then commit the result. / sentient/hollow/cantor.py / == wp22 / fatal: Exiting because of an unresolved conflict. / sentient/hollow/cantor.py / M  
-- DID   Bash:  | cd /tmp/claude-0/s/550356310506/scratchpad/trial; git diff | head -80
-- GOT   diff --cc sentient/hollow/cantor.py / index 304b3455,2845dd52..00000000 / --- a/sentient/hollow/cantor.py / +++ b/sentient/hollow/cantor.py / @@@ -2293,16 -2300,11 +2300,22 @@@ def _roster_short(H, hive, cs, now, sna /           errors.report("the Cantor v2: the rosters
-- DID   Bash:  | cd /tmp/claude-0/s/550356310506/scratchpad/trial; python3 - <<'E'
-import re
-p="sentient/hollow/cantor.py";s=open(p).read()
-s=re.sub(r"<<<<<<< HEAD\n.*?=======\n(.*?)>>>>>>> [^\n]*\n",r"\1",s,flags=re.S);open(p,"w").write(s)
-E
-git commit -qam "t kits"; git merge --no-edit origin/fp/wp22 2>&1 | grep -i conflict; git diff | head -150; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/runs/kits/stage.json $F/runs/wp22/stage.json $F/runs/integ/stage.json | grep -E '"id"|now|head|as_of'; wc -l $F/runs/kits/uncommitted.patch $F/runs/wp22/uncommitted.patch
-- GOT   CONFLICT (content): Merge conflict in sentient/hollow/cantor.py / Automatic merge failed; fix conflicts and then commit the result. / diff --cc sentient/hollow/cantor.py / index f554eb02,b142df07..00000000 / --- a/sentient/hollow/cantor.py / +++ b/sentient/hollow/cantor
-- DID   Bash:  | cd /tmp/claude-0/s/550356310506/scratchpad/trial; python3 - <<'E'
-import re
-p="sentient/hollow/cantor.py";s=open(p).read()
-s=re.sub(r"<<<<<<< HEAD\n.*?=======\n(.*?)>>>>>>> [^\n]*\n",r"\1",s,flags=re.S)
-s=s.replace("if lives and _depart(","if lives and (m.get(\"kind\") == \"seek\" or not _lulled(hive, now)) and _depart(")
+HS.fill(H,hiv
+- GOT   Exit code 1 / [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / h 6 loom want 0.2223 gate 11 of 18 cands of 39 {'plates': 0.0, 'silk': 0.0, 'lumen': 0.37, '
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+sed -i 's/if i in (8,20):.*/if i in (8,20,40):/; s/v=ECO.view(hive); print.*/st=hive["eco"]["stats"]; print("   target",getattr(ECO,"targets",lambda h:None)(hive)); print("   made",st["made"]); print("   used",st["used"])/' $F/out/wp30/loomneed.py
+grep -n "def target\|^TARGET\|\"plates\"\|\"silk\"" sentient/hollow/{economy,beat2,growth,background,logistics,cantor}.py | head -60
+PYTHONDONTWRITEBYTECODE=1 python3 -B $F/out/wp30/loomneed.py harvest medium 5 2>&1 | tail -14
+git log --format="%h %an %s" -5 -- tests/test_hollow_ground.py
+- GOT   sentient/hollow/economy.py:148:          "resin": 4.0, "designs": 0.0, "gel": 8.0, "food": 6.0, "plates": 10.0, "silk": 8.0, "gems": 4.0, / sentient/hollow/economy.py:151:            "lumen": 40.0, "gel": 10.0, "towndust": 12.0, "food": 60.0, "designs": 3.0, "pl
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; sed -i 's/"weapons", "android", "kit"):/"weapons", "android", "kit", "far", "fauna", "folk"):/' tests/test_hollow_factory_world.py
+PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_factory_world.py --unit | grep -A8 "FAIL\|Trace\|FAILED\|ALL OK\|U12"; sed -n 1640,1725p tests/test_hollow_factory_world.py; L=$(grep -l "W4 " $F/runs/wp30/logs/*_test_hollow_factory_world.log | xargs ls -t | head -1); grep -v "^ok   U" $L | tail -75 | cut -c1-420; cat $F/out/wp30/r2/s.txt | cut -c1-70;  (cd /tmp/claude-0/s/550356310506/scratchpad/trial; python3 -B tests/test_hollow_g
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / ok   U12 the server: a machine whose anchor is past a hand's reach is left to its own panel's reach (it 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep -rn "palette.js\|palette'" web/js | grep import | head; grep -n "re.sub\|for sub in" tests/test_placement.py tests/test_collision.py tests/test_kit_use.py | head; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -h FAIL $F/runs/wp30/logs/*cantor2.log | cut -c1-500|sort -u; cat $F/out/wp30/r2/s.txt | tail -3|cut -c1-70
+- GOT   web/js/kit/stuff.js:4:import { tables } from './palette.js'; / web/js/kit/index.js:2:import './palette.js'; / web/js/kit/arch.js:6:import { tables } from './palette.js'; / web/js/glow.js:10:import { paletteFor, hex } from './kit/palette.js'; / tests/test_placement.py:
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; python3 - <<'E'
+p="tests/test_hollow_factory_world.py";s=open(p).read()
+a='''re.sub(r"from '(\\.\\.?/[a-z0-9_/]+)\\.js'", r"from '\\1.mjs'", f.read())'''
+assert a in s
+s=s.replace(a,'''re.sub(r"(from|import) '(\\.\\.?/[a-z0-9_/]+)\\.js'", r"\\1 '\\2.mjs'", f.read())''')
 open(p,"w").write(s)
 E
-git commit -qam "t wp22"; F=/tmp/claude-0/s/700943689241/scratchpad/factory; export PYTHONDONTWRITEBYTECODE=1
-(timeout 300 python3 -B tests/test_hollow_ground.py --days > ../tg.txt 2>&1 &); python3 -B $F/out/wp30/long.py harvest medium 11 8 | cut -c1-230; sleep 5; grep "ok \|FAIL\|fail" ../tg.txt
-- GOT   12 {'held': 28, 'pen': 6} {'berth': 5, 'frame': 8, 'cradle': 2, 'organ': 4, 'dynamo': 3, 'loom': 1, 'cocoon': 5, 'pens': 6} [1.0, 1.0, 1.0] E 0.00 fb {'lamps': {'tag': False, 'by': None, 'decks': [1, 2]}} {'torque': 0.5, 'sap': 0. / 24 {'held': 31, 'pen': 3} {'m
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; cat > $F/out/wp30/away.py <<'E'
-"""Three founded hives in the real game, nobody near, N game days: do they live? away.py <seed> <days> <v1|all>"""
-import sys,os,time,tempfile,shutil,random,math,collections
-sys.path[:0]=[os.getcwd(),"tests"]
-import test_hollow_factory_world as T
-from sentient.core import errors
-from sentient.hollow import economy as ECO
-def main():
-    seed,days,live=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]
-    T.only_live(live); data=tempfile.mkdtemp(prefix="away_"); run=T.Run(data).new(seed); s=run.s; H=run.H
-    run.around(s.player.pos[0],s.pl
-- GOT   1262:def only_live(want): / 1263-    """The kinds the hives of this run build: v1's fourteen ("v1", the suite's own measure), every row that is live / 1264-    ("all": with the factory's own packages merged), or v1's and those named ("lung,galley").""" / 1265-    fr
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_factory_world.py --unit | grep -A8 "FAIL\|Trace\|ALL OK\|U12" | cut -c1-300
+for s in 4242 7 99; do ($F/plan/bin/hrun wp30 heavy 900 tests/test_hollow_factory_world.py --world $s > $F/out/wp30/r2/w$s.txt 2>&1 &) ; done
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / ok   U12 the server: a machine whose anchor is past a hand's reach is left to its own panel's reach (it 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; git add tests/test_hollow_factory_world.py; git commit -q -F - <<'E'; git cat-file -p HEAD | grep -c '^gpgsig'; git log --oneline -1
+Hollow factory: the wiring's suite in the 192 high world with the client's new folders
+
+The use key's check takes kit, far, fauna and folk along and follows their bare imports; the vault check's world answers
+tile_changed, which a hand in a chest asks for since main.
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKK4N1zTca92zEzVcDN
+E
+cat $F/out/wp30/play.py | head -120; wc -
+- GOT   1 / c49df0f3 Hollow factory: the wiring's suite in the 192 high world with the client's new folders / """WP-30: play a factory hive on the real server, as the browser would: F6 found, fly over the decks, panels, a wall, a vault, a day away, back.""" / import sys, os
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ($F/plan/bin/hrun wp30 heavy 600 $F/out/wp30/play.py > $F/out/wp30/r2/play.txt 2>&1 &); find / -name "use_check*" -not -path "/proc/*" 2>/dev/null | head; ls tools | head -50; which chromium google-chrome; ls ~/.cache/ms-playwright /opt/pw-browsers 2>/dev/null; cat $F/out/wp30/r2/w*.txt $F/out/wp30/r2/s.txt| cut -c1-90 | tail -8; grep -n "use_check" $F/runs/wp30/last_steps.md | cut -c1-600 | head -5; head -60 tests/test_hollow_ufo_client.py | grep -n "playwright\|chrom" ; grep -rln "playwright" tests tools | head
+- GOT   android_gallery.mjs / arsenal_play.mjs / arsenal_poses.mjs / atlas_preview.mjs / build_windows.py / build_windows.sh / concept_specs.py / creature_gallery.mjs / device_gallery.mjs / dump_kindspec.py / dump_registry.py / find_spots.py / fx_shots.mjs / hive_plans.py / hollow_devices_galler
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -h "FAIL\|Error" $F/runs/wp30/logs/*plan_msg.log | cut -c1-600 | sort -u; sed -n 1,140p tools/hollow_tour.mjs
+- GOT   FAILED: world coordinates: every device's anchor lies in its hall's box (122 devices; off: ['h1:murmur:1']) / 1 FAILED in 75s / FAIL world coordinates: every device's anchor lies in its hall's box (122 devices; off: ['h1:murmur:1']) / // The tour v2 (CLIENT 10.4, pl
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep -n "chromium.launch\|spawn(\|page.evaluate\|__game\|window.G\b\|async function" tools/hollow_tour.mjs | head -60; F=/tmp/claude-0/s/700943689241/scratchpad/factory; tail -40 $F/runs/wp30/logs/*_play.log 2>/dev/null | tail -45 | cut -c1-330; cat $F/out/wp30/r2/w*.txt | cut -c1-80
+- GOT   111:async function api(p, body) { / 115:async function apiGet(p, q) { / 262:async function main() { / 264:  const srv = spawn('python3', ['-B', 'main.py', '--no-browser', '--port', String(port), '--data', data], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: {
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; sed -n 262,375p tools/hollow_tour.mjs; sed -n 436,556p tools/hollow_tour.mjs; git diff be88ae38 HEAD -- web/js/player.js | grep "^[-+]" | grep -n "devPick\|pickDevice"; grep -n "pickDevice" -A40 web/js/hollow/devices.js | head -80; F=/tmp/claude-0/s/700943689241/scratchpad/factory;  cat $F/out/wp30/r2/{w,p}*.txt | cut -c1-80
+- GOT   async function main() { /   const t0 = Date.now(); /   const srv = spawn('python3', ['-B', 'main.py', '--no-browser', '--port', String(port), '--data', data], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep -n "hdev_open" web/js/*.js web/js/hollow/*.js | head; grep -n "locked" web/js/input.js | head -20; grep -n "pointerLock\|requestPointerLock\|__TEST\|force_lock" web/js/*.js | head; sed -n 225,330p web/js/player.js; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/out/wp30/r2/{w,p}*.txt | cut -c1-80; tail -5 $(ls -t $F/runs/wp30/logs/*_play.log | head -1) | cut -c1-200
+- GOT   web/js/game.js:346:    on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); }); / web/js/hollow/devpanel.js:6://  * a panel v2 spec (hdev_open with pv 2: CONTROLS' protocol, verbatim - no adapter) through DevicePanel: the hive's / web/js/hollow/devp
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $F/out/wp30/use_check.mjs <<'E'
+// Item 16 in the real browser: the crosshair on a machine's BODY (never its anchor block), the use key pressed: does its panel open?
+//   node use_check.mjs <worktree> <data dir> <out dir> [port]     (founds a small labor hive; a world already in the data dir is loaded)
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const [ROOT, data, out, port = '8874'] = process.argv.slice(2);
+const { chromium } = createRequire(ROOT + '/tools/x.mjs')('playwright');
+fs.mkdirSyn
+- GOT   Running at http://127.0.0.1:8874/ /  Saves and settings: /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/use /  Close this window (or press Ctrl+C) to quit. The world is saved automatically. / ================================================================
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next 2>/dev/null && git log --oneline -1 && git status --short | head -3; cd /tmp/claude-0/s/550356310506/scratchpad; rm -rf fnext; git clone -q --shared --no-checkout /home/user/sentient_npc_worldsim_xxx_medacurt fnext; cd fnext; git checkout -q 3076f61c; export PYTHONDONTWRITEBYTECODE=1; (python3 -B tests/test_hollow_plan_msg.py 2>&1 | grep "FAIL"; python3 -B tests/test_hollow_cantor2.py 2>&1 | grep FAIL; python3 -B tests/test_hollow_ground.py --days 2>&1 | grep FAIL) | cut -c1-260; F=/tmp/claude-0/s/700943689241/scratchpad/factory;cat $F/out/wp30/r2/{w,p,s}*.txt | cut -c1-80 | grep -v rc=0; tail -4 $(ls -t $F/runs/

@@ -1,0 +1,3 @@
+wp30 test_hollow_factory_world rc=1 2s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234049_2594_test_hollow_factory_world.log
+wp30 test_hollow_ground rc=1 8s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234051_2675_test_hollow_ground.log
+wp30 gamedays rc=0 44s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234059_2786_gamedays.log
