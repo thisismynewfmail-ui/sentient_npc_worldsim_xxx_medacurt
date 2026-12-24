@@ -1203,6 +1203,19 @@ def f2_answers():
         print("skip F2 on the live registry: none of the %d answer kinds (%s) is live yet - the check is vacuous until "
               "they go live (the model above is the proof); it runs by itself once one does"
               % (len(sources), ", ".join(sources)))
+    # no rest kind built yet (the first waves of the live registry): the answer's rest is a holding place no harsher than
+    # hers, else a pen - never the harsher berth; a registry whose rest kinds are all harsher than hers is a fault still
+    early = {k: r for k, r in MODEL.items() if k not in ("shelfward", "somnarium")}
+    r = woman("r0", st="sess", kind="ganglion", dev="gan0", ask="replaced")
+    ds = [dev("gan0", "ganglion", free=0), dev("brt0", "berth")]
+    pens = [{"id": "p1", "deck": 1, "free": 3, "lit": True}]
+    mv = [m for m in A.allocate(dict(snap([r], ds), pens=pens, kinds=early), rng=random.Random(3)) if m.nid == "r0"]
+    check(A.check_answers(early) == [] and [m.dest for m in mv] == ["pen:p1"],
+          "F2 no rest kind built yet: the screaming relay's rest is a pen, never the harsher berth (%r; %r)"
+          % (A.check_answers(early), mv))
+    hard = dict(early, shelfward=dict(MODEL["shelfward"], body=dict(MODEL["shelfward"]["body"], exertion=0.9)))
+    check(A.plan_of(hard).rest == ("shelfward",) and any("no rest kind is gentler" in b for b in A.check_answers(hard)),
+          "F2 ... a registry whose only rest kind is harsher than hers is refused still (%r)" % A.check_answers(hard)[:2])
     plan = A.plan_of(MODEL)
     pairs = []
     for key, a in A.ANSWERS.items():
@@ -3640,16 +3653,31 @@ def w_lands_at_end():
     c = next(x for x in C.snapshot(H, hive, H.now(), cs)["cands"] if x["nid"] == "lw")
     check(e is not None and e > H.now() + GH and c.get("st") == "sess",
           "WP-28: renewed at her own loom, her clock runs afresh (ends in %.1f gh)" % (((e or 0) - H.now()) / GH))
+    # ... and who has an open break: read through WP-28's dev_cradle.breaks where it is merged (a stand-in of its contract
+    # here where it is not: without it nobody is injured, and nothing fails)
     from sentient.hollow import dev_cradle as DC
     med = H.s.npcs.index["lw"].setdefault("med", {})
-    got = []
-    for knit in (0.2, 1.0):                              # (a wrist broken at the loom / the same wrist knit)
-        med["inj"] = {"arm": knit}
-        c = next(x for x in C.snapshot(H, hive, H.now(), cs)["cands"] if x["nid"] == "lw")
-        got.append((bool(DC.breaks(med)), bool(c.get("injured"))))
-    med.pop("inj", None)
-    check(got == [(True, True), (False, False)],
-          "WP-28: a break that does not hold yet: the rosters are told that she is injured, until it does (%r)" % got)
+
+    def injured():
+        out = []
+        for knit in (0.2, 1.0):                          # (a wrist broken at the loom / the same wrist knit)
+            med["inj"] = {"arm": knit}
+            c = next((x for x in C.snapshot(H, hive, H.now(), cs)["cands"] if x["nid"] == "lw"), None)
+            out.append(None if c is None else bool(c.get("injured")))
+        med.pop("inj", None)
+        return out
+    had = DC.__dict__.get("breaks")
+    try:
+        DC.breaks = had or (lambda m: {p: k for p, k in (m.get("inj") or {}).items() if k < 1.0})
+        got = injured()
+        del DC.breaks
+        without = injured()
+    finally:
+        if had is not None:
+            DC.breaks = had
+    check(got == [True, False] and without == [False, False],
+          "WP-28: a break that does not hold yet: the rosters are told that she is injured, until it does (%r); on a tree "
+          "without dev_cradle.breaks nobody is, and every woman is still read (%r)" % (got, without))
 
 
 @guarded

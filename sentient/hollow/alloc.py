@@ -983,7 +983,8 @@ def check_answers(kinds=None, answers=None):
     """Audit F2 as a function: every answer only lowers fit (a factor in 0..1), bars a kind for a while, parts a pair,
     trusts her readings less or sends her to rest - and every kind it can send her to (its rest kinds, or an explicit
     `to`) has an exposure profile at most the kind it answers, and no crown.  A field outside ANSWER_KEYS (a session,
-    a destination by another name ...) is refused.  kinds: rows ({kind: row}) or None (the live registry).  Returns
+    a destination by another name ...) is refused.  While no rest kind is live at all her rest is a gentle holding
+    place, or a pen (_answer_to, _way_out): that is no fault; rest kinds that are all harsher than hers are.  kinds: rows ({kind: row}) or None (the live registry).  Returns
     the list of what is wrong ([] when every answer is gentle)."""
     plan = plan_of(kinds)
     bad = []
@@ -1006,9 +1007,9 @@ def check_answers(kinds=None, answers=None):
             sp = plan.kinds[src].profile
             here = list(dests)
             if a.get("rest"):
-                if not plan.rest_for(src):
+                if plan.rest and not plan.rest_for(src):
                     bad.append("%s: no rest kind is gentler than %s" % (key, src))
-                here += [(r, "rested") for r in plan.rest_for(src)]
+                here += [(r, "rested") for r in _answer_to(plan, src)]
             for d, how in here:
                 if d not in plan.kinds:
                     bad.append("%s: %s to %r, no kind" % (key, how, d))
@@ -1289,8 +1290,9 @@ class _Decision(object):
                 elif flag.startswith("debt:"):
                     self.crit.add(flag[5:])
         # how far this decision looks ahead (snap["ahead"], clock s from now - past the next decision; absent: now): out of
-        # the world a session that ends before then is planned for at this one - a hive nobody watches decides every 40 or 120 s, and half a game hour
-        # past her end the restraints open (audit F3).  Her move lands at her end, never before it (cantor._carry_out)
+        # the world a session that ends before then is planned for at this one - a hive nobody watches decides every 40 or
+        # 120 s, and half a game hour past her end the restraints open (audit F3).  Her move lands at her end, never
+        # before it (cantor._carry_out)
         self.till = self.now + max(0.0, _num(snap.get("ahead"), 0.0))
         # the women: sorted by id, then the seeded shuffle (every tie broken by it)
         women = []

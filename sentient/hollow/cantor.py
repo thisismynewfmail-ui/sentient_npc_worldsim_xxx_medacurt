@@ -1044,10 +1044,11 @@ def _pens_snap(hive):
 
 
 def _injured(med):
-    """Has she a broken bone that does not hold yet (the breaks labour raises: med["inj"], dev_cradle.breaks)?  The rosters
-    drop her until it does (5.6)."""
+    """Has she a broken bone that does not hold yet (the breaks labour raises: WP-28's med["inj"], read through its
+    dev_cradle.breaks where that is merged - without it nobody breaks one)?  The rosters drop her until it does (5.6)."""
     from . import dev_cradle
-    return bool(dev_cradle.breaks(med))
+    fn = getattr(dev_cradle, "breaks", None)
+    return bool(fn(med)) if callable(fn) else False
 
 
 def _session_end(kd, since, ah, tk):
