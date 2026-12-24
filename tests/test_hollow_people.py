@@ -1210,10 +1210,10 @@ def people_js():
     return PEOPLE_JS.replace("/*EXPRS*/[]", json.dumps(names)).replace("/*OPEN*/[]", json.dumps(opened))
 
 
-def node_run(node, tmp, name, js):
+def node_run(node, tmp, name, js, timeout=300):
     with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
         f.write(js.replace("import('three')", "import('file://%s')" % THREE))
-    r = subprocess.run([node, os.path.join(tmp, name)], capture_output=True, text=True, timeout=300, cwd=tmp)
+    r = subprocess.run([node, os.path.join(tmp, name)], capture_output=True, text=True, timeout=timeout, cwd=tmp)
     try:
         return json.loads(r.stdout.strip().splitlines()[-1])
     except (ValueError, IndexError):
@@ -2063,6 +2063,7 @@ globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width 
 globalThis.document = { createElement: () => new Canvas() };
 const THREE = await import('three');
 const P = await import('./person.mjs');
+await import('./folk/index.mjs');                          // (the people as the game draws them)
 (await import('./reg.mjs')).setReg({ clothes: CFG.clothes });
 const { DeviceVisuals, kindDef, kindMeta } = await import('./hollow/devices.mjs');
 await import('./hollow/poses_all.mjs');
@@ -2092,8 +2093,9 @@ const dev = D.devAt(X0, Y, X0);
 cam.position.set(dev.mid.x + 2.5, dev.mid.y + 1, dev.mid.z - 3); cam.lookAt(dev.mid); cam.updateMatrixWorld();
 
 // ---- the women: four builds and outfits, any height
-const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }, x);
-const LOOKS = { slim: {}, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, seed: 909, form: 'slim' }, x);
+const TROUSERS = { outer_bottom: { k: 'clothes:work_trousers', col: '#4a4438' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' }, feet_outer: { k: 'clothes:work_boots', col: '#3a2e24' } };
+const LOOKS = { slim: { outfit: TROUSERS }, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, outfit: TROUSERS, hairstyle: { style: 'long_straight' } },
   'long skirt': { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
   dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } },
   'wide sleeves': { fat: 0.4, form: 'classic', outfit: { outer_top: { k: 'clothes:kimono', col: '#5a1a4a' } }, hairstyle: { style: 'long_waves' } } };
@@ -2175,69 +2177,87 @@ function lay(G, root, wantStatic, tag) {
   });
 }
 
-// ---- her body as boxes (every box person.js built, base layer; clothes sit 1.3 cm outside it) and her skirts as walls
-const partOf = (m, o) => { let q = o; while (q && !m.j[q.name]) q = q.parent; const n = q ? q.name : '?';
-  return n === 'head' || n === 'neck' ? (o === m.meshes.head ? 'head' : 'hair') : /shoulder/.test(n) ? 'upper arm' : /elbow|wrist|grip/.test(n) ? 'forearm+hand' : /hip[LR]/.test(n) ? 'thigh' : /knee|ankle/.test(n) ? 'shin+foot' : 'torso'; };
-const inv = new THREE.Matrix4(), W = new THREE.Vector3(), R3 = new THREE.Matrix4(), EU = new THREE.Euler();
-function boxesOf(m) {                                 // [{o, part, side, c, s, rot, inv}]
-  const L = [];
-  m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let q = o; q; q = q.parent) if (q.visible === false) return;
-    const part = partOf(m, o);
-    o.geometry.userData.boxes.forEach((b, i) => { const mn = Math.min(...b.s); if (mn < 0.35) return;      // (a flat layer)
-      const hair = part === 'head' && i > 1; L.push({ o, part: hair ? 'hair' : part, side: /L$/.test((o.parent && o.parent.name) || '') ? 'L' : /R$/.test((o.parent && o.parent.name) || '') ? 'R' : '', b,
-        rot: b.rot ? new THREE.Matrix4().makeRotationFromEuler(EU.set(b.rot[0], b.rot[1], b.rot[2])).setPosition(b.c[0], b.c[1], b.c[2]).invert() : null }); }); });
+// ---- her body as the blocks folk/mesh.js builds her of, clothes and hair and all (fit_modules keeps them: eight corners each,
+// and the bones they follow), posed as the skin over them is; and her skirts' walls as they are drawn, folds and all
+const JOINT = new Set(['head', 'neck', 'chest', 'spine', 'hips', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR']);
+const PART = { head: 'head', neck: 'head', chest: 'torso', spine: 'torso', hips: 'torso', shoulder: 'upper arm', elbow: 'forearm', hand: 'hand (holds on)', hip: 'thigh', knee: 'shin+foot', ankle: 'shin+foot' };
+const Lm = new THREE.Matrix4(), Li = new THREE.Matrix4();
+function boxesOf(m) {                                 // [{c: 8 corners at rest, W: each one's [bone, weight, ...], part, foot}]
+  const L = [], B = m.skeleton.bones, no = new Map(B.map((b, i) => [b.name, i]));
+  let skull = false;
+  for (const q of m.body.geometry.userData.blocks) {
+    const e = (a, b) => Math.hypot(q.c[a][0] - q.c[b][0], q.c[a][1] - q.c[b][1], q.c[a][2] - q.c[b][2]);
+    if (Math.min(Math.max(e(0, 1), e(4, 5)), Math.max(e(1, 2), e(5, 6)), Math.max(e(0, 4), e(2, 6))) < 0.35) continue;      // (a flat layer)
+    const W = q.W.map((w) => { const l = w.filter(([n]) => no.has(n)), t = l.reduce((a, [, x]) => a + x, 0) || 1; return l.map(([n, x]) => [no.get(n), x / t]); });
+    let b = B[W[0].slice().sort((x, y) => y[1] - x[1])[0][0]], loose = false;
+    const low = B[W[4].slice().sort((x, y) => y[1] - x[1])[0][0]];
+    while (!JOINT.has(b.name) && no.has(b.parent.name)) { loose = loose || m.j[b.name] !== b; b = b.parent; }
+    const n = b.name.replace(/[LR]$/, '');
+    let part = PART[n] || 'torso';
+    if (n === 'head') { if (!skull && !loose) skull = true; else part = 'hair'; } else if (loose) part = 'hair';
+    L.push({ c: q.c, W, part, foot: /^(ankle|toe)/.test(low.name) });
+  }
   return L;
 }
-const corner = new THREE.Vector3(), lo = [0, 0, 0], hi = [0, 0, 0];
-function near(G, m, bx, reach, fn) {                  // every point within `reach` m of the box: fn(i, how deep inside (> 0) or how far outside (< 0), m)
-  const { o, b } = bx, s = m.s, r = reach / s;
-  lo[0] = lo[1] = lo[2] = 1e9; hi[0] = hi[1] = hi[2] = -1e9;
+let BM = [];
+function bonesOf(m) {                                 // each bone's matrix, from rest to the device's frame
+  Lm.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).invert();
+  BM = m.skeleton.bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(Lm, b.matrixWorld).multiply(m.skeleton.boneInverses[i]).elements);
+}
+const SIDES = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], Q8 = Array.from({ length: 8 }, () => [0, 0, 0]);
+function near(G, bx, fn) {                             // every point within the block: fn(i, how deep inside, its lowest corner)
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], mid = [0, 0, 0];
   for (let k = 0; k < 8; k++) {
-    corner.set((k & 1 ? 1 : -1) * (b.s[0] / 2 + r), (k & 2 ? 1 : -1) * (b.s[1] / 2 + r), (k & 4 ? 1 : -1) * (b.s[2] / 2 + r));
-    if (bx.rot) corner.applyMatrix4(R3.copy(bx.rot).invert()); else { corner.x += b.c[0]; corner.y += b.c[1]; corner.z += b.c[2]; }
-    corner.applyMatrix4(o.matrixWorld); D._toLocal(dev, corner, corner);
-    lo[0] = Math.min(lo[0], corner.x); lo[1] = Math.min(lo[1], corner.y); lo[2] = Math.min(lo[2], corner.z); hi[0] = Math.max(hi[0], corner.x); hi[1] = Math.max(hi[1], corner.y); hi[2] = Math.max(hi[2], corner.z);
+    const p = bx.c[k], o = Q8[k]; o[0] = o[1] = o[2] = 0;
+    for (const [b, w] of bx.W[k]) { const e = BM[b]; for (let d = 0; d < 3; d++) o[d] += w * (e[d] * p[0] + e[d + 4] * p[1] + e[d + 8] * p[2] + e[d + 12]); }
+    for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], o[d]); hi[d] = Math.max(hi[d], o[d]); mid[d] += o[d] / 8; }
   }
-  inv.copy(o.matrixWorld).invert();
+  const P = [];                                        // (its sides as planes, two to each, their backs to its middle)
+  for (const [a, b, c, d] of SIDES) for (const [u, v, w] of [[a, b, c], [a, c, d]]) {
+    const A = Q8[u], B = Q8[v], C = Q8[w], x = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], y = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+    let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = Math.hypot(...n); if (l < 1e-9) continue;
+    n = n.map((q) => q / l); let k = n[0] * A[0] + n[1] * A[1] + n[2] * A[2]; if (n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] > k) { n = n.map((q) => -q); k = -k; }
+    P.push([n[0], n[1], n[2], k]);
+  }
   for (let x = Math.floor(lo[0] / CELL); x <= Math.floor(hi[0] / CELL); x++) for (let y = Math.floor(lo[1] / CELL); y <= Math.floor(hi[1] / CELL); y++) for (let z = Math.floor(lo[2] / CELL); z <= Math.floor(hi[2] / CELL); z++) {
     const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
     if (a) for (const i of a) {
-      W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]); D._toWorld(dev, W); W.applyMatrix4(inv);
-      if (bx.rot) W.applyMatrix4(bx.rot); else { W.x -= b.c[0]; W.y -= b.c[1]; W.z -= b.c[2]; }
-      const ex = Math.abs(W.x) - b.s[0] / 2, ey = Math.abs(W.y) - b.s[1] / 2, ez = Math.abs(W.z) - b.s[2] / 2;
-      const d = ex < 0 && ey < 0 && ez < 0 ? -Math.max(ex, ey, ez) : -Math.hypot(Math.max(0, ex), Math.max(0, ey), Math.max(0, ez));
-      if (d * s > -reach) fn(i, d * s, W);
+      const X = G.xyz[i * 3], Y1 = G.xyz[i * 3 + 1], Z = G.xyz[i * 3 + 2]; let d = 9;
+      for (const p of P) { d = Math.min(d, p[3] - p[0] * X - p[1] * Y1 - p[2] * Z); if (d <= 0) break; }
+      if (d > 0) fn(i, d, lo[1]);
     }
   }
 }
-// a skirt's four walls (front, back, both sides), each ring to ring: how many points of the machine lie IN the cloth (+-5 mm)
+// a skirt's walls: how many points of the machine lie IN the cloth (+-5 mm), each once
+const c4 = Array.from({ length: 4 }, () => new THREE.Vector3()), eA = new THREE.Vector3(), eB = new THREE.Vector3(), eN = new THREE.Vector3(), E5 = 0.005;
 function clothOf(G, m, fn) {
+  const had = new Set();
   for (const sk of m.skirts) {
-    const R = sk.rings; if (!R) continue;
-    const mesh = sk.mesh, s = m.s; mesh.updateWorldMatrix(true, false); inv.copy(mesh.matrixWorld).invert();
-    const box = new THREE.Box3().setFromBufferAttribute(sk.geo.attributes.position), c = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
-    for (let k = 0; k < 8; k++) { corner.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(mesh.matrixWorld); D._toLocal(dev, corner, corner);
-      c[0] = Math.min(c[0], corner.x); c[1] = Math.min(c[1], corner.y); c[2] = Math.min(c[2], corner.z); c[3] = Math.max(c[3], corner.x); c[4] = Math.max(c[4], corner.y); c[5] = Math.max(c[5], corner.z); }
-    for (let x = Math.floor(c[0] / CELL); x <= Math.floor(c[3] / CELL); x++) for (let y = Math.floor(c[1] / CELL); y <= Math.floor(c[4] / CELL); y++) for (let z = Math.floor(c[2] / CELL); z <= Math.floor(c[5] / CELL); z++) {
-      const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
-      if (a) for (const i of a) {
-        W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]); D._toWorld(dev, W); W.applyMatrix4(inv);
-        for (let r = 0; r + 1 < R.length; r++) {
-          const A = R[r], B = R[r + 1], seg = (y0, z0, y1, z1) => { const dy = y1 - y0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((W.y - y0) * dy + (W.z - z0) * dz) / Math.max(1e-9, dy * dy + dz * dz))); return [Math.hypot(W.y - y0 - dy * t, W.z - z0 - dz * t), t]; };
-          const f = seg(A.y[0], A.zf, B.y[0], B.zf), k = seg(A.y[1], A.zb, B.y[1], B.zb), e = 0.005 / s;
-          if (f[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * f[1]) { fn(i, 'front'); break; }
-          if (k[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * k[1]) { fn(i, 'back'); break; }
-          const t = (f[1] + k[1]) / 2, zf = A.zf + (B.zf - A.zf) * t, zb = A.zb + (B.zb - A.zb) * t, wy = [A.y[0] + (B.y[0] - A.y[0]) * t, A.y[1] + (B.y[1] - A.y[1]) * t];
-          const top = Math.max(A.y[0], A.y[1]), bot = Math.min(B.y[0], B.y[1]);
-          if (W.z > zf && W.z < zb && W.y < top && W.y > bot && Math.abs(Math.abs(W.x) - (A.w + (B.w - A.w) * t)) < e && wy) { fn(i, 'side'); break; }
+    const mesh = sk.mesh, p = mesh.geometry.attributes.position, per = p.count / 4 / sk.N; if (mesh.visible === false) continue;
+    Lm.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).invert(); Li.multiplyMatrices(Lm, mesh.matrixWorld);
+    for (let q = 0; q + 3 < p.count; q += 4) {
+      let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+      for (let k = 0; k < 4; k++) { const v = c4[k].fromBufferAttribute(p, q + k).applyMatrix4(Li); x0 = Math.min(x0, v.x - E5); y0 = Math.min(y0, v.y - E5); z0 = Math.min(z0, v.z - E5); x1 = Math.max(x1, v.x + E5); y1 = Math.max(y1, v.y + E5); z1 = Math.max(z1, v.z + E5); }
+      for (let x = Math.floor(x0 / CELL); x <= Math.floor(x1 / CELL); x++) for (let y = Math.floor(y0 / CELL); y <= Math.floor(y1 / CELL); y++) for (let z = Math.floor(z0 / CELL); z <= Math.floor(z1 / CELL); z++) {
+        const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
+        if (a) for (const i of a) {
+          if (had.has(i)) continue;
+          for (const [u, v] of [[1, 2], [2, 3]]) {
+            eA.subVectors(c4[u], c4[0]); eB.subVectors(c4[v], c4[0]); eN.crossVectors(eA, eB); const n2 = eN.lengthSq(); if (n2 < 1e-14) continue;
+            W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]).sub(c4[0]);
+            if (Math.abs(W.dot(eN)) > E5 * Math.sqrt(n2)) continue;
+            const s = V.crossVectors(W, eB).dot(eN) / n2, t = V.crossVectors(eA, W).dot(eN) / n2;
+            if (s >= 0 && t >= 0 && s + t <= 1) { had.add(i); fn(i, 'ring ' + Math.floor(q / 4 / sk.N) + ' of ' + per); break; }
+          }
         }
       }
     }
   }
 }
+const W = new THREE.Vector3();
 
 // ---- each seat in turn: the heights, the builds and outfits, her modes, both shown states
-const PARTS = ['head', 'hair', 'upper arm', 'forearm+hand', 'thigh', 'shin+foot', 'torso'];
+const PARTS = ['head', 'hair', 'upper arm', 'forearm', 'hand (holds on)', 'thigh', 'shin+foot', 'torso'];
 const flat = (map) => [...map].map(([k, v]) => [k, v]).sort((a, b) => b[1].v - a[1].v);
 out.seats = [];
 for (let slot = 0; slot < M.seats.length; slot++) {
@@ -2263,15 +2283,16 @@ for (let slot = 0; slot < M.seats.length; slot++) {
         moments++;
         const where = [h, look, mode + (em ? ' ' + em[0] : '')], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
         // (a machine deep in her makes a hundred thousand hits a moment: only the deepest of each part against each of hers is written)
+        bonesOf(m);
         for (const G of [G0, G1]) for (const bx of boxes) {
-          const low = -bx.b.s[1] / 2, arm = bx.part === 'forearm+hand', sits = bx.part === 'thigh' || bx.part === 'torso', foot = bx.part === 'shin+foot';
-          near(G, m, bx, 0, (k, d, w) => {
+          const sits = bx.part === 'thigh' || bx.part === 'torso';
+          near(G, bx, (k, d, low) => {
             if (d <= 0.002) return;
-            const spot = arm ? (w.y < low + 3.4 ? 1 : 0) : sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : foot && w.y < low + 0.05 / m.s ? 1 : 0;
+            const spot = sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : bx.foot && G.xyz[k * 3 + 1] < low + 0.05 ? 1 : 0;
             const at = G.who[k] * 16 + PARTS.indexOf(bx.part) * 2 + spot;
             if (d <= (deepest[at] || 0)) return;
             deepest[at] = d;
-            hits.set(names[G.who[k]] + ' | ' + (arm ? (spot ? 'hand (holds on)' : 'forearm') : bx.part + (spot ? (sits ? ' (sat on)' : ' (stood on)') : '')), { v: d, at: pt(G, k), where });
+            hits.set(names[G.who[k]] + ' | ' + bx.part + (spot ? (sits ? ' (sat on)' : ' (stood on)') : ''), { v: d, at: pt(G, k), where });
           });
         }
         for (const G of [G0, G1]) clothOf(G, m, (k, wall) => note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }));
@@ -2368,16 +2389,21 @@ def fit_faults(seat, h):
 
 
 def fit_modules(tmp):
-    """The modules again, with her boxes and her skirts' rings kept on her geometry (person.js itself does not need them)."""
+    """The modules again, with the blocks a person is built of kept on their geometry (folk/mesh.js itself does not need them)."""
     copy_modules(tmp)
-    path = os.path.join(tmp, "person.mjs")
+    path = os.path.join(tmp, "folk", "mesh.mjs")
     with open(path, encoding="utf-8") as f:
         src = f.read()
-    for a, b in (("  box(c, s, F, opts = {}) {", "  box(c, s, F, opts = {}) {\n    (this.boxes || (this.boxes = [])).push({ c: c.slice(), s: s.slice(), rot: opts.rot ? opts.rot.slice() : null });"),
-                 ("    g.computeBoundingSphere();\n    return g;", "    g.computeBoundingSphere(); g.userData.boxes = this.boxes;\n    return g;"),
-                 ("    const P = this.pos, N = this.nor;\n", "    const P = this.pos, N = this.nor; this.rings = rings;\n")):
+    rings = "R.map((q) => { const w = q.w / 2, z = [q.f, q.b]; return [[w, 0], [-w, 0], [-w, 1], [w, 1]].map(([x, k]) => [at[0] + (q.x || 0) + x, at[1] + q.y, at[2] + z[k]]); })"
+    for a, b in (("    const skip = o.skip || [], SIDE = ", "    for (let i = 0; i + 1 < M; i++) this.blocks.push({ c: [C[i].FR, C[i].FL, C[i].BL, C[i].BR, C[i + 1].FR, C[i + 1].FL, C[i + 1].BL, C[i + 1].BR], "
+                  "W: [0, 0, 0, 0, 1, 1, 1, 1].map((k) => C[i + k].W) });\n    const skip = o.skip || [], SIDE = "),
+                 ("    // the light runs smoothly round and along\n", "    if (!o.map) { const C = " + rings + "; for (let i = 0; i + 1 < M; i++) this.blocks.push({ c: C[i].concat(C[i + 1]), W: [0, 0, 0, 0, 1, 1, 1, 1]"
+                  ".map((k) => R[i + k].W || o.W) }); }\n    // the light runs smoothly round and along\n"),
+                 ("    const Wl = o.Wlow,", "    this.blocks.push({ c: [q.FR, q.FL, q.BL, q.BR, q.fr, q.fl, q.bl, q.br], W: [W, W, W, W].concat(Array(4).fill(o.Wlow || W)) });\n    const Wl = o.Wlow,"),
+                 ("    this.bones = bones;\n", "    this.bones = bones; this.blocks = [];\n"),
+                 ("    const g = new THREE.BufferGeometry();\n", "    const g = new THREE.BufferGeometry(); g.userData.blocks = this.blocks;\n")):
         if a not in src:
-            check(False, "person.js still builds her of boxes and rings as the fit reads them (%r not found)" % a.strip()[:60])
+            check(False, "folk/mesh.js still builds a person of blocks as the fit reads them (%r not found)" % a.strip()[:60])
         src = src.replace(a, b, 1)
     with open(path, "w", encoding="utf-8") as f:
         f.write(src)
@@ -2411,7 +2437,7 @@ def fit_run(node, keys):
                "looks": ["slim", "broad and long-haired", "long skirt", "dress", "wide sleeves"] if full else ["broad and long-haired", "long skirt"]}
         cm = captive_mind()
         with ThreadPoolExecutor(3) as ex:
-            return dict(zip(keys, ex.map(lambda k: node_run(node, tmp, "fit_%s.mjs" % k, FIT_JS.replace("/*CFG*/{}", json.dumps(dict(cfg, key=k, modes=fit_modes(cm, k, full))))), keys)))
+            return dict(zip(keys, ex.map(lambda k: node_run(node, tmp, "fit_%s.mjs" % k, FIT_JS.replace("/*CFG*/{}", json.dumps(dict(cfg, key=k, modes=fit_modes(cm, k, full)))), 900), keys)))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
