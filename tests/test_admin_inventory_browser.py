@@ -165,7 +165,17 @@ const G = (fn, arg) => page.evaluate(fn, arg);
 const send = (m) => G((m) => window.__boot.game.link.send(m), m);
 // the panel's NPC-side grid rebuilds only on the npc_inspect poll, so a DOM read right after a drag is stale;
 // force a refresh (the server answers from truth) and let the rebuild land before reading
-const syncPanel = async () => { await send({ t: 'npc_inspect', id: cfg.npc }); await sleep(1200); };
+// (two answers and a frame, not so many seconds: on a page drawn in software an answer alone can take one and a half - and the first
+// to come may be to the panel's own poll, asked before the drag)
+const syncPanel = async () => {
+  for (let i = 0; i < 2; i++) {
+    await G((id) => new Promise((r) => {
+      const L = window.__boot.game.link, ws = L.ws, h = (e) => { if (typeof e.data === 'string' && e.data.includes('"npc_inspect"')) { ws.removeEventListener('message', h); requestAnimationFrame(() => setTimeout(r, 60)); } };
+      ws.addEventListener('message', h); setTimeout(r, 12000); L.send({ t: 'npc_inspect', id });
+    }), cfg.npc);
+  }
+  await sleep(300);
+};
 try {
   await page.goto(base + '/');
   await page.waitForFunction(() => window.__boot && window.__boot.menu, null, { timeout: 180000 });
