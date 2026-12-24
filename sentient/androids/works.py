@@ -104,6 +104,8 @@ class Works:
         if B.IS_STATION[bid] and bid in (B.STATIONS["assembly_cradle"], B.STATIONS["android_desk"], B.STATIONS["recycler_press"]):
             e = s.townreg.building_at(x, z)
             name = B.BLOCKS[bid]["name"]
+            if m.plants.front(conn, x, y, z, bid):
+                return True
             if name == "recycler_press":
                 self.show(conn, e, (x, y, z), kind="recycler", tab="sell")
             else:
@@ -445,6 +447,7 @@ class Works:
             secs = round((REPAIR_SECS[0] + REPAIR_SECS[1] * max(0, to - q["q"])) * (0.45 if len(refs) > 1 else 1.0), 1)
             end += secs
             self.jobs.append({"ref": ref, "to": to, "end": end, "secs": secs, "key": self.open["key"], "pos": list(self.open["pos"]), "name": P.name(q), "pid": id(q)})
+            self.m.devices.later(max(0.0, end - secs - now), lambda c=tuple(int(v) for v in self.open["pos"]), k=P.look(q), a=q["q"], s=secs, i=n.id if n else None: self.m.devices.ops.tell(c, "assembly_cradle", "repair", i, self.s.player.id, dur=s, look=k, q0=a, to=to))
             self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "weld", "id": n.id if n else None, "pos": [self.open["pos"][0] + 0.5, self.open["pos"][1] + 1.0,
                                                                                                                  self.open["pos"][2] + 0.5], "secs": round(end - now, 1)})
         self.s.push_inventory(conn)
@@ -643,12 +646,22 @@ class Works:
             if n.id in p.party:
                 p.party.remove(n.id)
             self.mgr.witness(n.pos, "cruelty", p.id, n.id)
-            self.m.unmake(n, "put through a press by %s" % p.name, p.id)
-        for k, c in r["scrap"]:
-            left = p.inv.add(I.make(k, c))
-            if left:
-                self.s._throw(left)
-        self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "press", "id": None, "pos": pos, "k": 1.0})
+        ops = self.m.devices.ops
+        if ops.on.get(tuple(self.open["pos"])):
+            return self.m.notify(conn, "It is still busy with the last one.")
+        somebody = None if ref.startswith("i:") else n
+
+        def crush():
+            ops.show(look=r.get("look"), body=r.get("body"), alive=bool(r.get("alive")), slot=r.get("slot"), nm=r.get("name"))
+            if somebody is not None:
+                self.m.unmake(somebody, "put through a press by %s" % p.name, p.id)
+            for k, c in r["scrap"]:
+                self.m.devices.give(conn, I.make(k, c))
+            self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "press", "id": None, "pos": pos, "k": 1.0})
+        if ops.slow:
+            ops.at(tuple(int(v) for v in self.open["pos"]), "recycler_press", "crush", crush, by=p.id)
+        else:
+            crush()
         self.mgr.hear_noise(pos, 0.9, "work", p.id)
         self.s.push_inventory(conn)
         self.send()
@@ -699,6 +712,26 @@ class Works:
         n = self.mgr.active.get(aid)
         e = self.entry(key)
         at = None
+        works = self.m.plants.all.get(key)
+        if works is not None:
+            # (no press on the counter here: back through the wall, on to the belt with the rest)
+            if n is not None:
+                at = (n.ad.get("at") or {}).get("p")
+                AP.say(self.mgr, n, "beg_off", force=True, part="head")
+                self.m.unmount(n)
+            else:
+                d = self.mgr.load_record(aid) or {"android": {}}
+                at = (d["android"].get("at") or {}).get("p")
+                d["android"]["at"] = None
+                self.mgr._write(d) if d.get("id") else None
+                f = self.m.fix.get(tuple(at or ()))
+                if f:
+                    f["aid"] = None
+            works.hand_in(aid=aid, by="shop", at="in2")
+            if e is not None and at:
+                from . import populate
+                populate.rack_one(self.m, self.town_of(e), e, at, self.mgr.rng, now)
+            return
         if n is not None:
             at = (n.ad.get("at") or {}).get("p")
             AP.say(self.mgr, n, "beg_off", force=True, part="head")
@@ -814,7 +847,7 @@ class _Phen:
     """Just enough of a person for menu.traits (a record that is nobody yet)."""
 
     def __init__(self, d):
-        self.phen = d.get("phen") or {}
+        self.d, self.phen = d, d.get("phen") or {}
 
 
 __all__ = ["Works", "clamp", "Q_NAMES", "SLOT_NAMES"]

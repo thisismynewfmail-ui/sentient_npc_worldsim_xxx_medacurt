@@ -5,6 +5,10 @@ the pad, the Atelier of Faces under the quarters with the Vault Hall as a mezzan
 and the Lavage lane, the vestibule at the ramp's foot, the domed Intake Hub with the Carousel and the Tally's count-room,
 the domed Paddock under a light-shaft, the Catacomb (two Shelf Ward galleries joined by the Bell-Well, tiers on catwalks),
 the west wing (the racks and deep pens), the two stair towers' heads.
+
+The surface's shafts, stairs and ramp hold most of this deck where it is; a layout variant (variants.py) turns what they
+leave free: the west wing half round (the racks south of its corridor, the deep pens north), a small hive's one gallery
+north of the Bell-Well, the Keepers' Hall beside the Paddock (spots.keepers_hall).
 """
 import math
 
@@ -236,15 +240,15 @@ def catacomb(h):
     balconies round the well joining every strip."""
     big = h.size == "large"
     levels = 3 if big else 2
-    two = h.size != "small"
-    if two:
+    names = ("shelf_s", "shelf_n") if h.size != "small" else ("shelf_n",) if h.form("gallery") == "north" else ("shelf_s",)
+    if "shelf_n" in names:
         h.carve_spans("shelf_n", vault(-1, 0, 9, 24, F1, 8, 9, axis="z"), deck=1, rib=2, flesh=80)
-    h.carve_spans("shelf_s", vault(-1, 36, 9, 60, F1, 8, 9, axis="z"), deck=1, rib=2, flesh=80)
+    if "shelf_s" in names:
+        h.carve_spans("shelf_s", vault(-1, 36, 9, 60, F1, 8, 9, axis="z"), deck=1, rib=2, flesh=80)
     wc = (4.5, 30.0)
     h.carve_spans("bell_well", union(dome(wc[0], wc[1], 6.0, F1, 9, 0), box(-1, 24, 9, 36, F1, -6)), deck=1, rib=3, flesh=80,
                   centre=wc)
     gals = {"shelf_n": (list(range(6, 25, 2)), (0, 1), "n"), "shelf_s": (list(range(36, 55, 2)), (59, 60), "s")}
-    names = ("shelf_s", "shelf_n") if two else ("shelf_s",)
     # the tiers' niches (every level, both walls), then the devices in the table's order: per level, south then north,
     # west wall then east
     rows = []
@@ -334,15 +338,19 @@ def catacomb(h):
 
 def west_wing(h):
     """Beyond the Catacomb (low: 6 high, beyond the skirt): the Transport Racks (v1's racks moved) and the deep pens (v1's
-    under-pens moved), joined to the Bell-Well by a corridor.  A small hive's wing sits closer."""
+    under-pens moved), joined to the Bell-Well by a corridor.  A small hive's wing sits closer.  A variant turns the wing
+    half round about its corridor: the racks to the south, the deep pens to the north."""
     small = h.size == "small"
     wx = -8 if small else -14
-    h.carve_spans("corr1_racks", box(wx, 27, -2, 31, F1, -10), deck=1, rib=0, kind="corridor")
-    h.carve_spans("racks", box(-18, 8, -5, 23, F1, -9) if small else box(-26, 8, -9, 23, F1, -9), deck=1, rib=6)
-    h.carve_spans("racks_link", box(wx, 24, wx + 2, 28, F1, -10), deck=1, rib=0, kind="corridor")
-    h.carve_spans("pens_d1", box(-16, 33, -5, 39, F1, -11) if small else box(-23, 33, -10, 39, F1, -11), deck=1, rib=0,
+    over = h.form("wing") == "over"
+    v = h.at(2, -82 if small else -94, -1) if over else h
+    h.frames["racks"] = h.frames["pens_d1"] = v
+    h.carve_spans("corr1_racks", box((-17 if small else -23) if over else wx, 27, -2, 31, F1, -10), deck=1, rib=0, kind="corridor")
+    v.carve_spans("racks", box(-18, 8, -5, 23, F1, -9) if small else box(-26, 8, -9, 23, F1, -9), deck=1, rib=6)
+    v.carve_spans("racks_link", box(wx, 24, wx + 2, 28, F1, -10), deck=1, rib=0, kind="corridor")
+    v.carve_spans("pens_d1", box(-16, 33, -5, 39, F1, -11) if small else box(-23, 33, -10, 39, F1, -11), deck=1, rib=0,
                   flesh=120)
-    h.carve_spans("pens_link", box(wx, 30, wx + 2, 34, F1, -10), deck=1, rib=0, kind="corridor")
+    v.carve_spans("pens_link", box(wx, 30, wx + 2, 34, F1, -10), deck=1, rib=0, kind="corridor")
     dx, dz = (-22 if small else -30), -33
     cols = (V1.RACKS_TRANSPORT if h.doctrine == "transport" else V1.RACKS)[h.size]
     rows = ((42, SOUTH, 43, 41, 44), (55, NORTH, 54, 56, 53), (49, NORTH, 48, 50, 47))
@@ -356,20 +364,20 @@ def west_wing(h):
             for yy in range(-14, -10):
                 for z in (za, zf):
                     if lattice or yy == -11:
-                        h.set(x + dx, yy, z + dz, BONE)
+                        v.set(x + dx, yy, z + dz, BONE)
             if not (za == 42 and x >= 12) and not (za == 55 and wx <= x + dx <= wx + 2):
                 for yy in range(-14, -10):
-                    h.set(x + dx, yy, zb + dz, BONE if x % 2 else CARAPACE)
-            h.set(x + dx, -15, zf + dz, CONDUIT, PIPE_X)
-            h.set_undef(x + dx, -16, zf + dz, DECK)
+                    v.set(x + dx, yy, zb + dz, BONE if x % 2 else CARAPACE)
+            v.set(x + dx, -15, zf + dz, CONDUIT, PIPE_X)
+            v.set_undef(x + dx, -16, zf + dz, DECK)
         for x in xs:
             for t in V1.TIERS:
-                h.dev("berth", (x + dx, t, za + dz), f, (x + dx, -14, zs + dz), "racks", 1)
+                v.dev("berth", (x + dx, t, za + dz), f, (x + dx, -14, zs + dz), "racks", 1)
             for c in ((x, -14, zs), (x, -14, zf), (x, -13, zf), (x, -12, zf)):
-                h.reserve((c[0] + dx, c[1], c[2] + dz))
+                v.reserve((c[0] + dx, c[1], c[2] + dz))
     pdx, pdz = (-38 if small else -46), -16
     for (x0, door_x) in ((24, 25), (29, 30), (33, 34))[:h.n("pen_down")]:
-        h.pen(x0 + pdx, 52 + pdz, x0 + 2 + pdx, 54 + pdz, -14, (door_x + pdx, -14, 51 + pdz), NORTH, False, "pens_d1")
+        v.pen(x0 + pdx, 52 + pdz, x0 + 2 + pdx, 54 + pdz, -14, (door_x + pdx, -14, 51 + pdz), NORTH, False, "pens_d1")
 
 
 def stairs_down(h):

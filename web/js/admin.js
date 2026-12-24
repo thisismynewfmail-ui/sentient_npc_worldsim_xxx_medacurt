@@ -11,12 +11,14 @@
 // The Hollow (docs/hollow.md): the world bar's Aliens group founds a hive at the middle of the view or sends a harrow-ship
 // across it ({t: 'hollow_admin'}); the selected person's panel has an "Alien abduction (UFO)" button the server's
 // npc_inspect answer keeps up to date (d.ufo = {ok, why, hive}: disabled, with the reason in words, when it can't be done).
+import { chooseSkin } from './skinfile.js';
 import * as THREE from 'three';
 import { h, clear, panel, clamp, titleCase } from './util.js';
 import { slotContent } from './ui.js';
 import { icon } from './icons.js';
 import { keyName } from './input.js';
 import { uiConfirm } from './dialog.js';
+import { WORLD_H } from './shapes.js';
 
 const SLOTS = ['hat', 'face', 'jacket', 'inner_top', 'outer_top', 'inner_bottom', 'outer_bottom', 'feet_inner', 'feet_outer'];
 const FLY_IN = 1.05, FLY_OUT = 0.9;          // seconds: the camera's flight out of your eyes, and back into them
@@ -31,7 +33,7 @@ export class Admin {
   constructor(game) {
     this.game = game;
     this.active = false;
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.08, 1500);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.08, 3600);
     this.focus = new THREE.Vector3();
     this.dist = 28; this.yaw = 0.6; this.pitch = 0.95;
     this.tool = 'inspect';
@@ -79,6 +81,8 @@ export class Admin {
       this.pitch = 0.95;
       this.cutLevel = Math.floor(p[1]) + 3;
       this.cutNow = this.cutLevel + CUT_SKY;
+      // (in your eyes from the first moment, whoever asks before the next picture where one is looking from: viewCamera)
+      this.camera.position.copy(from.pos); this.camera.quaternion.copy(from.q); this.camera.fov = from.fov; this.camera.updateProjectionMatrix();
     }
     this.fly = { dir: 1, t: 0, dur: FLY_IN, from };
     document.body.classList.add('admin');
@@ -216,7 +220,7 @@ export class Admin {
 
   _groundAt(x, z) {
     const w = this.game.world;
-    for (let y = 127; y > 0; y--) { const id = w.get(Math.floor(x), y, Math.floor(z)); if (id > 0 && this.game.reg.blocks[id].solid) return y + 1; }
+    for (let y = WORLD_H - 1; y > 0; y--) { const id = w.get(Math.floor(x), y, Math.floor(z)); if (id > 0 && this.game.reg.blocks[id].solid) return y + 1; }
     return 64;
   }
 
@@ -331,6 +335,10 @@ export class Admin {
       h('label', { style: { marginLeft: '10px' } }, god, ' God mode'),
       h('label', { style: { marginLeft: '10px' }, title: 'Freeze hunger, thirst, tiredness and other needs where they are (they can still get better). Not God mode.' }, pause, ' Pause meters'),
       h('label', { style: { marginLeft: '10px' }, title: 'Switch off only their food and water meters: they never get hungry or thirsty. Everything else runs as normal.' }, nofood, ' No hunger/thirst')));
+    // a skin file to look like: its outfit and layers are worn, its arms' width is in their genes from then on (web/js/folk/suit.js)
+    if (!d.android && !(d.appearance && d.appearance.al)) b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '6px', alignItems: 'center' } }, h('label', {}, 'Look'),
+      h('button', { class: 'btn small', title: 'A 64 × 64 (or 64 × 32) PNG in the usual layout, with broad or narrow arms', onclick: () => chooseSkin((q) => send('skinfile', { file: q.id, slim: q.slim }), (e) => g.ui.notify('info', e)) }, icon('mirror'), 'Skin file…'),
+      d.appearance && d.appearance.skinfile ? h('button', { class: 'btn small', onclick: () => send('skinfile', { file: null }) }, 'Their own look') : h('span', { class: 'muted' }, 'their own')));
     if (d.sex === 'f' && !d.android && (d.age ?? 0) >= 18 && d.alive !== false) {
       // pregnancy (adult women): on/off and how far along; the belly, gait and the birth at term all follow
       const month = (f) => (f === null || f === undefined ? '' : 'month ' + Math.min(9, Math.floor(f * 9) + 1) + ' of 9');

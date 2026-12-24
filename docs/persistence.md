@@ -53,6 +53,20 @@ file and is brought up to date the same way when it is read back. (Worlds saved 
 had changed; those files stay and load as they are.) A building a town finishes while one of its chunks lies saved on
 disk is written into that chunk once when it next loads (`state["replay"]`, see building.md).
 
+**What is in a chest.** The slots of a container are changed where they lie, in the tile's own list - a stack moved, a count - and
+nothing notices that by itself. So whatever moves things says so: the windows (`Interact._box_changed`), and everybody else by
+`World.set_tile` or `World.tile_changed(x, y, z)`. `World.save` does not rely on it: of every touched chunk it compares what the
+containers hold (`Chunk.held`) with what they held when the chunk was last on disk, and writes the chunk when that differs. A container
+with something of the player's in it (`world.players_box`: their own, or one they have put something into) is never cleared away or
+built over by a crew.
+
+**In an unfinished building.** A chunk's save says how far the crews at work in it had got (`Chunk.marks`, `towns.mark_sites`), and when it is
+read again only what they built after that is laid into it (`towns._replay`): what anybody set down in the house, or took out of it, is
+as it was. A chunk being generated while a crew goes on has the same marks from its overrides. The marks move on only once a chunk that
+has arrived is up to date (`Chunk.sited`).
+
+A chunk file that cannot be read is kept beside the new one as `c.<x>.<z>.bin.bad`, not written over.
+
 `World.prepare` hooks run on whatever thread delivers a chunk (the generator pool's, an HTTP thread, the game thread):
 they may change only that chunk (straight through `Chunk.set`) and must copy anything of the game's they read in one go.
 
@@ -69,7 +83,8 @@ they may change only that chunk (straight through `Chunk.set`) and must copy any
 Two rules keep the game thread (which holds `session.lock` while it ticks) from ever wedging:
 
 * WebSocket sends never block it - each connection has a sender thread and a queue (`net/websocket.py`);
-  a client that stops reading is dropped once 64 MB are waiting. (Before, a blocked `sendall` while the
+  a client that stops reading is dropped once 64 MB are waiting, one that reads slowly gets what is waiting as
+  one list (client.md, "A slow browser does not fall behind"). (Before, a blocked `sendall` while the
   lock was held made "Save & quit" hang.)
 * `World.request` hands work to the generator pool without holding the world lock (the pool's own thread
   needs that lock to deliver chunks).

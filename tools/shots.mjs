@@ -116,7 +116,7 @@ async function main() {
     p[1] += s.dy || 0;
     await page.evaluate(({ p, yaw, pitch, hour, weather, hud, snow, wet, graphics }) => {
       const g = window.__boot.game;
-      if (graphics) Object.assign(g.settings.graphics, graphics);
+      if (graphics) { Object.assign(g.settings.graphics, graphics); if (graphics.view_distance) g.world.viewDist = graphics.view_distance; }
       g.player.noclip = true;
       g.player.fly = true;
       if (!hud) g.player.renderViewmodel = () => {};   // no hand or held item in the picture
@@ -139,6 +139,8 @@ async function main() {
       for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) { all++; const c = w.chunk(cx + dx, cz + dz); if (c && c.meshes.length && !c.dirty) ok++; }
       return ok >= all - 2 && w.loading.size === 0;
     }, null, { timeout: 180000, polling: 500 }).catch(() => console.log('  (not every chunk meshed in time)'));
+    // ... and the horizon to have come in as far as one can see (far/index.js)
+    if (s.far !== false) await page.waitForFunction(() => { const f = window.__boot.game.far; return !f || !f.on || (f.base && f.busy === 0 && f.settled); }, null, { timeout: 240000, polling: 500 }).catch(() => console.log('  (the horizon did not come in in time)'));
     if (s.send) await page.evaluate((msgs) => { const g = window.__boot.game; for (const m of msgs) g.link.send(m); }, s.send);
     await sleep((s.wait || 3) * 1000);
     // the clock ran on while we waited: set the hour again; and a slow headless browser eases the weather in slowly,
@@ -169,6 +171,7 @@ async function main() {
       return found;
     });
     if (lines.length && args.verbose) console.log('  hidden lines: ' + JSON.stringify(lines));
+    if (args.verbose) console.log('  the horizon: ' + JSON.stringify(await page.evaluate(() => { const g = window.__boot.game; return [g.far && g.far.stats(), Math.round(g.fps * 10) / 10, g.renderer.info.render]; })));
     const file = path.join(out, s.name + '.png');
     await page.screenshot({ path: file, timeout: 240000 });   // (software rendering on a busy machine can take a while)
     console.log(`${file}  at ${p.map((v) => v.toFixed(0)).join(',')}  (${((Date.now() - tw) / 1000).toFixed(1)}s)`);
@@ -176,7 +179,7 @@ async function main() {
     const fx = await page.evaluate(() => {
       const e = window.__boot.game.env, P = e && e.particles;
       if (!P || !P.soft) return null;
-      const kinds = ['leaf', 'petal', 'steam', 'smoke', 'ember', 'firefly'], ek = ['', 'cup', 'kitchen', 'chimney', 'campfire', 'maple', 'golden', 'autumn', 'blossom', 'deciduous', 'glow', 'brazier'];
+      const kinds = ['leaf', 'petal', 'steam', 'smoke', 'ember', 'firefly'], ek = ['', 'cup', 'kitchen', 'chimney', 'campfire', 'maple', 'golden', 'autumn', 'blossom', 'deciduous', 'glow', 'brazier', 'fountain'];
       const parts = {}, emit = {};
       for (const pool of [P.soft, P.glow]) for (let i = 0; i < pool.n; i++) { const k = kinds[pool.p[i * 24 + 17]]; parts[k] = (parts[k] || 0) + 1; }
       const cam = e.game.camera.position;

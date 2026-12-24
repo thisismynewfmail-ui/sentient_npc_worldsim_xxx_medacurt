@@ -139,7 +139,7 @@ vec3 envSky(vec3 R, float lod, float sky) {
   return e;
 }`;
 // VERT2 (CLIENT 2.3): the vertex program of every device material, plus optional attributes and deformations by define.
-// Without a define it is the v1 program exactly.
+// Without a define it is the v1 program exactly, but for a pad's own tissue (aP: what the hive seats or lays her on).
 export const VERT2 = /* glsl */`
 #if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN) || defined(GROW)
 in float aT;
@@ -165,6 +165,8 @@ out vec3 vGC;
 #ifdef SKIN
 uniform mat4 uBones[24];
 #endif
+in float aP;                        // a pad's own tissue (biomech.js TISSUE + how taut it is); 0, or no such attribute: no pad
+out float vP;
 out vec3 vWorld;
 out vec3 vN;
 out vec2 vUv;
@@ -175,6 +177,7 @@ void main() {
   vec4 p = vec4(position, 1.0);
   vec3 n = normal;
   vObj = position;
+  vP = aP;
 #if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN) || defined(GROW)
   vT = aT; vW = aW; vK = aK;
 #endif
@@ -215,7 +218,16 @@ void main() {
   vWorld = w.xyz;
   vN = normalize(mat3(modelMatrix) * n);
   vUv = uv;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  vec4 m = viewMatrix * w;
+  gl_Position = projectionMatrix * m;
+  // a hide lies a hair over its ribs and a tendon a hair over its hide: seen from the side they lie on, their depth (not
+  // their place) is taken a little nearer to the eye, or what is under them would come through in specks where the depth
+  // is coarse - far off, and at a multisampled edge. (From the other side the ribs are the nearer: nothing is moved)
+  if (aP > 2.0 && aP < 6.0) {
+    float l = max(length(m.xyz), 1e-4), over = clamp(4.0 * dot(vN, cameraPosition - w.xyz) / l, 0.0, 1.0);
+    float d = over * min((aP < 4.0 ? 1.0 : 1.5) * (0.005 + 0.001 * l), 0.2 * l);
+    gl_Position.z += projectionMatrix[3][2] * d / (l - d);
+  }
 }`;
 export const VERT = VERT2;
 export const FRAG_IN = /* glsl */`
@@ -241,6 +253,18 @@ in float vR;
 in vec4 vA;
 in vec3 vGC;
 #endif`;
+// What the hive seats or lays a captive on (PADS): the hide stretched over a pad's ribs, the tendons across it and the horn
+// of a pad's own ribs, each a living tissue in whatever lit material the pad is drawn with (the vertices say which: aP,
+// biomech.js TISSUE). Matte, in dark bone, amber and ichor: its colour slack (between the ribs; the hide mottled from
+// amber to ichor) and taut (over them, where the rib shows through; a horn where the hide has worn it), dark the hide's
+// veins and the gaps between a tendon's strands; gloss and rough as uGloss and uSurf.y are, relief as uBump, through how
+// much of a lamp's light behind it a thin hide lets by. Never glossy, never pink or red (test_hollow_biomech.py reads it)
+export const PADS = Object.freeze({
+  hide: Object.freeze({ slack: [0.225, 0.16, 0.08], ichor: [0.14, 0.122, 0.062], taut: [0.54, 0.47, 0.33], dark: [0.028, 0.066, 0.05], gloss: 0.12, rough: 0.86, f0: 0.012, relief: 0.9, through: 0.4 }),
+  tendon: Object.freeze({ slack: [0.36, 0.3, 0.185], taut: [0.6, 0.53, 0.38], dark: [0.12, 0.096, 0.055], gloss: 0.18, rough: 0.76, f0: 0.02, relief: 0.7 }),
+  horn: Object.freeze({ slack: [0.13, 0.095, 0.055], taut: [0.46, 0.38, 0.24], dark: [0.05, 0.038, 0.024], gloss: 0.2, rough: 0.72, f0: 0.02, relief: 0.8 }),
+});
+const glf = (x) => (Array.isArray(x) ? `vec3(${x.map((v) => v.toFixed(4)).join(', ')})` : x.toFixed(4));
 // surfaces lit like the world: chitin (glossy black plates, a dim seam of light in each groove, a thin-film sheen), bone,
 // flesh (light round its edges, a red rim where it thins), black metal, sinew (twisted glistening strands), a throat
 // (rings closing inward), amber resin, cartilage (pale rings, a cool rim) - each over its painting from the bio layers
@@ -253,6 +277,7 @@ uniform vec3 uBase, uLL, uGlowC;
 uniform float uPat, uRib, uGloss, uGlowI, uLayer, uTexS, uTexK, uBump, uWrap, uIri;
 uniform vec4 uSurf;
 uniform float uFloorY;
+in float vP;
 #ifdef GROW
 uniform float uGrow;
 #endif
@@ -269,13 +294,54 @@ void main() {
   vec3 LL = uLL, GC = uGlowC;
   float GI = uGlowI;
 #endif
-  vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-  vec3 V = normalize(cameraPosition - vWorld);
+  vec3 V = normalize(cameraPosition - vWorld), Ng = normalize(vN);
+  if (!gl_FrontFacing && (vP < 1.5 || dot(Ng, V) < 0.0)) Ng = -Ng;      // (a hide's ridge seen edge-on: the facet behind it is the same skin, not its underside)
   vec3 base = uBase * vCol;
+  float pat = uPat, glossK = uGloss, roughK = uSurf.y, f0 = uSurf.x, creaseK = uSurf.z, thruK = uSurf.w, wrapK = uWrap, bumpK = uBump, iriK = uIri;
   // the wall's own painting, tiled uTexS a metre, over the procedural base (colour), its alpha the height: a relief
   vec4 tx = texture(uBio, vec3(vUv * uTexS, uLayer));
   float hgt = tx.a;
   base = mix(base, base * tx.rgb * 2.2, uTexK);
+  // a pad's own tissue in place of all that (0: no pad, 1 its hide, 2 its tendon, 3 its horn), its place on it in its own
+  // uv - so it never swims on a pad that moves (its layers read at a level taken here, outside the branch)
+  float pad = floor(vP * 0.5), taut = clamp(vP - 2.0 * pad - 0.5, 0.0, 1.0), fine = length(fwidth(vUv)) * 32.0;
+  if (pad > 0.5) {
+    pat = 7.0 + pad; wrapK = 0.0; iriK = 0.0;
+    if (pad < 1.5) {                                                 // the hide: fibres drawn from rib to rib, veins wandering through it
+      vec3 cloud = textureLod(uBio, vec3(vUv * 1.3 + 0.31, 19.0), log2(max(1.0, fine * 1.3))).rgb;
+      vec2 p = vUv + (vec2(cNoise(vUv * 3.3 + 7.7), cNoise(vUv * 3.3 + 31.3)) - 0.5) * 0.24 + (cloud.rg - 0.5) * 0.05;
+      float fib = textureLod(uBio, vec3(vUv * vec2(9.0, 3.0), 6.0), log2(max(1.0, fine * 9.0))).a, deep = cNoise(vUv * 5.1 + 19.0);
+      // (a great vein lies near the skin in one place and deep in the next, a dark halo round it; the small ones are clearest
+      // where it is deep)
+      float lie = smoothstep(0.2, 0.55, deep), lod = log2(max(1.0, fine * 4.3));
+      vec3 at = vec3(p * vec2(4.3, 3.4), 17.0);
+      // (both fade out before a pixel spans so many of their texels that they would break into dashes: the small ones a few
+      // steps away, the great ones across a hall)
+      float great = smoothstep(0.46, 0.9, textureLod(uBio, at, lod).a) * lie * (1.0 - smoothstep(2.0, 5.0, fine * 4.3)), halo = smoothstep(0.12, 0.5, textureLod(uBio, at, lod + 2.3).a) * lie;
+      vec2 p2 = mat2(0.62, 0.78, -0.78, 0.62) * p;
+      float small = 0.7 * smoothstep(0.44, 0.9, textureLod(uBio, vec3(p2 * vec2(10.5, 9.0), 17.0), log2(max(1.0, fine * 10.5))).a) * (1.0 - 0.6 * smoothstep(0.45, 0.8, deep)) * (1.0 - smoothstep(1.1, 2.6, fine * 10.5));
+      float over = smoothstep(0.42, 0.95, taut), press = 1.0 - 0.55 * over;                    // (over a rib: the skin pale and thin, its veins pressed flat)
+      // (its relief as below: each part of it only where a pixel is finer than its own texels)
+      float near4 = 1.0 - smoothstep(0.3, 0.9, fine * 4.3), near10 = 1.0 - smoothstep(0.3, 0.9, fine * 10.5);
+      hgt = 0.35 + 0.3 * fib * near10 + 0.4 * max(great * near4, small * near10) * press;
+      base = mix(${glf(PADS.hide.slack)}, ${glf(PADS.hide.ichor)}, smoothstep(0.3, 0.75, cNoise(vUv * 4.3 + 5.5) * 0.7 + cloud.b * 0.3));
+      base = mix(base, ${glf(PADS.hide.taut)}, 0.38 * smoothstep(0.0, 0.6, taut) + 0.62 * over) * (0.82 + 0.36 * fib);
+      base = mix(base, ${glf(PADS.hide.dark)}, max(0.84 * max(great, small), 0.34 * halo) * press);
+      glossK = ${glf(PADS.hide.gloss)}; roughK = ${glf(PADS.hide.rough)}; f0 = ${glf(PADS.hide.f0)}; bumpK = ${glf(PADS.hide.relief)};
+      thruK = ${glf(PADS.hide.through)} * (1.0 - 0.85 * over);                                  // (light behind it shows the ribs' shadows)
+    } else {                                                         // a tendon, or horn: strands drawn along it
+      bool horn = pad > 2.5;
+      float st = textureLod(uBio, vec3(vUv * (horn ? vec2(13.0, 1.5) : vec2(26.0, 2.5)), 6.0), log2(max(1.0, fine * (horn ? 13.0 : 26.0)))).a;
+      hgt = st * (1.0 - smoothstep(0.3, 0.9, fine * (horn ? 13.0 : 26.0))); thruK = 0.0;
+      if (horn) {
+        base = mix(${glf(PADS.horn.dark)}, mix(${glf(PADS.horn.slack)}, ${glf(PADS.horn.taut)}, taut), smoothstep(0.08, 0.55, st));
+        glossK = ${glf(PADS.horn.gloss)}; roughK = ${glf(PADS.horn.rough)}; f0 = ${glf(PADS.horn.f0)}; bumpK = ${glf(PADS.horn.relief)};
+      } else {
+        base = mix(${glf(PADS.tendon.dark)}, mix(${glf(PADS.tendon.slack)}, ${glf(PADS.tendon.taut)}, taut), smoothstep(0.12, 0.6, st));
+        glossK = ${glf(PADS.tendon.gloss)}; roughK = ${glf(PADS.tendon.rough)}; f0 = ${glf(PADS.tendon.f0)}; bumpK = ${glf(PADS.tendon.relief)};
+      }
+    }
+  }
   vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
   vec3 r1 = cross(dpy, Ng), r2 = cross(Ng, dpx);
   float det = dot(dpx, r1);
@@ -283,7 +349,7 @@ void main() {
   // (the relief fades where a texel of the painting is smaller than about two pixels: there its slope is noise - a
   // glittering crosshatch on fine strands and ribs - and the mipmapped colour already carries it)
   float tpp = length(fwidth(vUv * uTexS)) * 32.0;                    // texels of the painting a pixel spans
-  vec3 N = normalize(abs(det) * Ng - uBump * 0.012 * (1.0 - smoothstep(0.3, 0.9, tpp)) * grad);
+  vec3 N = normalize(abs(det) * Ng - bumpK * 0.012 * (1.0 - smoothstep(0.3, 0.9, tpp)) * grad);
   // the form's own curvature, from how its normal turns across the pixel (per metre: > 0 a ridge or an edge, < 0 a crease),
   // and the hive's veins in the world's own space, running on from part to part (what touches looks grown together) -
   // both skipped at the cheap level (uSheen 0) and scaled by uSheen on the way there (no switch); the curvature is
@@ -303,14 +369,14 @@ void main() {
   float n = cNoise(vWorld.xz * 9.0 + vWorld.y * 7.0) * 0.6 + cNoise(vec2(vWorld.z, vWorld.y) * 23.0 + 1.3) * 0.4;
   float t = fract(vUv.y * uRib);
   float plate = smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t);     // 1 on a rib, 0 in the groove between
-  float sh = 1.0, seam = 0.0, gloss = uGloss, rough = uSurf.y, envK = 1.0;
-  if (uPat < 0.5) {                                                  // chitin: black plates, oily, a seam's depth lit green
+  float sh = 1.0, seam = 0.0, gloss = glossK, rough = roughK, envK = 1.0;
+  if (pat < 0.5) {                                                  // chitin: black plates, oily, a seam's depth lit green
     base *= 0.8 + 0.4 * n;
     seam = max((1.0 - smoothstep(0.02, 0.08, hgt)) * smoothstep(0.5, 0.7, n) * 0.7, vnet * vnet * 0.22);   // and the hive's veins, faintly lit
     base *= 1.0 - 0.55 * vnet;
     gloss *= 0.55 + 0.45 * smoothstep(0.1, 0.5, hgt);
     rough *= 0.7 + 1.1 * cav;
-  } else if (uPat < 1.5) {                                           // bone: ivory where it stands and is worn, tobacco where it sinks
+  } else if (pat < 1.5) {                                           // bone: ivory where it stands and is worn, tobacco where it sinks
     float age = 0.3, trail = 0.0;
     if (uSheen > 0.0) {
       age = mix(0.3, smoothstep(0.4, 0.8, cNoise(vWorld.xz * 1.7 + vWorld.y * 1.3 + 3.1) * 0.65 + cNoise(vWorld.zy * 4.3 - 1.7) * 0.35), ks);
@@ -327,41 +393,47 @@ void main() {
     rough = mix(rough, rough * 0.6, ridge) + 0.2 * pore;
     envK = 0.45 * (1.0 - 0.75 * stain) * (1.0 - 0.6 * pore) + 0.25 * ridge;
     cav *= 0.6;
-  } else if (uPat < 2.5) {                                           // flesh: raised veins, glistening on the lobes, dark in the creases
+  } else if (pat < 2.5) {                                           // flesh: raised veins, glistening on the lobes, dark in the creases
     float v1 = 1.0 - abs(cNoise(vec2(vWorld.x + vWorld.z, vWorld.y) * 6.0) * 2.0 - 1.0);
     float v2 = 1.0 - abs(cNoise(vec2(vWorld.z - vWorld.x, vWorld.y) * 11.0 + 5.0) * 2.0 - 1.0);
     float vein = pow(max(v1, v2 * 0.9), 7.0);
     base = mix(base * (0.8 + 0.3 * n), base * vec3(1.35, 0.55, 0.8), vein * 0.7);
     gloss *= 0.5 + 0.9 * smoothstep(0.35, 0.75, hgt);
     rough *= 0.6 + 1.0 * cav;
-  } else if (uPat < 3.5) {                                           // gunmetal: plates and scratches
+  } else if (pat < 3.5) {                                           // gunmetal: plates and scratches
     vec2 g = fract(vUv * 5.0);
     float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
     sh = 0.75 + 0.25 * smoothstep(0.0, 0.06, edge);
     base *= 0.85 + 0.3 * n;
     seam = (1.0 - smoothstep(0.0, 0.025, edge)) * 0.35 * smoothstep(0.5, 0.7, n);
     rough *= 0.7 + 0.6 * n;
-  } else if (uPat < 4.5) {                                           // sinew: twisted glistening strands
+  } else if (pat < 4.5) {                                           // sinew: twisted glistening strands
     float sa = vUv.y * uRib + vUv.x * 5.0, s = fract(sa);
     float strand = mix(0.6, smoothstep(0.0, 0.25, s) * smoothstep(1.0, 0.7, s), 1.0 - smoothstep(0.08, 0.3, fwidth(sa)));    // (strands finer than a few pixels: their mean, no sparkle)
     sh = 0.55 + 0.45 * strand;
     base *= 0.85 + 0.3 * n;
     gloss *= 0.6 + 0.6 * strand;
-  } else if (uPat < 5.5) {                                           // a throat: rings closing inward, dark at its heart
+  } else if (pat < 5.5) {                                           // a throat: rings closing inward, dark at its heart
     float r = length(vUv - 0.5) * 2.0;
     float ring = 0.5 + 0.5 * sin(r * 30.0 + uTime * 1.4);
     sh = (0.35 + 0.65 * ring) * smoothstep(0.0, 0.85, r);
-  } else if (uPat < 6.5) {                                           // amber resin: ribbed, glowing a little of itself
+  } else if (pat < 6.5) {                                           // amber resin: ribbed, glowing a little of itself
     sh = 0.7 + 0.3 * plate;
     base *= 0.85 + 0.3 * n;
-  } else {                                                           // cartilage: pearly, light passing through (its rings are its form's)
+  } else if (pat < 7.5) {                                            // cartilage: pearly, light passing through (its rings are its form's)
     base *= (0.92 + 0.16 * n) * mix(vec3(1.0, 0.8, 0.8), vec3(0.94, 1.0, 1.06), smoothstep(0.3, 0.7, hgt));
     base = mix(base, base * vec3(1.0, 0.5, 0.52), vnet * 0.5);
     gloss *= 1.1 + 0.6 * smoothstep(0.4, 0.8, hgt);
+  } else {                                                           // a pad's hide, tendon or horn: matte, nothing of the hall mirrored in it
+    base *= 0.82 + 0.36 * n;
+    sh = pat < 8.5 ? 0.7 + 0.3 * smoothstep(0.0, 0.45, taut) : 0.8 + 0.2 * taut;      // (the hide lies deep between its ribs)
+    gloss *= 0.5 + 0.5 * taut;
+    envK = 0.0;
+    cav = 0.0;
   }
   // the crevices darken by the painting's cavities only: the curvature comes a triangle at a time, so on a fine form
   // (flutes, ribs, knobs) a crease from it would come out in blocks - it only ages bone and polishes its ridges
-  float occ = 1.0 - uSurf.z * clamp(cav * 0.5, 0.0, 0.85);
+  float occ = 1.0 - creaseK * clamp(cav * 0.5, 0.0, 0.85);
   occ *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.5, vWorld.y - uFloorY)) * (1.0 - smoothstep(0.4, 0.9, Ng.y));   // dark where it meets its floor
   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
   float nh = max(0.0, dot(N, normalize(L + V))), ro = clamp(rough, 0.0, 1.0);
@@ -370,7 +442,7 @@ void main() {
   float aw = fwidth(nh) * 1.5, crisp = 1.0 - smoothstep(0.35, 0.7, ro);
   vec3 glint = vec3(0.0), thru = vec3(0.0);
   float hemi = 0.5 + 0.5 * smoothstep(-0.85, 0.7, N.y);               // what faces down gets less of the hall's light
-  vec3 light = worldLightW(N, LL, uWrap) * hemi + lampLightT(vWorld, N, V, gloss, aw, crisp, glint, thru);
+  vec3 light = worldLightW(N, LL, wrapK) * hemi + lampLightT(vWorld, N, V, gloss, aw, crisp, glint, thru);
   float ll = dot(light, vec3(0.3, 0.5, 0.2));
   float nv = max(0.0, dot(N, V)), fres = 1.0 - nv;
   float spec = (pow(nh, 34.0) + smoothstep(0.962 - aw, 0.99 + aw, nh) * 0.7 * crisp * (1.0 - smoothstep(0.012, 0.05, aw))) * gloss;   // a broad sheen and a crisp, glassy highlight in it
@@ -378,21 +450,21 @@ void main() {
   // the hall in the surface: mirrored by what is glossy, blurred by the material's roughness (one level for the whole
   // material, a level over the 32-pixel picture's own blockiness: no level boundary on any surface, so no blotches), its
   // strength following the pixel's roughness smoothly, stronger toward grazing (Schlick)
-  float F = uSurf.x + (1.0 - uSurf.x) * pow(fres, 5.0);
+  float F = f0 + (1.0 - f0) * pow(fres, 5.0);
   vec3 film = vec3(1.0);
-  if (uIri > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.13, 0.27) + fres * 1.2 + n * 0.35)), clamp(uIri * 1.6, 0.0, 1.0));   // (gunmetal: a narrow band of hues)
+  if (iriK > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.13, 0.27) + fres * 1.2 + n * 0.35)), clamp(iriK * 1.6, 0.0, 1.0));   // (gunmetal: a narrow band of hues)
   vec3 env = envSky(reflect(-V, N), floor(1.0 + uSurf.y * 4.0), pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0)) * envK;
   vec3 col = base * sh * light * occ + ((spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint) * film * mix(1.0, occ, 0.7) + env * film * occ;
-  col += uWrap * 0.35 * fres * fres * vec3(0.9, 0.25, 0.2) * base * 2.0 * (0.2 + ll);
-  col += uSurf.w * thru * base * vec3(1.3, 0.75, 0.65) * (0.6 + 0.4 * fres);       // light through thin tissue from behind
-  if (uPat > 0.5 && uPat < 1.5) col = mix(col, vec3(dot(col, vec3(0.3, 0.56, 0.14))) * vec3(1.08, 1.0, 0.84), 0.3);    // bone stays ivory under green light
-  if (uPat > 5.5 && uPat < 6.5) col += base * 0.16 * (0.5 + 0.5 * LL.z);
-  if (uPat > 6.5) col += vec3(0.55, 0.65, 0.7) * fres * fres * 0.18 * (0.3 + ll);
-  if (uPat > 1.5 && uPat < 2.5) col += vec3(0.3, 0.72, 0.6) * pow(fres, 4.0) * 0.22 * (0.35 + ll);    // cold light on warm flesh
+  col += wrapK * 0.35 * fres * fres * vec3(0.9, 0.25, 0.2) * base * 2.0 * (0.2 + ll);
+  col += thruK * thru * base * (pat > 7.5 ? vec3(1.2, 0.95, 0.6) : vec3(1.3, 0.75, 0.65)) * (0.6 + 0.4 * fres);       // light through thin tissue from behind (a pad's: amber)
+  if (pat > 0.5 && pat < 1.5) col = mix(col, vec3(dot(col, vec3(0.3, 0.56, 0.14))) * vec3(1.08, 1.0, 0.84), 0.3);    // bone stays ivory under green light
+  if (pat > 5.5 && pat < 6.5) col += base * 0.16 * (0.5 + 0.5 * LL.z);
+  if (pat > 6.5 && pat < 7.5) col += vec3(0.55, 0.65, 0.7) * fres * fres * 0.18 * (0.3 + ll);
+  if (pat > 1.5 && pat < 2.5) col += vec3(0.3, 0.72, 0.6) * pow(fres, 4.0) * 0.22 * (0.35 + ll);    // cold light on warm flesh
 #ifdef GROW
   col = mix(col, vec3(0.9, 0.86, 0.78) * (0.25 + light), tip * 0.5);
 #endif
-  col = uPat > 0.5 && uPat < 1.5 ? mix(col, tone(col), 0.5) : tone(col);   // (the grade takes the surface, never the device's own glow; bone keeps its ivory)
+  col = (pat > 0.5 && pat < 1.5) || pat > 7.5 ? mix(col, tone(col), 0.5) : tone(col);   // (the grade takes the surface, never the device's own glow; bone keeps its ivory, a pad its amber)
   col += GC * (seam * GI + (pow(fres, 3.0) * 0.12 + pow(fres, 6.0) * 0.3) * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z) * (0.6 + 0.4 * hemi));
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, 1.0);
@@ -987,6 +1059,10 @@ export function shaderMaterial(U, frag, per, o = {}) {
   const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: o.vert || VERT2, fragmentShader: frag, uniforms,
     defines: Object.assign({}, o.defines || {}), transparent: !!o.transparent, depthWrite: o.depthWrite !== undefined ? o.depthWrite : !o.transparent,
     blending: o.blending || THREE.NormalBlending, side: o.side !== undefined ? o.side : THREE.FrontSide });
+  // (a part without aP is no pad: three hands a program the default of an attribute its geometry lacks - set when the
+  // geometry is first drawn with it, so a value left by another program's default, 0 or 1, may stand in its place later:
+  // a pad's aP is over 2, never one of those)
+  if (m.defaultAttributeValues) m.defaultAttributeValues.aP = [0];
   m.userData.per = per;
   RECIPE.set(m, { U, frag, per, o });
   return m;
@@ -1099,7 +1175,7 @@ export function warmScene(m, o = {}) {
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0], 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1], 2));
-    for (const k of ['aT', 'aW', 'aR', 'aK']) g.setAttribute(k, new THREE.Float32BufferAttribute([0, 0, 0], 1));
+    for (const k of ['aT', 'aW', 'aR', 'aK', 'aP']) g.setAttribute(k, new THREE.Float32BufferAttribute([0, 0, 0], 1));
     g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 1, 1, 1, 1, 1], 3));
     g.setAttribute('size', new THREE.Float32BufferAttribute([1, 1, 1], 1));
     return g;
