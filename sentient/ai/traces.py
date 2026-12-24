@@ -57,7 +57,7 @@ def _in_view(mgr, n, o):
         return False
     out = (0.12 if int(o.a) % 2 == 0 else -0.12) if o.k == WALL else 0.0               # (a wall's face, a little in front of it)
     at = (o.x + (out if o.k == WALL and o.a < 2 else 0.0), o.y + (0.0 if o.k == WALL else 0.14), o.z + (out if o.k == WALL and o.a >= 2 else 0.0))
-    return P.raycast_visibility(w, (n.pos[0], n.pos[1] + (1.25 if n.crouch else 1.62) * (1.0 if n.age >= 14 else 0.75), n.pos[2]), at) > 0.3
+    return P.raycast_visibility(w, (n.pos[0], n.pos[1] + n.eye_height(), n.pos[2]), at) > 0.3
 
 
 def _knows(n, who, now):
