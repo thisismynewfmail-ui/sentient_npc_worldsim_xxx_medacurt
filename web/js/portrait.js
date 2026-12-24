@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { HumanModel } from './models.js';
 import { PERSON_LIGHT } from './person.js';
 import { lerp } from './util.js';
+import { keepPrograms } from './shaders.js';
 
 const STUDIO = { dir: new THREE.Vector3(-0.42, 0.78, 0.46).normalize(), sun: new THREE.Color(1.0, 0.95, 0.88), amb: new THREE.Color(0.82, 0.86, 0.96), direct: 0.72 };
 const SAVED = { dir: new THREE.Vector3(), sun: new THREE.Color(), amb: new THREE.Color(), direct: 0 };
@@ -43,13 +44,16 @@ function sharedRenderer(w, h) {
 }
 
 // the world's light swapped for the studio's while a portrait renders (and back)
+// (and whatever else lights anybody out there - a fire near by, the lamps of a hall: said by whoever has it, [put it away, bring it back])
+const ALSO = [];
+export function notInStudio(away, back) { ALSO.push([away, back]); }
 function studioOn() {
-  const L = PERSON_LIGHT;
+  const L = PERSON_LIGHT; for (const q of ALSO) q[0]();
   SAVED.dir.copy(L.uSunDir.value); SAVED.sun.copy(L.uSunColor.value); SAVED.amb.copy(L.uAmbColor.value); SAVED.direct = L.uDirect.value;
   L.uSunDir.value.copy(STUDIO.dir); L.uSunColor.value.copy(STUDIO.sun); L.uAmbColor.value.copy(STUDIO.amb); L.uDirect.value = STUDIO.direct;
 }
 function studioOff() {
-  const L = PERSON_LIGHT;
+  const L = PERSON_LIGHT; for (const q of ALSO) q[1]();
   L.uSunDir.value.copy(SAVED.dir); L.uSunColor.value.copy(SAVED.sun); L.uAmbColor.value.copy(SAVED.amb); L.uDirect.value = SAVED.direct;
 }
 
@@ -167,6 +171,7 @@ export class Portrait {
     renderer.setScissorTest(true);
     studioOn();
     try { renderer.render(this.scene, this.camera); } finally { studioOff(); }
+    keepPrograms(renderer);
     renderer.setScissorTest(false);
     this.ctx.clearRect(0, 0, w, hgt);
     this.ctx.drawImage(canvas, 0, SH - hgt, w, hgt, 0, 0, w, hgt);

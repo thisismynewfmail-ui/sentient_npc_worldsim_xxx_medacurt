@@ -77,6 +77,18 @@ PALETTES = {
     "jade": ["#3a8a6a", "#2e7a5e", "#4a9a78", "#2a6a58"],
     "gold": ["#d8b048", "#c8a040", "#e0c060"],
     "linen": ["#ece6d8", "#e2dccb", "#d8d4c8", "#f0ece2"],
+    # each people's own dress (FOLK below)
+    "homespun": ["#e8dcc4", "#c8a878", "#a84a3a", "#5a6a8a", "#7a8a5a", "#8a5a3a", "#d8b060"],
+    "soot": ["#3a3634", "#4a3a34", "#2e3238", "#5a4638", "#46403c", "#3c4650"],
+    "sunsilk": ["#d8783a", "#e8c070", "#b83a4a", "#2a8a92", "#f0e0c0", "#8a3a6a", "#4a5aa0"],
+    "glacier": ["#8aa4bc", "#d8e0e8", "#4a5e7a", "#b8c4cc", "#5a4a5a", "#6a7a72"],
+    "canopy": ["#5a7a3a", "#3e5a34", "#a8603a", "#c89a4a", "#7a4a5a", "#4a7a6a", "#d86a4a"],
+    "court": ["#6a1a34", "#24305e", "#e8dcc8", "#4a2a5a", "#1e4a44", "#a88a4a", "#8a3a4a"],
+    "transit": ["#3a4050", "#e8e8ec", "#7a8aa0", "#c86a70", "#4a6a6a", "#d8c8b0", "#2a2c34"],
+    "salvage": ["#5a5048", "#6e5a44", "#4a4a4c", "#7a4a34", "#3e3a3a", "#8a7a62"],
+    "delve": ["#6a5644", "#4e5a50", "#7a6a5a", "#5a3e3a", "#4a4e5e", "#8a7446"],
+    "blacklight": ["#1c1c26", "#26263a", "#2e2a3e", "#e8e8f0", "#3a2a4a"],
+    "tidal": ["#14506a", "#1d6f73", "#2a3a6e", "#e2ece6", "#3a5a5a"],
 }
 
 
@@ -810,6 +822,131 @@ PALETTES.update({
     "stage": ["#c02848", "#d8b048", "#3a2a7a", "#1a8a8a"],
     "coverall": ["#6a6e58", "#5a5048", "#7a5a3a", "#4a5668"],
 })
+
+# ---------------------------------------------------------------- each people's own dress
+# What the makers of a people make that nobody else does (docs/people.md): cut like any garment (shape, for whoever draws it), with the
+# trims of its own on it - shape["deco"], shape["hem"]: web/js/folk/deco.js.  They are not picked with the rest (pick leaves them out: the
+# older peoples' ordinary clothes are what they always were) but put on over it, by dress_own.
+def F(culture, name, slot, gender, tags, shape, pal, deco=(), hem=None, bare=False, **kw):
+    sh = dict(shape)
+    if deco:
+        sh["deco"] = list(deco)
+    if hem:
+        sh["hem"] = hem
+    if bare:
+        sh["bare"] = True                           # (only the trims: a crown of flowers, a shawl)
+    t = G(name, slot, gender, tags, kw.pop("occ", ()), (culture,), pal=pal, shape=sh, **kw)
+    t["folk"] = culture
+    return t
+
+
+GOWN = T_SHORT + LEGS
+FOLK = {
+    # the Hearthfolk: bread, wool, coloured thread - and iron nails, for what comes out of the woods
+    "harvest_dress": F("hearth", "Harvest Dress", "outer_top", "f", ["rustic", "traditional", "kind", "cheerful"], {"kind": "dress", "sleeve": "short", "length": "shin", "skirt": "full", "apron": True}, "homespun", ["nails"], "stitch", wealth=(0, 3), warmth=0.35, formality=0.35, cover=GOWN, pattern=("solid", "floral")),
+    "patchwork_gown": F("hearth", "Patchwork Gown", "outer_top", "f", ["rustic", "quaint", "practical", "destitute"], {"kind": "dress", "sleeve": "long", "length": "ankle", "skirt": "flared"}, "homespun", ["stitch"], "patchwork", wealth=(0, 2), warmth=0.5, formality=0.25, cover=ROBE),
+    "cross_stitch_blouse": F("hearth", "Cross-Stitched Blouse", "outer_top", "u", ["rustic", "traditional", "romantic", "gentle"], {"kind": "tunic", "sleeve": "long", "neck": "laced", "length": "hip"}, "homespun", ["stitch"], wealth=(0, 4), warmth=0.4, formality=0.35, cover=T_LONG),
+    "ward_waistcoat": F("hearth", "Ward Waistcoat", "outer_top", "m", ["rustic", "traditional", "secretive", "cautious"], {"kind": "shirt", "sleeve": "long", "neck": "collar", "vest": True}, "homespun", ["nails"], wealth=(1, 4), warmth=0.45, formality=0.5, cover=T_LONG),
+    "patchwork_skirt": F("hearth", "Patchwork Skirt", "outer_bottom", "f", ["rustic", "quaint", "cheerful"], {"kind": "skirt", "length": "ankle", "fit": "full"}, "homespun", (), "patchwork", wealth=(0, 3), warmth=0.4, formality=0.3, cover=LEGS),
+    "stout_breeches": F("hearth", "Stout Breeches", "outer_bottom", "u", ["rustic", "practical", "hardworking"], {"kind": "pants", "length": "knee", "fit": "loose", "gathered": True}, "earthy", (), wealth=(0, 4), warmth=0.4, formality=0.3, cover=("pelvis", "buttocks", "thighs")),
+    "wool_shawl": F("hearth", "Fringed Shawl", "jacket", "f", ["rustic", "cozy", "traditional", "elderly"], {"kind": "cloak"}, "homespun", ["shawl"], bare=True, wealth=(0, 4), warmth=0.5, formality=0.4, cover=T_SHORT),
+    "ribbon_stockings": F("hearth", "Ribbon Stockings", "feet_inner", "f", ["rustic", "cheerful", "quaint"], {"kind": "socks", "height": "knee", "stripe": True}, "homespun", wealth=(0, 4), warmth=0.35, cover=("feet", "shins")),
+    "carved_clogs": F("hearth", "Carved Clogs", "feet_outer", "u", ["rustic", "traditional", "practical"], {"kind": "shoes", "style": "clog"}, "earthy", ["carved"], wealth=(0, 3), warmth=0.3, cover=("feet",)),
+    "wheat_crown": F("hearth", "Wheat-Braid Crown", "hat", "f", ["cheerful", "romantic", "traditional", "spiritual"], {"kind": "hat", "style": "circlet"}, "straw", ["wheat"], bare=True, warmth=0.05, formality=0.3),
+    "ribbon_bonnet": F("hearth", "Ribbon Bonnet", "hat", "f", ["rustic", "quaint", "modest", "gentle"], {"kind": "hat", "style": "straw"}, "straw", ["bonnet"], wealth=(0, 4), warmth=0.15, formality=0.3),
+    # the Ironbound: plate, brass, steam - and the hose that goes in
+    "plated_shirt": F("iron", "Plated Corset Shirt", "outer_top", "f", ["practical", "mechanical", "proud", "elegant", "cool"], {"kind": "shirt", "sleeve": "puff", "neck": "high"}, "soot", ["plates", "hose"], wealth=(1, 4), warmth=0.4, formality=0.55, cover=T_SHORT),
+    "foundry_dress": F("iron", "Foundry Dress", "outer_top", "f", ["professional", "disciplined", "formal", "mechanical"], {"kind": "dress", "sleeve": "long", "length": "shin", "skirt": "flared", "neck": "v"}, "soot", ["plates", "gauge"], "plated", wealth=(1, 4), warmth=0.5, formality=0.6, cover=ROBE),
+    "boiler_shirt": F("iron", "Boiler Shirt", "outer_top", "u", ["practical", "hardworking", "mechanical", "rough"], {"kind": "shirt", "sleeve": "long", "neck": "collar", "rolled": True}, "soot", ["rivets", "gauge"], occ=("miner", "blacksmith", "builder", "tinkerer", "laborer", "gunsmith"), wealth=(0, 3), warmth=0.35, formality=0.25, cover=T_LONG),
+    "steam_waistcoat": F("iron", "Steam Waistcoat", "outer_top", "m", ["professional", "proud", "mechanical", "formal"], {"kind": "shirt", "sleeve": "long", "neck": "collar", "vest": True}, "soot", ["hose", "gauge"], wealth=(1, 4), warmth=0.45, formality=0.6, cover=T_LONG),
+    "plated_skirt": F("iron", "Panelled Skirt", "outer_bottom", "f", ["professional", "mechanical", "disciplined"], {"kind": "skirt", "length": "knee", "fit": "pleated"}, "soot", ["gauge"], "plated", wealth=(1, 4), warmth=0.35, formality=0.5, cover=("pelvis", "buttocks", "thighs")),
+    "gaiter_trousers": F("iron", "Gaitered Trousers", "outer_bottom", "u", ["practical", "hardworking", "disciplined", "martial"], {"kind": "pants", "length": "full", "fit": "regular", "stripe": True}, "soot", ["gaiters"], wealth=(0, 4), warmth=0.45, formality=0.4, cover=LEGS),
+    "foundry_greatcoat": F("iron", "Foundry Greatcoat", "jacket", "u", ["professional", "proud", "menacing", "formal"], {"kind": "coat", "length": "shin", "belt": True, "buttons": True}, "soot", ["greatcape"], wealth=(1, 4), warmth=0.8, formality=0.6, cover=ROBE),
+    "steelcap_boots": F("iron", "Steelcap Boots", "feet_outer", "u", ["practical", "hardworking", "rough", "martial"], {"kind": "boots", "height": "calf", "laces": True}, "soot", ["steelcap"], wealth=(0, 4), warmth=0.5, cover=("feet",)),
+    "gauge_cap": F("iron", "Gauge Cap", "hat", "u", ["mechanical", "practical", "curious"], {"kind": "hat", "style": "cap"}, "soot", ["gauges"], occ=("tinkerer", "blacksmith", "gunsmith", "miner", "builder"), wealth=(0, 4), warmth=0.25, formality=0.25),
+    "respirator": F("iron", "Shift Respirator", "face", "u", ["mechanical", "secretive", "rough", "hardworking"], {"kind": "mask"}, "dark", ["respirator"], occ=("miner", "blacksmith", "alchemist", "tanner"), wealth=(0, 3), warmth=0.1, formality=0.1, cover=("face",)),
+    # the Sunward: gold, gauze, the sun kept in gears
+    "sunsilk_gown": F("sun", "Sun-Silk Gown", "outer_top", "f", ["elegant", "romantic", "proud", "flashy"], {"kind": "dress", "sleeve": "none", "length": "ankle", "skirt": "flared", "neck": "v", "trim": "gold"}, "sunsilk", ["coins", "disc"], "coins", wealth=(1, 4), warmth=0.1, formality=0.6, cover=TOP + LEGS),
+    "dune_kaftan": F("sun", "Dune Kaftan", "outer_top", "u", ["traditional", "calm", "spiritual", "modest"], {"kind": "robe", "sleeve": "wide", "length": "ankle"}, "sunsilk", ["folds"], "coins", wealth=(0, 4), warmth=0.2, formality=0.5, cover=ROBE),
+    "sun_wrap_top": F("sun", "Gauze Wrap Top", "outer_top", "f", ["romantic", "outgoing", "cheerful", "flirtatious"], {"kind": "shirt", "sleeve": "short", "neck": "v", "length": "waist"}, "sunsilk", ["folds", "gauze"], wealth=(0, 4), warmth=0.1, formality=0.35, cover=T_SHORT),
+    "sundisc_vest": F("sun", "Sun-Disc Vest", "outer_top", "m", ["proud", "adventurous", "flashy", "martial"], {"kind": "vest", "laced": True}, "sunsilk", ["disc"], wealth=(0, 4), warmth=0.1, formality=0.35, cover=TOP),
+    "coin_skirt": F("sun", "Coin Skirt", "outer_bottom", "f", ["cheerful", "flashy", "romantic", "outgoing"], {"kind": "skirt", "length": "ankle", "fit": "full"}, "sunsilk", ["coins", "gauze"], "coins", wealth=(0, 4), warmth=0.15, formality=0.45, cover=LEGS),
+    "billow_trousers": F("sun", "Billow Trousers", "outer_bottom", "u", ["comfortable", "adventurous", "traditional"], {"kind": "pants", "length": "ankle", "fit": "wide", "gathered": True}, "sunsilk", (), wealth=(0, 4), warmth=0.15, formality=0.35, cover=LEGS),
+    "belled_sandals": F("sun", "Belled Sandals", "feet_outer", "u", ["cheerful", "traditional", "flashy"], {"kind": "sandals"}, "earthy", ["bells"], wealth=(0, 4), warmth=0.05, cover=("feet",)),
+    "sun_circlet": F("sun", "Sun-Disc Circlet", "hat", "f", ["proud", "elegant", "spiritual", "aristocratic"], {"kind": "hat", "style": "circlet"}, "gold", ["sundisc"], bare=True, wealth=(1, 4), warmth=0.02, formality=0.7),
+    "coin_veil": F("sun", "Coin Veil", "face", "f", ["secretive", "modest", "traditional", "elegant"], {"kind": "scarf"}, "sunsilk", ["coinveil"], wealth=(0, 4), warmth=0.1, formality=0.5, cover=("face",)),
+    # the Frosthold: fur, bone, cut runes
+    "rune_tunic": F("frost", "Rune-Stitched Tunic", "outer_top", "u", ["traditional", "martial", "spiritual", "proud", "rugged"], {"kind": "tunic", "sleeve": "long", "neck": "fur", "length": "thigh", "belt": True}, "glacier", ["runes", "furtrim"], wealth=(0, 4), warmth=0.8, formality=0.4, cover=T_LONG),
+    "fur_hem_gown": F("frost", "Fur-Hemmed Gown", "outer_top", "f", ["traditional", "elegant", "kind", "cozy"], {"kind": "dress", "sleeve": "long", "length": "ankle", "skirt": "full"}, "glacier", ["furtrim", "toggles"], "fur", wealth=(0, 4), warmth=0.85, formality=0.5, cover=ROBE),
+    "rune_skirt": F("frost", "Rune-Hemmed Skirt", "outer_bottom", "f", ["traditional", "spiritual", "cozy"], {"kind": "skirt", "length": "ankle", "fit": "full"}, "glacier", (), "rune", wealth=(0, 4), warmth=0.7, formality=0.4, cover=LEGS),
+    "hide_trousers": F("frost", "Hide Trousers", "outer_bottom", "u", ["rugged", "outdoorsy", "practical"], {"kind": "pants", "length": "full", "fit": "loose"}, "glacier", ["furtrim"], wealth=(0, 4), warmth=0.8, formality=0.25, cover=LEGS),
+    "toggle_coat": F("frost", "Bone-Toggle Coat", "jacket", "u", ["rugged", "outdoorsy", "cozy", "practical"], {"kind": "coat", "length": "knee", "fur": True}, "glacier", ["toggles"], wealth=(0, 4), warmth=1.0, formality=0.4, cover=ROBE),
+    "reindeer_boots": F("frost", "Reindeer Boots", "feet_outer", "u", ["rugged", "outdoorsy", "cozy"], {"kind": "boots", "height": "knee", "fur": True}, "earthy", ["furcuff"], wealth=(0, 4), warmth=0.9, cover=("feet", "shins")),
+    "antler_band": F("frost", "Antler Band", "hat", "u", ["proud", "spiritual", "martial", "traditional"], {"kind": "hat", "style": "circlet"}, "earthy", ["antlers"], bare=True, wealth=(1, 4), warmth=0.2, formality=0.6),
+    # the Verdant: what grows, and does not stop
+    "leaf_bodice": F("verdant", "Leaf-Weave Bodice", "outer_top", "f", ["natural", "outdoorsy", "bohemian", "romantic"], {"kind": "tank", "neck": "scoop", "length": "hip"}, "canopy", ["leaves", "vines"], wealth=(0, 4), warmth=0.1, formality=0.3, cover=TOP),
+    "petal_dress": F("verdant", "Petal Dress", "outer_top", "f", ["natural", "cheerful", "romantic", "playful"], {"kind": "dress", "sleeve": "none", "length": "knee", "skirt": "flared"}, "canopy", ["petals", "leaves"], "leaf", wealth=(0, 4), warmth=0.15, formality=0.4, cover=TOP + ("pelvis", "buttocks", "thighs")),
+    "vine_vest": F("verdant", "Vine-Laced Vest", "outer_top", "m", ["natural", "outdoorsy", "rugged", "adventurous"], {"kind": "vest", "laced": True}, "canopy", ["vines", "feathers"], wealth=(0, 4), warmth=0.15, formality=0.25, cover=TOP),
+    "barkcloth_shirt": F("verdant", "Barkcloth Shirt", "outer_top", "u", ["natural", "practical", "calm"], {"kind": "tunic", "sleeve": "short", "neck": "laced", "length": "hip"}, "canopy", ["leaves"], wealth=(0, 4), warmth=0.2, formality=0.25, cover=T_SHORT),
+    "petal_skirt": F("verdant", "Petal Skirt", "outer_bottom", "f", ["natural", "playful", "cheerful"], {"kind": "skirt", "length": "knee", "fit": "full"}, "canopy", ["petals"], "leaf", wealth=(0, 4), warmth=0.15, formality=0.3, cover=("pelvis", "buttocks", "thighs")),
+    "barkcloth_trousers": F("verdant", "Barkcloth Trousers", "outer_bottom", "u", ["natural", "practical", "outdoorsy"], {"kind": "pants", "length": "capri", "fit": "loose", "frayed": True}, "canopy", ["leaves"], wealth=(0, 4), warmth=0.2, formality=0.2, cover=LEGS),
+    "feather_mantle": F("verdant", "Feather Mantle", "jacket", "u", ["spiritual", "proud", "flashy", "natural"], {"kind": "cloak"}, "canopy", ["feathers"], wealth=(1, 4), warmth=0.4, formality=0.6, cover=T_SHORT),
+    "flower_crown": F("verdant", "Flower Crown", "hat", "f", ["cheerful", "romantic", "natural", "playful"], {"kind": "hat", "style": "circlet"}, "bright", ["flowercrown"], bare=True, warmth=0.02, formality=0.3),
+    "vine_sandals": F("verdant", "Vine-Wrapped Sandals", "feet_outer", "u", ["natural", "outdoorsy", "bohemian"], {"kind": "sandals"}, "earthy", ["vinewrap"], wealth=(0, 4), warmth=0.05, cover=("feet",)),
+    # the Aurelians: gold thread, and clockwork under glass where a heart would be
+    "brocade_gown": F("aurelian", "Brocade Gown", "outer_top", "f", ["elegant", "aristocratic", "formal", "refined"], {"kind": "dress", "sleeve": "long", "length": "floor", "skirt": "full", "neck": "v", "trim": "gold"}, "court", ["brocade"], "key", wealth=(2, 4), warmth=0.45, formality=0.9, cover=ROBE),
+    "clockheart_blouse": F("aurelian", "Clockheart Blouse", "outer_top", "f", ["elegant", "romantic", "creative", "refined"], {"kind": "shirt", "sleeve": "puff", "neck": "ruffle"}, "court", ["clockheart"], wealth=(1, 4), warmth=0.3, formality=0.65, cover=T_SHORT),
+    "court_doublet": F("aurelian", "Court Doublet", "outer_top", "m", ["aristocratic", "formal", "proud", "refined"], {"kind": "tunic", "sleeve": "long", "length": "hip", "trim": "gold"}, "court", ["brocade", "epaulettes"], wealth=(2, 4), warmth=0.45, formality=0.85, cover=T_LONG),
+    "vintner_shirt": F("aurelian", "Vintner's Shirt", "outer_top", "u", ["creative", "cheerful", "practical", "romantic"], {"kind": "shirt", "sleeve": "puff", "neck": "laced"}, "court", ["stitch"], wealth=(0, 3), warmth=0.3, formality=0.35, cover=T_SHORT),
+    "tiered_skirt": F("aurelian", "Tiered Skirt", "outer_bottom", "f", ["elegant", "romantic", "playful", "refined"], {"kind": "skirt", "length": "ankle", "fit": "full"}, "court", (), "tiers", wealth=(0, 4), warmth=0.35, formality=0.6, cover=LEGS),
+    "court_breeches": F("aurelian", "Court Breeches", "outer_bottom", "m", ["formal", "aristocratic", "refined", "proud"], {"kind": "pants", "length": "knee", "fit": "slim", "stripe": True}, "court", (), wealth=(1, 4), warmth=0.3, formality=0.7, cover=("pelvis", "buttocks", "thighs")),
+    "buckled_shoes": F("aurelian", "Buckled Shoes", "feet_outer", "u", ["elegant", "formal", "refined"], {"kind": "shoes", "style": "loafer", "shine": True}, "dark", ["buckled"], wealth=(1, 4), warmth=0.25, formality=0.7, cover=("feet",)),
+    "plumed_hat": F("aurelian", "Plumed Hat", "hat", "u", ["flashy", "aristocratic", "adventurous", "proud"], {"kind": "hat", "style": "wide"}, "court", ["plume"], wealth=(1, 4), warmth=0.2, formality=0.7),
+    "gilt_tiara": F("aurelian", "Gilt Tiara", "hat", "f", ["aristocratic", "elegant", "proud"], {"kind": "hat", "style": "circlet"}, "gold", ["tiara"], bare=True, wealth=(3, 4), warmth=0.0, formality=0.95),
+    "half_mask": F("aurelian", "Masquerade Half-Mask", "face", "u", ["secretive", "flirtatious", "flashy", "creative"], {"kind": "mask"}, "white", ["halfmask"], wealth=(1, 4), warmth=0.0, formality=0.7),
+    # Meridian: what one wears to be on time
+    "zip_hoodie": F("meridian", "Two-Stripe Hoodie", "outer_top", "u", ["casual", "sporty", "modern", "comfortable", "trendy"], {"kind": "sweater", "sleeve": "long", "neck": "hood", "pocket": True, "length": "hip"}, "transit", ["strings", "stripes"], wealth=(0, 4), warmth=0.55, formality=0.15, cover=T_LONG),
+    "ribbed_top": F("meridian", "Ribbed Turtleneck", "outer_top", "f", ["modern", "elegant", "trendy", "professional"], {"kind": "sweater", "sleeve": "long", "neck": "turtle", "length": "hip"}, "transit", ["bag"], wealth=(1, 4), warmth=0.5, formality=0.45, cover=T_LONG),
+    "choker_tee": F("meridian", "Tee and Choker", "outer_top", "f", ["casual", "cool", "rebellious", "trendy"], {"kind": "tee", "sleeve": "short", "neck": "scoop", "length": "hip"}, "transit", ["choker"], wealth=(0, 4), warmth=0.2, formality=0.15, cover=T_SHORT),
+    "sport_skirt": F("meridian", "Tennis Skirt", "outer_bottom", "f", ["sporty", "preppy", "casual", "trendy"], {"kind": "skirt", "length": "knee", "fit": "pleated"}, "transit", (), "sport", wealth=(0, 4), warmth=0.2, formality=0.25, cover=("pelvis", "buttocks", "thighs")),
+    "track_trousers": F("meridian", "Track Trousers", "outer_bottom", "u", ["sporty", "casual", "comfortable"], {"kind": "pants", "length": "ankle", "fit": "regular"}, "transit", ["stripes"], wealth=(0, 4), warmth=0.35, formality=0.1, cover=LEGS),
+    "commuter_jacket": F("meridian", "Commuter Shell", "jacket", "u", ["professional", "modern", "sporty", "practical"], {"kind": "jacket", "style": "utility", "zip": True, "pockets": True}, "transit", ["reflect"], wealth=(0, 4), warmth=0.6, formality=0.3, cover=T_LONG),
+    "cloud_sneakers": F("meridian", "Cloud Sneakers", "feet_outer", "u", ["sporty", "trendy", "casual", "modern"], {"kind": "shoes", "style": "sneaker", "chunky": True}, "transit", (), wealth=(0, 4), warmth=0.3, cover=("feet",)),
+    "headphones": F("meridian", "Headphones", "hat", "u", ["modern", "cool", "shy", "creative", "casual"], {"kind": "hat", "style": "headband"}, "transit", ["headphones"], bare=True, wealth=(1, 4), warmth=0.05, formality=0.1),
+    # the Ashen: what was left, wired together
+    "scrap_vest": F("ashen", "Scrap-Plate Vest", "outer_top", "u", ["rough", "martial", "menacing", "practical"], {"kind": "vest"}, "salvage", ["scrap"], wealth=(0, 4), warmth=0.3, formality=0.1, cover=TOP),
+    "rib_top": F("ashen", "Rib-Cage Top", "outer_top", "f", ["rebellious", "menacing", "punk", "cool", "proud"], {"kind": "tee", "sleeve": "short", "neck": "torn", "length": "hip"}, "salvage", ["ribs"], wealth=(0, 4), warmth=0.2, formality=0.1, cover=T_SHORT),
+    "rag_dress": F("ashen", "Rag Dress", "outer_top", "f", ["destitute", "rebellious", "natural", "practical"], {"kind": "dress", "sleeve": "short", "length": "shin", "skirt": "straight", "neck": "v"}, "salvage", ["chains"], "rags", wealth=(0, 3), warmth=0.25, formality=0.1, cover=GOWN),
+    "chain_skirt": F("ashen", "Chain-Hung Skirt", "outer_bottom", "f", ["punk", "rebellious", "cool", "rough"], {"kind": "skirt", "length": "knee", "fit": "wrap"}, "salvage", ["chains", "rags"], "rags", wealth=(0, 4), warmth=0.2, formality=0.1, cover=("pelvis", "buttocks", "thighs")),
+    "strapped_trousers": F("ashen", "Strapped Trousers", "outer_bottom", "u", ["rough", "practical", "rebellious", "martial"], {"kind": "pants", "length": "full", "fit": "regular", "torn": True, "patches": True}, "salvage", ["chains"], wealth=(0, 4), warmth=0.35, formality=0.1, cover=LEGS),
+    "dust_poncho": F("ashen", "Dust Poncho", "jacket", "u", ["rough", "secretive", "outdoorsy", "cautious"], {"kind": "cloak"}, "salvage", ["shawl"], bare=True, wealth=(0, 3), warmth=0.5, formality=0.1, cover=T_SHORT),
+    "tread_boots": F("ashen", "Tyre-Tread Boots", "feet_outer", "u", ["rough", "practical", "martial"], {"kind": "boots", "height": "calf", "laces": True}, "salvage", ["treads"], wealth=(0, 4), warmth=0.45, cover=("feet",)),
+    "gas_mask": F("ashen", "Dust Mask", "face", "u", ["secretive", "menacing", "cautious", "rough"], {"kind": "mask"}, "salvage", ["gasmask"], wealth=(0, 4), warmth=0.15, formality=0.0, cover=("face",)),
+    "horned_helm": F("ashen", "Bolted Helm", "hat", "u", ["menacing", "martial", "proud"], {"kind": "hat", "style": "helmet"}, "salvage", ["horns"], wealth=(1, 4), warmth=0.2, formality=0.1),
+    # the Deepstone: leather, wedge and gem
+    "gem_tunic": F("stone", "Gem-Yoked Tunic", "outer_top", "u", ["traditional", "proud", "hardworking", "disciplined"], {"kind": "tunic", "sleeve": "long", "length": "thigh", "belt": True}, "delve", ["knot", "gems"], wealth=(1, 4), warmth=0.55, formality=0.5, cover=T_LONG),
+    "delver_dress": F("stone", "Delver's Dress", "outer_top", "f", ["hardworking", "traditional", "practical", "proud"], {"kind": "dress", "sleeve": "long", "length": "ankle", "skirt": "flared"}, "delve", ["toolbelt", "gems"], "knot", wealth=(0, 4), warmth=0.6, formality=0.4, cover=ROBE),
+    "scale_jerkin": F("stone", "Stone-Scale Jerkin", "outer_top", "u", ["martial", "rugged", "hardworking", "proud"], {"kind": "vest", "laced": True}, "delve", ["scales", "toolbelt"], occ=("miner", "guard", "soldier", "mason", "blacksmith"), wealth=(0, 4), warmth=0.4, formality=0.25, cover=TOP),
+    "knotwork_skirt": F("stone", "Knotwork Skirt", "outer_bottom", "f", ["traditional", "proud", "cozy"], {"kind": "skirt", "length": "ankle", "fit": "regular"}, "delve", ["gems"], "knot", wealth=(0, 4), warmth=0.55, formality=0.45, cover=LEGS),
+    "pit_trousers": F("stone", "Pit Trousers", "outer_bottom", "u", ["hardworking", "practical", "rugged"], {"kind": "pants", "length": "full", "fit": "loose", "patches": True}, "delve", (), wealth=(0, 4), warmth=0.5, formality=0.2, cover=LEGS),
+    "quilted_coat": F("stone", "Quilted Gambeson", "jacket", "u", ["martial", "practical", "cozy", "disciplined"], {"kind": "coat", "length": "thigh", "quilted": True, "buttons": True}, "delve", ["scales"], wealth=(0, 4), warmth=0.85, formality=0.35, cover=T_LONG + ("pelvis", "buttocks")),
+    "hobnail_boots": F("stone", "Hobnail Boots", "feet_outer", "u", ["hardworking", "rugged", "practical"], {"kind": "boots", "height": "mid", "laces": True}, "earthy", ["hobnail"], wealth=(0, 4), warmth=0.5, cover=("feet",)),
+    "candle_helm": F("stone", "Candle Helm", "hat", "u", ["hardworking", "curious", "practical"], {"kind": "hat", "style": "hardhat"}, "delve", ["candle"], occ=("miner", "mason", "builder"), wealth=(0, 4), warmth=0.2, formality=0.15),
+    # the Prefectures: light under black
+    "circuit_tee": F("neo", "Circuit Tee", "outer_top", "u", ["trendy", "cool", "modern", "rebellious"], {"kind": "tee", "sleeve": "short", "neck": "crew", "length": "hip"}, "blacklight", ["circuit"], wealth=(0, 4), warmth=0.2, formality=0.1, cover=T_SHORT),
+    "circuit_skirt": F("neo", "Circuit Skirt", "outer_bottom", "f", ["trendy", "cool", "playful"], {"kind": "skirt", "length": "knee", "fit": "pleated"}, "blacklight", (), "circuit", wealth=(0, 4), warmth=0.2, formality=0.2, cover=("pelvis", "buttocks", "thighs")),
+    "litspine_jacket": F("neo", "Lit-Spine Jacket", "jacket", "u", ["cool", "rebellious", "trendy", "menacing"], {"kind": "jacket", "style": "bomber", "zip": True}, "blacklight", ["circuit", "litspine"], wealth=(1, 4), warmth=0.55, formality=0.2, cover=T_LONG),
+    "glow_sneakers": F("neo", "Lit-Sole Sneakers", "feet_outer", "u", ["trendy", "sporty", "cool"], {"kind": "shoes", "style": "sneaker", "chunky": True}, "blacklight", ["glow"], wealth=(0, 4), warmth=0.3, cover=("feet",)),
+    "cat_headset": F("neo", "Lit-Ear Headset", "hat", "u", ["playful", "trendy", "shy", "creative"], {"kind": "hat", "style": "headband"}, "blacklight", ["catset"], bare=True, wealth=(0, 4), warmth=0.05, formality=0.05),
+    "strip_visor": F("neo", "Strip Visor", "face", "u", ["cool", "modern", "secretive"], {"kind": "goggles"}, "blacklight", ["visor"], wealth=(1, 4), warmth=0.0, formality=0.1),
+    # the Elder Remnant: shell, light from below, and bone that was never theirs
+    "tidelight_robe": F("elder", "Tide-Lit Robe", "outer_top", "f", ["spiritual", "elegant", "calm", "traditional"], {"kind": "robe", "sleeve": "wide", "length": "ankle"}, "tidal", ["biolume", "carapace"], "glow", wealth=(1, 4), warmth=0.45, formality=0.7, cover=ROBE),
+    "shell_tunic": F("elder", "Shell-Shouldered Tunic", "outer_top", "u", ["martial", "proud", "disciplined", "traditional"], {"kind": "tunic", "sleeve": "long", "length": "thigh", "trim": "teal", "belt": True}, "tidal", ["carapace", "bonespine"], wealth=(0, 4), warmth=0.5, formality=0.5, cover=T_LONG),
+    "halo_circlet": F("elder", "Halo Circlet", "hat", "u", ["spiritual", "aristocratic", "proud"], {"kind": "hat", "style": "circlet"}, "gold", ["halo"], bare=True, wealth=(2, 4), warmth=0.0, formality=0.9),
+    "shell_boots": F("elder", "Shell-Toed Boots", "feet_outer", "u", ["practical", "traditional", "martial"], {"kind": "boots", "height": "ankle"}, "elder_leather", ["shells"], wealth=(0, 4), warmth=0.4, cover=("feet",)),
+}
+CLOTHES.update(FOLK)
+
 _DRESS = T_LONG + ("pelvis", "buttocks", "thighs")
 ANDROID_CLOTHES = {
     "nandroid_maid": G("Nandroid Maid Dress", "outer_top", "f", ["neat", "quaint"], ("maid",), warmth=0.3, formality=0.8, cover=_DRESS,
@@ -879,8 +1016,19 @@ def garment(template, rng, q=1, color=None, gender=None):
             "name": t["name"], "seed": rng.randint(0, 2 ** 30)}
 
 
+_TEMPLATES = {}                  # "cloth:<template>" -> that template (looked up for every garment of everybody, several times a tick)
+
+
 def template_of(inst):
-    return CLOTHES.get(inst["k"].split(":", 1)[1]) if inst and inst.get("k", "").startswith("cloth:") else None
+    if not inst:
+        return None
+    k = inst.get("k", "")
+    t = _TEMPLATES.get(k)
+    if t is None and k.startswith("cloth:"):
+        t = CLOTHES.get(k.split(":", 1)[1])
+        if t is not None:
+            _TEMPLATES[k] = t
+    return t
 
 
 def degrade_on_trade(inst):
@@ -930,11 +1078,19 @@ def outfit_formality(outfit):
 UNDERWEAR_BARE = {"pelvis": 0.6, "buttocks": 0.6, "chest": 0.5}
 
 
+_EXPOSED = {"chest": 0.22, "pelvis": 0.3, "buttocks": 0.18, "abdomen": 0.06, "thighs": 0.08, "back": 0.04, "feet": 0.04,
+            "upper_arms": 0.02, "shins": 0.03, "neck": 0.01, "forearms": 0.02}
+_MODESTY = {}                    # what is worn, by kind -> what modesty_state says of it (it depends on nothing else)
+
+
 def modesty_state(outfit):
     """0 = fully dressed .. 1 = nothing on.  Weighted by what a public setting expects to be covered; standing about in
     nothing but underwear counts for a good deal more than an inch of bare skin."""
-    weights = {"chest": 0.22, "pelvis": 0.3, "buttocks": 0.18, "abdomen": 0.06, "thighs": 0.08, "back": 0.04, "feet": 0.04,
-               "upper_arms": 0.02, "shins": 0.03, "neck": 0.01, "forearms": 0.02}
+    key = tuple([inst.get("k") if inst else None for inst in outfit.values()]) if outfit else ()
+    got = _MODESTY.get(key)
+    if got is not None:
+        return got
+    weights = _EXPOSED
     outer, inner = set(), set()
     for slot, inst in (outfit or {}).items():
         t = template_of(inst)
@@ -952,7 +1108,11 @@ def modesty_state(outfit):
         if r in outer:
             continue
         exposed += w * (UNDERWEAR_BARE.get(r, 0.0) if r in inner else 1.0)
-    return round(clamp(exposed / sum(weights.values())), 3)
+    got = round(clamp(exposed / sum(weights.values())), 3)
+    if len(_MODESTY) > 4000:
+        _MODESTY.clear()
+    _MODESTY[key] = got
+    return got
 
 
 # Peoples with a dress code of their own.  The older peoples only frown on another people's clothes (-3 in the scoring);
@@ -1032,6 +1192,7 @@ def _score(t, sex, tags, occ, culture, wealth_tier, season, work):
 # garments that are for adults only; children's clothes are modest and plain
 ADULT_ONLY = {"crop_top", "crop_hoodie", "off_shoulder_top", "mini_skirt", "pleated_mini", "denim_shorts", "cocktail_dress", "gown",
               "heels", "stockings", "thigh_highs", "lace_bra", "lace_panties", "scrap_harness", "bodice", "loincloth", "binding_wrap",
+              "leaf_bodice", "rib_top", "rag_dress", "sunsilk_gown", "sun_wrap_top", "plated_shirt", "clockheart_blouse", "horned_helm", "gas_mask", "half_mask",
               "swim_bottoms", "silk_blouse", "pantsuit_blazer", "wide_trousers", "wrap_dress", "evening_suit", "leather_trousers",
               "breastplate", "smith_apron", "cassock", "fedora", "ankle_boots", "business_suit", "office_shirt"}
 CHILD_INNER_TOPS = {"undershirt", "tank_undershirt", "camisole", "chemise", "thermal_top", "elder_undertunic"}
@@ -1110,8 +1271,8 @@ def pick(slot, rng, sex, tags, occ, culture, wealth_tier, season="spring", work=
     kits = _kits(worn)
     rule = _sole_kit(worn) if slot in SOLE_SLOTS else None
     for key, t in CLOTHES.items():
-        if t["slot"] != slot or key in exclude or not age_ok(key, age):
-            continue
+        if t["slot"] != slot or key in exclude or t.get("folk") or not age_ok(key, age):
+            continue                              # (a people's own dress goes on over the rest: dress_own)
         if t.get("ctx") and t["ctx"] != ctx:
             continue
         if not fits_culture(key, t, culture):
@@ -1186,11 +1347,102 @@ def make_outfit(rng, sex, tags, occ, culture, wealth_tier, season="spring", work
     return outfit
 
 
+# How often somebody has the people's own thing on in a slot rather than what is worn everywhere; more of it with the traditional and the
+# proud, less with the rebellious, and at work only where the trade has no clothes of its own.
+OWN_SHARE = {"outer_top": 0.62, "outer_bottom": 0.6, "feet_outer": 0.55, "jacket": 0.6, "hat": 0.5, "face": 0.4, "feet_inner": 0.4}
+
+
+def dress_own(outfit, sex, tags, occ, culture, wealth_tier, season="spring", work=False, age=30, seed=0):
+    """Some of what somebody wears exchanged for what their own people make (FOLK), and a hat or a wrap of theirs added now and then.  It
+    draws on nothing but the outfit itself (seed): whoever is dressed by the same dice gets the same."""
+    mine = [(k, t) for k, t in FOLK.items() if t["folk"] == culture]
+    if not mine or not outfit or age < BABY_AGE:
+        return outfit
+    rng = random.Random(hash64("own", culture, seed, *(g.get("seed", 0) for g in outfit.values() if isinstance(g, dict))))
+    keep = 0.75 + 0.45 * tags.get("traditional", 0) + 0.25 * tags.get("proud", 0) + 0.15 * tags.get("flashy", 0) - 0.4 * tags.get("rebellious", 0) * (culture not in ("ashen", "neo", "meridian"))
+    q = [g.get("q", 2) for g in outfit.values() if isinstance(g, dict)] or [2]
+    kits = _kits(outfit)
+
+    def choose(slot, extra=()):
+        best = []
+        for k, t in mine:
+            if t["slot"] != slot or not age_ok(k, age) or k in extra:
+                continue
+            sc = _score(t, sex, tags, occ, culture, wealth_tier, season, work)
+            if sc > -1e8:
+                best.append((sc + rng.random() * 2.2, k))
+        return max(best)[1] if best else None
+
+    def put(slot, k):
+        g = garment(k, rng, outfit[slot].get("q", 2) if slot in outfit else rng.choice(q))
+        outfit[slot] = g
+    top = outfit.get("outer_top")
+    trade = lambda g: bool(work and occ and g and occ in (CLOTHES.get(template_of_key(g)) or {}).get("occ", ()))          # noqa: E731
+    if "wafuku" in kits or (template_of_key(top) or "") in CLOTHES and CLOTHES[template_of_key(top)].get("sole"):
+        return outfit                                            # (a kimono is not worn with half of something else)
+    if top and not trade(top) and rng.random() < OWN_SHARE["outer_top"] * keep:
+        k = choose("outer_top")
+        if k:
+            put("outer_top", k)
+            if CLOTHES[k]["shape"].get("kind") in ("dress", "robe"):
+                outfit.pop("outer_bottom", None)
+            elif "outer_bottom" not in outfit:
+                b = choose("outer_bottom")
+                if b:
+                    outfit["outer_bottom"] = garment(b, rng, outfit["outer_top"].get("q", 2))
+    if "outer_bottom" in outfit and not trade(outfit["outer_bottom"]) and rng.random() < OWN_SHARE["outer_bottom"] * keep:
+        k = choose("outer_bottom")
+        if k:
+            put("outer_bottom", k)
+    if "outer_top" in outfit and "outer_bottom" not in outfit and CLOTHES.get(template_of_key(outfit["outer_top"]), {}).get("shape", {}).get("kind") not in ("dress", "robe"):
+        put("outer_bottom", choose("outer_bottom") or pick("outer_bottom", rng, sex, tags, occ, culture, wealth_tier, season, work, age=age, worn=outfit))
+    for slot in ("feet_outer", "feet_inner", "jacket", "face"):
+        if slot in outfit and not trade(outfit[slot]) and rng.random() < OWN_SHARE[slot] * keep:
+            k = choose(slot)
+            if k:
+                put(slot, k)
+    hat = outfit.get("hat")
+    if (hat and not trade(hat) and rng.random() < OWN_SHARE["hat"] * keep) or (not hat and age >= 5 and rng.random() < 0.13 * keep):
+        k = choose("hat")
+        if k and not (work and CLOTHES[k]["formal"] > 0.8 and occ not in DRESSED_TRADES):
+            put("hat", k)
+    if "jacket" not in outfit and not work and season in ("autumn", "winter", "spring") and rng.random() < 0.1 * keep:
+        k = choose("jacket")
+        if k:
+            put("jacket", k)
+    if "face" not in outfit and age >= 14 and rng.random() < (0.09 if culture in ("ashen", "iron", "sun") else 0.05) * keep:
+        k = choose("face")
+        if k:
+            put("face", k)
+    return outfit
+
+
+def own_stock(inst, culture, sex, tags, wealth_tier):
+    """What a clothier of this people puts on the shelf: near half of it is what only they make.  (It draws on the garment it takes the
+    place of, not on the shop's dice.)"""
+    r = random.Random(hash64("stock", culture, inst.get("seed", 0)))
+    if r.random() > 0.45:
+        return inst
+    L = [(_score(t, sex, tags, None, culture, wealth_tier, "spring", False) + r.random() * 3.0, k) for k, t in FOLK.items() if t["folk"] == culture and t["slot"] == inst["slot"]]
+    L = [q for q in L if q[0] > -1e8]
+    return garment(max(L)[1], r, inst.get("q", 1)) if L else inst
+
+
+def template_of_key(inst):
+    """The key in CLOTHES of what somebody has on ('cloth:tunic' -> 'tunic')."""
+    k = str((inst or {}).get("k") or "")
+    return k[6:] if k.startswith("cloth:") else k
+
+
 def wardrobe_for(rng, sex, tags, occ, culture, wealth_tier, age=30):
     """Work outfit, casual outfit, cold-weather layer and sleepwear stock for a home wardrobe (age-appropriate)."""
     work = make_outfit(rng, sex, tags, occ, culture, wealth_tier, "spring", work=True, age=age)
     casual = make_outfit(rng, sex, tags, None, culture, wealth_tier, "spring", work=False, age=age)
     winter = make_outfit(rng, sex, tags, None, culture, wealth_tier, "winter", work=False, age=age)
+    # ... and over it, what their own people make (it takes nothing from rng: the rest of the world is drawn as it always was)
+    dress_own(work, sex, tags, occ, culture, wealth_tier, "spring", True, age, 1)
+    dress_own(casual, sex, tags, None, culture, wealth_tier, "spring", False, age, 2)
+    dress_own(winter, sex, tags, None, culture, wealth_tier, "winter", False, age, 3)
     extra = []
     for slot in ("jacket", "hat"):
         if slot in winter:
@@ -1287,9 +1539,30 @@ def grown_wardrobe(d, age):
                         age=age)
 
 
-# Version of the wardrobes the generation-2 peoples are dressed from.  Records made before they had clothes of
-# their own (older saves: everyone in generic clothes) are dressed again, once, when they are first loaded.
-DRESS_V = 2
+# Version of the wardrobes.  2: the generation-2 peoples have clothes of their own; records made before (older saves: everyone in generic
+# clothes) are dressed again, once, when they are first loaded.  3: every people has (FOLK): older records keep the clothes they have, and
+# find some of their own people's among them.
+DRESS_V = 3
+
+
+def _find_own(d):
+    """A record from before 3: some of what is in the wardrobe is, from now on, what their people make - and on them, if they had it on."""
+    wd, cur = d.get("wardrobe") or {}, d.get("outfit") or {}
+    age = float(d.get("age", 30.0))
+    if not wd or age < BABY_AGE or d.get("corpse") or (d.get("body") or {}).get("alive") is False:
+        return
+    ident = lambda o: {k: g.get("seed") for k, g in (o or {}).items() if isinstance(g, dict)}                       # noqa: E731
+    for i, kind in enumerate(("work", "casual")):
+        old = wd.get(kind)
+        if not isinstance(old, dict) or not old.get("outer_top"):
+            continue
+        worn = ident({k: cur.get(k) for k in old}) == ident(old) and set(cur) >= set(old)
+        new = dress_own({k: dict(g) for k, g in old.items() if isinstance(g, dict)}, d.get("sex", "f"), d.get("tags") or {}, d.get("profession") if kind == "work" else None, d.get("culture"), int(d.get("wealth_tier", 1)), "spring", kind == "work", age, i + 1)
+        wd[kind] = new
+        if worn:
+            for k in list(old):
+                cur.pop(k, None)
+            cur.update({k: dict(g) for k, g in new.items()})
 
 
 def refresh_wardrobe(d):
@@ -1300,8 +1573,12 @@ def refresh_wardrobe(d):
     count as dressed).  A baby gets a newborn's clothes of their people only if that is what they had; a toddler
     dressed like any child gets a child's wardrobe.  The dead keep theirs.  Returns True if the record changed."""
     culture = d.get("culture")
-    if culture not in OWN_DRESS or d.get("dress_v", 0) >= DRESS_V:
+    if d.get("dress_v", 0) >= DRESS_V or d.get("android") or d.get("species") or not d.get("wardrobe"):
         return False
+    if culture not in OWN_DRESS or d.get("dress_v", 0) == 2:
+        d["dress_v"] = DRESS_V
+        _find_own(d)
+        return True
     d["dress_v"] = DRESS_V
     old = d.get("wardrobe")
     if not old or d.get("corpse") or (d.get("body") or {}).get("alive") is False:
