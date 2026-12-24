@@ -562,7 +562,7 @@ def way(mgr, n, who, now):
     size = st.get("strength", 0.5) - (o.stats.get("strength", 0.5) if o is not None else 0.6)
     late = now - was < 8.0                                              # (it is past asking)
     W = {"stand": 0.1 + courage * 0.8 + anger * 0.5 + T("aggressive", "menacing", "rough") * 0.45 + T("martial", "proud") * 0.2 + size * 0.5
-                  - fear * 0.7 - T("gentle", "shy", "anxious") * 0.35 - harm * 0.3 - hurt * 0.6 - (0.45 if n.age > 66 or n.age < 16 else 0.0) - (0.6 if n.preg > 0.3 else 0.0) + R(-0.22, 0.22),
+                  - fear * 0.7 - T("gentle", "shy", "anxious") * 0.35 - harm * 0.3 - hurt * 0.6 - (0.45 if n.age > 66 or n.age < 16 else 0.0) - (0.6 if getattr(n, "preg", 0.0) > 0.3 else 0.0) + R(-0.22, 0.22),
          "run": 0.25 + (1.0 - courage) * 0.6 + fear * 0.7 + T("anxious", "shy", "cautious") * 0.35 + harm * 0.3 + hurt * 0.4 - T("proud") * 0.2 + R(-0.22, 0.22),
          "back": 0.42 + T("calm", "kind", "empathetic", "friendly") * 0.35 + st.get("charisma", 0.5) * 0.3 + max(0.0, (n.mind.rel.get(who) or {}).get("like", 0.0)) * 0.4
                  - fear * 0.3 - harm * 0.25 - anger * 0.35 - (0.7 if late else 0.0) + R(-0.22, 0.22)}

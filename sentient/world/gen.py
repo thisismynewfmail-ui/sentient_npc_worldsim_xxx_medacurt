@@ -16,8 +16,20 @@ def version_of(wm_or_features):
     return int(getattr(wm_or_features, "version", 1) or 1)
 
 
+def worldgen_of(wm_or_features):
+    """The generation of a version-2 world's land and towns (2, 3: terrain2; 4: terrain4)."""
+    v = wm_or_features.get("worldgen", 2) if isinstance(wm_or_features, dict) else getattr(wm_or_features, "worldgen", 2)
+    try:
+        return int(v or 2)
+    except (TypeError, ValueError):
+        return 2
+
+
 def make_context(seed, wm_or_features, towns):
     if version_of(wm_or_features) >= 2:
+        if worldgen_of(wm_or_features) >= 4:
+            from . import terrain4
+            return terrain4.GenContext(seed, wm_or_features, towns)
         from . import terrain2
         return terrain2.GenContext(seed, wm_or_features, towns)
     from . import terrain
@@ -25,6 +37,9 @@ def make_context(seed, wm_or_features, towns):
 
 
 def generate(ctx, cx, cz):
+    if getattr(ctx, "g4", False):
+        from . import terrain4
+        return terrain4.generate(ctx, cx, cz)
     if getattr(ctx, "version", 1) >= 2:
         from . import terrain2
         return terrain2.generate(ctx, cx, cz)
@@ -39,6 +54,8 @@ _CTX = None
 
 def worker_init(seed, wm_features, towns):
     global _CTX
+    from ..core.pools import watch_parent
+    watch_parent()
     _CTX = make_context(seed, wm_features, towns)
 
 
@@ -47,3 +64,16 @@ def worker_generate(cx, cz, overrides=None):
     ctx.overrides = overrides or {}
     ch = generate(ctx, cx, cz)
     return ch.to_worker()
+
+
+def far(ctx, what, *args):
+    """What of the land is seen from afar (farview.py): ("land", level, tx, tz, overrides) or ("town", id, overrides)."""
+    from . import farview
+    if what == "land":
+        ctx.overrides = args[3] or {}
+        return farview.land(ctx, *args[:3])
+    return farview.town(ctx, *args)
+
+
+def worker_far(what, *args):
+    return far(_CTX, what, *args)

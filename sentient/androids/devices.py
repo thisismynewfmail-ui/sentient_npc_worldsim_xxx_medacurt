@@ -23,6 +23,7 @@ from . import machines as MC
 from . import persona as AP
 from . import station as ST
 from . import dark as DK
+from . import ops as OP
 from .dark import Dark
 
 HOURS = ("twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven")
@@ -78,6 +79,7 @@ class Devices(Dark):
         self.counts = {}
         # (dark.py)
         self.queue = []                                 # [when, what]: a line that comes a little after another
+        self.ops = OP.Ops(self)                         # what each of them is in the middle of: it takes as long as it takes (ops.py)
         self.ears, self.watch = {}, {}                  # cell -> the machine's own book: what is in the walls; what is over a workshop
         self.proxy, self.lined = None, None             # whose wrist-band the player has on; whose cloth is in their coat
         self.pinch = self.sore = self.near_t = 0.0
@@ -112,6 +114,7 @@ class Devices(Dark):
         if p.gamemode == "creative" or f.get("own") == p.id:
             return True
         if p.wallet < price:
+            self.ops.no = True
             self.m.notify(conn, "You haven't the money.")
             return False
         p.wallet = round(p.wallet - price, 2)
@@ -169,9 +172,12 @@ class Devices(Dark):
             return False
         if arg:
             msg = dict(msg, arg=arg)
+        if self.ops.busy(n) and fn not in OP.AT_ONCE:
+            self.m.notify(conn, "It is in the middle of something.")
+            return True
         self.counts[k] = self.counts.get(k, 0) + 1
         n.mind.needs["purpose"] = min(1.0, n.mind.needs["purpose"] + 0.05)
-        go(conn, n, self.fix(n), msg, now, MC.skill(k, n))
+        self.ops.run(n, fn, lambda: go(conn, n, self.fix(n), msg, now, MC.skill(k, n)), arg=arg or str(msg.get("arg") or msg.get("text") or "")[:80] or None, by=self.s.player.id)
         return True
 
     def f_till(self, conn, n, f, msg, now, sk):
@@ -859,6 +865,8 @@ class Devices(Dark):
 
     # ================================================================== by itself
     def step(self, dt, now):
+        if self.ops.on:
+            self.ops.step(now)
         if self.queue and self.queue[0][0] <= now or any(q[0] <= now for q in self.queue):
             for q in [q for q in self.queue if q[0] <= now]:
                 self.queue.remove(q)
@@ -894,6 +902,8 @@ class Devices(Dark):
             if not n.ad.get("at"):
                 DK.mend(n, dt * 0.05 / DK.DAY * (1.0 + 2.0 * n.mind.needs.get("social", .5)))
                 continue
+            if tuple(n.ad["at"]["p"]) in self.ops.on:
+                continue                                 # (it has its hands full)
             k = n.ad["at"]["m"]
             eats = (MC.DEVICES.get(k) or {}).get("eats")
             if eats:

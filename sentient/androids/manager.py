@@ -20,6 +20,7 @@ import random
 
 from ..ai import nav
 from ..core import errors
+from ..core import turns as TURNS
 from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..persist import writer
@@ -33,13 +34,14 @@ from . import maker as MK
 from . import parts as P
 from . import persona as AP
 from . import pronoun as PN
+from . import rounds as RD
 from . import bond as BD
 from . import lives as LV
 from .still import StillBrain
 from ..ai.brain import Brain
 
 WAKE_R = 72.0                 # as the NPC manager's own ACTIVE_RADIUS
-MAX_WHOLE, MAX_THINGS = 14, 26            # in the world at once, near the player, besides the party and what is carried
+MAX_WHOLE, MAX_THINGS = 18, 26            # in the world at once, near the player, besides the party and what is carried
 R = 0.2                       # a head as a ball, for rolling
 CAUSE = ("androids", None)    # block edits the world need not keep: a town's own machines are laid again with their chunk
 PICK_REACH = 5.0
@@ -59,7 +61,8 @@ class AndroidManager:
         self.by_chunk = {}                    # (cx, cz) -> [plants waiting for their ground: {"x", "z", "k", "f", "aid", "own", "posts"}]
         self.towns = {}                       # town id -> {"n": how many, "t": when}
         self.open = None                      # the android window open at the player: {"id", "t"}
-        self.timer = self.t2 = 0.0
+        self.timer, self.t2 = TURNS.start(0.75), TURNS.start(0.2)       # (core/turns.py: not in the step the people are seen to in)
+        self.rounds = []             # what is due of the things seen to every second
         self.box_t = {}
         self.counts = {"picked": 0, "kicked": 0, "mounted": 0, "fitted": 0, "taken": 0}
         self._bins = {}                       # (x, y, z) -> signature of what a bin shows, for browsers
@@ -79,6 +82,8 @@ class AndroidManager:
         self.rigs = Rigs(self)                # ... and what one carries: a lantern, a shield, something on the shoulder
         from .kin import Kin
         self.kin = Kin(self)                  # ... and what they are to each other
+        from .plant.manager import Plants
+        self.plants = Plants(self)            # ... and the works they end in (plant/)
         self.claims = {}                      # who is standing there asking for one back: its id -> [their id, until] (recall.py)
         session.chunk_hooks.append(self.on_chunk)
 
@@ -200,6 +205,8 @@ class AndroidManager:
             if at:
                 n.pos, n.yaw = MC.neck(at["m"], at["p"], at["f"]), MC.yaw_of(at["f"])
                 n.vel = [0.0, 0.0, 0.0]
+            elif n.ad.get("pl"):
+                self.plants.settle(n)
             p = self.s.player
             if n.id in p.party:
                 p.party.remove(n.id)
@@ -218,7 +225,8 @@ class AndroidManager:
 
     def save(self):
         out = {"v": 1, "fix": [[list(k), v] for k, v in self.fix.items()], "plants": [v for l in self.by_chunk.values() for v in l],
-               "towns": self.towns, "works": self.works.to_json(), "counts": self.counts, "places": self.places.to_json(), "errands": self.errands.to_json()}
+               "towns": self.towns, "works": self.works.to_json(), "counts": self.counts, "places": self.places.to_json(), "errands": self.errands.to_json(),
+               "reclaim": self.plants.to_json()}
         writer.write_json(self._file(), out)
 
     def restore(self):
@@ -238,10 +246,12 @@ class AndroidManager:
         self.places.load(d.get("places"))
         self.errands.load(d.get("errands"))
         self.ids = {nid for nid, sm in self.mgr.index.items() if sm.get("andr") and sm.get("alive")}
+        self.plants.load(d.get("reclaim"))
         self.devices.proxy = next((c for c, f in self.fix.items() if f.get("k") == "head_proxy" and f.get("for") == self.s.player.id), None)
 
     def on_join(self, conn):
         self.open = None
+        self.plants.on_join(conn)
 
     # ------------------------------------------------------------------ the machines
     def _plant(self, pl):
@@ -305,6 +315,8 @@ class AndroidManager:
         k, t = self.machine_at(*c)
         if k is None:
             return "There is nothing there to fasten a head into."
+        if n.form() == "cube":
+            return "%s is a cube now. Nothing here takes a cube." % n.d["first"]
         if n.form() != "head":
             return "Only a head goes in there. Take the rest off first."
         if n.ad.get("rig"):
@@ -334,6 +346,7 @@ class AndroidManager:
             self.wits.kin(n, by, now, "strapping %s into that" % n.d["first"])
         self.mgr.hear_noise(n.pos, 0.35, "work", by)
         self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "mount", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": k})
+        self.devices.ops.tell(c, k, "mount", n.id, by)
         self.counts["mounted"] += 1
         n.ad["was_role"] = n.ad.get("role") if n.ad.get("role") in BD.X_ROLES else n.ad.get("was_role")
         self._sync(n)
@@ -345,6 +358,7 @@ class AndroidManager:
         if not at:
             return
         c = tuple(at["p"])
+        self.devices.ops.stop(c)
         n.ad["at"] = None
         n.ad["wired"] = False
         n.ad["work_heat"] = 0.0
@@ -363,6 +377,8 @@ class AndroidManager:
             self.errands.on_broken(c, bid, meta, self.now())
         except Exception:
             errors.report("androids: a block broken")
+        if "plant" in B.BLOCKS[bid]["tags"]:
+            self.plants.on_broken(c, bid, meta, cause)
         if bid not in MC.KIND_OF:
             return
         f = self.fix.pop(c, None)
@@ -414,6 +430,7 @@ class AndroidManager:
                 else:
                     f["aid"] = None
         self.works.on_chunk(ch)
+        self.plants.on_chunk(ch)
 
     def _fell_out(self, aid, c):
         d = self.mgr.load_record(aid)
@@ -508,7 +525,10 @@ class AndroidManager:
     # ------------------------------------------------------------------ carried
     def item_of(self, n):
         """The android as something to hold: its head, and the body still on it if it has one."""
-        it = P.item(n.part("head"), n.id, "%s (%s)" % (n.d["first"], "head" if n.part("torso") is None else "head and body"))
+        cube = n.ad.get("cube")
+        it = P.item(n.part("head"), n.id, "%s (%s)" % (n.d["first"], "a cube" if cube else "head" if n.part("torso") is None else "head and body"))
+        if cube:
+            it["cube"] = cube
         t = n.part("torso")
         it["value"] = round(P.value(n.part("head")) + (P.value(t) if t else 0.0), 1)
         rig = n.ad.get("rig")
@@ -518,7 +538,7 @@ class AndroidManager:
             st = {k: 1 for k, on in (("hood", n.ad.get("hood")), ("lit", (n.ad.get("lit") or 0) > self.now()), ("up", n.ad.get("up")), ("set", n.ad.get("set")), ("sprung", n.ad.get("sprung"))) if on}
             if st:
                 it["rs"] = st
-        if t:
+        if t and not cube:
             it["body"] = P.look(t)
         if n.body.unconscious:
             it["dark"] = 1
@@ -555,6 +575,11 @@ class AndroidManager:
         if math.dist(n.pos, p.pos) > PICK_REACH:
             self.notify(conn, "Too far away.")
             return False
+        if n.ad.get("pl") and not self.plants.may_take(conn, n):
+            return False
+        if n.ad.get("at") and self.devices.ops.busy(n):
+            self.notify(conn, "Not while it is running.")
+            return False
         inst = self.item_of(n)
         slot = p.hotbar
         if p.inv.slots[slot] is not None:
@@ -571,6 +596,9 @@ class AndroidManager:
         was_at = (n.ad.get("at") or {}).get("m")
         AP.picked_up(mgr, n, p.id, now, willing, quiet=own != p.id)
         self.unmount(n)
+        off_the_line = bool(n.ad.get("pl"))
+        if off_the_line:
+            self.plants.let_go(n, p.id)
         p.inv.slots[slot] = inst
         n.ad["carried"] = p.id
         n.ad["c_t"] = round(now, 1)
@@ -674,6 +702,8 @@ class AndroidManager:
         """Into the world: on the ground, off a table, through the air."""
         now = self.now()
         n.ad["carried"] = None
+        if n.ad.get("pl"):
+            self.plants.let_go(n)
         for k in ("dark", "box", "c_t"):
             n.ad.pop(k, None)
         n.pos = [float(v) for v in pos]
@@ -827,6 +857,7 @@ class AndroidManager:
 
     def _carry(self, now):
         """Whoever is carried goes where their carrier goes."""
+        from . import hooks as AH
         p, mgr = self.s.player, self.mgr
         hand = p.held()
         for n in list(mgr.active.values()):
@@ -837,10 +868,12 @@ class AndroidManager:
                 fx, fz = -math.sin(p.yaw), -math.cos(p.yaw)
                 n.pos = [p.pos[0] + fx * 0.45, p.pos[1] + 1.05, p.pos[2] + fz * 0.45]
                 n.yaw = p.yaw
-                dark = not (hand and hand.get("aid") == n.id or n.ad.get("rig") and any(it and it.get("aid") == n.id for it in p.inv.slots[:9]))      # (a lantern is as good on the belt)
+                dark = not (hand and hand.get("aid") == n.id)      # (what is not in the hand is in the bag, a lantern like the rest)
                 was = bool(n.ad.get("dark"))
                 if dark != was:
                     n.ad["dark"] = dark
+                    if dark:
+                        n.ad.pop("up", None)                      # (nobody has hold of the string)
                     if now - n.ad.get("c_t", 0) > 2.0 and self.rng.random() < 0.8:
                         AP.say(mgr, n, "in_bag" if dark else "out_bag")
                     n.d["aware"] = {}
@@ -851,14 +884,14 @@ class AndroidManager:
                 fx, fz = -math.sin(o.yaw), -math.cos(o.yaw)
                 n.pos = [o.pos[0] + fx * 0.4, o.pos[1] + 1.0, o.pos[2] + fz * 0.4]
                 n.yaw = o.yaw
-                n.ad["dark"] = o.held != HEAD
+                n.ad["dark"] = not AH.shown(mgr, o, n)
 
     # ------------------------------------------------------------------ kicked, thrown, rolling
     def kick(self, by, n, power=1.0, yaw=None, line=True):
         """Sent along the ground (or into the air) by somebody's foot."""
-        if n.ad.get("at") or n.ad.get("carried") or not n.thing:
+        if n.ad.get("at") or n.ad.get("carried") or n.ad.get("pl") or not n.thing:
             return False
-        m = 1.0 if n.form() == "head" else 0.4
+        m = 1.0 if n.form() == "head" else 0.4 if n.form() != "cube" else 0.25
         m *= {"labor": 0.6, "tracked": 0.7, "nandroid": 1.15, "errand": 1.2}.get(n.ad["cls"], 1.0)
         yaw = self.s.player.yaw if yaw is None else yaw
         a = yaw + self.rng.gauss(0.0, 0.12)
@@ -887,7 +920,7 @@ class AndroidManager:
         """The player's bare-handed attack on a head lying there: a kick.  False: it is nothing to kick."""
         n = self.person(tid)
         p = self.s.player
-        if n is None or not n.thing or n.ad.get("at") or n.ad.get("carried") or math.dist(n.pos, p.pos) > 3.2:
+        if n is None or not n.thing or n.ad.get("at") or n.ad.get("carried") or n.ad.get("pl") or math.dist(n.pos, p.pos) > 3.2:
             return False
         own = n.ad.get("own")
         if n.ad.get("rig") and self.rigs.kicked(n, now):
@@ -1010,19 +1043,23 @@ class AndroidManager:
             errors.report("androids: carried and kicked")
         if self.timer >= 1.0:
             self.timer = 0.0
-            for what, fn in (("where every head is", lambda: self.reconcile(now)), ("bringing androids into the world", self._activate),
-                             ("a town's androids", self._people_towns), ("bins", self._bins_step), ("what runs out of them", lambda: self._drip(now))):
-                try:
-                    fn()
-                except Exception:
-                    errors.report("androids: " + what)
+            self.rounds += [("where every head is", lambda: self.reconcile(self.now())), ("bringing androids into the world", self._activate),
+                            ("a town's androids", self._people_towns), ("bins", self._bins_step), ("what runs out of them", lambda: self._drip(self.now()))]
+        while self.rounds:
+            what, fn = self.rounds.pop(0)
+            try:
+                fn()
+            except Exception:
+                errors.report("androids: " + what)
+            if TURNS.few(dt):
+                break                                                        # (one of them a step)
         if self.t2 >= 0.5:
             self.t2 = 0.0
             try:
                 self.menu.refresh()
             except Exception:
                 errors.report("androids: the open window")
-        for what, fn in (("the works", lambda: self.works.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now)),
+        for what, fn in (("the works", lambda: self.works.step(dt)), ("the plants", lambda: self.plants.step(dt)), ("the places they keep", lambda: self.places.step(dt, now)), ("what they notice", lambda: self.wits.step(dt, now)),
                          ("what the machines do by themselves", lambda: self.devices.step(dt, now)), ("the yard machines", lambda: self.errands.step(dt, now)),
                          ("what is carried", lambda: self.rigs.step(dt, now)), ("the two of them", lambda: self.kin.step(dt, now))):
             try:
@@ -1040,37 +1077,60 @@ class AndroidManager:
 
     def _activate(self):
         p, mgr = self.s.player, self.mgr
-        near, whole, things = [], 0, 0
+        near, whole, things, lined = [], 0, 0, 0
         for n in mgr.active.values():
             if is_android(n) and not n.d.get("party") and n.ad.get("carried") != p.id:
-                if n.thing:
+                if n.ad.get("pl"):
+                    lined += 1
+                elif n.thing:
                     things += 1
                 else:
                     whole += 1
+        px, pz, index, active = p.pos[0], p.pos[2], mgr.index, mgr.active
         for aid in self.ids:
-            if aid in mgr.active:
+            sm = index.get(aid)
+            pos = sm.get("pos") if sm is not None else None
+            if not pos or not -WAKE_R < pos[0] - px < WAKE_R:         # (thousands of them in the world, a few dozen of them here)
                 continue
-            sm = mgr.index.get(aid)
-            if sm is None or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
+            if aid in active or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
                 continue
-            pos = sm.get("pos")
-            if not pos:
-                continue
-            d = math.hypot(pos[0] - p.pos[0], pos[2] - p.pos[2])
+            d = math.hypot(pos[0] - px, pos[2] - pz)
             if d < WAKE_R:
                 near.append((d, aid, bool(sm.get("thing"))))
         near.sort()
         for d, aid, th in near:
-            if (things if th else whole) >= (MAX_THINGS if th else MAX_WHOLE):
+            line = (mgr.index[aid] or {}).get("inp")
+            if line:
+                if lined >= self.plants.MAX_AWAKE or d > 46.0:
+                    continue
+            elif (things if th else whole) >= (MAX_THINGS if th else MAX_WHOLE):
                 continue
             cr = (mgr.index[aid] or {}).get("carrier")
             if cr and cr != p.id and cr != "box" and cr not in mgr.active:
                 continue                                  # (they come into view with whoever has them)
-            if self.bring(aid) is not None:
-                if th:
+            at = None
+            if (mgr.index[aid] or {}).get("beat"):
+                at = self._on_its_round(aid)
+            if self.bring(aid, at=at) is not None:
+                if line:
+                    lined += 1
+                elif th:
                     things += 1
                 else:
                     whole += 1
+
+    def _on_its_round(self, aid):
+        """One with a round of its own (rounds.py) is somewhere along it when it comes into view, not where it was last seen: out of
+        sight of the player, or where it was."""
+        rec = self.mgr.load_record(aid)
+        if rec and self.mgr.now() - float((rec.get("android") or {}).get("seen", -1e9)) < 30.0:
+            return None                                                      # (it was in sight a moment ago - or the game was saved and opened again: where it stood)
+        q = RD.where(rec, self.mgr.now()) if rec else None
+        p = self.s.player.pos
+        if q is None or math.hypot(q[0] - p[0], q[2] - p[2]) < 18.0 or math.hypot(q[0] - p[0], q[2] - p[2]) > WAKE_R + 24.0 or (int(q[0]) >> 4, int(q[2]) >> 4) not in self.s.world.chunks:
+            return None
+        c = RD.on_its_ground(self.s.world, q, RD.WORKS[rec["android"].get("round", "sweep")][2])
+        return [c[0] + 0.5, c[1] + 0.02, c[2] + 0.5] if c else None
 
     def _people_towns(self):
         """A town that is to have androids and has not been given them yet (its buildings must have been planned): one a second."""
@@ -1176,7 +1236,7 @@ class AndroidManager:
 
     def _thing(self, n, dt, gh, now):
         mgr, b = self.mgr, n.body
-        loose = not n.ad.get("at") and not n.ad.get("carried")
+        loose = not n.ad.get("at") and not n.ad.get("carried") and not n.ad.get("pl")
         env = getattr(n, "_env", None)
         if env is None or now >= getattr(n, "_env_t", 0.0):
             env = n._env = dict(self.s.weather.env_at(n.pos))
@@ -1212,9 +1272,12 @@ class AndroidManager:
             if self.rng.random() < 0.13:
                 AP.muse(mgr, n, self.rng, now)
             self._warn_low(n, now)
-        blind = n.ad.get("dark") or n.ad.get("carried") == "box" or n.tilt[0] > 1.0
+        blind = n.ad.get("dark") or n.ad.get("carried") == "box" or n.tilt[0] > 1.0 or bool(n.ad.get("blind"))
         if now >= n.next_perceive:
             n.next_perceive = now + 1.0
+            if n.moment is None:
+                n.moment = mgr._moment(n)
+                n.next_perceive += n.moment % 1.0          # (not all of the heads on a shelf at once: npcs._moment)
             if blind:
                 n.percepts, n.d["aware"] = [], {}
             else:
@@ -1282,6 +1345,11 @@ class AndroidManager:
         p = self.s.player
         if n.speech or mgr.engaged.get(n.id, 0) > now:
             return rng.uniform(4.0, 9.0)
+        if n.ad.get("pl"):
+            return self.plants.chatter(n, now, blind)
+        if n.form() == "cube" and rng.random() < 0.7:
+            AP.say(mgr, n, "p_cube")
+            return rng.uniform(16.0, 50.0)
         talky = 0.5 + n.tags.get("outgoing", 0) * 0.6 - n.tags.get("shy", 0) * 0.25 + K.CLASS[n.ad["cls"]]["show"] * 0.3
         if n.ad.get("carried"):
             if blind:
@@ -1351,6 +1419,8 @@ class AndroidManager:
         Returns the part, or None."""
         now = self.now()
         t = n.part("torso")
+        if n.ad.get("cube"):
+            return None                                       # (what is a cube has no joints left to turn)
         if slot == "torso":
             if t is None:
                 return None
@@ -1384,6 +1454,8 @@ class AndroidManager:
         """A part on.  Returns "" or why not."""
         if not P.ok(part) or part["s"] != slot:
             return "That doesn't go there."
+        if n.ad.get("cube"):
+            return "There is nowhere on a cube to fasten it."
         if part["q"] <= 0:
             return "It is broken: a factory has to mend it before it will hold."
         if n.ad.get("rig"):
@@ -1439,6 +1511,8 @@ class AndroidManager:
     def stand(self, n, pos):
         """On its own two feet (or one, or its hands, or tracks) at the nearest place there is room."""
         n.ad["carried"] = None
+        if n.ad.get("pl"):
+            self.plants.let_go(n)
         for k in ("dark", "box", "c_t"):
             n.ad.pop(k, None)
         w = self.s.world
@@ -1470,8 +1544,8 @@ class AndroidManager:
             self.wits.kin(n, by, now, "breaking %s" % n.d["first"])
         return part
 
-    def unmake(self, n, how="broken up", by=None):
-        """The end of one: the lattice itself is gone (the press; nothing else does it)."""
+    def unmake(self, n, how="broken up", by=None, quiet=False):
+        """The end of one: the lattice itself is gone (a press, a plant's teeth and fire; nothing else does it)."""
         mgr, now = self.mgr, self.now()
         self.unmount(n)
         p = self.s.player
@@ -1493,7 +1567,8 @@ class AndroidManager:
         mgr.active.pop(n.id, None)
         mgr.brains.pop(n.id, None)
         mgr._write(n.to_json())
-        self.s.notify("death", "%s is no more: %s." % (n.name, how))
+        if not quiet:
+            self.s.notify("death", "%s is no more: %s." % (n.name, how))
         self.s.hist.log(self.s.clock.year, "death", "%s, an android of %s, was %s." % (n.name, mgr.town_name(n), how), towns=[n.town] if n.town else [], imp=0)
 
     # ------------------------------------------------------------------ messages
@@ -1514,6 +1589,8 @@ class AndroidManager:
             return True
         if t and str(t).startswith("andw_"):
             return self.works.on_message(conn, msg)
+        if t and str(t).startswith(("plant_", "intake_", "store_")):
+            return self.plants.on_message(conn, msg)
         return False
 
     def use_item(self, conn, inst, msg=None):
