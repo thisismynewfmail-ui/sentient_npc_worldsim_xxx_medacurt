@@ -118,7 +118,7 @@ class Layout:
         self.name, self.w, self.d = name, w, d
         self.st, self.ed = {}, {}
         self.order = []
-        self.posts, self.stops, self.docks = [], [], []
+        self.posts, self.stops, self.docks, self.lamps = [], [], [], []
         self.pit = None                    # (x0, z0, x1, z1, h): the hole in the floor, both ends in
         self.decks = []                    # [(x0, z0, x1, z1, h)]
         self.stairs = []                   # [(x, h, z, facing)]: a step on (x, z) whose top is at h + 1
@@ -305,7 +305,7 @@ class Placed:
         return {"name": L.name, "box": rnd(self.p(0, 0, 0)) + rnd(self.p(L.w, 0, L.d)),
                 "st": [{"id": s["id"], "k": s["k"], "p": rnd(self.p(s["x"], s["h"], s["z"])), "f": self.face(s["f"]), **({"io": s["io"]} if s.get("io") else {}), **({"bays": [rnd(self.p(*b)) for b in L.bays[s["id"]]]} if s["id"] in L.bays else {})} for s in L.st.values()],
                 "ed": [{"id": e["id"], "k": e["k"], "pts": [rnd(self.p(*q)) for q in e["pts"]], "v": e["v"], "len": e["len"], "a": e["a"], "b": e["b"], "port": e["port"], **({"hide": 1} if e.get("hide") else {})} for e in L.ed.values()],
-                "stops": [rnd(self.p(x + 0.5, h, z + 0.5)) + [self.face(f)] for x, h, z, f in L.stops]}
+                "stops": [rnd(self.p(x + 0.5, h, z + 0.5)) + [self.face(f)] for x, h, z, f in L.stops], **({"lamps": [rnd(self.p(*q)) for q in L.lamps]} if L.lamps else {})}
 
 
 # ================================================================================================ the great plant

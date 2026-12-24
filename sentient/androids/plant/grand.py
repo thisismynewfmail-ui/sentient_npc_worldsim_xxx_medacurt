@@ -567,6 +567,22 @@ def _finish(L):
                "clerk": (16.5, 0, 10.5), "till": (72.5, 0, 11.5), "shelves": (66.5, 0, 9.5), "gallery": (30.5, M_, 11.0)}
     _places(L)
     _eyes(L)
+    _lamps(L)
+
+
+def _lamps(L):
+    """A light here and there in the passages, for those who carry: (x, height, z).  (Over the machines they are hung by the browser: hall.js.)"""
+    by = {}
+    for x, h, z in sorted(L.reach):
+        by.setdefault(h, []).append((x, z))
+    for h in (G_, M_, T_, F):
+        for gx in range(8, W - 4, 13):
+            for gz in range(19, 74, 11):
+                c = min(by.get(h, ()), key=lambda q: (q[0] - gx) ** 2 + (q[1] - gz) ** 2, default=None)
+                if c is None or math.hypot(c[0] - gx, c[1] - gz) > 4.0 or any(abs(s["h"] - h) < 2 and math.hypot(s["x"] - c[0] - 0.5, s["z"] - c[1] - 0.5) < 4.5 for s in L.st.values()):
+                    continue
+                if not any(q[1] == h and math.hypot(q[0] - c[0] - 0.5, q[2] - c[1] - 0.5) < 7.0 for q in L.lamps):
+                    L.lamps.append((c[0] + 0.5, h, c[1] + 0.5))
 
 
 def _free(L, rails=True):

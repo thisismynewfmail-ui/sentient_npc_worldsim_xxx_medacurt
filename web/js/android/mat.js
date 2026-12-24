@@ -28,17 +28,19 @@ import { PERSON_LIGHT } from '../person.js';
 //   uHeat   (y, band, how much): red, orange, white toward a surface of metal at that height
 //   uCut, uEdge   a plane (n, d) past which there is nothing yet, or any more - and the colour (and width) of its edge: how one is built up
 //   uScan   a plane that is a line of light on whatever it goes through
-// uHot: up to three fires near by (where, how strong), the same for everybody: hot metal lights whoever hangs over it.
+// uHot: up to six fires near by (where, how strong), the same for everybody: hot metal lights whoever hangs over it.  uHotV: how much less through floors, up and down
 // uMist: how much of their light hangs in the air between (in the hall of a works);  uAbove: how far the light in there comes from over one's head;  uLampC: the lamps' colour, against what it is as a rule
-export const HOT = { uHot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uMist: { value: 0 }, uAbove: { value: 0 }, uLampC: { value: new THREE.Color(1, 1, 1) } };
+export const HOT = { uHot: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) }, uHotV: { value: 0 }, uMist: { value: 0 }, uAbove: { value: 0 }, uLampC: { value: new THREE.Color(1, 1, 1) } };
 // what a fire gives the dirty air in front of something: along the way from the eye to it, the light that is scattered into one's eyes.  (world.js has the same)
 const MIST = `
-  if (uMist > 0.0) { vec3 dv = vWP - cameraPosition; float s = length(dv), m = 0.0; dv /= max(s, 0.001); for (int i = 0; i < 3; i++) if (uHot[i].w > 0.002) { vec3 q = cameraPosition - uHot[i].xyz; float b = dot(dv, q), d = sqrt(max(dot(q, q) - b * b, 0.0) + 0.7); m += uHot[i].w * (atan((s + b) / d) - atan(b / d)) / d; } gl_FragColor.rgb += vec3(1.0, 0.4, 0.09) * m * uMist; }`;
-// what the machines that are somebody have burning just now ([x, y, z, how strong], filled afresh every frame: fixtures.js), and the three of a list that count most from here
+  if (uMist > 0.0) { vec3 dv = vWP - cameraPosition; float s = length(dv), m = 0.0; dv /= max(s, 0.001); for (int i = 0; i < 6; i++) if (uHot[i].w > 0.002) { vec3 q = cameraPosition - uHot[i].xyz; float b = dot(dv, q), d = sqrt(max(dot(q, q) - b * b, 0.0) + 0.7); m += uHot[i].w * (atan((s + b) / d) - atan(b / d)) / d; } gl_FragColor.rgb += vec3(1.0, 0.4, 0.09) * m * uMist; }`;
+// what the machines that are somebody have burning just now ([x, y, z, how strong], filled afresh every frame: fixtures.js), and the few of a list that count most from here:
+// each keeps the place it has among the six, so that no light ever flies from one fire to another
 export const HEAT = [];
-export function litBy(list, c, dt) {
+export function litBy(list, c, dt, n = 3) {
   const far = (h) => 1 + 0.02 * ((h[0] - c.x) ** 2 + (h[1] - c.y) ** 2 + (h[2] - c.z) ** 2); list.sort((a, b) => b[3] / far(b) - a[3] / far(a)); const H = HOT.uHot.value, k = 1 - Math.exp(-dt * 8);
-  for (let i = 0; i < 3; i++) { const h = list[i], q = H[i]; if (h) { if (q.w < 0.05) q.set(h[0], h[1], h[2], q.w); q.x += (h[0] - q.x) * k; q.y += (h[1] - q.y) * k; q.z += (h[2] - q.z) * k; q.w += (h[3] - q.w) * k; } else q.w *= 1 - k; } return H;
+  const L = list.slice(0, n), of = new Array(H.length).fill(null); for (const h of L) { let b = -1, bd = 9; H.forEach((q, i) => { if (of[i] || q.w < 0.03) return; const d = (q.x - h[0]) ** 2 + (q.y - h[1]) ** 2 + (q.z - h[2]) ** 2; if (d < bd) { bd = d; b = i; } }); if (b >= 0) { of[b] = h; h.in = 1; } else h.in = 0; } for (const h of L) { if (h.in) continue; const i = H.findIndex((q, j) => !of[j] && q.w < 0.05); if (i < 0) continue; H[i].set(h[0], h[1], h[2], 0.03); of[i] = h; }
+  H.forEach((q, i) => { const h = of[i]; if (h) { q.x += (h[0] - q.x) * k; q.y += (h[1] - q.y) * k; q.z += (h[2] - q.z) * k; q.w += (h[3] - q.w) * k; } else q.w *= 1 - k; }); return H;
 }
 
 let blank = null;
@@ -98,7 +100,7 @@ uniform vec3 uSunDir, uSunColor, uAmbColor;
 uniform float uDirect;
 uniform sampler2D uFace;
 uniform vec4 uHeat, uCut, uEdge, uScan, uGlaze;
-uniform vec4 uHot[3];
+uniform vec4 uHot[6]; uniform float uHotV;
 uniform float uMist, uAbove;
 uniform vec3 uLampC;
 #ifdef NODES
@@ -347,8 +349,8 @@ const FRAG_BODY = /* glsl */`
   float on = glow * uPower;
   outc = mix(outc, col * (1.04 + 0.22 * on), clamp(on, 0.0, 1.0));
   // the light of hot metal near by; a line of light across it; what is melting; the edge of what is not made yet
-  for (int i = 0; i < 3; i++) if (uHot[i].w > 0.002) {
-    vec3 d = uHot[i].xyz - wpt; float q2 = dot(d, d), k = uHot[i].w / (1.0 + q2 * 0.055), w = clamp(dot(n, d * inversesqrt(q2 + 0.01)) * 0.72 + 0.28, 0.0, 1.0);
+  for (int i = 0; i < 6; i++) if (uHot[i].w > 0.002) {
+    vec3 d = uHot[i].xyz - wpt; float q2 = dot(d, d) + d.y * d.y * uHotV, k = uHot[i].w / (1.0 + q2 * 0.055), w = clamp(dot(n, d * inversesqrt(q2 + 0.01)) * 0.72 + 0.28, 0.0, 1.0);
     float kw = k * w; kw = kw / (1.0 + 0.62 * kw); outc += (col * vec3(1.5, 0.58, 0.16) + (metal ? 0.05 : 0.02) * vec3(1.0, 0.42, 0.1)) * kw;      // (however near, one still sees what it falls on)
   }
   if (dot(uScan.xyz, uScan.xyz) > 0.25) { float sd = abs(dot(vWP, uScan.xyz) - uScan.w); outc += vec3(0.25, 1.0, 0.85) * (1.0 - smoothstep(0.004, 0.022, sd)) + vec3(0.02, 0.14, 0.12) * (1.0 - smoothstep(0.0, 0.16, sd)); }
@@ -367,7 +369,7 @@ export function androidMaterial(o = {}) {
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const u = { uLight: { value: 1 }, uTorch: { value: 0 }, uRot: { value: 0 }, uTread: { value: 0 }, uPower: { value: 1 }, uDirt: { value: 0 }, uTime: { value: 0 },
     uFlash: { value: 0 }, uFace: { value: o.face || noFace() }, uCrush: { value: new THREE.Vector4() }, uBoxA: { value: new THREE.Vector3() }, uBoxB: { value: new THREE.Vector3() },
-    uHeat: { value: new THREE.Vector4() }, uCut: { value: new THREE.Vector4() }, uEdge: { value: new THREE.Vector4(1, 0.6, 0.2, 0.02) }, uScan: { value: new THREE.Vector4() }, uRoll: { value: new THREE.Vector4(1, 0, 0, 0) }, uRolled: { value: new THREE.Vector4(0, 1, 0, 0.4) }, uGlaze: { value: new THREE.Vector4() } };
+    uHeat: { value: new THREE.Vector4() }, uCut: { value: new THREE.Vector4() }, uEdge: { value: new THREE.Vector4(1, 0.6, 0.2, 0.02) }, uScan: { value: new THREE.Vector4() }, uRoll: { value: new THREE.Vector4(1, 0, 0, 0) }, uRolled: { value: new THREE.Vector4(0, 1, 0, 0.4) }, uGlaze: { value: new THREE.Vector4(0, 0, 0, 0) } };
   if (o.nodes) { u.uN = { value: new Float32Array(o.nodes * 16) }; m.defines = { NODES: o.nodes }; if (o.lit) m.defines.NODELIGHT = 1; }
   Object.assign(m.userData, u);
   m.onBeforeCompile = (sh) => {
