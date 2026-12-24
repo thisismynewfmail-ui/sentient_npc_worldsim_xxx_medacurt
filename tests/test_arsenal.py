@@ -277,7 +277,7 @@ def world(seed):
         check(p.inv.count("battery_pack") >= 2, "... and two spare batteries")
         # the world's arms
         armed = [n for n in mgr.active.values() if any(WG.spec(x) for x in n.inv.slots if x)]
-        guards = [n for n in mgr.active.values() if n.profession in ("guard", "soldier")]
+        guards = [n for n in mgr.active.values() if n.profession in ("guard", "soldier") and not n.d.get("android")]   # (a watch unit has its hands)
         check(len(armed) < len(mgr.active) * 0.6, "most people carry no weapon (%d of %d armed)" % (len(armed), len(mgr.active)))
         check(not guards or all(any(WG.spec(x) for x in g.inv.slots if x) for g in guards), "every guard carries a weapon (%d guards)" % len(guards))
         check(not any(n.age < 16 and any(WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] != "melee" for x in n.inv.slots if x)
@@ -298,7 +298,8 @@ def world(seed):
             ld0 = int(stick["ld"])
             now = s.tick_n / 20.0
             p.next_attack = 0.0
-            heard = len(mgr.noises)
+            heard = set(map(id, mgr.noises))                     # (the list holds the last 120: a busy town fills it)
+            old_noises = list(mgr.noises)
             # aim at the right forearm, as the browser's crosshair would say
             s.interact.attack(conn, {"t": "attack", "id": v.id, "part": "r_forearm", "face": 0, "u": 0.5, "v": 0.6})
             hits = 0
@@ -312,7 +313,8 @@ def world(seed):
             mk = [m for m in v.body.marks if m.get("k") == "shock"]
             check(bool(mk), "a shock burn on their skin (%s)" % [(m["p"], m["k"]) for m in v.body.marks])
             check(any(m["p"] == "r_forearm" for m in mk), "... where the prod touched: the right forearm (%s)" % [m["p"] for m in mk])
-            check(any(nz.kind == "scream" and nz.src == v.id for nz in mgr.noises[heard:]), "they cry out and it is heard")
+            check(any(nz.kind == "scream" and nz.src == v.id for nz in mgr.noises if id(nz) not in heard), "they cry out and it is heard")
+            del old_noises
             check(v.mind.emotions.get("fear", 0) > 0.1 or v.mind.emotions.get("anger", 0) > 0.1,
                   "they feel it: fear %.2f, anger %.2f" % (v.mind.emotions.get("fear", 0), v.mind.emotions.get("anger", 0)))
             check(TR.level(v, "shocked", p.id) > 0, "it stays: a trauma record of being shocked by the player (%.3f)" % TR.level(v, "shocked", p.id))
@@ -401,7 +403,20 @@ def world(seed):
                 p.pos = [st2[0] + 0.5, st2[1], st2[2] + 0.5]
                 p.yaw = math.atan2(-(p.pos[0] - gd.pos[0]), -(p.pos[2] - gd.pos[2]))   # (facing away: carried, not aimed)
                 gd.yaw = math.atan2(-(p.pos[0] - gd.pos[0]), -(p.pos[2] - gd.pos[2]))  # (the guard looking their way)
-                # (a quiet street: nothing else going on, the guard calm)
+                # (a quiet street: nothing else going on, the guard calm - nor anybody lying there whom this test has shot)
+                for o_ in list(mgr.active.values()):
+                    if o_ is not gd and o_.alive and (o_.body.health() < 0.99 or o_.body.total_bleed() > 0 or o_.body.unconscious or o_.d.get("kd")):
+                        kept_ = o_.body.marks                      # (the marks stay: they are looked for again after the reload)
+                        o_.body.full_heal()
+                        o_.body.marks, o_.body.unconscious = kept_, False
+                        o_.d.pop("kd", None)
+                    b_ = mgr.brains.get(o_.id)
+                    if b_ is not None and b_.current is not None and b_.current.name in ("fight", "brandish", "aid", "investigate", "flee"):
+                        b_.finish(mgr, interrupted=True)
+                    if o_ is not gd and math.dist(o_.pos, gd.pos) < 25.0:
+                        away_ = nav.nearest_standable(w, int(o_.pos[0]) + 45, int(o_.pos[1]), int(o_.pos[2]) + 20, 8)
+                        if away_ and not o_.d.get("kd"):
+                            o_.pos = [away_[0] + 0.5, away_[1], away_[2] + 0.5]
                 mgr.noises.clear()
                 for k in ("fear", "anxiety"):
                     gd.mind.emotions[k] = 0.0
@@ -412,7 +427,7 @@ def world(seed):
                 p.hotbar = 3
                 p.weapon_drawn = True
                 covered = False
-                for _ in range(10):
+                for _ in range(16):
                     ticks(s, 20)
                     br = mgr.brains.get(gd.id)
                     if br and br.current is not None and br.current.name == "brandish" and br.current.target == p.id:

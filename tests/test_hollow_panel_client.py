@@ -33,12 +33,17 @@ ward - with the values of every tab):
     the v2 renderer without telling the server the panel closed;
   * the NPC menu's free_panel: "free" opens her device's panel on her place, Held tab; game.js routes hdev_live,
     hdev_result, hdev_found and hdev_presets to the open panel;
-  * the glyph script: anchors.js's GLYPHS is panel_math.js's, stroke for stroke, for all 224 tokens.
+  * the glyph script: anchors.js's GLYPHS is panel_math.js's, stroke for stroke, for all 224 tokens;
+  * the Lithic Cocoon since its redraw (audit A3: an open back-shell behind her, four bands): what the panel says the
+    device does and - followed live from her snapshot, for every mode her mind has there - what she is doing, in the
+    server's words (captive_mind.WORDS); its interface icon (two bands across, two claws, nothing round) and its
+    plate's sigil (from the notch before the shell the way out crosses no line of light) draw no pod.
 
     python tests/test_hollow_panel_client.py
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -46,6 +51,7 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 FAILS = []
 
 
@@ -1616,6 +1622,42 @@ try {
     cons: [Object.prototype.hasOwnProperty.call(P2.widgets, 'constructor'), P2.widgets.constructor && P2.widgets.constructor.el.textContent], protoOk: Object.getPrototypeOf(P2.vals) === null,
     newWarnings: warned.slice(warnedBefore).filter((w) => /is not a function|share the id/.test(w)) };
 } catch (e) { out.err17 = String(e.stack || e); }
+closeAll();
+// ---------------------------------------------------------------------------------------------- 18. the Lithic Cocoon since its redraw
+try {
+  const g = makeGame();
+  const { doingWords } = await import(ROOTDIR + '/js/hollow/devpanel.js');
+  const { iconSvg } = await import(ROOTDIR + '/js/icons.js');
+  const { paint, S } = await import(ROOTDIR + '/js/textures.js');
+  const her = (m) => ({ last: { name: 'Mara Velden', hold: { k: 'cocoon', m, at: [10, 40, 10], s: 0 } } });
+  g.entities.map.set('n7', her('claustro'));
+  g.player.pos = [10.5, 41, 11];
+  const P = devicePanel(g, { t: 'hdev_open', pos: [10, 40, 10], kind: 'cocoon', label: 'Lithic Cocoon', v: 1, st: { grow: 0.5, cr: 4 }, cfg: {}, pw: 1, fields: [],
+    occ: [{ slot: 0, id: 'n7', name: 'Mara Velden', mode: 'claustro', vit: { bone: 0.9 } }], actions: [{ a: 'free', label: 'Cut her out', slot: 0, enabled: true }] });
+  g.ui.win = { kind: 'hdev', obj: P, el: P.el };
+  const desc = P.el.querySelector('.hdp-desc').textContent, words = {};
+  for (const m of F.cocoonModes) {
+    g.entities.map.set('n7', her(m));
+    advance(0.6); P.tick(0.6);
+    words[m] = [P.el.querySelector('.hdp-doing').textContent, doingWords('', m) || null];
+  }
+  P.dispose();
+  // the plate: is the middle of the sigil's notch (beside the spine, over the hip band) open to the ring - a way out over pixels
+  // that are no line of light? (a pod's outline shuts it in)
+  const t = paint('hdev_top:cocoon'), lit = (x, y) => t.d[(y * S + x) * 4 + 1] > 235 && t.d[(y * S + x) * 4] < 215;
+  const open = (x0, y0) => {
+    const seen = new Set([y0 * S + x0]), q = lit(x0, y0) ? [] : [[x0, y0]];
+    while (q.length) {
+      const [x, y] = q.pop();
+      if (Math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2) > 12) return true;
+      for (const [a, b] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) if (!seen.has(b * S + a) && !lit(a, b)) { seen.add(b * S + a); q.push([a, b]); }
+    }
+    return false;
+  };
+  let n = 0;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (lit(x, y)) n++;
+  out.cocoon = { desc, words, icon: iconSvg('cocoon'), sigil: { lit: n, left: open(12, 13), right: open(19, 13), spine: lit(15, 12) && lit(16, 12) } };
+} catch (e) { out.err18 = String(e.stack || e); }
 out.warned = warned.slice(0, 30);
 console.log(JSON.stringify(out));
 '''
@@ -1628,6 +1670,10 @@ def main():
         print("     (Node.js not installed: nothing to run)")
         return 0
     fixtures = json.loads(FIXTURES_JSON.replace("\n", ""))
+    # the modes a cocoon captive's snapshot carries, with the server's words for each (captive_mind.WORDS)
+    from sentient.hollow import captive_mind as CM
+    cocoon_words = {CM._hm("cocoon", m): CM.WORDS[("cocoon", m)] for m in CM.KIND_MODES["cocoon"]}
+    fixtures["cocoonModes"] = sorted(cocoon_words)
     tmp = tempfile.mkdtemp(prefix="hollow_panel_client_")
     try:
         for sub in ("", "hollow", "weapons"):
@@ -1687,7 +1733,7 @@ def main():
     d = res.get("dragEcho")
     if d:
         check(d["dragged"] == 0.6 and d["afterEcho"] == 0.6, "a dial being dragged is never moved by an echo (%s -> %s)" % (d["dragged"], d["afterEcho"]))
-        check(d["ghosts"]["head"] == "" and d["ghosts"]["toll"] == "" and "35 ml/h" in d["ghosts"]["note"] and "load heavy" in d["ghosts"]["note"],
+        check(d["ghosts"]["head"] == "" and d["ghosts"]["toll"] == "" and "35 ml/h" in d["ghosts"]["note"] and "load light" in d["ghosts"]["note"],
               "while dragged it previews: the header gauge's and the load's ghost needles, the draw and the load from panel_math (%s)" % d["ghosts"])
         check(d["sentBefore"] == 0 and d["sentDial"] == [["dial", None, ["gov", 0.6], "tap"]],
               "... and sends once, on release: [p, value], the device's dial with slot null (%s)" % d["sentDial"])
@@ -1911,6 +1957,29 @@ def main():
         check(fo["places"] == [["", True], ["bad", True], ["critical", True]], "a place says its tone in words as well as colour (%s)" % fo["places"])
         check(fo["cons"][0] and "hello" in (fo["cons"][1] or "") and fo["protoOk"] and not fo["newWarnings"],
               "a widget named 'constructor' is a widget like any other, and a '__proto__' key in vals only a key (%s)" % fo)
+
+    # 18. the Lithic Cocoon since its redraw (audit A3)
+    co = section("cocoon", "err18")
+    if co:
+        pod = re.compile(r"\b(?:inside|sealed?|pods?|husks?|encas\w*|enclos\w*|openings?|holes?|(?:round|around|over) her|clos(?:es|ed|ing)|thighs?|neck|throat)\b", re.I)
+        d = co["desc"]
+        check(re.search(r"\bbefore an upright back-shell of ribbed amber resin\b.*\bcold bands\b.*\bher hips, her shins and her upper arms\b", d)
+              and "her face and her front free" in d and not pod.search(d), "the cocoon's panel: she stands before a back-shell, held by its bands at her "
+              "hips, her shins and her upper arms, her face and her front free - no shell round her: %r" % d)
+        wrong = {m: got[0] for m, got in co["words"].items() if got[0] != cocoon_words[m][:1].upper() + cocoon_words[m][1:]}
+        check(len(co["words"]) == 7 and not wrong, "... and what she is doing there follows her snapshot in the server's words, in every mode of hers (%s)%s"
+              % (", ".join("%s: %s" % (m, got[0]) for m, got in sorted(co["words"].items())), (" - wrong: %s" % wrong) if wrong else ""))
+        check(not any(pod.search(got[0]) for got in co["words"].values()) and co["words"]["claustro"][1] == "Panicking, held too tight",
+              "... none of which shuts her in anything, nor does the plain word for the mode (%r)" % co["words"]["claustro"][1])
+        svg = co["icon"]
+        bands = [d.count("M") for d in re.findall(r'<path d="([^"]+)" fill="none" stroke="#ffc766"', svg)]
+        claws = [d.count("M") for d in re.findall(r'<path d="([^"]+)" fill="#ffc766"', svg)]
+        check("url(#am)" in svg and not re.search(r"<(?:ellipse|circle)\b", svg) and bands == [2] and claws == [2],
+              "its icon: the amber back-shell with its four bands, two across and a claw for each upper arm - no pod, no opening for a face (%s across, "
+              "%s claws)" % (bands, claws))
+        sg = co["sigil"]
+        check(sg["left"] and sg["right"] and sg["spine"] and 90 < sg["lit"] < 320,
+              "its plate's sigil: the spine stands free in the notch, and from either side of it the way out crosses no line of light (%s)" % sg)
 
     check(not res.get("warned") or all(w.startswith("hollow panel:") for w in res["warned"]), "nothing else was logged (%s)" % res.get("warned", [])[:5])
 

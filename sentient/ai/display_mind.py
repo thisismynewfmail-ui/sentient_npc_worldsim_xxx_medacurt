@@ -24,6 +24,8 @@ envelope); the mind goes on, and this module is that mind:
              with the captor (Intercede), and the curious looking a stand over (Examine); rescue_candidates: the kind,
              the brave, the dutiful and family come to free them (FreeFromField) when the captor isn't by; respond:
              someone a held person calls to answers.
+  the shock  the stand's current (sim/voltage.py): ai/shocked.py is what they feel, do and say about it, and has modes of its own
+             (rigid with it, hanging from the cuffs after it, bracing for the next one, begging, defying, praying, broken).
   release    on_release: relief, how they take it (flee, rage, relief, cold contempt, shaken), memories, a report, the
              trauma it leaves; rescuers thanked.
   talk       reply (the template replies of someone held: they answer from the field, refuse what they can't do, take
@@ -51,6 +53,7 @@ from ..life.memory import GAME_HOUR, GAME_DAY
 from ..sim import display_cfg as DC              # pure: no game imports
 from . import actions as A
 from . import display_lines as DL
+from . import shocked as SK
 from . import situation as SIT
 from . import society as SOCIETY
 from . import trauma as TR
@@ -73,6 +76,7 @@ MODES = {
     "engaged": ("talking from the field", 0.05, 0.05, 1.0, None, None, "player"),
     "limp": ("unconscious in the field", 0.0, 1.0, 0.0, None, None, None),
 }
+MODES.update(SK.MODES)
 SCORED = ("struggle", "panic", "plead", "call", "defiant", "endure", "watch", "talk", "ashamed", "sag", "despair", "dizzy", "doze")
 LINE_GAP = 3.0                 # never more than one line per this many (clock) seconds
 WITNESS_CD = GAME_HOUR * 4     # a viewer's first-sight reaction to a held person comes at most this often per victim
@@ -350,7 +354,7 @@ def _apply_mode(mgr, n, act, rt, m, now):
             rt["next_line"] = min(rt.get("next_line", 1.0), 1.5)
     thought = DL.MODE_THOUGHT.get(m)
     if thought and random.random() < 0.6:
-        n.mind.think(now, thought)
+        n.mind.think(now, random.choice(thought) if isinstance(thought, list) else thought)
 
 
 def _mode_line(mgr, n, rt, m, now):
@@ -376,6 +380,10 @@ def _mode_line(mgr, n, rt, m, now):
             key = "talk_kin"
             fmt = {"rel": rel_word(n, vis[0], mgr), "name": mgr.name_of(vis[0])}
         target = vis[0] if vis else None
+    elif m in SK.MODES:
+        alt = SK.line(mgr, n, rt, m, now)
+        if alt is not None:
+            key, fmt, kind = alt
     line = DL.pick(mgr, key, n, **fmt)
     _say(mgr, n, rt, line, now, kind)
     if target and target in mgr.active and d:
@@ -400,12 +408,18 @@ def step(mgr, n, act, dt):
     if eng != bool(rt.get("_eng")):
         rt["_eng"] = eng
         rt["re"] = 0.0                                    # the player starting or ending a conversation
+    try:
+        SK.tick(mgr, n, rt, now)                          # the current: the dread of the next one, what they say when it lets go
+    except Exception:
+        _report("the display field: the current in them", n.id)
     m = rt.get("mode")
     if m not in MODES or m == "limp" or now >= rt.get("re", 0.0):
-        new, _ = mood(mgr, n, rt, now)
-        if eng and new != "panic":
-            new = "engaged"                               # talking with the player (unless panicking)
-        rt["re"] = now + random.uniform(5.0, 9.0)
+        new = SK.mode(mgr, n, rt, now)
+        if new is None or eng and new not in ("seized", "volt_spent", "volt_panic"):
+            new, _ = mood(mgr, n, rt, now)
+            if eng and new != "panic":
+                new = "engaged"                           # talking with the player (unless panicking)
+        rt["re"] = now + (SK.hold(new) if new in SK.MODES else random.uniform(5.0, 9.0))
         if new != rt.get("_m"):
             _apply_mode(mgr, n, act, rt, new, now)
         m = new
@@ -417,9 +431,9 @@ def step(mgr, n, act, dt):
     tt = mgr.s.tick_n * 0.05
     ph = rt["ph"]
     burst = 1.0
-    if m == "struggle":
+    if m in ("struggle", "volt_rage", "volt_call"):
         burst = 1.0 if math.sin(tt * 1.7 + ph) > -0.2 else 0.25
-    elif m == "panic":
+    elif m in ("panic", "volt_panic"):
         burst = 0.75 + 0.25 * math.sin(tt * 6.0 + ph)
     sg = rt.get("sg", 0.0)
     target = spec[1] * burst
@@ -969,8 +983,12 @@ def face(mgr, n, rt):
     if m == "despair":
         n.expression = ("crying", 1.0)
         return
-    if rt.get("sj", 0.0) > 0.5:
+    if rt.get("sj", 0.0) > 0.5 or m == "seized":
         n.expression = ("pain", 1.0)                     # the current going through them: the face screws up
+        return
+    if m in SK.MODES:
+        n.expression = {"volt_spent": ("pain", 0.7), "volt_brace": ("scared", 1.0), "volt_beg": ("crying", 0.9), "volt_bargain": ("scared", 0.8),
+                        "volt_rage": ("angry", 1.0), "volt_call": ("scared", 1.0), "volt_pray": ("sad", 0.8), "volt_panic": ("scared", 1.0)}.get(m, ("sad", 0.6))
         return
     felt = rt.get("felt", 0.0)
     dom = n.mind.dominant(1)
@@ -1003,21 +1021,16 @@ def on_touch(mgr, n, ev, rt):
     kind = ev.get("kind")
     if n.body.unconscious:
         if kind in ("pain", "impact", "hit"):
-            TR.bump(n, "display", _known(mgr, n, d.get("by")), 0.05, now)
+            j = (ev.get("data") or {}).get("jolt")
+            if j:
+                SK.jolted(mgr, n, d, rt, j, _known(mgr, n, d.get("by")), now)
+            else:
+                TR.bump(n, "display", _known(mgr, n, d.get("by")), 0.05, now)
         return
     if kind in ("pain", "impact", "hit"):
-        if (ev.get("data") or {}).get("shock"):
-            # the field's Shock setting: the current goes through them - a jump, a cry, the captor blamed hard
-            rt["sj"] = 1.0
-            rt["flinch_t"] = now
-            rt["fl"] = 1.0
-            F = n.mind.emotions.get("fear", 0.0)
-            force_mode(n, "panic" if F > n.stats.get("courage", 0.5) else "struggle", 5.0, now)
-            n.mind.approach("fear", 0.25, 0.08, ev.get("source"), "the light is burning me", None, now)
-            n.mind.approach("anger", 0.2, 0.06, ev.get("source"), "they're doing this to me on purpose", None, now)
-            if random.random() < 0.75 and _can_say(rt, now, 1.0):
-                _say(mgr, n, rt, DL.pick(mgr, "shock", n), now)
-            TR.bump(n, "display", _known(mgr, n, d.get("by")), 0.08, now)
+        j = (ev.get("data") or {}).get("jolt")
+        if j:                                             # the field's current (sim/voltage.py)
+            SK.jolted(mgr, n, d, rt, j, _known(mgr, n, d.get("by")), now)
             return
         rt["flinch_t"] = now
         rt["fl"] = 1.0
@@ -1064,7 +1077,8 @@ def on_cfg_change(mgr, n, old, new, by):
     dh = new["height"] - old["height"]
     hd = DC.hue_dist(old["color"], new["color"])
     M = abs(dr) * 2 + abs(drot) / 60.0 + abs(dh) / 1.5 + abs(new["glow"] - old["glow"]) + abs(new["veil"] - old["veil"]) + hd / 360.0 \
-        + abs(new["pulse"] - old["pulse"]) / 2.0 + (0.5 if new["shock"] != old["shock"] else 0.0)
+        + abs(new["pulse"] - old["pulse"]) / 2.0 + (0.5 if new["shock"] != old["shock"] else 0.0) \
+        + (abs(new["volt"] - old["volt"]) if new["shock"] != "0s" or (rt.get("el") or {}).get("n") else 0.0)
     if M <= 1e-6:
         return
     src = by if seen else None
@@ -1143,6 +1157,7 @@ def on_cfg_change(mgr, n, old, new, by):
         else:
             m.feel("joy", 0.12, None, "the current stopped", None, now)
             lines.append("shock_off")
+    SK.on_cfg(mgr, n, rt, old, new, src, seen, by, lines, now)
     if new["waist"] and not old["waist"]:
         m.feel("discomfort", 0.1, src, "a band of light closed round my middle", None, now)
         lines.append("waist_on")
@@ -1215,7 +1230,9 @@ def on_release(mgr, n, why, by, held, d):
     if rescuer:
         line = DL.pick(mgr, "rescued_thanks", n, name=mgr.name_of(rescuer))
     else:
-        line = DL.pick(mgr, "release_" + how, n)
+        el = (_rt_of(n) or {}).get("el")
+        shaken = el is not None and (el["n"] > 3 or el["dose"] > 0.2) and random.random() < 0.8     # (the current is still in them)
+        line = DL.pick(mgr, "release_volt" if shaken else "release_" + how, n)
     if rescuer or not hid:
         mgr.say(n, line)                                  # (creative mode: no word to someone it never knew was there)
     # 4. memories (and the rescuer's)
@@ -1464,10 +1481,11 @@ def _witness_candidates(ctx, n, add):
                 add(0.55 + 0.3 * close, A.ReactTo, "Oh no - %s..." % ctx.name_of(vid) if close else "What is that?",
                     target=vid, away=away, line=None)
             kindly = max(t.get("kind", 0), t.get("empathetic", 0))
-            if (close or kindly > 0.5) and n.age >= 10 and F < 0.7 and at and p.body.alive \
+            zap = _shocked_now(o, now)                    # (a current is being run through them: that is hard to walk past)
+            if (close or kindly > 0.5 - 0.3 * zap or zap and n.stats.get("courage", 0.5) > 0.6) and n.age >= 10 and F < 0.7 and at and p.body.alive \
                     and math.dist(p.pos, (at[0] + 0.5, at[1], at[2] + 0.5)) < 16.0 \
-                    and now - (n.d.get("interceded") or {}).get(vid, -1e9) > 180.0:
-                add(0.8 + 0.5 * close + 0.2 * t.get("kind", 0) - 0.3 * F, A.Intercede, "I have to speak up for %s" % ctx.name_of(vid),
+                    and now - (n.d.get("interceded") or {}).get(vid, -1e9) > (45.0 if zap else 180.0):
+                add(0.8 + 0.5 * close + 0.2 * t.get("kind", 0) - 0.3 * F + 0.5 * zap, A.Intercede, "I have to speak up for %s" % ctx.name_of(vid),
                     held=vid)
     nudge = n.d.get("device_nudge")
     if nudge:
@@ -1480,6 +1498,14 @@ def _witness_candidates(ctx, n, add):
             n.d.pop("device_nudge", None)
         else:
             add(0.5 + 0.4 * t.get("curious", 0), A.Examine, "What is that strange plate?", pos=cell)
+
+
+def _shocked_now(o, now):
+    try:
+        from ..sim import voltage as VO
+        return VO.recent(o, now)
+    except Exception:
+        return 0.0
 
 
 def rescue_candidates(ctx, n, add):
@@ -1511,6 +1537,9 @@ def _rescue_candidates(ctx, n, add):
         duty -= 0.5                                       # not with the one who did it standing right there
     if TR.level(n, "display") > 0.4:
         duty -= 0.3                                       # they know what that light is like
+    held = ctx.npc(cid) if hasattr(ctx, "npc") else None
+    if held is not None:
+        duty += 0.35 * _shocked_now(held, now)            # it is killing them
     if duty > 0.45:
         add(0.9 + duty * 0.6, A.FreeFromField, "%s needs help!" % ctx.name_of(cid), stand=list(cell), rescue=cid, spot=list(spot))
 
@@ -1615,6 +1644,7 @@ def persona_clause(npc, ctx):
            " You cannot move a limb, leave or reach anything. The field keeps you from feeling hunger, thirst or tiredness, but"
            " you feel everything else: %s%s." % (d.get("h", 0.8), DC.hue_word(cfg.get("color", "#63e6ff")), arms, turn, captor,
                                                   _ago_words(max(0.0, now - (d.get("t") or now))), here, strain, extra))
+    out += SK.persona_held(npc, rt, now)
     if getattr(npc, "watched", 0.0) > 0.25:
         out += " People are staring at you."
     elif getattr(npc, "near_people", 0.0) < 0.2 and not right_here:

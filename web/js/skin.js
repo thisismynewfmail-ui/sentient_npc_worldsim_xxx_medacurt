@@ -285,7 +285,9 @@ function underskin(ctx) {
   faceIter(L.body, 'base', 'front', (c) => { if ((c.fy >= 12 && c.fy <= 16) && (c.fx === 0 || c.fx === c.fw - 1)) P.tint(c.x, c.y, shade(sk, 0.85), 0.3); });
   // a woman's body is not a mannequin: the breasts, the vulva and the anus, painted into the skin itself (the garments
   // paint over them, so they show when she is bare and are covered when she is dressed)
-  if (ctx.B.sex === 'f' && ctx.B.child > 0.3) femaleAnatomy(ctx);   // (B.child is the growth fraction: adults only)
+  // Adults only, by the age in years: never anyone under 18, and never anyone whose age is not known.  (B.child, the growth
+  // fraction, is no age: it is past 0.3 at four and a half.  The server rounds an age to a tenth: 18.0 may still be 17.)
+  if (ctx.B.sex === 'f' && ctx.app.age > 18) femaleAnatomy(ctx);
 }
 
 // The female form, on the adult's base skin: two distinct breasts with a nipple at each apex, the mons and the vulva

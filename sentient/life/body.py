@@ -121,6 +121,9 @@ class Body:
         self.inner = {}
         self.luck = 1.0
         self.other = False
+        # hands and feet a current has gone in or out at too often (sim/voltage.py): {"l_hand": 0..1, ...} - numb, and they
+        # shake; the nerves come back by half in about four days
+        self.nerves = {}
 
     # ------------------------------------------------------------------
     def bone_density(self):
@@ -156,6 +159,8 @@ class Body:
                 if p["frac"]:
                     legs -= 0.3
                 legs -= (1 - p["hp"] / p["max"]) * 0.15
+            if self.nerves:
+                legs -= 0.16 * self.nerves.get(side + "_foot", 0.0)
         m = legs * (1 - self.pain * 0.4) * (1 - min(0.6, self.bac * 1.5)) * (0.55 + 0.45 * self.stamina) * (1 - self.paralysis)
         m *= 1.0 - 0.45 * self._effect("chill") - 0.25 * self._effect("concussion")
         if self.inner:
@@ -169,6 +174,8 @@ class Body:
         k = 1.0
         for p in (self.parts[s + q] for s in ("l_", "r_") for q in ("thigh", "shin", "foot")):
             k -= (0.3 if p["frac"] else 0.0) + (1.0 - p["hp"] / p["max"]) * 0.15
+        if self.nerves:
+            k -= 0.16 * (self.nerves.get("l_foot", 0.0) + self.nerves.get("r_foot", 0.0))
         return max(0.0, min(1.0, k * (1.0 - self.paralysis) * (AN.gait(self) if self.inner else 1.0)))
 
     def dexterity(self):
@@ -178,6 +185,8 @@ class Body:
                 p = self.parts["%s_%s" % (side, part)]
                 if p["frac"]:
                     hands -= 0.25
+            if self.nerves:
+                hands -= 0.24 * self.nerves.get(side + "_hand", 0.0)
         return max(0.1, hands * (1 - self.pain * 0.3) * (1 - min(0.7, self.bac * 2)) * (1 - 0.45 * self._effect("tremor"))
                    * (1 - 0.3 * self._effect("chill")))
 
@@ -451,6 +460,7 @@ class Body:
         for p in self.parts.values():
             p.update({"hp": p["max"], "bleed": 0.0, "frac": False, "pain": 0.0, "infect": 0.0, "burn": 0.0})
             p.pop("welts", None)
+        self.nerves = {}
         if getattr(self, "marks", None):
             self.marks = [m for m in self.marks if isinstance(m, dict) and m.get("scar")]
             self.mark_v = int(getattr(self, "mark_v", 0) or 0) + 1
@@ -628,6 +638,14 @@ class Body:
         self.hygiene = max(0.0, self.hygiene - 0.012 * gh * (1 + exertion))
         if self.bone != 1.0:
             self.bone = min(1.0, self.bone_density() + 0.05 * gh / 24.0)     # bone remineralises: ~0.05 a game day
+        if self.nerves:
+            f = 0.5 ** (gh / 96.0)                                           # (nerves: half of it is back in four days)
+            for k in list(self.nerves):
+                v = self.nerves[k] * f
+                if v < 0.03:
+                    del self.nerves[k]
+                else:
+                    self.nerves[k] = v
         self.stamina = max(0.0, min(1.0, self.stamina + (-exertion * 0.25 + (1 - exertion) * 0.12 * (0.5 + self.fitness)) * dt))
         self.adrenaline = max(0.0, self.adrenaline - 0.02 * dt)
         # consciousness
@@ -690,7 +708,7 @@ class Body:
                                            "spo2", "temp", "consciousness", "pain", "nausea", "bac", "toxin", "toxin_kind", "sedation",
                                            "stimulant", "adrenaline", "stamina", "energy", "hunger", "thirst", "bladder", "hygiene",
                                            "wet", "alive", "cause_of_death", "pregnant", "effects", "immune", "god", "breath",
-                                           "dehyd", "starve", "collapsed", "immortal", "bone", "marks", "mark_v", "inner")}
+                                           "dehyd", "starve", "collapsed", "immortal", "bone", "marks", "mark_v", "inner", "nerves")}
         d["parts"] = self.parts
         d["organs"] = self.organs
         return d

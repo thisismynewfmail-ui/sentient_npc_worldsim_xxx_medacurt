@@ -279,7 +279,13 @@ export class Game extends Emitter {
     });
     on('shop', (m) => { const w = this.ui.find('shop'); if (w) w.obj.refresh(m); else this.openWin(new P.ShopWindow(this, m.view)); });
     on('market', (m) => { const w = this.ui.find('market'); if (w) w.obj.refresh(m); else this.openWin(new P.MarketWindow(this, m.view)); });
-    on('container', (m) => { const w = this.ui.find('container'); if (w) w.obj.refresh(m); else this.openWin(new P.ContainerWindow(this, m)); this.audio.open(); });
+    on('container', (m) => {
+      // (refresh: an open chest's contents again - it comes to no window when the player has closed it meanwhile, and never sounds)
+      const w = this.ui.find('container');
+      if (w) w.obj.refresh(m);
+      else if (!m.refresh) this.openWin(new P.ContainerWindow(this, m));
+      if (!m.refresh) this.audio.open();
+    });
     on('container_close', () => { const w = this.ui.find('container'); if (w) this.ui.close(w); });
     on('station', (m) => { const w = this.ui.find('station'); if (w) w.obj.refresh(m); else this.openWin(new P.StationWindow(this, m)); });
     on('read', (m) => this.openRead(m.title, m.text));

@@ -154,6 +154,59 @@ const read = (mk) => {
 };
 const lay = (D, i, col, a) => { D[i] += (col[0] - D[i]) * a; D[i + 1] += (col[1] - D[i + 1]) * a; D[i + 2] += (col[2] - D[i + 2]) * a; };
 
+// what somebody's clothes have soaked up below the belt: a dark patch from between the legs, down the insides of them as far as
+// there is of it (k 0..1), a share of it blood.  On cloth only, and only where the thighs are under some (trousers, a skirt)
+const WET = 0.44, REDDER = [92, 8, 12];
+export function soak(D, W, k, blood, slimTex, sk, seed = 1) {
+  const L = partLayout(slimTex);
+  const wet = (i, a) => { if (D[i + 3] < 128 || a <= 0.02) return; const m = 1 - WET * Math.min(1, a); D[i] *= m; D[i + 1] *= m; D[i + 2] *= m; if (blood) lay(D, i, REDDER, 0.75 * blood * Math.min(1, a)); };
+  const skirt = ((sk && sk.pieces) || []).find((p) => p.kind === 'skirt' && p.name === 'skirt' && p.len > 6);
+  let on = 0, all = 0;
+  for (const leg of ['rleg', 'lleg']) { const f = boxFaces(L[leg].over, 4, 12, 4).front; for (let y = 2; y < 9; y++) for (let x = 0; x < f[2] * U; x++) { all++; if (D[(((f[1] * U + y) * W) + f[0] * U + x) * 4 + 3] >= 128) on++; } }
+  if (on > all * 0.6) {
+    // trousers: the fork, then runs of it down the inner sides, ragged at the edge
+    const body = boxFaces(L.body.over, L.body.w, L.body.h, L.body.d), wide = 2 + 3.2 * k;
+    for (const side of ['front', 'back']) {
+      const f = body[side], c = f[2] * U / 2;
+      for (let y = 20; y < 24; y++) for (let x = 0; x < f[2] * U; x++) wet(((f[1] * U + y) * W + f[0] * U + x) * 4, 1.5 - Math.abs(x + 0.5 - c) / (wide * ((y - 18) / 6)) + (hash(x, y, seed) - 0.5) * 0.4);
+    }
+    for (const [leg, inner] of [['rleg', 'left'], ['lleg', 'right']]) {
+      const F = boxFaces(L[leg].over, 4, 12, 4), low = 3 + 19 * k * (0.8 + 0.4 * hash(seed, leg.length + (leg === 'lleg' ? 1 : 0), 3));
+      for (const side of ['front', 'back', inner]) {
+        const f = F[side], fw = f[2] * U;
+        for (let y = 0; y < Math.min(24, low + 3); y++) for (let x = 0; x < fw; x++) {
+          // how far from the inner seam (front: the right leg's is on its left)
+          const d = side === inner ? 0 : (side === 'front') === (leg === 'rleg') ? fw - 1 - x : x;
+          const run = hash(x + (side === 'back' ? 9 : 0), leg === 'rleg' ? 1 : 2, seed), end = low * (side === inner ? 0.75 + 0.3 * run : Math.max(0.12, 1 - d * (0.27 - 0.12 * k)) * (0.7 + 0.5 * run));
+          wet(((f[1] * U + y) * W + f[0] * U + x) * 4, y < end - 2 ? 1 : (end - y) / 3 + 0.3 * hash(x, y, seed + 1));
+        }
+      }
+    }
+  } else if (skirt) {
+    // a skirt: before and behind, from under the lap to the hem
+    const sd = Math.round(skirt.sd * U), sw = Math.round(skirt.sw * U), h = Math.round(skirt.len * U), X = Math.round(skirt.o[0] * U), Y = Math.round(skirt.o[1] * U);
+    for (const x0 of [sd, 2 * sd + sw]) for (let x = 0; x < sw; x++) {
+      const d = Math.abs(x + 0.5 - sw / 2), run = hash(x + x0, 5, seed), from = h * 0.3 + d * 0.6, to = h * (0.42 + 0.62 * k) * (1.08 - d * (0.16 - 0.07 * k)) * (0.8 + 0.3 * run);
+      for (let y = Math.floor(from); y < Math.min(h, to); y++) wet(((Y + y) * W + X + x0 + x) * 4, Math.min((y - from) / 2 + 0.4, (to - y) / 3) * (1 - d / (3 + 5 * k)) * 1.5);
+    }
+  }
+}
+
+// hair that has had the current through it, or the fire: dull, and burnt at the ends of it
+export function singe(D, W, k, sk, seed = 1) {
+  const ash = [34, 28, 26];
+  const burn = (i, a) => { if (D[i + 3] >= 128) lay(D, i, ash, clamp(a)); };
+  if (!(sk.info && sk.info.hat)) for (const [side, f] of Object.entries(boxFaces([32, 0], 8, 8, 8))) for (let y = 0; y < f[3] * U; y++) for (let x = 0; x < f[2] * U; x++) {
+    if (side === 'bottom') continue;
+    const n = hash(x, side === 'top' ? y : 0, seed + side.length);
+    burn(((f[1] * U + y) * W + f[0] * U + x) * 4, k * (0.22 + (n > 0.62 ? 0.55 : 0)) * (side === 'top' ? 1 : 0.55 + 0.05 * y));
+  }
+  for (const p of sk.pieces || []) {
+    if (!p.hair || !p.reg) continue;
+    for (const f of Object.values(p.reg.faces)) { const h = Math.round(f[3] * U); for (let y = 0; y < h; y++) for (let x = 0; x < Math.round(f[2] * U); x++) burn(((Math.round(f[1] * U) + y) * W + Math.round(f[0] * U) + x) * 4, k * (0.15 + 0.85 * Math.max(0, y / h - 0.35) * (0.5 + hash(x, h, seed)))); }
+  }
+}
+
 // paint the marks into D (the skin's pixels, as painted with none), only on texels where it is still bare skin (under:
 // the skin before any garment); fresh blood soaks into the outer layer's garments over them.  (What is on the front of the
 // head is on the face, which has a canvas of its own: paintFace)

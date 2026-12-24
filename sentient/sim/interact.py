@@ -601,7 +601,8 @@ class Interact:
             if kind == "p":
                 nid, _, slot = k.partition(":")
                 n = self.s.npcs.active.get(nid)
-                return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS else None
+                # (a child's clothes, and those of somebody the Hollow holds, stay as they are: npcs._clothes_stay)
+                return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS and not self.s.npcs._clothes_stay(n) else None
         except (TypeError, ValueError):
             return None
         return None
