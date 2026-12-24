@@ -1,0 +1,265 @@
+{
+ "controls": {
+  "keys": {
+   "forward": [
+    "KeyW",
+    "ArrowUp"
+   ],
+   "back": [
+    "KeyS",
+    "ArrowDown"
+   ],
+   "left": [
+    "KeyA",
+    "ArrowLeft"
+   ],
+   "right": [
+    "KeyD",
+    "ArrowRight"
+   ],
+   "jump": [
+    "Space",
+    ""
+   ],
+   "sprint": [
+    "ShiftLeft",
+    ""
+   ],
+   "crouch": [
+    "KeyC",
+    "AltLeft"
+   ],
+   "interact": [
+    "KeyE",
+    "Mouse2"
+   ],
+   "attack": [
+    "Mouse0",
+    ""
+   ],
+   "use": [
+    "Mouse2",
+    "KeyF"
+   ],
+   "waypoint_show": [
+    "KeyO",
+    ""
+   ],
+   "waypoint_tp": [
+    "KeyL",
+    ""
+   ],
+   "inventory": [
+    "Tab",
+    "KeyI"
+   ],
+   "drop": [
+    "KeyQ",
+    ""
+   ],
+   "map": [
+    "KeyM",
+    ""
+   ],
+   "chat": [
+    "KeyT",
+    "Enter"
+   ],
+   "inspect_npc": [
+    "F2",
+    ""
+   ],
+   "admin": [
+    "F6",
+    ""
+   ],
+   "debug": [
+    "F7",
+    ""
+   ],
+   "npc_debug": [
+    "F10",
+    ""
+   ],
+   "touch_zones": [
+    "F1",
+    ""
+   ],
+   "creative": [
+    "F4",
+    ""
+   ],
+   "capsule": [
+    "KeyJ",
+    ""
+   ],
+   "capsule_prev": [
+    "PageUp",
+    ""
+   ],
+   "capsule_next": [
+    "PageDown",
+    ""
+   ],
+   "party": [
+    "KeyP",
+    ""
+   ],
+   "journal": [
+    "KeyJ",
+    ""
+   ],
+   "market": [
+    "KeyK",
+    ""
+   ],
+   "thoughts": [
+    "KeyR",
+    ""
+   ],
+   "pause": [
+    "Escape",
+    ""
+   ],
+   "screenshot": [
+    "F9",
+    ""
+   ],
+   "hotbar1": [
+    "Digit1",
+    ""
+   ],
+   "hotbar2": [
+    "Digit2",
+    ""
+   ],
+   "hotbar3": [
+    "Digit3",
+    ""
+   ],
+   "hotbar4": [
+    "Digit4",
+    ""
+   ],
+   "hotbar5": [
+    "Digit5",
+    ""
+   ],
+   "hotbar6": [
+    "Digit6",
+    ""
+   ],
+   "hotbar7": [
+    "Digit7",
+    ""
+   ],
+   "hotbar8": [
+    "Digit8",
+    ""
+   ],
+   "hotbar9": [
+    "Digit9",
+    ""
+   ],
+   "zoom": [
+    "KeyZ",
+    ""
+   ],
+   "walk_toggle": [
+    "CapsLock",
+    ""
+   ],
+   "lean_left": [
+    "",
+    ""
+   ],
+   "lean_right": [
+    "",
+    ""
+   ],
+   "holster": [
+    "KeyH",
+    ""
+   ],
+   "sit": [
+    "KeyX",
+    ""
+   ]
+  },
+  "sensitivity": 1.0,
+  "invert_y": false,
+  "fov": 90,
+  "toggle_crouch": false,
+  "toggle_sprint": false,
+  "raw_input": true,
+  "head_bob": true
+ },
+ "graphics": {
+  "view_distance": 7,
+  "clouds": true,
+  "shadows": true,
+  "ambient_occlusion": true,
+  "weather_particles": true,
+  "npc_detail": "high",
+  "max_fps": 6,
+  "pixel_ratio": 1.0,
+  "fog": true,
+  "cloud_shadows": true,
+  "ambient_particles": true,
+  "glow": true,
+  "biome_colors": true,
+  "ground_fx": true,
+  "sun_shadows": false
+ },
+ "gameplay": {
+  "aging": true,
+  "bright_night": false,
+  "time_scale": 1.0,
+  "season_lock": null,
+  "season": null,
+  "difficulty": "normal",
+  "autosave_minutes": 5,
+  "show_thoughts": true,
+  "subtitles": true,
+  "gore": true,
+  "romance": true,
+  "show_names": true,
+  "show_bubbles": true,
+  "skinny": false,
+  "grave_zombies": false,
+  "strong_language": true,
+  "appearance": {
+   "sex": "m",
+   "skin": "#e6bc98",
+   "hair": "#3a2a1a",
+   "style": "crew",
+   "eye": "#4a6a8a",
+   "facial": "none",
+   "form": null
+  }
+ },
+ "audio": {
+  "master": 0.8,
+  "music": 0.5,
+  "effects": 0.8,
+  "voices": 0.8
+ },
+ "llm": {
+  "enabled": true,
+  "endpoint": "http://10.0.0.125:5080/v1",
+  "api_key": "",
+  "model": "",
+  "context": 8192,
+  "max_tokens": 320,
+  "max_thinking_tokens": null,
+  "temperature": null,
+  "top_p": null,
+  "top_k": null,
+  "min_p": null,
+  "repeat_penalty": null,
+  "use_endpoint_sampling": true,
+  "think": "off",
+  "timeout": 25,
+  "concurrency": 2
+ }
+}

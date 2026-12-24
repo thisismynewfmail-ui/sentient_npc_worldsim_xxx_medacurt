@@ -42,6 +42,10 @@ MUT = {
     "M15": ("a fit for every movement, none covering a sway", one("const CO_STIR = 0.004, CO_SWAY = 0.022;", "const CO_STIR = 0, CO_SWAY = 0;")),
     "M16": ("the bands let out round every carriage she has had (never fitted afresh)", one("  if (far) { Bd.settle = 0; Bd.n = 0; }\n  coFit(D, dev, v, m, null, Bd.n > 0);", "  coFit(D, dev, v, m, null, true);")),
     "M17": ("the bands followed only as her hips move, not her arms", one("  for (let k = 0; k < 9; k++) {\n    const p = CO_PT[k], lo", "  for (let k = 0; k < 3; k++) {\n    const p = CO_PT[k], lo")),
+    "M3b": ("the notch's walls 14 cm nearer the middle", lambda s: wall(s, fx=lambda x, y: x - 0.14 * max(0.0, min(1.0, (x - 0.2) / 0.16, (0.67 - x) / 0.04)))),
+    "M8b": ("the towers 40 cm taller, their lips upright (a wide brim)", lambda s: one("const coLip = (y) => CO_ZE + 0.2 *", "const coLip = (y) => CO_ZE + 0.0 *")(wall(s, fy=lambda x, y: y + 0.4 * (y > 1.45)))),
+    "M10b": ("the hip band 1.2 px higher (a braid swung in front of her, her elbows)", one("const CO_SLAB = [[1.0, 2.3],", "const CO_SLAB = [[2.2, 3.5],")),
+    "M13b": ("the towers' tips 12 cm nearer the middle too", lambda s: wall(s, fx=lambda x, y: x - 0.12 * max(0.0, min(1.0, (x - 0.33) / 0.15))).replace("const CO_TIP = [0.688, 1.58]", "const CO_TIP = [0.568, 1.58]")),
     "M12": ("a front to the shell (the pod's: resin round her)", one("    resin.push(cocoonShellGeo(q));\n", "    resin.push(cocoonShellGeo(q)); resin.push(box(0.5, 0.6, 0.02, [0, 0.4, -0.42]));\n")),
 }
 
@@ -79,7 +83,7 @@ for k, what, src in jobs:
     rows.append({"mutation": k, "what": what, "fails": fails, "ok": len(oks), "seconds": round(time.time() - t)})
     print("%s %s: %d checks green, %d RED%s  (%d s)" % (k, what, len(oks), len(fails), "" if good else "   <-- UNEXPECTED", time.time() - t), flush=True)
     for f in fails: print("     " + f[:420], flush=True)
-    if k == "M0":
+    if k == "M0" or os.environ.get("SHOW"):
         for o in oks: print("     " + o[:600], flush=True)
     json.dump(rows, open(outp, "w"), indent=1)
 sys.exit(1 if bad else 0)

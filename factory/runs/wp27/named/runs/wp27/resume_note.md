@@ -1,7 +1,7 @@
 # wp27: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T13:01Z).
-- Branch fp/wp27: 2f1234d4 Devices gallery: the stage's blocks are drawn by the game's own terrain code. Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T23:57Z).
+- Branch fp/wp27: 1372d2d4 Picture tools: the content gate follows the owner's content rules v2; the suite's page takes every folder of web/js. Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp27/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.

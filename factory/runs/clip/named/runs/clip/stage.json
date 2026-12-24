@@ -10,22 +10,22 @@
   }
  },
  "id": "clip",
- "run": "wf_67a7ed1e-b1a",
- "started": "2026-12-23T23:48:38.122Z",
+ "run": "wf_7a7dad9d-d42",
+ "started": "2026-12-24T23:40:09.075Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a504b22905b743d6d",
+   "a74f9d8cb6e64aae8",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/clip",
- "head": "6481036eb0357584a81a6edaeb300ad4029d00c2",
+ "head": "a3a4ee77e8a873155ea2f289f29cf296a3c56b7d",
  "uncommitted": 2,
- "as_of": "2026-12-24T00:09Z"
+ "as_of": "2026-12-24T23:48Z"
 }

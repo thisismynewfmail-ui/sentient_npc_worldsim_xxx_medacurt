@@ -1,58 +1,644 @@
 diff --git a/tests/test_hollow_people.py b/tests/test_hollow_people.py
-index b7b120dd..58c80fec 100644
+index fdbaae23..0e6f2445 100644
 --- a/tests/test_hollow_people.py
 +++ b/tests/test_hollow_people.py
-@@ -50,7 +50,8 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to
+@@ -2063,6 +2063,7 @@ globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width
+ globalThis.document = { createElement: () => new Canvas() };
+ const THREE = await import('three');
+ const P = await import('./person.mjs');
++await import('./folk/index.mjs');                          // (the people as the game draws them)
+ (await import('./reg.mjs')).setReg({ clothes: CFG.clothes });
+ const { DeviceVisuals, kindDef, kindMeta } = await import('./hollow/devices.mjs');
+ await import('./hollow/poses_all.mjs');
+@@ -2092,8 +2093,9 @@ const dev = D.devAt(X0, Y, X0);
+ cam.position.set(dev.mid.x + 2.5, dev.mid.y + 1, dev.mid.z - 3); cam.lookAt(dev.mid); cam.updateMatrixWorld();
  
-   * every registered pose (a kind's own, pose_<key>.js): G9 with the extras its device gives it, at three heights; the jolt a
-     flinch; its own `checks`, asserted; the crowd's figure within 2 cm of her;
--  * the machine and her body: no solid part of any kind inside her or through her skirt, at every seat of it.
-+  * the machine and her body: no solid part of any kind - v1's ten that hold someone as the factory's - inside her or
-+    through her skirt, at every seat of it, where the game puts her, what moves included.
+ // ---- the women: four builds and outfits, any height
+-const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }, x);
+-const LOOKS = { slim: {}, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
++const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, seed: 909, form: 'slim' }, x);
++const TROUSERS = { outer_bottom: { k: 'clothes:work_trousers', col: '#4a4438' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' }, feet_outer: { k: 'clothes:work_boots', col: '#3a2e24' } };
++const LOOKS = { slim: { outfit: TROUSERS }, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, outfit: TROUSERS, hairstyle: { style: 'long_straight' } },
+   'long skirt': { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
+   dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } },
+   'wide sleeves': { fat: 0.4, form: 'classic', outfit: { outer_top: { k: 'clothes:kimono', col: '#5a1a4a' } }, hairstyle: { style: 'long_waves' } } };
+@@ -2175,69 +2177,87 @@ function lay(G, root, wantStatic, tag) {
+   });
+ }
  
-     python tests/test_hollow_people.py [--no-browser]
-     ... --kind <key>[,<key>]        the last two for these kinds alone, in full (seconds, no browser)
-@@ -2347,13 +2348,6 @@ def poses_checks(res):
- FIT_PAD, FIT_REST, FIT_LIMIT = 0.02, 0.055, {"hand (holds on)": 0.1, "hair": 0.1}
+-// ---- her body as boxes (every box person.js built, base layer; clothes sit 1.3 cm outside it) and her skirts as walls
+-const partOf = (m, o) => { let q = o; while (q && !m.j[q.name]) q = q.parent; const n = q ? q.name : '?';
+-  return n === 'head' || n === 'neck' ? (o === m.meshes.head ? 'head' : 'hair') : /shoulder/.test(n) ? 'upper arm' : /elbow|wrist|grip/.test(n) ? 'forearm+hand' : /hip[LR]/.test(n) ? 'thigh' : /knee|ankle/.test(n) ? 'shin+foot' : 'torso'; };
+-const inv = new THREE.Matrix4(), W = new THREE.Vector3(), R3 = new THREE.Matrix4(), EU = new THREE.Euler();
+-function boxesOf(m) {                                 // [{o, part, side, c, s, rot, inv}]
+-  const L = [];
+-  m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let q = o; q; q = q.parent) if (q.visible === false) return;
+-    const part = partOf(m, o);
+-    o.geometry.userData.boxes.forEach((b, i) => { const mn = Math.min(...b.s); if (mn < 0.35) return;      // (a flat layer)
+-      const hair = part === 'head' && i > 1; L.push({ o, part: hair ? 'hair' : part, side: /L$/.test((o.parent && o.parent.name) || '') ? 'L' : /R$/.test((o.parent && o.parent.name) || '') ? 'R' : '', b,
+-        rot: b.rot ? new THREE.Matrix4().makeRotationFromEuler(EU.set(b.rot[0], b.rot[1], b.rot[2])).setPosition(b.c[0], b.c[1], b.c[2]).invert() : null }); }); });
++// ---- her body as the blocks folk/mesh.js builds her of, clothes and hair and all (fit_modules keeps them: eight corners each,
++// and the bones they follow), posed as the skin over them is; and her skirts' walls as they are drawn, folds and all
++const JOINT = new Set(['head', 'neck', 'chest', 'spine', 'hips', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'handL', 'handR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR']);
++const PART = { head: 'head', neck: 'head', chest: 'torso', spine: 'torso', hips: 'torso', shoulder: 'upper arm', elbow: 'forearm', hand: 'hand (holds on)', hip: 'thigh', knee: 'shin+foot', ankle: 'shin+foot' };
++const Lm = new THREE.Matrix4(), Li = new THREE.Matrix4();
++function boxesOf(m) {                                 // [{c: 8 corners at rest, W: each one's [bone, weight, ...], part, foot}]
++  const L = [], B = m.skeleton.bones, no = new Map(B.map((b, i) => [b.name, i]));
++  let skull = false;
++  for (const q of m.body.geometry.userData.blocks) {
++    const e = (a, b) => Math.hypot(q.c[a][0] - q.c[b][0], q.c[a][1] - q.c[b][1], q.c[a][2] - q.c[b][2]);
++    if (Math.min(Math.max(e(0, 1), e(4, 5)), Math.max(e(1, 2), e(5, 6)), Math.max(e(0, 4), e(2, 6))) < 0.35) continue;      // (a flat layer)
++    const W = q.W.map((w) => { const l = w.filter(([n]) => no.has(n)), t = l.reduce((a, [, x]) => a + x, 0) || 1; return l.map(([n, x]) => [no.get(n), x / t]); });
++    let b = B[W[0].slice().sort((x, y) => y[1] - x[1])[0][0]], loose = false;
++    const low = B[W[4].slice().sort((x, y) => y[1] - x[1])[0][0]];
++    while (!JOINT.has(b.name) && no.has(b.parent.name)) { loose = loose || m.j[b.name] !== b; b = b.parent; }
++    const n = b.name.replace(/[LR]$/, '');
++    let part = PART[n] || 'torso';
++    if (n === 'head') { if (!skull && !loose) skull = true; else part = 'hair'; } else if (loose) part = 'hair';
++    L.push({ c: q.c, W, part, foot: /^(ankle|toe)/.test(low.name) });
++  }
+   return L;
+ }
+-const corner = new THREE.Vector3(), lo = [0, 0, 0], hi = [0, 0, 0];
+-function near(G, m, bx, reach, fn) {                  // every point within `reach` m of the box: fn(i, how deep inside (> 0) or how far outside (< 0), m)
+-  const { o, b } = bx, s = m.s, r = reach / s;
+-  lo[0] = lo[1] = lo[2] = 1e9; hi[0] = hi[1] = hi[2] = -1e9;
++let BM = [];
++function bonesOf(m) {                                 // each bone's matrix, from rest to the device's frame
++  Lm.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).invert();
++  BM = m.skeleton.bones.map((b, i) => new THREE.Matrix4().multiplyMatrices(Lm, b.matrixWorld).multiply(m.skeleton.boneInverses[i]).elements);
++}
++const SIDES = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3], [3, 7, 4, 0]], Q8 = Array.from({ length: 8 }, () => [0, 0, 0]);
++function near(G, bx, fn) {                             // every point within the block: fn(i, how deep inside, its lowest corner)
++  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], mid = [0, 0, 0];
+   for (let k = 0; k < 8; k++) {
+-    corner.set((k & 1 ? 1 : -1) * (b.s[0] / 2 + r), (k & 2 ? 1 : -1) * (b.s[1] / 2 + r), (k & 4 ? 1 : -1) * (b.s[2] / 2 + r));
+-    if (bx.rot) corner.applyMatrix4(R3.copy(bx.rot).invert()); else { corner.x += b.c[0]; corner.y += b.c[1]; corner.z += b.c[2]; }
+-    corner.applyMatrix4(o.matrixWorld); D._toLocal(dev, corner, corner);
+-    lo[0] = Math.min(lo[0], corner.x); lo[1] = Math.min(lo[1], corner.y); lo[2] = Math.min(lo[2], corner.z); hi[0] = Math.max(hi[0], corner.x); hi[1] = Math.max(hi[1], corner.y); hi[2] = Math.max(hi[2], corner.z);
++    const p = bx.c[k], o = Q8[k]; o[0] = o[1] = o[2] = 0;
++    for (const [b, w] of bx.W[k]) { const e = BM[b]; for (let d = 0; d < 3; d++) o[d] += w * (e[d] * p[0] + e[d + 4] * p[1] + e[d + 8] * p[2] + e[d + 12]); }
++    for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], o[d]); hi[d] = Math.max(hi[d], o[d]); mid[d] += o[d] / 8; }
++  }
++  const P = [];                                        // (its sides as planes, two to each, their backs to its middle)
++  for (const [a, b, c, d] of SIDES) for (const [u, v, w] of [[a, b, c], [a, c, d]]) {
++    const A = Q8[u], B = Q8[v], C = Q8[w], x = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], y = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
++    let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; const l = Math.hypot(...n); if (l < 1e-9) continue;
++    n = n.map((q) => q / l); let k = n[0] * A[0] + n[1] * A[1] + n[2] * A[2]; if (n[0] * mid[0] + n[1] * mid[1] + n[2] * mid[2] > k) { n = n.map((q) => -q); k = -k; }
++    P.push([n[0], n[1], n[2], k]);
+   }
+-  inv.copy(o.matrixWorld).invert();
+   for (let x = Math.floor(lo[0] / CELL); x <= Math.floor(hi[0] / CELL); x++) for (let y = Math.floor(lo[1] / CELL); y <= Math.floor(hi[1] / CELL); y++) for (let z = Math.floor(lo[2] / CELL); z <= Math.floor(hi[2] / CELL); z++) {
+     const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
+     if (a) for (const i of a) {
+-      W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]); D._toWorld(dev, W); W.applyMatrix4(inv);
+-      if (bx.rot) W.applyMatrix4(bx.rot); else { W.x -= b.c[0]; W.y -= b.c[1]; W.z -= b.c[2]; }
+-      const ex = Math.abs(W.x) - b.s[0] / 2, ey = Math.abs(W.y) - b.s[1] / 2, ez = Math.abs(W.z) - b.s[2] / 2;
+-      const d = ex < 0 && ey < 0 && ez < 0 ? -Math.max(ex, ey, ez) : -Math.hypot(Math.max(0, ex), Math.max(0, ey), Math.max(0, ez));
+-      if (d * s > -reach) fn(i, d * s, W);
++      const X = G.xyz[i * 3], Y1 = G.xyz[i * 3 + 1], Z = G.xyz[i * 3 + 2]; let d = 9;
++      for (const p of P) { d = Math.min(d, p[3] - p[0] * X - p[1] * Y1 - p[2] * Z); if (d <= 0) break; }
++      if (d > 0) fn(i, d, lo[1]);
+     }
+   }
+ }
+-// a skirt's four walls (front, back, both sides), each ring to ring: how many points of the machine lie IN the cloth (+-5 mm)
++// a skirt's walls: how many points of the machine lie IN the cloth (+-5 mm), each once
++const c4 = Array.from({ length: 4 }, () => new THREE.Vector3()), eA = new THREE.Vector3(), eB = new THREE.Vector3(), eN = new THREE.Vector3(), E5 = 0.005;
+ function clothOf(G, m, fn) {
++  const had = new Set();
+   for (const sk of m.skirts) {
+-    const R = sk.rings; if (!R) continue;
+-    const mesh = sk.mesh, s = m.s; mesh.updateWorldMatrix(true, false); inv.copy(mesh.matrixWorld).invert();
+-    const box = new THREE.Box3().setFromBufferAttribute(sk.geo.attributes.position), c = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+-    for (let k = 0; k < 8; k++) { corner.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(mesh.matrixWorld); D._toLocal(dev, corner, corner);
+-      c[0] = Math.min(c[0], corner.x); c[1] = Math.min(c[1], corner.y); c[2] = Math.min(c[2], corner.z); c[3] = Math.max(c[3], corner.x); c[4] = Math.max(c[4], corner.y); c[5] = Math.max(c[5], corner.z); }
+-    for (let x = Math.floor(c[0] / CELL); x <= Math.floor(c[3] / CELL); x++) for (let y = Math.floor(c[1] / CELL); y <= Math.floor(c[4] / CELL); y++) for (let z = Math.floor(c[2] / CELL); z <= Math.floor(c[5] / CELL); z++) {
+-      const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
+-      if (a) for (const i of a) {
+-        W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]); D._toWorld(dev, W); W.applyMatrix4(inv);
+-        for (let r = 0; r + 1 < R.length; r++) {
+-          const A = R[r], B = R[r + 1], seg = (y0, z0, y1, z1) => { const dy = y1 - y0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((W.y - y0) * dy + (W.z - z0) * dz) / Math.max(1e-9, dy * dy + dz * dz))); return [Math.hypot(W.y - y0 - dy * t, W.z - z0 - dz * t), t]; };
+-          const f = seg(A.y[0], A.zf, B.y[0], B.zf), k = seg(A.y[1], A.zb, B.y[1], B.zb), e = 0.005 / s;
+-          if (f[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * f[1]) { fn(i, 'front'); break; }
+-          if (k[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * k[1]) { fn(i, 'back'); break; }
+-          const t = (f[1] + k[1]) / 2, zf = A.zf + (B.zf - A.zf) * t, zb = A.zb + (B.zb - A.zb) * t, wy = [A.y[0] + (B.y[0] - A.y[0]) * t, A.y[1] + (B.y[1] - A.y[1]) * t];
+-          const top = Math.max(A.y[0], A.y[1]), bot = Math.min(B.y[0], B.y[1]);
+-          if (W.z > zf && W.z < zb && W.y < top && W.y > bot && Math.abs(Math.abs(W.x) - (A.w + (B.w - A.w) * t)) < e && wy) { fn(i, 'side'); break; }
++    const mesh = sk.mesh, p = mesh.geometry.attributes.position, per = p.count / 4 / sk.N; if (mesh.visible === false) continue;
++    Lm.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).invert(); Li.multiplyMatrices(Lm, mesh.matrixWorld);
++    for (let q = 0; q + 3 < p.count; q += 4) {
++      let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
++      for (let k = 0; k < 4; k++) { const v = c4[k].fromBufferAttribute(p, q + k).applyMatrix4(Li); x0 = Math.min(x0, v.x - E5); y0 = Math.min(y0, v.y - E5); z0 = Math.min(z0, v.z - E5); x1 = Math.max(x1, v.x + E5); y1 = Math.max(y1, v.y + E5); z1 = Math.max(z1, v.z + E5); }
++      for (let x = Math.floor(x0 / CELL); x <= Math.floor(x1 / CELL); x++) for (let y = Math.floor(y0 / CELL); y <= Math.floor(y1 / CELL); y++) for (let z = Math.floor(z0 / CELL); z <= Math.floor(z1 / CELL); z++) {
++        const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
++        if (a) for (const i of a) {
++          if (had.has(i)) continue;
++          for (const [u, v] of [[1, 2], [2, 3]]) {
++            eA.subVectors(c4[u], c4[0]); eB.subVectors(c4[v], c4[0]); eN.crossVectors(eA, eB); const n2 = eN.lengthSq(); if (n2 < 1e-14) continue;
++            W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]).sub(c4[0]);
++            if (Math.abs(W.dot(eN)) > E5 * Math.sqrt(n2)) continue;
++            const s = V.crossVectors(W, eB).dot(eN) / n2, t = V.crossVectors(eA, W).dot(eN) / n2;
++            if (s >= 0 && t >= 0 && s + t <= 1) { had.add(i); fn(i, 'ring ' + Math.floor(q / 4 / sk.N) + ' of ' + per); break; }
++          }
+         }
+       }
+     }
+   }
+ }
++const W = new THREE.Vector3();
+ 
+ // ---- each seat in turn: the heights, the builds and outfits, her modes, both shown states
+-const PARTS = ['head', 'hair', 'upper arm', 'forearm+hand', 'thigh', 'shin+foot', 'torso'];
++const PARTS = ['head', 'hair', 'upper arm', 'forearm', 'hand (holds on)', 'thigh', 'shin+foot', 'torso'];
+ const flat = (map) => [...map].map(([k, v]) => [k, v]).sort((a, b) => b[1].v - a[1].v);
+ out.seats = [];
+ for (let slot = 0; slot < M.seats.length; slot++) {
+@@ -2263,15 +2283,16 @@ for (let slot = 0; slot < M.seats.length; slot++) {
+         moments++;
+         const where = [h, look, mode + (em ? ' ' + em[0] : '')], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
+         // (a machine deep in her makes a hundred thousand hits a moment: only the deepest of each part against each of hers is written)
++        bonesOf(m);
+         for (const G of [G0, G1]) for (const bx of boxes) {
+-          const low = -bx.b.s[1] / 2, arm = bx.part === 'forearm+hand', sits = bx.part === 'thigh' || bx.part === 'torso', foot = bx.part === 'shin+foot';
+-          near(G, m, bx, 0, (k, d, w) => {
++          const sits = bx.part === 'thigh' || bx.part === 'torso';
++          near(G, bx, (k, d, low) => {
+             if (d <= 0.002) return;
+-            const spot = arm ? (w.y < low + 3.4 ? 1 : 0) : sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : foot && w.y < low + 0.05 / m.s ? 1 : 0;
++            const spot = sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : bx.foot && G.xyz[k * 3 + 1] < low + 0.05 ? 1 : 0;
+             const at = G.who[k] * 16 + PARTS.indexOf(bx.part) * 2 + spot;
+             if (d <= (deepest[at] || 0)) return;
+             deepest[at] = d;
+-            hits.set(names[G.who[k]] + ' | ' + (arm ? (spot ? 'hand (holds on)' : 'forearm') : bx.part + (spot ? (sits ? ' (sat on)' : ' (stood on)') : '')), { v: d, at: pt(G, k), where });
++            hits.set(names[G.who[k]] + ' | ' + bx.part + (spot ? (sits ? ' (sat on)' : ' (stood on)') : ''), { v: d, at: pt(G, k), where });
+           });
+         }
+         for (const G of [G0, G1]) clothOf(G, m, (k, wall) => note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }));
+@@ -2368,16 +2389,21 @@ def fit_faults(seat, h):
  
  
--# v1's machines, drawn before this rule was a check: the deepest a part of each goes (cm, over the full sweep) and the
--# number of parts in her skirt's walls, held to what they are (a centimetre and two
--# parts' slack for the coarser sweep) - never worse; a factory kind has no line here
--FIT_V1 = {"berth": (14.4, 11), "frame": (14.5, 3), "loom": (2.1, 0), "memory": (10.4, 1), "cradle": (7.6, 4), "organ": (26.4, 4),
--          "dynamo": (13.0, 12), "echo": (3.2, 2)}
--
--
- def fit_limit(k):
-     return FIT_LIMIT.get(k.split(" | ")[-1], FIT_REST if k.endswith(" on)") else FIT_PAD)
- 
-@@ -2428,12 +2422,6 @@ def fit_checks(res):
-             continue
-         bad = [(s, fit_faults(seat, r["h"])) for s, seat in enumerate(r["seats"])]
-         n = sum(seat["points"] for seat in r["seats"])
--        if k in FIT_V1:
--            deep = max([v["v"] * 100 for seat in r["seats"] for q, v in seat["hits"] if v["v"] > fit_limit(q)] or [0])
--            walls = max(sum(1 for x in b if x.startswith("through")) for _, b in bad)
--            check(not r["errors"] and n > 0 and deep <= FIT_V1[k][0] + 1.0 and walls <= FIT_V1[k][1] + 2, "%s (v1's, drawn before this rule) no deeper in her than "
--                  "it was: %.1f cm of %.1f, %d parts through a skirt of %d (%s)" % (k, deep, FIT_V1[k][0], walls, FIT_V1[k][1], r["errors"][:2] or "no errors"))
--            continue
-         check(not r["errors"] and n > 0 and not any(b for _, b in bad), "nothing of %s inside her body or through her skirt, at every seat (%d; %d points of it within "
-               "her reach)%s%s" % (k, len(bad), n, "".join("\n       seat %d: %s" % (s, x) for s, b in bad for x in b[:5]), " " + str(r["errors"][:2]) if r["errors"] else ""))
-     if stubs:
+ def fit_modules(tmp):
+-    """The modules again, with her boxes and her skirts' rings kept on her geometry (person.js itself does not need them)."""
++    """The modules again, with the blocks a person is built of kept on their geometry (folk/mesh.js itself does not need them)."""
+     copy_modules(tmp)
+-    path = os.path.join(tmp, "person.mjs")
++    path = os.path.join(tmp, "folk", "mesh.mjs")
+     with open(path, encoding="utf-8") as f:
+         src = f.read()
+-    for a, b in (("  box(c, s, F, opts = {}) {", "  box(c, s, F, opts = {}) {\n    (this.boxes || (this.boxes = [])).push({ c: c.slice(), s: s.slice(), rot: opts.rot ? opts.rot.slice() : null });"),
+-                 ("    g.computeBoundingSphere();\n    return g;", "    g.computeBoundingSphere(); g.userData.boxes = this.boxes;\n    return g;"),
+-                 ("    const P = this.pos, N = this.nor;\n", "    const P = this.pos, N = this.nor; this.rings = rings;\n")):
++    rings = "R.map((q) => { const w = q.w / 2, z = [q.f, q.b]; return [[w, 0], [-w, 0], [-w, 1], [w, 1]].map(([x, k]) => [at[0] + (q.x || 0) + x, at[1] + q.y, at[2] + z[k]]); })"
++    for a, b in (("    const skip = o.skip || [], SIDE = ", "    for (let i = 0; i + 1 < M; i++) this.blocks.push({ c: [C[i].FR, C[i].FL, C[i].BL, C[i].BR, C[i + 1].FR, C[i + 1].FL, C[i + 1].BL, C[i + 1].BR], "
++                  "W: [0, 0, 0, 0, 1, 1, 1, 1].map((k) => C[i + k].W) });\n    const skip = o.skip || [], SIDE = "),
++                 ("    // the light runs smoothly round and along\n", "    if (!o.map) { const C = " + rings + "; for (let i = 0; i + 1 < M; i++) this.blocks.push({ c: C[i].concat(C[i + 1]), W: [0, 0, 0, 0, 1, 1, 1, 1]"
++                  ".map((k) => R[i + k].W || o.W) }); }\n    // the light runs smoothly round and along\n"),
++                 ("    const Wl = o.Wlow,", "    this.blocks.push({ c: [q.FR, q.FL, q.BL, q.BR, q.fr, q.fl, q.bl, q.br], W: [W, W, W, W].concat(Array(4).fill(o.Wlow || W)) });\n    const Wl = o.Wlow,"),
++                 ("    this.bones = bones;\n", "    this.bones = bones; this.blocks = [];\n"),
++                 ("    const g = new THREE.BufferGeometry();\n", "    const g = new THREE.BufferGeometry(); g.userData.blocks = this.blocks;\n")):
+         if a not in src:
+-            check(False, "person.js still builds her of boxes and rings as the fit reads them (%r not found)" % a.strip()[:60])
++            check(False, "folk/mesh.js still builds a person of blocks as the fit reads them (%r not found)" % a.strip()[:60])
+         src = src.replace(a, b, 1)
+     with open(path, "w", encoding="utf-8") as f:
+         f.write(src)
 diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
-index b097381c..f8b27519 100644
+index cf888a24..76b34c06 100644
 --- a/web/js/hollow/devices.js
 +++ b/web/js/hollow/devices.js
-@@ -2269,9 +2269,9 @@ KIND.organ = {
- // --- dynamo: a great wheel of black ribs and membrane turning about the axle, a coil at the hub throwing green arcs
- // Three walk abreast in it, the outer two a metre from the middle (the hives' `walk` cells): their arms swing out to |x|
- // 1.56 m (a broad woman of 1.92 m in a kimono), so the rims, the spokes and the membranes beyond the reach of their heads
--// stand at WHEEL_HW and only close in on the axle over them. The slats of the tread run through the rims' own middle: their
--// tops pass at the walkers' soles (the hall's floor, 3.5 m under the axle), not over their ankles
--const WHEEL_HW = 1.68, WHEEL_TREAD = WHEEL_R + 0.03;
-+// stand at WHEEL_HW and only close in on the axle over them. The slats of the tread run through the outer half of the rims:
-+// their tops pass where the walkers' soles ride (3 to 6 cm under the hall's floor, 3.5 m under the axle), not over their toes
-+const WHEEL_HW = 1.68, WHEEL_TREAD = WHEEL_R + 0.078;
- const SPOKE = [[0.5, 0.95], [1.05, 1.5], [1.6, 1.66], [2.7, 1.7], [WHEEL_R - 0.04, WHEEL_HW]];   // [how far from the axle, how far out]
- const SPOKE_A = [0, 0.03, 0.06, 0.1, 0.12];                             // (their sweep round the axle)
- const spokeX = (r) => { let i = 1; while (i < SPOKE.length - 1 && SPOKE[i][0] < r) i++; const a = SPOKE[i - 1], b = SPOKE[i]; return a[1] + (b[1] - a[1]) * cl((r - a[0]) / (b[0] - a[0]), 0, 1); };
+@@ -226,31 +226,82 @@ const SOUNDING = {
+ // Living parts that only show near go into a near group (D._nearGroup: hidden in L1); v.att (world space: what follows her
+ // joints) shows only in L0.
+ const KIND = Object.create(null);
+-// What a fitted part closes on: the box, in one of her joints' own frame (skin pixels), of every quad that hangs rigidly on it
+-// - the limb, the clothes drawn over it, what she wears there; a piece on its own hinge (a braid, a curtain of hair) with a
+-// little to spare for its sway - and passes through the box y0..y1 (and o.x0..o.x1, o.z0..o.z1; o.hung: true the hinged
+-// pieces alone, false none of them). So a cuff closes on a slim wrist and on a wide sleeve alike, and a plate lies on hair
+-// and never in it. Worked out once a body (its mesh is the key: a change of clothes or hair makes a new one), never in a
+-// steady frame
++// Her faces, for whatever closes on her or bears her. A person of folk/ is one skinned mesh (its bones: her joints, her hands
++// and toes, the links her hair and her sashes hang by); the bodies person.js builds are meshes of boxes, one to a joint, with
++// hinged pieces. Both read alike here: corners (rest: where they stand with the joints unturned, in the frame of the joint they
++// belong to; at: the same in their own bones' frames, two bones a corner at most), faces of four of them (a triangle: its last
++// corner twice), and for each face the joint it hangs on and whether it hangs loose there (a braid, a sash: hung).
++// Worked out once a body, never in a steady frame
++const FACE_JOINTS = new Set(['head', 'chest', 'spine', 'hips', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'hipL', 'hipR', 'kneeL', 'kneeR', 'ankleL', 'ankleR']);
++const FACES = new WeakMap();
++// what tells one body from the next (a change of clothes or of hair makes a new one)
++const bodyOf = (m) => m.body || (m.meshes && m.meshes.head) || m;
++function facesOf(m) {
++  const key = bodyOf(m), had = FACES.get(key);
++  if (had) return had;
++  const nodes = [], rest = [], at = [], who = [], share = [], face = [], of = Object.create(null);
++  const out = { nodes, of };                                                // (of: joint -> [the faces rigid on it, those hung there])
++  const put = (joint, hung, a, b, c, d) => { const l = of[joint] || (of[joint] = [[], []]); l[hung ? 1 : 0].push(face.length / 4); face.push(a, b, c, d); };
++  const sk = m.body && m.body.isSkinnedMesh ? m.skeleton || m.body.skeleton : null;
++  if (sk) {
++    const g = m.body.geometry.attributes, p = g.position, si = g.skinIndex, sw = g.skinWeight, ix = m.body.geometry.index.array, inv = sk.boneInverses.map((q) => q.elements);
++    const isB = new Set(sk.bones), own = sk.bones.map((b) => { let q = b, loose = false; while (q && isB.has(q) && !FACE_JOINTS.has(q.name)) { loose = loose || !(m.j && m.j[q.name] === q); q = q.parent; } return [q && isB.has(q) ? q.name : 'hips', loose]; });
++    const base = new Map(sk.bones.map((b, i) => [b.name, inv[i]]));
++    sk.bones.forEach((b, i) => nodes.push({ o: b, inv: inv[i] }));
++    const seen = new Map(), corner = (v) => {                               // (corners that lie together and follow the same bones are one)
++      const w = [0, 1, 2, 3].map((k) => [sw.array[v * 4 + k], si.array[v * 4 + k]]).sort((a, b) => b[0] - a[0]), x = p.array[v * 3], y = p.array[v * 3 + 1], z = p.array[v * 3 + 2], t = w[0][0] + w[1][0] || 1, k = w[0][0] / t;
++      const id = Math.round(x * 500) + ',' + Math.round(y * 500) + ',' + Math.round(z * 500) + ',' + w[0][1] + ',' + (k > 0.98 ? -1 : w[1][1]) + ',' + Math.round(k * 50);
++      let n = seen.get(id);
++      if (n === undefined) { n = share.length; seen.set(id, n); rest.push(x, y, z); at.push(x, y, z); who.push(w[0][1], k > 0.98 ? w[0][1] : w[1][1]); share.push(k > 0.98 ? 1 : k); }
++      return n;
++    };
++    for (let i = 0; i + 2 < ix.length; i += 3) {
++      const a = corner(ix[i]), b = corner(ix[i + 1]), c = corner(ix[i + 2]), quad = i + 5 < ix.length && ix[i + 3] === ix[i] && ix[i + 4] === ix[i + 2];   // (mesh.js writes a flat piece as two triangles about its first corner)
++      const n = [a, b, c].map((v) => who[v * 2]), [joint, loose] = own[n[0] === n[1] || n[0] === n[2] ? n[0] : n[1]];
++      put(joint, loose, a, b, c, quad ? corner(ix[i + 5]) : c);
++      if (quad) i += 3;
++    }
++    out.base = (joint) => { const e = base.get(joint); return e ? [e[12], e[13], e[14]] : [0, 0, 0]; };
++  } else {
++    const take = (mesh, joint, hung, ox, oy, oz) => {
++      const p = mesh.geometry && mesh.geometry.attributes.position; if (!p) return;
++      const n = nodes.push({ o: mesh, inv: null }) - 1;
++      for (let i = 0; i + 3 < p.count; i += 4) {                            // (person.js builds of boxes: four corners a face, in turn)
++        const v = share.length;
++        for (let k = i; k < i + 4; k++) { at.push(p.getX(k), p.getY(k), p.getZ(k)); rest.push(p.getX(k) + ox, p.getY(k) + oy, p.getZ(k) + oz); who.push(n, n); share.push(1); }
++        put(joint, hung, v, v + 1, v + 2, v + 3);
++      }
++    };
++    for (const joint in m.meshes || {}) { if (m.meshes[joint]) take(m.meshes[joint], joint, false, 0, 0, 0); }
++    for (const joint in m.j) for (const c of m.j[joint].children || []) if (c.name.startsWith('hinge_')) for (const h of c.children) if (h.isMesh) take(h, joint, true, c.position.x, c.position.y, c.position.z);
++    out.base = () => [0, 0, 0];
++  }
++  out.rest = Float32Array.from(rest); out.at = Float32Array.from(at); out.who = Uint16Array.from(who); out.share = Float32Array.from(share); out.face = Uint32Array.from(face);
++  FACES.set(key, out);
++  return out;
++}
++// What a fitted part closes on: the box, in one of her joints' own frame (skin pixels), of every face that hangs rigidly on it
++// - the limb, the clothes drawn over it, what she wears there; what hangs loose (a braid, a curtain of hair) with a little to
++// spare for its sway - and passes through the box y0..y1 (and o.x0..o.x1, o.z0..o.z1; o.hung: true the loose pieces alone,
++// false none of them). So a cuff closes on a slim wrist and on a wide sleeve alike, and a plate lies on hair and never in it
+ const GIRTH = { x0: 0, x1: 0, y0: 0, y1: 0, z0: 0, z1: 0, n: 0 };
+ function girthOf(m, joint, y0, y1, o = G0) {
+-  const G = GIRTH, rx0 = fin(o.x0, -1e3), rx1 = fin(o.x1, 1e3), rz0 = fin(o.z0, -1e3), rz1 = fin(o.z1, 1e3);
++  const G = GIRTH, rx0 = fin(o.x0, -1e3), rx1 = fin(o.x1, 1e3), rz0 = fin(o.z0, -1e3), rz1 = fin(o.z1, 1e3), F = facesOf(m), l = F.of[joint], [ox, oy, oz] = F.base(joint), R = F.rest;
+   G.x0 = G.y0 = G.z0 = 1e3; G.x1 = G.y1 = G.z1 = -1e3; G.n = 0;
+-  const scan = (geo, ox, oy, oz, sway) => {
+-    const p = geo && geo.attributes.position;
+-    for (let i = 0; p && i + 3 < p.count; i += 4) {                       // (person.js builds its bodies of boxes: four corners a face)
++  if (l) for (let h = 0; h < 2; h++) {
++    if (h ? o.hung === false : o.hung === true) continue;
++    const sway = h ? 0.3 : 0;
++    for (const f of l[h]) {
+       let ax = 1e3, bx = -1e3, ay = 1e3, by = -1e3, az = 1e3, bz = -1e3;
+-      for (let k = i; k < i + 4; k++) {
+-        const x = p.getX(k) + ox, y = p.getY(k) + oy, z = p.getZ(k) + oz;
++      for (let k = f * 4; k < f * 4 + 4; k++) {
++        const v = F.face[k] * 3, x = R[v] + ox, y = R[v + 1] + oy, z = R[v + 2] + oz;
+         ax = Math.min(ax, x - sway); bx = Math.max(bx, x + sway); ay = Math.min(ay, y); by = Math.max(by, y); az = Math.min(az, z - sway); bz = Math.max(bz, z + sway);
+       }
+       if (bx <= rx0 || ax >= rx1 || by <= y0 || ay >= y1 || bz <= rz0 || az >= rz1) continue;
+       G.x0 = Math.min(G.x0, ax); G.x1 = Math.max(G.x1, bx); G.y0 = Math.min(G.y0, ay); G.y1 = Math.max(G.y1, by);
+       G.z0 = Math.min(G.z0, az); G.z1 = Math.max(G.z1, bz); G.n++;
+     }
+-  };
+-  if (m.meshes[joint] && o.hung !== true) scan(m.meshes[joint].geometry, 0, 0, 0, 0);
+-  if (o.hung !== false) for (const c of m.j[joint].children) if (c.name.startsWith('hinge_')) for (const h of c.children) if (h.isMesh) scan(h.geometry, c.position.x, c.position.y, c.position.z, 0.3);
++  }
+   return G;
+ }
+ // the half width of a rounded square (uBand's, its corners CORNER of it) that holds a square limb of half width g, a hair's
+@@ -287,160 +338,135 @@ function uBand(prof, end = 0, shut = true, half = false) {
+   g.setIndex(idx);
+   return g;
+ }
+-// Her outline from below, for what bears her (a pod's bows, a cradle's slings): the boxes person.js builds her of, each in the
+-// frame of the joint or the hinge it hangs on, and her skirts' walls. add: once a body (its mesh is the key); pose: once a
+-// frame, their places in the device's frame. Then `cut` gives the corners of her outline in a thin slab across the device,
+-// `probe` the lowest of her over single points. Numbers in and out through typed arrays: after add nothing is made
+-const BOX_EDGE = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
++// Her outline from below, for what bears her (a pod's bows, a cradle's bed): her faces (facesOf) and her skirts' walls. add:
++// once a body; pose: once a frame, their corners in the device's frame - or, with `to` (a world-to-frame matrix), in that of a
++// part that moves. Then `cut` gives the corners of her outline in a thin slab across the device, `probe` the lowest of her over
++// single points, `field` over a level grid. Numbers in and out through typed arrays: after add nothing is made
+ class Outline {
+-  constructor(cap, nodes = 24) {
+-    this.cap = cap; this.max = nodes; this.n = 0; this.nodes = []; this.skirts = []; this.to = null;
+-    this.of = new Int16Array(cap); this.box = new Float64Array(cap * 6); this.M = new Float64Array((nodes + 1) * 13); this.B = new Float64Array(cap * 5);
+-    this.C = new Float64Array(24); this.I = new Float64Array(3);           // (a box's corners; cut's slab: its axis - 0 or 2 -, its middle, its half breadth)
+-    this.X = new Float64Array(1400); this.Y = new Float64Array(1400);      // (cut's corners: along the slab, up)
++  constructor() {
++    this.F = null; this.faces = new Uint32Array(0); this.n = 0; this.verts = new Uint32Array(0); this.nv = 0; this.to = null; this.skirts = [];
++    this.V = new Float64Array(0); this.M = new Float64Array(0); this.used = new Uint8Array(0);
++    this.C = new Float64Array(12); this.I = new Float64Array(3);           // (a face's corners; cut's slab: its axis - 0 or 2 -, its middle, its half breadth)
++    this.X = new Float64Array(6000); this.Y = new Float64Array(6000);      // (cut's corners: along the slab, up)
+     this.Px = new Float64Array(32); this.Pz = new Float64Array(32); this.Py = new Float64Array(32);   // (probe's points, its answers)
+   }
+-  clear() { this.n = 0; this.nodes.length = 0; this.skirts.length = 0; }
+-  // every box of a joint's mesh (its quads that share corners), and with `hung` those of the pieces hinged on it
+-  add(m, joint, hung = true) {
+-    const take = (mesh) => {
+-      const p = mesh.geometry && mesh.geometry.attributes.position;
+-      if (!p || !p.count || this.nodes.length >= this.max) return;
+-      const node = this.nodes.push(mesh) - 1, sets = [];
+-      for (let i = 0; i + 3 < p.count; i += 4) {
+-        const keys = [], b = [1e3, 1e3, 1e3, -1e3, -1e3, -1e3];
+-        for (let k = i; k < i + 4; k++) { const c = [p.getX(k), p.getY(k), p.getZ(k)]; keys.push(c.map((x) => Math.round(x * 500)).join()); for (let d = 0; d < 3; d++) { b[d] = Math.min(b[d], c[d]); b[d + 3] = Math.max(b[d + 3], c[d]); } }
+-        const hit = sets.filter((s) => keys.some((x) => s.keys.has(x))), one = hit[0] || { keys: new Set(), b };
+-        if (!hit.length) sets.push(one);
+-        for (const s of hit.slice(1)) { for (const x of s.keys) one.keys.add(x); for (let d = 0; d < 3; d++) { one.b[d] = Math.min(one.b[d], s.b[d]); one.b[d + 3] = Math.max(one.b[d + 3], s.b[d + 3]); } sets.splice(sets.indexOf(s), 1); }
+-        for (const x of keys) one.keys.add(x);
+-        for (let d = 0; d < 3; d++) { one.b[d] = Math.min(one.b[d], b[d]); one.b[d + 3] = Math.max(one.b[d + 3], b[d + 3]); }
+-      }
+-      const inside = (a, b) => a !== b && [0, 1, 2].every((d) => a.b[d] >= b.b[d] - 1e-4 && a.b[d + 3] <= b.b[d + 3] + 1e-4);
+-      for (let i = 0; i < sets.length; i++) {
+-        if (this.n >= this.cap || sets.some((s, k) => inside(sets[i], s) && !(k > i && inside(s, sets[i])))) continue;   // (one inside another: never seen)
+-        this.of[this.n] = node; this.box.set(sets[i].b, this.n * 6); this.n++;
+-      }
+-    };
+-    if (m.meshes[joint]) take(m.meshes[joint]);
+-    if (hung) for (const c of m.j[joint].children) if (c.name.startsWith('hinge_')) for (const h of c.children) if (h.isMesh) take(h);
+-  }
+-  // a mesh's columns in the device's frame (or, with `to` - a world-to-frame matrix -, in that of a part that moves), its
+-  // origin there, its scale squared: row k of M
++  // the faces of these joints of hers, what hangs loose from them with them; and her skirts, if they are wanted
++  add(m, joints, skirts = false) {
++    const F = this.F = facesOf(m), list = [], seen = new Set();
++    for (const j of joints) if (F.of[j]) for (const l of F.of[j]) for (const f of l) list.push(f);
++    this.n = list.length; this.faces = Uint32Array.from(list);
++    for (const f of list) for (let k = 0; k < 4; k++) seen.add(F.face[f * 4 + k]);
++    this.verts = Uint32Array.from(seen); this.nv = seen.size;
++    this.V = new Float64Array((F.share.length) * 3); this.M = new Float64Array((F.nodes.length + 1) * 12); this.used = new Uint8Array(F.nodes.length);
++    for (const v of seen) { this.used[F.who[v * 2]] = 1; this.used[F.who[v * 2 + 1]] = 1; }
++    this.skirts.length = 0;
++    if (skirts) for (const q of m.skirts || []) this.skirts.push(q);
++  }
++  // the columns of a mesh's or a bone's matrix in the device's frame (or `to`'s), its rows' ends its origin there: row k of M
+   frameOf(dev, e, k) {
+-    if (this.to) { this.frameIn(this.to.elements, e, k); return; }
+-    const M = this.M, c = dev.cos, s = dev.sin, o = k * 13, x = e[12] - dev.ox, z = e[14] - dev.oz;
+-    for (let d = 0; d < 3; d++) { const a = d * 4; M[o + d] = e[a] * c - e[a + 2] * s; M[o + 3 + d] = e[a + 1]; M[o + 6 + d] = e[a] * s + e[a + 2] * c; }
+-    M[o + 9] = x * c - z * s; M[o + 10] = e[13] - dev.oy; M[o + 11] = x * s + z * c;
+-    M[o + 12] = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
+-  }
+-  frameIn(T, e, k) {
+-    const M = this.M, o = k * 13;
+-    for (let r = 0; r < 3; r++) {
+-      for (let d = 0; d < 3; d++) M[o + r * 3 + d] = T[r] * e[d * 4] + T[r + 4] * e[d * 4 + 1] + T[r + 8] * e[d * 4 + 2];
+-      M[o + 9 + r] = T[r] * e[12] + T[r + 4] * e[13] + T[r + 8] * e[14] + T[r + 12];
++    const M = this.M, o = k * 12;
++    if (this.to) {
++      const T = this.to.elements;
++      for (let r = 0; r < 3; r++) {
++        for (let d = 0; d < 3; d++) M[o + r * 4 + d] = T[r] * e[d * 4] + T[r + 4] * e[d * 4 + 1] + T[r + 8] * e[d * 4 + 2];
++        M[o + r * 4 + 3] = T[r] * e[12] + T[r + 4] * e[13] + T[r + 8] * e[14] + T[r + 12];
++      }
++      return;
+     }
+-    M[o + 12] = e[0] * e[0] + e[1] * e[1] + e[2] * e[2];
++    const c = dev.cos, s = dev.sin, x = e[12] - dev.ox, z = e[14] - dev.oz;
++    for (let d = 0; d < 3; d++) { const a = d * 4; M[o + d] = e[a] * c - e[a + 2] * s; M[o + 4 + d] = e[a + 1]; M[o + 8 + d] = e[a] * s + e[a + 2] * c; }
++    M[o + 3] = x * c - z * s; M[o + 7] = e[13] - dev.oy; M[o + 11] = x * s + z * c;
+   }
+   pose(dev) {
+-    for (let k = 0; k < this.nodes.length; k++) this.frameOf(dev, this.nodes[k].matrixWorld.elements, k);
++    const F = this.F, M = this.M, V = this.V, A = F.at, W = F.who, S = F.share;
+     this.dev = dev;
+-    const b = this.box, B = this.B, M = this.M;
+-    for (let i = 0; i < this.n; i++) {                                     // (each box's own bounds there: most slabs and points miss most boxes)
+-      const o = this.of[i] * 13, q = i * 6, w = i * 5, x = (b[q] + b[q + 3]) / 2, y = (b[q + 1] + b[q + 4]) / 2, z = (b[q + 2] + b[q + 5]) / 2, hx = b[q + 3] - x, hy = b[q + 4] - y, hz = b[q + 5] - z;
+-      const cx = M[o] * x + M[o + 1] * y + M[o + 2] * z + M[o + 9], ex = Math.abs(M[o]) * hx + Math.abs(M[o + 1]) * hy + Math.abs(M[o + 2]) * hz;
+-      const cz = M[o + 6] * x + M[o + 7] * y + M[o + 8] * z + M[o + 11], ez = Math.abs(M[o + 6]) * hx + Math.abs(M[o + 7]) * hy + Math.abs(M[o + 8]) * hz;
+-      B[w] = cx - ex; B[w + 1] = cx + ex; B[w + 2] = cz - ez; B[w + 3] = cz + ez;
+-      B[w + 4] = M[o + 3] * x + M[o + 4] * y + M[o + 5] * z + M[o + 10] - Math.abs(M[o + 3]) * hx - Math.abs(M[o + 4]) * hy - Math.abs(M[o + 5]) * hz;
++    for (let k = 0; k < F.nodes.length; k++) {
++      if (!this.used[k]) continue;
++      this.frameOf(dev, F.nodes[k].o.matrixWorld.elements, k);
++      const q = F.nodes[k].inv;
++      if (q) for (let r = 0, o = k * 12; r < 3; r++, o += 4) M[o + 3] += M[o] * q[12] + M[o + 1] * q[13] + M[o + 2] * q[14];   // (a bone's inverse is a shift alone)
++    }
++    for (let i = 0; i < this.nv; i++) {
++      const v = this.verts[i], a = v * 3, x = A[a], y = A[a + 1], z = A[a + 2], w = S[v], o = W[v * 2] * 12;
++      let X = M[o] * x + M[o + 1] * y + M[o + 2] * z + M[o + 3], Y = M[o + 4] * x + M[o + 5] * y + M[o + 6] * z + M[o + 7], Z = M[o + 8] * x + M[o + 9] * y + M[o + 10] * z + M[o + 11];
++      if (w < 1) {
++        const p = W[v * 2 + 1] * 12, u = 1 - w;
++        X = X * w + u * (M[p] * x + M[p + 1] * y + M[p + 2] * z + M[p + 3]); Y = Y * w + u * (M[p + 4] * x + M[p + 5] * y + M[p + 6] * z + M[p + 7]); Z = Z * w + u * (M[p + 8] * x + M[p + 9] * y + M[p + 10] * z + M[p + 11]);
++      }
++      V[a] = X; V[a + 1] = Y; V[a + 2] = Z;
+     }
+   }
++  // corner k of face i into C
++  faceAt(i) { const C = this.C, V = this.V, f = this.faces[i] * 4, q = this.F.face; for (let k = 0; k < 4; k++) { const v = q[f + k] * 3; C[k * 3] = V[v]; C[k * 3 + 1] = V[v + 1]; C[k * 3 + 2] = V[v + 2]; } }
++  // a skirt's walls (its rings follow her legs): each four corners of its mesh as they are now
++  skirtAt(p, k) { const C = this.C, M = this.M, o = this.F.nodes.length * 12; for (let n = 0; n < 4; n++) for (let d = 0; d < 3; d++) C[n * 3 + d] = M[o + d * 4] * p[k + n * 3] + M[o + d * 4 + 1] * p[k + n * 3 + 1] + M[o + d * 4 + 2] * p[k + n * 3 + 2] + M[o + d * 4 + 3]; }
+   // the edge from corner a to corner b of C, as far as it runs within the slab: its two ends there into X and Y from place c
+   edge(a, b, c, ax, lo, hi) {
+     const C = this.C, za = C[a + ax], zb = C[b + ax];
+-    if ((za < lo && zb < lo) || (za > hi && zb > hi) || c + 2 > 1400) return c;
++    if ((za < lo && zb < lo) || (za > hi && zb > hi) || c + 2 > this.X.length) return c;
+     const al = 2 - ax, dz = zb - za, t0 = Math.abs(dz) < 1e-9 ? 0 : cl((lo - za) / dz, 0, 1), t1 = Math.abs(dz) < 1e-9 ? 1 : cl((hi - za) / dz, 0, 1);
+     this.X[c] = C[a + al] + (C[b + al] - C[a + al]) * t0; this.Y[c] = C[a + 1] + (C[b + 1] - C[a + 1]) * t0;
+     this.X[c + 1] = C[a + al] + (C[b + al] - C[a + al]) * t1; this.Y[c + 1] = C[a + 1] + (C[b + 1] - C[a + 1]) * t1;
+     return c + 2;
+   }
+   cut() {
+-    const I = this.I, ax = I[0] | 0, lo = I[1] - I[2], hi = I[1] + I[2], b = this.box, B = this.B, M = this.M, C = this.C;
++    const I = this.I, ax = I[0] | 0, lo = I[1] - I[2], hi = I[1] + I[2], C = this.C;
+     let c = 0;
+     for (let i = 0; i < this.n; i++) {
+-      if (B[i * 5 + ax] > hi || B[i * 5 + ax + 1] < lo) continue;
+-      const o = this.of[i] * 13, q = i * 6;
+-      for (let k = 0; k < 8; k++) {
+-        const x = b[q + (k & 1 ? 3 : 0)], y = b[q + (k & 2 ? 4 : 1)], z = b[q + (k & 4 ? 5 : 2)];
+-        for (let d = 0; d < 3; d++) C[k * 3 + d] = M[o + d * 3] * x + M[o + d * 3 + 1] * y + M[o + d * 3 + 2] * z + M[o + 9 + d];
+-      }
+-      for (let k = 0; k < 24; k += 2) c = this.edge(BOX_EDGE[k] * 3, BOX_EDGE[k + 1] * 3, c, ax, lo, hi);
++      this.faceAt(i);
++      const a = C[ax], b = C[ax + 3], d = C[ax + 6], e = C[ax + 9];
++      if ((a < lo && b < lo && d < lo && e < lo) || (a > hi && b > hi && d > hi && e > hi)) continue;
++      c = this.edge(0, 3, c, ax, lo, hi); c = this.edge(3, 6, c, ax, lo, hi); c = this.edge(6, 9, c, ax, lo, hi); c = this.edge(9, 0, c, ax, lo, hi);
+     }
+-    for (let i = 0; i < this.skirts.length; i++) {                         // (a skirt's rings follow her legs: its walls read as they are now)
+-      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = this.max * 13;
+-      this.frameOf(this.dev, g.matrixWorld.elements, this.max);
+-      for (let k = 0; k + 11 < p.length; k += 24) {                        // (each wall is written twice: its outside, its inside)
+-        for (let n = 0; n < 4; n++) for (let d = 0; d < 3; d++) C[n * 3 + d] = M[o + d * 3] * p[k + n * 3] + M[o + d * 3 + 1] * p[k + n * 3 + 1] + M[o + d * 3 + 2] * p[k + n * 3 + 2] + M[o + 9 + d];
+-        c = this.edge(0, 3, c, ax, lo, hi); c = this.edge(3, 6, c, ax, lo, hi); c = this.edge(6, 9, c, ax, lo, hi); c = this.edge(9, 0, c, ax, lo, hi);
+-      }
++    for (let i = 0; i < this.skirts.length; i++) {
++      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array;
++      this.frameOf(this.dev, g.matrixWorld.elements, this.F.nodes.length);
++      for (let k = 0; k + 11 < p.length; k += 12) { this.skirtAt(p, k); c = this.edge(0, 3, c, ax, lo, hi); c = this.edge(3, 6, c, ax, lo, hi); c = this.edge(6, 9, c, ax, lo, hi); c = this.edge(9, 0, c, ax, lo, hi); }
+     }
+     return c;
+   }
+-  // the lowest of her boxes over each of the first n points (Px, Pz), into Py (Infinity: nothing)
++  // the lowest of her faces over each of the first n points (Px, Pz), into Py (Infinity: nothing)
+   probe(n) {
+-    const M = this.M, b = this.box, B = this.B;
+-    for (let k = 0; k < n; k++) {
+-      const x = this.Px[k], z = this.Pz[k];
+-      let low = Infinity;
+-      for (let i = 0; i < this.n; i++) {
+-        const w = i * 5;
+-        if (x < B[w] || x > B[w + 1] || z < B[w + 2] || z > B[w + 3] || B[w + 4] >= low) continue;
+-        // a line straight up through (x, z), in the box's own frame: where it goes in
+-        const o = this.of[i] * 13, q = i * 6, k2 = 1 / M[o + 12], px = x - M[o + 9], py = -M[o + 10], pz = z - M[o + 11];
+-        let t0 = -Infinity, t1 = Infinity;
+-        for (let d = 0; d < 3; d++) {
+-          const p = (M[o + d] * px + M[o + 3 + d] * py + M[o + 6 + d] * pz) * k2, g = 1 / (M[o + 3 + d] * k2 + 1e-9), a = (b[q + d] - p) * g, c = (b[q + 3 + d] - p) * g;
+-          if (a < c) { if (a > t0) t0 = a; if (c < t1) t1 = c; } else { if (c > t0) t0 = c; if (a < t1) t1 = a; }
++    const C = this.C, X = this.Px, Z = this.Pz, Y = this.Py;
++    for (let k = 0; k < n; k++) Y[k] = Infinity;
++    for (let i = 0; i < this.n; i++) {
++      this.faceAt(i);
++      const x0 = Math.min(C[0], C[3], C[6], C[9]), x1 = Math.max(C[0], C[3], C[6], C[9]), z0 = Math.min(C[2], C[5], C[8], C[11]), z1 = Math.max(C[2], C[5], C[8], C[11]);
++      for (let k = 0; k < n; k++) {
++        const x = X[k], z = Z[k];
++        if (x < x0 || x > x1 || z < z0 || z > z1) continue;
++        for (let t = 3; t < 9; t += 3) {                                    // (its two triangles about its first corner)
++          const ax = C[t] - C[0], az = C[t + 2] - C[2], bx = C[t + 3] - C[0], bz = C[t + 5] - C[2], det = ax * bz - bx * az;
++          if (Math.abs(det) < 1e-10) continue;
++          const u = ((x - C[0]) * bz - bx * (z - C[2])) / det, w = (ax * (z - C[2]) - (x - C[0]) * az) / det;
++          if (u < -1e-6 || w < -1e-6 || u + w > 1.000001) continue;
++          const y = C[1] + (C[t + 1] - C[1]) * u + (C[t + 4] - C[1]) * w;
++          if (y < Y[k]) Y[k] = y;
+         }
+-        if (t0 <= t1 && t0 < low) low = t0;
+       }
+-      this.Py[k] = low;
+     }
+   }
+   // the lowest of her over every point of a level grid (G: {x0, z0, h, nx, nz, y: Float32Array nx x nz, row by row along x}):
+-  // her boxes over the points they cover, her skirts' walls sampled as close as the grid. What nothing of her covers is 9
++  // her faces and her skirts' walls, sampled as close as the grid. What nothing of her covers is 9
+   field(G) {
+-    const M = this.M, b = this.box, B = this.B, C = this.C, y = G.y, h = G.h;
+-    y.fill(9);
+-    for (let i = 0; i < this.n; i++) {
+-      const w = i * 5, o = this.of[i] * 13, q = i * 6, k2 = 1 / M[o + 12];
+-      const i0 = Math.max(0, Math.ceil((B[w] - G.x0) / h - 0.5)), i1 = Math.min(G.nx - 1, Math.floor((B[w + 1] - G.x0) / h + 0.5));
+-      const j0 = Math.max(0, Math.ceil((B[w + 2] - G.z0) / h - 0.5)), j1 = Math.min(G.nz - 1, Math.floor((B[w + 3] - G.z0) / h + 0.5));
+-      const gx = 1 / (M[o + 3] * k2 + 1e-9), gy = 1 / (M[o + 4] * k2 + 1e-9), gz = 1 / (M[o + 5] * k2 + 1e-9), py = -M[o + 10];
+-      for (let u = i0; u <= i1; u++) for (let v = j0; v <= j1; v++) {
+-        const at = u * G.nz + v;
+-        if (B[w + 4] >= y[at]) continue;
+-        const px = G.x0 + u * h - M[o + 9], pz = G.z0 + v * h - M[o + 11];     // (a line straight up through the point, in the box's own frame)
+-        const lx = (M[o] * px + M[o + 3] * py + M[o + 6] * pz) * k2, ly = (M[o + 1] * px + M[o + 4] * py + M[o + 7] * pz) * k2, lz = (M[o + 2] * px + M[o + 5] * py + M[o + 8] * pz) * k2;
+-        const ax = (b[q] - lx) * gx, bx = (b[q + 3] - lx) * gx, ay = (b[q + 1] - ly) * gy, by = (b[q + 4] - ly) * gy, az = (b[q + 2] - lz) * gz, bz = (b[q + 5] - lz) * gz;
+-        const t0 = Math.max(ax < bx ? ax : bx, ay < by ? ay : by, az < bz ? az : bz), t1 = Math.min(ax < bx ? bx : ax, ay < by ? by : ay, az < bz ? bz : az);
+-        if (t0 <= t1 && t0 < y[at]) y[at] = t0;
+-      }
+-    }
++    G.y.fill(9);
++    for (let i = 0; i < this.n; i++) { this.faceAt(i); this.spread(G); }
+     for (let i = 0; i < this.skirts.length; i++) {
+-      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array, o = this.max * 13;
+-      this.frameOf(this.dev, g.matrixWorld.elements, this.max);
+-      for (let k = 0; k + 11 < p.length; k += 24) {
+-        for (let n = 0; n < 4; n++) for (let d = 0; d < 3; d++) C[n * 3 + d] = M[o + d * 3] * p[k + n * 3] + M[o + d * 3 + 1] * p[k + n * 3 + 1] + M[o + d * 3 + 2] * p[k + n * 3 + 2] + M[o + 9 + d];
+-        const nu = Math.min(40, Math.max(1, Math.ceil(Math.max(Math.abs(C[3] - C[0]), Math.abs(C[5] - C[2]), Math.abs(C[6] - C[9]), Math.abs(C[8] - C[11])) / h)));
+-        const nv = Math.min(40, Math.max(1, Math.ceil(Math.max(Math.abs(C[9] - C[0]), Math.abs(C[11] - C[2]), Math.abs(C[6] - C[3]), Math.abs(C[8] - C[5])) / h)));
+-        for (let a = 0; a <= nu; a++) for (let c = 0; c <= nv; c++) {
+-          const s = a / nu, t = c / nv, w0 = (1 - s) * (1 - t), w1 = s * (1 - t), w2 = s * t, w3 = (1 - s) * t;
+-          const u = Math.round((w0 * C[0] + w1 * C[3] + w2 * C[6] + w3 * C[9] - G.x0) / h), v = Math.round((w0 * C[2] + w1 * C[5] + w2 * C[8] + w3 * C[11] - G.z0) / h);
+-          if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue;
+-          const yy = w0 * C[1] + w1 * C[4] + w2 * C[7] + w3 * C[10], at = u * G.nz + v;
+-          if (yy < y[at]) y[at] = yy;
+-        }
+-      }
++      const g = this.skirts[i].mesh, p = g.geometry.attributes.position.array;
++      this.frameOf(this.dev, g.matrixWorld.elements, this.F.nodes.length);
++      for (let k = 0; k + 11 < p.length; k += 12) { this.skirtAt(p, k); this.spread(G); }
++    }
++  }
++  spread(G) {
++    const C = this.C, y = G.y, h = G.h;
++    const nu = Math.min(60, Math.ceil(Math.max(Math.abs(C[3] - C[0]), Math.abs(C[5] - C[2]), Math.abs(C[6] - C[9]), Math.abs(C[8] - C[11])) / h) || 1);
++    const nv = Math.min(60, Math.ceil(Math.max(Math.abs(C[9] - C[0]), Math.abs(C[11] - C[2]), Math.abs(C[6] - C[3]), Math.abs(C[8] - C[5])) / h) || 1);
++    for (let a = 0; a <= nu; a++) for (let c = 0; c <= nv; c++) {
++      const s = a / nu, t = c / nv, w0 = (1 - s) * (1 - t), w1 = s * (1 - t), w2 = s * t, w3 = (1 - s) * t;
++      const u = Math.round((w0 * C[0] + w1 * C[3] + w2 * C[6] + w3 * C[9] - G.x0) / h), v = Math.round((w0 * C[2] + w1 * C[5] + w2 * C[8] + w3 * C[11] - G.z0) / h);
++      if (u < 0 || v < 0 || u >= G.nx || v >= G.nz) continue;
++      const yy = w0 * C[1] + w1 * C[4] + w2 * C[7] + w3 * C[10], at = u * G.nz + v;
++      if (yy < y[at]) y[at] = yy;
+     }
+   }
+ }
+@@ -550,6 +576,7 @@ function armAt(z) {
+   return ARM_AT;
+ }
+ const POD_PORT = [0.4, 0.955, 0.08];       // where the mask's hose comes out of a hoop (on the side it leaves the mask)
++const POD_BORNE = ['spine', 'chest', 'head'];                           // what of her the bows bear
+ KIND.berth = {
+   at: [0, 0.45, -0.5],
+   tier: 'row', batch: true, far: true, lod: { crowd: 20 },
+@@ -642,7 +669,7 @@ KIND.berth = {
+     v.mask = D._mesh(S.g.mask, S.m.chitin, dev.u, v.att);
+     v.lines = D._flex(1 + POD_BOW.length, 8, 5, S.m.sinew, dev.u, v.att);
+     v.mask.visible = v.lines.mesh.visible = false;
+-    v.low = new Outline(64); v.fitM = null;
++    v.low = new Outline(); v.fitM = null;
+     v.lkS = undefined; v.lkH = 1.67;
+   },
+   frame(D, dev, v, f) {
+@@ -678,7 +705,7 @@ KIND.berth = {
+     // the bows: strung from arm to arm of the fork under her shoulders and her head, as high as whatever hangs lowest of her
+     // there lets them rise (her back, her hair, a braid under it)
+     const L = v.low;
+-    if (v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; L.clear(); L.add(m, 'spine'); L.add(m, 'chest'); L.add(m, 'head'); }
++    if (v.fitM !== bodyOf(m)) { v.fitM = bodyOf(m); L.add(m, POD_BORNE); }
+     L.pose(dev);
+     for (let i = 0; i < POD_BOW.length; i++) {
+       const B = POD_BOW[i], P = D._toLocal(dev, j[B[0]].localToWorld(D._v[5].set(0, B[1], 2)), D._v[6]);
+@@ -833,7 +860,7 @@ KIND.frame = {
+     v.cuffs.visible = v.seams.visible = v.struts.visible = !!m;
+     if (!m) return;
+     D._raise(m, 0.22 + 0.25 * sm.flow * dev.pwK);
+-    if (v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; fitCuffs(m, v); }
++    if (v.fitM !== bodyOf(m)) { v.fitM = bodyOf(m); fitCuffs(m, v); }
+     const M = D._m, a = D._v[0], b = D._v[1];
+     for (let i = 0; i < 4; i++) {
+       const joint = m.j[CUFFS[i]];
+@@ -1562,7 +1589,7 @@ KIND.loom = {
+     const m = D._model(e), M = D._m, t = f.t;
+     let n = 0;
+     if (m) {
+-      if (v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; fitGrafts(m, v); }
++      if (v.fitM !== bodyOf(m)) { v.fitM = bodyOf(m); fitGrafts(m, v); }
+       const len = m.B.lowerArm - 1.5 + GRAFT.y1;
+       v.graft.visible = true;
+       for (let i = 0; i < 2; i++) {
+@@ -2034,7 +2061,7 @@ KIND.cradle = {
+     D._own.push(v.bed.geometry);
+     v.press = D._mesh(v.bed.geometry, S.m.flesh, dev.u, near);
+     v.press.visible = false;
+-    v.low = new Outline(160, 40); v.low.to = new THREE.Matrix4(); v.fitM = null; v.pressT = 0; v.pressN = 0;
++    v.low = new Outline(); v.low.to = new THREE.Matrix4(); v.fitM = null; v.pressT = 0; v.pressN = 0;
+     // the canopy's membrane, lit lavender from within, and the soft light it throws down on her
+     v.mDv = { uLL: dev.u.uLL, uTint: rawCol(0.36, 0.33, 0.42), uAlpha: 0.55, uVeinC: rawCol(0.62, 0.48, 0.82), uVein: 0.45,
+       uInnerC: rawCol(0.66, 0.5, 1.0), uInner: 0, uSeed: dev.seed % 13 };
+@@ -2083,7 +2110,7 @@ KIND.cradle = {
+     // she lies there - she and the bed rock as one, only her hair, her breath and what she struggles with still move
+     if (f.full && v.pad) {
+       v.pressT += f.dt; v.pressN++;
+-      if (m && v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; const L = v.low; L.clear(); for (const k in m.j) L.add(m, k); for (const q of m.skirts) L.skirts.push(q); v.pressN = 0; }
++      if (m && v.fitM !== bodyOf(m)) { v.fitM = bodyOf(m); v.low.add(m, FACE_JOINTS, true); v.pressN = 0; }
+       const lies = w > 0.99 && v.pressN > 90;
+       if ((m || v.bed.deep > 0.001) && !(lies && v.pressT < 0.03)) {
+         if (m) { v.low.to.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).multiply(M).invert(); v.low.pose(dev); }
+@@ -2240,7 +2267,7 @@ KIND.organ = {
+     v.sac[0].visible = v.sac[1].visible = !!m;
+     // the plate: its wings lie on her back, or hang on their sinews over the empty place; from one to the other in a third of
+     // a second
+-    if (m && v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; fitWings(m, v); }
++    if (m && v.fitM !== bodyOf(m)) { v.fitM = bodyOf(m); fitWings(m, v); }
+     v.wingK = cl(v.wingK + (m ? f.dt : -f.dt) * 3, 0, 1);
+     const wk = v.wingK * v.wingK * (3 - 2 * v.wingK), W = v.wings.matrix, P = D._v[0], Q = D._v[1];
+     if (m) v.wingOn.multiplyMatrices(m.j.chest.matrixWorld, v.wingFit);
+@@ -2580,7 +2607,7 @@ KIND.echo = {
+     // the plate, turned with her head, against the side of her jaw (sized for her head); its membrane glows faintly with
+     // the voice it takes. Her right shoulder, drawn up or leant on, pushes it up along the jaw before it
+     const hd = m.j.head, ks = m.s / 0.053, px = D._v[0], sh = D._v[1], up = D._v[2];
+-    if (v.fitM !== m.meshes.head) { v.fitM = m.meshes.head; fitPlate(m, v); }
++    if (v.fitM !== bodyOf(m)) { v.fitM = bodyOf(m); fitPlate(m, v); }
+     px.copy(v.plateAt);
+     sh.x = 0; sh.y = v.shTop; sh.z = 0; hd.worldToLocal(m.j.shoulderR.localToWorld(sh));
+     up.x = 0; up.y = v.shTop + 1; up.z = 0; hd.worldToLocal(m.j.shoulderR.localToWorld(up)); up.sub(sh);
