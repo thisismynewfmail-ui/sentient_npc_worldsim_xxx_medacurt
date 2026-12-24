@@ -5,10 +5,9 @@
 // never z-fights, and costs no draw call or material of its own. A layer is drawn once (a few per frame at most) and
 // uploaded on its own; layers are handed back when their chunk unloads or the camera goes far from it.
 import * as THREE from 'three';
-import { T } from './shapes.js';
+import { T, WORLD_H as H } from './shapes.js';
 import { SIGN_W, SIGN_H, STYLES, signStyle, layoutSign, signLines, runeRows } from './signtext.js';
 
-const H = 128;
 const TEXT_CHUNKS = 5;          // signs within this many chunks of the camera have their lettering (past ~80 m none can be read)
 const MAX_LAYERS = 1024;
 const COOL_FRAMES = 120;        // a layer let go goes to another sign only once the mesh that showed it has surely been replaced

@@ -9,16 +9,20 @@
 //     ceiling, tendons bound round them, membrane webbing between the mains that climb the column side by side. Per deck:
 //     at most 3 sheath draws (cartilage, flesh, chitin) + 1 vein draw; the line shafts turn (one mesh a straight stretch).
 //     The trachea two blocks wide (r 1.0) wherever its run has the room in the plan's rooms, never under 0.7 (each 6 m
-//     stretch its own radius, eased into the next).
+//     stretch its own radius, eased into the next); where the plan lays a branch's last metres along another run's line it
+//     is one tube: the branch ends, in a knot, where it comes to that line (ownWay).
 //   * The breath and the beat (the device manager's signals: the Lung's phase, the Heart's beat): every vein's strength
 //     x (0.9 + 0.1 breath); a beat sends a front out along the veins from the column (2.5 m/s), a machine that speaks into
 //     its deck a wave from where it stands (wave(): a kind calls it, devices.js D.wave) - and the world's living hall
 //     uniforms (world.js: uHiveBox, uHiveY, uHiveLive, uHivePw, uLive), each moved at most 0.02 a frame.
 //   * Capsules in transit (hollow_capsule, integration 3.5): a capsule on the path between its two stations along the
 //     trachea runs, moving with an ease-in-out velocity over its trip (4..25 s): the Throatway's car at its one size (as
-//     docked) inside the opaque tube, and round it the tube's own ribbed, matte cartilage swelling as it passes - out past
-//     the car where the tube is narrower than it - and closing behind it (an instanced ring of the tube's cartilage, unlit:
-//     nothing lit from inside, no membrane, never a sac). The rider is never seen: her own model is hidden while she rides.
+//     docked) inside the opaque tube, and the tube's own ribbed, matte cartilage swelling round it as it passes, as a
+//     throat swallows: the tube's own rings, where they stand along its bends, pushed out past the car - as far as the car
+//     needs there - and drawn in again behind it (one skin a deck laid over the tubes', lit as they are, its ends inside
+//     them: nothing lit from inside, no membrane, never a sac). What grips the tube there - its collars, its clamps, the
+//     tendons bound round it, the knots where two meet, the flares at its ends - opens with it and closes behind. The
+//     rider is never seen: her own model is hidden while she rides.
 //   * Sparks (the Ganglion trunk's orders): beads along the nerve runs from the dais end, at most 32 a deck, at a rate
 //     that follows the Hollow at work on the deck; the lumen veins' beads come and go with their lines (levels).
 //   * Tanks (P-2, audit 2 #5: live): the plan's six reserved bays filled - a flask of glass on a chitin plinth, clawed in
@@ -41,7 +45,7 @@ import { conduit, sweep, rootFlare, boneKnot, tendonWrap, boneClamp, webbing, me
 import { APPLY, CONDUIT_TYPES, FLUIDS, LIT, LIT_FRAG, makeMaterials, makeUniforms, deviceTextures, shaderMaterial } from './bmat.js';
 import { Crowd, Figure, parseLook, crowdMaterial } from './standins.js';
 import { glyphWord, GLYPH_GAP } from './panel_math.js';
-import { deckAtY, junctions, inBox, DECK_NAMES } from './decks.js';
+import { deckAtY, junctions, DECK_NAMES } from './decks.js';
 
 const TAU = Math.PI * 2;
 const NEAR_R = 220;            // a hive's living hall, its conduits and its plaques are made within this of its extent
@@ -53,10 +57,27 @@ const DENSE = 0.5;             // a run's smooth path sampled every this many me
 const SUB = 6;                 // a run's sheath made in stretches of at most this many metres
 // The trachea and the Throatway's car (the coordinator's ruling, decisions.md): the tube two blocks wide - r 1.0 (CLIENT
 // 3.9) - wherever its run has the room, never under 0.7; the car one size, docked or in transit (biomech's CAR: R 0.85,
-// 2.3 m, its bands to ~0.91), the tube's own ribbed, matte cartilage swelling round it as it passes where the tube is
-// narrower than it (and a little where it is not: the passage seen), never lit from inside; the rider never seen
-const TRACH_R = 1.0, TRACH_MIN = 0.7, CAR_FIT = 0.98;
+// 2.3 m, its bands and its two seals to 0.88), the tube's own ribbed, matte cartilage swelling round it as it passes where
+// the tube is narrower than it (and a little where it is not: the passage seen), never lit from inside; the rider never
+// seen
+const TRACH_R = 1.0, TRACH_MIN = 0.7;
+const SHARE = 0.6, SHARE_LEN = 2;   // two trachea lines nearer than this (m), over at least this many metres: one tube
 const CAPS = 8;                // capsules in transit at once
+// the swallow (_swallow): the tube's own rings round a car in transit. Their radius where the tube is narrower than the
+// car (SW_R: clear of its seals), at most (SW_MAX: a stiff car on a bend presses the wall out with its shoulders), and
+// where the tube is wider (SW_OUT x its wall); each rib SW_RIB proud. All of it to SW_FULL m either side of the car's
+// middle, back in the tube by SW_END: at SW_HID of the wall's radius there (the tube is drawn with 7 sides, its flats at
+// 0.90 of its radius) - so the skin comes out of the wall and goes back into it, whatever the tube's bend or size
+const SW_R = 0.935, SW_MAX = 1.12, SW_OUT = 1.06, SW_RIB = 0.05, SW_FULL = 0.8, SW_END = 1.6, SW_HID = 0.82;
+const SW_SEG = 24, SW_ROWS = 72, SW_STEP = 0.05;   // its columns; its rings a capsule at most, and how near one to the next
+const SW_POLY = 1 / Math.cos(Math.PI / SW_SEG), SW_FIT = 0.015;   // (its own flats, and the air it keeps round the car)
+// How far the wall gives is worked out along a trip a place every SW_GRID m, a little ahead of the car, and never changes by
+// more than SW_GIVE m a metre: it opens before a bend and closes after it, never at once (_giving)
+const SW_GRID = 0.05, SW_GIVE = 0.25, SW_LOOK = (SW_MAX - SW_R) / SW_GIVE;
+const SW_TURN = 0.9;                // two tubes meeting at a sharper corner than this (a cosine) hold no car between them
+const SW_T = 0.65;                  // s to swell out as a trip begins, and to draw in as it ends
+const SW_EXT = 2 * SW_END;          // the tube known this many metres past both ends of a trip (so a turned-back car's too)
+const GRIP = 1.8;                   // what grips a tube opens with it: as far as the wall gives at the wall, not at all this many m off it
 const SPARKS = 32;             // sparks a deck
 const SPARK_V = 6;             // m/s
 const FRONT_V = 2.5;           // the Heart's beat out along the veins, m/s
@@ -99,9 +120,9 @@ const sstep = (a, b, x) => { const t = c01((x - a) / (b - a)); return t * t * (3
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 // the capsule's ease: zero velocity at both ends, monotone between (smootherstep), u = time / trip
 export const ease = (u) => { const t = u <= 0 ? 0 : u >= 1 ? 1 : u; return t * t * t * (t * (t * 6 - 15) + 10); };
-const _v0 = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3();
+const _v0 = new THREE.Vector3(), _v1 = new THREE.Vector3(), _v3 = new THREE.Vector3();
 const _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _s = new THREE.Vector3(), _col = new THREE.Color();
-const _up = new THREE.Vector3(0, 1, 0), _zf = new THREE.Vector3(0, 0, 1);
+const _up = new THREE.Vector3(0, 1, 0);
 
 // ------------------------------------------------------------------------------------------------- polylines
 // a smooth path through a run's points (as the sheath's sweep draws it: centripetal Catmull-Rom), sampled every DENSE
@@ -155,16 +176,6 @@ export function pathAtI(D, arr, k, out, T, i0) {
   if (T) { T.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); const l = T.length(); if (l > 1e-9) T.multiplyScalar(1 / l); else T.set(0, 1, 0); }
   return i;
 }
-// (a matrix written outright into an instancer's array at o: point p, turn q, scale sc - objects handed on, no number)
-function composeInto(a, o, p, q, sc) {
-  const x = q.x, y = q.y, z = q.z, w = q.w, x2 = x + x, y2 = y + y, z2 = z + z;
-  const xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
-  const sx = sc.x, sy = sc.y, sz = sc.z;
-  a[o] = (1 - (yy + zz)) * sx; a[o + 1] = (xy + wz) * sx; a[o + 2] = (xz - wy) * sx; a[o + 3] = 0;
-  a[o + 4] = (xy - wz) * sy; a[o + 5] = (1 - (xx + zz)) * sy; a[o + 6] = (yz + wx) * sy; a[o + 7] = 0;
-  a[o + 8] = (xz + wy) * sz; a[o + 9] = (yz - wx) * sz; a[o + 10] = (1 - (xx + yy)) * sz; a[o + 11] = 0;
-  a[o + 12] = p.x; a[o + 13] = p.y; a[o + 14] = p.z; a[o + 15] = 1;
-}
 // (deckAtY for a point's object {y}: the frame's way, which hands no number to the call)
 function deckAtV(P, v) {
   const y = v.y;
@@ -215,6 +226,62 @@ export function subPieces(pc, len) {
   return out;
 }
 
+// The part of a trachea run that is its own (a dense path, cut or as it was). The plan ends some branches by laying their
+// last metres along a run that is there already - the hub branches down the Spine to the column, the second hub's along
+// the first's: one way, so one tube. Such a branch ends where it comes to that line (a knot joins them there, and there
+// the capsules turn), not at its last point. runs: the trachea runs made before it; keep: metres no cut may come near
+// (its farthest station's)
+export function ownWay(D, runs, keep = 0) {
+  for (let k = 0; k < runs.length; k++) {
+    const o = runs[k];
+    if (o.type !== 'trachea') continue;
+    let i = D.n - 1;                                             // (the last point off the other's line, from the end back)
+    while (i >= 0 && offLine(o.D, D.pts, i) <= SHARE) i--;
+    if (i < 0 || i >= D.n - 1 || D.len - D.cum[i + 1] < SHARE_LEN) continue;
+    // cut where it lies nearest that line, over the first 1.5 m it shares
+    let j = i + 1, bd = Infinity;
+    for (let q = i + 1; q < D.n && D.cum[q] <= D.cum[i + 1] + 1.5; q++) { const d = offLine(o.D, D.pts, q); if (d < bd) { bd = d; j = q; } }
+    if (j < 2 || D.cum[j] < keep + SW_END) continue;
+    D = { pts: D.pts.slice(0, (j + 1) * 3), cum: D.cum.slice(0, j + 1), n: j + 1, len: D.cum[j] };
+    k = -1;                                                      // (what is left may run along another still)
+  }
+  return D;
+}
+// how far point i of pts lies off a dense path's line
+function offLine(D, pts, i) { return Math.sqrt(nearLine(D, pts[i * 3], pts[i * 3 + 1], pts[i * 3 + 2], 0, D.n - 1)[0]); }
+// the nearest place on a dense path's line, between its points i0 and i1, to a point: [the distance squared, its metre]
+function nearLine(D, x, y, z, i0, i1) {
+  const p = D.pts;
+  let bd = Infinity, bs = 0;
+  for (let i = i0; i < i1; i++) {
+    const a = i * 3, dx = p[a + 3] - p[a], dy = p[a + 4] - p[a + 1], dz = p[a + 5] - p[a + 2], l2 = dx * dx + dy * dy + dz * dz;
+    const t = l2 > 1e-12 ? c01(((x - p[a]) * dx + (y - p[a + 1]) * dy + (z - p[a + 2]) * dz) / l2) : 0;
+    const ex = p[a] + dx * t - x, ey = p[a + 1] + dy * t - y, ez = p[a + 2] + dz * t - z, d = ex * ex + ey * ey + ez * ez;
+    if (d < bd) { bd = d; bs = D.cum[i] + (D.cum[i + 1] - D.cum[i]) * t; }
+  }
+  return [bd, bs];
+}
+
+// A trachea sheath's rings as they are drawn, added to its run's skin (SKIN_N numbers a ring): its metre along the run,
+// its middle, its wall's radius (the least round it), 1 on a rib and 0 between two. A stretch's first ring and the last of
+// the stretch before it stand in one place: one ring, the lesser radius
+const SKIN_N = 6;
+function skinOf(g, pc, ribs, out) {
+  const p = g.attributes.position.array, uv = g.attributes.uv.array, nv = g.attributes.position.count;
+  let nc = 1;
+  while (nc < nv && uv[nc * 2 + 1] === uv[1]) nc++;               // (a ring's vertices share their v: metres along the sheath)
+  const L = uv[nv * 2 - 1], k = L > 1e-6 ? (pc.s1 - pc.s0) / L : 0, per = Math.max(1, Math.round((nv / nc - 1) / Math.max(1, Math.round(L * ribs))));
+  for (let i = 0, row = 0; i + nc <= nv; i += nc, row++) {
+    let x = 0, y = 0, z = 0, r = Infinity;
+    for (let j = i; j < i + nc - 1; j++) { x += p[j * 3]; y += p[j * 3 + 1]; z += p[j * 3 + 2]; }
+    x /= nc - 1; y /= nc - 1; z /= nc - 1;
+    for (let j = i; j < i + nc - 1; j++) r = Math.min(r, Math.hypot(p[j * 3] - x, p[j * 3 + 1] - y, p[j * 3 + 2] - z));
+    const s = pc.s0 + uv[i * 2 + 1] * k, o = out.length - SKIN_N;
+    if (o >= 0 && s - out[o] < 0.02) { out[o + 4] = Math.min(out[o + 4], r); out[o + 5] = 1; continue; }
+    out.push(s, x, y, z, r, row % per ? 0 : 1);
+  }
+}
+
 // The room round a point of a trachea run (its radius wherever it has the room - TRACH_R - never under TRACH_MIN): the
 // most free space any of the plan's rooms holding the point gives it - to the room's ceiling, to its walls, above heads
 // (2.1 m over its floor); a shaft's (the Vital Column's core, the lock and light shafts) the round hole its box holds;
@@ -262,10 +329,12 @@ class HiveNet {
     this.shafts = [];                              // {mesh, a: [x, y, z], axis: Vector3, ang}
     this.tanks = [];                               // {t, deck, dv, mesh, level, want}
     this.buds = new Map();                         // id -> {b, deck, gr, crack, glow, seed}
-    this.budMesh = null;                           // per deck {burl, shard, glow} InstancedMeshes
+    this.budMesh = null;                           // per deck {knot, crust, seams} InstancedMeshes (its growth slots)
     this.plaques = [];
     this.sparkMesh = [null, null, null, null];
     this.spark = null;
+    this.swell = [null, null, null, null];         // per deck: the skin of the swell round a car in transit (Conduits._swellMesh)
+    this.grips = [];                               // what grips the tracheae, each a part of a deck's merged mesh (gripsOf)
     this.built = false;
     this.step = this._build();
     this.far = 0;
@@ -283,8 +352,9 @@ class HiveNet {
     for (const r of P.runs) {
       const T = TYPE[r.type];
       if (!T) continue;
-      const D = densePath(r.pts);
+      let D = densePath(r.pts);
       if (!D || D.len < 0.3) continue;
+      if (r.type === 'trachea') D = ownWay(D, this.runs, P.stations.reduce((m, s) => (s.run === r.id ? Math.max(m, s.s) : m), 0));
       // the root: the end at the column (where the Heart's beat comes from), else the first point
       let root = 0;
       if (axis) {
@@ -293,7 +363,7 @@ class HiveNet {
       }
       // (the trachea's radius is its stretches' own - the room each has, trachR; every other run's the plan's)
       const tr = r.type === 'trachea', rad = tr ? T.r : Math.max(T.rmin || 0.04, Math.min(1.2, num(r.r, T.r) || T.r));
-      const run = { id: r.id, type: r.type, k: Math.max(0, CONDUIT_TYPES.indexOf(r.type)), D, root, r: rad, rads: tr ? [] : null, pieces: deckPieces(P, D) };
+      const run = { id: r.id, type: r.type, k: Math.max(0, CONDUIT_TYPES.indexOf(r.type)), D, root, r: rad, rads: tr ? [] : null, skin: tr ? [] : null, pieces: deckPieces(P, D) };
       this.runs.push(run); this.byRun.set(r.id, run);
       yield;
       // (a piece in stretches of at most SUB m, each its own steps: no frame carries a long run)
@@ -304,10 +374,11 @@ class HiveNet {
         for (let i = 0; i < subs.length; i++) {
           const rS = tr ? trachR(P, subs[i].pts) : rad;
           if (tr) run.rads.push(subs[i].s0, subs[i].s1, rS);
-          yield* this._piece(run, subs[i], T, i > 0, rS, prev);
+          yield* this._piece(run, subs[i], T, i > 0 || pc !== run.pieces[0], rS, prev);   // (joined to the stretch before it, the last deck's too)
           prev = rS;
         }
       }
+      if (tr) run.skin = Float32Array.from(run.skin);
     }
     const knots = [];
     for (const run of this.runs) yield* this._ends(run, knots);
@@ -330,9 +401,10 @@ class HiveNet {
     const c = conduit(pc.pts, rr, { q, ribs: T.ribs, ribAmp: run.type === 'trachea' ? 0.16 : 0.2, collarEvery: T.collar, radial: T.radial || 8,
       seed, jitter: 0.35, bulge: run.type === 'heat' ? 0.28 : 0.18, flare: [0, 0] });
     A[T.m].push(c.sheath);
-    if (c.collars) A.chitin.push(c.collars);
+    if (run.skin) skinOf(c.sheath, pc, T.ribs, run.skin);          // (what the swell round a car is built on: this tube's own rings)
+    if (c.collars) A.chitin.push(gripping(c.collars, run));
     yield;
-    if (joint || taper) A.chitin.push(withAttr(collarAt(pc.pts, 0, (taper ? prev : rS) * 0.98, { q, seed: seed + 1, aK: 0 }), 'aR', 0));   // (the run's own collars' size)
+    if (joint || taper) A.chitin.push(gripping(withAttr(collarAt(pc.pts, 0, (taper ? prev : rS) * 0.98, { q, seed: seed + 1, aK: 0 }), 'aR', 0), run));   // (the run's own collars' size)
     if (!T.core) return;
     // the vein: a thin glowing vessel along the sheath's belly (or its outer side where the run climbs), aT the metres
     // from the run's root at the column
@@ -393,7 +465,7 @@ class HiveNet {
       if (meet) {
         if (!knots.some((k) => Math.hypot(k[0] - p[0], k[1] - p[1], k[2] - p[2]) < 1.0)) {
           knots.push(p);
-          this.acc[deckOf(p)].chitin.push(withAttr(boneKnot(p, Math.max(rEnd, mr) * 1.7, { seed: knots.length * 13, q: 0.5 }), 'aR', 0));
+          this.acc[deckOf(p)].chitin.push(gripping(withAttr(boneKnot(p, Math.max(rEnd, mr) * 1.7, { seed: knots.length * 13, q: 0.5 }), 'aR', 0), run, meet));
         }
         yield;
         continue;
@@ -405,10 +477,10 @@ class HiveNet {
         const top = [p[0], p[1] + 1.6, p[2]];
         const rs = conduit([p, [p[0], p[1] + 0.8, p[2]], top], rEnd, { q: 0.5, ribs: T.ribs || 4, collarEvery: 0, radial: 8, seed: knots.length + 3 });
         A[T.m === 'bone' ? 'chitin' : T.m].push(rs.sheath);
-        A.chitin.push(withAttr(rootFlare([p[0], p[1] + 1.55, p[2]], [0, -1, 0], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0));
+        A.chitin.push(gripping(withAttr(rootFlare([p[0], p[1] + 1.55, p[2]], [0, -1, 0], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0), run));
       } else {
         const sg = end ? 1 : -1;
-        A.chitin.push(withAttr(rootFlare(p, [-_v1.x * sg, -_v1.y * sg, -_v1.z * sg], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0));
+        A.chitin.push(gripping(withAttr(rootFlare(p, [-_v1.x * sg, -_v1.y * sg, -_v1.z * sg], rEnd, { q: 0.6, seed: hashStr(run.id) + end, roots: 4 }), 'aR', 0), run));
       }
       yield;
     }
@@ -426,8 +498,8 @@ class HiveNet {
         pathAt(D, s, _v0, _v1);
         if (Math.abs(_v1.y) > 0.3) continue;
         const A = this.acc[pc.deck < 0 ? 0 : pc.deck], rs = radAt(run, s);
-        A.chitin.push(withAttr(boneClamp(pc.pts, t, rs * 1.05, { to: [_v0.x, _v0.y + 1.6, _v0.z], q: 0.6, seed: k + 5 }), 'aR', 0));
-        if (k % 2 === 0 && t + 0.6 / L < 1) A.flesh.push(withAttr(tendonWrap(pc.pts, t + 0.35 / L, Math.min(0.99, t + 1.2 / L), rs * 1.02, { turns: 4, q: 0.6, aK: 0 }), 'aR', 0));
+        A.chitin.push(gripping(withAttr(boneClamp(pc.pts, t, rs * 1.05, { to: [_v0.x, _v0.y + 1.6, _v0.z], q: 0.6, seed: k + 5 }), 'aR', 0), run));
+        if (k % 2 === 0 && t + 0.6 / L < 1) A.flesh.push(gripping(withAttr(tendonWrap(pc.pts, t + 0.35 / L, Math.min(0.99, t + 1.2 / L), rs * 1.02, { turns: 4, q: 0.6, aK: 0 }), 'aR', 0), run));
         if (++n0 % 2 === 0) yield;
       }
     }
@@ -510,9 +582,10 @@ class HiveNet {
 
   // one material's parts merged into one geometry in steps (out.g): its buffers made once at their full size, the parts
   // copied in about MERGE_V vertices a step (each disposed), its bounds kept as they are copied - no step copies the whole
-  // (biomech's mergeX, a step at a time)
+  // (biomech's mergeX, a step at a time). out.grips: the parts among them that grip a trachea ([whose - gripping's mark -,
+  // its first vertex there, how many, its own bounds])
   *_merge(list, out) {
-    const MERGE_V = 20000, ATT = ['aT', 'aW', 'aR', 'aK'];
+    const MERGE_V = 20000, ATT = ['aT', 'aW', 'aR', 'aK'], grips = out.grips = [];
     let nv = 0, ni = 0;
     const has = ATT.filter((k) => list.some((g) => g.attributes[k]));
     for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
@@ -528,6 +601,7 @@ class HiveNet {
       if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo; io += a.length; }
       else { for (let i = 0; i < p.count; i++) idx[io + i] = vo + i; io += p.count; }
       for (let i = 0; i < pa.length; i += 3) { const x = pa[i], y = pa[i + 1], z = pa[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      if (g.userData.grip !== undefined) { g.computeBoundingSphere(); grips.push([g.userData.grip, vo, p.count, g.boundingSphere]); }
       vo += p.count; done += p.count;
       g.dispose();
       if (done >= MERGE_V) { done = 0; yield; }
@@ -539,17 +613,22 @@ class HiveNet {
     has.forEach((k, i) => g.setAttribute(k, new THREE.BufferAttribute(ex[i], 1)));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     if (nv) { g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); }
+    if (grips.length) g.boundingSphere.radius += 1;                // (they open as a car goes by)
     out.g = g;
   }
   // the meshes: every deck's merged sheaths, its vein, its glass (a material's merge in steps); its shafts
   *_finishDeck(d) {
     const C = this.C, S = C.m;
-    const A = this.acc[d], G = this.deckG[d], o = { g: null };
+    const A = this.acc[d], G = this.deckG[d], o = { g: null, grips: null };
     const lit = this.litDv[d] = { uLL: new THREE.Vector3(0, 0.75, 1), uGlowC: rawCol(0.36, 1, 0.54), uGlowI: 0, uFloorY: -1e4 };
     for (const name of SHEATHS) {
       if (!A[name].length) continue;
       yield* this._merge(A[name].map(fixAttr), o);
       this.meshes[d].push(C.mesh(o.g, S[name], lit, G, name));
+      const pos = o.g.attributes.position, nor = o.g.attributes.normal;
+      if (o.grips.length) pos.clearUpdateRanges = nor.clearUpdateRanges = dropRanges;
+      for (const [run, at, n, b] of o.grips) this.grips.push({ run, pos, nor, at, n, mid: b.center, r: b.radius, base: null, nor0: null, v: null, t: null,
+        r0: { start: at * 3, count: n * 3 }, r1: { start: at * 3, count: n * 3 }, hit: false, on: false });
       yield;
     }
     if (A.core.length) {
@@ -786,13 +865,6 @@ class HiveNet {
   }
 }
 
-// a crystal of the crust: a six-sided prism tapering to a point, its base at the origin, 1 long up +y, 1 across
-function shardGeo() {
-  const g = mergeX([withAttr(withAttr(withAttr(withAttr(cyl(0.5, 0.42, 0.72, 6, [0, 0.36, 0], [0, 0, 0]), 'aT', 0), 'aW', 0), 'aK', 0), 'aR', 0),
-    withAttr(withAttr(withAttr(withAttr(cyl(0, 0.5, 0.28, 6, [0, 0.86, 0], [0, 0, 0]), 'aT', 0), 'aW', 0), 'aK', 0), 'aR', 0)]);
-  return g;
-}
-
 // a crystal of a bud's crust: a five-sided prism and its point, open at the foot (sunk in the rock or the knot), 1 long
 // up +y, 1 across
 function crystalGeo() {
@@ -805,15 +877,15 @@ export const budShape = () => BUD_SHAPE || (BUD_SHAPE = budGeo(0x5eed));
 // ------------------------------------------------------------------------------------------------- a growth bud's look
 // A bud (audit A5; the coordinator's ruling on buds, decisions.md): an irregular, matte, ridged knot of chitin fused into
 // the floor - and into the alcove's wall behind it (local +z: the bud sits toward the back of its cell) - wider than tall
-// at every stage, seven lumps of different sizes on a low mound whose foot spreads out and sinks into the floor, folds and
-// ridges running over them, growth rings across; a crust of crystals grown out of the rock round it and over it (many
+// at every stage, five big lumps and ten small knobs of different sizes on a low mound whose foot spreads out and sinks
+// into the floor, folds and ridges running over them, growth rings across; a crust of crystals grown out of the rock round it and over it (many
 // small ones in patches, each standing on its own face - never a ring round a ball); thin seams on the ridges' crests,
 // the only light it ever shows (when it gives way; nothing inside it is ever lit). Unit size: 1 across at its widest, the
 // floor at y 0. {knot, crust, seams, h: its height, w: 1, crests: the seams' points (tests)}
 export function budGeo(seed = 7) {
   const R = seeded((seed >>> 0) || 7);
-  // lumps: a few big ones and more small knobs, none at the crown (the knot is no dome); gnarls: a rough wandering of
-  // the surface at three scales
+  // lumps: the five big ones and the ten small knobs, none at the crown (the knot is no dome); gnarls: a rough wandering
+  // of the surface at three scales
   const lobes = [];
   for (let i = 0; i < 5; i++) lobes.push([0.35 + R() * 0.95, R() * TAU, 0.15 + R() * 0.16, 0.3 + R() * 0.16]);
   for (let i = 0; i < 10; i++) lobes.push([0.2 + R() * 1.2, R() * TAU, 0.07 + R() * 0.1, 0.15 + R() * 0.1]);
@@ -1008,27 +1080,104 @@ export function tripPath(net, from, to) {
   if (!A || !B) return null;
   const ra = G.runs.findIndex((r) => r.id === A.run), rb = G.runs.findIndex((r) => r.id === B.run);
   if (ra < 0 || rb < 0) return null;
-  const na = G.base[ra] + nearestIdx(G.runs[ra].D, A.s), nb = G.base[rb] + nearestIdx(G.runs[rb].D, B.s);
-  // Dijkstra (a few hundred nodes)
-  const dist = new Float64Array(G.n).fill(Infinity), prev = new Int32Array(G.n).fill(-1), done = new Uint8Array(G.n);
-  dist[na] = 0;
-  for (;;) {
-    let u = -1, du = Infinity;
-    for (let i = 0; i < G.n; i++) if (!done[i] && dist[i] < du) { du = dist[i]; u = i; }
-    if (u < 0 || u === nb) break;
-    done[u] = 1;
-    const e = G.adj[u];
-    for (let k = 0; k < e.length; k += 2) { const v = e[k], d = du + e[k + 1]; if (d < dist[v]) { dist[v] = d; prev[v] = u; } }
+  const Da = G.runs[ra].D, Db = G.runs[rb].D, sa = Math.min(Da.len, Math.max(0, num(A.s, 0))), sb = Math.min(Db.len, Math.max(0, num(B.s, 0)));
+  const way = wayOf(G, ra, sa, rb, sb);
+  if (!way) return null;
+  // the legs: along each run from a metre to a metre. A branch's end is joined to another run's nearest dense point: the
+  // way goes to (or from) the nearest place on that run's line instead, so it never doubles back over half a sample
+  const runOf = (v) => { let k = 0; while (k + 1 < G.base.length && G.base[k + 1] <= v) k++; return k; };
+  const isEnd = (k, i) => i === 0 || i === G.runs[k].D.n - 1;
+  const legs = [];
+  let cur = { k: ra, a: sa, b: sa }, ci = -1;
+  for (const v of way) {
+    const k = runOf(v), D = G.runs[k].D, i = v - G.base[k];
+    if (k === cur.k) { cur.b = D.cum[i]; ci = i; continue; }
+    const C = G.runs[cur.k].D;
+    let s = D.cum[i];
+    if (isEnd(cur.k, ci)) s = nearLine(D, C.pts[ci * 3], C.pts[ci * 3 + 1], C.pts[ci * 3 + 2], Math.max(0, i - 2), Math.min(D.n - 1, i + 2))[1];
+    else cur.b = nearLine(C, D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2], Math.max(0, ci - 2), Math.min(C.n - 1, ci + 2))[1];
+    legs.push(cur);
+    cur = { k, a: s, b: s }; ci = i;
   }
-  if (!fin(dist[nb])) return null;
-  const chain = [], rads = [];
-  for (let v = nb; v >= 0; v = prev[v]) { chain.push(G.pts[v]); rads.push(G.rad ? G.rad[v] : TRACH_MIN); }
-  chain.reverse(); rads.reverse();
-  if (chain.length < 2) { chain.push([chain[0][0], chain[0][1] + 0.01, chain[0][2]]); rads.push(rads[0]); }
-  const pts = new Float32Array(chain.length * 3), cum = new Float32Array(chain.length);
-  chain.forEach((p, i) => { pts[i * 3] = p[0]; pts[i * 3 + 1] = p[1]; pts[i * 3 + 2] = p[2]; if (i) cum[i] = cum[i - 1] + Math.hypot(p[0] - chain[i - 1][0], p[1] - chain[i - 1][1], p[2] - chain[i - 1][2]); });
-  // (rad: the tube's radius at each point - the swell round the car is sized by it)
-  return { pts, cum, n: chain.length, len: cum[chain.length - 1], rad: Float32Array.from(rads) };
+  cur.b = sb;
+  legs.push(cur);
+  // the path itself: the runs' dense points along the legs, their ends exact
+  const P = [], rads = [], out = [], v = new THREE.Vector3();
+  let len = 0;
+  const put = (x, y, z, r) => {
+    const n = P.length / 3, d = n ? Math.hypot(x - P[n * 3 - 3], y - P[n * 3 - 2], z - P[n * 3 - 1]) : 0;
+    if (n && d < 1e-4) return;
+    len += d; P.push(x, y, z); rads.push(r);
+  };
+  for (const g of legs) {
+    if (Math.abs(g.b - g.a) < 1e-3 && legs.length > 1) continue;
+    const run = G.runs[g.k], D = run.D, up = g.b >= g.a;
+    pathAt(D, g.a, v); put(v.x, v.y, v.z, radAt(run, g.a));
+    out.push({ run, a: g.a, b: g.b, m: len });
+    if (up) { for (let i = 0; i < D.n; i++) if (D.cum[i] > g.a && D.cum[i] < g.b) put(D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2], radAt(run, D.cum[i])); }
+    else for (let i = D.n - 1; i >= 0; i--) if (D.cum[i] < g.a && D.cum[i] > g.b) put(D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2], radAt(run, D.cum[i]));
+    pathAt(D, g.b, v); put(v.x, v.y, v.z, radAt(run, g.b));
+  }
+  if (P.length < 6) {                                              // (from a place to itself, or no way along any run)
+    if (!P.length) { pathAt(Db, sb, v); put(v.x, v.y, v.z, radAt(G.runs[rb], sb)); }
+    if (!out.length) out.push({ run: G.runs[rb], a: sb, b: sb, m: 0 });
+    put(P[0], P[1] + 0.01, P[2], rads[0]);
+  }
+  const n = P.length / 3, pts = Float32Array.from(P), cum = new Float32Array(n);
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + Math.hypot(P[i * 3] - P[i * 3 - 3], P[i * 3 + 1] - P[i * 3 - 2], P[i * 3 + 2] - P[i * 3 - 1]);
+  // (rad: the tube's radius at each point; legs: the runs it follows, from metre a to metre b, m its own metres where each begins)
+  return { pts, cum, n, len: cum[n - 1], rad: Float32Array.from(rads), legs: out };
+}
+// the shortest way between two places on the graph's runs (run index, metre): its nodes in order, [] when the way is
+// straight along one run between two of its points, or null (Dijkstra's search, the nodes waiting in a heap)
+function wayOf(G, ra, sa, rb, sb) {
+  const seg = (D, s) => { let i = 0; while (i < D.n - 2 && D.cum[i + 1] <= s) i++; return i; };
+  const Da = G.runs[ra].D, Db = G.runs[rb].D, ia = seg(Da, sa), ib = seg(Db, sb), g0 = G.base[rb] + ib, g1 = g0 + 1;
+  const dist = new Float64Array(G.n).fill(Infinity), prev = new Int32Array(G.n).fill(-1), done = new Uint8Array(G.n);
+  const hv = [], hd = [];                                          // the heap: nodes and how far each is, the nearest first
+  const push = (v, d) => {
+    let i = hv.length;
+    hv.push(v); hd.push(d);
+    while (i > 0) { const u = (i - 1) >> 1; if (hd[u] <= d) break; hv[i] = hv[u]; hd[i] = hd[u]; i = u; }
+    hv[i] = v; hd[i] = d;
+  };
+  const pop = () => {
+    const top = hv[0], v = hv.pop(), d = hd.pop(), n = hv.length;
+    if (n) {
+      let i = 0;
+      for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && hd[c + 1] < hd[c]) c++; if (hd[c] >= d) break; hv[i] = hv[c]; hd[i] = hd[c]; i = c; }
+      hv[i] = v; hd[i] = d;
+    }
+    return top;
+  };
+  for (const i of [ia, ia + 1]) { const v = G.base[ra] + i, d = Math.abs(Da.cum[i] - sa); if (d < dist[v]) { dist[v] = d; push(v, d); } }
+  const past = (v) => dist[v] + Math.abs((v === g0 ? Db.cum[ib] : Db.cum[ib + 1]) - sb);
+  let best = ra === rb ? Math.abs(sa - sb) : Infinity, last = -1;  // (straight along the run, if it is one run)
+  while (hv.length) {
+    const u = pop();
+    if (done[u]) continue;
+    done[u] = 1;
+    if (dist[u] >= best) break;
+    if (u === g0 || u === g1) { const d = past(u); if (d < best - 1e-9) { best = d; last = u; } }
+    const e = G.adj[u];
+    for (let k = 0; k < e.length; k += 2) { const v = e[k], d = dist[u] + e[k + 1]; if (d < dist[v]) { dist[v] = d; prev[v] = u; push(v, d); } }
+  }
+  if (best === Infinity) return null;
+  const way = [];
+  for (let v = last; v >= 0; v = prev[v]) way.push(v);
+  return way.reverse();
+}
+// the place on its run a trip has come to, s metres along it: {run: its id, s: its metre there} (on the way across a join:
+// the nearer run's end of it)
+function placeOn(path, s) {
+  const L = path && path.legs;
+  if (!L || !L.length) return null;
+  let best = null, bd = Infinity;
+  for (const g of L) {
+    const l = Math.abs(g.b - g.a), u = Math.min(l, Math.max(0, s - g.m)), d = Math.abs(g.m + u - s);
+    if (d < bd - 1e-9) { bd = d; best = { run: g.run.id, s: g.b >= g.a ? g.a + u : g.a - u }; }
+  }
+  return best;
 }
 // the tube's radius s metres along a run (a trachea's stretches each have their own, run.rads: [s0, s1, r, ...] as it was
 // built), else the run's own
@@ -1045,9 +1194,170 @@ function fromHere(path, p) {
   pts[0] = p.x; pts[1] = p.y; pts[2] = p.z; pts.set(path.pts, 3);
   for (let i = 1; i < n; i++) cum[i] = path.cum[i - 1] + d;
   if (path.rad) { rad.set(path.rad, 1); rad[0] = path.rad[0]; } else rad.fill(TRACH_MIN);
-  return { pts, cum, n, len: cum[n - 1], rad };
+  return { pts, cum, n, len: cum[n - 1], rad, legs: (path.legs || []).map((g) => ({ run: g.run, a: g.a, b: g.b, m: g.m + d })) };
 }
-const nearestIdx = (D, s) => { let i = 0; while (i < D.n - 1 && D.cum[i + 1] <= s) i++; return i < D.n - 1 && s - D.cum[i] > D.cum[i + 1] - s ? i + 1 : i; };
+
+// ------------------------------------------------------------------------------------------------- the swallow's rings
+// The tube along a trip, as the swell round its car needs it: a ring at every ring of the sheaths as they are drawn (each
+// run's skin) and one half-way between two - so the swell's ribs stand where the tube's own do, and only their size
+// changes as the car goes by - from SW_EXT m behind its start to SW_EXT m past its end, as far as the tube goes on there.
+// was: a rerouted capsule's rings and place till now ({rows, s}): the tube behind it stays the one it came along.
+// {a: ROW_N numbers a ring - 0 its metre on the trip (below 0 behind the start), 1-3 its middle, 4-6 an across (carried
+// along without a twist), 7-9 its direction, 10 the skin's radius inside the wall, 11 its least radius where it is out,
+// 12 its rib, 13 how far it can come out (0 at the tube's end .. 1); n; dk: the deck of the stretch that ends at each
+// ring; leg: which leg each is on; lo, hi: the first ring's metre and the last's}
+const ROW_N = 14;
+export function swallowRows(net, path, was = null) {
+  const V = [], leg = [];                                          // [s, x, y, z, wall's radius, rib] a ring, in trip order
+  const add = (s, x, y, z, r, rib, g) => { V.push(s, x, y, z, r, rib); leg.push(g); };
+  // a run's rings from metre a to metre b, metre a being m metres along the trip
+  const along = (run, a, b, m, g) => {
+    const K = skinFor(net, run), n = K.length / SKIN_N, up = b >= a, lo = Math.min(a, b), hi = Math.max(a, b), S = [lo];
+    if (n < 2) return;
+    const put = (s) => { if (s - S[S.length - 1] > SW_STEP && hi - s > SW_STEP) S.push(s); };       // (never nearer than SW_STEP: SW_ROWS hold them)
+    for (let i = 0; i + 1 < n; i++) { const s0 = K[i * SKIN_N]; put(s0); put((s0 + K[i * SKIN_N + SKIN_N]) / 2); }
+    if (hi - lo > 1e-3) S.push(hi);
+    if (!up) S.reverse();
+    let i = 0;
+    for (const s of S) {
+      while (i > 0 && K[i * SKIN_N] > s) i--;
+      while (i < n - 2 && K[(i + 1) * SKIN_N] <= s) i++;
+      const o = i * SKIN_N, p = o + SKIN_N, u = c01((s - K[o]) / Math.max(1e-6, K[p] - K[o])), mix = (k) => K[o + k] + (K[p + k] - K[o + k]) * u;
+      const last = V.length - 6, x = mix(1), y = mix(2), z = mix(3), at = m + Math.abs(s - a);
+      if (last >= 0 && leg[leg.length - 1] === g && Math.abs(at - V[last]) < 1e-3) continue;      // (the ring two stretches share)
+      add(at, x, y, z, mix(4), Math.pow(mix(5), 1.6), g);
+    }
+  };
+  const L = path.legs && path.legs.length ? path.legs : [], first = L[0];
+  if (!first) return null;
+  const from = (g) => { let q = first; for (const x of L) if (Math.abs(x.b - x.a) > 1e-3) { q = x; if (g > 0) return x; } return q; };   // (the first leg of any length, or the last)
+  const a0 = from(1), b0 = from(-1);
+  // behind the start: the way a rerouted capsule came (or, turned back, the way it was going); else the run going on there
+  if (was && was.rows && was.rows.n > 1) {
+    const R = was.rows, A = R.a, D = a0.run.D, sg = a0.b >= a0.a ? 1 : -1;
+    let k = 0;
+    while (k < R.n - 1 && A[k * ROW_N] < was.s) k++;
+    pathAt(D, a0.a + sg * 0.1, _v0); pathAt(D, a0.a - sg * 0.1, _v1);
+    const o = k * ROW_N, on = (_v0.x - _v1.x) * A[o + 7] + (_v0.y - _v1.y) * A[o + 8] + (_v0.z - _v1.z) * A[o + 9] >= 0;
+    let id = -1, was0 = NaN;                                       // (its stretches' own numbers: below 0, the new legs' from 0)
+    const put = (j) => {
+      const q = j * ROW_N, d = Math.abs(A[q] - was.s);
+      if (d <= 0.02 || d > SW_EXT) return;
+      if (R.leg[j] !== was0) { was0 = R.leg[j]; id--; }
+      add(-d, A[q + 1], A[q + 2], A[q + 3], A[q + 10] / SW_HID, A[q + 12] / SW_RIB, id);
+    };
+    if (on) { for (let j = 0; j < R.n; j++) if (A[j * ROW_N] < was.s) put(j); } else for (let j = R.n - 1; j >= 0; j--) if (A[j * ROW_N] > was.s) put(j);
+  } else {
+    const back = a0.b >= a0.a ? -1 : 1, far = Math.min(a0.run.D.len, Math.max(0, a0.a + back * SW_EXT));
+    if (Math.abs(far - a0.a) > 0.05) along(a0.run, far, a0.a, a0.m - Math.abs(far - a0.a), L.indexOf(a0));
+  }
+  L.forEach((g, k) => {
+    if (Math.abs(g.b - g.a) < 1e-3 && L.length > 1) return;
+    along(g.run, g.a, g.b, g.m, k);
+  });
+  { const on = b0.b >= b0.a ? 1 : -1, far = Math.min(b0.run.D.len, Math.max(0, b0.b + on * SW_EXT));
+    if (Math.abs(far - b0.b) > 0.05) along(b0.run, b0.b, far, b0.m + Math.abs(b0.b - b0.a), L.indexOf(b0)); }
+  const n = leg.length;
+  if (n < 3) return null;
+  // the rings' directions (each across its own tube: at a join the two runs' rings stand one across each), an across
+  // carried along them by the least turn, what the skin measures there
+  const a = new Float32Array(n * ROW_N), dk = new Int8Array(n), lo = V[0], hi = V[n * 6 - 6];
+  const T = new THREE.Vector3(), T0 = new THREE.Vector3(), N = new THREE.Vector3(), X = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    const o = i * 6, q = i * ROW_N, p = i > 0 && leg[i - 1] === leg[i] ? o - 6 : o, f = i < n - 1 && leg[i + 1] === leg[i] ? o + 6 : o;
+    T.set(V[f + 1] - V[p + 1], V[f + 2] - V[p + 2], V[f + 3] - V[p + 3]);
+    if (T.lengthSq() < 1e-10) { if (i) T.copy(T0); else T.set(0, 1, 0); }
+    T.normalize();
+    if (!i) { N.set(0, 1, 0).addScaledVector(T, -T.y); if (N.lengthSq() < 0.05) N.set(1, 0, 0).addScaledVector(T, -T.x); }
+    else {
+      const c = T0.dot(T);
+      if (c > -0.999) { X.crossVectors(T0, T); const k = X.dot(N) / (1 + c); N.set(N.x * c + X.y * N.z - X.z * N.y + X.x * k, N.y * c + X.z * N.x - X.x * N.z + X.y * k, N.z * c + X.x * N.y - X.y * N.x + X.z * k); }
+      N.addScaledVector(T, -N.dot(T));
+    }
+    N.normalize();
+    T0.copy(T);
+    a[q] = V[o]; a[q + 1] = V[o + 1]; a[q + 2] = V[o + 2]; a[q + 3] = V[o + 3];
+    a[q + 4] = N.x; a[q + 5] = N.y; a[q + 6] = N.z; a[q + 7] = T.x; a[q + 8] = T.y; a[q + 9] = T.z;
+    a[q + 10] = V[o + 4] * SW_HID; a[q + 11] = V[o + 4] * SW_OUT; a[q + 12] = V[o + 5] * SW_RIB;
+    a[q + 13] = sstep(0, 0.6, V[o] - lo) * sstep(0, 0.6, hi - V[o]);
+    const d = deckAtY(net.P, i ? (V[o + 2] + V[o - 4]) / 2 : V[o + 2]);
+    dk[i] = d < 0 ? 0 : d;
+  }
+  return { a, n, dk, leg: Int32Array.from(leg), lo, hi };
+}
+// a trachea run's skin (skinOf's), or one made of its dense path and its stretches' radii where no sheath was drawn
+function skinFor(net, run) {
+  if (run.skin && run.skin.length >= SKIN_N * 2) return run.skin;
+  const n = Math.max(2, Math.round(run.D.len * 6) + 1), K = new Float32Array(n * SKIN_N), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) { const s = run.D.len * i / (n - 1), o = i * SKIN_N; pathAt(run.D, s, v); K[o] = s; K[o + 1] = v.x; K[o + 2] = v.y; K[o + 3] = v.z; K[o + 4] = radAt(run, s) * 0.95; K[o + 5] = i % 2 ? 0 : 1; }
+  run.skin = K;
+  return K;
+}
+// ------------------------------------------------------------------------------------------------- what grips the tube
+// The collars, the clamps and the tendons round a trachea, the knots of bone where it meets another run and the flares at
+// its ends hold its wall. As a car goes by they open with it - each of their points moved out from the tube's middle as far
+// as the wall gives at its place, less the farther it stands off it - and close again behind it, to the bit where they
+// were - their normals turned as their surface is: lit as they stand. They stay what they are, parts of the deck's merged
+// meshes: only their own vertices there are written, and sent to the card, while a car is near.
+// a part of the network marked as gripping a trachea (its own run's id; a knot, which holds every tube it stands on: null)
+function gripping(g, run, meet) { if (run.type === 'trachea' || (meet && meet.type === 'trachea')) g.userData.grip = meet ? null : run.id; return g; }
+// (an attribute's ranges let go one by one: the list keeps its room, so a frame that fills it again makes nothing)
+function dropRanges() { const r = this.updateRanges; while (r.length) r.pop(); }
+// The grips along a trip, measured on its rings (R, swallowRows'): [{G: the grip, m0, m1: the metres of the trip it holds,
+// w: 7 numbers a point - its metre on the trip, its way out from the tube's middle there, how much of the wall's giving it
+// takes (1 at the wall, 0 from GRIP m off it: a clamp's brace gives less up in the rock, a flare's roots not at all), how
+// much less a metre farther out, how far out it is}]
+const GRIP_N = 7;
+function gripsOf(net, path, R) {
+  const out = [], a = R.a, n = R.n, K = ROW_N, on = new Set(path.legs.map((g) => g.run.id));
+  // the ring whose middle is nearest a point, of those from i0 to i1: every fourth looked at, then all round the best
+  let e0 = 0;
+  const ringAt = (x, y, z, i0, i1) => {
+    let q = i0;
+    e0 = Infinity;
+    for (let j = i0; j <= i1; j += 4) { const p = j * K, e = (x - a[p + 1]) ** 2 + (y - a[p + 2]) ** 2 + (z - a[p + 3]) ** 2; if (e < e0) { e0 = e; q = j; } }
+    for (let j = Math.max(i0, q - 3), j1 = Math.min(i1, q + 3); j <= j1; j++) { const p = j * K, e = (x - a[p + 1]) ** 2 + (y - a[p + 2]) ** 2 + (z - a[p + 3]) ** 2; if (e < e0) { e0 = e; q = j; } }
+    return q;
+  };
+  for (const G of net.grips) {
+    if (G.run !== null && !on.has(G.run)) continue;
+    const c = G.mid, q = ringAt(c.x, c.y, c.z, 0, n - 1);
+    if (Math.sqrt(e0) > G.r + SW_MAX + SW_RIB) continue;           // (no swell of this trip's comes to it)
+    if (G.base === null) { const at = G.at * 3, to = at + G.n * 3; G.base = G.pos.array.slice(at, to); G.nor0 = G.nor.array.slice(at, to); G.v = new Float32Array(G.n * 3); G.t = new Float32Array(G.n * 3); }
+    let i0 = q, i1 = q, m0 = Infinity, m1 = -Infinity;
+    while (i0 > 0 && a[q * K] - a[i0 * K] < G.r + 1) i0--;
+    while (i1 < n - 1 && a[i1 * K] - a[q * K] < G.r + 1) i1++;
+    const b = G.base, w = new Float32Array(G.n * GRIP_N);
+    for (let v = 0; v < G.n; v++) {
+      const x = b[v * 3], y = b[v * 3 + 1], z = b[v * 3 + 2], j = ringAt(x, y, z, i0, i1), p = j * K, o = v * GRIP_N;
+      // (between that ring and the next on its side)
+      const al = (x - a[p + 1]) * a[p + 7] + (y - a[p + 2]) * a[p + 8] + (z - a[p + 3]) * a[p + 9], f = al > 0 && j < n - 1 ? p + K : al < 0 && j > 0 ? p - K : p;
+      const ex = a[f + 1] - a[p + 1], ey = a[f + 2] - a[p + 2], ez = a[f + 3] - a[p + 3], l2 = ex * ex + ey * ey + ez * ez;
+      const u = l2 > 1e-10 ? c01(((x - a[p + 1]) * ex + (y - a[p + 2]) * ey + (z - a[p + 3]) * ez) / l2) : 0;
+      const dx = x - a[p + 1] - ex * u, dy = y - a[p + 2] - ey * u, dz = z - a[p + 3] - ez * u, l = Math.hypot(dx, dy, dz), il = l > 1e-6 ? 1 / l : 0;
+      w[o] = a[p] + (a[f] - a[p]) * u; w[o + 1] = dx * il; w[o + 2] = dy * il; w[o + 3] = dz * il;
+      const off = c01((l - (a[p + 10] + (a[f + 10] - a[p + 10]) * u) / SW_HID) / GRIP);
+      w[o + 4] = 1 - off * off * (3 - 2 * off); w[o + 5] = -6 * off * (1 - off) / GRIP; w[o + 6] = Math.max(0.05, l);
+      m0 = Math.min(m0, w[o]); m1 = Math.max(m1, w[o]);
+    }
+    out.push({ G, m0, m1, w });
+  }
+  return out;
+}
+
+// the skin's columns round a ring (cosine, sine), and its triangles: a grid of rings each joined to the next (a strip's two
+// ends are drawn in to a point, so what joins one strip to another has no size)
+const SW_U = 5.2 / SW_SEG;          // (metres of the cartilage's painting a column: a whole number of its tiles round the skin)
+const KEEP = () => {};
+const SW_COS = Float32Array.from({ length: SW_SEG + 1 }, (_, j) => Math.cos((j % SW_SEG) / SW_SEG * TAU)), SW_SIN = Float32Array.from({ length: SW_SEG + 1 }, (_, j) => Math.sin((j % SW_SEG) / SW_SEG * TAU));
+let SW_IDX = null;
+function swellIndex() {
+  if (SW_IDX) return SW_IDX;
+  const rings = CAPS * SW_ROWS, nc = SW_SEG + 1, out = new Uint16Array((rings - 1) * SW_SEG * 6);
+  for (let r = 0, k = 0; r + 1 < rings; r++) for (let j = 0; j < SW_SEG; j++) { const v = r * nc + j, w = v + nc; out[k++] = v; out[k++] = v + 1; out[k++] = w; out[k++] = w; out[k++] = v + 1; out[k++] = w + 1; }
+  SW_IDX = out;
+  return out;
+}
 
 // ------------------------------------------------------------------------------------------------- the hub part
 // (the distance across the land from a point to a plan's extent [x0, z0, x1, z1], its cells inclusive; nothing made)
@@ -1082,7 +1392,7 @@ export class Conduits {
     this._tq = this.m.vein && this.m.vein.uniforms && this.m.vein.uniforms.uTq ? this.m.vein.uniforms.uTq.value : null;
     this._tq0 = this._tq ? this._tq.map((v) => v.z) : null;
     this._activity = [0, 0, 0, 0]; this._actT = 0;
-    this._camL = [0.3, 0.6]; this._camLT = 0; this._capLL = new THREE.Vector3(0.3, 0.6, 1); this._capN = new Int32Array(4); this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
+    this._camL = [0.3, 0.6]; this._camLT = 0; this._capLL = new THREE.Vector3(0.3, 0.6, 1); this._swR = new Float64Array(SW_ROWS); this._swD = new Float64Array(SW_ROWS); this._swS = new Float64Array(SW_ROWS); this._at = new Float64Array(1); this._pose = new Float64Array(13); this._ri = new Int32Array(2); this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
     this._live1 = new Set();           // (the walkers seen this frame: kept, cleared each frame)
     this._mats = {};                   // its own matte materials (matte(name)), disposed with it
     try { budShape(); } catch (e) { this._fail('bud shape', e); }   // (the buds' shape, once a page: made here, not in a frame)
@@ -1216,28 +1526,42 @@ export class Conduits {
     for (const n of this.nets.values()) if (n.built && n.P.stations.some((s) => s.dev === m.to)) { net = n; break; }
     if (!net) return;
     const old = this.caps.find((c) => c.id === id);
-    let path = null;
+    let path = null, was = null;
     if ((m.from === null || m.from === undefined) && old) {
-      // a reroute: from the capsule's place now to the new station
-      const G = graphOf(net), here = _v3, st = net.P.stations.find((s) => s.dev === m.to);
-      capPos(old, this.time, here);
-      let best = -1, bd = Infinity;
-      for (let i = 0; i < G.n; i++) { const p = G.pts[i], d = (p[0] - here.x) ** 2 + (p[1] - here.y) ** 2 + (p[2] - here.z) ** 2; if (d < bd) { bd = d; best = i; } }
-      if (best >= 0 && st) {
-        let ri = 0; while (ri + 1 < G.runs.length && G.base[ri + 1] <= best) ri++;
-        path = tripPath(net, { run: G.runs[ri].id, s: G.runs[ri].D.cum[best - G.base[ri]] }, st);
-        if (path) path = fromHere(path, here);
-      }
+      // a reroute: from the capsule's place now - its run and metre there - to the new station
+      const here = _v3, st = net.P.stations.find((s) => s.dev === m.to), s0 = capPos(old, this.time, here), at = placeOn(old.path, s0);
+      if (st) path = (at && tripPath(net, at, st)) || this._fromNear(net, here, st);
+      if (path) { path = fromHere(path, here); was = { rows: old.rows, s: s0 }; }
     } else if (typeof m.from === 'string') path = tripPath(net, m.from, m.to);
     if (!path) return;
-    const c = old || { id, net, inst: -1 };
+    const c = old || { id, net, amp: 0.5, r: 0 };
+    if (!old) c.amp = 0;                                           // (made 0.5 first: a double slot; the swell grows from nothing)
     c.path = path; c.t0 = this.time; c.dur = Math.min(TRIP_MAX, Math.max(TRIP_MIN, dur)); c.cargo = typeof m.cargo === 'string' ? m.cargo : 'goods';
     c.nid = m.nid !== undefined && m.nid !== null ? String(m.nid) : null; c.net = net; c.i = 0;
+    c.rows = null; c.grips = null; c.give = null; c.r = 0;
+    try {
+      c.rows = swallowRows(net, path, was);
+      if (c.rows) c.give = new Float32Array(Math.ceil((c.rows.hi - c.rows.lo) / SW_GRID) + 2).fill(NaN);    // (_giving's places, not worked out yet)
+      if (c.rows) c.grips = gripsOf(net, path, c.rows);
+      if (!this.capMesh) this._capMake();
+      if (c.rows) for (const d of new Set(c.rows.dk)) if (!net.swell[d]) net.swell[d] = this._swellMesh(net, d);     // (made here, not in a frame)
+    } catch (e) { this._fail('swallow', e); }                      // (no rings: nothing drawn of it, the trip goes on)
     if (!old) {
       if (this.caps.length >= CAPS) { const o = this.caps.shift(); if (o.nid) this.inTransit.delete(o.nid); }
       this.caps.push(c);
     }
     if (c.nid) this.inTransit.add(c.nid);
+  }
+
+  // (a reroute whose run the hive's newer plan has not got: on from the nearest point of what it has)
+  _fromNear(net, here, st) {
+    const G = graphOf(net);
+    let best = -1, bd = Infinity;
+    for (let i = 0; i < G.n; i++) { const p = G.pts[i], d = (p[0] - here.x) ** 2 + (p[1] - here.y) ** 2 + (p[2] - here.z) ** 2; if (d < bd) { bd = d; best = i; } }
+    if (best < 0) return null;
+    let ri = 0;
+    while (ri + 1 < G.runs.length && G.base[ri + 1] <= best) ri++;
+    return tripPath(net, { run: G.runs[ri].id, s: G.runs[ri].D.cum[best - G.base[ri]] }, st);
   }
 
   // ---------------------------------------------------------------------------------------------- the frame
@@ -1494,73 +1818,265 @@ export class Conduits {
 
   // ---------------------------------------------------------------------------------------------- capsules
   _caps() {
-    if (!this.caps.length && !this.capMesh) return;
-    if (!this.capMesh) this._capMake();
-    const M = this.capMesh, D = this.hub && this.hub.decks, nb = this._capN;
-    let n = 0;
-    nb.fill(0);
+    if (!this.capMesh) return;                                     // (made with the first trip)
+    const M = this.capMesh, dt = this._dt;
     for (let i = this.caps.length - 1; i >= 0; i--) {
-      const c = this.caps[i], el = this.time - c.t0;
-      // arrived: her trip is over (she steps out at the station); the car gone a moment later (a reroute may still come)
+      const c = this.caps[i], el = this.time - c.t0, net = this.nets.get(c.net.id);
+      // arrived: her trip is over (she steps out at the station); the swell gone a moment later (a reroute may still come)
       if (el >= c.dur && c.nid) this.inTransit.delete(c.nid);
-      if (el >= c.dur + 0.25 || !c.net || !this.nets.has(c.net.id)) {
+      if (el >= c.dur + 0.25 || !net) {
         this.caps.splice(i, 1);
         if (c.nid) this.inTransit.delete(c.nid);
+        continue;
       }
+      if (net !== c.net && net.built) { c.net = net; if (c.rows !== null) c.grips = gripsOf(net, c.path, c.rows); }   // (the hive's network made again meanwhile: it rides on in that)
+      // the wall takes the car in as the trip begins and lets it out as it ends
+      const want = el < c.dur - SW_T + 0.2 ? 1 : 0;
+      c.amp += Math.max(-dt / SW_T, Math.min(dt / SW_T, want - c.amp));
     }
-    for (let ci = 0; ci < this.caps.length; ci++) {
-      const c = this.caps[ci];
-      const s = ease((this.time - c.t0) / c.dur) * c.path.len;
-      _S[0] = s;
-      c.i = pathAtI(c.path, _S, 0, _v0, _v1, c.i);
-      const d = deckAtV(c.net.P, _v0);
-      if (D && !D.seenIn(c.net.P, d < 0 ? 0 : d)) continue;
-      // the car along the tube, at its one size (docked or in transit: the coordinator's ruling - never scaled down)
-      _q.setFromUnitVectors(_zf, _v1);
-      _s.x = 1; _s.y = 1; _s.z = 1;
-      composeInto(M.car.instanceMatrix.array, n * 16, _v0, _q, _s);
-      // the swell: the tube's own ribbed cartilage round the car as it passes - out to clear the car where the tube is
-      // narrower than it (CAR_FIT), a little past the tube where it is not (the passage seen) - its rings working slowly
-      // drawn with the tube it swells out of - the swell of the car's deck, lit by that deck's light and power as the deck's
-      // own tubes are (not by the camera's: a tube on a deck seen from another one keeps its deck's light)
-      const R = c.path.rad ? c.path.rad[c.i] : TRACH_MIN, sw = Math.max(R * 1.1, CAR_FIT) * (1.01 + 0.01 * Math.sin(this.time * 4 + s * 0.8));
-      const dd = d < 0 ? 0 : d, B = M.bands[dd], lit = c.net.litDv[dd];
-      B.userData.dv.uLL = lit ? lit.uLL : this._capLL;
-      _s.x = sw; _s.y = sw; _s.z = 1;
-      composeInto(B.instanceMatrix.array, nb[dd] * 16, _v0, _q, _s);
-      nb[dd]++;
-      n++;
+    for (const net of this.nets.values()) for (let d = 0; d < 4; d++) if (net.swell[d] !== null) net.swell[d].n = 0;
+    M.n = 0;
+    for (let i = 0; i < this.caps.length; i++) {
+      const c = this.caps[i];
+      if (c.rows !== null && c.net.built && this.nets.get(c.net.id) === c.net) this._swallow(c, M);
     }
-    M.car.count = n; M.car.instanceMatrix.needsUpdate = true;
-    for (let k = 0; k < 4; k++) { const B = M.bands[k]; B.count = nb[k]; if (nb[k]) B.instanceMatrix.needsUpdate = true; }
+    for (const net of this.nets.values()) if (net.built) this._ride(net);
+    M.car.count = M.n;
+    if (M.n > 0) M.car.instanceMatrix.needsUpdate = true;
+    for (const net of this.nets.values()) for (let d = 0; d < 4; d++) {
+      const S = net.swell[d];
+      if (S === null) continue;
+      const n = S.n, on = n > 1;
+      if (S.mesh.visible !== on) S.mesh.visible = on;
+      if (!on) { S.g.drawRange.count = 0; continue; }
+      S.g.drawRange.count = (n - 1) * SW_SEG * 6;
+      S.r0.count = S.r1.count = n * (SW_SEG + 1) * 3; S.r2.count = n * (SW_SEG + 1) * 2;
+      S.pos.needsUpdate = true; S.nor.needsUpdate = true; S.uv.needsUpdate = true;
+    }
     // (lit as the hall at the camera is: the light read there, moved 0.02 a frame)
     const LL = this._capLL;
     LL.x += Math.max(-0.02, Math.min(0.02, this._camL[0] - LL.x)); LL.y += Math.max(-0.02, Math.min(0.02, this._camL[1] - LL.y));
   }
+  // Where a capsule's car stands with its middle _at[0] metres along its trip (one size, stiff, straight): _pose - its
+  // middle, its axis, its across, the other across, 1 if it can stand there - and _ri, the first and the last of the
+  // tube's rings (swallowRows) its swell reaches: both inside the wall. (Its place handed over in an array: a number
+  // handed to a call is made on the heap)
+  _carAt(c) {
+    const R = c.rows, a = R.a, last = R.n - 1, K = ROW_N, Q = this._pose, s = this._at[0];
+    Q[12] = 0;
+    let i = c.r;
+    while (i > 0 && a[i * K] > s) i--;
+    while (i < last - 1 && a[i * K + K] <= s) i++;
+    c.r = i;
+    // the car between the tube's middle there and the chord across its own length (0.8 m either way): it turns as a stiff
+    // car must on a bend, never at once
+    let b = i, f = i;
+    while (b > 0 && a[b * K] > s - 0.8) b--;
+    while (f < last - 1 && a[f * K + K] <= s + 0.8) f++;
+    let o = i * K, u = Math.max(0, Math.min(1, (s - a[o]) / Math.max(1e-6, a[o + K] - a[o])));
+    const mx = a[o + 1] + (a[o + K + 1] - a[o + 1]) * u, my = a[o + 2] + (a[o + K + 2] - a[o + 2]) * u, mz = a[o + 3] + (a[o + K + 3] - a[o + 3]) * u;
+    const Nx = a[o + 4], Ny = a[o + 5], Nz = a[o + 6];
+    let ax = a[o + 7], ay = a[o + 8], az = a[o + 9];
+    o = b * K; u = Math.max(0, Math.min(1, (s - 0.8 - a[o]) / Math.max(1e-6, a[o + K] - a[o])));
+    const bx = a[o + 1] + (a[o + K + 1] - a[o + 1]) * u, by = a[o + 2] + (a[o + K + 2] - a[o + 2]) * u, bz = a[o + 3] + (a[o + K + 3] - a[o + 3]) * u;
+    o = f * K; u = Math.max(0, Math.min(1, (s + 0.8 - a[o]) / Math.max(1e-6, a[o + K] - a[o])));
+    const fx = a[o + 1] + (a[o + K + 1] - a[o + 1]) * u, fy = a[o + 2] + (a[o + K + 2] - a[o + 2]) * u, fz = a[o + 3] + (a[o + K + 3] - a[o + 3]) * u;
+    let l = Math.sqrt((fx - bx) * (fx - bx) + (fy - by) * (fy - by) + (fz - bz) * (fz - bz));
+    if (l > 0.2) { ax = (fx - bx) / l; ay = (fy - by) / l; az = (fz - bz) / l; }
+    let i0 = i, i1 = i + 1;
+    while (i0 > 0 && a[i0 * K] > s - SW_END) i0--;
+    while (i1 < last && a[i1 * K] < s + SW_END) i1++;
+    if (i1 - i0 >= SW_ROWS) { i0 = Math.max(i0, i - (SW_ROWS >> 1)); i1 = Math.min(i1, i0 + SW_ROWS - 1); }
+    this._ri[0] = i0; this._ri[1] = i1;
+    // the car's across (the tube's, carried along it: no roll) and the other
+    const k = Nx * ax + Ny * ay + Nz * az, Xx = Nx - ax * k, Xy = Ny - ay * k, Xz = Nz - az * k;
+    l = Math.sqrt(Xx * Xx + Xy * Xy + Xz * Xz);
+    if (!(l > 1e-3)) return;
+    Q[0] = mx / 2 + (bx + fx) / 4; Q[1] = my / 2 + (by + fy) / 4; Q[2] = mz / 2 + (bz + fz) / 4;
+    Q[3] = ax; Q[4] = ay; Q[5] = az; Q[6] = Xx / l; Q[7] = Xy / l; Q[8] = Xz / l;
+    Q[9] = (ay * Xz - az * Xy) / l; Q[10] = (az * Xx - ax * Xz) / l; Q[11] = (ax * Xy - ay * Xx) / l; Q[12] = 1;
+  }
+  // How far the wall must stand out to hold the car at one place of its trip (c.give[k], k SW_GRID m from the rings' first;
+  // -1 where it cannot hold it whole): at 12 points of each of the car's own rings, how far the point lies from the tube's
+  // middle in the tube's ring it stands in - on a bend, or where two runs meet, the stiff car's ends and shoulders lie off
+  // it - and in the ring next to that one
+  _giving(c, k) {
+    const R = c.rows, a = R.a, K = ROW_N, Q = this._pose, CR = this.capMesh.rings, s = this._at[0] = R.lo + k * SW_GRID;
+    this._carAt(c);
+    const i0 = this._ri[0], i1 = this._ri[1];
+    c.give[k] = -1;
+    if (Q[12] !== 1) return;
+    for (let j = i0; j < i1; j++) {                                // (a corner within the car's own length)
+      const p = j * K, q = p + K;
+      if (R.leg[j] !== R.leg[j + 1] && a[q] > s - 1.2 && a[p] < s + 1.2 && a[p + 7] * a[q + 7] + a[p + 8] * a[q + 8] + a[p + 9] * a[q + 9] < SW_TURN) return;
+    }
+    let W = SW_R;
+    for (let m = 0; m < SW_SEG; m += 2) {
+      const cm = SW_COS[m], sm = SW_SIN[m], dx = Q[6] * cm + Q[9] * sm, dy = Q[7] * cm + Q[10] * sm, dz = Q[8] * cm + Q[11] * sm;
+      let q = i0;
+      for (let c0 = 0; c0 < CR.length; c0 += 2) {
+        const z = CR[c0], r = CR[c0 + 1], x = Q[0] + Q[3] * z + dx * r, y = Q[1] + Q[4] * z + dy * r, w = Q[2] + Q[5] * z + dz * r;
+        let e0 = Infinity;
+        for (let j = q > i0 + 3 ? q - 3 : i0; j <= i1; j++) {       // (the ring it stands in: the one whose middle is nearest)
+          const p = j * K, ex = x - a[p + 1], ey = y - a[p + 2], ez = w - a[p + 3], e = ex * ex + ey * ey + ez * ez;
+          if (e < e0) { e0 = e; q = j; } else if (e > e0 + 0.25) break;
+        }
+        const p = q * K, al = (x - a[p + 1]) * a[p + 7] + (y - a[p + 2]) * a[p + 8] + (w - a[p + 3]) * a[p + 9];
+        const need = Math.sqrt(Math.max(0, e0 - al * al)) * SW_POLY + SW_FIT;
+        let j = al < 0 && q > i0 ? q - 1 : q;
+        for (const j2 = al > 0 && q < i1 ? q + 1 : q; j <= j2; j++) {
+          const h = a[j * K + 10], v = Math.max(0, Math.min(1, (SW_END - Math.abs(a[j * K] - s)) / (SW_END - SW_FULL))), g = v * v * (3 - 2 * v) * a[j * K + 13];
+          if (need > h) { if (!(g > 0.05)) return; W = Math.max(W, h + (need - h) / g); }
+        }
+      }
+    }
+    if (W <= SW_MAX) c.give[k] = W;
+  }
+  // One capsule's frame: its car in the tube, how far the wall gives there to hold it, and the tube's rings round it drawn
+  // out that far, each where the tube has it, on the skin of its deck - full round the car, back inside the wall at both
+  // ends. The car itself is drawn only while the wall holds it whole (it is inside the opaque tube either way).
+  // Nothing is made; no number is handed to a call.
+  _swallow(c, M) {
+    const R = c.rows, a = R.a, P = c.net.P, D = this.hub && this.hub.decks, K = ROW_N, Q = this._pose, A = c.amp * c.amp * (3 - 2 * c.amp);
+    // its place: along its trip, the swell's own reach from where the tube ends (a tube too short for it: its middle)
+    let s = ease((this.time - c.t0) / c.dur) * c.path.len;
+    if (R.hi - R.lo < 2 * SW_END) s = (R.lo + R.hi) / 2; else s = Math.max(R.lo + SW_END, Math.min(R.hi - SW_END, s));
+    // the wall's giving: the most any place near needs, less the farther it is
+    const V = c.give, at = (s - R.lo) / SW_GRID, k1 = Math.min(V.length - 1, Math.ceil(at + SW_LOOK / SW_GRID));
+    let W = SW_R, hold = A >= 1 ? 1 : 0;
+    for (let k = Math.max(0, Math.floor(at - SW_LOOK / SW_GRID)); k <= k1; k++) {
+      if (V[k] !== V[k]) this._giving(c, k);
+      const off = Math.abs(k - at);
+      if (V[k] > 0) W = Math.max(W, V[k] - Math.max(0, off - 1) * SW_GRID * SW_GIVE); else if (off < 1) hold = 0;
+    }
+    this._at[0] = s;
+    this._carAt(c);
+    if (Q[12] !== 1) return;
+    const i0 = this._ri[0], i1 = this._ri[1];
+    // each ring's radius, kept for its neighbours' slopes; and how far the wall has given there, to its ribs' crests
+    const rr = this._swR, dd = this._swD;
+    for (let j = i0; j <= i1; j++) {
+      const p = j * K, h = a[p + 10], v = Math.max(0, Math.min(1, (SW_END - Math.abs(a[p] - s)) / (SW_END - SW_FULL))), g = v * v * (3 - 2 * v) * a[p + 13] * A, r = Math.max(W, a[p + 11]) - h;
+      rr[j - i0] = h + g * (r + a[p + 12]);
+      dd[j - i0] = Math.max(0, h + g * (r + SW_RIB) - h / SW_HID);
+    }
+    // what grips it there opens as far (_swS: how fast its giving changes along the tube)
+    const E = c.grips, ss = this._swS;
+    for (let j = i0; j <= i1; j++) { const p = j > i0 ? j - 1 : j, q = j < i1 ? j + 1 : j, l = a[q * K] - a[p * K]; ss[j - i0] = l > 1e-4 ? (dd[q - i0] - dd[p - i0]) / l : 0; }
+    if (E !== null) for (let q = 0; q < E.length; q++) { const e = E[q]; if (e.m1 > s - SW_END && e.m0 < s + SW_END) this._grip(e, a, i0, i1); }
+    // the rings on their decks' skins, a strip each (a deck the camera does not see: none - its tube is not drawn either)
+    const nc = SW_SEG + 1, N = c.net;
+    for (let j0 = i0; j0 < i1;) {
+      const d = R.dk[j0 + 1];
+      let j1 = j0 + 1;
+      while (j1 < i1 && R.dk[j1 + 1] === d) j1++;
+      const on = !D || D.seenIn(P, d);
+      if (!on && a[j1 * K] > s - 1.2 && a[j0 * K] < s + 1.2) hold = 0;   // (nor the car, where part of its tube is not)
+      let G = on ? N.swell[d] : null;
+      if (on && G === null) G = N.swell[d] = this._swellMesh(N, d);   // (the hive's network made again under way)
+      if (G !== null && G.n + j1 - j0 + 3 <= CAPS * SW_ROWS) {
+        const po = G.pos.array, no = G.nor.array, tx = G.uv.array;
+        for (let j = j0 - 1; j <= j1 + 1; j++) {                    // (a point, its rings, a point: the strip closed inside the tube)
+          const p = (j < j0 ? j0 : j > j1 ? j1 : j) * K, jr = p / K - i0, shut = j < j0 || j > j1;
+          const Tx = a[p + 7], Ty = a[p + 8], Tz = a[p + 9], nx = a[p + 4], ny = a[p + 5], nz = a[p + 6];
+          const Bx = Ty * nz - Tz * ny, By = Tz * nx - Tx * nz, Bz = Tx * ny - Ty * nx;
+          // the slope along the tube, from the rings either side of it on the same leg
+          const pj = p / K, lo = pj > i0 && R.leg[pj - 1] === R.leg[pj] ? pj - 1 : pj, hi = pj < i1 && R.leg[pj + 1] === R.leg[pj] ? pj + 1 : pj;
+          const ds = a[hi * K] - a[lo * K], sl = ds > 1e-4 ? (rr[hi - i0] - rr[lo - i0]) / ds : 0, il = 1 / Math.sqrt(1 + sl * sl), r = shut ? 0 : rr[jr];
+          let o3 = G.n * nc * 3, o2 = G.n * nc * 2;
+          for (let m = 0; m < nc; m++) {
+            const cm = SW_COS[m], sm = SW_SIN[m], dx = nx * cm + Bx * sm, dy = ny * cm + By * sm, dz = nz * cm + Bz * sm;
+            po[o3] = a[p + 1] + dx * r; po[o3 + 1] = a[p + 2] + dy * r; po[o3 + 2] = a[p + 3] + dz * r;
+            no[o3] = (dx - Tx * sl) * il; no[o3 + 1] = (dy - Ty * sl) * il; no[o3 + 2] = (dz - Tz * sl) * il;
+            tx[o2] = m * SW_U; tx[o2 + 1] = a[p];
+            o3 += 3; o2 += 2;
+          }
+          G.n++;
+        }
+      }
+      j0 = j1;
+    }
+    if (!hold || M.n >= CAPS) return;
+    // the car itself, at its one size
+    const m4 = M.car.instanceMatrix.array;
+    const k = M.n++ * 16;
+    m4[k] = Q[6]; m4[k + 1] = Q[7]; m4[k + 2] = Q[8]; m4[k + 3] = 0; m4[k + 4] = Q[9]; m4[k + 5] = Q[10]; m4[k + 6] = Q[11]; m4[k + 7] = 0;
+    m4[k + 8] = Q[3]; m4[k + 9] = Q[4]; m4[k + 10] = Q[5]; m4[k + 11] = 0; m4[k + 12] = Q[0]; m4[k + 13] = Q[1]; m4[k + 14] = Q[2]; m4[k + 15] = 1;
+  }
+  // one grip in a swell's reach: how far the wall takes each of its points (its giving, _swD, at the trip's rings i0 .. i1 of
+  // a), onto what another car there takes it already; and its normal, turned as the surface there is: leaned by how the
+  // giving changes along the tube and out from it, by how much rounder the tube gets
+  _grip(e, a, i0, i1) {
+    const G = e.G, V = G.v, N = G.t, N0 = G.nor0, w = e.w, n = G.n, dd = this._swD, ss = this._swS, K = ROW_N;
+    if (!G.hit) { G.hit = true; for (let o = 0; o < n * 3; o++) { V[o] = 0; N[o] = N0[o]; } }
+    let j = i0;
+    for (let v = 0, o = 0, q = 0; v < n; v++, o += 3, q += GRIP_N) {
+      const t = w[q];
+      while (j > i0 && a[j * K] > t) j--;
+      while (j < i1 - 1 && a[j * K + K] <= t) j++;
+      const p = j * K, m = a[p], u = Math.max(0, Math.min(1, (t - m) / Math.max(1e-6, a[p + K] - m))), ex = w[q + 1], ey = w[q + 2], ez = w[q + 3];
+      const d = dd[j - i0] + (dd[j - i0 + 1] - dd[j - i0]) * u, all = d * w[q + 4], x = all - V[o] * ex - V[o + 1] * ey - V[o + 2] * ez;
+      if (!(x > 0)) continue;
+      V[o] += ex * x; V[o + 1] += ey * x; V[o + 2] += ez * x;
+      const h = u < 0.5 ? p : p + K, tx = a[h + 7], ty = a[h + 8], tz = a[h + 9];
+      const ne = N0[o] * ex + N0[o + 1] * ey + N0[o + 2] * ez, nt = N0[o] * tx + N0[o + 1] * ty + N0[o + 2] * tz;
+      const ke = 1 / Math.max(0.2, 1 + d * w[q + 5]), kc = 1 / (1 + all / w[q + 6]), sl = (ss[j - i0] + (ss[j - i0 + 1] - ss[j - i0]) * u) * w[q + 4];
+      // (the part round the tube, the part out from it, the part along it)
+      const be = ne * (ke - kc), bt = nt * (1 - kc) - sl * ne * ke;
+      const x0 = N0[o] * kc + ex * be + tx * bt, y0 = N0[o + 1] * kc + ey * be + ty * bt, z0 = N0[o + 2] * kc + ez * be + tz * bt, il = 1 / Math.sqrt(Math.max(1e-12, x0 * x0 + y0 * y0 + z0 * z0));
+      N[o] = x0 * il; N[o + 1] = y0 * il; N[o + 2] = z0 * il;
+    }
+  }
+  // a network's grips: those a swell has hold of put where it takes them, those it has let go back where they stand
+  _ride(net) {
+    const L = net.grips;
+    for (let q = 0; q < L.length; q++) {
+      const G = L[q];
+      if (!G.hit && !G.on) continue;
+      const P = G.pos, Q = G.nor, p = P.array, m = Q.array, b = G.base, c = G.nor0, V = G.v, N = G.t, n = G.n * 3, at = G.at * 3;
+      if (G.hit) for (let o = 0; o < n; o++) { p[at + o] = b[o] + V[o]; m[at + o] = N[o]; } else for (let o = 0; o < n; o++) { p[at + o] = b[o]; m[at + o] = c[o]; }
+      G.r0.start = G.r1.start = at; G.r0.count = G.r1.count = n;   // (three joins ranges that touch: their own again)
+      if (P.updateRanges.indexOf(G.r0) < 0) P.updateRanges.push(G.r0);
+      if (Q.updateRanges.indexOf(G.r1) < 0) Q.updateRanges.push(G.r1);
+      P.needsUpdate = true; Q.needsUpdate = true;
+      G.on = G.hit; G.hit = false;
+    }
+  }
+  // The skin of the swell on one deck of a network, made when a trip through that deck is set off: a mesh with its tubes
+  // (shown and hidden with them, lit by the very uniforms they are lit by), of their cartilage made matte, its rings
+  // written by _swallow; only what is written is sent to the card
+  _swellMesh(net, d) {
+    const nv = CAPS * SW_ROWS * (SW_SEG + 1), g = new THREE.BufferGeometry();
+    const attr = (name, k) => {
+      const b = new THREE.BufferAttribute(new Float32Array(nv * k), k), r = { start: 0, count: k };
+      b.setUsage(THREE.DynamicDrawUsage);
+      b.updateRanges.push(r); b.clearUpdateRanges = KEEP;          // (one range, kept: a frame makes none)
+      g.setAttribute(name, b);
+      return [b, r];
+    };
+    const [pos, r0] = attr('position', 3), [nor, r1] = attr('normal', 3), [uv, r2] = attr('uv', 2);
+    g.setIndex(new THREE.BufferAttribute(swellIndex(), 1));
+    g.setDrawRange(0, 0);
+    const mesh = this.mesh(g, this.matte('swell'), net.litDv[d], net.deckG[d], 'swell');
+    mesh.frustumCulled = false;
+    return { mesh, g, pos, nor, uv, r0, r1, r2, n: 0 };
+  }
+  // the car: the docked one's shell (biomech's capsule), its axis through the origin along z; and its own rings - [z, the
+  // farthest it reaches from its axis there] from end to end - which the wall is held off by (amber chitin, unlit: nothing
+  // glows on it or in it)
   _capMake() {
     const S = this.m, car = carGeo({ q: 0.6 });
     const shell = fixAttr(car.shell);
     shell.computeBoundingBox();
     const bb = shell.boundingBox;
-    shell.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2);   // (its axis through the origin)
+    shell.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2);
     this.carDims = [bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z];
-    // the swell's ring (radius 1 at its middle, along z): ribbed like the tube (a rib every ~0.3 m), its ends drawn in to
-    // 0.62 - inside any tube it swells out of (0.62 x CAR_FIT < TRACH_MIN) - and long enough to clear the car's 2.3 m
-    const prof = [];
-    for (let i = 0; i <= 40; i++) {
-      const z = -1.55 + 3.1 * i / 40, e = Math.min(1, Math.abs(z) / 1.55), body = 0.62 + 0.38 * Math.pow(Math.cos(e * Math.PI / 2), 1.4);
-      prof.push([body * (1 + 0.035 * Math.pow(Math.max(0, Math.cos(z / 0.3 * TAU)), 4)), z]);
-    }
-    const band = fixAttr(latheX(prof, { seg: 22, q: 1 }).rotateX(Math.PI / 2));
-    // the car (amber chitin, unlit) inside the tube; round it the tube's own cartilage swelling, matte, lit only as the hall
-    // is (never from inside: no glow on either)
-    // (one swell draw a deck - the surface and the three decks - each lit as its deck's tubes are; they share the ring's
-    // geometry and the matte material)
+    const p = shell.attributes.position.array, at = new Map();
+    for (let i = 0; i < p.length; i += 3) { const z = Math.round(p[i + 2] * 200) / 200; at.set(z, Math.max(at.get(z) || 0, Math.hypot(p[i], p[i + 1]))); }
     const amber = { uLL: this._capLL, uGlowC: rawCol(1, 0.62, 0.2), uGlowI: 0, uFloorY: -1e4 };
-    const bands = [0, 1, 2, 3].map(() => this.inst(band, this.matte('swell'), { uLL: this._capLL, uGlowC: rawCol(0.5, 0.6, 0.55), uGlowI: 0, uFloorY: -1e4 }, CAPS, this.group, false));
-    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), bands };
+    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), n: 0,
+      rings: Float32Array.from([...at.entries()].sort((x, y) => x[0] - y[0]).flat()) };
     this.capMesh.car.count = 0;
-    for (const B of bands) B.count = 0;
   }
   // whether a woman rides a capsule now (entities.js hides her own model meanwhile)
   riding(nid) { return nid !== undefined && nid !== null && this.inTransit.has(String(nid)); }
@@ -1655,7 +2171,7 @@ export class Conduits {
     for (const net of this.nets.values()) net.dispose();
     this.nets.clear();
     if (this.walkCrowd) this.walkCrowd.dispose();
-    if (this.capMesh) { this.capMesh.car.geometry.dispose(); this.capMesh.bands[0].geometry.dispose(); }
+    if (this.capMesh) this.capMesh.car.geometry.dispose();
     for (const k in this._mats) this._mats[k].dispose();
     this._mats = {};
     if (this.group.parent) this.group.parent.remove(this.group);

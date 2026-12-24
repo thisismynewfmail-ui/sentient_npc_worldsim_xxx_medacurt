@@ -16,6 +16,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+from oldworld import old_layers              # noqa: E402
+
 GOLDEN = os.path.join(HERE, "golden_v1.json")
 SEED, SIZE = 4242, 2048
 
@@ -55,9 +58,8 @@ def fingerprint():
         cells += [(cx, cz), (cx + 2, cz - 1), (cx - 3, cz + 3)]
     cells += [(i * 7 % 128, i * 13 % 128) for i in range(24)]
     for (cx, cz) in cells:
-        ch = T.generate(ctx, cx, cz)
-        out["chunks"]["%d,%d" % (cx, cz)] = hashlib.sha1(ch.ids.tobytes() + bytes(ch.meta) +
-                                                         json.dumps(ch.tiles, sort_keys=True, default=str).encode()).hexdigest()
+        ids, meta, tiles = old_layers(T.generate(ctx, cx, cz))
+        out["chunks"]["%d,%d" % (cx, cz)] = hashlib.sha1(ids + meta + json.dumps(tiles, sort_keys=True, default=str).encode()).hexdigest()
     return out
 
 

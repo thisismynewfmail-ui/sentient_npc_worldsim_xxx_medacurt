@@ -794,6 +794,7 @@ def sec_minor_travel():
             and not o.d.get("party") and o.age >= 12 and not o.sleeping and not o.d.get("collar") and not o.d.get("display")]
     if not check(len(folk) >= 4, "four people of %s in the world to travel with (%d)" % (t["name"], len(folk))):
         return
+    folk = [o for o in folk if not o.d.get("android")] + [o for o in folk if o.d.get("android")]      # (people first: a machine has no age, and does not go to see what a noise was)
     y15, y17, a30, gone = folk[:4]
     for o, age in ((y15, 15.0), (y17, 17.0), (a30, 30.0), (gone, 15.0)):
         o.age = age

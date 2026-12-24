@@ -30,10 +30,11 @@ import { Decks } from './decks.js';
 import { Conduits } from './conduits.js';
 import { makeMovers } from './ways_movers.js';
 import { stepSheen, stepTone } from './bmat.js';
+import { WORLD_H } from '../shapes.js';
 
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
 const okAt = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(+a[0]) && Number.isFinite(+a[1]) && Number.isFinite(+a[2]);
-const H = 128;                                               // chunk height (world.js)
+const H = WORLD_H;                                           // chunk height
 // the effects that move the people they reach (integration 3.5's kick column): by the device at `pos` (every slot, or the
 // slot named) and those at its further anchors `also` (devices.js fxPlaces: one arc, two galleries round one spire), by a
 // person (`nid`), or the hushed within hearing (the Carillon's peal)

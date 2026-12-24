@@ -59,7 +59,7 @@ export async function run(reg, only) {
   const glErr = (phase) => { const e = gl.getError(); if (e) out.gl.push([phase, e]); };
 
   // ---------------------------------------------------------------- 1. every kind of the tree through DeviceVisuals
-  const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const H = 192, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
   const chunks = new Map();
   const world = { chunks, listeners: [],
     ensure(x, z) { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); },
