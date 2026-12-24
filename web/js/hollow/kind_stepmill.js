@@ -177,7 +177,7 @@ const KIND = {
   demo: { st: { w: 0.9, jam: 0, stall: 0, n: 6, c: 999999, box: 0 }, st2: { w: 0.72, jam: 0, stall: 4, n: 6, c: 969049, box: 0 }, occ: 6 },
   reads: ['w', 'jam', 'stall', 'n', 'c', 'box'],
   budget: { draws: 12, drawsFar: 4, tris: 30000 },
-  view: [1.4, 10.5, 0.2, -2.55, 2.55], detail: [0.5, 1.0, -3.0, 3.0, -1.75, 0.3], cam: [10, 3, -0.15],
+  view: [1.4, 10.5, 0.2, -2.55, 2.55], detail: [0.5, 1.0, -3.5, 3.0, -1.75, 0.3], cam: [10, 3, -0.15],
   beacons: [[0.2, 1.6, -3.5, 1.5, 'glow', (d) => (0.35 + 0.65 * (d.vis && d.vis.s ? d.vis.s[4] : 0)) * d.glowK]],
   pick: [[-2.5, 0, -7, 1.7, 3.1, 0.6]],
   service: { unjam: ['lever', [1.72, 1.18, -2.72]], restart: ['lever', [1.72, 1.18, -2.72]], _: ['tend', [1.6, 0.85, -2.6]] },     // (the brake, below)
