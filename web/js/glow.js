@@ -3,11 +3,28 @@
 // at night (and indoors, where it is dim, by day as well).  Lamps come from the mesher's emitter lists (emitters.js),
 // nearest first; the halos are camera-facing quads in one InstancedBufferGeometry, pulled a little toward the
 // camera so a lamp's own faces don't cut them, flickering for flames.  Settings > Graphics "Lamp glow".
+// The nearest lamps and signs under the open sky are given to the shader of the world as well (uGlint): when the
+// streets are wet they lie mirrored in them, drawn out toward the eye (world.js).
 import * as THREE from 'three';
-import { EK, EMIT_STRIDE } from './emitters.js';
+import { EK, EMIT_STRIDE, kindOf, lookOf, faceOf } from './emitters.js';
+import { paletteFor, hex } from './kit/palette.js';
 
 const MAX = 360;
 const RANGE = 72;
+const GLINTS = 10, GLINT_R = 44;
+
+// where a piece's glass is (in sixteenths of its cell, its front to the north), and how large its halo.  Some peoples hang theirs
+// otherwise, or have glass of another colour than their lamps indoors
+const PLACE = {
+  street_light: [8, 10.6, 8, 2.3], floor_lamp: [8, 24, 8, 1.8], table_lamp: [8, 8, 8, 1.5], sconce: [8, 9, 12, 1.5], pendant: [8, 7, 8, 1.7], chandelier: [8, 7, 8, 2.4],
+  candles: [8, 6, 8, 1.0], candle_stand: [8, 18, 8, 1.2], ceiling_light: [8, 13.6, 8, 1.9], fire_bowl: [8, 13, 8, 2.2], fire_barrel: [8, 14, 8, 2.2], camp_tripod: [8, 4, 8, 2.2],
+  fireside: [8, 4, 7, 2.2], string_lights: [8, 9, 15, 1.3], neon_tube: [8, 8, 14, 1.7], blade_sign: [8, 8, 7, 2.0], fascia_sign: [8, 8, 11, 2.0], lantern_eave: [8, 7, 8, 1.6],
+  specimen_tube: [8, 16, 8, 1.7], reclaimer: [8, 12, 4, 1.8], nerve_coil: [8, 16, 8, 1.8], turntable: [8, 16, 8, 1.8], beacon_lens: [8, 8, 8, 3.4], cranium_lamp: [8, 8, 8, 1.4], lamp_bulb: [8, 8, 8, 1.6],
+};
+const LAMP_AT = { meridian: [8, 13.6, -1.6, 2.3], neo: [8, 7.6, 8, 2.4], works: [8, 9, -1, 2.0] };
+const LAMP_GLASS = { neo: '#ff8456', meridian: '#eaf0ff', works: '#ff9a50' };
+const FIRE = /^(candles|candle_stand|fire_bowl|fire_barrel|camp_tripod|fireside)$/, SIGN = /^(neon_tube|blade_sign|fascia_sign|string_lights|lantern_eave)$/;
+const bright = (c) => { c = hex(c).map((v) => v / 255); const m = Math.max(...c) || 1; return c.map((v) => Math.min(1, (v / m) * 0.85 + 0.15)); };    // the hue at full brightness, a little paler
 
 const VERT = /* glsl */`
 in vec3 iPos;
@@ -86,8 +103,11 @@ export class Glow {
     this.cand = [];
     // per block: halo colour, size, how far it is pulled toward the camera, flame flicker
     const reg = game.reg.blocks;
+    this.reg = reg; this.kitLook = new Map();
+    this.glints = [];
     this.look = reg.map((b) => {
       if (!(b.light >= 9)) return null;
+      if (b.kit) return { kit: b };
       const c = b.color || [255, 220, 160];
       let col = [c[0] / 255, c[1] / 255, c[2] / 255];
       const m = Math.max(col[0], col[1], col[2]) || 1;
@@ -106,6 +126,20 @@ export class Glow {
     });
   }
 
+  // a lamp or a lit sign of the kit: its colour, and where in its cell it shines
+  _kit(b, word) {
+    const key = b.id * 4096 + (word >> 4);
+    let L = this.kitLook.get(key);
+    if (L) return L;
+    const v = lookOf(word), f = faceOf(word), P = paletteFor(b.vt || 'style', v), st = P.style, q = P.m;
+    const at = (b.kit === 'street_light' && LAMP_AT[st]) || PLACE[b.kit] || [8, 8, 8, 1.6], fire = FIRE.test(b.kit);
+    const c = b.vt === 'color' ? q.dye[1] : b.vt === 'mat' ? q.mat[1] : fire ? '#ffb060' : (b.kit === 'street_light' || b.kit === 'lantern_eave') && LAMP_GLASS[st] || P.b.glow || '#ffd488';
+    const [x, y, z] = at, [rx, rz] = [[x, z], [16 - z, x], [16 - x, 16 - z], [z, 16 - x]][f];
+    L = { col: bright(c), size: at[3], push: 0.45, fire: fire ? 1 : 0, strength: SIGN.test(b.kit) ? 0.8 : 1, at: [rx / 16, y / 16, rz / 16] };
+    this.kitLook.set(key, L);
+    return L;
+  }
+
   _gather(cam) {
     const w = this.game.world;
     const ccx = Math.floor(cam.x) >> 4, ccz = Math.floor(cam.z) >> 4;
@@ -116,11 +150,12 @@ export class Glow {
       if (!c || !c.emit) continue;
       const e = c.emit;
       for (let i = 0; i < e.length; i += EMIT_STRIDE) {
-        const k = e[i + 3];
+        const k = kindOf(e[i + 3]);
         if (k !== EK.glow && k !== EK.campfire && k !== EK.brazier) continue;
-        const L = this.look[e[i + 4]];
+        let L = this.look[e[i + 4]];
         if (!L) continue;
-        const x = c.cx * 16 + e[i] + 0.5, y = e[i + 1] + (k === EK.glow ? 0.5 : 0.45), z = c.cz * 16 + e[i + 2] + 0.5;
+        if (L.kit) L = this._kit(L.kit, e[i + 3]);
+        const at = L.at || [0.5, k === EK.glow ? 0.5 : 0.45, 0.5], x = c.cx * 16 + e[i] + at[0], y = e[i + 1] + at[1], z = c.cz * 16 + e[i + 2] + at[2];
         const d2 = (x - cam.x) ** 2 + (y - cam.y) ** 2 + (z - cam.z) ** 2;
         if (d2 > RANGE * RANGE) continue;
         const sky = w.lightAt(x, y, z)[0] / 15;
@@ -129,6 +164,37 @@ export class Glow {
     }
     cand.sort((a, b) => a.d2 - b.d2);
     this.cand = cand.slice(0, MAX);
+    // what can lie mirrored in a wet street: what stands under the open sky, a sign of several boxes as one
+    const G = [];
+    for (const q of cand) {
+      if (q.open < 0.2 || q.d2 > GLINT_R * GLINT_R || q.L.strength < 0.6) continue;
+      const o = G.find((r) => Math.abs(r.x - q.x) < 0.7 && Math.abs(r.z - q.z) < 0.7 && q.y < r.y1 + 1.6 && q.y > r.y0 - 1.6);
+      if (o) { o.y0 = Math.min(o.y0, q.y); o.y1 = Math.max(o.y1, q.y); o.n++; o.y = (o.y0 + o.y1) / 2; continue; }
+      if (G.length < 48) G.push({ x: q.x, y: q.y, z: q.z, y0: q.y, y1: q.y, n: 1, L: q.L });
+    }
+    this.glints = G;
+    // ... and what all the lamps of a town throw up into the night (env.js: its sky)
+    const c = [0, 0, 0]; let k = 0;
+    for (const q of this.cand) if (q.open > 0.1) { k += q.L.strength; for (let i = 0; i < 3; i++) c[i] += q.L.col[i] * q.L.strength; }
+    this.town = { k: Math.min(1, k / 130), col: k ? c.map((v) => v / k) : [1, 0.8, 0.6] };
+  }
+
+  // the lamps the wet ground mirrors now: the nearest before the camera, and none at all in the dry or by day
+  _glint(cam, dark) {
+    const sh = this.game.world.materials.shared, gs = (this.game.settings && this.game.settings.graphics) || {};
+    if (!sh.uGlint) return;
+    let n = 0;
+    if (gs.ground_fx !== false && sh.uWet.value > 0.04 && dark > 0.1 && this.glints.length) {
+      const c = this.game.camera, d = this._dir || (this._dir = new THREE.Vector3(0, 0, -1));
+      if (c) c.getWorldDirection(d);
+      const near = this.glints.map((q) => { const x = q.x - cam.x, z = q.z - cam.z, r = Math.hypot(x, z), ahead = (x * d.x + z * d.z) / (r + 0.01); return [ahead < -0.3 && r > 5 ? 1e9 : r * (1.5 - 0.5 * ahead), q]; })
+        .filter((q) => q[0] < GLINT_R * 1.4).sort((a, b) => a[0] - b[0]).slice(0, GLINTS);
+      for (const [r, q] of near) {
+        sh.uGlint.value[n].set(q.x, q.y, q.z, q.L.strength * dark * Math.min(1.6, 0.8 + 0.2 * q.n) * Math.min(1, Math.max(0, (GLINT_R * 1.4 - r) / 14)));
+        sh.uGlintC.value[n].set(...q.L.col, (q.y1 - q.y0) / 2 || 0); n++;
+      }
+    }
+    sh.uGlintN.value = n;
   }
 
   setFog(near, far, haze) {
@@ -166,5 +232,6 @@ export class Glow {
     }
     this.mat.uniforms.uTime.value = this.time;
     this.mat.uniforms.uDark.value = dark;
+    this._glint(cam, dark);
   }
 }

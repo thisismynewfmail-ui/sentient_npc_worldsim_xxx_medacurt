@@ -14,7 +14,8 @@ stand-in for the 3D models and a fake clock - so every number here is the same o
     no jump back and ends where the server has it (on a slab's top, a block's, after a long fall) - also when the
     browser stalls for 2 s just after the key; a drop that never comes vanishes;
   * people's models are built a few per frame, nearest first (thirty looks in one message used to build thirty models in
-    one frame), an old body staying drawn until its new look is built; a person far off is animated by all the time gone
+    one frame), an old body staying drawn until its new look is built; made a piece at a time where there is a way to, and kept for whoever
+    comes back; a person far off is animated by all the time gone
     since they were last animated (their walk cycle kept up with a third of their speed).
 
     python tests/test_motion_client.py
@@ -29,6 +30,8 @@ import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+import clientjs                      # noqa: E402 - beside this file
 FAILS = []
 
 
@@ -61,7 +64,7 @@ class El { constructor() { this.style = {}; this.childNodes = []; } appendChild(
 globalThis.document = { createElement: () => new El(), createTextNode: () => new El(), getElementById: () => new El(), querySelectorAll: () => [] };
 globalThis.window = { innerWidth: 800, innerHeight: 600 };
 const THREE = await import('three');
-const { Entities } = await import('./entities.mjs');
+const { Entities } = await import('./entities.mjs'), { HumanModel } = await import('./models.mjs');
 const shapes = await import('./shapes.mjs');
 shapes.setup([{ name: 'air', shape: 'none' }, { name: 'stone', shape: 'cube', solid: true }]);
 const out = {};
@@ -300,6 +303,23 @@ try {
     farAnim: +(far.model.animT - t0).toFixed(3) };
 } catch (e) { out.modelsError = String(e.stack || e); }
 
+// bodies made a piece at a time (HumanModel.begin): several frames each, the old one drawn till the new one is whole; whoever goes from view leaves
+// theirs behind for when they come back, unless they have changed since; nobody waits for one who has gone
+try {
+  NOW = 200; let whole = 0, pieces = 0;
+  class Body extends HumanModel { back() { this.was = (this.was || 0) + 1; } dispose() { this.gone = true; super.dispose(); } }
+  HumanModel.begin = (app) => { const n0 = globalThis.__built.length, m = new Body(app); NOW -= 0.004; globalThis.__built.length = n0; whole++; return { model: m, gen: (function* () { for (let i = 0; i < 9; i++) { pieces++; globalThis.__advance(0.001); yield i; } })() }; };
+  const E = new Entities(mkGame()); E.labels = new El(); let k = 0; const got = {}, ids = ['a', 'b', 'c', 'd'], at = (id, d = 30) => ({ id, type: 'npc', p: [2, 60, 2 - d - ids.indexOf(id)], yaw: 0, anim: 'idle' });
+  const run = (list, n = 6) => { E.onSnapshot({ t: 'ents', tick: k, list }); k += 2; for (let i = 0; i < n; i++) { NOW += 0.016; E.update(0.016, cam); E._hurry = -1; E.took = 13; } }, all = ids.map((id) => at(id)), body = (id) => E.map.get(id) && E.map.get(id).model;
+  run(all); E.onApps({ a: { who: 'a' }, b: { who: 'b' }, c: { who: 'c' }, d: { who: 'd' } }); run(all, 2); got.early = ids.filter(body).length; let f = 2; while (f < 90 && !ids.every(body)) { run(all, 1); f++; } got.frames = f; got.all = ids.every(body); got.pieces = pieces;
+  const first = Object.fromEntries(ids.map((id) => [id, body(id)])), n0 = whole; run([]); got.kept = E.pool.size; run(all, 3); got.same = ids.every((id) => body(id) === first[id] && first[id].was === 1 && !first[id].gone) && whole === n0;
+  run([]); E.onApps({ b: { who: 'b2' } }); run(all, 60); got.changed = body('b') !== first.b && first.b.gone && body('b').app.who === 'b2' && body('a') === first.a;
+  E.onApps({ c: { who: 'c2' } }); let still = 0; for (let i = 0; i < 60 && body('c') === first.c; i++) { run(all, 1); if (body('c') === first.c && !first.c.gone) still++; } got.till = still; got.new = body('c').app.who === 'c2' && first.c.gone;
+  E.onApps({ d: { who: 'd2' } }); run(all, 1); got.making = !!E.making; run(all.slice(0, 3), 1); got.left = !E.map.has('d') && !E.making;
+  run([]); E._emptyPool(); run([at('a', 4)], 1); E.took = 13; run([at('a', 4)], 1); got.near = !!body('a'); got.turns = new Set(Array.from({ length: 24 }, (_, i) => { E.onSnapshot({ t: 'ents', tick: k += 2, list: [at('a', 4), { ...at('a', 40), id: 'n' + (100 + i) }] }); return E.map.get('n' + (100 + i)).turn; })).size;
+  E.clear ? E.clear() : 0; got.empty = E.pool.size; out.pieces = got; delete HumanModel.begin;
+} catch (e) { out.piecesError = String(e.stack || e); }
+
 // a drop that never comes (nothing was in the hand after all): the predicted item vanishes
 try {
   NOW = 0;
@@ -342,9 +362,10 @@ def main():
     tmp = tempfile.mkdtemp(prefix="motion_client_")
     try:
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+        clientjs.folder(tmp)
         for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js")) if f.endswith(".js")):
             with open(os.path.join(ROOT, "web", "js", name + ".js"), "r", encoding="utf-8") as f:
-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+                txt = clientjs.mjs(f.read())
             with open(os.path.join(tmp, name + ".mjs"), "w", encoding="utf-8") as f:
                 f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
@@ -422,6 +443,17 @@ def main():
         check(m["order"][:3] == ["p29", "p28", "p27"], "... the nearest first (%s)" % m["order"])
         check(m["keptOld"] and m["rebuilt"], "a changed look keeps the old body drawn until the new one is built")
         check(abs(m["farAnim"] - 3.0) < 0.1, "a person far off is animated by all the time gone by (%.2f s of 3)" % m["farAnim"])
+    if res.get("piecesError"):
+        check(False, "bodies in pieces run (%s)" % res["piecesError"][:800])
+    else:
+        g = res["pieces"]
+        check(g["early"] == 0 and g["all"] and g["pieces"] == 36 and 8 <= g["frames"] < 60, "bodies are made a piece at a time, over several frames (%s)" % g)
+        check(g["kept"] == 4 and g["same"], "whoever goes from view and comes back has the very body they had, nothing is made anew")
+        check(g["changed"], "... but one who has changed in the meantime")
+        check(g["till"] >= 2 and g["new"], "a new look: the old body is drawn till the new one is whole (%d frames)" % g["till"])
+        check(g["making"] and g["left"], "one who leaves while theirs is being made is not waited for")
+        check(g["near"] and g["empty"] == 0, "somebody right beside you has a body at once; nobody's is kept for another world")
+        check(g["turns"] == 12, "whose frame it is, far off and out of view, is dealt round")
     if res.get("stallDropError"):
         check(False, "stalled-browser drop run (%s)" % res["stallDropError"][:800])
     else:
