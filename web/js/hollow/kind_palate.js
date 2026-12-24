@@ -312,7 +312,7 @@ const KIND = {
     v.web = { uLL: LL, uTint: rawCol(0.2, 0.17, 0.12), uAlpha: 0.62, uVeinC: rawCol(0.46, 0.13, 0.09), uVein: 1, uInnerC: dev.u.uGlowC, uInner: 0, uSeed: dev.seed % 9 };
     D._mesh(S.g['palateWeb' + seg], S.m.membF, v.web, near).renderOrder = 8;
     // two small lights in one draw: the one that shows the valves' order, and the warm lamp at the cup
-    v.light = { uColor: rawCol(1, 1, 1), uI: 0 };
+    v.light = { uColor: rawCol(1, 1, 1), uI: 1 };     // (each light's strength is its colour's alone: two ramps at once would add up)
     v.lights = D._inst(S.g.quad, S.m.glowSoft, v.light, 2, near, true);
     v.lights.instanceColor.array.fill(0);
     v.clue = 0.001; v.lamp = 0.001; v.valve = 0; v.hex = ''; v.want = new THREE.Color(); v.col = new THREE.Color(); v.hue = new THREE.Color().copy(dev.u.uGlowC); v.mx = new THREE.Matrix4(); v.qf = new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI);
@@ -470,7 +470,6 @@ function lights(dev, v, f) {
   p.x = v.wrist.x; p.y = v.wrist.y + 0.035; p.z = v.wrist.z - 0.035; sc.x = sc.y = sc.z = 0.12;
   I.setMatrixAt(1, v.mx.compose(p, v.qf, sc));
   c.r = v.lamp; c.g = 0.6 * v.lamp; c.b = 0.24 * v.lamp; I.setColorAt(1, c);
-  v.light.uI += glowStep((0.25 + 0.75 * s.live) - v.light.uI);
   I.instanceMatrix.needsUpdate = true; I.instanceColor.needsUpdate = true;
 }
 export default KIND;
