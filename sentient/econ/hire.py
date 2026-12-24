@@ -790,8 +790,15 @@ class Hire:
                            "kinds": [[k, v["label"], v["hours"]] for k, v in KINDS.items() if k in ("fetch", "gather", "word", "watch", "guard", "company")], "wallet": self.s.player.wallet})
 
     # what the dialog window offers about work and wares: for the one the window is on
+    def wares(self):
+        """What the player has to sell to somebody: what is in their hand, the androids that are theirs."""
+        h = self.s.player.held()
+        return ([{"name": self.name({"item": h}), "worth": round(self.worth({"item": h}))}] if h else []) + [{"android": q.id, "name": q.name, "worth": round(self.android_worth(q))} for q in self.androids_of(self.s.player.id)]
+
     def menu(self, n):
         p, out = self.s.player.id, []
+        if any(j["target"] == n.id and j["to"] == p and j["kind"] == "word" and not j.get("told") for j in self.of(p)):
+            out.append("tell_word")
         if any(j["by"] == n.id and j["to"] == p for j in self.of(p)):
             out.append("job_done")
         if n.age >= 8 and not n.d.get("android"):
@@ -805,6 +812,23 @@ class Hire:
     def act(self, conn, n, a, msg):
         """A button of the window about work or wares.  -> what they say to it, or None if it was not one of these."""
         p = self.s.player
+        if a == "come":
+            r = n.mind.rel_of(p.id)
+            br = self.mgr.brains.get(n.id)
+            if r["like"] < 0.05 and n.tags.get("kind", 0) < 0.6 or n.age < 14 or br is None:
+                return {"say": self.rng.choice(("Now? No. I'm busy.", "Come to me, if it's so important."))}
+            br.switch(A.GoTo(pos=tuple(int(math.floor(v)) for v in p.pos), label="going to %s, who rang" % p.name), self.mgr)
+            return {"say": self.rng.choice(("I'll be right there.", "Stay where you are. I'm on my way."))}
+        if a == "tell_word":
+            for j in self.of(p.id):
+                if j["kind"] == "word" and j["target"] == n.id and j["to"] == p.id and not j.get("told"):
+                    j["told"] = True
+                    who = self.mgr.name_of(j["by"])
+                    n.mind.remember(self.mgr.now(), "word", "%s brought me word from %s: \"%s\"" % (p.name, who, j["text"][:140]), j["by"], [round(v) for v in n.pos], 0.15, 0.55, tags=["word", "player"], about=p.id)
+                    n.mind.adjust(p.id, like=0.02, trust=0.03)
+                    self.heard_word(n, j, self.mgr.now())
+                    return {"say": "%s said that? \"%s\" ...Tell them I heard." % (who.split(" ")[0], j["text"][:90]), "action": "nod"}
+            return {"say": "What word?"}
         if a == "hire":
             k = str(msg.get("kind") or "company")
             j = self.make(p.id, k, self._num(msg.get("pay")), hours=self._num(msg.get("hours")) or None, what=msg.get("what"), n=int(self._num(msg.get("n")) or 1), target=self._named(msg.get("target"), n.town) if k == "word" else None, text=msg.get("text"), pos=list(p.pos), via="phone" if getattr(self.s, "call", None) == n.id else "person")
@@ -847,7 +871,7 @@ class Hire:
             own = self.androids_of(p.id)
             th = {"android": msg["android"]} if msg.get("android") in [q.id for q in own] else {"item": dict(p.held()), "slot": p.hotbar} if p.held() else None
             if th is None:
-                return {"say": "Sell me what?", "wares": [{"android": q.id, "name": q.name, "worth": round(self.android_worth(q))} for q in own]}
+                return {"say": "Sell me what?", "wares": self.wares()}
             price = self._num(msg.get("price")) or round(self.worth(th))
             ok, give = self.would_buy(n, th, price)
             if ok:

@@ -141,6 +141,9 @@ class Brain:
             return out
         if n.d.get("android") and ANDROIDS.brain(self, ctx, n, out, add, sch):
             return out                                         # (in its pod, on its dock with an empty cell: androids/acts.py)
+        H = getattr(ctx.s, "hire", None) if hasattr(ctx, "s") else None
+        if H is not None and not n.sleeping:
+            H.candidates(self, n, add)                         # (what they have given their word on, and are paid for: econ/hire.py)
         # --- emergencies -------------------------------------------------
         fear = m.emotions.get("fear", 0.0)
         threat = ctx.threat_of(n)

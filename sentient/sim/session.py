@@ -227,6 +227,11 @@ class Session:
         from ..androids.manager import AndroidManager
         self.androids = AndroidManager(self)
         self.subsystems.append(self.androids)
+        # work for hire, notices on the boards, bargains (see econ/hire.py)
+        from ..econ.hire import Hire
+        self.hire = Hire(self)
+        self.call = None                       # (the one the player has on the telephone)
+        self.subsystems.append(self.hire)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})
@@ -556,6 +561,7 @@ class Session:
     def _m_npc_bye(self, conn, msg):
         """The conversation is over: every window is shut."""
         self.parley.close()
+        self.call = None
 
     def send(self, conn, msg):
         if conn and conn.get("ws"):

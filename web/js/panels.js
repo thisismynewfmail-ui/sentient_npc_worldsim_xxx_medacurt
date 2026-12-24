@@ -698,6 +698,27 @@ export class NPCMenu {
       // the Hollow (docs/hollow.md): held in a device, a crown, a tether, the hive's mark; an alien's true form, caste, cloak
       hold: s.hold, crown: s.crown, lead: s.lead, mark: s.mark, al: s.al, cst: s.cst, cloak: s.cloak });
   }
+  // what somebody is asked to do, for how long and for how much; or what is offered to them, and for what (sentient/econ/hire.py)
+  workForm(a) {
+    const g = this.game, m = this.msg, purse = Math.max(1, Math.floor((g.hud && g.hud.wallet) || 1)), box = this.formBox; if (!box) return; const was = box.dataset.a; clear(box); box.dataset.a = ''; if (was === a) return; box.dataset.a = a;
+    const row = (...q) => { const r = h('div', { class: 'row pl-pay' }, ...q); box.appendChild(r); return r; }, num = (min, max, v, w = '74px') => h('input', { type: 'number', min, max, value: v, style: { width: w } }), txt = (ph, w = '180px') => h('input', { type: 'text', placeholder: ph, style: { width: w }, onkeydown: (e) => e.stopPropagation() });
+    if (a === 'sell') {
+      const L = m.wares || []; if (!L.length) { this.addLog('s', '(you have nothing in your hand to sell)'); return; }
+      const pick = h('select', {}, L.map((q, i) => h('option', { value: i }, `${q.name} (worth about ${q.worth})`))), pay = num(1, 1e6, L[0].worth, '90px'); pick.addEventListener('change', () => { pay.value = L[+pick.value].worth; });
+      row('Offer', pick, 'for', pay, h('button', { class: 'btn small primary', onclick: () => { const q = L[+pick.value]; g.link.send({ t: 'npc_action', id: m.id, a: 'sell', android: q.android, price: +pay.value }); this.addLog('p', `You: ${q.name}, for ${pay.value}?`); clear(box); box.dataset.a = ''; } }, 'Offer it')); return;
+    }
+    const K = [['company', 'Come along with me'], ['guard', 'Keep me safe'], ['watch', 'Stand watch here'], ['fetch', 'Fetch me something'], ['gather', 'Cut wood or dig stone'], ['word', 'Take somebody a message']], kind = h('select', {}, K.map(([k, l]) => h('option', { value: k }, l))), more = h('span', { class: 'row', style: { gap: '8px' } }), pay = num(0, purse, Math.min(purse, 12)); let get = () => ({});
+    const show = () => {
+      clear(more); const k = kind.value;
+      if (['company', 'guard', 'watch'].includes(k)) { const hr = num(1, 24, k === 'company' ? 3 : 4, '60px'); more.append('for', hr, 'hours'); get = () => ({ hours: +hr.value }); } else if (k === 'fetch') { const n = num(1, 20, 1, '56px'), w = txt('bread, rope, bandage…', '150px'); more.append(n, w); get = () => ({ n: +n.value, what: w.value }); } else if (k === 'gather') { const n = num(1, 40, 6, '56px'), w = h('select', {}, h('option', { value: 'wood' }, 'wood'), h('option', { value: 'stone' }, 'stone')); more.append(n, w); get = () => ({ n: +n.value, what: w.value }); } else { const to = txt('to whom', '110px'), w = txt('what to tell them', '200px'); more.append(to, w); get = () => ({ target: to.value, text: w.value }); }
+    };
+    kind.addEventListener('change', show); show(); row(kind, more, 'pay', pay, h('button', { class: 'btn small primary', onclick: () => { const q = get(); g.link.send(Object.assign({ t: 'npc_action', id: m.id, a: 'hire', kind: kind.value, pay: +pay.value }, q)); this.addLog('p', `You: ${K.find((x) => x[0] === kind.value)[1]}${q.what ? ': ' + (q.n > 1 ? q.n + ' ' : '') + q.what : q.hours ? ', ' + q.hours + ' hours' : ''}. I'd pay ${pay.value}.`); } }, 'Ask them'));
+  }
+  // they name a price, or offer something of theirs: yes or no, here and now
+  answerRow(m) {
+    const g = this.game, box = this.formBox; if (!box) return; const yes = (label, msg) => { clear(box); box.dataset.a = ''; box.appendChild(h('div', { class: 'row pl-pay' }, h('button', { class: 'btn small primary', onclick: () => { g.link.send(msg); clear(box); } }, label), h('button', { class: 'btn small', onclick: () => { if (m.deal) g.link.send({ t: 'deal', id: m.deal.id, yes: false }); clear(box); } }, 'No'))); };
+    if (m.answer === 'ask') yes(`Agree to ${m.ask}`, { t: 'npc_action', id: this.msg.id, a: 'hire_yes', job: m.job }); else if (m.deal) yes(`${m.deal.buy ? 'Buy' : 'Sell'} ${m.deal.name} for ${m.deal.price}`, { t: 'deal', id: m.deal.id, yes: true }); else if (m.answer) { clear(box); box.dataset.a = ''; }
+  }
   addLog(cls, text) { this.log.push([cls, text]); if (this.log.length > 60) this.log.shift(); this.renderLog(); }
   refresh(m) {
     if (!m) return this.render();
@@ -710,6 +731,7 @@ export class NPCMenu {
         dance: 'starts dancing', sit_down: 'sits down', attack: 'attacks you!', flee: 'runs from you', trade: 'shows you their wares' }[m.action];
       if (m.action && m.action !== 'none') this.addLog('s', `(${this.msg.name} ${did || String(m.action).replace(/_/g, ' ')})`);
       if (m.rel) { this.msg.rel = m.rel; this.renderMeters(); }
+      if (m.answer || m.deal) this.answerRow(m);
       if (m.emotion) this.portrait.setState({ expr: [m.emotion, 0.7] });
     }
     if (m.t === 'npc_thoughts') { for (const th of m.thoughts.slice(-5)) this.addLog('s', `thinks: "${th[1]}"`); for (const [k, v, why] of m.emotions || []) this.addLog('s', `feels ${k} (${Math.round(v * 100)}%)${why ? ' — ' + why : ''}`); }
@@ -726,10 +748,11 @@ export class NPCMenu {
     const label = { talk: 'Talk', trade: 'Trade', give: 'Give held item', compliment: 'Compliment', insult: 'Insult', flirt: 'Flirt', ask_follow: 'Ask to join', dismiss: 'Dismiss',
       hug: 'Hug', touch_arm: 'Touch arm', push: 'Push', attack: 'Attack', thoughts: 'Read thoughts', inventory: 'Inspect', favorite: 'Favourite',
       release: 'Release from the field', field: 'Field settings',
+      hire: 'Hire…', job_done: 'Job done', tell_word: 'Pass on a message', buy_android: 'Buy their android', sell: 'Sell…', come: 'Ask them to come',
       pl_calm: 'Talk them down', pl_sorry: 'Say you are sorry', pl_explain: 'Explain yourself', pl_yield: 'Give yourself up', pl_pay: 'Offer money', pl_threat: 'Threaten', pl_away: 'Put your weapon away' };
     const ic = { trade: 'scales', give: 'gift', compliment: 'laurel', insult: 'brand', flirt: 'hearts', ask_follow: 'party', dismiss: 'door', hug: 'hearts',
       touch_arm: 'hand', push: 'hand', attack: 'weapon', thoughts: 'thoughts', inventory: 'inspect', favorite: 'star', release: 'stand', field: 'settings',
-      free: 'unlock', device: 'hive', their_rig: 'lantern', pl_calm: 'chat', pl_sorry: 'hearts', pl_explain: 'thoughts', pl_yield: 'hand', pl_pay: 'scales', pl_threat: 'brand', pl_away: 'weapon' };
+      free: 'unlock', device: 'hive', their_rig: 'lantern', hire: 'hand', job_done: 'laurel', tell_word: 'chat', buy_android: 'scales', sell: 'scales', come: 'door', pl_calm: 'chat', pl_sorry: 'hearts', pl_explain: 'thoughts', pl_yield: 'hand', pl_pay: 'scales', pl_threat: 'brand', pl_away: 'weapon' };
     // the server may name an entry itself (m.labels): someone held by the Hollow - "Open the pod", "Unclamp her", "Device"
     const own = m.labels && typeof m.labels === 'object' ? m.labels : {};
     for (const a of m.menu) {
@@ -739,6 +762,7 @@ export class NPCMenu {
         ic[a] ? icon(ic[a]) : null, text));
     }
     b.appendChild(acts);
+    this.formBox = h('div', { class: 'workform' }); b.appendChild(this.formBox);
     this.logEl = h('div', { class: 'talklog scroll', style: { marginTop: '10px' } });
     b.appendChild(this.logEl);
     this.renderLog();
@@ -787,6 +811,7 @@ export class NPCMenu {
       const max = Math.max(1, Math.floor((g.hud && g.hud.wallet) || 1)), n = h('input', { type: 'range', min: 1, max, value: Math.max(1, Math.round(max * 0.2)), style: { flex: 1 } }), t = h('b', {}, '¤' + n.value), row = h('div', { class: 'row pl-pay' }, n, t, h('button', { class: 'btn small primary', onclick: () => { row.remove(); this.paying = false; this.thinking = true; g.link.send({ t: 'npc_action', id: m.id, a, n: +n.value }); this.addLog('s', `(you put ¤${n.value} on the table)`); } }, 'Offer it'));
       n.addEventListener('input', () => { t.textContent = '¤' + n.value; }); this.paying = true; this.plBox.appendChild(row); return;
     }
+    if (a === 'hire' || a === 'sell') { this.workForm(a); return; }
     if (a.startsWith('pl_')) { this.thinking = a !== 'pl_away'; g.link.send({ t: 'npc_action', id: m.id, a }); const said = { pl_calm: 'Easy. Nobody has to get hurt here.', pl_sorry: "I'm sorry. That was wrong of me.", pl_explain: 'This is a misunderstanding. Let me explain.', pl_yield: 'I yield. You win.', pl_threat: "Walk away. You won't like how this ends." }[a]; this.addLog(said ? 'p' : 's', said ? 'You: ' + said : '(you put your weapon away)'); return; }
     if (a === 'their_rig') { g.link.send({ t: 'npc_action', id: m.id, a }); const w = g.ui.windows.find((q) => q.obj === this); if (w) g.ui.close(w); return; }      // (its own window opens: android/panel.js)
     if (['compliment', 'insult', 'flirt', 'ask_follow', 'dismiss'].includes(a)) this.thinking = true;
@@ -797,6 +822,28 @@ export class NPCMenu {
     this.addLog('s', `(you ${said || ({ give: 'offer your ' + itemName(g, g.inv.slots[g.inv.hotbar]), touch_arm: 'touch their arm', ask_follow: 'ask them to join you', favorite: 'mark them as your favourite',
       release: 'let them down from the field', field: 'open the field\'s settings' })[a] || a.replace(/_/g, ' ')})`);
   }
+}
+
+// =========================================================================== the notice board: what people want done, and pay for (sentient/econ/hire.py)
+export class BoardWindow {
+  constructor(game, m) { this.game = game; this.kind = 'board'; this.el = panel('Notices of ' + m.town, { style: { width: '680px' }, icon: 'book' }); this.refresh(m); }
+  refresh(m) {
+    if (!m || m.t !== 'board') return; this.m = m; const g = this.game, b = clear(this.el.body), line = (j, btn) => h('div', { class: 'row board-job' }, h('div', { class: 'grow' }, h('b', {}, j.mine ? 'You' : j.by), ' — somebody to ', j.text, j.to ? h('span', { class: 'muted' }, ` (${j.to})`) : null), btn);
+    if (m.news) b.appendChild(h('div', { class: 'muted board-news', style: { whiteSpace: 'pre-line', marginBottom: '10px' } }, m.news));
+    b.appendChild(h('h3', {}, 'Wanted')); if (!m.jobs.length) b.appendChild(h('div', { class: 'muted' }, 'Nothing just now.'));
+    for (const j of m.jobs) b.appendChild(line(j, h('button', { class: 'btn small' + (j.mine ? '' : ' primary'), onclick: () => g.link.send({ t: 'board_take', id: j.id }) }, j.mine ? 'Take it down' : "I'll do it")));
+    if (m.mine.length) { b.appendChild(h('h3', {}, 'Agreed')); for (const j of m.mine) b.appendChild(line(j, null)); }
+    b.appendChild(h('h3', {}, 'Pin one up')); const kind = h('select', {}, m.kinds.map(([k, l]) => h('option', { value: k }, l))), f = (o, w) => h('input', Object.assign({ style: { width: w }, onkeydown: (e) => e.stopPropagation() }, o)), what = f({ type: 'text', placeholder: 'what (bread, wood…)' }, '130px'), n = f({ type: 'number', min: 1, max: 40, value: 1 }, '56px'), hr = f({ type: 'number', min: 1, max: 24, value: 4 }, '56px'), to = f({ type: 'text', placeholder: 'to whom' }, '110px'), text = f({ type: 'text', placeholder: 'message' }, '190px'), pay = f({ type: 'number', min: 0, max: Math.floor(m.wallet), value: Math.min(15, Math.floor(m.wallet)) }, '70px'), box = h('span', { class: 'row', style: { gap: '8px' } });
+    const show = () => { clear(box); const k = kind.value; if (k === 'fetch' || k === 'gather') box.append(n, what); else if (k === 'word') box.append(to, text); else box.append(hr, 'hours'); }; kind.addEventListener('change', show); show();
+    b.appendChild(h('div', { class: 'row pl-pay' }, kind, box, 'pay', pay, h('button', { class: 'btn small primary', onclick: () => g.link.send({ t: 'board_post', kind: kind.value, pay: +pay.value, hours: +hr.value, what: what.value, n: +n.value, target: to.value, text: text.value }) }, 'Pin it up')));
+  }
+  dispose() {}
+}
+// ... and the telephone: whom to ring
+export class PhoneWindow {
+  constructor(game, m) { this.game = game; this.kind = 'phone'; this.el = panel('Telephone', { style: { width: '460px' }, icon: 'chat' }); const b = clear(this.el.body); for (const q of m.people) b.appendChild(h('div', { class: 'row board-job' }, h('div', { class: 'grow' }, h('b', {}, q.name), h('span', { class: 'muted' }, ` ${q.prof}${q.what ? ' — ' + q.what : ''}`)), h('button', { class: 'btn small primary', onclick: () => game.link.send({ t: 'phone_call', id: q.id }) }, 'Ring'))); }
+  refresh() {}
+  dispose() {}
 }
 
 // =========================================================================== F2 inspect
