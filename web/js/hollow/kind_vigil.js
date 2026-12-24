@@ -11,12 +11,16 @@ import * as THREE from 'three';
 import { c01, rawCol, setHex, merge, sweep, latheX, pathArc, boneKnot, ribBand } from './biomech.js';
 import { TAU } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
-import { timingGlow } from './panel_math.js';
+import { timingGlow, PHASE_PERIOD } from './panel_math.js';
 
 // ---- the plan, in metres: x to her right, y up from the anchor cell's floor, z to her back (she faces -z, the corridor)
 // her own light on her, in 32nds: the numbers made once, handed on whole (a number worked out for a call is a new heap number)
 const GLOW_ON = []; for (let i = 0; i <= 32; i++) GLOW_ON.push(0.35 + 0.55 * i / 32);
 GLOW_ON.push(null);
+// one breath of the timing clue, from the panel's own curve: laid out once, read by place (a call a frame makes numbers)
+const BEAT = new Float32Array(130); for (let i = 0; i < 130; i++) BEAT[i] = timingGlow(i / 128 * PHASE_PERIOD, 0);
+// a part turned about its x (0) or y (1), written straight into its quaternion: three.js's angles make numbers at every write
+function turn(q, axis, a) { const h = a * 0.5, n = Math.sin(h); if (axis) q._y = n; else q._x = n; q._w = Math.cos(h); }
 const FOOT = 0.08, TOP = 2.17, JAMB = 2.35, LENS = 12, EYE_R = 0.55, EYE_Y = 2.2;     // JAMB: where the front ribs stand (0 behind her, PI the front)
 const ring = (a, r, y) => [Math.sin(a) * r, y, Math.cos(a) * r];
 const sm = (x) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
@@ -250,7 +254,7 @@ const KIND = {
     s.shade += ((st.shade ? 1 : 0) - s.shade) * (1 - Math.exp(-dt * 2.2));
     s.hood += (shut - s.hood) * (1 - Math.exp(-dt * 2.6));
     s.open += ((st.open ? 1 : 0) - s.open) * (1 - Math.exp(-dt * 1.6));
-    if (Math.abs(s.open - s.openAt) > 5e-4) { s.openAt = s.open; v.door.rotation.y = -1.8 * s.open; }            // (a turn is written only when it moves)
+    if (Math.abs(s.open - s.openAt) > 5e-4) { s.openAt = s.open; turn(v.door.quaternion, 1, -1.8 * s.open); }            // (a turn is written only when it moves)
     v.shade.visible = s.shade > 0.015; v.shade.scale.y = 0.05 + 1.98 * s.shade;
     v.lids.scale.y = 0.18 + 0.82 * s.hood; v.lids.visible = f.full && s.hood > 0.02;       // (a hand long: not seen past 40 m)
     v.eyes.visible = s.hood < 0.9;
@@ -259,7 +263,7 @@ const KIND = {
     if (live && !still && !shut && !st.rel && st.lt > 0) s.step += dt;
     if (s.step > 3) { s.step -= 3; v.steps++; }
     s.turn += (GLANCE[v.steps % 6] - s.turn) * (1 - Math.exp(-dt * 9));
-    if (Math.abs(s.turn - s.turnAt) > 5e-4) { s.turnAt = s.turn; v.eyes.rotation.y = s.turn; }
+    if (Math.abs(s.turn - s.turnAt) > 5e-4) { s.turnAt = s.turn; turn(v.eyes.quaternion, 1, s.turn); }
     // 3. the colours: calm green, gold hope, white fear
     const c = v.netDv.uColor, h = s.hope, w = s.fear;
     c.r = 0.5 + 0.5 * h + 0.35 * w; c.g = 1 - 0.24 * h - 0.05 * w; c.b = 0.6 - 0.32 * h + 0.42 * w;
@@ -281,7 +285,7 @@ const KIND = {
     } else if (f.full) for (let i = 0; i < STRANDS; i++) N.hide(i);
     if (f.full) N.commit();
     if (s.perch < 0.2) v.perch.position.y = y;
-    if (Math.abs(s.perch - s.perchAt) > 5e-4) { s.perchAt = s.perch; v.perch.rotation.x = -1.6 * (1 - s.perch); }
+    if (Math.abs(s.perch - s.perchAt) > 5e-4) { s.perchAt = s.perch; turn(v.perch.quaternion, 0, -1.6 * (1 - s.perch)); }
   },
 
   hx(D, dev, v, i, out, f) {
@@ -362,6 +366,17 @@ function laceNet(m, v, N) {
     N.set(ARM * 2 + i, a, v.pole[i], TIE, W1, NO_UP);
   }
 }
+// the junction's clue: the halos round the crown breathe on the server's time, dimmest where the frame is loose
+export function clueStep(D, st, s, f, still) {
+  const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
+  if (Number.isFinite(cl)) {
+    const P = D.hub && D.hub.panel;
+    let u = ((P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t) - cl) / PHASE_PERIOD;
+    u = (u - Math.floor(u)) * 128;
+    const n = Math.min(127, Math.floor(u)), g = BEAT[n] + (BEAT[n + 1] - BEAT[n]) * (u - n);
+    s.clue += glowStep((still ? 0.3 : 0.04 + 1.8 * (g - 0.56)) * s.live - s.clue);
+  } else s.clue += glowStep(-s.clue);
+}
 // the second half of a frame: her light, its sheets and the bead (its own function: in one the calls to glowStep outgrow
 // what V8 inlines, and each then makes a number)
 function lights(D, dev, v, f) {
@@ -380,19 +395,14 @@ function lights(D, dev, v, f) {
   s.back += glowStep((0.9 + 1.5 * k) * on1 * sh - s.back);
   s.roof += glowStep(((0.6 + 0.9 * k) * on1 + 0.9 * s.ripple * s.live) * sh - s.roof);
   s.heart += glowStep((0.15 + 0.4 * k) * on1 - s.heart);
-  pulseStep(dev, 0.3 * s.live, f);
+  pulseStep(dev, s.live ? 0.3 : 0, f);
   // the bead: every eight seconds while the relay sends, at once when a sighting goes
   if (s.run < 0) { if (s.live && !st.rel && !still && !shut && st.lt > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 8; s.run = 0; } } } else { s.run += dt / 2.4; if (s.run > 1) s.run = -0.01; }
   s.bead += glowStep((s.run >= 0 ? 0.9 * Math.min(1, s.run * 8, (1 - s.run) * 8) * s.live : 0) - s.bead);
   const arr = v.soft.instanceMatrix.array, i0 = Math.min(15, Math.floor(Math.max(0, s.run) * 16)), fr = Math.max(0, s.run) * 16 - i0, p0 = v.bead[i0], p1 = v.bead[i0 + 1];
   arr[48 + 12] = p0.x + (p1.x - p0.x) * fr; arr[48 + 13] = p0.y + (p1.y - p0.y) * fr; arr[48 + 14] = p0.z + (p1.z - p0.z) * fr - 0.08;
   const size = 2 * (0.6 + k); arr[0] = size; arr[6] = -size;                        // (the pool: laid flat, so its second column is -z)
-  // the junction's clue: the halos round the crown breathe on the server's time, dimmest where the frame is loose
-  const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
-  if (typeof cl === 'number') {
-    const P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
-    s.clue += glowStep((still ? 0.3 : 0.04 + 1.8 * (timingGlow(T, cl) - 0.56)) * s.live - s.clue);
-  } else s.clue += glowStep(-s.clue);
+  clueStep(D, st, s, f, still);
   const col = v.soft.instanceColor.array;
   for (let i = 0; i < SHEETS; i++) {
     const g = i === 0 ? s.pool : i === 1 ? s.back : i === 2 ? s.roof : i === 3 ? s.bead : i === 4 ? s.heart : s.clue, j = i * 3;

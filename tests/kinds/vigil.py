@@ -474,6 +474,20 @@ console.log(JSON.stringify(out));
         for w, n, inside, air, high in got:
             ctx.check(n > 40 and inside > -0.02 and air < 0.45 and high < 0.2,
                       "%s: %d threads, the deepest %.2f px in it, the farthest %.2f px off it, the rising ones %.2f px from a pad" % (w, n, inside, air, high))
+    # ---- 22. the halos of the crown are dimmest exactly while the server takes the frame, by its clock with a panel open and without
+    got = ctx.node("""
+const { clueStep } = await import('./js/hollow/kind_vigil.js'), { timingOk } = await import('./js/hollow/panel_math.js'), out = [];
+for (const off of [null, 4321.7]) for (const loop of [0, 1.457]) {
+  let t = 90000.3; const panel = { rtOff: off, rtNow: () => t + off }, s = { clue: 0.01, live: 1 }, seen = [];
+  for (let i = 0; i < 600; i++) { t += 1 / 60; clueStep({ hub: { panel } }, { clue: { loop } }, s, { t }, 0); if (i > 60) seen.push([s.clue, timingOk(off === null ? t : t + off, loop)]); }
+  seen.sort((a, b) => a[0] - b[0]);
+  out.push([seen.slice(0, 20).every((x) => x[1]), seen.slice(-20).every((x) => !x[1]), seen[0][0], seen[seen.length - 1][0]]);
+}
+const s = { clue: 0.5, live: 1 }; for (const loop of [null, 'x', [], {}, 1e300]) clueStep({}, { clue: { loop } }, s, { t: 5 }, 0);
+console.log(JSON.stringify({ out, junk: Number.isFinite(s.clue) }));
+""")
+    if got is not None:
+        ctx.check(all(d and b and hi - lo > 0.5 for d, b, lo, hi in got["out"]) and got["junk"], "the crown's halos: dimmest while the frame can be caught, brightest while it cannot (%s)" % got)
     ctx.check(V.light_at(bed.H, bed.dev["a"]) > 0.3, "the light of the hive's Vigils can be asked for at any place (%.2f here)" % V.light_at(bed.H, bed.dev["a"]))
     ctx.check(all(math.isfinite(x) for x in lit), "finite")
     return ctx.results
