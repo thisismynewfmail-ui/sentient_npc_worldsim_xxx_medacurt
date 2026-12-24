@@ -238,6 +238,9 @@ class Hand(Going):
                 return "fail"
             if there:
                 o = ctx.active.get(j["target"])
+                if o is None and j["target"] != ctx.s.player.id:
+                    self.H.settle(j, False, now, "%s wasn't there." % ctx.name_of(j["target"]))
+                    return "fail"
                 who = ctx.name_of(j["by"])
                 npc.look, npc.anim = ("ent", j["target"]), "talk"
                 ctx.say(npc, "%s asked me to tell you: %s" % (who, j["text"]))
@@ -600,6 +603,11 @@ class Hire:
             for j in [j for j in self.jobs.values() if j["status"] == "agreed" and j["to"] != self.s.player.id]:
                 if j["to"] not in mgr.active and now > j["due"]:
                     self.settle(j, True, now)                      # (done out of sight, as such things are)
+            for j in [j for j in self.jobs.values() if j["status"] == "agreed" and j["to"] == self.s.player.id and now > j["due"] + HOUR * 24]:
+                self.settle(j, False, now)                         # (promised, and never done)
+                o = self.person(j["by"])
+                if o is not None:
+                    o.mind.adjust(j["to"], trust=-0.1, like=-0.05)
         if now >= self.t_post:
             self.t_post = now + HOUR * self.rng.uniform(1.5, 4.0)
             try:

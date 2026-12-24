@@ -187,6 +187,8 @@ class Errand(HIRE.Going):
                 self.kw["then"]()                               # (no getting there: somebody takes it along for them)
                 return "done"
             return "fail"
+        if there and self.who and self.who != ctx.s.player.id and self.who not in ctx.active:
+            return "fail"                                       # (where they were last: and they are not there)
         if there:
             if self.who:
                 npc.look = ("ent", self.who)

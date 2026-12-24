@@ -44,8 +44,15 @@ GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure
           "travel", "worship"]
 GI = {g: i for i, g in enumerate(GROUPS)}
 # what is pushed aside while someone believes they are held captive (see ai/situation.py: life_on_hold)
+# what a body asks for, whatever its owner has in mind: these take somebody even from what they have decided to do, once they press
+BODILY = {"eat", "drink", "sleep", "hygiene"}
 LIFE_GROUPS = {"work", "shop", "social", "leisure", "travel", "curiosity", "chores", "worship", "dress"}
 N_FEAT = 16
+
+
+def _bodily(c):
+    """Whether a candidate [score, class, reason, kwargs] is the body asking: food and drink however they are come by, sleep, a fire."""
+    return c[1].group in BODILY or c[1] is A.WarmUp or c[3].get("want") in ("food", "drink")
 
 THOUGHTS = {
     "sleep": ["I can barely keep my eyes open.", "Time for bed.", "A good night's sleep would fix me right up."],
@@ -690,8 +697,8 @@ class Brain:
         cur = self.current
         if cur is not None and getattr(cur, "pinned", False):
             return cur                          # (held still from F6 or a harness: Stay)
-        if cur is not None and getattr(cur, "meant", False) and (best[0] < 1.55 or type(cur) is best[1]):
-            return cur                          # (their own decision - True LLM Mode, ai/agent.py: only what is urgent takes them from it)
+        if cur is not None and getattr(cur, "meant", False) and (type(cur) is best[1] or best[0] < (0.95 if _bodily(best) else 1.55)):
+            return cur                          # (their own decision - True LLM Mode, ai/agent.py: only what is urgent takes them from it, or a body that can't wait)
         M = getattr(ctx.s, "minds", None) if hasattr(ctx, "s") else None
         if M is not None and not force:
             M.weigh(n, self, cands)

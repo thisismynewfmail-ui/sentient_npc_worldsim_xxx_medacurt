@@ -338,6 +338,23 @@ def main():
     said = [(q["id"], q["text"]) for _, q in X.msgs if q["t"] == "say" and q.get("text") in [x["say"] for x in lines]]
     check([x[0] for x in said] == [a.id, b.id, a.id], "two people have a conversation of their own, in turn: %s" % [x[1] for x in said])
     check(b.mind.rel_of(a.id)["like"] > lk and (b.d.get("agent") or {}).get("goal") == "mend the well", "and it leaves something behind: %s" % (b.d.get("agent") or {}).get("goal"))
+    # ---------------------------------------------------------------- their own decision holds - but the body does not wait for it
+    br = m.brains[c.id]
+    warm()
+    c.next_think = 0.0
+    M.mean(c, A.Idle(dur=500.0), "wait for somebody")
+    held = br.current
+    for _ in range(6):
+        c.next_think = 0.0
+        go(4)
+    check(br.current is held, "what they have made up their mind to do, they do, whatever else might be nice")
+    c.inv.add(I.make("bread", 2))
+    for _ in range(16):
+        c.body.hunger, c.next_think = 0.97, 0.0
+        W.ticks(3)
+        if br.current is not held:
+            break
+    check(br.current is not held, "but whoever is starving eats (%s)" % T.cur(c))
     # ---------------------------------------------------------------- the mode off again
     cfg["true_mode"] = False
     L.log.clear()
