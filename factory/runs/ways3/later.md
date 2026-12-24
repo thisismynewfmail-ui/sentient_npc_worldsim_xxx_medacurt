@@ -4,3 +4,4 @@
 - rails and hatches: 6 draws were seen in one gallery view on the real plan (loads: a hoist's wheel and a ring's wheel at once); the design says 4 a deck, the judge allows 5 over its own views.
 - in the browser one frame in 600 took 8.3 ms of script (p95 0.2 ms); cause not looked for.
 - the grain on surfaces closer than about 0.6 m is the lit shaders' at large world coordinates (bmat.js, not this package's).
+- (machine coordinator's look, Dec 24) crane.png: several straight hanger struts of the rail end in the air short of the vault, and are the plainest part of the machine: carry them to the rock with a root flare, a little bend and a knot.

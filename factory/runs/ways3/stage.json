@@ -6,7 +6,7 @@
    "id": "ways3",
    "title": "WAYS3 The racks in the browser",
    "notes": true,
-   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/from_coordinator.md in full (binding: design v1.1), its last section (A-C) first: merge the newest factory-next before anything else. Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/interface.md."
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/from_coordinator.md in full (binding: design v1.1), its newest sections (A-E) first: look at the seven unfinished files, then merge the newest factory-next before anything else. Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways3/interface.md."
   }
  },
  "id": "ways3",
@@ -35,5 +35,5 @@
  "branch": "fp/ways3",
  "head": "337d8cd08a09b6e75f21bdbd769cb7f6f577f9b8",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:49Z"
+ "as_of": "2026-12-24T23:51Z"
 }
