@@ -40,6 +40,7 @@ ENERGY_FLOOR = 0.1                              # the string leaves her this muc
 TAPER, SHUNT = 0.5, ROW["med"]["strain"]["cap"]
 TAPER_K = 0.75                                  # at the shunt it draws a quarter of what it drew at the taper
 REST_H = 0.02                                   # strain she loses a game hour off the string
+STAY = 0.02                                     # how much worse off the other neighbour must be before a sharer turns to her
 SHARE_K = 0.2                                   # 2.5.1: a sharer takes a fifth of her neighbour's rate
 OPEN_AT = 0.5
 WARM_K = 0.2                                    # fully warmed cushions ease the drain by a fifth ...
@@ -114,10 +115,10 @@ def warm_f(dev):
 
 class Line:
     """The string as it is now, read once: seats (the ledger's entries by seat), med, kinds (state), live (the cells),
-    q (their qualities), who (the seat whose will holds it open), up (it runs), share, help (seat -> whom she
+    q (their qualities), opens (every seat whose will holds it open; who: the first of them), up (it runs), share, help (seat -> whom she
     helps), ease (what the warm cushions leave of the draw), wet, dry (the gutters: what the cisterns leave them, and
     whether that is too little for the string to run at all)."""
-    __slots__ = ("hive", "dev", "seats", "med", "kinds", "live", "q", "on", "who", "up", "share", "help", "ease",
+    __slots__ = ("hive", "dev", "seats", "med", "kinds", "live", "q", "on", "opens", "who", "up", "share", "help", "ease",
                  "loads", "fac", "wet", "dry", "got")
 
     def __init__(self, hive, dev, lst):
@@ -131,18 +132,22 @@ class Line:
         self.live = live = [i for i in range(SEATS) if self.kinds[i] == "cell"]
         self.q = [quality(self.med[i]) if self.kinds[i] == "cell" else 0.0 for i in range(SEATS)]
         self.on = ECO.running(dev)
-        self.who = next((i for i in live if seats[i]["world"] and opener(seats[i]["ah"])), None)
+        self.opens = [i for i in live if seats[i]["world"] and opener(seats[i]["ah"])]
+        self.who = self.opens[0] if self.opens else None
         self.wet = water_f(dev)
         self.dry = self.wet < (WET_AT if (dev.get("proc") or {}).get("dry") is True else DRY_AT)
         self.up = self.closed() and not self.dry
         self.share, self.help, self.got = [0.0] * SEATS, {}, [0.0] * SEATS       # (got: what her neighbours take off each)
+        to = (dev.get("proc") or {}).get("to")
         for i in live:
             near = [j for j in (i - 1, i + 1) if 0 <= j < SEATS and self.kinds[j] == "cell"]
             if near:
                 e = seats[i]
                 self.share[i] = sharer(e["ah"] if e["world"] else None)
-                if e["world"]:            # the weaker neighbour: the lower quality, the more tired of equals
-                    near = [min(near, key=lambda j: (self.q[j], -f_(self.med[j].get("strain")), j))]
+                if e["world"]:            # the weaker neighbour: the lower quality, the more tired of equals - and she stays
+                    was = i + to[i] if isinstance(to, list) and len(to) == SEATS and to[i] else -1       # with whom she helps
+                    near = [min(near, key=lambda j: (self.q[j] - (STAY if j == was else 0.0),            # until the other is plainly worse
+                                                     -f_(self.med[j].get("strain")) - (STAY if j == was else 0.0), j))]
                 self.help[i] = near       # (out of the world: both by halves, so a day in one step is a day in seconds)
                 for j in near:
                     self.got[j] += self.share[i] / len(near)
@@ -253,6 +258,11 @@ def first(H, nid):
         return "someone"
 
 
+def names(l):
+    l = l[:2] + ["%d others" % (len(l) - 2)] if len(l) > 3 else l
+    return l[0] if len(l) == 1 else "%s and %s" % (", ".join(l[:-1]), l[-1])
+
+
 class Board:
     """The panel's readings of one Line, each made when a widget asks for it."""
 
@@ -287,6 +297,8 @@ class Board:
         if not ln.on:
             return "The knife-switch stands open."
         if ln.who is not None:
+            if len(ln.opens) > 1:
+                return "%s hold their cells open: the light stops at seat %d." % (names([self.name(i) for i in ln.opens]), ln.who + 1)
             return "%s holds her cell open: the light stops at seat %d." % (self.name(ln.who), ln.who + 1)
         if ln.dry:
             return "The gutters are dry. The cisterns keep what they have left for drinking, and the string stands."
@@ -322,7 +334,7 @@ class Board:
     def sat(self):
         ln = self.ln
         return [{"i": str(j + 1), "who": self.name(j), "q": "%.2f" % ln.q[j], "d": "%.2f" % ln.drain(j),
-                 "s": "holds it open" if j == ln.who else WORD[ln.kinds[j]]} for j in range(SEATS) if ln.seats[j]]
+                 "s": "holds it open" if j in ln.opens else WORD[ln.kinds[j]]} for j in range(SEATS) if ln.seats[j]]
 
     def salt(self):
         return round(salt_f(self.dev), 2)
@@ -371,7 +383,10 @@ class Board:
             return "She had no more to give, and her cell let go of her."
         if k == "eased":
             return "Her body is failing: the string leaves her alone."
-        if ln.who == i:
+        if i in ln.opens and len(ln.opens) > 1:
+            return "She holds her cell open, and so does %s. The whole string stands dark because of them." % names(
+                [self.name(j) for j in ln.opens if j != i])
+        if i in ln.opens:
             return "She holds her cell open, and the whole string stands dark because of it."
         if not ln.up:
             return "The string is open. Nothing is drawn from her."
@@ -577,12 +592,13 @@ class Galvanic(Kind):
         ln = Line(hive, dev, [e for e in (ECO.occ_of(H, dev) or {}).get(dev.get("id")) or () if e["slot"] != gone])
         gen = ln.output()
         st["cur"] = round(min(1.0, gen / NOMINAL), 4)
-        st["cells"] = sum(1 << i for i in ln.live if i != ln.who)
+        st["cells"] = sum(1 << i for i in ln.live if i not in ln.opens)
         st["br"] = sum(1 << i for i in range(SEATS) if ln.kinds[i] != "cell")
         st["open"] = 1 if ln.who is not None or not ln.on or ln.quiet() or ln.dry else 0
         st["q"] = [round(v, 1) for v in ln.q]
         pr["dl"] = [round(ln.drain(i), 2) for i in range(SEATS)]
         pr["kl"] = ln.kinds
+        pr["to"] = [ln.help[i][0] - i if i in ln.help and len(ln.help[i]) == 1 else 0 for i in range(SEATS)]
         # a deck short of its bank eats the current before the pile sees it (the battery's cells are the economy's)
         top = min(1.0, f_(ECO.power_at(hive, dev), 1.0) / 0.6) / (NOMINAL * PILE_FULL_AT)
         v, k = f_(st.get("pile")), 1 if h <= 0.1 else min(96, int(h * 4.0) + 1)
@@ -668,9 +684,13 @@ class Galvanic(Kind):
 
     # ------------------------------------------------------------------ what the panel and the snapshot read
     def snap(self, H, dev, slot, n, ah):
-        """drn: how far down she has slumped (her strain); up: the light runs past her."""
+        """drn: how far down she has slumped (her strain); up: the light runs past her; op: she has her hands off the plates
+        (her own will, or the player lifted them); to: the neighbour whose weight she takes, one seat up (1) or down (-1)."""
         s = f_((n.d.get("med") or {}).get("strain")) if n is not None else 0.0
-        return {"drn": round(min(1.0, s / SHUNT), 2), "up": 1 if (dev.get("st") or {}).get("cur") else 0}
+        to = (dev.get("proc") or {}).get("to")
+        return {"drn": round(min(1.0, s / SHUNT), 2), "up": 1 if (dev.get("st") or {}).get("cur") else 0,
+                "op": 1 if opener(ah) or place(dev, slot)["lifted"] else 0,
+                "to": to[slot] if isinstance(to, list) and 0 <= slot < len(to) else 0}
 
     def exposure(self, H, hive, dev, slot, n, sm):
         """What the string will still take of her in the next game hour, or up to her exit if that is sooner - at most: no
