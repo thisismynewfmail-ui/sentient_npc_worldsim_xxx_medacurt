@@ -114,7 +114,8 @@ export class Hall {
       if (Math.abs(l.k - this.drawn[l.i]) > 0.045) this.dirty = true;
     }
     this.dust += dt; if (this.dirty && this.dust > 0.06) this.map();
-    S.uHallMap.value = this.tex; S.uHallBox.value.set(this.x0, this.z0, 1 / this.w, 1 / this.d); this.in_ = Math.min(1, (this.in_ || 0) + dt * 0.8); S.uHallK.value.set(this.in_, this.y0, TALL, 0); S.uHallC.value.copy(this.col); this.lit = S;
+    S.uHallMap.value = this.tex; S.uHallBox.value.set(this.x0, this.z0, 1 / this.w, 1 / this.d); this.in_ = Math.min(1, (this.in_ || 0) + dt * 0.8); S.uHallK.value.set(this.in_ * clamp((24 - v.far) / 7), this.y0, TALL, 0);      // (seen from the street through its windows it is as light as the building says; coming nearer one sees how dark it is)
+    S.uHallC.value.copy(this.col); this.lit = S;
     if (this.sun) { const s = V.copy(S.uSunDir.value), day = clamp(S.uDaylight ? S.uDaylight.value : 1), k = clamp((s.y - 0.04) * 3); this.sun.set(s, S.uSunColor.value, (0.05 + 0.95 * day) * k * 0.3); }
     if (v.far > 2 && v.far > 6) { this.beam.visible = this.glare.visible = false; } else this.beam.visible = this.glare.visible = true;
     // they hang: what shakes the hall shakes them, and the ladle going by.  A head turns to whoever walks under it
