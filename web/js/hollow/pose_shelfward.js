@@ -7,7 +7,7 @@ import { registerPose, stand, arms, walkLegs, lieBack, floorSit } from './poses.
 export const BARS = Object.freeze({ z: -0.92, x: Object.freeze([-0.365, -0.12, 0.12, 0.365]) });     // the four bars of her grille (upright: any height)
 const INNER = 0.12, OUTER = 0.365;                                       // m: the bar a hand closes on, and the one beside it
 const GRIP = 0.041;                                                      // m: the bar lies in her fingers, that far before the middle of her hand
-const FREE = 0.36, LONG = 0.09;                                          // m: how far behind the bars she stands; a tall woman's knees need more
+const FREE = 0.36, LONG = 0.13;                                          // m: how far behind the bars she stands; a tall one's knees, and the skirt over them, need more
 const CEIL = 1.905;                                                      // m over the treadle: the stone over her head
 const TWO_PI = Math.PI * 2;
 
