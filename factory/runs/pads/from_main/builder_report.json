@@ -1,0 +1,64 @@
+{
+ "commits": [
+  "6c6db1ed The seat pads as hide on ribs: a veined membrane, tendons and ligaments",
+  "d40d6273 Pads: no rib comes through its hide; the Hush Cradle's bed as hide on horn ribs",
+  "1ed708c4 Pads: a mottled membrane, its ribs crisp under the skin, light through it",
+  "1927355e test_hollow_biomech: every seat pad is hide on ribs, matte, and stays so",
+  "670403fa The Hush Cradle's bed: its ribs clear under the hide, and a test for it",
+  "e6aba67c Merge factory-next (1418ad4: the registry's 33 kind stubs, the belts' intake, a machine at rest is a place) into fp/pads",
+  "00445203 Pads: a hide's depth stands clear of its ribs, its veins fade before they break up",
+  "7f98dcf3 Merge factory-next (2d3f924: the shared kits' second round, blocks under the models not drawn, no pregnant woman taken, the suites over every kind) into fp/pads",
+  "7411dd3f biomech: ribBand, flask and cableBundle twist as they did",
+  "3672bfd5 Merge factory-next into fp/pads",
+  "dfcd6b79 Pads: the ribs under a hide stand uneven and a little askew",
+  "6ea43add test_hollow_biomech: the pads hold whatever their seed",
+  "32fa24d6 Pads: the armrests' bones drawn as finely as they were, within the budget",
+  "28491ba1 Pads: the spined seat's armrests stay lighter, within its vertex budget"
+ ],
+ "summary": "Every seat pad (11 seatGeo types, the transit car's seat, the Hush Cradle's bed) is now a matte veined hide strained over uneven ribs, bound and crossed with tendon, in amber, ichor and dark bone, instead of a glossy red-pink cushion. The tissue travels as a vertex attribute (aP) that the existing lit program draws: no new program, draw call or light, and no seat costs more triangles than before. This session merged factory-next (90af7d5a), finished the interrupted uneven-ribs edit, added a 12-seed check, restored the armrests' detail, and redrew and read the pictures.",
+ "acceptance": [
+  {
+   "name": "test_hollow_biomech.py",
+   "result": "pass, 54 ok (final tree)"
+  },
+  {
+   "name": "test_hollow_factory_client.py",
+   "result": "pass, 67 ok (final tree)"
+  },
+  {
+   "name": "test_hollow_devices.py",
+   "result": "pass, 79 ok (final tree)"
+  },
+  {
+   "name": "test_hollow_shaders.py (browser)",
+   "result": "pass, 22 ok (final tree)"
+  },
+  {
+   "name": "test_hollow_people.py (browser)",
+   "result": "pass, 210 ok; seatN's armrest row counts were edited while it ran"
+  },
+  {
+   "name": "test_hollow_decks, chores, standins",
+   "result": "pass; run before the last seatN armrest change"
+  },
+  {
+   "name": "devices gallery (cradle, throatway, loom, memory)",
+   "result": "exit 2: throatway fails 'far triangles 868 <= 40 % of near 868'. It is still a stub and fails identically on factory-next. The other three pass; no browser or shader errors"
+  },
+  {
+   "name": "pictures read",
+   "result": "every seat type near and far, day and night, women on every type, the cradle's 12 cells: all read as hide on ribs, none glossy, pink or upholstered"
+  },
+  {
+   "name": "mutation proof",
+   "result": "6 of 6 caught by the pads' own checks"
+  },
+  {
+   "name": "owncheck, signatures, worktree",
+   "result": "CLEAN (5 files), all commits signed, worktree clean"
+  }
+ ],
+ "deviations": "test_hollow_devices.py needed no change (it pins no pad numbers). Women on each seat type were drawn with a scratch copy of the people gallery (out/pads/dev/people.mjs) that assigns seats, because the new kinds' poses name none and the real tool seats them on nothing. Frame bones (rails, stretcher, armrests) lost some rows to pay for the hides. style 'v1' keeps WP-10's shapes but in the new tissue.",
+ "blocked": "",
+ "notes": "Verifier: start with test_hollow_biomech.py section 3a; compare out/pads/dev/close.png with close_base.png. No live kind draws a seatGeo pad yet, so apart from the cradle the pads were judged on the bare seats, not in a finished device. Not mine: 'flesh' is still glossy red elsewhere (loom sleeve roots, cradle cords); the people gallery's cradle sheet lays her across a narrow stand-in bed; the bench's foot bar is unattached, as before; women's heads hover 5-9 cm over the cradle bed (first agent's measurement, WP-27's CRADLE_BED). All pictures are software WebGL."
+}
