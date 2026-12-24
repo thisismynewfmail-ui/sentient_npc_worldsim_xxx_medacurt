@@ -1,17 +1,7 @@
-# d2-arbour: the last steps of the agent that had not finished (stage: repair 1; run wf_32604c38-91a; written 2026-12-23T23:58Z)
+# d2-arbour: the last steps of the agent that had not finished (stage: repair 1; run wf_32604c38-91a; written 2026-12-24T00:11Z)
 
 ## agent ae5c6ba7aa1451011
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; S=/tmp/claude-0/s/225170488610/scratchpad/arbour; for f in acc.sh ci.sh k.sh run.sh fit.sh pose.sh mut.py mut2.py mut.txt acc2.txt fitx.py; do echo "=== $f"; cat $S/$f | cut -c1-400; done; sed -n '/^259/,$p;260,$p' /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | tail -n +1 | cut -c1-400 | tail -60
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; git add docs/hollow-kinds/arbour.md sentient/hollow/kspec/arbour.py && git commit -q -F - <<'E'
-Mending Arbour: live
-
-What kept it back is merged (the refusal at the doors, recovery by generation, the dump tool), so the row says live=True and the page says so. The page also names what the resin glow colours and how the cage lies under a long skirt.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKLS71AZcAyixTCzdqK
-E
-git merge --no-ff --no-edit factory-next 2>&1 | tail -5; git log -1 --format=%B; git cat-file -p HEAD | grep -c '^gpgsig'; git cat-file -
 - GOT   === acc.sh / A=/tmp/claude-0/s/225170488610/scratchpad/arbour / for s in 11 7741 90210; do echo "## kind seed $s"; FUZZ_SEED=$s T=1 bash $A/k.sh light 300 tests/test_hollow_kind.py --kind arbour; done / for t in registry chores panel lines words standins devices pan
 - GOT   Auto-merging docs/hollow-kinds/arbour.md / Auto-merging sentient/hollow/kspec/arbour.py / CONFLICT (content): Merge conflict in sentient/hollow/kspec/arbour.py / Automatic merge failed; fix conflicts and then commit the result. / Mending Arbour: live /  / What kept it bac
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; git diff | head -60; git diff HEAD...factory-next -- '*arbour*' | head -150
@@ -70,3 +60,5 @@ cat /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-arbour; grep -n "service\|in: \[\|out: \[" web/js/hollow/kind_arbour.js | cut -c1-500; sed -n 1,125p web/js/hollow/pose_arbour.js | cut -c1-260; bash -n /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; ls /tmp/claude-0/s/700943689241/scratchpad/factory/plan/lanes* 2>/dev/null | head
 - DID   Bash:  | timeout 590 bash -c "until [ \$(grep -c 'rc=' /tmp/claude-0/s/225170488610/scratchpad/arbour/acc3.txt) -ge 12 ]; do sleep 8; done"; grep "^##\|FAIL\|rc=" /tmp/claude-0/s/225170488610/scratchpad/arbour/acc3.txt |cut -c1-300
 - GOT   112:  in: [0.9, 1.2, -2.15],                                   // (where silk, splints and resin come in: the rack at the foot rib) / 117:  service: { resin: ['pour', [0.6, 1.5, -2.2], 'canister'], carry: ['lift', [0.82, 1.16, -2.17], 'clot_silk'], splint: ['lif
+- GOT   ## kind seed 11 / d2-arbour test_hollow_kind rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/235115_4192_test_hollow_kind.log / # rc=0  10s (after 419s in the queue) / ## kind seed 7741 / d2-arbour test_hollow_kind rc=0 12s fai
+- SAID  You've hit your weekly limit · resets 11pm (UTC)

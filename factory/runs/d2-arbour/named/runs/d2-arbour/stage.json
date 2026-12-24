@@ -7,7 +7,7 @@
    "title": "WP-D2.5 `arbour` - Mending Arbour",
    "device": "arbour",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/from_coordinator.md right after the coordinator notes, its newest entry first. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d2-arbour",
@@ -32,5 +32,5 @@
  "branch": "fp/d2-arbour",
  "head": "c42ba7b2000de3cf9a7a96e3db76c8e8bd74691b",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:58Z"
+ "as_of": "2026-12-24T00:11Z"
 }
