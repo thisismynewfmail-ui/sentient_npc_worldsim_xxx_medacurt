@@ -1,0 +1,2 @@
+d3-shelfward test_hollow_cantor2 rc=1 13s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234904_23269_test_hollow_cantor2.log
+d3-shelfward test_hollow_panel_kind rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234917_23484_test_hollow_panel_kind.log

@@ -1,0 +1,705 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-24T23:44:07.404Z",
+ "size": [
+  512,
+  384
+ ],
+ "kinds": {
+  "berth": {
+   "label": "Transport Rack - stasis berth",
+   "live": true,
+   "kind": "berth",
+   "tier": "row",
+   "v1": true,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 7000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 72,
+    "free": 80,
+    "imp": 140,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "berth occupied - day",
+     "bad": false
+    },
+    {
+     "label": "berth occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "berth occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "berth empty - night",
+     "bad": false
+    },
+    {
+     "label": "berth working state, close (demo.st: no st2)",
+     "bad": false
+    },
+    {
+     "label": "berth stand-ins at night (0/1 figures)",
+     "bad": true
+    },
+    {
+     "label": "berth occupied - 30 m (tier ?)",
+     "bad": false
+    },
+    {
+     "label": "berth occupied - 70 m (tier ?, 2 beacons)",
+     "bad": false
+    },
+    {
+     "label": "berth close look - day",
+     "bad": false
+    },
+    {
+     "label": "berth close look - night",
+     "bad": false
+    },
+    {
+     "label": "berth hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "berth a chore: wright, inspect (no service table: its middle)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "berth_p0",
+     "k": "berth",
+     "m": "dream",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0,
+    "hue": -1,
+    "n": 0,
+    "declared": null,
+    "glow": null,
+    "hueDiff": null,
+    "coverageOk": false,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [],
+    "figures": 0
+   },
+   "lightStep": 0,
+   "lightOk": true,
+   "chore": {
+    "job": "inspect",
+    "style": null,
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "fwd": 0,
+     "up": 0
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": null,
+   "mergeMs": 0,
+   "gates": [
+    {
+     "ok": false,
+     "what": "drawn: 0.00 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue none measured (the light it adds at night; its glow colour null) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0 <= 0.25"
+    },
+    {
+     "ok": false,
+     "what": "stand-ins: 0 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (berth/dream)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  },
+  "lexicon": {
+   "label": "Lexicon Well",
+   "live": true,
+   "kind": "lexicon",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 3,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "lexicon occupied - day",
+     "bad": false
+    },
+    {
+     "label": "lexicon occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "lexicon occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "lexicon empty - night",
+     "bad": false
+    },
+    {
+     "label": "lexicon working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "lexicon stand-ins at night (0/1 figures)",
+     "bad": true
+    },
+    {
+     "label": "lexicon occupied - 30 m (tier ?)",
+     "bad": false
+    },
+    {
+     "label": "lexicon occupied - 70 m (tier ?, 0 beacons)",
+     "bad": false
+    },
+    {
+     "label": "lexicon close look - day",
+     "bad": false
+    },
+    {
+     "label": "lexicon close look - night",
+     "bad": false
+    },
+    {
+     "label": "lexicon hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "lexicon a chore: wright, carry (carry)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "lexicon_p0",
+     "k": "lexicon",
+     "m": "speak",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0,
+    "hue": -1,
+    "n": 0,
+    "declared": null,
+    "glow": null,
+    "hueDiff": null,
+    "coverageOk": false,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 1,
+    "drawn": [],
+    "figures": 0
+   },
+   "lightStep": 0,
+   "lightOk": true,
+   "chore": {
+    "job": "carry",
+    "style": "carry",
+    "prop": "crate",
+    "chorePose": true,
+    "tendT": {
+     "fwd": 0,
+     "up": 0
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": null,
+   "mergeMs": 0,
+   "gates": [
+    {
+     "ok": false,
+     "what": "drawn: 0.00 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue none measured (the light it adds at night; its glow colour null) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0 <= 0.25"
+    },
+    {
+     "ok": false,
+     "what": "stand-ins: 0 crowd figures for 1 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (lexicon/speak)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {
+  "berth": {
+   "kind": "berth",
+   "near": {
+    "calls": 27,
+    "tris": 312,
+    "batched": false
+   },
+   "far": {
+    "calls": 27,
+    "tris": 312,
+    "batched": false
+   },
+   "own": {}
+  },
+  "lexicon": {
+   "kind": "lexicon",
+   "near": {
+    "calls": 16,
+    "tris": 192,
+    "batched": false
+   },
+   "far": {
+    "calls": 32,
+    "tris": 384,
+    "batched": false
+   },
+   "own": {}
+  }
+ },
+ "panels": {
+  "berth": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": false,
+    "pv": 2,
+    "state": "seq",
+    "why": "no sequence in this panel"
+   },
+   "lock": {
+    "ok": false,
+    "pv": 2,
+    "state": "lock",
+    "why": "no glyph lock in this panel"
+   },
+   "hold": {
+    "ok": false,
+    "pv": 2,
+    "state": "hold",
+    "why": "no hold-to-confirm verb in this panel"
+   }
+  },
+  "lexicon": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": true,
+    "pv": 2,
+    "state": "seq",
+    "widget": "seq.overload"
+   },
+   "lock": {
+    "ok": true,
+    "pv": 2,
+    "state": "lock",
+    "widget": "lk.plaques",
+    "set": "0/0"
+   },
+   "hold": {
+    "ok": true,
+    "pv": 2,
+    "state": "hold",
+    "widget": "plug"
+   }
+  }
+ },
+ "fx": [
+  {
+   "fx": "hollow_arc",
+   "kind": "ignition",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_peal",
+   "kind": "carillon",
+   "device": true,
+   "peak": 1.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_haze",
+   "kind": "censer",
+   "device": true,
+   "peak": 30,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_startle",
+   "kind": "carousel",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_capsule",
+   "kind": null,
+   "device": null,
+   "peak": 4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_bobbin",
+   "kind": "spinneret",
+   "device": true,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_flask",
+   "kind": "orrery",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_heart",
+   "kind": "inmost",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_strike",
+   "kind": "lung",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_scream",
+   "kind": "ganglion",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_seen",
+   "kind": "vigil",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_missing",
+   "kind": "tally",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_vent",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0.0119,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_jam",
+   "kind": "stepmill",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_grow",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_gem",
+   "kind": "frame",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0007,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_chord",
+   "kind": "organ",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_crack",
+   "kind": "cocoon",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0.0032,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_pulse",
+   "kind": "loom",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  }
+ ],
+ "together": {
+  "kinds": 2,
+  "built": 0,
+  "updateMs": 0.093,
+  "updateP95": 0.1,
+  "frameMs": 0.098,
+  "crowdFigures": 0,
+  "draws": 2,
+  "tris": 12,
+  "programs": 40
+ },
+ "layouts": {
+  "berth.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "berth occupied - day",
+    "berth occupied - hive night",
+    "berth occupied - night, another side",
+    "berth empty - night",
+    "berth working state, close (demo.st: no st2)",
+    "berth stand-ins at night (0/1 figures)",
+    "berth occupied - 30 m (tier ?)",
+    "berth occupied - 70 m (tier ?, 2 beacons)",
+    "berth close look - day",
+    "berth close look - night",
+    "berth hive power failing (pw 0.1)",
+    "berth a chore: wright, inspect (no service table: its middle)"
+   ]
+  },
+  "rows_berth.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "berth row down the row from 4 m: 27 draws, 0k tris (not batched)",
+    "berth row from 40 m: 27 draws, 0k tris (not batched)"
+   ]
+  },
+  "lexicon.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "lexicon occupied - day",
+    "lexicon occupied - hive night",
+    "lexicon occupied - night, another side",
+    "lexicon empty - night",
+    "lexicon working state, close (demo.st2)",
+    "lexicon stand-ins at night (0/1 figures)",
+    "lexicon occupied - 30 m (tier ?)",
+    "lexicon occupied - 70 m (tier ?, 0 beacons)",
+    "lexicon close look - day",
+    "lexicon close look - night",
+    "lexicon hive power failing (pw 0.1)",
+    "lexicon a chore: wright, carry (carry)"
+   ]
+  },
+  "rows_lexicon.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "lexicon row down the row from 4 m: 16 draws, 0k tris (not batched)",
+    "lexicon row from 40 m: 32 draws, 0k tris (not batched)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "every kind together"
+   ]
+  },
+  "fx.png": {
+   "cols": 4,
+   "rows": 5,
+   "cw": 512,
+   "ch": 384,
+   "labels": [
+    "hollow_arc at ignition @0.6 s - nothing drawn",
+    "hollow_peal at carillon @1.6 s - nothing drawn",
+    "hollow_haze at censer @30 s - nothing drawn",
+    "hollow_startle at carousel @0.4 s - nothing drawn",
+    "hollow_capsule @4 s - nothing drawn",
+    "hollow_bobbin at spinneret @0.8 s - nothing drawn",
+    "hollow_flask at orrery @0.6 s - nothing drawn",
+    "hollow_heart at inmost @0.4 s - nothing drawn",
+    "hollow_strike at lung @0.5 s - nothing drawn",
+    "hollow_scream at ganglion @0.5 s - nothing drawn",
+    "hollow_seen at vigil @0.6 s - nothing drawn",
+    "hollow_missing at tally @0.6 s - nothing drawn",
+    "hollow_vent @0.8 s",
+    "hollow_jam at stepmill @0.5 s - nothing drawn",
+    "hollow_grow @0.8 s - nothing drawn",
+    "hollow_gem at frame @0.5 s",
+    "hollow_chord at organ @0.6 s - nothing drawn",
+    "hollow_crack at cocoon @0.4 s",
+    "hollow_pulse at loom @0.4 s - nothing drawn"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 42,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 22
+ }
+}

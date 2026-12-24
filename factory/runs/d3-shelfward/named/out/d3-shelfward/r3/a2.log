@@ -1,0 +1,3 @@
+d3-shelfward test_hollow_panel rc=0 86s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234252_14273_test_hollow_panel.log
+d3-shelfward test_hollow_chores rc=1 51s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234434_17677_test_hollow_chores.log
+d3-shelfward test_hollow_framework2 rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234624_20477_test_hollow_framework2.log
