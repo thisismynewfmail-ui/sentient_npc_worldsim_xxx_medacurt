@@ -85,7 +85,7 @@ THREE = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/
 def copy_modules(tmp, stub_models=None):
     """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow, the arsenal's web/js/weapons in tmp/weapons),
     their imports pointed at each other and three."""
-    for sub in ("", "hollow", "weapons", "kit", "fauna"):
+    for sub in ("", "hollow", "weapons", "kit", "fauna", "folk"):
         src = os.path.join(ROOT, "web", "js", sub)
         os.makedirs(os.path.join(tmp, sub), exist_ok=True)
         for fn in sorted(os.listdir(src)):
@@ -111,6 +111,7 @@ class Ctx2D { constructor(c) { this.c = c; }
 class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Ctx2D(this)); } }
 globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
 globalThis.document = { createElement: () => new Canvas() };
+await import('./folk/index.mjs');                          // (the people as the game draws them: `new HumanModel` makes one of those)
 """
 
 PEOPLE_JS = PAGE_STUB + r"""
