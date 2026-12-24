@@ -1,1 +1,1 @@
-nopreg-v test_hollow_saves rc=0 72s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234956_2467_test_hollow_saves.log
+nopreg-v test_hollow_saves rc=0 42s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234100_7820_test_hollow_saves.log

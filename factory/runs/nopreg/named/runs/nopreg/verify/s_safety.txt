@@ -1,1 +1,0 @@
-nopreg-v test_hollow_safety rc=0 201s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234956_2468_test_hollow_safety.log

@@ -1,0 +1,51 @@
+# hrun nopreg-v heavy 1500 :: python3 -B tests/test_hollow_ufo.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  queued 2026-12-24T23:41:42+00:00
+# start 2026-12-24T23:41:42+00:00 on heavyX
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+ok   a world with hives (233 s)
+     (the player moved to Fjellhall, 335 m from h1; it was 1400 m off)
+-- the fleet
+ok   the world has hives (2)
+ok   every hive has its ship docked (a large hive two)
+ok   each hive's first ship rests on its pad
+-- refusals
+ok   a man in the world
+ok   F6 refuses a man (The Hollow take only adult women.)
+ok   no ship is launched for a man
+ok   ... and ufo_abduct sends none
+ok   F6 refuses a girl under eighteen (The Hollow take only adult women., 16.0)
+ok   no ship is launched for a girl
+ok   a woman and open ground for the beam's own check
+ok   F6 at Sigrid Bjornsdottir: a ship sets out
+ok   a ship over a girl under eighteen never beams: it turns home (['lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   ... and she is not taken
+ok   a hive with no reach cannot send its ship 600 blocks (range 400)
+ok   a hive with no Pilot alive sends no ship
+ok   cruise speed 14 blocks a second
+-- F6: a woman out in the open
+ok   a woman and open ground near the player
+ok   F6: Sigrid Bjornsdottir may be sent for
+ok   F6: a ship sets out for her
+ok   a ship has the mission
+ok   it leaves from its dock ([1249.5, 65.5, 540.5])
+ok   a ship on its way for her: no second one
+ok   lift, cruise, seek, hover, beam (['lift', 'cruise', 'seek', 'hover', 'beam', 'lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   ... then home: descend, unload, docked
+ok   it cruises at about 14 blocks a second (13.8)
+ok   ... high over the land (at least 28 above it)
+ok   a snapshot for the browser ({'id': 'u1', 'type': 'ufo', 'p': [1249.09, 98.0, 540.73], 'yaw': 2.087, 'st': 'cruise', 'beam': 0.0, 'bt': None, 'lights': 0.85})
+ok   the map's list ({'id': 'u1', 'pos': [1249.1, 540.7], 'state': 'cruise', 'alt': 0.97, 'beam': 0.0, 'dir': [-0.87, 0.493]})
+ok   she rises in the beam ([58.1, 58.8, 59.6, 60.3, 61.1, 61.8, 62.6, 63.3, 64.0, 64.8, 65.5, 66.3])
+ok   the beam's lift grows ([0.012, 0.072, 0.132, 0.192, 0.252, 0.312])
+ok   everything she carried is gone the moment the beam takes her (([], 0.0))
+ok   she leaves the world with the ship: aboard, on her record ((False, {'hive': 'h1', 'stage': 'ufo'}, False, 'captive'))
+ok   her record's place rides with the ship (0.2 off)
+ok   never her clothes
+ok   her pockets and purse stay empty
+ok   home, through the intake: held ({'hive': 'h1', 'stage': 'held', 'band': 'h1/n700', 'mark': True, 'town': 't19', 'how': 'ufo', 't': 1435.4, 'dev': 'h1:cradle:1', 'slot': 0, 'clk': 1477.05, 'inw': False})
+ok   the beam's effects (on, off)
+ok   the landing's effect
+ok   the strip's effect, once
+-- unloading with the player at the pad
+ok   another woman for the landing near the player
+ok   F6: a ship sets out for Svala Knutsdottir

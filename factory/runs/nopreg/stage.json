@@ -9,8 +9,8 @@
   }
  },
  "id": "nopreg",
- "run": "wf_cda73ee0-40e",
- "started": "2026-12-23T23:49:07.886Z",
+ "run": "wf_abb46ecf-92e",
+ "started": "2026-12-24T23:40:20.083Z",
  "now": "verify",
  "have": {
   "build": true
@@ -19,14 +19,14 @@
   [
    "verify",
    null,
-   "a8653bae87e7107a8",
+   "a6f0c488a27df7b5c",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/nopreg",
- "head": "e75ff6d9d3017332588946f0244eff88dae0150b",
+ "head": "651c6ae9d8c2f136e10cccbbed07fef707e4392f",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:57Z"
+ "as_of": "2026-12-24T23:48Z"
 }

@@ -1,0 +1,8 @@
+# hrun nopreg-v light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg/verify/mut.py /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/v-nopreg-mut2
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  queued 2026-12-24T23:43:02+00:00
+# start 2026-12-24T23:43:02+00:00 on light1
+0 CAUGHT 40 return not preg and target_ok
+1 CAUGHT 7 return takeable(npcs.index.get(nid)) and takeable(npcs.load_
+2 CAUGHT 5 if not takeable_id(mgr, nid):
+3 CAUGHT 1 if not takeable(n):
+4 CAUGHT 1 if not takeable(n) or is_hollow(n):

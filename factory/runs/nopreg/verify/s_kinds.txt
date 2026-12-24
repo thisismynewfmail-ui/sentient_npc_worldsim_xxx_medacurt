@@ -1,0 +1,1 @@
+nopreg-v probe_kinds rc=0 93s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234129_8486_probe_kinds.log

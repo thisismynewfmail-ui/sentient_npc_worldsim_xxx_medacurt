@@ -5,3 +5,10 @@ nopreg-v probe_kinds rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad
 nopreg-v test_hollow_safety rc=0 201s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234956_2468_test_hollow_safety.log
 nopreg-v mut rc=0 241s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/235140_3814_mut.log
 nopreg-v test_hollow_saves rc=0 72s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234956_2467_test_hollow_saves.log
+nopreg-v test_hollow_nopreg rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234056_7662_test_hollow_nopreg.log
+nopreg-v test_hollow_words rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234100_7818_test_hollow_words.log
+nopreg-v test_hollow_saves rc=0 42s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234100_7820_test_hollow_saves.log
+nopreg-v test_hollow_nopreg rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234152_8770_test_hollow_nopreg.log
+nopreg-v probe_f6 rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234228_9189_probe_f6.log
+nopreg-v probe_kinds rc=0 93s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234129_8486_probe_kinds.log
+nopreg-v test_hollow_saves rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234240_9364_test_hollow_saves.log
