@@ -76,10 +76,10 @@ class Ops:
         s = self.dv.s
         if by is None or by == s.player.id:
             it = s.player.held()
-        else:
-            n = s.npcs.npcs.get(by) if hasattr(s, "npcs") else None
-            it = n.held() if n is not None and callable(getattr(n, "held", None)) else None
-        return it.get("k") if isinstance(it, dict) else None
+        else:                                                           # (somebody of the town, or another android: they have the name of it in their hand)
+            n = self.dv.mgr.active.get(by)
+            it = getattr(n, "held", None)
+        return it.get("k") if isinstance(it, dict) else it if isinstance(it, str) else None
 
     def busy(self, n):
         at = n.ad.get("at")
