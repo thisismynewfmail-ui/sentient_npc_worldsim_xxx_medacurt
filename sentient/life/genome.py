@@ -16,7 +16,7 @@ always look slightly different from their parents.
 import math
 import random
 
-from ..core.rng import clamp
+from ..core.rng import clamp, hash64
 
 
 def L(name, kind, group, init, **kw):
@@ -54,11 +54,11 @@ HUMAN_LOCI = []
 for i in range(6):
     HUMAN_LOCI.append(L("height%d" % i, "additive", 1 + i % 3, _anc_add("height", 0.45)))
 for i in range(4):
-    HUMAN_LOCI.append(L("build%d" % i, "additive", 4 + i % 2, _add(0.45)))
+    HUMAN_LOCI.append(L("build%d" % i, "additive", 4 + i % 2, _anc_add("build", 0.45)))
 for i in range(3):
-    HUMAN_LOCI.append(L("fat%d" % i, "additive", 5, _add(0.45)))
+    HUMAN_LOCI.append(L("fat%d" % i, "additive", 5, _anc_add("fat", 0.45)))
 for i in range(2):
-    HUMAN_LOCI.append(L("frame%d" % i, "additive", 4 + i, _add(0.45)))     # body form: classic, slim, skinny
+    HUMAN_LOCI.append(L("frame%d" % i, "additive", 4 + i, _anc_add("frame", 0.45)))     # body form: classic, slim, skinny, sturdy
 for i in range(6):
     HUMAN_LOCI.append(L("mel%d" % i, "additive", 6 + i % 3, _anc_add("melanin", 0.3)))
 HUMAN_LOCI += [
@@ -67,7 +67,7 @@ HUMAN_LOCI += [
     L("hair1", "mendelian", 10, _pick("hair", [("D", 0.6), ("L", 0.3), ("r", 0.1)]), dom=HAIR_DOM),
     L("hair2", "mendelian", 10, _pick("hair", [("D", 0.6), ("L", 0.3), ("r", 0.1)]), dom=HAIR_DOM),
     L("curl", "additive", 10, _anc_add("curl", 0.4)),
-    L("hairthick", "additive", 11, _add(0.4)),
+    L("hairthick", "additive", 11, _anc_add("hairthick", 0.4)),
     L("bald", "additive", 11, _add(0.5)),
     L("freckle", "mendelian", 12, lambda r, a: "F" if r.random() < 0.2 + a.get("freckles", 0.0) else "f", dom=["F", "f"]),
     L("dimple", "mendelian", 12, lambda r, a: "D" if r.random() < 0.25 else "d", dom=["D", "d"]),
@@ -84,27 +84,51 @@ for k, t in enumerate(TEMPER):
     HUMAN_LOCI.append(L("t_" + t, "additive", 18 + k % 5, _add(0.5)))
 for k, h in enumerate(["fitness", "immune", "longevity", "fertility"]):
     HUMAN_LOCI.append(L("h_" + h, "additive", 23 + k % 2, _add(0.4)))
+# Loci that came later: the thin-skinned form's own (fine), and what makes an eye round, lashes long, a brow arched, a mouth wide.  They are
+# drawn, crossed and mutated by dice of their own, seeded by the rest of the genome (Genome.late): everybody and everything else in a
+# world comes out as it always did, and whoever was born before there were any has had them all along.
+LATE_LOCI = [L("fine%d" % i, "additive", 30, _anc_add("fine", 0.45)) for i in range(2)] + \
+    [L("f_" + k, "additive", 31, _anc_add("f_" + k, 0.45)) for k in ("eye_round", "lash", "arch", "mouth")]
 # X-linked
 X_LOCI = [L("cb", "mendelian", "X", lambda r, a: "c" if r.random() < 0.08 else "C", dom=["C", "c"])]
 
 ANCESTRY = {
-    # culture -> ancestral allele means (gives each people a recognisable look; individuals vary widely)
+    # culture -> ancestral allele means (gives each people a recognisable look; individuals vary widely).  height, melanin, curl, eyes and hair as
+    # ever; then what the peoples are told apart by: f_* the features of face and figure, frame (fine bones +, thick -), fine (the
+    # thin-skinned form), build, fat, hairthick.  Children of two peoples are something in between (docs/people.md)
+    # round-cheeked, soft and freckled, thick fair or brown hair
     "hearth": {"height": 0.0, "melanin": -0.6, "eyes": [("B", 0.4), ("G", 0.2), ("b", 0.4)], "hair": [("D", 0.45), ("L", 0.4), ("r", 0.15)],
-               "freckles": 0.12, "curl": -0.2},
-    "iron": {"height": 0.15, "melanin": -0.4, "eyes": [("B", 0.5), ("G", 0.15), ("b", 0.35)], "hair": [("D", 0.65), ("L", 0.3), ("r", 0.05)], "curl": -0.3},
-    "sun": {"height": -0.05, "melanin": 0.9, "eyes": [("B", 0.85), ("G", 0.1), ("b", 0.05)], "hair": [("D", 0.95), ("L", 0.05), ("r", 0.0)], "curl": 0.6},
+               "freckles": 0.12, "curl": -0.2, "f_cheek": 0.3, "f_face_w": 0.2, "f_eye_round": 0.25, "f_hips": 0.2, "fat": 0.12, "hairthick": 0.2, "fine": 0.05},
+    # pale from the halls, a hard jaw and a heavy brow, a narrow watchful eye
+    "iron": {"height": 0.15, "melanin": -0.4, "eyes": [("B", 0.5), ("G", 0.15), ("b", 0.35)], "hair": [("D", 0.65), ("L", 0.3), ("r", 0.05)], "curl": -0.3,
+             "f_jaw": 0.25, "f_brow": 0.3, "f_eye_round": -0.25, "f_shoulders": 0.2, "f_arch": -0.15, "build": 0.15},
+    # long eyes that rise at the corner, dark lashes, a full mouth, long legs
+    "sun": {"height": -0.05, "melanin": 0.9, "eyes": [("B", 0.85), ("G", 0.1), ("b", 0.05)], "hair": [("D", 0.95), ("L", 0.05), ("r", 0.0)], "curl": 0.6,
+            "f_eye_tilt": 0.35, "f_lash": 0.45, "f_lips": 0.3, "f_nose_len": 0.2, "f_leg_ratio": 0.2, "f_arch": 0.25, "fine": 0.1},
+    # tall, broad in the shoulder, high cheeks, eyes like the ice
     "frost": {"height": 0.45, "melanin": -1.1, "eyes": [("B", 0.15), ("G", 0.2), ("b", 0.65)], "hair": [("D", 0.2), ("L", 0.65), ("r", 0.15)],
-              "freckles": 0.15, "curl": -0.5},
-    "verdant": {"height": -0.2, "melanin": 0.5, "eyes": [("B", 0.6), ("G", 0.35), ("b", 0.05)], "hair": [("D", 0.85), ("L", 0.1), ("r", 0.05)], "curl": 0.8},
-    "aurelian": {"height": 0.0, "melanin": -0.1, "eyes": [("B", 0.6), ("G", 0.2), ("b", 0.2)], "hair": [("D", 0.75), ("L", 0.2), ("r", 0.05)], "curl": 0.2},
-    "meridian": {"height": 0.05, "melanin": 0.0, "eyes": [("B", 0.55), ("G", 0.15), ("b", 0.3)], "hair": [("D", 0.6), ("L", 0.3), ("r", 0.1)], "curl": 0.0},
-    "ashen": {"height": -0.1, "melanin": 0.2, "eyes": [("B", 0.5), ("G", 0.2), ("b", 0.3)], "hair": [("D", 0.6), ("L", 0.25), ("r", 0.15)], "curl": 0.0},
+              "freckles": 0.15, "curl": -0.5, "f_shoulders": 0.25, "f_cheek": 0.2, "f_jaw": 0.15, "f_eye_size": -0.1, "build": 0.12, "frame": -0.06, "hairthick": 0.3},
+    # small and lithe, wide round eyes, strong legs
+    "verdant": {"height": -0.2, "melanin": 0.5, "eyes": [("B", 0.6), ("G", 0.35), ("b", 0.05)], "hair": [("D", 0.85), ("L", 0.1), ("r", 0.05)], "curl": 0.8,
+                "f_eye_round": 0.35, "f_eye_size": 0.25, "f_thighs": 0.25, "f_nose_w": 0.2, "f_mouth": 0.15, "fat": -0.1, "fine": 0.18, "hairthick": 0.25},
+    # drawn with a fine pen: a long neck, an arched brow, a straight nose
+    "aurelian": {"height": 0.0, "melanin": -0.1, "eyes": [("B", 0.6), ("G", 0.2), ("b", 0.2)], "hair": [("D", 0.75), ("L", 0.2), ("r", 0.05)], "curl": 0.2,
+                 "f_neck": 0.35, "f_arch": 0.45, "f_nose_len": 0.2, "f_lash": 0.2, "f_waist": 0.25, "f_face_w": -0.15, "frame": 0.06, "fine": 0.08},
+    # everybody from everywhere, and the thin-skinned form commoner than anywhere
+    "meridian": {"height": 0.05, "melanin": 0.0, "eyes": [("B", 0.55), ("G", 0.15), ("b", 0.3)], "hair": [("D", 0.6), ("L", 0.3), ("r", 0.1)], "curl": 0.0,
+                 "f_eye_size": 0.1, "f_lash": 0.1, "fine": 0.22},
+    # lean, hollow-cheeked, the eyes deep under the brow
+    "ashen": {"height": -0.1, "melanin": 0.2, "eyes": [("B", 0.5), ("G", 0.2), ("b", 0.3)], "hair": [("D", 0.6), ("L", 0.25), ("r", 0.15)], "curl": 0.0,
+              "f_cheek": -0.35, "f_brow": 0.2, "f_jaw": 0.1, "f_eye_tilt": 0.15, "f_mouth": 0.1, "fat": -0.28, "frame": 0.16, "hairthick": -0.1},
+    # short, wide, immovable
     "stone": {"height": -0.55, "melanin": -0.3, "eyes": [("B", 0.55), ("G", 0.25), ("b", 0.2)], "hair": [("D", 0.5), ("L", 0.3), ("r", 0.2)],
-              "curl": 0.4, "f_shoulders": 0.6, "f_jaw": 0.4},
+              "curl": 0.4, "f_shoulders": 0.6, "f_jaw": 0.4, "f_nose_w": 0.3, "f_face_w": 0.25, "f_leg_ratio": -0.25, "build": 0.3, "frame": -0.3, "hairthick": 0.35, "fine": -0.2},
+    # straight black hair, large clear eyes, a small mouth, narrow
     "neo": {"height": -0.1, "melanin": -0.15, "eyes": [("B", 0.92), ("G", 0.04), ("b", 0.04)], "hair": [("D", 0.97), ("L", 0.02), ("r", 0.01)],
-            "curl": -0.6},
+            "curl": -0.6, "f_eye_size": 0.2, "f_eye_round": 0.1, "f_mouth": -0.25, "f_nose_len": -0.2, "f_face_w": -0.1, "frame": 0.12, "fine": 0.12, "hairthick": 0.2},
+    # long everywhere, long-eared, eyes aslant, as if there were another shape under it
     "elder": {"height": 0.35, "melanin": 0.25, "eyes": [("B", 0.3), ("G", 0.5), ("b", 0.2)], "hair": [("D", 0.4), ("L", 0.45), ("r", 0.15)],
-              "curl": 0.1, "f_jaw": -0.2},
+              "curl": 0.1, "f_jaw": -0.2, "f_ears": 0.6, "f_eye_tilt": 0.4, "f_leg_ratio": 0.35, "f_neck": 0.4, "f_eye_gap": 0.2, "f_chin": 0.15, "frame": 0.18, "fat": -0.1, "fine": 0.05},
 }
 
 
@@ -130,7 +154,19 @@ class Genome:
         g.sex_chr = "XX" if sex == "f" else "XY"
         for d in X_LOCI:
             g.loci[d["name"]] = [d["init"](rng, anc), d["init"](rng, anc) if sex == "f" else None]
-        return g
+        return g.late(anc)
+
+    def _own_dice(self, what):
+        a = [v for k, v in self.loci.items() if k[:6] in ("height", "hairth", "myopia") for v in v if isinstance(v, float)]
+        return random.Random(hash64("late", what, self.sex_chr or "", *[int(v * 1e4) for v in a]))
+
+    def late(self, anc=None):
+        """The loci that came later, for somebody who has none yet."""
+        if self.species == "human" and self.loci and "fine0" not in self.loci:
+            r = self._own_dice("born")
+            for d in LATE_LOCI:
+                self.loci[d["name"]] = [round(d["init"](r, anc or {}), 4), round(d["init"](r, anc or {}), 4)]
+        return self
 
     @property
     def sex(self):
@@ -185,6 +221,19 @@ class Genome:
                     al = child.loci.setdefault(d["name"], [None, None])
                     al[slot] = pa[strand]
         child.mutate(rng, mutation)
+        if self.species == "human":                          # (the late loci: the same meiosis, by their own dice)
+            r = child._own_dice("crossed")
+            for gname in (30, 31):
+                for parent, slot in ((mother, 0), (father, 1)):
+                    strand = r.randint(0, 1)
+                    for d in LATE_LOCI:
+                        if d["group"] != gname:
+                            continue
+                        if r.random() < 0.15:
+                            strand = 1 - strand
+                        pa = parent.late().loci.get(d["name"]) or [0.0, 0.0]
+                        v = pa[strand] + (r.gauss(0.0, 0.25) if r.random() < mutation else 0.0)
+                        child.loci.setdefault(d["name"], [None, None])[slot] = v
         return child
 
     def mutate(self, rng, rate=0.02):
@@ -234,7 +283,7 @@ class Genome:
     def from_json(cls, d):
         if d is None:
             return None
-        return cls(d.get("species", "human"), {k: list(v) for k, v in d.get("loci", {}).items()}, d.get("sex"))
+        return cls(d.get("species", "human"), {k: list(v) for k, v in d.get("loci", {}).items()}, d.get("sex")).late()
 
 
 # ---------------------------------------------------------------------------
@@ -299,13 +348,7 @@ def human_phenotype(g, age=30.0, diet=0.6, wealth=0.5, activity=0.5):
     bald = 0.0
     if sex == "m" and age > 22:
         bald = clamp((g.additive("bald") + 0.3) * (age - 22) / 40.0)
-    # body form, like the skin models: classic (broad arms), slim (3 px arms, the "thin" model), skinny.
-    # Most women are slim, most men classic; heavier bodies lean classic.  Inherited through the frame loci.
-    frame = g.additive("frame")
-    if sex == "f":
-        form = "classic" if frame < -0.15 or body_fat > 0.38 else "skinny" if frame > 0.19 and body_fat < 0.3 else "slim"
-    else:
-        form = "skinny" if frame > 0.37 and body_fat < 0.22 else "slim" if frame > 0.12 and body_fat < 0.3 else "classic"
+    form, frame = body_form(g, sex, body_fat, build)
     face = {k: round(clamp(g.additive("f_" + k), -1.5, 1.5), 3) for k in FACE}
     if sex == "f":
         face["hips"] = round(face["hips"] + 0.5, 3)
@@ -319,6 +362,9 @@ def human_phenotype(g, age=30.0, diet=0.6, wealth=0.5, activity=0.5):
         face["jaw"] = round(face["jaw"] + 0.3, 3)
         face["shoulders"] = round(face["shoulders"] + 0.35, 3)
         face["waist"] = round(face["waist"] - 0.2, 3)
+    # (the late ones: how round the eye, how long the lashes, how the brow is drawn, how wide the mouth)
+    for k, q in (("eye_round", "eye_round"), ("lash", "lash"), ("brow_arch", "arch"), ("mouth_w", "mouth")):
+        face[k] = round(clamp(g.additive("f_" + q) + ((0.45 if k == "lash" else 0.2 if k != "mouth_w" else -0.1) if sex == "f" else 0.0), -1.5, 1.5), 3)
     shape = body_shape(sex, adult, face, body_fat, build)
     temper = {k: round(clamp(0.5 + g.additive("t_" + k) * 0.5), 3) for k in TEMPER}
     health = {k: round(clamp(0.5 + g.additive("h_" + k) * 0.5), 3) for k in ("fitness", "immune", "longevity", "fertility")}
@@ -340,6 +386,27 @@ def human_phenotype(g, age=30.0, diet=0.6, wealth=0.5, activity=0.5):
             "hair_thick": round(clamp(0.5 + g.additive("hairthick") * 0.5), 3), "bald": round(bald, 3), "face": face,
             "temper": temper, "health": health, "traits": traits, "adult": round(adult, 3), "form": form, "frame": round(frame, 3),
             "shape": shape}
+
+
+def body_form(g, sex, fat, build):
+    """The frame a body is built on, like the forms of the skin models: classic (broad arms), slim (narrow arms), skinny (fine-boned),
+    thin_skin (narrow arms and ribs, a small waist, full hips over legs that taper), sturdy (thickset).  Most women are slim, most men
+    classic; heavier bodies lean classic.  Inherited: the frame loci say how fine the bones are, the fine loci whether the form is the
+    thin-skinned one, the build how thickset.  -> (form, frame)"""
+    frame, fine = g.additive("frame"), g.additive("fine")
+    if sex == "f":
+        form = "classic" if frame < -0.15 or fat > 0.38 else "skinny" if frame > 0.19 and fat < 0.3 else "slim"
+        if form != "classic" and fine > 0.1 and fat < 0.37:
+            form = "thin_skin"
+        elif form == "classic" and (build > 0.16 or frame < -0.42):
+            form = "sturdy"
+    else:
+        form = "skinny" if frame > 0.37 and fat < 0.22 else "slim" if frame > 0.12 and fat < 0.3 else "classic"
+        if form == "slim" and fine > 0.3:
+            form = "thin_skin"
+        elif form == "classic" and (build > 0.2 or frame < -0.4):
+            form = "sturdy"
+    return form, frame
 
 
 def body_shape(sex, adult, face, fat, build):

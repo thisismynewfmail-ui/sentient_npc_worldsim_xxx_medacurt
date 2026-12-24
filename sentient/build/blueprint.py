@@ -11,12 +11,13 @@ storage, counters with vendor/customer stand points, seats, rooms and their
 privacy level.
 """
 from ..world import blocks as B
+from ..world.kit import CEIL0 as _CEIL0
 
 PH_CLEAR, PH_FOUND, PH_FLOOR, PH_WALL, PH_UPPER, PH_ROOF, PH_OPEN, PH_INTERIOR, PH_FURNISH = range(9)
 
 # Oriented shapes whose meta low bits hold a facing that must rotate
 _FACING_SHAPES = {"stairs", "door", "bed", "chair", "pew", "sofa", "station", "ladder", "torch", "gravestone", "sign",
-                  "painting", "banner", "bench", "signal"}
+                  "painting", "banner", "bench", "signal", "kit"}
 _AXIS_SHAPES = {"pipe"}
 
 
@@ -34,6 +35,8 @@ def rotate_meta(block_id, meta, rot):
     if shape == "gate":
         if rot & 1:
             return meta ^ 1
+    if meta > 3 and (meta >> 2) < _CEIL0 and B.FINISHABLE[block_id]:
+        return (meta & ~3) | (((meta & 3) + rot) & 3)        # (the side of a wall its room is on: world/kit.py finish())
     return meta
 
 

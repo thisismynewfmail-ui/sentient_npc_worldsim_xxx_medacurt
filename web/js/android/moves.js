@@ -1,6 +1,8 @@
 // How androids move.  They stand, walk, sit, work, fight and fall by the same rules as people (person.js, gait.js,
 // weapons/): this is what is different about a machine - and about each kind of machine.
 //
+//   (what each model was made for, it does also when nobody has asked it to: mimes.js - a Docent shows people round an empty street, a Welder looks for something
+//   to mend.  And no two models of a class walk quite alike: STEP)
 //   stance   how it holds itself: a Basic square and still, its joints going from one stop to the next; a labor robot wide
 //            and heavy; a fembot's weight on one hip; a nandroid's elbows in, hands before her, toes together - and what she
 //            does with herself when nobody needs anything (attitudes: a hand offered, hands behind her, a finger to the chin)
@@ -13,6 +15,7 @@
 //
 // p: person.js's pose targets.  A positive lean, spineX or chestX bows forward here, as everywhere before person.js tips them.
 import { clamp, lerp } from './kit.js';
+import { ACTS, IS, own, fresh, clear } from './mimes.js';
 
 const TAU = Math.PI * 2, smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const pulse = (t, a, b, c, d) => smooth((t - a) / Math.max(0.001, b - a)) * (1 - smooth((t - c) / Math.max(0.001, d - c)));
@@ -26,7 +29,7 @@ const arms = (p, L, R, k = 1) => {
 // what a nandroid does with herself; each a function of how far into it she is (0..1), with her hands' own turn
 const ATTITUDES = {
   clasped: { p: (p) => { arms(p, [0.34, 0.86, -0.02, 0.86], [0.34, 0.86, -0.02, 0.86]); p.headZ = 0.05; }, h: [0.3, 0, 0.4], c: 0.9 },
-  behind: { p: (p) => { arms(p, [-0.42, -0.95, 0.16, 0.95], [-0.42, -0.95, 0.16, 0.95]); p.chestX -= 0.05; p.headZ = -0.07; }, h: [0, 0, 0.3], c: 0.7 },
+  behind: { p: (p) => { arms(p, [-0.62, 1.62, 0.14, 1.12], [-0.7, 1.62, 0.14, 1.02]); p.chestX -= 0.07; p.headZ = -0.07; }, h: [0, 0, 0.3], c: 0.7 },
   offer: { p: (p, t) => { arms(p, null, [0.62, -0.35, 0.5, 1.15 + Math.sin(t * 5) * 0.05]); arms(p, [-0.1, 0.1, 0.32, 0.3], null); p.headZ = 0.12; p.pelvisZ += 0.05; }, hr: [0, -1.4, 0.3], c: 0.12 },
   chin: { p: (p) => { arms(p, [0.5, 1.2, 0.0, 1.62], [0.84, 0.62, 0.0, 2.36]); p.headZ = -0.1; p.headX = (p.headX || 0) - 0.03; }, h: [0, 0, 0.5], hr: [-0.5, 0.3, 0.3], c: 0.5 },
   cuffs: { p: (p, t) => { arms(p, [0.7, 0.9, 0.05, 1.3], [0.66 + Math.sin(t * 9) * 0.03, 0.95, 0.1, 1.42 + Math.sin(t * 9) * 0.05]); p.headX = 0.3; }, h: [0, 0, 0.6], c: 0.8 },
@@ -39,7 +42,22 @@ const ATTITUDES = {
 const GAIT = {
   nandroid: { roll: 0.13, turn: 0.17, back: 0.1, arm: 0.36, out: 0.3, el: 0.46, lean: 0.11, up: 0.15, narrow: 0.8, kick: 0.92, hips: 1.5 },
   fembot: { roll: 0.17, turn: 0.21, back: 0.09, arm: 0.42, out: 0.15, el: 0.24, lean: 0.05, up: 0.1, narrow: 0.92, kick: 0.5, hips: 2.0 },
+  basic: { roll: 0.055, turn: 0.03, back: 0.02, arm: 0.46, out: 0.07, el: 0.3, lean: 0.015, up: 0.02, narrow: 0, kick: 0, hips: 0.4 },
+  labor: { roll: 0.085, turn: 0.12, back: 0.15, arm: 0.4, out: 0.26, el: 0.5, lean: 0.1, up: -0.05, narrow: -0.12, kick: 0, hips: 1.7 },
 };
+// ... and what is each model's own in that: how much more or less of it (r roll, t turn, a arms), and how much besides (o out, e elbows, l lean, u chest up, h the head: [down, aside], b: how it bobs)
+const STEP = {
+  abacus: { a: 0.6, h: [0.12, 0] }, ledger: { a: 0.7, e: 0.2 }, tanbark: { r: 1.6, h: [0, 0.07], b: 0.2 }, vectrex: { a: 1.5, e: 0.4, l: 0.05, b: 0.3 }, clerkmate: { a: 0.35, e: 0.7, h: [0.12, 0] }, porter: { a: 0.25, e: -0.2, u: 0.06 }, tinman: { r: 2.2, a: 1.2, e: 0.2, b: 0.4 }, mimeo: { r: 1.8, a: 1.3, h: [0, 0.06], b: 0.3 }, pylon: { a: 1.4, u: 0.05 },
+  plainface: { r: 0.1, a: 0.15, t: 0.2 }, stratus: { r: 0.3, a: 0.4, u: 0.03 }, dressform: { r: 1.6, t: 2.4, a: 0.5, u: 0.08 }, helio: { r: 0.6, a: 0.6, h: [0, 0.09] }, graphite: { r: 0.4, t: 2, a: 0.7, l: 0.04 }, canton: { r: 2.0, a: 1.4, e: 0.5, b: 0.5 }, loomhand: { a: 0.5, e: 0.5, h: [0.14, 0] }, docent: { a: 0.5, u: 0.08, h: [-0.05, 0] }, civitas: { a: 1.1, l: 0.03 }, kiosk: { r: 0.6, a: 0.3, e: 0.7 }, zero: { r: 1.4, a: 0.9, h: [0.06, 0.05], b: 0.2 },
+  aurora: { r: 1.1, a: 1.1 }, celeste: { r: 0.8, u: 0.05, h: [-0.05, 0] }, vivienne: { r: 1.35, t: 1.3, a: 0.6, u: 0.07, h: [-0.06, 0] }, chromia: { r: 1.4, t: 1.4, a: 1.2 }, solstice: { a: 0.9, h: [-0.05, 0.03] }, vesper: { r: 1.2, a: 0.8, h: [0, 0.07] }, valkyr: { r: 0.5, t: 0.7, a: 1.3, e: 0.3, l: 0.06, o: 0.08 }, onyx: { r: 0.6, t: 0.6, a: 0.3, u: 0.05 }, rosalind: { a: 0.9, e: 0.3 }, isolde: { r: 0.9, a: 0.8, u: 0.05, h: [-0.04, 0.05] },
+  marquise: { r: 0.8, a: 0.4, e: 0.5, u: 0.1, h: [-0.12, 0] }, peregrine: { a: 0.8, u: 0.08 }, nova: { r: 1.1, a: 1.5, e: 0.3, b: 0.4 }, delphine: { r: 1.1, t: 1.4, a: 1.1, o: 0.1 }, tempest: { r: 0.8, a: 1.3, l: 0.08, e: 0.2 }, opaline: { a: 0.6, h: [0.05, 0.05] }, sable: { r: 1.0, a: 1.0, l: 0.04, o: 0.06 }, juno: { a: 1.3, e: 0.3, u: 0.05 }, harlow: { r: 1.5, t: 1.3, a: 0.8, h: [-0.05, 0.06] }, mirelle: { r: 0.6, a: 0.8, l: 0.05, h: [0.1, 0] },
+  clementine: { h: [0.02, 0.06] }, marigold: { r: 1.2, a: 1.3, b: 0.4 }, rosemary: { r: 0.8, a: 0.6, h: [0.05, 0.05] }, beatrix: { a: 0.7, e: 0.5, l: 0.04, h: [0.08, 0] }, tabitha: { r: 1.3, t: 1.2, a: 0.8, h: [-0.08, 0.05] }, winifred: { r: 0.4, t: 0.5, a: 0.3, e: 0.4, u: 0.08, h: [-0.04, 0] }, odette: { r: 0.6, a: 0.7, o: 0.18, u: 0.06, b: 0.9, h: [-0.06, 0] }, philippa: { a: 1.4, l: 0.05, b: 0.4 }, cordelia: { a: 1.2, l: 0.04 }, dorothea: { r: 0.7, a: 0.7 },
+  henrietta: { a: 0.4, e: 0.6, h: [0.12, 0] }, josephine: { r: 1.3, a: 1.4, o: 0.08, b: 0.3 }, lavinia: { r: 1.2, a: 0.7, h: [-0.03, 0.08] }, millicent: { r: 1.2, a: 0.8, b: 0.3, h: [0, 0.07] }, ottilie: { r: 0.4, t: 0.4, a: 1.1, b: 0.2 }, prudence: { a: 0.5, e: 0.5, l: 0.05, h: [0.08, 0] }, susannah: { r: 1.5, t: 1.3, a: 1.2 }, theodora: { r: 0.6, a: 0.5 }, verity: { r: 0.6, a: 0.9, u: 0.04 }, wilhelmina: { r: 0.5, a: 0.3, e: 0.5, u: 0.1, h: [-0.12, 0] },
+  hauler: { l: 0.05, r: 1.1 }, pioneer: { r: 1.3, a: 1.4, o: 0.1, b: 1.1, l: -0.05 }, ironclad: { r: 1.7, t: 0.6, a: 0.8, b: 0.3 }, stevedore: { r: 1.6, a: 1.2, o: 0.1 }, girder: { r: 0.6, a: 1.1, t: 0.7 }, mason: { r: 0.8, a: 0.7 }, warden: { r: 0.5, a: 0.8, u: 0.06, l: -0.05 }, bastion: { r: 0.8, a: 0.6, e: 0.4, l: 0.05 }, sentry: { r: 0.4, a: 1.2, e: 0.1, u: 0.06, l: -0.03 }, grenadier: { r: 1.4, t: 1.3, a: 0.9, o: 0.12, b: 0.4 },
+  foreman: { a: 1.3, u: 0.06, l: -0.03 }, driller: { r: 1.2, a: 0.6, l: 0.05, h: [0.1, 0] }, welder: { a: 0.8, h: [0.1, 0] }, fireline: { a: 1.2, l: 0.06 }, harvester: { r: 1.3, a: 1.0, l: 0.02 }, dockhand: { r: 1.3, a: 1.5, e: -0.2, l: 0.08 }, wrecker: { r: 1.5, a: 1.0, o: 0.14, l: 0.05 }, paladin: { r: 0.6, a: 0.9, u: 0.07, l: -0.04 }, quarry: { r: 1.2, a: 0.8, l: 0.12, h: [0.12, 0] }, goliath: { r: 0.7, a: 0.5, e: 0.3, l: 0.1, h: [0.1, 0], b: 0.2 },
+};
+// (standing on a floor there are things one does not do)
+const AFOOT = new Set([...IS.job].filter((k) => !['swim', 'skate', 'swingup', 'moonwalk', 'bars', 'tuck', 'lift', 'bend', 'exits'].includes(k)));
 const WHO = { nandroid: ['clasped', 'behind', 'offer', 'chin', 'cuffs', 'apron', 'tiptoe'], fembot: ['crossed', 'behind', 'chin', 'clasped'] };
 
 export class Moves {
@@ -47,8 +65,10 @@ export class Moves {
     this.m = m; this.cls = cls; this.flat = cls === 'basic' || cls === 'tracked';
     this.servo = { basic: 9, labor: 6.5, fembot: 11, nandroid: 13, tracked: 7, errand: 10 }[cls] || 10;
     this.gait = null; this.t = 0; this.act = null; this.at = 0; this.hop = 0; this.hand = { L: [0, 0, 0], R: [0, 0, 0], cL: 0.3, cR: 0.3 }; this.tw = 0; this.twitch = [0, 0, 0, 0, 0, 0];
-    this.rest = 3 + (m.app && m.app.seed || 1) % 7; this.att = null; this.step = {}; this.prop = null; this.o = { lean: 0, dy: 0, lie: 0, spin: 0 };
+    this.rest = 3 + (m.app && m.app.seed || 1) % 7; this.att = null; this.step = {}; this.prop = null; this.o = { lean: 0, dy: 0, lie: 0, spin: 0 }; this.P = fresh(); this.key = null; this.know();
   }
+  // which model it is: whose head it has
+  know() { const h = this.m.looks && this.m.looks.head, k = h ? h.key : ''; if (k === this.key) return; this.key = k; this.own = own(this.cls, k); this.jobs = (this.own.foot ? this.own.foot.split(' ') : this.own.m).filter((q) => AFOOT.has(q)); const g = GAIT[this.cls], s = STEP[k] || {}; if (g) this.g = { ...g, roll: g.roll * (s.r ?? 1), turn: g.turn * (s.t ?? 1), arm: g.arm * (s.a ?? 1), out: g.out + (s.o || 0), el: Math.max(0.05, g.el + (s.e || 0)), lean: g.lean + (s.l || 0), up: g.up + (s.u || 0), h: s.h || null, bob: s.b || 0 }; else this.g = null; }
 
   // what is its own about the stride (gait.js)
   style(o) { const q = GAIT[this.cls]; o.narrow = q ? q.narrow : this.cls === 'labor' ? -0.12 : 0; o.kick = q ? q.kick : 0; o.hips = q ? q.hips : this.cls === 'labor' ? 1.7 : 0.4; }
@@ -61,6 +81,7 @@ export class Moves {
     T('pelvisZ', load * q.roll * (1 - run * 0.55)); T('spineZ', -load * q.roll * 0.95 * (1 - run * 0.55)); T('chestZ', -load * 0.035); T('pelvisY', -w * q.turn); T('chestY', w * (q.turn * 0.5 + q.back + run * 0.08));
     T('shLX', -a * A + sweep); T('shRX', a * A + sweep); T('shLZ', Math.min(p.shLZ, -out - Math.max(0, a) * 0.05)); T('shRZ', Math.max(p.shRZ, out + Math.max(0, -a) * 0.05)); T('elL', q.el + Math.max(0, -b) * 0.34 + run * 0.3); T('elR', q.el + Math.max(0, b) * 0.34 + run * 0.3);
     p.chestX -= q.up * k * (1 - run * 0.4); const H = this.hand; H.L[0] = -0.42 - b * 0.22; H.R[0] = -0.42 + b * 0.22; if (this.cls === 'nandroid') { H.L[2] = 0.24; H.R[2] = -0.24; } H.cL = Math.max(H.cL, 0.12); H.cR = Math.max(H.cR, 0.12);
+    if (q.h) { p.headX = (p.headX || 0) + q.h[0] * k; p.headZ = (p.headZ || 0) + q.h[1] * k; } this.bob = q.bob ? Math.abs(Math.sin(f)) * q.bob * k : 0;
     return lerp(q.lean, 0.3, run) * k * Math.max(0, ahead);
   }
 
@@ -141,7 +162,7 @@ export class Moves {
       }
       case 'cry': case 'cower': case 'pray': H.cL = H.cR = 0.5; break;
       case 'rage': case 'fight_stance': case 'mine': case 'hammer': case 'chop': case 'build': case 'saw': H.cL = H.cR = 1.5; break;
-      case 'idle': case 'talk': case 'stand_guard': if (!moving && !s.pose && !s.sit && !s.wp && !s.hw && !this.flat && WHO[this.cls]) this.attitude(p, s, dt, o); break;
+      case 'idle': case 'talk': case 'stand_guard': if (!moving && !s.pose && !s.sit && !s.wp && !s.hw && this.cls !== 'tracked' && this.cls !== 'errand') { this.know(); this.attitude(p, s, dt, o); } else this.job = null; break;
       default: break;
     }
     if (s.pose && s.pose !== null) { const q = { hands_clasped: 0.9, arms_crossed: 0.6, arms_behind_back: 0.8, thinking: 0.7, hug_self: 0.4 }[s.pose]; if (q) H.cL = H.cR = q; }
@@ -159,11 +180,19 @@ export class Moves {
 
   // what she does with herself when there is nothing to do: one thing for a while, then arms at her sides, then another
   attitude(p, s, dt, o) {
-    const list = WHO[this.cls], em = s.em ? s.em[0] : null, H = this.hand;
-    this.rest -= dt;
+    const list = WHO[this.cls], em = s.em ? s.em[0] : null, H = this.hand, low = s.em && s.em[1] > 0.55 && ['sadness', 'grief', 'fear', 'shame', 'anger'].includes(em);
+    this.rest -= dt; const J = this.job; if (J) { J.t += dt; const k = Math.min(1, J.t / 0.5, Math.max(0, this.rest) / 0.5); if (this.rest <= 0 || low) { this.job = null; this.rest = 4 + Math.random() * 9; return; } const P = clear(this.P); J.q.T = this.t; ACTS[J.k](P, J.t * J.sp, J.q); return this.mime(p, P, smooth(k), o); }
+    if (this.rest <= 0 && !this.att && this.jobs.length && !low && !s.held && Math.random() < (list ? 0.5 : 0.62)) { const n = this.jobs.length; this.job = { k: this.jobs[Math.random() < 0.6 ? 0 : Math.floor(Math.random() * n)], t: 0, sp: this.own.q * (0.85 + Math.random() * 0.2) * (this.flat ? 0.85 : 1), q: { s: Math.random() < 0.65 ? 1 : -1, r: [Math.random(), Math.random(), Math.random(), Math.random()], T: 0, k: 0 } }; this.rest = 5 + Math.random() * 9; return; }
+    if (!list) { if (this.rest <= 0) this.rest = 4 + Math.random() * 8; return; }
     if (this.rest <= 0) { if (this.att) { this.att = null; this.rest = 3 + Math.random() * 6; } else { let k = list[Math.floor(Math.random() * list.length)]; if (em === 'fear' || em === 'anxiety') k = 'clasped'; else if (em === 'joy' && Math.random() < 0.5) k = 'tiptoe'; else if (em === 'boredom') k = 'behind'; this.att = k; this.rest = 5 + Math.random() * 8; } }
     const A = this.att && ATTITUDES[this.att]; if (!A || s.em && s.em[1] > 0.55 && ['sadness', 'grief', 'fear', 'shame', 'anger'].includes(em)) return;
     A.p(p, this.t); if (A.dy) o.dy += A.dy(this.t); const h = A.h || [0, 0, 0], r = A.hr || h; H.L[0] = h[0]; H.L[1] = -h[1]; H.L[2] = -h[2]; H.R[0] = r[0]; H.R[1] = r[1]; H.R[2] = r[2]; H.cL = A.hr ? 0.3 : A.c; H.cR = A.c;
+  }
+
+  // a movement of mimes.js, on a body that is standing on its own feet: its arms, its back and its head
+  mime(p, P, k, o) {
+    const H = this.hand, L = P.L, R = P.R, A = this.m.arm, T = (n, v) => { p[n] = lerp(p[n] || 0, v, k); }; if (A.L) { T('shLX', L[0]); T('shLY', -L[1]); T('shLZ', -L[2]); T('elL', L[3]); H.cL = lerp(H.cL, L[4], k); H.L[0] = L[5] * k; H.L[1] = -L[6] * k; H.L[2] = -L[7] * k; } if (A.R) { T('shRX', R[0]); T('shRY', R[1]); T('shRZ', R[2]); T('elR', R[3]); H.cR = lerp(H.cR, R[4], k); H.R[0] = R[5] * k; H.R[1] = R[6] * k; H.R[2] = R[7] * k; }
+    p.headX = (p.headX || 0) + P.n[0] * k; p.headY = (p.headY || 0) + P.n[1] * k; p.headZ = (p.headZ || 0) + P.n[2] * k; p.chestX = (p.chestX || 0) + P.c[0] * k; p.chestY = (p.chestY || 0) + P.c[1] * k; p.spineZ = (p.spineZ || 0) + (P.s[2] + P.c[2]) * k; p.pelvisZ = (p.pelvisZ || 0) + P.h[2] * k; o.lean += (P.h[0] + P.s[0]) * k * 0.6;
   }
 
   onOneLeg(p, s, dt, moving, o) {
@@ -185,14 +214,15 @@ export class Moves {
       const a = this.m.arm.R || this.m.arm.L, L = a ? a.U + a.L : 8, x = this.m.j.shoulderR.position.x, k = Math.asin(clamp((this.m.wide + 0.55 - x) / L, 0, 0.7));
       if (p.shLX < 0.9 && p.elL < 0.9) p.shLZ = Math.min(p.shLZ, -k); if (p.shRX < 0.9 && p.elR < 0.9) p.shRZ = Math.max(p.shRZ, k);
     }
-    const G = GAIT[c]; if (G && moving && !this.gait && !s.sit && !s.crouch && !s.duck && !s.called) return this.walk(p, s, G);
+    this.bob = 0; this.know(); const G = this.g; if (G && moving && !this.gait && !s.sit && !s.crouch && !s.duck && !s.called) { const l = this.walk(p, s, G); if (c === 'basic') { p.pelvisY *= 0.4; } if (this.bob) this.o.dy += this.bob; return l; }
     if (c === 'nandroid') {
       if (moving) { p.shLZ -= 0.12; p.shRZ += 0.12; }
-      else if (!s.sit && !this.att && !s.pose) { p.shLZ -= 0.05; p.shRZ += 0.05; this.hand.L[2] = 0.35; this.hand.R[2] = -0.35; this.hand.cL = this.hand.cR = 0.14; }
+      else if (!s.sit && !this.att && !s.pose) { if (this.job) return 0; p.shLZ -= 0.05; p.shRZ += 0.05; this.hand.L[2] = 0.35; this.hand.R[2] = -0.35; this.hand.cL = this.hand.cR = 0.14; }
       if (!moving && !s.sit && !this.gait) { p.hipLZ = (p.hipLZ || 0) + 0.035; p.hipRZ = (p.hipRZ || 0) - 0.035; p.headZ = (p.headZ || 0) + Math.sin(t * 0.43 + 1) * 0.05; }
       return 0;
     }
     if (c === 'fembot') { if (!moving && !s.sit && !this.gait) { const k = Math.sin(t * 0.21 + (this.rest | 0)) > 0 ? 1 : -1; p.pelvisZ += 0.06 * k; p.spineZ -= 0.05 * k; if (k > 0) p.knL -= 0.14; else p.knR += -0.14; } return 0; }
+    if (this.job) return 0;
     if (c === 'labor') {
       p.shLZ -= 0.16; p.shRZ += 0.16; p.elL = Math.max(p.elL, 0.36); p.elR = Math.max(p.elR, 0.36); p.hipLZ = (p.hipLZ || 0) - 0.05; p.hipRZ = (p.hipRZ || 0) + 0.05; p.shLY += 0.12; p.shRY -= 0.12;
       if (moving) { p.chestY *= 1.8; p.chestZ = Math.sin(this.m.phase || 0) * 0.05; } else { p.knL -= 0.06; p.knR -= 0.06; }
