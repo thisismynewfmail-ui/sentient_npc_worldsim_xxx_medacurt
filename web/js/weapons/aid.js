@@ -94,6 +94,7 @@ function side(E, part, v, o) {
 const _m = V();
 function meet(E, low, out) {
   const T = E.T, k = E.k;
+  if (E.sa) { low *= 0.74; out *= 0.74; }
   _m.copy(E.me).addScaledVector(E.fwd, out * k); _m.y -= low * k;
   if (T.at) { skin(T, 'r_hand', 0, 0.5, 0.5, _h4); return _m.lerp(_h4.p, 0.4); }
   if (!E.arm) E.arm = _v.setFromMatrixPosition(T.j.shoulderL.matrixWorld).distanceToSquared(E.me) < _v2.setFromMatrixPosition(T.j.shoulderR.matrixWorld).distanceToSquared(E.me) ? 'L' : 'R';
@@ -261,7 +262,7 @@ export class Aid {
     let up = null;
     if (T) {
       if (T.M) T.M.group.updateWorldMatrix(true, true);
-      E.T = T; E.part = wp[5] || 'chest'; E.f = wp[6] || 0; E.u = wp[7] ?? 0.5; E.v = wp[8] ?? 0.5; E.t = M.wpS.t; E.clock = A.clock; E.lead = wp[3] < 0 ? -1 : 1; E.arm = A.arm; E.k = M.s;
+      E.T = T; E.part = wp[5] || 'chest'; E.f = wp[6] || 0; E.u = wp[7] ?? 0.5; E.v = wp[8] ?? 0.5; E.t = M.wpS.t; E.clock = A.clock; E.lead = wp[3] < 0 ? -1 : 1; E.arm = A.arm; E.k = M.s; E.sa = B.grip ? 1 : 0;
       E.up = wp[0] === 'helpup'; E.down = DOWN.has(wp[0]) || (E.up && !!(T.s && T.s.dn));
       this._me(M, E);
       if (E.down && T.M && T.M.fall && T.M.fall.on) T.M.fall.hush();
@@ -312,7 +313,7 @@ export class Aid {
   _near(M, E, A, name, dt) {
     const T = E.T, B = M.B, k = E.k, r = (B.upperArm + B.lowerArm - 3) * k * 0.95, at = _u.setFromMatrixPosition(M.j.hips.matrixWorld), hx = at.x, hz = at.z;
     const one = this._aim(name, E, 1, _h2), two = this._aim(name, E, -1, _h3), o = one.free ? two : one;
-    let x = 0, z = 0, turn = 0, low = 0;
+    let x = 0, z = 0, turn = 0, low = 0;                       // (sa: a person's arms, shorter than all this was written for: nearer, and further down)
     if (name === 'scoop') { /* (the ground is wherever they reach down to: no step to it) */ } else if (E.down && T.j) {
       const a = _v.setFromMatrixPosition(T.j.hips.matrixWorld), ax = a.x, az = a.z, c = _v2.setFromMatrixPosition(T.j.neck.matrixWorld), p = o.theirs ? _pole.setFromMatrixPosition(T.j['shoulder' + (E.arm || 'R')].matrixWorld) : o.p;
       let ux = c.x - ax, uz = c.z - az; const l = hypot(ux, uz);
@@ -320,14 +321,14 @@ export class Aid {
         ux /= l; uz /= l;
         // (this side of them, or that: whichever they came to, and they stay there)
         const s = (hx - ax) * -uz + (hz - az) * ux; if (!A.side || s * A.side < -0.25) A.side = s >= 0 ? 1 : -1;
-        const nx = -uz * A.side, nz = ux * A.side, along = (p.x - ax) * ux + (p.z - az) * uz, off = max(E.up ? 0.62 : 0.54, (p.x - ax) * nx + (p.z - az) * nz + 0.4);
+        const nx = -uz * A.side, nz = ux * A.side, along = (p.x - ax) * ux + (p.z - az) * uz, off = max((E.up ? 0.62 : 0.54) - E.sa * 0.08, (p.x - ax) * nx + (p.z - az) * nz + 0.4 - E.sa * 0.1);
         const wx = ax + ux * along + nx * off, wz = az + uz * along + nz * off;
         x = wx - hx; z = wz - hz;
         turn = wrap(Math.atan2(-(p.x - wx), -(p.z - wz)) - Math.atan2(-E.fwd.x, -E.fwd.z));
       }
     } else if (name === 'takeup') {
       // (an arm's length short of it, the shoulder it hangs from toward it)
-      const p = o.p, dx = hx - p.x, dz = hz - p.z, l = hypot(dx, dz), w = 9 * k, nx = l > 0.06 ? dx / l : -E.fwd.x, nz = l > 0.06 ? dz / l : -E.fwd.z;
+      const p = o.p, dx = hx - p.x, dz = hz - p.z, l = hypot(dx, dz), w = (M.B.grip ? 7.4 : 9) * k, nx = l > 0.06 ? dx / l : -E.fwd.x, nz = l > 0.06 ? dz / l : -E.fwd.z;
       x = p.x + nx * w - hx; z = p.z + nz * w - hz; turn = wrap(Math.atan2(nx, nz) + 0.32 * E.lead - Math.atan2(-E.fwd.x, -E.fwd.z));
     } else if (!E.up) {
       let n = 0;
@@ -338,7 +339,7 @@ export class Aid {
       }
       if (n) { x /= n; z /= n; }
     }
-    const leg = /pelvis|buttocks|thigh|shin|foot/.test(E.part), lim = E.down ? 1.1 : leg ? 0.14 : 0.2, l = hypot(x, z), f = l > lim ? lim / l : 1, q = 1 - Math.exp(-dt * 6);
+    const leg = /pelvis|buttocks|thigh|shin|foot/.test(E.part), sa = M.B.grip ? 1 : 0, lim = E.down ? 1.1 : (leg ? 0.14 : 0.2) + sa * 0.14, l = hypot(x, z), f = l > lim ? lim / l : 1, q = 1 - Math.exp(-dt * 6);
     move(A, x * f, z * f, q, (E.down ? 1.7 : 2) * dt); A.turn += (clamp(turn, -1.5, 1.5) - A.turn) * q;
     const b0 = A.bow; A.bow = 0; this._shift(M, A); this._me(M, E);
     // (how much too high the shoulders still are, and how far over that has them bent)
@@ -347,8 +348,8 @@ export class Aid {
       const from = i * E.lead > 0 ? E.sR : E.sL, d = hypot(h.p.x - from.x, h.p.z - from.z);
       low = max(low, from.y - h.p.y - sqrt(max(0, r * r - Math.min(d, r * 0.7) ** 2)));
     }
-    const up = _v.set(0, 1, 0).transformDirection(M.j.chest.matrixWorld).y, want = clamp(low / (9.5 * k * max(0.4, sqrt(max(0, 1 - up * up)))), 0, name === 'takeup' || name === 'scoop' ? max(0, 1.5 - Math.acos(clamp(up, -1, 1))) * (name === 'scoop' ? min(1, E.t / 0.3) : 1) : E.down ? 0.95 : leg ? 0.34 : 0.28);
-    A.bow = b0 + (want - b0) * q;
+    const up = _v.set(0, 1, 0).transformDirection(M.j.chest.matrixWorld).y, want = clamp(low / (9.5 * k * max(0.4, sqrt(max(0, 1 - up * up)))), 0, name === 'takeup' || name === 'scoop' ? max(0, 1.5 + sa * (name === 'scoop' ? 0.5 : 0.3) - Math.acos(clamp(up, -1, 1))) * (name === 'scoop' ? min(1, E.t / 0.3) : 1) : (E.down ? 0.95 : leg ? 0.34 : 0.28) + sa * 0.22);
+    A.bow = b0 + (want - b0) * (sa && name === 'scoop' && want < b0 ? 1 - Math.exp(-dt * 11) : q);
     if (A.bow > 0.005) { M.j.spine.rotation.x -= A.bow * 0.55; M.j.chest.rotation.x -= A.bow * 0.45; M.j.neck.rotation.x += A.bow * 0.55; M.j.spine.updateWorldMatrix(false, true); this._me(M, E); }
     // (and never head against head: back from it, as far as that takes)
     if (T.j && !E.down) {

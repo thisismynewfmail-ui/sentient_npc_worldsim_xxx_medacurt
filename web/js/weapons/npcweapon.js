@@ -863,10 +863,11 @@ export class NpcArms {
       // (over toward that shoulder, as far as the other arm lets it - eased, as it comes and goes)
       const need = placed && !(this.kind === 'long' && this.aiming && this.name === 'aim');
       if (e < 0.05 || !need || pass === 2) { _v.copy(N.F).sub(F0); if (!need) _v.set(0, 0, 0); if (_v.lengthSq() < 1e-6 && sh.lengthSq() < 1e-6) break; _v.multiplyScalar(ease(this.lt) * ease(this.bt)); sh.lerp(_v, 1 - Math.exp(-dt * 16)); N.F.copy(F0).add(sh); pass = 2; continue; }
-      const SR = this.m.j.shoulderR.position; N.F.addScaledVector(_v.copy(SL).sub(p).normalize(), e); const C = this.C, zf = -C.cD / 2 - 0.9 - C.bu * 0.5; if (C.k < 1 && C.long && Math.abs(N.F.x) < C.cW / 2 + 0.4 && N.F.y < C.cH && N.F.z > zf && N.F.z < 2) N.F.z = zf;      // (round them, not into them)
+      const SR = this.m.j.shoulderR.position; N.F.addScaledVector(_v.copy(SL).sub(p).normalize(), e); const C = this.C, zf = -C.cD / 2 - 0.9 - C.bu * 0.5; if (C.k < 1 && C.long && Math.abs(N.F.x) < C.cW / 2 + 0.4 && N.F.y < C.cH && N.F.z > zf && N.F.z < 2) N.F.z = zf; if (C.k < 1 && C.long && F0.x > 0 && N.F.x < 0.4) N.F.x = Math.min(F0.x, 0.4);      // (round them, not into them; and no further than the middle)
       const d = N.F.distanceTo(SR); if (d > R) N.F.sub(SR).multiplyScalar(R / d).add(SR);
      }
     }
+    if (this.C.k < 1 && placed && this.C.long) { const SR = this.m.j.shoulderR.position, d = N.F.distanceTo(SR); if (d > R) N.F.sub(SR).multiplyScalar(R / d).add(SR); }
     if (key !== 'n' && key !== 'fore' && this.sh.lengthSq() > 1e-6) { this.sh.multiplyScalar(Math.exp(-dt * 16)); if (placed) N.F.add(this.sh); }
     const e = ease(this.lt);
     if (e < 1) p.lerpVectors(this.lfrm, _v3.copy(p), e);

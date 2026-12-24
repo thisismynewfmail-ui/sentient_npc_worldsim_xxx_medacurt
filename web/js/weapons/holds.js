@@ -346,7 +346,7 @@ function side(C, usual) { return C.k < 1 ? clamp(Math.acos(clamp((0.76 * C.R) / 
 // a minigun by its two top handles; a projector on the right hip, its side handle in the other hand
 function heavyAt(o, C) {
   const n = Math.min(1, (1 - (C.k ?? 1)) * 3), x = (a) => a + (1.3 - a) * n;                  // (short arms: before the middle of them, and higher)
-  if (C.M.dn < -3) V(o.F, x(C.cW / 2 - 1.2), -2.7 + n * 0.7, -C.cD / 2 - 3.2 - C.bu * 0.3); else V(o.F, x(C.cW / 2 + 0.6), -3.4 + n, -C.cD / 2 - 2.6 - C.bu * 0.3 * n);
+  if (C.M.dn < -3) V(o.F, x(C.cW / 2 - 1.2), -2.7 + n * 2.7, -C.cD / 2 - 3.2 - C.bu * 0.3); else V(o.F, x(C.cW / 2 + 0.6), -3.4 + n * 1.3, -C.cD / 2 - 2.6 - C.bu * 0.3 * n);
   o.L = 'fore'; o.pR.set(1, -0.2, 0.8); o.pL.set(-1, -0.3, 0.5);
 }
 // a point kept on them
