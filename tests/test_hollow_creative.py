@@ -471,6 +471,7 @@ def main():
                 i3t = len(ws.sent)
                 s._handle(conn, {"t": "npc_talk", "id": mask.id, "text": "What's your name?"})
                 ticks(3)
+                s._handle(conn, {"t": "npc_bye"})           # (the window shut again: the world goes on)
                 out[mode] = (alien_words(i3, mask.id), mn, mgr.engaged.get(mask.id, 0) > s.clock.t, bool(not_noticed(i3t)))
                 mgr.engaged.pop(mask.id, None)
             sw, smn = out["survival"][0], out["survival"][1]
