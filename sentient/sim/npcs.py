@@ -6532,9 +6532,10 @@ class NPCManager:
                             towns=[mrec.get("town")], imp=0)
         if mrec["id"] in self.active:
             m = self.active[mrec["id"]]
-            self.activate(nid)
+            clear = self.clear_of_hives(m.pos)
+            self.activate(nid, at=list(m.pos) if clear else None)      # (wherever she is: her home may be far off, its land not in the world)
             c = self.active.get(nid)
-            if c and self.clear_of_hives(m.pos):
+            if c and clear:
                 c.pos = list(m.pos)             # (beside her mother - never at a place in one of the Hollow's hives or
                 #                                  its pad: there she stays where activate put her, which keeps anyone
                 #                                  under 18 out of one - audit C1)
