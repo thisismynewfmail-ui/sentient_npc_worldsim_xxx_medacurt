@@ -2,8 +2,8 @@
 // the rings. kind_orrery.js fills hx {rc: the couch's lean, gz: where the outer ring's bead is, drn: how full the bowl is}.
 import { SEATS, c01, PI2, flinch, gaze, kickEnv, registerPose, seat } from './poses.js';
 
-const LEAN = 0.45;                                 // when nothing says how far the couch leans
-const lean = (h) => (typeof h.rc === 'number' && h.rc - h.rc === 0 ? Math.max(SEATS.couch.rc[0], Math.min(SEATS.couch.rc[1], h.rc)) : LEAN);
+const LEAN = 0.4, MOST = 0.47;                     // when nothing says how far the couch leans; the most it does (past 0.5 her skirt would fall from her lap)
+const lean = (h) => (typeof h.rc === 'number' && h.rc - h.rc === 0 ? Math.max(SEATS.couch.rc[0], Math.min(MOST, h.rc)) : LEAN);
 
 registerPose('orrery', {
   seat: 'couch', seatH: SEATS.couch.h, origin: 'seat',
@@ -32,13 +32,13 @@ registerPose('orrery', {
   recline: LEAN,
   gallery: [
     { seat: 'couch', hold: { m: 'endure', rc: 0.35, drn: 0 }, label: 'laid back, the bowl empty' },
-    { seat: 'couch', hold: { m: 'endure', rc: 0.61, drn: 0.9 }, label: 'the rings at speed' },
-    { seat: 'couch', hold: { m: 'struggle', sg: 1, rc: 0.61, drn: 0.5 }, s: { expr: ['angry', 0.6] }, label: 'pulling at the lines' },
-    { seat: 'couch', hold: { m: 'sag', sa: 1, rc: 0.61, drn: 1 }, s: { expr: ['tired', 0.7] }, label: 'faint' },
+    { seat: 'couch', hold: { m: 'endure', rc: 0.47, drn: 0.9 }, label: 'the rings at speed' },
+    { seat: 'couch', hold: { m: 'struggle', sg: 1, rc: 0.47, drn: 0.5 }, s: { expr: ['angry', 0.6] }, label: 'pulling at the lines' },
+    { seat: 'couch', hold: { m: 'sag', sa: 1, rc: 0.47, drn: 1 }, s: { expr: ['tired', 0.7] }, label: 'faint' },
   ],
   checks(T) {
-    const a = T.pose({ k: 'orrery', m: 'endure', rc: 0.17 }), b = T.pose({ k: 'orrery', m: 'endure', rc: 0.61 });
+    const a = T.pose({ k: 'orrery', m: 'endure', rc: 0.17 }), b = T.pose({ k: 'orrery', m: 'endure', rc: 0.47 });
     return [[a.lie < 0.01 && b.lie < 0.01, 'orrery: she reclines, never lies flat'],
-      [Math.abs(b.gx - a.gx) > 0.3, 'orrery: she leans back with the couch (' + a.gx.toFixed(2) + ' to ' + b.gx.toFixed(2) + ')']];
+      [Math.abs(b.gx - a.gx) > 0.25 && Math.abs(b.gx) < 0.5, 'orrery: she leans back with the couch, never so far that her skirt leaves her lap (' + a.gx.toFixed(2) + ' to ' + b.gx.toFixed(2) + ')']];
   },
 });

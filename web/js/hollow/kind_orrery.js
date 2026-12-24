@@ -26,7 +26,7 @@ const C = [0, 2.48, -0.1];                         // the hub: the three rings' 
 const RINGS = [[0.7, 0.34, 0.5], [0.9, -0.77, -1.1], [1.1, 0.85, 1.8]];
 const SPINE = [[0, -0.02, 1.26], [0, 0.42, 1.4], [0, 1.1, 1.49], [0, 1.95, 1.48], [0, 2.76, 1.22], [0, 3.28, 0.64], [0, 3.3, 0.12], [0, 2.96, -0.1]];
 const RACK = [0.84, 0.98, -0.14], FL = 3;          // the calyx of the flasks (the Drone takes them from beside her feet)
-const REST = [[0.05, 0.3, 1.36], [0.3, 0.27, 1.16], [0.52, 0.36, 0.78], [0.49, 0.55, 0.46], [0.392, 0.641, 0.26], [0.38, 0.65, 0.08], [0.434, 0.632, -0.08], [0.485, 0.6, -0.23]];
+const REST = [[0.05, 0.3, 1.36], [0.3, 0.27, 1.16], [0.52, 0.36, 0.78], [0.5, 0.55, 0.46], [0.447, 0.641, 0.26], [0.44, 0.65, 0.08], [0.455, 0.632, -0.08], [0.485, 0.6, -0.23]];
 const BAND = [0.485, 0.6, -0.23], BAND_H = 0.205;    // the lap ribs' roots at the arm rests' ends; their clear height as built
 const LEVER = [[0, 0, 0], [-0.44, -0.05, -0.2], [-0.86, 0.0, -0.82], [-0.92, 0.07, -1.4], [-0.78, 0.12, -1.86], [-0.64, 0.17, -1.93]];
 const PIVOT = [0, 1.0, 1.46], WEIGHT = [0, 1.42, 1.6], DROP = 0.24;       // the lever's root on the spine; the weight; how far the lever falls, rad
@@ -141,14 +141,14 @@ const KIND = {
     }
     bone.push(rootFlare([0, 0, 1.26], [0, 1, 0], 0.12, { q: far ? 0.4 : 0.6, seed: 11, spread: 2.5, h: 0.34 }));
     // the couch: a root of its own out of the deck, a cradle of ribs that carries the pad
-    const couch = seatGeo('couch', { q: far ? 0.3 : 0.4, seed: 4, w: 0.46, d: 0.36, tall: 0.5 });
+    const couch = seatGeo('couch', { q: far ? 0.3 : 0.4, seed: 4, w: 0.46, d: 0.3, tall: 0.5 });
     couch.frame.dispose(); couch.back.dispose();
-    chitin.push(couch.pad.translate(0, -0.026, 0.078));
+    chitin.push(couch.pad.translate(0, -0.026, 0.05));
     bone.push(rootFlare([0, 0, 0], [0, 1, 0], 0.07, { q: far ? 0.4 : 0.7, seg: 12, nv: 7, seed: 23, spread: 1.45, h: 0.2, roots: 3 }).rotateY(Math.PI / 6).scale(0.8, 1, 0.55).translate(0, 0, -0.21),
       sweep([[0, 0.05, -0.21], [0, 0.2, -0.14], [0, 0.33, -0.02], [0, 0.42, 0.06], [0, 0.45, 0.2]], (t) => 0.07 - 0.036 * t, { radial: far ? 5 : 7, segs: far ? 8 : 16, knot: 0.16, cap: true, q: 1 }));
     for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
       const z = -0.055 + 0.085 * i, y = 0.4 + 0.012 * i;
-      bone.push(ribBand([[s * 0.01, y - 0.03, 0.03 + z * 0.4], [s * 0.1, y - 0.015, z * 0.9], [s * 0.2, y + 0.035, z], [s * 0.238, y + 0.09, z - 0.012]], 0.028, { q: far ? 0.4 : 0.5, segs: 26, radial: 6, tip: 0.22, up: [0, 0, 1] }));
+      bone.push(ribBand([[s * 0.01, y - 0.03, 0.03 + z * 0.4], [s * 0.1, y - 0.015, z * 0.9], [s * 0.195, y + 0.025, z], [s * 0.226, y + 0.066, z - 0.012]], 0.028, { q: far ? 0.4 : 0.5, segs: 26, radial: 6, tip: 0.22, up: [0, 0, 1] }));
     }
     // her arm rests: two long ribs from the spine's foot, round and up beside her, a knuckle at each end for the lap's ribs
     for (const s of [-1, 1]) {
@@ -261,10 +261,11 @@ const KIND = {
     // 1. the machine, eased: heavy rings, a slow bowl
     s.sp += (c01(st.sp) * run - s.sp) * (1 - Math.exp(-dt * (cw ? 1.6 : 0.7)));
     s.bowl += (c01(st.bowl) - s.bowl) * (1 - Math.exp(-dt * 0.9));
-    s.rc += (0.17 + 0.44 * c01(st.tilt) - s.rc) * (1 - Math.exp(-dt * 0.75));
+    // (never past 0.5: there person.js takes her for lying, and a skirt no longer lies over her lap and knees)
+    s.rc += (0.17 + 0.3 * c01(st.tilt) - s.rc) * (1 - Math.exp(-dt * 0.75));
     s.crook += (cw - s.crook) * (1 - Math.exp(-dt * 2.2));
     s.band += (held - s.band) * (1 - Math.exp(-dt * 2.5));
-    v.back.rotation.x = s.rc - BACK0 + 0.08;            // (two fingers' width behind her)
+    v.back.rotation.x = s.rc - BACK0 + 0.12;            // (a hand's breadth behind her: her hair lies there, and a head thrown back in fright)
     // 2. the rings: each in its own plane, through its bearing; the counterweight off its mark, the outer one hangs crooked
     const w = s.sp < 0.01 ? 0 : (0.3 + 0.7 * s.sp) * Math.min(1, s.sp * 6 - 0.06);
     for (let i = 0; i < 3; i++) {
@@ -372,8 +373,8 @@ const KIND = {
       if (Math.abs(y - FOOT[1]) < 0.3 && Math.abs(z - FOOT[2]) < 0.4) { F[0] = y; F[1] = z; }             // (else she is still being laid down)
     }
     if (m.j.kneeL && m.j.kneeR) {
-      const y = (m.j.kneeL.matrixWorld.elements[13] + m.j.kneeR.matrixWorld.elements[13]) / 2 - dev.oy + 2.4 * m.s + 0.012;
-      if (y > 0.74 && y < 0.98) F[2] = y;
+      const y = (m.j.kneeL.matrixWorld.elements[13] + m.j.kneeR.matrixWorld.elements[13]) / 2 - dev.oy + 3 * m.s + 0.03;
+      if (y > 0.74 && y < 1.02) F[2] = y;
     }
   },
 
