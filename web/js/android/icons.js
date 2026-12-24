@@ -38,9 +38,9 @@ export function rigCanvas(rig, look, on = true, px = 96) {
   it.group.updateMatrixWorld(true); c = still(it.group, { w: px, h: px, fit: 0.95, yaw: rig === 'frame' ? 0.62 : Math.PI - 0.5, pitch: 0.2 }); it.dispose(); done.set(key, c); return c;
 }
 
-export function partCanvas(look, body, px = 96, on = true) {
-  const key = look + '|' + (body || '') + '|' + px + (on ? '' : '|off'); let c = done.get(key); if (c) return c;
-  warm(); const it = loose(look, body, { on }); if (!it) return null;
+export function partCanvas(look, body, px = 96, on = true, cube = null, seed = 0) {
+  const key = look + '|' + (body || '') + '|' + px + (on ? '' : '|off') + (cube ? '|c' + seed + (cube.of || []).join('~') : ''); let c = done.get(key); if (c) return c;
+  warm(); const it = loose(look, body, { on, cube, seed }); if (!it) return null;
   const [yaw, pitch, roll] = HOLD[SLOT[look.split('.')[2]]] || HOLD.torso;
   it.group.updateMatrixWorld(true);
   c = still(it.group, { w: px, h: px, fit: 0.93, yaw, pitch, roll });
@@ -49,7 +49,7 @@ export function partCanvas(look, body, px = 96, on = true) {
   done.set(key, c); return c;
 }
 
-setLookIcons((inst) => (inst.look && !inst.rig ? partCanvas(inst.look, inst.body || null, 96, !inst.dark) : rigCanvas(inst.rig || inst.k.slice(4), inst.look || null, !inst.dark)));
+setLookIcons((inst) => (inst.look && !inst.rig ? partCanvas(inst.look, inst.body || null, 96, !inst.dark, inst.cube || null, inst.cube ? strSeed(inst.aid || 'x') % 9973 : 0) : rigCanvas(inst.rig || inst.k.slice(4), inst.look || null, !inst.dark)));
 
 // the machines, the bins, the pods as things in a pack (blocks that are drawn by fixtures.js have no cube to show)
 const SHOWN = { limb_bin: ['n.3.la.3.777777700000', 'b.4.ra.3.777777700000', 'f.7.la.2.777777700000', 'l.2.ra.3.777777700000'], limb_heap: ['b.9.ll.2.777777700000', 'n.6.ra.2.777777700000', 'f.2.rl.1.777777700000'], body_stand: ['n.2.t.4.777777700000+n.2.la.4.777777700000'] };

@@ -10,6 +10,8 @@ import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
 import { Fixtures } from './fixtures.js';
 import { PlantView } from './plant/view.js';
+import { PlantPanel, IntakeWindow, StoreWindow } from './plant/windows.js';
+import { uiConfirm } from '../dialog.js';
 import { setSeen, lying, inHand, lookOf } from './held.js';
 import { setWornSeen, setWind, Aloft } from './worn.js';
 import { seeded } from './kit.js';
@@ -39,6 +41,14 @@ export class Androids {
   carry(pos) { for (const p of this.plants.values()) { const v = p.far < 1 ? p.carry(pos) : null; if (v) return v; } return null; }
   // the name of the machine a cell is part of
   machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
+
+  // its windows (plant/windows.js): a machine's own, the counter's, the shop's - and what is asked before somebody who is awake goes in
+  onPlantWindow(m) {
+    const ui = this.game.ui, K = { plant_panel: ['plant', PlantPanel], plant_intake: ['plant_intake', IntakeWindow], plant_store: ['plant_store', StoreWindow] }[m.t], shut = (k) => { const w = ui.find(k); if (w) { w.obj.gone = true; ui.close(w); } };
+    if (m.t === 'plant_close') { shut('plant_intake'); shut('plant_store'); return; } if (m.t === 'plant_sure') { const w = ui.find('plant_intake'); if (w && m.id === null) w.obj.sure(m); else this._feedSure(m); return; }
+    const w = ui.find(K[0]); if (w && (K[0] !== 'plant' || (w.obj.m.k === 'mains') === (m.k === 'mains'))) { w.obj.refresh(m); return; } if (w) shut(K[0]); if (!m.first) return; this.game.openWin(new K[1](this.game, m), { dim: K[0] === 'plant' && m.k !== 'mains' ? false : undefined });
+  }
+  async _feedSure(m) { if (await uiConfirm(`${m.name} is awake, and has seen where you are taking them.`, { title: m.label, ok: 'Put them in', cancel: 'Let them be', danger: true, icon: 'warn' })) this.game.link.send({ t: 'plant_op', key: m.key, id: m.id, op: 'feed', arg: m.arg, sure: true }); }
 
   // your own kite, while it is up: the string goes from your hand
   _kite(dt) {
@@ -107,6 +117,11 @@ export class Androids {
       case 'sever': au._burst(900, 0.16, 0.6 * v, 0.9); au._burst(3200, 0.12, 0.35 * v, 4, 'bandpass', 0.05); break;
       case 'spark': for (let i = 0; i < 4; i++) au._burst(3800 + i * 500, 0.03, 0.35 * v, 5, 'bandpass', i * 0.05); break;
       case 'weld': for (let i = 0; i < 6; i++) au._burst(4200, 0.05, 0.2 * v, 3, 'bandpass', i * 0.09); break;
+      // (at a reclamation works: the red button, the hook that lets go, a lever, a shove)
+      case 'estop': au._burst(300, 0.08, 0.9 * v, 1.2); au._tone(m.on ? 220 : 96, 0.5, 0.4 * v, 'square', m.on ? 0.3 : 1.8, 0.05); break;
+      case 'unhook': au._burst(1900, 0.04, 0.5 * v, 6); au._tone(620, 0.4, 0.2 * v, 'triangle', 0.7, 0.03); au._burst(300, 0.2, 0.5 * v, 0.9, 'lowpass', 0.32); break;
+      case 'lever': au._burst(900, 0.05, 0.5 * v, 3); au._tone(130, 0.12, 0.3 * v, 'square', 0.7, 0.06); au._burst(420, 0.1, 0.5 * v, 1.2, 'bandpass', 0.16); break;
+      case 'shoved': au._burst(260, 0.14, 0.8 * v, 0.9, 'lowpass'); { const P = this.game.player; if (P && Array.isArray(m.v) && !P.noclip) { P.vel[0] += m.v[0]; P.vel[1] += m.v[1] || 0; P.vel[2] += m.v[2] || 0; P.camKick = (P.camKick || 0) + 0.05; } } break;      // (somebody who works there has pushed you: always at a machine)
       case 'press': au._tone(70, 0.9, 0.5 * v, 'sawtooth', 0.5); au._burst(260, 0.6, 0.6 * v, 0.7, 'lowpass', 0.3); break;
       case 'tend': au._burst(1300, 0.08, 0.25 * v, 2); break;
       case 'sing': this._sing(m, v); break;

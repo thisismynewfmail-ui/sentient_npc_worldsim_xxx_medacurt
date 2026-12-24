@@ -98,7 +98,7 @@ class Trade:
             out.append({"ref": "a:%s" % n.id, "kind": "unit", "name": n.d["first"], "cls": n.ad["cls"], "label": K.CLASS[n.ad["cls"]]["label"], "model": n.label(), "form": n.form(), "q": n.part("head")["q"], "look": P.look(n.part("head")),
                         "body": P.look(n.part("torso")) if n.part("torso") else None, "grade": g, "kg": kg, "pay": c, "alive": not n.body.unconscious, "carried": mine, "far": not mine and math.dist(n.pos, at) > REACH,
                         "years": max(0, self.m.year() - int(n.ad.get("made") or 0)), "like": round(r.get("like", 0.0), 2), "with": round(max(0.0, (self.m.now() - (n.ad.get("bond") or {}).get("t", self.m.now())) / DAY), 1),
-                        "things": sum(1 for x in n.inv.slots if x) + len(n.outfit or {})})
+                        "things": sum(1 for x in n.inv.slots if x) + len(n.outfit or {}), "outfit": n.outfit or {}})
         return out
 
     # ------------------------------------------------------------------ the windows

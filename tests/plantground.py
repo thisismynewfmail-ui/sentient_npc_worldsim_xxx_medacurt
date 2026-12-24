@@ -133,15 +133,30 @@ def main(data, culture="meridian", secs=240.0):
     e, p = stand(s, x, z, culture)
     at = p.pl.p(14.5, 0, 6.5)
     s.player.pos, s.player.gamemode = [at[0], at[1] + .1, at[2]], "creative"
+    from sentient.androids import maker as MK, parts as P
+    from sentient.items import items as I
+    m, pl = s.androids, s.player
+    town = s.town_by_id[e["key"].split(":")[0]]
+    for k, (cls, form) in enumerate((("nandroid", None), ("basic", None), ("fembot", "head"), ("labor", None))):       # (somebody left here before, so there are stubs)
+        d = m.create(cls, k + 1, town=town, role="shop" if form else "maid", pos=list(pl.pos), own=pl.id, **({"form": form} if form else {}))
+        q = m.bring(d["id"])
+        p.hand_in(aid=q.id, by=pl.id)
     t0, n = time.time(), 0
     while n * 0.1 < secs and time.time() - t0 < 50:
         s.clock.t += 0.1
         s.androids.plants.step(0.1)
         h.sent.clear()
         n += 1
+    for k, cls in enumerate(("nandroid", "fembot")):                                      # (... and two who came along today, a head in the hand, parts, metal)
+        d = m.create(cls, k + 4, town=town, role="maid", pos=[pl.pos[0] + 1.5 - 3 * k, pl.pos[1], pl.pos[2]], own=pl.id)
+        q = m.bring(d["id"])
+        m.stand(q, [pl.pos[0] + 1.5 - 3 * k, pl.pos[1], pl.pos[2]])
+    for slot in ("l_arm", "r_leg", "torso"):
+        pl.inv.add(P.item(MK.loose_part(m.rng, slot)))
+    pl.inv.add(I.make("scrap_metal", 14))
+    pl.wallet = 900.0
     O = p.pl.p(0, 0, 0)
     print(json.dumps({"key": p.key, "corner": [round(v, 2) for v in O], "box": [e["x0"], e["y"], e["z0"], e["x1"], e["z1"]], "cargo": len(p.c)}))
-    app.settings["android"] = app.settings.get("android") or {}
     s.save()
     T.leave(0)
 
