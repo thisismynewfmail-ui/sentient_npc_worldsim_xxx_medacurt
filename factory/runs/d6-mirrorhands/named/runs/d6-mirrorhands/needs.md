@@ -1,4 +1,4 @@
-# d6-mirrorhands: needs (faults in files of others; none edited). State: repair round 1, factory-next d219a82a merged
+# d6-mirrorhands: needs (faults in files of others; none edited). State: repair 1 finished, factory-next 3076f61c merged
 
 **For everyone**
 - A number passed to a function that V8 does not inline is boxed, and so is one it returns (`glowStep`, `c01`, `Color.lerp`, a `dt` argument): 16 bytes a call. Write it out, or pass the record.
@@ -6,6 +6,7 @@
 - The scratchpad's top folder is shared (LESSON 102); keep scripts in a folder of your own.
 
 **Open**
+- **tools/hollow_devices_gallery.mjs, line 248: `const H = 128`** (stops the pictures of EVERY kind): the world is 192 high now, so the gallery finds no device: only the grey anchor block is drawn, rc is still 0 and just review.md says FAIL. Seen on factory-next 3076f61c. Fix: 192, or WORLD_H of web/js/shapes.js; and rc 1 when a kind draws nothing. The same number stands in runs/devkit/demo/look/_device.mjs line 23 (check_fit, sketch), whose _mods.py must also copy the folder `kit`, and in tests/kinds/lexicon.py line 406 (that check may break as mine did).
 - **tools/hollow_devices_gallery.mjs**, `boxAt` for the anchor (line 309 ff.): it still draws a stand-in slab for the anchor block, which the game no longer draws (kitc ead6726, registry field `bare`). Fix: skip the box when the block is `bare` and the kind's model stands. My pictures show a grey slab at the seat that is not in the game.
 - **The panel's Hive tab, Lines**: the line `hands` is shown by its raw key, with no level (the framework's widget; seen by the client verifier). Fix: a label for the knowledge keys ("Hand patterns") and the mean of `study.hands`.
 - **Palate**: the design gives its recipe +0.5 x `study.hands.cooking`; not read when I looked. My panel shows no gain.
