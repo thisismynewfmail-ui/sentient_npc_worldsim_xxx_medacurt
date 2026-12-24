@@ -21,3 +21,7 @@ SKIP (not there yet) tests/test_hollow_factory_world.py
 [tests/test_hive_gen2.py] test_hive_gen2 rc=0 96s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18342_test_hive_gen2.log
 [tests/test_hollow_work_devices.py] test_hollow_work_devices rc=0 37s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18338_test_hollow_work_devices.log
 [tests/test_creative.py] test_creative rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18404_test_creative.log
+[tests/test_hollow_controls_fuzz.py] test_hollow_controls_fuzz rc=0 320s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18397_test_hollow_controls_fuzz.log
+[tests/test_hollow_captive_mind.py] test_hollow_captive_mind rc=1 54s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18315_test_hollow_captive_mind.log
+[tests/test_hollow_body_devices.py] test_hollow_body_devices rc=0 60s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18340_test_hollow_body_devices.log
+[tests/test_town_safety.py] test_town_safety rc=1 243s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18428_test_town_safety.log
