@@ -469,6 +469,7 @@ async function renderPairs(page, sheet, clothes) {
   return page.evaluate(async ({ sheet, clothes, zoom }) => {
     const THREE = await import('three');
     const P = await import('/js/person.js');
+    await import('/js/folk/index.js');
     const S = await import('/js/hollow/standins.js');
     const DV = await import('/js/hollow/devices.js');
     const BM = await import('/js/hollow/bmat.js');

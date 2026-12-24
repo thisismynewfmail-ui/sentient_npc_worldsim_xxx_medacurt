@@ -100,7 +100,8 @@ function judge(R) {
     if (r.standins) { const n = r.standins.drawn.filter((v) => v === 'standin').length; g(n >= r.standins.places, `stand-ins: ${n} crowd figures for ${r.standins.places} occupied places`); }
     if (r.people && r.people.length) {
       const cut = (r.cells || []).filter((c) => c.cut);
-      g(cut.length ? 'flag' : true, `no picture shows someone by the hips with her head out of it${cut.length ? ' - but: ' + cut.map((c) => c.label).join(', ') + ' (the kind\'s own `detail`: aim it at the device\'s work or at her face)' : ''}`);
+      g(cut.length ? 'flag' : true, `no picture shows someone by the hips with her head out of it${cut.length ? ' - but: ' + cut.map((c) => c.label).join(', ') + ' (aim it at the device\'s work or at her face)' : ''}`);
+      if (r.detail) g('flag', 'the kind\'s own `detail` points the close look at ' + r.detail + ': the close cells were aimed at her face instead (its owner: aim `detail` at the device\'s work or at her face)');
     }
     if (r.people) g(r.people.every((p) => p.k), `occupants posed by their kind's hold (${r.people.map((p) => p.k + '/' + p.m).join(', ') || 'none'})`);
     if (r.chore) {
@@ -379,6 +380,7 @@ async function pageSetup({ data, opt }) {
   const THREE = await import('three');
   const DV = await import('/js/hollow/devices.js');
   const PM = await import('/js/person.js');
+  await import('/js/folk/index.js');                        // (the people as the game draws them)
   const { setReg } = await import('/js/reg.js');
   const icons = await import('/js/icons.js');
   const PZ = await import('/js/hollow/poses_all.js');
@@ -416,7 +418,7 @@ async function pageSetup({ data, opt }) {
   G.kinds = KINDS;
 
   // ---- a tiny world (chunks as world.js keeps them; the anchors' tiles; stand-in meshes for the blocks themselves)
-  const H = 128, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const H = SH.WORLD_H, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const reg = { blocks: data.blocks, items: data.items || {}, clothes: data.clothes || {} };
   const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
   const chunks = new Map();
@@ -555,7 +557,7 @@ async function pageSetup({ data, opt }) {
   SH.setup(reg.blocks);
   const GW = new WM.World(game), t0 = performance.now();
   GW.init(reg, tiles, scene);
-  for (const m of [GW.materials.opaque, GW.materials.cutout, GW.materials.blend]) Object.assign(m.uniforms, shared);
+  for (const m of Object.values(GW.materials)) if (m.isShaderMaterial) Object.assign(m.uniforms, shared);
   Object.assign(GW.materials.shared, shared);
   world.materials = GW.materials;
   Object.assign(GW, { chunks, viewDist: Infinity, _neighboursReady: () => true });
@@ -828,6 +830,14 @@ async function pageSetup({ data, opt }) {
     const dev0 = () => devAt(ao);
     const det = [so.x + 0.5 + dt[0], so.y + dt[1], so.z + 0.5 + dt[2]];
     const errs0 = D._errs.size;
+    // a close look goes where the kind's `detail` points it - but never at a captive's body with her head out of the picture
+    // (design/dark.md 2: no camera lingers on a body as one): then at her face, no nearer than a metre, and the kind's
+    // `detail` is flagged
+    const close = (n, label) => {
+      let c = shot(det, dt[3], dt[4], dt[5], n), to = window.__toFace(cam, held());
+      if (to) { info.detail = 'her body, her head out of it'; c = shot(to, Math.max(1, dt[3]), dt[4], dt[5], 4); label += ' (at her face)'; }
+      add(c, label);
+    };
     // 1-3 occupied: day, night, another side at night
     setLight(false); step(30);
     add(shot(midOf(so, up), dist, az, el, 40), kind + ' occupied - day');
@@ -848,7 +858,7 @@ async function pageSetup({ data, opt }) {
     const st2 = M.demo && M.demo.st2 && typeof M.demo.st2 === 'object' ? M.demo.st2 : null;
     if (st2) setTile(ao, { st: JSON.parse(JSON.stringify(st2)) });
     setLight(false);
-    add(shot(det, dt[3], dt[4], dt[5], st2 ? 60 : 20), kind + ' working state, close (' + (st2 ? 'demo.st2' : 'demo.st: no st2') + ')');
+    close(st2 ? 60 : 20, kind + ' working state, close (' + (st2 ? 'demo.st2' : 'demo.st: no st2') + ')');
     if (st2) { setTile(ao, { st: JSON.parse(JSON.stringify(M.demo.st || {})) }); step(20); }
     // 6 stand-ins at night: the live people gone from the snapshot - the crowd draws the tile's looks
     setLight(true);
@@ -868,9 +878,9 @@ async function pageSetup({ data, opt }) {
     add(shot(midOf(so, up), 70, az - 0.3, 0.12, 45), kind + ' occupied - 70 m (tier ' + (dev0() ? dev0().tierN : '?') + ', ' + (D.imp ? D.imp.n : 0) + ' beacons)');
     // 9, 10 close look, day and night
     setLight(false);
-    add(shot(det, dt[3], dt[4], dt[5], 30), kind + ' close look - day');
+    close(30, kind + ' close look - day');
     setLight(true);
-    add(shot(det, dt[3], dt[4], dt[5], 20), kind + ' close look - night');
+    close(20, kind + ' close look - night');
     // budgets as test_hollow_factory_client reads them: near (L0) and far (L1, between full and any), and drawn alone
     look(midOf(so, up), dist, az, el); step(20);
     const d0 = dev0();
