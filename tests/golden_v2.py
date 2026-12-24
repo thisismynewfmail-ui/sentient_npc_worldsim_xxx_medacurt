@@ -18,6 +18,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+from oldworld import old_layers              # noqa: E402
+
 GOLDEN = os.path.join(HERE, "golden_v2.json")
 CASES = [("default", 4242, 2048, None), ("canyon_future", 777, 2048, {"terrain": "canyonlands", "era": "future"})]
 
@@ -60,8 +63,8 @@ def fingerprint_case(seed, size, opts):
         cells.append((int(p["x"]) >> 4, int(p["z"]) >> 4))
     for (cx, cz) in cells:
         ch = G.generate(ctx, cx, cz)
-        out["chunks"]["%d,%d" % (cx, cz)] = hashlib.sha1(ch.ids.tobytes() + bytes(ch.meta) +
-                                                         json.dumps(ch.tiles, sort_keys=True, default=str).encode() +
+        ids, meta, tiles = old_layers(ch)
+        out["chunks"]["%d,%d" % (cx, cz)] = hashlib.sha1(ids + meta + json.dumps(tiles, sort_keys=True, default=str).encode() +
                                                          json.dumps(getattr(ch, "spawns", None), sort_keys=True, default=str).encode()
                                                          ).hexdigest()
     return out

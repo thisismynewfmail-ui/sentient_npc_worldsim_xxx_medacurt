@@ -23,6 +23,7 @@ from ..world import blocks as B
 from . import HEAD, PART, is_android
 from . import bond as BD
 from . import machines as MC
+from . import ops as OP
 from . import persona as AP
 from . import pronoun as PN
 from .devices import PUBLIC
@@ -434,9 +435,12 @@ class Use(A.Action):
         else:
             n.anim = "idle"
         if not self.served and self.t > 2.2:
+            dv = ctx.s.androids.devices
+            if dv.ops.busy(o):
+                return "run" if self.t < 14.0 else "done"     # (somebody else is not quite finished)
             self.served = True
-            ctx.s.androids.devices.serve(n, o, ctx.now())
-        return "done" if self.t > 2.2 + secs else "run"
+            self.secs = 2.2 + max(secs, dv.ops.run(o, OP.SERVES.get(self.k, "seen"), lambda: dv.serve(n, o, ctx.now()), by=n.id) + 0.4) + max(0.0, self.t - 2.3)
+        return "done" if self.served and self.t > self.secs else "run"
 
     def stop(self, n, ctx):
         n.held = None

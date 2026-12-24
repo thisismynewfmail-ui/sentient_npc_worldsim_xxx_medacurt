@@ -9,9 +9,10 @@ fields come from your KindSpec row, the last line is `register(YourKind)`, and D
 """
 import math
 import os
+import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))        # (the file read by itself: the game's modules)
+sys.path[:0] = [os.path.dirname(os.path.dirname(os.path.abspath(__file__)))]     # (the game, when this file is run or imported alone)
 
 from sentient.core.rng import clamp
 from sentient.hollow import devices as DV
@@ -350,7 +351,6 @@ EFFECTS = {"sigil": "lockout:2", "cover": "(step)", "slip": "line_zero:mainsprin
 
 def install():
     """The demo registered for this process, its words loaded as a kind's own are (panel_text.load_klines checks them)."""
-    import sys
     import types
     import hollowstand as HS
     HS.standin_kind("demo", cls=Demo, label="Slow Bench", name="Slow Bench", noun="the slow bench", slots=3, deck=(1,), pose="demo",
@@ -361,3 +361,8 @@ def install():
     sys.modules.update({"demo_klines": pkg, "demo_klines.demo": mod})
     T.load_klines("demo_klines", ["demo"])
     return DV.KINDS["demo"]
+
+
+if __name__ == "__main__":                 # (run alone: judged as every kind is)
+    sys.exit(subprocess.call([sys.executable, "-B", os.path.join(os.path.dirname(os.path.abspath(__file__)), "test_hollow_panel_kind.py"),
+                              "--kind", "demo"] + sys.argv[1:]))

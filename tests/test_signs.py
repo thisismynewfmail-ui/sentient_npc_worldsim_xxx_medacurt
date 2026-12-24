@@ -34,6 +34,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import clientjs                      # noqa: E402 - beside this file
+
 FAILS = []
 
 
@@ -130,7 +132,7 @@ globalThis.self = { postMessage: (m) => { res = m; } };
 await import('./mesher.mjs');
 const faces = new Uint16Array(blocks.length * 6), front = new Int32Array(blocks.length).fill(-1), colors = blocks.map((b) => b.color);
 self.onmessage({ data: { type: 'init', blocks, faces, front, colors } });
-const W = 32, H = 128, P = 8;
+const W = 32, H = 192, P = 8;
 const ids = new Uint16Array(W * W * H), meta = new Uint8Array(W * W * H), bio = new Uint8Array(W * W).fill(4);
 const at = (lx, y, lz) => ((lx + P) * W + (lz + P)) * H + y;
 for (let x = 0; x < W; x++) for (let z = 0; z < W; z++) for (let y = 0; y <= 10; y++) ids[(x * W + z) * H + y] = B.stone;
@@ -207,10 +209,11 @@ def node_part():
     from sentient.world import blocks as B
     tmp = tempfile.mkdtemp(prefix="signs_node_")
     try:
+        clientjs.folder(tmp)
         for name, src in (("shapes.mjs", "shapes.js"), ("biomes.mjs", "biomes.js"), ("emitters.mjs", "emitters.js"), ("mesher.mjs", "mesher_worker.js"),
                           ("signtext.mjs", "signtext.js")):
             with open(os.path.join(ROOT, "web", "js", src), "r", encoding="utf-8") as f:
-                txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+                txt = clientjs.mjs(f.read())
             with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
                 f.write(txt)
         with open(os.path.join(tmp, "blocks.json"), "w", encoding="utf-8") as f:
@@ -232,12 +235,12 @@ def node_part():
 # ------------------------------------------------------------------------------------------------- 2. the server
 def payload_tiles(data):
     magic, cx, cz, ver, tl = struct.unpack_from("<4siiII", data, 0)
-    off = struct.calcsize("<4siiII") + 16 * 16 * 128 * 3
+    off = struct.calcsize("<4siiII") + 16 * 16 * 192 * 3
     return json.loads(data[off:off + tl].decode("utf-8")), ver
 
 
 def tile_key(x, y, z):
-    return str((((x & 15) << 4) | (z & 15)) * 128 + y)
+    return str((((x & 15) << 4) | (z & 15)) * 192 + y)
 
 
 def edits_at(ws, pos):
@@ -308,7 +311,7 @@ def server_part(seed, data):
             c = w.get_chunk(cx + dx, cz + dz)
             for i, t in (c.tiles.items() if c else ()):
                 if t.get("type") == "sign" and (t.get("text") or "").strip() and ":" in str(t.get("plot") or "") and B.SHAPE[c.ids[i]] == "sign":
-                    x, y, z = c.cx * 16 + ((i // 128) >> 4), i % 128, c.cz * 16 + ((i // 128) & 15)
+                    x, y, z = c.cx * 16 + ((i // 192) >> 4), i % 192, c.cz * 16 + ((i // 192) & 15)
                     if B.BLOCKS[c.ids[i]]["name"] == "sign":
                         fx, fz = B.DIRS[c.meta[i] & 3]
                         clear = all(w.get(x + fx * k, y, z + fz * k) == 0 for k in (1, 2, 3))
@@ -349,6 +352,11 @@ def server_part(seed, data):
                         return best
         return best
     g = free_spot()
+    if g is None:                                                  # (rolling ground: a stage is levelled for them)
+        from sentient.ai import nav as _nav
+        from test_captivity import flat_spot
+        q = flat_spot(w, B, _nav, p.pos[0] + 8, p.pos[2], 9)
+        g = (q[0] + 4, q[1], q[2] + 3) if q else None
     check(g is not None, "a free patch of ground for the player's signs at %s" % (g,))
     if g is None:
         return out, app
@@ -432,8 +440,26 @@ def server_part(seed, data):
     for k in st["stock"]:
         st["stock"][k] = 900.0
     st["treasury"], st["dev"], st["projects"] = 5000.0, 10 ** 4, []
-    if not [e for e in reg.buildings[tid] if e["status"] == "lot"]:
-        reg.edge_lots(tid, 2)
+    rw = getattr(s, "roadworks", None)
+
+    def lots_ready():
+        """Somewhere to build: a lot of the town's, or some of its edge - and a lane they lie on is laid (generation 4)."""
+        ready = lambda: [e for e in reg.buildings[tid] if e["status"] == "lot" and (rw is None or not rw.enabled or rw.reached(e))]      # noqa: E731
+        if not ready():
+            reg.edge_lots(tid, 2)
+        if not ready() and rw is not None and rw.enabled:     # (no ground left within the town: the council lays out a lane)
+            st["stake_t"] = -1e18
+            for w_ in st.get("lanes") or ():
+                w_["n"], w_["status"] = len(w_["c"]), "done"
+            rw.want_lots(t, st)
+            rw.finish(30.0)
+        if not ready():
+            for e in reg.buildings[tid]:
+                lane = rw.find(tid, e["lane"]) if e["status"] == "lot" and e.get("lane") else None
+                if lane is not None:
+                    lane["n"], lane["status"] = len(lane["c"]), "done"
+        return ready()
+    lots_ready()
     needs = reg._town_needs
     reg._town_needs = lambda t_, st_: (lambda r: (r[0] or ["bakery"], r[1], r[2], r[3]))(needs(t_, st_))
     reg.planner.choose = lambda f, rng, allowed: ("store", BM.KIND_OPTIONS.index("store"), [0.0] * len(BM.KIND_OPTIONS))
@@ -441,8 +467,7 @@ def server_part(seed, data):
 
     def start_shop():
         st["projects"], st["dev"] = [], 10 ** 4
-        if not [e for e in reg.buildings[tid] if e["status"] == "lot"]:
-            reg.edge_lots(tid, 2)
+        lots_ready()
         reg._maybe_start_project(t, st)
         pr = st["projects"][0] if st["projects"] else None
         if pr is None:
@@ -586,7 +611,7 @@ try {
       if (!c || !c.ids || !c.meshes.length || c.dirty || c.meshing || w.signs.queue.length) return false;
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const n = w.chunk((x >> 4) + dx, (z >> 4) + dz); if (!n || !n.meshes.length || n.dirty || n.meshing) return false; }
       const m = w.signs.byChunk.get((x >> 4) + ',' + (z >> 4));
-      const e = m && m.get(((((x & 15) << 4) | (z & 15)) * 128) + y);
+      const e = m && m.get(((((x & 15) << 4) | (z & 15)) * 192) + y);
       return !!(e && e.layer >= 0 && !e.queued && e.text === t.text.trim());
     }, t, { timeout: 420000, polling: 500 }).then(() => true, () => false);
     await sleep(1200);

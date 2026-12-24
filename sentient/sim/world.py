@@ -22,14 +22,35 @@ UNTRACKED = ("weather", "hollow", "androids")
 # "androids": the machines a town set a head in - a lamp, a sign, a gatepost - put up again with their chunk: sentient/androids/manager.py)
 
 
+def players_box(tile, pid="player"):
+    """Is this a container with something of the player's in it - their own, or one they have put something into?  Whatever builds,
+    paves or clears goes round it (World.set)."""
+    return bool(tile) and tile.get("type") == "chest" and (tile.get("owner") == pid or tile.get("left") == pid) and any(tile.get("inv") or ())
+
+
+def sites_in(ov):
+    """How far the buildings under way had got in the overrides handed to a generator, as Chunk.marks: a crew may go on while the chunk is
+    being made (towns._replay lays what it built meanwhile)."""
+    out = {}
+    for d in (ov or {}).values():
+        for k, ch in list(d.items()):
+            pl = ch.get("plot") if ch.get("new") else ch
+            if pl and pl.get("progress") is not None:
+                out["gen:%s" % k] = [int(pl["progress"]), []]
+    return out or None
+
+
 def untracked(cause):
     """Is this edit one the world need not keep (see UNTRACKED)?"""
     return bool(cause) and isinstance(cause, (tuple, list)) and cause[0] in UNTRACKED
 
 
 class World:
+    is_grid = True                   # its blocks lie in chunks, whole columns at a time (ai/nav._overlaps, ai/perception read them there)
+
     def __init__(self, save_dir, seed, wm, towns, workers=None, use_processes=True):
         self.nav_cache = {}          # (cx, cz) -> {(x, y, z): node_ok result}
+        self.nav_moves = {}          # (cx, cz) -> {(x, y, z): (height, how, the ways out of that cell)} (ai/nav.moves_from)
         self.save_dir = save_dir
         self.chunk_dir = os.path.join(save_dir, "chunks")
         os.makedirs(self.chunk_dir, exist_ok=True)
@@ -38,6 +59,7 @@ class World:
         self.towns = towns
         self.chunks = {}
         self.pending = {}
+        self.made_at = {}            # (cx, cz) -> how far the buildings in it had got when its generator was asked (sites_in)
         self.payload_cache = {}
         self.lock = threading.RLock()
         self.listeners = []          # callables(x, y, z, bid, meta, cause)
@@ -48,6 +70,7 @@ class World:
         # changing at that moment without care
         self.prepare = []
         self.tile_listeners = []     # callables(x, y, z, tile) when a tile browsers show changes on its own (update_tile)
+        self.before_save = []        # callables(chunk) before a chunk is written to disk (what is to go into its save with it)
         self._cultures = (0, {})     # (towns counted, town id -> culture): the people a plot's signs are lettered for
         self.town_overrides = {}     # town id -> {plot key: change}
         self.generated_count = 0
@@ -113,11 +136,18 @@ class World:
                     self.chunks[key] = c
                     self._notify_chunk(c)
                     return c
-                except Exception:
-                    pass
+                except Exception as e:
+                    # made afresh - but what could not be read is kept beside it, never written over
+                    print("chunk %d,%d could not be read (%s): kept as %s.bad" % (cx, cz, e, os.path.basename(path)))
+                    try:
+                        if os.path.exists(path):
+                            os.replace(path, path + ".bad")
+                    except OSError:
+                        pass
             ov = self._overrides_for(cx, cz)
             t0 = time.time()
             self.pending[key] = (None, t0)          # reserved: being handed to a generator
+            self.made_at[key] = sites_in(ov)
             pool = self.pool
         # hand the work over WITHOUT holding the world lock: the pool's own thread takes that lock to deliver
         # finished chunks (_done), and submit() can wait on the pool - holding both could deadlock the game
@@ -131,6 +161,7 @@ class World:
         except Exception:
             with self.lock:
                 self.pending.pop(key, None)
+                self.made_at.pop(key, None)
             return None
         with self.lock:
             if key in self.pending:
@@ -158,8 +189,10 @@ class World:
                 print("chunk generation failed", key, e)
             with self.lock:
                 self.pending.pop(key, None)
+                self.made_at.pop(key, None)
             return
         c = Chunk.from_worker(data)
+        c.marks = self.made_at.pop(key, None)
         if c.biomes is None:
             c.biomes = self.column_biomes(c.cx, c.cz)    # (the version-1 generator does not record them)
         self._prepare(c)
@@ -200,11 +233,23 @@ class World:
                 if d:
                     for yy in range(y - 3, y + 2):
                         d.pop((xx, yy, zz), None)
+        # ... and the ways out of a cell: a step farther every way (a neighbour's floor, the room over it, a fence beside it)
+        mv = getattr(self, "nav_moves", None)
+        if mv:
+            for xx in range(x - 2, x + 3):
+                for zz in range(z - 2, z + 3):
+                    d = mv.get((xx >> 4, zz >> 4))
+                    if d:
+                        for yy in range(y - 6, y + 6):
+                            d.pop((xx, yy, zz), None)
 
     def nav_invalidate_chunk(self, cx, cz):
+        mv = getattr(self, "nav_moves", None)
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1):
                 self.nav_cache.pop((cx + dx, cz + dz), None)
+                if mv:
+                    mv.pop((cx + dx, cz + dz), None)
 
     def get_chunk(self, cx, cz):
         return self.chunks.get((cx, cz))
@@ -268,6 +313,14 @@ class World:
         c.touched = True
         return True
 
+    def tile_changed(self, x, y, z):
+        """Something in a tile has been changed where it lies (a stack in a chest's slots): its chunk has something to save."""
+        c = self.chunks.get((x >> 4, z >> 4))
+        if c is None:
+            return False
+        c.touched = c.dirty = True
+        return True
+
     def update_tile(self, x, y, z, data, notify=True):
         """Change a tile that browsers show (a sign's words): saved like set_tile, the chunk's version moves on (so a
         browser loading it afterwards gets the new words, not a cached payload) and tile_listeners hear of it (the
@@ -308,6 +361,8 @@ class World:
             return False
         i = (((x & 15) << 4) | (z & 15)) * H + y
         old = c.ids[i]
+        if old != bid and B.CONTAINER[old] and cause and cause[0] == "construction" and players_box(c.tiles.get(i)):
+            return False                    # (no crew clears away, or builds over, a chest the player keeps things in)
         c.set(x & 15, y, z & 15, bid, meta)
         if tile is not None:
             c.set_tile(x & 15, y, z & 15, tile)
@@ -340,11 +395,25 @@ class World:
         with self.lock:
             items = list(self.chunks.items())
         for key, c in items:
-            if c.touched and c.dirty:
-                writer.write_bytes(self._chunk_path(*key), c.to_save())
-                c.dirty = False
-                n += 1
+            n += self._keep(key, c)
         return n
+
+    def _keep(self, key, c):
+        """A chunk onto disk, if there is anything new in it.  -> 1 or 0"""
+        if not c.touched:
+            return 0
+        held = c.held()
+        if not c.dirty and held == c.kept:          # (a container whose slots have changed says so here if nobody else did)
+            return 0
+        for fn in list(getattr(self, "before_save", ())):
+            try:
+                fn(c)
+            except Exception as e:
+                print("chunk save hook error", e)
+        writer.write_bytes(self._chunk_path(*key), c.to_save())
+        c.dirty = False
+        c.kept = held
+        return 1
 
     def unload_far(self, centers, radius_chunks):
         """Drop untouched chunks far from every centre (touched ones are saved first)."""
@@ -358,15 +427,18 @@ class World:
                         break
                 if far:
                     drop.append(key)
+        mv = getattr(self, "nav_moves", None)
         for key in drop:
             self.nav_cache.pop(key, None)
+            if mv:
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        mv.pop((key[0] + dx, key[1] + dz), None)       # (no way on into it any more, from beside it either)
         for key in drop:
             c = self.chunks.get(key)
             if c is None:
                 continue
-            if c.touched and c.dirty:
-                writer.write_bytes(self._chunk_path(*key), c.to_save())
-                c.dirty = False
+            self._keep(key, c)
             with self.lock:
                 self.chunks.pop(key, None)
                 self.payload_cache.pop(key, None)

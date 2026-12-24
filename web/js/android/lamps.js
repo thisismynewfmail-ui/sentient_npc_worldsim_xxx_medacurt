@@ -1,4 +1,4 @@
-// Lights that go about: a storm lantern on somebody's belt, a courser with a cold fire in its ribs, a gibbet with a warm one, a bearer with four lamps lit.
+// Lights that go about: a storm lantern in somebody's hand, a courser with a cold fire in its ribs, a gibbet with a warm one, a bearer with four lamps lit.
 // The nearest four of them, handed to the ground (world.js uLamps) and to whoever is standing near (entities.js: at).
 import * as THREE from 'three';
 
@@ -14,7 +14,7 @@ export class Lamps {
     this.t += dt; const g = this.game, W = g.world, sh = W && W.materials && W.materials.shared, L = this.list; L.length = 0; if (!sh || !sh.uLamps || !g.player) return;
     const day = g.env ? g.env.daylight : 1, me = g.player.pos, cam = g.camera ? g.camera.position : null, under = cam && W.lightAt ? W.lightAt(cam.x, cam.y, cam.z)[0] < 9 : false;
     if (day < 0.75 || under) {
-      const held = g.inv && g.inv.slots ? g.inv.slots.slice(0, 9) : []; let own = false;
+      const held = g.inv && g.inv.slots ? [g.inv.slots[g.inv.hotbar]] : []; let own = false;      // (in the hand: in the bag it is dark)
       for (const it of held) if (it && it.rig === 'lantern' && !(it.rs && it.rs.hood) && !it.dark) { own = true; break; }
       if (own && cam) { const y = g.player.yaw || 0; L.push([cam.x + Math.cos(y) * 0.45 - Math.sin(y) * 0.3, cam.y - 0.42, cam.z - Math.sin(y) * 0.45 - Math.cos(y) * 0.3, 1.0, 0]); }
       for (const [, e] of g.entities ? g.entities.map : []) {

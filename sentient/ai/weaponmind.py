@@ -479,14 +479,23 @@ def want_line(n, inst, reasons):
 
 
 # --------------------------------------------------------------------------------------------- choosing what to hold
+_ARMS = {}          # item -> is that kind of thing a weapon (looked up for everything everybody carries, ten times a second)
+
+
 def weapon_slots(n):
     """[(slot index, instance)] of the weapons this person carries (procedural ones and the older fixed ones)."""
     out = []
     for i, s in enumerate(n.inv.slots):
         if not s:
             continue
-        d = I.get(s.get("k"))
-        if WG.spec(s) is not None or (d and d.get("weapon") and d.get("cat") in ("weapon", "tool")):
+        k = s.get("k")
+        arms = _ARMS.get(k)
+        if arms is None:
+            d = I.get(k)
+            arms = bool(d and d.get("weapon") and d.get("cat") in ("weapon", "tool"))
+            if d:
+                _ARMS[k] = arms
+        if arms or ("w" in s and WG.spec(s) is not None):
             out.append((i, s))
     return out
 
