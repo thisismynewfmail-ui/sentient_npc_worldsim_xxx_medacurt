@@ -199,6 +199,7 @@ def checks(ctx):
     share(ctx, B)
     _share_set(ctx)
     never_more(ctx, B)
+    home_no_later(ctx, B)
     keeps(ctx, B, ECO)
     grows(ctx, ECO, G)
     says(ctx, B)
@@ -406,6 +407,34 @@ def never_more(ctx, B):
     never = set(KS_ROW()["verbs"]) - {"retune", "restart"} - said
     ctx.check(never == {"ov_open", "ov_push"}, "each of the player's verbs was really offered in one of them, but the overload, which needs an empty bed "
               "(%d runs; never: %s)" % (count, sorted(never)))
+
+
+def home_no_later(ctx, B):
+    """Her blood on its way home: no hand laid on the panel meanwhile keeps it out of her a moment longer (found by chains of acts)."""
+    def left(on_way, acts):
+        bed = ctx.bed(mind=False)
+        her = donor(bed)
+        bed.run(40)
+        full = rec(bed)["ml"]
+        if on_way == "returned":
+            bed.act("ret", 0)
+        else:
+            bed.dev["st"]["on"] = False                      # (it stands: what is in the lines runs home by itself)
+        out = []
+        for i in range(20):
+            if i in acts:
+                bed.act(acts[i], 0)
+            bed.run(1, every=1.0)
+            out.append(rec(bed)["ml"])
+        return full, out
+    for on_way in ("returned", "the bulb stands"):
+        full, base = left(on_way, {})
+        late = []
+        for acts in ({5: "cancel"}, {11: "cancel"}, {5: "ret"}, {11: "ret"}, {4: "cancel", 9: "ret"}, {4: "ret", 9: "cancel"}):
+            _, out = left(on_way, acts)
+            if any(a > b + 1.0 for a, b in zip(out, base)):
+                late.append("%s: %.0f ml still out after 14 s, untouched %.0f" % (acts, out[13], base[13]))
+        ctx.check(full > 200 and base[15] == 0 and not late, "%s: %.0f ml home within 15 s, and no act on the way makes it later (%s)" % (on_way, full, "; ".join(late) or "6 tried"))
 
 
 def KS_ROW():

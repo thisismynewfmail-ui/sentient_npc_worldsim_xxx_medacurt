@@ -54,7 +54,7 @@ RIPE = 1.0 - 1e-6
 CELLS_H = 0.25                    # a flask an effective collecting hour (== the row's makes: 1 a cycle)
 PLASMA_H, HB_H = 0.025, 0.005     # what a collecting hour costs her
 CIRCUIT, CIRCUIT_TOP, CIRCUIT_MIN = 0.07, 0.08, 0.02      # the share of her blood in the lines; the total kept under TOP when she came short of blood
-FILL_S, RETURN_S = 10.0, 15.0     # clock s: the circuit fills, and runs back
+FILL_S, RETURN_S = 10.0, 15.0     # clock s: a full circuit fills, and runs back
 RIB_H = 0.01                      # the rib ache's hazard a collecting hour
 ACHE0, ACHE1 = 0.2, 0.35          # her back: as the tonic starts to work, and at full marrow
 EASE_H, EASE_K = 2.0, 0.5         # "Warm her back": half the ache for two hours
@@ -296,7 +296,7 @@ class Bloom(DV.Kind):
         if why is not None and not s["ret"]:
             self.over(H, hive, dev, s, med, now, why)
         if s["ret"]:
-            back = min(s["ml"], max(1.0, s["ml0"]) * dtc / RETURN_S)
+            back = min(s["ml"], CIRCUIT * bmax * dtc / RETURN_S)          # (one speed however it began: a hand on the way makes it no slower)
             s["ml"] = round(s["ml"] - back, 4)
             if s["ml"] < 1.0:
                 back, s["ml"] = back + s["ml"], 0.0
@@ -338,7 +338,7 @@ class Bloom(DV.Kind):
             why = why if why != "done" else None
         else:
             close(med, now, bar)
-        s.update(mode="over", drawing=False, end=why, ret=s["ml"] > 0, ml0=s["ml"])
+        s.update(mode="over", drawing=False, end=why, ml0=s["ml0"] if s["ret"] else s["ml"], ret=s["ml"] > 0)
         if s["ml"] <= 0:
             s["lines"] = False
         self.proc(dev)["want"] = False
@@ -759,7 +759,7 @@ class Bloom(DV.Kind):
 
     def do_ret(self, H, hive, dev, slot, arg, by, conn):
         s, med, n, now = self.mine(H, dev, slot)
-        s.update(ret=True, drawing=False, ml0=s["ml"])
+        s.update(ml0=s["ml0"] if s["ret"] else s["ml"], ret=True, drawing=False)
         self.show(hive, dev, s, med, now, n.d.get("ahold") if n is not None else None)
 
     def do_withdraw(self, H, hive, dev, slot, arg, by, conn):

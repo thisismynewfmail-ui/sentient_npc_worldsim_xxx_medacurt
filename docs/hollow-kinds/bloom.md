@@ -51,7 +51,7 @@ What a woman left behind unset (`proc.pend`) still sets after she is gone.
 | `wither` | sabotage | the flask that is chosen (a row of chips: those with something growing) loses 0.5 and stays grey until it has regrown 0.3; the hive's bank loses nothing |
 | `chill` | sabotage | every flask dies, the bed stops until a Wright restarts it, her blood runs home and her visit is over |
 | `flask` | loot | a ripe flask: one `bloom_flask` |
-| `ret`, `withdraw`, `free` | release | "Free her", in that order; the circuit takes 15 s to come home |
+| `ret`, `withdraw`, `free` | release | "Free her", in that order; the circuit comes home at one speed, a full one in 15 s, and nothing pressed on the way slows it |
 
 Override: "Spring the trough" (the blood is returned at once). Overload needs an empty bed. Looks: `flask`, `coral`; presets Hive, Blood-root.
 
