@@ -47,7 +47,14 @@ export class Androids {
   // what takes whoever stands there with it: a running belt
   carry(pos) { for (const p of this.plants.values()) { const v = p.far < 1 ? p.carry(pos) : null; if (v) return v; } return null; }
   // the machines that are somebody (fixtures.js, dev/): one is told to do something; where one has hold of who is in it; somebody who is only being made
-  onOp(m) { if (this.fixtures) this.fixtures.onOp(m); }
+  // a machine begins.  Whoever set it going wants to see that, and not the window it was set going from: the window steps aside (what comes of it is said, shown or handed
+  // over when the machine has got that far, and another E brings the window back).  A dial turned, a key pressed is over before one has looked up: for those it stays
+  onOp(m) {
+    const me = this.game.playerId || 'player';
+    if (!m.end && m.dur >= 4.4 && (!m.by || m.by === me)) { const a = this.window(), w = this.works(); if (a && a.id === m.id) this._aside('android'); else if (w && (m.k === 'recycler_press' || m.k === 'assembly_cradle')) this._aside('works'); }
+    if (this.fixtures) this.fixtures.onOp(m);
+  }
+  _aside(kind) { const ui = this.game.ui, w = ui.find(kind); if (!w || w.going) return; w.going = 1; if (w.el) w.el.classList.add('aside'); setTimeout(() => { if (ui.windows.includes(w)) ui.close(w); }, 230); }
   poseOf(id) { return this.fixtures ? this.fixtures.pose(id) : null; }
   hidden(id) { return !!this.fixtures && this.fixtures.hidden(id); }
   // the name of the machine a cell is part of

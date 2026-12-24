@@ -373,7 +373,7 @@ export class Entities {
       e.obj.add(e.model.group);
     } else if (s.type === 'item') {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col, v: s.kv }, 0.38);
-      e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
+      e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f, t) => { if (m.userData.light) return m.userData.light(f, t); m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
       e.obj.add(m);
     } else if (s.type === 'ufo') {
       // a harrow-ship: the Hollow hub makes its model (hollow/index.js ufoModel - not imported here, so the Node harnesses

@@ -821,7 +821,8 @@ export class Player {
       else if (held) {
         const m = makeItemMesh(held, 0.22);
         const d = this.game.reg.items[held.k];
-        if (d && d.block && d.sprite && d.sprite.t === 'block' && m.userData.free) { m.scale.setScalar(0.95); m.rotation.set(0.22, Math.PI + 0.6, 0); m.position.set(0, 0.05, -0.05); }      // (a furnishing: its front to you)
+        if (m.userData.light) { m.scale.setScalar(1.5); m.rotation.set(0.2, Math.PI + 0.62, 0); m.position.set(0.02, 0.1, -0.08); }      // (a machine somebody is put into)
+        else if (d && d.block && d.sprite && d.sprite.t === 'block' && m.userData.free) { m.scale.setScalar(0.95); m.rotation.set(0.22, Math.PI + 0.6, 0); m.position.set(0, 0.05, -0.05); }      // (a furnishing: its front to you)
         else if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
         else { m.rotation.set(-0.1, -1.35, -0.55); m.position.set(0.0, 0.07, -0.06); }
         this.heldRoot.add(m);
@@ -842,7 +843,7 @@ export class Player {
     const L = this.game.world.lightAt(this.pos[0], this.pos[1] + 1.2, this.pos[2]);
     const day = this.game.env ? this.game.env.daylight : 1, ga = this.game.androids;
     const sb = [Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)], lf = clamp(Math.max(...(ga && ga.glow ? ga.glow(this.pos[0], this.pos[1] + 1.2, this.pos[2], ...sb) : sb)), 0.08, 1.05);
-    if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf);
+    if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf); const thing = this.heldRoot.children[0]; if (thing && thing.userData.light) thing.userData.light(lf, lf > Math.pow(L[0] / 15, 1.6) * (0.15 + day) + 0.02 ? 0.7 : 0.1);
     this.vmScene.children[0].intensity = 0.25 + lf * 0.6;
     this.vmScene.children[1].intensity = lf * 0.6;
   }
