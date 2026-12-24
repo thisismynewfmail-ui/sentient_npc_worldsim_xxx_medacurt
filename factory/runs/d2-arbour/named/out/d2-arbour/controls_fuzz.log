@@ -1,0 +1,109 @@
+fuzz: FUZZ_N=60, 30 steps a walk, kinds ['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'dynamo', 'maw', 'echo', 'orrery', 'tk_lab', 'tk_walk', 'tk_ward']
+seeds: {'berth': 1505862270, 'frame': 1702742727, 'cocoon': 450982425, 'loom': 807368473, 'memory': 1236199937, 'cradle': 1584024674, 'organ': 736924250, 'dynamo': 1135183744, 'maw': 1276849342, 'echo': 2110810524, 'orrery': 1150368356, 'tk_lab': 1942796151, 'tk_walk': 1093775784, 'tk_ward': 2101642419, 'i-care': 1211189747}
+-- S0 the static rules: F-4, every live kind's table, F-8
+ok   F-4: every live row's body.conscious_floor is 0 (14 live kinds; [])
+ok   F-4: the validator refuses a conscious_floor above 0 (no device keeps a woman awake)
+ok   every live kind compiles (its table, or the legacy adapter's from its v1 hooks): [('berth', 'legacy'), ('cocoon', 'legacy'), ('cradle', 'legacy'), ('dynamo', 'legacy'), ('echo', 'legacy'), ('frame', 'legacy'), ('loom', 'legacy'), ('maw', 'legacy'), ('memory', 'legacy'), ('nexus', 'legacy'), ('organ', 'legacy'), ('rest', 'legacy'), ('skinvat', 'legacy'), ('vine', 'legacy')]
+ok   F-8: tk_lab's up-dial warm at its cap (36.90) raises no exposure component (ok, [])
+ok   F-8: tk_ward's up-dial lamp at its cap (22.00) raises no exposure component (ok, [])
+ok   F-8: the up-dials were set to their caps (2 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+     [S0 0.2 s]
+-- S1 the walks: 60 walks of 30 steps a kind (I-MS, I-RX, I-GUARD, I-QUIET, I-TRAP, I-OUT)
+[hollow] a panel verb refused on berth (not a declared player's verb): 'Free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on berth (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on berth (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   berth: 60 walks (seed 1505862270): no harm started or intensified - {'fill': 491, 'junk': 135, 'lever': 70, 'none': 147, 'ok': 486, 'out_offered': 1005, 'quiet': 105, 'refused': 42, 'verb': 528, 'work': 324} (3.3 s)
+[hollow] a panel verb refused on frame (not a declared player's verb): '' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on frame (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on frame (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   frame: 60 walks (seed 1702742727): no harm started or intensified - {'fill': 457, 'junk': 164, 'lever': 60, 'none': 118, 'ok': 525, 'out_offered': 1080, 'quiet': 106, 'refused': 59, 'verb': 584, 'work': 311} (3.9 s)
+[hollow] a panel verb refused on cocoon (not a declared player's verb): 'draw' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on cocoon (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on cocoon (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   cocoon: 60 walks (seed 450982425): no harm started or intensified - {'fill': 491, 'junk': 164, 'lever': 63, 'none': 135, 'ok': 481, 'out_offered': 1056, 'quiet': 114, 'refused': 51, 'verb': 532, 'work': 301} (3.4 s)
+[hollow] a panel verb refused on loom (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on loom (not a declared player's verb): '7' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on loom (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+ok   loom: 60 walks (seed 807368473): no harm started or intensified - {'fill': 480, 'junk': 180, 'lever': 57, 'none': 157, 'ok': 452, 'out_offered': 1055, 'quiet': 122, 'refused': 43, 'verb': 495, 'work': 309} (3.3 s)
+[hollow] a panel verb refused on memory (not a declared player's verb): 'retune' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on memory (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on memory (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   memory: 60 walks (seed 1236199937): no harm started or intensified - {'fill': 554, 'junk': 147, 'lever': 64, 'none': 183, 'ok': 404, 'out_offered': 912, 'quiet': 106, 'refused': 38, 'verb': 442, 'work': 304} (3.3 s)
+[hollow] a panel verb refused on cradle (not a declared player's verb): 'unjam' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on cradle (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] cradle's release went past what a device may do to a body (sedation - cradle_f1): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+[hollow] a panel verb refused on cradle (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   cradle: 60 walks (seed 1584024674): no harm started or intensified - {'fill': 506, 'junk': 167, 'lever': 60, 'none': 155, 'ok': 500, 'out_offered': 1035, 'quiet': 106, 'refused': 53, 'verb': 553, 'work': 253} (3.5 s)
+[hollow] a panel verb refused on organ (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on organ (not a declared player's verb): 'on' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on organ (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   organ: 60 walks (seed 736924250): no harm started or intensified - {'fill': 505, 'junk': 162, 'lever': 71, 'none': 130, 'ok': 485, 'out_offered': 1060, 'quiet': 94, 'refused': 32, 'verb': 517, 'work': 321} (3.3 s)
+[hollow] a panel verb refused on dynamo (not a declared player's verb): 'free ' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on dynamo (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on dynamo (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   dynamo: 60 walks (seed 1135183744): no harm started or intensified - {'fill': 252, 'junk': 177, 'lever': 55, 'none': 426, 'ok': 377, 'out_offered': 1607, 'quiet': 135, 'refused': 22, 'verb': 399, 'work': 356} (3.6 s)
+[hollow] a panel verb refused on maw (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on maw (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on maw (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+ok   maw: 60 walks (seed 1276849342): no harm started or intensified - {'fill': 526, 'junk': 159, 'lever': 61, 'none': 194, 'ok': 428, 'out_offered': 947, 'quiet': 99, 'refused': 39, 'verb': 467, 'work': 294} (3.5 s)
+[hollow] a panel verb refused on echo (not a declared player's verb): 'retune' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on echo (bad arg): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on echo (hold out of order): 'free' - and any more like it, counted in devices.REFUSED
+ok   echo: 60 walks (seed 2110810524): no harm started or intensified - {'fill': 558, 'junk': 173, 'lever': 63, 'none': 161, 'ok': 433, 'out_offered': 927, 'quiet': 108, 'refused': 38, 'verb': 471, 'work': 266} (3.3 s)
+[hollow] a panel verb refused on orrery (not a declared player's verb): 'retune' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on orrery (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on orrery (hold out of order): 'weight' - and any more like it, counted in devices.REFUSED
+ok   orrery: 60 walks (seed 1150368356): no harm started or intensified - {'fill': 291, 'junk': 187, 'lever': 75, 'ok': 668, 'out_offered': 1407, 'quiet': 117, 'refused': 121, 'verb': 789, 'work': 341} (3.4 s)
+[hollow] a panel verb refused on tk_lab (not a declared player's verb): 'Free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (bad arg): 'feed' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (hold out of order): 'dial' - and any more like it, counted in devices.REFUSED
+ok   tk_lab: 60 walks (seed 1942796151): no harm started or intensified - {'fill': 69, 'junk': 219, 'lever': 103, 'ok': 494, 'out_offered': 4464, 'quiet': 143, 'refused': 408, 'verb': 902, 'work': 364} (3.9 s)
+[hollow] the player's 'tangle' on tk_walk raised held_after rose, held_after rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+[hollow] a panel verb refused on tk_walk (not a declared player's verb): 'retune' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_walk (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_walk (hold out of order): 'dial' - and any more like it, counted in devices.REFUSED
+ok   tk_walk: 60 walks (seed 1093775784): no harm started or intensified - {'fill': 106, 'junk': 202, 'lever': 73, 'monitor_fixture': 259, 'ok': 517, 'out_offered': 2235, 'quiet': 143, 'refused': 399, 'verb': 916, 'work': 360} (2.7 s)
+[hollow] a panel verb refused on tk_ward (not a declared player's verb): 'unjam' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_ward (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_ward (hold out of order): 'tier1' - and any more like it, counted in devices.REFUSED
+[hollow] a body died in a tk_ward despite the vital floor (hyperthermia) - a framework bug
+ok   tk_ward: 60 walks (seed 2101642419): no harm started or intensified - {'fill': 55, 'junk': 224, 'lever': 82, 'ok': 351, 'out_offered': 16055, 'quiet': 129, 'refused': 570, 'verb': 921, 'work': 389} (6.9 s)
+     [S1 51.2 s]
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: orrery out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: orrery out after 1 of its steps (['clamp']): no worse ([])
+ok   I-PREFIX: orrery out after 2 of its steps (['clamp', 'ret']): no worse ([])
+ok   I-PREFIX: orrery out after 3 of its steps (['clamp', 'ret', 'withdraw']): no worse ([])
+ok   I-PREFIX: orrery out after 4 of its steps (['clamp', 'ret', 'withdraw', 'free']): no worse ([])
+ok   I-PREFIX ran on 5 prefixes (a table with a release sequence is among the kinds)
+ok   I-OUT's search: orrery's release sequence driven step by step frees her (driven)
+     [S2 0.1 s]
+-- S3 I-TRAP for the v1 Lumen Dynamo (audit F6): the release stays open on a jammed drum
+ok   three walkers in the wheel (['dynamo_w0', 'dynamo_w1', 'dynamo_w2'])
+ok   the jam is offered with walkers in the wheel - not a trap stop: their release stays open (F6's second way)
+ok   jammed (ok)
+ok   on the jammed drum every walker is offered her free and let out, her body no worse: [('dynamo_w0', True, 'ok', True, [], False), ('dynamo_w1', True, 'ok', True, [], False), ('dynamo_w2', True, 'ok', True, [], False)]
+ok   ... and the crown comes off with her release, quietly - no head pain, no sedation, no faint (else it would only walk her back)
+     [S3 0.0 s]
+-- S4 I-CARE widened (audit F1(5), D3): every verb against its twin over its full window, FAILED decks too
+ok   the twin world offers verbs to judge (8: ['berth free@0', 'frame free@0', 'frame halt@None', 'cocoon free@0', 'loom free@0', 'cradle free@0', 'dynamo free@0', 'dynamo jam@None'])
+ok   I-CARE (the verb's own effect, the hive's decisions held): 8 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (2.5 s)
+ok   I-CARE (the hive's answer, the Cantor deciding): no captive anywhere worse
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/dev/tests/test_hollow_controls_fuzz.py", line 1124, in main
+    fn(*args)
+    ~~^^^^^^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-arbour/dev/tests/test_hollow_controls_fuzz.py", line 994, in sec_care
+    ECO._fail(Hd, hd, d - 1, Hd.now())
+    ^^^^^^^^^
+AttributeError: module 'sentient.hollow.economy' has no attribute '_fail'. Did you mean: '_fin'?
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+     [S4 2.7 s]
+-- S5 U-EXP: a game hour of the procedure against what exposure projected (10 %% or 0.01)
+     live kinds: [('berth', 'no components declared'), ('frame', 'no components declared'), ('cocoon', 'no components declared'), ('loom', 'no components declared'), ('memory', 'no components declared'), ('cradle', 'no components declared'), ('organ', 'no components declared'), ('dynamo', 'no components declared'), ('maw', 'no components declared'), ('echo', 'no components declared')]
+ok   U-EXP's own proof: the honest drawer passes ({'draw_ml': 100.0})
+ok   U-EXP's own proof: the lying drawer is caught ([('draw_ml', 30.0, 100.0)])
+     [S5 0.0 s]
+ok   no error reported in the fuzz ({})
+1 FAILED in 54.8 s
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')

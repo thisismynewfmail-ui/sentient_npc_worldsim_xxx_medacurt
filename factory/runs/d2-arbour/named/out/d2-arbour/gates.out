@@ -1,0 +1,69 @@
+d2-arbour test_hollow_kind rc=1 5s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102550_30382_test_hollow_kind.log
+FAIL G4   a pregnant woman is refused by put: None
+FAIL G4   a pregnant woman is refused by put_record: None
+d2-arbour test_hollow_castes2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102555_30466_test_hollow_castes2.log
+d2-arbour test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102556_30498_test_hollow_lines.log
+d2-arbour test_hollow_words rc=1 8s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102556_30538_test_hollow_words.log
+FAIL docs (hollow.md, hollow-kinds/*.md, factory-design/**): no forbidden word (139 files, 62772 lines) - 1 hits:
+d2-arbour test_hollow_panel_math rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102604_30672_test_hollow_panel_math.log
+d2-arbour test_hollow_panel_client rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102607_30723_test_hollow_panel_client.log
+d2-arbour test_hollow_shaders rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102611_30838_test_hollow_shaders.log
+d2-arbour test_hollow_standins rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102622_31102_test_hollow_standins.log
+d2-arbour test_hollow_panel rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102626_31193_test_hollow_panel.log
+d2-arbour test_hollow_registry rc=1 4s fails=23 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102626_31230_test_hollow_registry.log
+FAIL kspec.KINDS: the 14 v1 kinds in block order
+FAIL SPECS holds the 14 rows
+FAIL arbour: Arbour.teach reads the will flag hide (WILL_READS)
+FAIL _stock's choices: the registry's exits (+ the failing rule) give the v1 orders on 6000 seeded women, with the same random draws - first: ('organ', {'plasma': 0.497, 'bone': 0.812, 'strain': 0.2, 'hoarse': 0.086}, True, False, False, False, 'transport', (('cradle', 'berth'), 'failing'), (('arbour', 'cradle', 'berth'), 'faili
+FAIL first_station's order == first_order_v1 on 3000 women
+FAIL fallback_for(gen 1) == first_station's order on 2000 women and orders (HollowLead, _bg_orders: the v1 fallback, whatever the order carries) - first: ({'plasma': 0.11, 'bone': 0.85, 'strain': 0.1, 'hoarse': 0.3, 'hush': 0.6}, {'id': 'n1', 'to': 'd1'}, 'choir', True)
+FAIL first_station's kinds have no entry gate in a v1 hive: ECONOMY 4.5's gate filter changes no v1 choice (arbour, berth, cocoon, cradle, echo, frame, memory, organ)
+FAIL CROWNED == devices.CROWNED; the crown walks her to CROWNED + the feeders (cantor._order)
+FAIL recovery_for(vital) == devices.RECOVERY for every vital (the cradle, then the berth)
+FAIL _stock's pens: a failing woman to the menders ('arbour', 'cradle'), the rest where the doctrine wants
+FAIL _rested's sources: staff_sources(1) ('berth', 'arbour', 'cradle') - the stores, then the menders (the score its index)
+FAIL R-10: devices.CROWNED == kindspec.CROWNED ('loom', 'dynamo', 'stepmill', 'galley')
+FAIL R-10: v1 hive_gen.CAPTIVE_KINDS (the stock) are the rows that hold and count ['bellows', 'berth', 'bloom', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'galley', 'galvanic', 'ganglion', 'ignition', 'inmost', 'lattice', 'lexicon', 'loom', 'lung', 'memory', 'mimic', 'mindseye', 'mirrorhands', 'murmur', 'organ', 'orrery', 'p
+FAIL R-10: v2 hive2/table.KEEPING is the rows that hold and count, plus factory keys and the stands and pens (['carousel', 'lavage', 'drover', 'consoler', 'orchard', 'arbour', 'somnarium', 'throatway'])
+FAIL R-11's fixture hives run in under 1.5 s (1.81 s)
+FAIL live_kinds(): the 14
+FAIL fallback_for(gen 2): a failing body to the recovery kinds for her vital only (no berth for air)
+FAIL flow_graph: the makes and eats graph
+FAIL the rows' words pass the content scans (316 strings; ['Grading Carousel', 'Grading Carousel', 'the grading carousel'])
+FAIL dump(): JSON that round-trips, every kind
+FAIL tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (dump_kindspec: 47 kinds (15 live) -> /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/d2-arbour/wp03_dump_ns3bg1y4/kindspec.json)
+FAIL kindspec in a clean interpreter loads nothing of the game but its rows (51 modules; extra: ['sentient.hollow.kspec.arbour', 'sentient.hollow.kspec.bellows', 'sentient.hollow.kspec.bloom', 'sentient.hollow.kspec.carillon', 'sentient.hollow.kspec.carousel', 'sentient.hollow.kspec.censer'])
+FAIL the suite runs in under 3 s (3.94 s)
+d2-arbour test_hollow_devices rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102630_31418_test_hollow_devices.log
+d2-arbour test_hollow_people rc=1 33s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102632_31469_test_hollow_people.log
+FAIL registry_run.mjs ran in Node (node:internal/modules/esm/resolve:275
+FAIL the poses v2 registry ran (no result)
+d2-arbour test_hollow_factory_client rc=1 11s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102705_32062_test_hollow_factory_client.log
+FAIL every holding kind's pose is in HOLD_KINDS and is the server's hold.k (['arbour: pose arbour,healer (server arbour,healer)'])
+FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (['memory 0.1324 ms'])
+FAIL N-5b: every holding v1 kind at every facing drawn where it was when its tile carries the g the server makes (sc its body frames; ax by integration 3.8's rule, for ['dynamo', 'arbour']) - its origin and middle from the anchor unchanged (44 cases; moved []; [])
+d2-arbour test_hollow_economy rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102716_32330_test_hollow_economy.log
+FAIL the suite ran in 4.80 s (< 3 s)
+d2-arbour test_hollow_minds2 rc=1 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102722_32424_test_hollow_minds2.log
+Traceback (most recent call last):
+d2-arbour test_hollow_captive_mind rc=1 5s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102723_32467_test_hollow_captive_mind.log
+Traceback (most recent call last):
+FAIL every device kind's every mode is reached (['arbour.pain', 'arbour.tend', 'arbour.hide', 'arbour.chat'])
+d2-arbour test_hollow_safety rc=1 91s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102728_32523_test_hollow_safety.log
+FAIL the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), the dynamo's unjam the hive's own, nothing on the fixtures
+FAIL every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind ({'arbour': ['bands', 'dial', 'draught', 'fingers', 'free', 'guide', 'override', 'silk', 'speak', 'splint', 'tap', 'warm'], 'bellows': ['free'], 'berth': ['free'], 'bloom': ['free'], 'carousel': ['free'], 'cocoon':
+FAIL arbour: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed
+FAIL each refusal is counted (('dynamo', 'unjam', "not a declared player's verb"): 0) and logged once - one line for each kind and reason
+Traceback (most recent call last):
+FAIL sec_world ran (ValueError: min() iterable argument is empty)
+d2-arbour test_hollow_controls_fuzz rc=1 6s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102859_1107_test_hollow_controls_fuzz.log
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+Traceback (most recent call last):
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+  FAILED: F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+  FAILED: S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+d2-arbour test_hollow_cantor2 rc=1 8s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-arbour/logs/102905_1164_test_hollow_cantor2.log
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 6.646 ms <= 3.0 ms (the median of 7 rounds' medians: 6.695, 4.233, 6.513, 6.635, 6.647, 6.646, 6.675; wall 6.650 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 6.090 ms <= 3.0 ms (the median of 7 rounds' medians: 4.387, 4.522, 6.093, 6.057, 6.150, 6.099, 6.090; wall 6.097 ms)
+FAIL the pure sections run in under 3 s (5.34 s)
+GATES DONE

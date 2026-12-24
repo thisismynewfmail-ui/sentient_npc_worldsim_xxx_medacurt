@@ -11,8 +11,8 @@
   }
  },
  "id": "d2-arbour",
- "run": "wf_32604c38-91a",
- "started": "2026-12-23T23:49:27.191Z",
+ "run": "wf_4cedb74c-c78",
+ "started": "2026-12-24T23:40:27.146Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "ae5c6ba7aa1451011",
+   "a7c60da0f4edb30cf",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-arbour",
- "head": "c42ba7b2000de3cf9a7a96e3db76c8e8bd74691b",
- "uncommitted": 0,
- "as_of": "2026-12-24T00:11Z"
+ "head": "4eb659bf8fca0678da276cd7531ccebe84d97370",
+ "uncommitted": 2,
+ "as_of": "2026-12-24T23:49Z"
 }

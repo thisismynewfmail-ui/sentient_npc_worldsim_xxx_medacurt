@@ -29,3 +29,11 @@ c. F/design/dark.md is binding: content rules v2, the register, speed. Open find
 d. Only findings of kind bug or boundary are repaired now; minors go into runs/d2-arbour/later.md, one line each.
 e. Test runs that the pauses cut off are no results: run them again.
 f. Read runs/d2-arbour/from_main/ too (the coordinator's newer copies: coordinator_look.md and others, where they exist).
+
+## Dec 24, 23:40 UTC: GO ON (binding; the newest entry)
+The weekly limit cut the last agent off on Dec 23, 23:55. dark.md section 4 is new: ONE check, ONE repair, done: nobody verifies after you, so prove each repair (red before, green after) and read your own pictures. Every boundary finding first.
+1. Finish or drop the unfinished edits, then merge the newest factory-next into fp/d2-arbour again (git merge --no-edit factory-next, signed). Conflict in kspec/<key>.py or the docs page over the block's number: keep the package's text, take factory-next's number:
+   python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/plan/tools/resolve_kind.py during the merge.
+2. The world is 192 blocks high now (chunk.H; never write 128). Numbers: first machines 472-485, the factory's 33 kinds 563-595, socket 596, main's own 597-992, the nine transport stubs 993-1001, anything newer from 1002, only at the end of the table.
+   Suites that copy web/js take the folders weapons, android and kit along.
+3. Write little: a report of thirty lines; do not re-read or explore what the brief already tells you.

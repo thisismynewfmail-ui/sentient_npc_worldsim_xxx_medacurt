@@ -1,0 +1,57 @@
+diff --git a/web/js/hollow/kind_arbour.js b/web/js/hollow/kind_arbour.js
+index 35cd0595..b5b24306 100644
+--- a/web/js/hollow/kind_arbour.js
++++ b/web/js/hollow/kind_arbour.js
+@@ -26,7 +26,7 @@ const along = (K) => (z) => { let i = 0; while (i < K.length - 2 && z < K[i + 1]
+ 
+ // the board's top along its middle (a hollow for her back, her shoulders' and her heels' own heights), and how far its edges
+ // curl up beside her, to where her arms lie
+-const boardY = along([[-0.3, 0.705], [-0.55, 0.702], [-0.7, 0.678], [-0.84, 0.645], [-1.0, 0.605], [-1.1, 0.575], [-1.4, 0.511], [-1.72, 0.46], [-1.9, 0.44]]), CURL = along([[-0.32, 0.02], [-0.5, 0.055], [-0.74, 0.05], [-0.95, 0.012], [-1.12, 0], [-1.9, 0]]);
++const boardY = along([[-0.3, 0.705], [-0.55, 0.702], [-0.7, 0.678], [-0.84, 0.645], [-1.0, 0.605], [-1.1, 0.575], [-1.4, 0.511], [-1.72, 0.46], [-1.9, 0.44]]), CURL = along([[-0.32, 0.02], [-0.5, 0.055], [-0.74, 0.05], [-0.95, 0], [-1.08, -0.022], [-1.9, -0.022]]);
+ const SPINE = [[-0.76, -0.04, 0.3], [-0.84, 0.6, 0.34], [-0.82, 1.3, 0.34], [-0.62, 1.98, 0.2], [-0.3, 2.44, -0.14], [-0.1, 2.62, -0.7], [-0.06, 2.58, -1.3], [-0.12, 2.38, -1.82], [-0.2, 2.06, -2.2], [-0.17, 1.8, -2.24], [-0.1, 1.7, -2.12]];
+ const BACK = [[-0.12, 0, 0.03], [-0.12, 0, 0.03], [-0.12, 0.02, 0.03], [-0.09, 0.08, 0.05], [-0.04, 0.12, 0.05], [0, 0.13, 0], [0, 0.125, -0.02], [0, 0.1, -0.05], [-0.01, 0.03, -0.09], [0, -0.03, -0.07], [0, -0.03, 0.02]];
+ const RIDGE = SPINE.map((p, i) => p.map((v, k) => v + BACK[i][k]));
+@@ -47,7 +47,7 @@ const HALFW = along([[-0.3, 0.3], [-0.48, 0.47], [-0.8, 0.54], [-1.08, 0.42], [-
+ const N = 5, LEN = [0.66, 0.56, 0.34], L0 = LEN[0], L1 = LEN[1];      // the fingers and their three bones
+ const ROOT = [-0.42, -0.8, -1.14, -1.48, -1.8].map((z, i) => { const [x, y] = over(z); return new THREE.Vector3(x + (i % 2 ? 0.05 : -0.05), y - 0.19 + 0.05 * (i === 4 ? 1 : 0), z); });
+ // a limb while nobody's own joints can be read (a stand-in's): where the cage begins, where it ends
+-const LIMB = [null, [[-0.365, 0.885, -0.51], [-0.43, 0.876, -0.69]], [[0.365, 0.885, -0.51], [0.43, 0.876, -0.69]], [[-0.12, 0.935, -1.13], [-0.12, 0.893, -1.35]], [[0.12, 0.935, -1.13], [0.12, 0.893, -1.35]]];
++const LIMB = [null, [[-0.39, 0.885, -0.505], [-0.47, 0.876, -0.68]], [[0.39, 0.885, -0.505], [0.47, 0.876, -0.68]], [[-0.12, 0.935, -1.13], [-0.12, 0.893, -1.35]], [[0.12, 0.935, -1.13], [0.12, 0.893, -1.35]]];
+ const JOINT = ['', 'elbowL', 'elbowR', 'kneeL', 'kneeR'];
+ const REST = [[-0.24, 1.98, -1.0], [-0.24, 1.93, -1.24]];    // the cage with no limb to hold: open, drawn up under the spine
+ 
+@@ -154,7 +154,7 @@ const KIND = {
+       // under her head nothing solid: a net of cartilage between two horns of the board
+       const h = (s) => [[s * 0.2, 0.64, -0.4], [s * 0.3, 0.585, -0.24], [s * 0.31, 0.575, 0.0], [s * 0.24, 0.59, 0.2]];
+       for (const s of [-1, 1]) cart.push(sweep(h(s), (t) => 0.026 - 0.015 * t, { radial: 6, nseg: 9, cap: true }));
+-      cart.push(sweep([[-0.29, 0.512, -1.41], [-0.16, 0.532, -1.44], [0.16, 0.532, -1.44], [0.29, 0.512, -1.41]], 0.026, { radial: 6, nseg: 6 }));      // (where her heels lie)
++      cart.push(sweep([[-0.27, 0.45, -1.42], [-0.17, 0.496, -1.44], [0.17, 0.496, -1.44], [0.27, 0.45, -1.42]], 0.024, { radial: 6, nseg: 6 }));      // (where her heels lie)
+       cart.push(webbing(h(-1).slice(1), h(1).slice(1), { q: 1, nu: 8, nv: 6, sag: 0.03, ties: 4 }));
+       // the rim on the healer's side: a rail, and the two claws her bar lies in when there is nothing to hold
+       bone.push(sweep([[0.36, 0.72, -0.36], [0.55, 0.735, -0.52], [0.625, 0.74, -0.8], [0.625, 0.735, -1.1], [0.6, 0.72, -1.4], [0.42, 0.6, -1.64], [0.2, 0.46, -1.76]], (t) => 0.02 + 0.006 * Math.sin(t * 19) - 0.008 * (2 * t - 1) ** 4, { radial: 6, nseg: 20, cap: true }));
+diff --git a/web/js/hollow/pose_arbour.js b/web/js/hollow/pose_arbour.js
+index fbfc2ae0..1e5e9f0e 100644
+--- a/web/js/hollow/pose_arbour.js
++++ b/web/js/hollow/pose_arbour.js
+@@ -6,7 +6,7 @@ import { TAU, c01, stand, lieBack, flinch, kickEnv, registerPose } from './poses
+ // What the model draws too (kind_arbour.js), so that body and bone never part:
+ export const SLOPE = 0.2;                                   // the board's slope (rad)
+ export const LIFT = 0.68;                                   // how far a hurt leg's hip and knee bend: its shin lies level on the cradle
+-export const OUT = 0.36;                                    // how far a hurt arm lies out from her side
++export const OUT = 0.45;                                    // how far a hurt arm lies out from her side
+ // where the healer's two hands hold, by the limb at work (hold.lim 0..4): [left, right] grips in HER frame, metres (x to
+ // her right, y up from her soles, z to her back: she looks along -z, across the board); her palms lie on the bar under them
+ export const GRIP = Object.freeze([
+@@ -26,9 +26,9 @@ registerPose('arbour', {
+     if (L === 3) { p.hipLX = LIFT; p.knL = -LIFT; } else if (L === 4) { p.hipRX = LIFT; p.knR = -LIFT; }
+     // the free hands lie on the board; one or the other closes and draws up when she fights it
+     const w = Math.sin(C.t * 1.7 + C.ph), up = 0.3 * sg;
+-    p.shRZ = 0.22; p.elR = 0.1 + (w > 0 ? up * w : 0); p.shLZ = -0.22; p.elL = 0.1 - (w < 0 ? up * w : 0);
+-    // (a short woman's arm lies further out: the cage must stand clear of her hips and her skirt)
+-    const out = OUT + Math.max(0, 0.0515 - C.S) * 30;
++    // (a short woman's arms lie further out: cage and clot-silk must stand clear of her hips and her skirt)
++    const wide = Math.max(0, 0.0515 - C.S) * 30, out = OUT + wide, rest = 0.32 + wide;
++    p.shRZ = rest; p.elR = 0.1 + (w > 0 ? up * w : 0); p.shLZ = -rest; p.elL = 0.1 - (w < 0 ? up * w : 0);
+     if (L === 1) { p.shLZ = -out; p.elL = 0.05; } else if (L === 2) { p.shRZ = out; p.elR = 0.05; }
+     // the breath, slower as the bone heals and quicker when she fights (written out: a number handed to a helper is boxed)
+     const b = Math.sin(C.t * (0.3 - 0.1 * u) * TAU + C.ph) * (0.025 + 0.015 * sg);
