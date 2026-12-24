@@ -2289,13 +2289,13 @@ def allocate(snap, now=None, rng=None, D=None):
       1. the appointments (prio 2): a press at the peak, a collection, a handover, a re-grade - through the full gate,
          never out of a session before its min_h, a roster's woman only for an off-shift light pass; a swap one in for
          one out (she takes the outgoing woman's place, the outgoing one leaves to rest: both or neither); then the
-         shift's moves that wait for a mover or a seat (prio 2, snap["shift_wait"]: _waiting), and the women in holding
-         whom their kind's exit sends to work (a berth's "needed": at rest, they wait for whoever must be led off);
+         shift's moves that wait for a mover or a seat (prio 2, snap["shift_wait"]: _waiting);
       2. re-assignments of women out of a stopped device (same kind, her end_t kept; never before min_h; a woman past
          one of the kind's own stops or barred from it goes to rest instead, why "eased"); then the needs (prio 1): a
          bounded greedy over (woman, free place) pairs of the wanted kinds - at most 60 women, score = want x fit, the
          best pair first, a kind's want x0.85 after each woman, nothing under 0.08, the recovery reserve before every
-         draw; every finished session's own mover is kept back for step 3 (a need may still use hers on her);
+         draw; every finished session's own mover is kept back for step 3 (a need may still use hers on her); then the women in holding whom their
+         kind's exit sends to work (a berth's "needed": at rest, they wait for whoever must be led off and for the needs);
       3. the finished sessions no need took: to rest (prio 2).
 
     An exit or a finished session whose every destination is full ends in a pen (_way_out).  While any attribution tag
@@ -2344,7 +2344,7 @@ def allocate(snap, now=None, rng=None, D=None):
         kd = plan.kinds.get(c.get("kind")) if _hashable(c.get("kind")) else None
         if kd is not None and kd.skind == "hold" and prio <= 2 and why not in ("replaced", "parted"):
             wanted.append((prio, nid, to, why, c))           # (a berth's "needed": she is at rest and can wait - after
-            continue                                         #  whoever must be led off, step 1d)
+            continue                                         #  whoever must be led off and after the needs, 2c)
         _exit_move(D, budget, moves, moved, prio, nid, to, why, c)
 
     # 1. appointments
@@ -2363,18 +2363,6 @@ def allocate(snap, now=None, rng=None, D=None):
     #     off (step 3) has her own mover kept for her
     hands = _Movers(D, budget, [e[4] for e in done_later if e[1] not in moved])
     D.shift_over = _waiting(D, snap.get("shift_wait"), hands, moves, moved)
-
-    # 1d. the women in holding their kind's exit sends to work ("needed"), with the movers the finished ones leave -
-    #     but whoever still waits for her seat on the shift is the line's
-    sw = snap.get("shift_wait")
-    sw = sw.get("q") if isinstance(sw, dict) else None
-    lined = {e[0] for e in sw if isinstance(e, (list, tuple)) and e and _hashable(e[0])} - D.shift_over \
-        if isinstance(sw, (list, tuple)) else ()
-    for prio, nid, to, why, c in wanted:
-        if nid not in moved and nid not in lined and hands.via(c) is not None:
-            left = dict(hands.spare)
-            if _exit_move(D, left, moves, moved, prio, nid, to, why, c):
-                hands.spend(c, moves[-1].via)
 
     # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept; a
     #     woman past one of the kind's own stops, or barred from it, is not set to continue elsewhere: rest
@@ -2412,6 +2400,20 @@ def allocate(snap, now=None, rng=None, D=None):
     # 2b. the needs
     if not D.tagged:
         _needs(D, snap, hands, moves, moved)
+
+    # 2c. the women in holding their kind's exit sends to work ("needed"), with the movers the needs and the finished ones
+    #     leave: they are at rest and can wait, and their exit knows nothing of what the hive wants - before the needs it
+    #     took a third of an unwatched hive's movers, and the decks went dark beside empty looms.  Whoever still waits for
+    #     her seat on the shift is the line's
+    sw = snap.get("shift_wait")
+    sw = sw.get("q") if isinstance(sw, dict) else None
+    lined = {e[0] for e in sw if isinstance(e, (list, tuple)) and e and _hashable(e[0])} - D.shift_over \
+        if isinstance(sw, (list, tuple)) else ()
+    for prio, nid, to, why, c in wanted:
+        if nid not in moved and nid not in lined and hands.via(c) is not None:
+            left = dict(hands.spare)
+            if _exit_move(D, left, moves, moved, prio, nid, to, why, c):
+                hands.spend(c, moves[-1].via)
 
     # 3. the finished sessions no need took
     for prio, nid, to, why, c in done_later:

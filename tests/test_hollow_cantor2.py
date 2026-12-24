@@ -3376,6 +3376,17 @@ def q_ahead():
           "R5 a berth's own exit (\"needed\") waits for whoever must be led off (%r)" % got)
     got = [x.why for x in run(dict(m, kinds=mm, wants={}, movers={"world": 0, "calls": 0, "bg": 6}))]
     check(sorted(got) == ["done"] * 4 + ["needed"] * 2, "R5 ... and has the movers left over (%r)" % got)
+    # ... and for the needs: one mover, a deck going dark - the wheel gets it, a berth's own exit to a frame nobody wants
+    # does not (an unwatched hive spent a third of its movers so, beside empty looms); with a second mover she goes too
+    got = []
+    for n in (1, 2):
+        ws = [woman("n%d" % i, st="hold", kind="berth", dev="brt1") for i in range(2)]
+        mv = run(snap([dict(w, world=False, body=None) for w in ws],
+                      [dev("brt1", "berth", free=0), dev("dyn1", "dynamo", free=1), dev("frm1", "frame", free=1)],
+                      kinds=mm, wants={"dynamo": 0.9}, movers={"world": 0, "calls": 0, "bg": n}))
+        got.append([m.kind for m in mv])
+    check(got == [["dynamo"], ["dynamo", "frame"]],
+          "R5 a berth's own exit waits for the needs too: the wheel first, the frame with the mover left over (%r)" % got)
 
 
 @guarded
