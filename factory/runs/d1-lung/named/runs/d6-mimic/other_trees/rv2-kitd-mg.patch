@@ -1,0 +1,219 @@
+# worktree rv2-kitd-mg on be88ae3875ca25eedd11f7d4a861e318a402ac1e
+diff --git a/sentient/hollow/devices.py b/sentient/hollow/devices.py
+index 1dd8b6bb..189a0856 100644
+--- a/sentient/hollow/devices.py
++++ b/sentient/hollow/devices.py
+@@ -163,6 +163,12 @@ def register(cls):
+         if ses.get("cap_vol") and not ses.get("cap_h"):
+             raise ValueError("%s's session is capped by volume alone and it has no session_s of its own: nothing would ever "
+                              "end her session (Kind.session_s turns the volume into clock seconds)" % kind)
++    if row is not None and not husk:
++        KS.check_born(row, _newborn(cls, kind, row))    # (raises: a rule true by a tile key its st0 leaves out)
++        blind = KS.out_of_sight(row) if row["live"] else ()
++        if blind:
++            errors.note(("hollow-out-of-sight", kind), "[hollow] %s: %s - the Cantor cannot see it, so it never fires, or "
++                        "always does: ask med.*, notes.*, held_h or hive.* instead" % (kind, "; ".join(blind)))
+     if C is not None:
+         judge = lambda v, c: PANEL.harm_name(v, c)      # noqa: E731
+     else:
+@@ -184,6 +190,19 @@ def register(cls):
+     return cls
+ 
+ 
++def _newborn(cls, kind, row):
++    """The record of a machine of this kind just made, as far as a rule can read it: nobody in it, and the tile its st0
++    gives.  None (nothing more is known than the row says) for an st0 that cannot do without a real place."""
++    n = row["slots"]
++    dev = {"id": "?", "kind": kind, "a": [0, 0, 0], "f": 0, "deck": 1, "slots": n, "occ": [None] * n, "cfg": {}, "st": {},
++           "on": True, "proc": {}, "p": {}, "tray": {}}
++    try:
++        dev["st"] = cls().st0(dev)
++    except Exception:
++        return None
++    return dev if isinstance(dev["st"], dict) else None
++
++
+ def _session_bg(fn):
+     """A kind's bg held to the session clock out of the world (integration F-1, audit F3): her procedure runs only up to
+     her session's end (sm["taken"]["end_t"]; a kind of recovery is never held to it - its stay is the care); past it
+diff --git a/sentient/hollow/kindspec.py b/sentient/hollow/kindspec.py
+index c789ccb0..77c578f2 100644
+--- a/sentient/hollow/kindspec.py
++++ b/sentient/hollow/kindspec.py
+@@ -571,20 +571,22 @@ def _fail(where, msg):
+     raise _Bad("kindspec %s: %s" % (where, msg))
+ 
+ 
+-def _of_bare(rule):
++def _of_bare(rule, dev=None):
+     """(does the rule hold of a machine that has only just been made, does it hold there by a key nobody has written yet)
+-    - judged by its clauses on the device alone, the others taken as true: they are the hive's or hers, and change."""
++    - judged by its clauses on the device alone, the others taken as true: they are the hive's or hers, and change.
++    dev: that machine's record as its kind makes it, tile and all; None: the row alone is known, and of the tile only
++    that the row names its keys."""
+     if isinstance(rule, dict):
+-        got = [_of_bare(r) for r in rule["any"]]
++        got = [_of_bare(r, dev) for r in rule["any"]]
+         return any(h for h, _ in got), any(h and b for h, b in got)
+     bare = False
+     for c in rule or ():
+         if isinstance(c, dict):
+-            h, b = _of_bare(c)
++            h, b = _of_bare(c, dev)
+         elif c[0].startswith("dev."):
+-            x = 0 if c[0] == "dev.free" else _getter(c[0])({"dev": {}})        # (an empty record: every key missing)
++            x = 0 if c[0] == "dev.free" else _getter(c[0])({"dev": dev or {}})  # (an empty record: every key missing)
+             h = c[0] == "dev.free" or _cmp(c[1], x, c[2], path_default(c[0]))
+-            b = h and x is None and c[0].startswith("dev.proc.")
++            b = h and x is None and c[0].startswith(("dev.proc.",) if dev is None else ("dev.proc.", "dev.st."))
+         else:
+             continue
+         if not h:
+@@ -611,15 +613,55 @@ def dials_read(row):
+     return out
+ 
+ 
+-def check_open(rule, where):
++CANTOR_DEV = ("on", "jam", "fault", "broken", "slots", "deck")       # what an exit can read of a machine (cantor._devices_snap)
++
++
++def out_of_sight(row):
++    """What a row's exit and entry rules ask that the Cantor cannot see, a sentence each.  She decides by a small record
++    of each machine (alloc's snapshot: CANTOR_DEV) and lets a woman in with no machine in hand at all: a clause on its
++    process, its tile, a tray, its wear or a dial reads a default there, whatever the machine holds, so it never fires,
++    or always does.  (devices.register says it in the log.)"""
++    out = []
++
++    def walk(v, where, seen):
++        if isinstance(v, dict):
++            for x in v["any"]:
++                walk(x, where, seen)
++        elif _is_clause(v):
++            if v[0].startswith("dev.") and v[0][4:] not in seen:
++                out.append("%s asks %s" % (where, v[0]))
++        else:
++            for x in v or ():
++                walk(x, where, seen)
++    for view, b in (("", row), ("v2.", row["v2"])):
++        for i, e in enumerate(b.get("exit") or ()):
++            walk(e[0], view + "exit[%d]" % i, CANTOR_DEV)
++        walk(b.get("entry"), view + "entry", ())
++    return out
++
++
++def check_born(row, dev):
++    """check_open once more, over every such rule of a row, on the machine as its kind makes it (devices.register: dev
++    carries the tile Kind.st0 gives it): a tile key the row names and st0 leaves out is as missing as any other."""
++    for view, b in (("", row), (".v2", row["v2"])):
++        where = row["key"] + view
++        for i, e in enumerate(b.get("exit") or ()):
++            check_open(e[0], "%s.exit[%d].rule" % (where, i), dev)
++        for i, r in enumerate(b.get("stops") or ()):
++            check_open(r, "%s.stops[%d]" % (where, i), dev)
++        for i, c in enumerate(b.get("chores") or ()):
++            check_open(c["when"], "%s.chores[%d].when" % (where, i), dev)
++
++
++def check_open(rule, where, dev=None):
+     """Refuse the rule that a bare machine satisfies by a key its kind has not written yet: `is False`, `!=` and `not in`
+     are TRUE of a missing key (nothing is not the word it is compared with), so such a chore stood open on every new
+     machine, such an exit let everyone go at once.  (A dial is never missing: DIAL; one no table has is devices.register's
+     to refuse.)  Beside a clause that is false of a new, empty machine (dev.occ > 0,
+     a tray with something in it) the same words are sound, and pass."""
+-    if rule is not None and _of_bare(rule)[1]:
+-        _fail(where, "true of a machine just made: 'is False', '!=' and 'not in' hold for a dev.proc key that is not "
+-              "there yet.  Write the key the other way round (['dev.proc.stopped', 'is', True]), or set beside it a "
++    if rule is not None and _of_bare(rule, dev)[1]:
++        _fail(where, "true of a machine just made: 'is False', '!=' and 'not in' hold for a dev.proc key, or a dev.st key "
++              "its st0 leaves out, that is not there yet.  Let st0 set it, write the key the other way round (['dev.proc.stopped', 'is', True]), or set beside it a "
+               "clause a new machine fails: %r" % (rule,))
+     return rule
+ 
+diff --git a/tests/test_hollow_kept.py b/tests/test_hollow_kept.py
+index 55e78cb8..246e2d3a 100644
+--- a/tests/test_hollow_kept.py
++++ b/tests/test_hollow_kept.py
+@@ -9,7 +9,8 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
+     places      a kind's slot_ok gives a place of a role of its own to whom it is for, by every hand
+     husk        a kind whose module does not load is a dead husk that says so, once (devices.Husk)
+     junk        a save may hold anything: every saved field put to junk, and the load goes on (heal_device, heal_hold)
+-    rules       a rule true of a bare machine by a missing key is refused; dev.p.<dial> and world can be read
++    rules       a rule true of a new machine by a missing key, its tile's too, is refused; dev.p.<dial> and world can be read
++    sight       an exit or an entry that asks what the Cantor cannot see of a machine is said in the log (kindspec.out_of_sight)
+     touches     no row and no class names an intimate or unknown part (kindspec.TOUCHABLE)
+     recovery    a hive is offered recovery of its own generator (kindspec.recovery_for)
+     aptitudes   an aptitude the Cantor has not is refused at the row; a wrong row leaves a stub, and the others go on
+@@ -749,7 +750,8 @@ def rules():
+ 
+     def HS_K(**kw):
+         try:
+-            HS.standin_kind("ruled", slots=1, holds=True, pose="ruled", st={"w": 0.1}, **kw)
++            HS.standin_kind("ruled", type("Ruled", (D.Kind,), {"st0": lambda self, dev: {"w": 0.1}}),
++                            slots=1, holds=True, pose="ruled", st={"w": 0.1}, **kw)
+         finally:
+             HS.forget_kind("ruled")
+     traps = ([["dev.proc.stopped", "is", False]], [["dev.proc.stopped", "!=", True]], [["dev.proc.mode", "not in", ["a", "b"]]],
+@@ -793,6 +795,63 @@ def rules():
+     m = _refused(HS.standin_kind, "dialled", cls, slots=1, holds=True, pose="dialled", chores=[chore])
+     HS.forget_kind("dialled")
+     check(m and "rats" in m, "a dial the table has not is refused at registration: %s" % m)
++    # the tile: a key the row names and the kind's st0 leaves out is missing on every new machine
++    base = {"slots": 1, "holds": True, "pose": "tiled", "st": {"reed": 0.1}}
++    kinds = {"left out": type("Tiled", (D.Kind,), {"st0": lambda self, dev: {"on": True}}),
++             "set": type("Tiled", (D.Kind,), {"st0": lambda self, dev: {"on": True, "reed": False}}),
++             "lost": type("Tiled", (D.Kind,), {"st0": lambda self, dev: {"reed": dev["sc"][0]}})}
++    got = {}
++    for how, c in kinds.items():
++        for r in ([["dev.st.reed", "is", False]], [["dev.st.reed", "!=", 1]], [["dev.st.reed", "not in", [1, 2]]],
++                  [["dev.st.reed", ">=", 1]], [["dev.st.reed", "is", False], ["dev.occ", ">", 0]]):
++            got[how, json.dumps(r)] = _refused(HS.standin_kind, "tiled", c, chores=[dict(chore, when=r)], **base)
++            HS.forget_kind("tiled")
++    bad = [r for (how, r), m in got.items() if how == "left out" and m]
++    check(len(bad) == 3 and all("just made" in m for m in got.values() if m),
++          "a rule true of a new machine by a tile key its st0 leaves out is refused at registration (%s)" % bad)
++    check(not [k for k, m in got.items() if m and k[0] != "left out"],
++          "one its st0 sets passes, and so does a kind whose st0 needs a real place: %s" % [k for k, m in got.items() if m])
++    gone = [[["dev.st.reed", "is", False]], ("rest",), "over"]
++    m = [_refused(HS.standin_kind, "tiled", kinds["left out"], **dict(base, **kw)) for kw in
++         ({"exit": [tuple(gone)]}, {"stops": [gone[0]]}) if not HS.forget_kind("tiled")]
++    HS.forget_kind("tiled")
++    check(all(m), "an exit and a stop are held to the tile too: %s" % m)
++
++
++@section
++def sight():
++    """What the Cantor can see of a machine: an exit or an entry that asks more is said in the log, by its name."""
++    from sentient.hollow import alloc as A, cantor as CA
++    H, hive, dev = place()
++    rec = CA._devices_snap(H, hive)[0]
++    full = dict(dev, on=False, jam=True, fault=True, broken=True, slots=3, deck=2, wear=0.7, out=1, tray={"haem": 4},
++                st={"rec": 2.0}, proc={"restless": 2.0}, p={"rate": 0.9}, occ=["a", "b"], svc_t=0.0, p_low=True)
++    shown = {f: full[f] for f in rec if f in full and f not in ("free", "hall")}
++    read = lambda p, d: K._getter(p)({"dev": d, "now": 9e5})                   # noqa: E731
++    paths = ["dev." + k for k in K.DEV_DEFAULTS] + ["dev.st.rec", "dev.proc.restless", "dev.tray.haem"]
++    seen = sorted(p[4:] for p in paths if read(p, full) == read(p, shown) and read(p, full) != read(p, {}))
++    check(seen == sorted(K.CANTOR_DEV), "the Cantor's record holds what kindspec says it does (%s)" % seen)
++    row = dict(slots=1, holds=True, pose="stand", st={"rec": 0.0})
++    cls = type("Blind", (D.Kind,), {"st0": lambda self, dev: {"rec": 0.0}})
++
++    def grown(name, **kw):                                 # (live, without the thirty fields a live row must give)
++        HS.standin_kind(name, cls, **kw)
++        K.SPECS[name]["live"] = True
++        D.register(cls)
++    ex = lambda *r: [(list(r), ("rest",), "over")]                             # noqa: E731
++    says = {}
++    for name, kw in (("proc", {"exit": ex(["dev.proc.restless", ">=", 1.0])}), ("tile", {"exit": ex(["dev.st.rec", ">=", 1.0])}),
++                     ("any", {"exit": ex({"any": [[["med.hoarse", ">", 0.5]], [["dev.wear", ">", 0.5]]]})}),
++                     ("entry", {"entry": [["dev.on", "is", True]]}),
++                     ("sound", {"exit": ex(["med.hoarse", ">=", 0.6], ["dev.broken", "is", True]),
++                                "entry": [["held_h", ">=", 2.0], ["hive.power", ">", 0.1], ["notes.calm", ">", 0.2]]})):
++        says[name] = said(lambda: grown("blind_" + name, **dict(row, **kw)))[1]
++        HS.forget_kind("blind_" + name)
++    want = {"proc": "exit[0] asks dev.proc.restless", "tile": "exit[0] asks dev.st.rec", "any": "exit[0] asks dev.wear",
++            "entry": "entry asks dev.on"}
++    check(all(says[k].count("cannot see it") == 1 and "blind_%s: %s" % (k, w) in says[k] for k, w in want.items()),
++          "a live kind's exit or entry on what the Cantor cannot see is said, by name: %s" % says)
++    check("cannot see it" not in says["sound"], "and one on her record, the hive or a broken machine is not: %r" % says["sound"])
+ 
+ 
+ @section

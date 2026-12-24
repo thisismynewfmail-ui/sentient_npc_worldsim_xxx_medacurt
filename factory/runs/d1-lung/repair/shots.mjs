@@ -247,7 +247,7 @@ async function pageSetup({ data, opt }) {
   G.kinds = KINDS;
 
   // ---- a tiny world (chunks as world.js keeps them; the anchors' tiles; stand-in meshes for the blocks themselves)
-  const H = 128, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const H = 192, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const reg = { blocks: data.blocks, items: data.items || {}, clothes: data.clothes || {} };
   const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
   const chunks = new Map();

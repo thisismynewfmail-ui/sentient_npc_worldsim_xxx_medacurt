@@ -16,3 +16,12 @@
 - hollow.takeable refuses whoever is not dressed: every stand-in in a test needs an outfit. Suites that copy web/js take the folders weapons and android along.
 - Speed (dark.md 4): only bug and boundary findings cause a round; minors go to runs/d1-lung/later.md.
 - Binding as before: LESSONS 60-147 (above all 137, 138, 140-147), coordinator_look.md here or in from_main/. Never push: this machine's coordinator does. In the shared scratchpad /tmp/claude-0/s/520430061618/scratchpad use only your own subfolder (d1-lung-private/ for builder and repairers, d1-lung-v-<lens>/ or d1-lung-rv<n>/ for verifiers).
+
+## Machine 2's coordinator, Dec 24 23:50 UTC: newest, binding, replaces the section above where they differ
+- FIRST: merge the local branch factory-next (3076f61c or newer; it holds the owner's newest main) into fp/d1-lung, signed, never rebased or forced. One conflict is expected: the block's number in kspec/<kind>.py and docs/hollow-kinds/<kind>.md: keep THIS package's text, take factory-next's number, by hand.
+  Do NOT run plan/tools/resolve_kind.py for it: it is written for the other direction (a branch into factory-next) and here would replace your kspec file with factory-next's stub.
+- The world is 192 blocks high (chunk.H, never 128). Numbers: 14 first machines 472-485, the 33 kinds 563-595, socket 596, main 597-992, transport stubs 993-1001, newer from 1002. A stand-in in a test needs an outfit. Suites that copy web/js take weapons, android and kit along.
+- dark.md section 4 as of today: ONE check, ONE repair, done. Nobody verifies after the repairer, so the repairer proves each fix (red before, green after) and reads its own final pictures. kitd is merged into factory-next.
+- One allowance for the whole build: write little, do not re-read, run minute-long suites once. Commit (signed) after every step.
+- Final pictures go to /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-lung/final/ (empty, occupied, night, panel); this machine's coordinator looks at them before the package is reported.
+- Never name, touch or build on the owner's own Breeder files.

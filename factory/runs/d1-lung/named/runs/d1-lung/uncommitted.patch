@@ -1,0 +1,180 @@
+diff --git a/docs/hollow-kinds/lung.md b/docs/hollow-kinds/lung.md
+index 833c5678..4bf0b5a9 100644
+--- a/docs/hollow-kinds/lung.md
++++ b/docs/hollow-kinds/lung.md
+@@ -26,7 +26,9 @@ the factory's clock, and the module writes nothing to her body (its own checks h
+ 
+ ### The breath strike
+ 
+-A pacer may refuse the rhythm: her will flag `strike`, out of anger, courage and her ties to a neighbour who has just refused.
++A pacer may refuse the rhythm: her will flag `strike`. It needs a cause: a grievance (anger beyond what any stubborn woman held
++here lives with) or a friend of the ring who has just refused; a stranger's refusal draws only one who is angry herself. Breathing
++against the lung spends her in 12 s, and she is minutes getting that back, so nobody refuses without pause.
+ One alone is a dent in the synchrony. **Two inside 30 s are one stutter of the whole hive**: rhythm falls to its floor for a
+ minute, every machine that runs on it takes a jolt of wear (a worn one may fault), the effect `hollow_strike` goes out, and the
+ machine's log names the one who began. The ones who stood together keep a tie, and each remembers that it can be done.
+@@ -37,7 +39,8 @@ the machines, and a frightened ring near a stutter is likelier to refuse again.
+ ### Away from the player
+ 
+ Out of the world the same sums run in closed form, cut where a session or a stutter ends, so one long step and many short ones
+-give the same numbers. Her share of a strike is then 0.05.
++give the same numbers. Her share of a strike is then 0.02. A ring nobody
++has wronged keeps the same rhythm near the player and far from it.
+ 
+ ## The panel
+ 
+@@ -50,7 +53,29 @@ give the same numbers. Her share of a strike is then 0.05.
+ | free | release | opens her cuffs |
+ 
+ A Wright's chore `restart` (4 s at the first pipe's valve; 3 game hours if nobody is there to see) opens the valves, lays the
+-masks on and starts it again. No control starts or adds to any strain on her.
++masks on and starts it again; what the stilling held down is let go with it, and the pipes and the rhythm fill again from nothing. No control starts or adds to any strain on her.
++
++- **Sequences**: `out` (unmask, then free) on the Held tab, `still` (decouple, valve 1, 2, 3) on the Tamper tab. A step out of its order is
++  refused with the reason. From its first step the rhythm, the pneuma and the deck's alarm carry the player's tag until a Wright has been.
++- **The framework's verbs**: the override "Lift every mask" lifts them all and opens the cuffs; the overload pair (`ov_open`, `ov_push`)
++  breaks the machine.
++- **Looks**: `membrane` (the light in the lungs), `breath` (the light on its way out, down the pipes and up the spine), and the shared ones.
++  Presets: Hive, Dusk, Pale.
++- **What the vines get**: the panel shows the ledger's own number. The ledger counts who lies in the ring, masked or not, so lifting
++  the masks costs the hive its rhythm and pneuma and leaves the vine beds as they were; only a lung that does not run takes from them.
++
++## Her mind
++
++| mode | when | what shows |
++|---|---|---|
++| `breathe` | calm, disciplined, the tone low | she lies back and breathes; the lung follows |
++| `strike` | wronged, or a friend has just refused | quick against the slow ring; her flag `strike` |
++| `stutter` | fright and worry, or the lung choking over her | gasping |
++| `drift`, `endure`, `despair` | the shared modes, in her words here | half asleep, waiting out the shift, weeping |
++
++Two events reach her: `stutter` (the whole lung chokes: surprise, and a memory that lasts) and `mask` (it came off: a little less
++fear). Her lines are `lung.enter`, one key a mode, `lung.gasp`, `lung.mask`; `sight.lung` is what a woman in another machine says
++when she first sees it.
+ 
+ ## What you see
+ 
+@@ -59,13 +84,14 @@ masks on and starts it again. No control starts or adds to any strain on her.
+ | the lungs' rise and fall | `ph`, `per`, longer while `ease`; sunk, dark and clear enough to see their airways when `still` |
+ | their light | `rh`; it falters for two seconds at a stutter |
+ | a bulge in the arms and the windpipe | the breath going in |
+-| a bulge down the three pipes | `pn`, pneuma on its way |
++| a bulge and a light down the three pipes, bellows filling on them | `pn`, pneuma pressed and sent down to the capsules |
+ | the bone wheels on the pipes | open, or hauled shut (`still`) |
+-| a mask on her face or on its hook | `mask`, a bit a throne |
+-| a shudder | `stut` has gone up |
++| a mask on her face, or slack by its bands on the hook at the arm | `mask`, a bit a throne; its valve opens as she breathes out |
++| a shudder | `stut` has gone up (the effect `hollow_strike`) |
++| its breath, heard to 34 m | `ph`, quieter with `rh` |
+ 
+-`rh` low, no two of its breaths are quite as long. Her chest moves at her own breath (`hx.bp`), or against the ring at her own
+-pace while she strikes.
++`rh` low, no two of its breaths are quite as long. Her chest moves at her own breath (`hx.bp`), whatever the lung does: eased,
++stilled, off or without power; against the ring at her own pace while she strikes.
+ 
+ One lung has three lobes, the other two and a notch, as lungs do. The spine stands off the middle; one rib is splinted, one
+ short. The model has two lays, for the small hive's hall and for the larger ones (`PLAN`, chosen by the tile's `g.R`). The
+diff --git a/sentient/hollow/klines/lung.py b/sentient/hollow/klines/lung.py
+index d2b3f8a4..bf077aea 100644
+--- a/sentient/hollow/klines/lung.py
++++ b/sentient/hollow/klines/lung.py
+@@ -10,6 +10,7 @@ LINES = {
+         ("I dived for pearl off {town}. You'll not frighten me with a mask.", "I dived for pearl off {town}. Damn your mask, I've worn worse."),
+         ("Wrists only? You're very sure I won't walk off with your chair.", "Only the wrists? You're damned sure of yourselves."),
+         ("It smells of rain in here. Why would it smell of rain?", "It smells of rain. What in hell smells of rain down here?"),
++        ("Somebody's worn the arms of this smooth. How long does that take, with bone?", "The arms are worn smooth. How damned long does that take, with bone?"),
+     ],
+     "lung.breathe": [
+         ("I breathe, and then it breathes. Not the other way round. Mark that.", "I breathe, then it breathes. It follows me, the great lump."),
+@@ -18,6 +19,8 @@ LINES = {
+         ("Listen. The belts wait for me to let go. Every time.", "Listen to that. Every damned belt waits for me to breathe out."),
+         ("It never asks. I'd almost like it better if it asked.", "It never bloody asks. I'd like it better if it asked."),
+         ("Her across the ring, the tall one. She and I have been even since noon.", "The tall one across from me. We've been even since noon, damn us."),
++        ("There are scratches under my left hand, in fives. I've counted forty. None are mine yet.",
++         "Scratches under my left hand, in fives. Forty of them, damn it. None mine. Yet."),
+     ],
+     "lung.strike": [
+         ("Short, short, long. Find a tune in that, you big sack of wind.", "Short, short, long. Dance to that, you bloody sack of wind."),
+@@ -25,6 +28,7 @@ LINES = {
+         ("Watch me, you, across the ring. When I hold mine, hold yours.", "You, across the ring. When I hold mine, hold yours. Choke the bastard."),
+         ("It's my breath. I'll spend it how I like.", "It's my damned breath and I'll spend it how I like."),
+         ("Forty years I beat time for a choir. I know just where to spoil it.", "Forty years I beat time. I know just where to ruin it, damn you."),
++        ("You need this breath, do you? Then you can beg me for it.", "You need this breath? Then beg for it, you bastard."),
+     ],
+     "lung.stutter": [
+         ("Is that me? Is that me or is that it? I can't tell which of us is gasping!", "Which of us is gasping - me or the damned lung? I can't tell!"),
+@@ -43,12 +47,15 @@ LINES = {
+         ("They need me calm. So calm is a thing I own.", "They need me calm. Fine. Then calm's mine, and they can damn well ask."),
+         ("Chair's good for my back, I'll say that. I'll say nothing else.", "Good chair for a bad back. That's all the thanks you'll bloody get."),
+         ("If {kin} saw me lying down in daylight I'd never hear the end of it.", "{kin} would never let me hear the end of this. Lying down by day, damn it."),
++        ("They keep you while you're calm. I've not asked what they do with the rest.", "They keep you while you're calm. The rest - gods, I'm not asking."),
+     ],
+     "lung.despair": [
+         ("If I stop, five others carry it. So I can't even stop.", "I stop, five others carry it. I can't even bloody stop."),
+         ("Everything they do down here, they do on my breath.", "Everything these bastards do, they do on my breath."),
+         ("I keep it alive just by not dying. What a thing to be good at.", "I keep it going by not dying. Hell of a thing to be good at."),
+         ("They'll have sung for me at home by now. I'd have liked the alto.", "They'll have sung me out at home by now. I hope the alto was damned awful."),
++        ("The woman before me breathed as well as I do. So where is she?", "The woman before me breathed as well as I do. So where the hell is she?"),
++        ("When my wind goes they'll want the rest of me.", "When my wind goes the bastards will want the rest of me."),
+     ],
+     # ---- what the lung does
+     "lung.gasp": [
+@@ -73,21 +80,21 @@ LINES = {
+ }
+ 
+ THOUGHTS = {
+-    "lung.enter": ["Don't let it hear you're frightened. It will hear.", "Six chairs. Five women looking at me. Nod to one.", "The straps are only at the wrists. Remember that."],
++    "lung.enter": ["Don't let it hear you're frightened. It will hear.", "Six chairs. Five women looking at me. Nod to one.", "The straps are only at the wrists. Remember that.", "A name's scratched by my thumb. She got as far as the third letter."],
+     "lung.breathe": ["It's listening to me like a neighbour at a door.", "I could stop this. I could just hold my breath.", "In. The hive. Out. The hive.",
+                      "Nobody ever paid such attention to me in my life."],
+     "lung.strike": ["Is she with me? Look at her chest. She's with me.", "Out of step. One of us and it frowns. Two and it falls.", "They'll write my name down. Good. Spell it right."],
+     "lung.stutter": ["Slower. I know how. I've known how since I was born.", "Nobody's sitting on me. Nobody's sitting on me.", "The more I gasp the more it gasps."],
+     "lung.drift": ["Low tide. Lamps on the water.", "I'm not asleep. I'm only the part that breathes.", "Someone is humming. It might be the pipes."],
+     "lung.endure": ["Count the ribs over there. One of them's been mended.", "Eight hours is a shift. I've done shifts.", "Calm on the outside. Keep the knife inside."],
+-    "lung.despair": ["Even sleeping I'd be working.", "It will go on breathing when I'm gone. It'll find another.", "The ceiling glows when I sigh. I did that. I hate it."],
++    "lung.despair": ["Even sleeping I'd be working.", "It will go on breathing when I'm gone. It'll find another.", "The ceiling glows when I sigh. I did that. I hate it.", "This mask was warm when they laid it on me."],
+     "lung.gasp": ["So it can be done.", "Every belt in the place, on one breath.", "Remember who smiled just then."],
+     "lung.mask": ["Cold on my lip. I'd missed it.", "One less. Did the others feel me go?", "Someone lifted that. Someone with hands like mine."],
+     "sight.lung": ["Don't breathe in time with it. Too late.", "The tall one has stopped looking at anything.", "If they all held it at once..."],
+ }
+ 
+ PERSONA = ("You lie back in a deep ribbed throne at the foot of the Choir Lung, one of six in a ring, padded cuffs at your wrists and a light mask "
+-           "standing over your nose and mouth. The mask feeds you nothing: it listens. The two great grey lungs in their black cage above you breathe "
++           "standing over your nose and mouth. The mask feeds you nothing: it listens. The two great veined lungs in their black cage above you breathe "
+            "when you and the other five breathe, one of theirs to two of yours, and the hive's belts, pumps and capsules keep time with them. Nothing can "
+            "make you breathe otherwise than you do. If you are calm the place runs well; if you are frightened the mask lifts away by itself; and if you "
+            "break the rhythm on purpose it falters, and if another woman does it with you it chokes, and everybody down here hears it.")
+diff --git a/web/js/hollow/kind_lung.js b/web/js/hollow/kind_lung.js
+index 05786a12..f3427d77 100644
+--- a/web/js/hollow/kind_lung.js
++++ b/web/js/hollow/kind_lung.js
+@@ -284,7 +284,7 @@ function swell(dev, v, f) {
+   v.mF.uInner += glowStep(li * 1.1 - v.mF.uInner);
+ }
+ function valves(D, dev, v, f) {
+-  const st = dev.st, s = v.s, dt = f.dt, run = st.still || st.on === 0 || st.on === false ? 0 : 1;
++  const st = dev.st, s = v.s, dt = f.dt, run = st.still || st.on === 0 || st.on === false || s.live < 0.03 ? 0 : 1;   // (nothing runs in it without power)
+   // 5. the air on its way: in through the arms and the windpipe as they fill, down the pipes as they fall
+   const x = s.ph;
+   v.air.uBT = run && x < 0.45 ? -0.15 + x / 0.45 * 1.3 : -5;
+@@ -382,7 +382,7 @@ const KIND = {
+       chitin.push(rootFlare([sp[0][0], RING_Y + 0.02, sp[0][2]], [0, 1, 0.12], 0.15 * Math.sqrt(k), { q: 0.71, seed: 14, spread: 2.0, h: 0.5, roots: 3, seg: 10, nv: 3 }));
+     }
+     // the hub under the lungs, where the six bronchi come in and the three pipes go out; the sheet under the lungs closes on its collar
+-    chitin.push(latheX([[0, -0.5], [0.2, -0.4], [0.3, -0.26], [0.27, -0.2], [0.46, -0.12], [0.4, -0.04], [0.52, 0.04], [0.44, 0.24], [0.24, 0.38], [0.14, 0.6], [0, 0.7]], { q, seg: 9 }).scale(k, 1, k).translate(0, 5.0, 0));
++    chitin.push(latheX([[0, -0.92], [0.13, -0.86], [0.3, -0.66], [0.37, -0.46], [0.34, -0.24], [0.46, -0.12], [0.4, -0.04], [0.52, 0.04], [0.44, 0.24], [0.24, 0.38], [0.14, 0.6], [0, 0.7]], { q, seg: 9 }).scale(k, 1, k).translate(0, 5.0, 0));
+     if (!far) { const col = []; for (let i = 0; i < 12; i++) col.push(ringAt(k, i / 12 * TAU, 0.46, 0.1)); bone.push(sweep(col, (t) => 0.045 * (1 + 0.5 * Math.abs(Math.sin(t * Math.PI * 9))), { closed: true, radial: 3, nseg: 24 })); }
+     // the cage: black ribs from the spine round each lung, their heads fused to it, their ends bound into a cord of gristle
+     // down either side of the front. One was broken and is splinted; one is short, and lashed to its neighbour
+@@ -445,9 +445,9 @@ const KIND = {
+         rib(bone, [[0, 2.04, 0.92], [s * 0.24, 2.17, 0.86], [s * 0.35, 2.15, 0.62], [s * 0.28, 2.07, 0.36]], 0.036);
+         if (far) continue;
+         // the arm: out of the column, round her side, under her hand, over and down outside her knees to the grating
+-        add(bone, sweep([[s * 0.04, 0.78, 0.53], [s * 0.3, 0.85, 0.57], [s * 0.44, 0.9, 0.42], [s * 0.44, 0.87, 0.2], [s * 0.42, 0.825, 0.03], [s * 0.39, 0.9, -0.14], [s * 0.36, 1.01, -0.29], [s * 0.43, 0.92, -0.4], [s * 0.505, 0.6, -0.37], [s * 0.51, 0.26, -0.26], [s * 0.54, -0.02, -0.32]],
++        add(bone, sweep([[s * 0.04, 0.78, 0.53], [s * 0.3, 0.85, 0.57], [s * 0.44, 0.9, 0.42], [s * 0.468, 0.865, 0.2], [s * 0.462, 0.815, 0.03], [s * 0.425, 0.885, -0.14], [s * 0.36, 1.01, -0.29], [s * 0.43, 0.92, -0.4], [s * 0.505, 0.6, -0.37], [s * 0.51, 0.26, -0.26], [s * 0.54, -0.02, -0.32]],
+           (t) => 0.034 * (1 + 0.45 * bump(t - 0.55, 0.06) - 0.2 * t + 0.6 * bump(t - 1, 0.1)), { radial: 4, nseg: 14, knot: 0.31, cap: true }), c, y);
+-        add(glow, sweep([[s * 0.44, 0.86, 0.16], [s * 0.475, 0.905, 0.34]], 0.008, { radial: 3, nseg: 1 }), c, y);
++        add(glow, sweep([[s * 0.468, 0.858, 0.16], [s * 0.482, 0.905, 0.34]], 0.008, { radial: 3, nseg: 1 }), c, y);
+       }
+       add(chitin, sac({ r: [0.2, 0.042, 0.155], seg: 8, ring: 4, stalk: 0, sq: [0.4, 0.45] }).translate(0, 0.574, -0.05), c, y);
+       if (far) return;

@@ -1,0 +1,50 @@
+devices 244 kinds 49 missing []
+arbour       x2 recovery@980,39,1049 f0 recovery@992,39,1049 f0
+bellows      x6 lower_ward@1051,39,999 f3 lower_ward@1051,39,1001 f3 lower_ward@1051,39,1003 f3
+berth        x36 racks@946,50,979 f2 racks@946,51,979 f2 racks@946,52,979 f2
+bloom        x3 root_hall@943,39,996 f1 root_hall@943,39,1003 f1 root_hall@946,39,995 f0
+carillon     x1 bell_well@974,50,1000 f0
+carousel     x1 hub@1018,50,1020 f0
+censer       x3 shelf_s@972,50,1016 f1 shelf_n@972,50,992 f1 pens_d1@959,50,1003 f3
+cocoon       x6 deep_rock@1007,28,1036 f0 deep_rock@1012,28,1036 f0 deep_rock@1017,28,1036 f0
+consoler     x5 hub@1025,50,1013 f3 landing_d1@993,50,1006 f1 spoke1_w@984,50,996 f2
+cradle       x4 recovery@979,44,1033 f2 recovery@983,44,1033 f2 recovery@1010,44,1033 f2
+drover       x1 paddock@1000,50,1013 f2
+dynamo       x1 coil_hall@1043,31,983 f2
+echo         x1 atelier@1017,50,982 f1
+frame        x10 sanguine@1045,39,981 f3 sanguine@1045,39,984 f3 sanguine@1045,39,987 f3
+galley       x1 galley_hall@950,28,981 f3
+galvanic     x2 coil_hall@1054,28,976 f3 coil_hall@1033,28,976 f1
+ganglion     x5 landing_d1@1006,50,993 f3 landing_d2@993,39,993 f1 landing_d3@993,28,1006 f1
+ignition     x1 flight_works@996,50,980 f1
+inmost       x1 landing_d2@1005,39,999 f3
+lattice      x1 cognition_vault@977,39,961 f1
+lavage       x2 lavage_lane@1030,50,995 f2 shelf_s@974,50,1007 f2
+lexicon      x1 atelier@1026,50,980 f3
+loom         x6 loom_hall@983,28,952 f0 loom_hall@986,28,952 f0 loom_hall@989,28,952 f0
+lung         x1 landing_d1@1006,50,1003 f3
+maw          x1 maw@1024,65,999 f2
+memory       x1 atelier@1017,50,975 f1
+mimic        x2 atelier@1025,50,973 f1 atelier@1025,50,975 f1
+mindseye     x1 wright_studio@972,28,955 f0
+mirrorhands  x1 atelier_hands@1024,28,957 f3
+murmur       x2 choir_crown@1014,39,958 f3 choir_crown@1014,39,963 f3
+nexus        x1 choir_crown@1000,39,962 f0
+orchard      x3 recovery@988,39,1040 f3 recovery@1002,39,1040 f3 recovery@1016,39,1040 f3
+organ        x5 choir_crown@991,39,953 f2 choir_crown@994,39,953 f2 choir_crown@997,39,953 f2
+orrery       x5 sanguine@1034,39,982 f1 sanguine@1034,39,986 f1 sanguine@1034,39,990 f1
+palate       x3 landing_d3@1000,28,1005 f2 landing_d3@994,28,1000 f3 landing_d3@1005,28,1000 f1
+pen          x8 pens_d1@949,50,1007 f0 pens_d1@954,50,1007 f0 pens_d1@958,50,1007 f0
+rest         x55 mending_hall@1035,39,967 f2 mending_hall@1038,39,967 f2 mending_hall@1041,39,967 f2
+shelfward    x6 shelf_s@968,50,1014 f1 shelf_s@980,50,1014 f3 shelf_n@968,50,984 f1
+skinvat      x1 atelier@1017,50,986 f1
+somnarium    x5 night_ward@979,28,1035 f2 night_ward@988,28,1035 f2 night_ward@979,28,1041 f2
+spinneret    x3 mill_gallery@1050,39,983 f1 mill_gallery@1050,39,986 f1 mill_gallery@1050,39,989 f1
+stand        x4 atelier@1021,50,974 f2 atelier@1021,50,978 f2 atelier@1021,50,982 f2
+stepmill     x1 mill_hall@1015,28,987 f3
+tally        x1 tally_room@1018,50,1031 f0
+thorn        x5 warm_gallery@958,39,994 f2 warm_gallery@964,39,994 f2 warm_gallery@958,39,1005 f0
+throatway    x8 courtyard@1024,65,994 f2 intake@1024,50,994 f3 landing_d2@1002,39,996 f1
+vigil        x14 courtyard@997,65,973 f1 vestibule@1005,50,1009 f1 spoke_d2_n@997,39,982 f1
+vine         x5 landing_d1@993,55,993 f2 landing_d1@1006,55,1006 f2 gut_annex@1010,34,1010 f2
+yoke         x2 well_hall@956,28,1008 f0 well_hall@956,28,1014 f0
