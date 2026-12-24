@@ -15,3 +15,8 @@ ways2-rv2 test_hollow_words rc=1 79s fails=1 log=/tmp/claude-0/s/700943689241/sc
 ways2-rv2 mut rc=0 187s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235439_5815_mut.log
 ways2-rv2 test_hollow_registry rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235834_10522_test_hollow_registry.log
 ways2-rv2 test_hollow_cantor2 rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235852_10609_test_hollow_cantor2.log
+ways2-rv2 test_hollow_plan_msg rc=0 57s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235901_10691_test_hollow_plan_msg.log
+ways2-rv2 test_hollow_captive_mind rc=0 38s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235958_11786_test_hollow_captive_mind.log
+ways2-rv2 test_hollow rc=0 584s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/235054_2464_test_hollow.log
+ways2-rv2 test_hive_v1_pin rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/000036_11981_test_hive_v1_pin.log
+ways2-rv2 test_hollow_minds2 rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-rv2/logs/000041_12028_test_hollow_minds2.log
