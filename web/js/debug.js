@@ -239,6 +239,7 @@ export class Debug {
     b.appendChild(h('h4', {}, 'render'));
     b.appendChild(h('div', {}, `fps ${g.fps ? g.fps.toFixed(0) : '?'}  calls ${r.render.calls}  tris ${(r.render.triangles / 1000).toFixed(0)}k  geo ${r.memory.geometries}  tex ${r.memory.textures}`));
     b.appendChild(h('div', {}, `chunks ${w.chunks.size} loaded / ${w.meshedCount()} meshed / ${w.loading.size} fetching  mesh ${w.stats.meshMs.toFixed(1)} ms  workers ${w.workers.length}`));
+    if (g.far && g.far.base) { const f = g.far.stats(), q = (this.perf && this.perf.far) || [0, 0, 0]; b.appendChild(h('div', {}, `horizon ${f.tiles.join(' + ')} tiles, ${f.towns} towns, ${(f.boxes / 1000).toFixed(0)}k boxes  making ${q[2]} waiting ${q[1]}`)); }
     b.appendChild(h('h4', {}, 'server'));
     if (this.perf) b.appendChild(h('div', {}, `tick ${this.perf.tick_ms} ms  ticks ${this.perf.ticks}  chunks ${this.perf.chunks}  pending ${this.perf.pending}  gen ${this.perf.gen} @ ${this.perf.gen_ms} ms (${this.perf.pool})`));
     b.appendChild(h('div', {}, `ws in ${g.link.stats.in} out ${g.link.stats.out}  ${(g.link.stats.bytesIn / 1048576).toFixed(1)} MB  rtt ${g.link.rtt.toFixed(0)} ms`));
@@ -253,6 +254,15 @@ export class Debug {
     b.appendChild(h('h4', {}, 'population in range'));
     b.appendChild(h('div', {}, `npcs ${count('npc')}  creatures ${count('creature')}  items ${count('item')}  party ${ents.filter((e) => e.last && e.last.party).length}`));
     if (g.mapInfo) b.appendChild(h('div', {}, `towns ${g.mapInfo.towns.length} (${g.mapInfo.towns.filter((t) => t.destroyed).length} ruined)  realms ${(g.mapInfo.civs || []).length}  people ${g.mapInfo.towns.reduce((a, t) => a + (t.pop || 0), 0)} in loaded towns`));
+    const tn = this.perf && this.perf.town;
+    if (tn) {
+      // the town one stands in: its hours of trade, who is shutting up, where the evening is, and what it is building
+      b.appendChild(h('h4', {}, 'town: ' + tn.name));
+      b.appendChild(h('div', {}, `open ${tn.open}  shut ${tn.shut}` + (tn.closing && tn.closing.length ? `  shutting up: ${tn.closing.join(', ')}` : '') + (tn.lamps ? `  lamps to see to ${tn.lamps}` : '')));
+      if (tn.late && tn.late.length) b.appendChild(h('div', {}, `open late: ${tn.late.join(', ')}`));
+      for (const [k, p, why] of tn.sites || []) b.appendChild(h('div', {}, `building a ${String(k).replace(/_/g, ' ')} ${Math.round(p * 100)}%` + (why ? `  - ${why}` : '')));
+      for (const [n, st, i, l] of tn.ways || []) b.appendChild(h('div', {}, `${n}: ${st} ${i}/${l}`));
+    }
     b.appendChild(h('h4', {}, 'neural networks'));
     if (this.nn) {
       for (const [key, label] of [['habit', 'habit net' + (this.nn.habit_npc ? ' — ' + this.nn.habit_npc : '')], ['aesthetic', 'architecture beauty net'], ['market', 'market analyst net'],
@@ -312,10 +322,11 @@ export class Debug {
         this.labels.appendChild(it.label);
         this.items.set(e.id, it);
       }
-      const eyeY = e.pos[1] + (d.eye || 1.62);
-      // vision fan follows the head direction
-      it.fan.position.set(e.pos[0], eyeY, e.pos[2]);
-      it.fan.rotation.set(0, d.hy ?? s.yaw, 0);
+      // the vision fan: out of the very eyes that are drawn, the way they are turned (head and eyes together); of whoever has a
+      // figure that cannot say (an android, a true form), from the height and the bearing the server sees with
+      const S = e.model && e.model.sight && !s.dead && !s.sleep && !s.uncon ? e.model.sight() : null;
+      const eyeY = S ? S.at.y : e.pos[1] + (d.eye || 1.62);
+      if (S) { it.fan.position.copy(S.at); it.fan.rotation.set(S.pitch, S.yaw, 0, 'YXZ'); } else { it.fan.position.set(e.pos[0], eyeY, e.pos[2]); it.fan.rotation.set(0, d.hy ?? s.yaw, 0, 'YXZ'); }
       it.fan.material.uniforms.uTime.value = this.t + e.id.length;
       it.fan.material.uniforms.uAlert.value = clamp(((d.sp || 0) - 0.4) * 1.6);   // the fan glows when it has spotted you
       // hearing ring breathes with sensitivity
@@ -414,7 +425,8 @@ export class Debug {
           if (bd) {
             // the builder's plan: progress, what they are doing, the next blocks, why they are here, waits and substitutes
             const dn = bd.done || [0, 1];
-            it.label.appendChild(h('div', { class: 'bld' }, `BUILD ${(bd.kind || '').toUpperCase()} ${dn[0]}/${dn[1]} (${Math.round(dn[0] / Math.max(1, dn[1]) * 100)}%)  ${bd.state || ''}`));
+            it.label.appendChild(h('div', { class: 'bld' }, `${/^(lane|road)/.test(bd.kind || '') ? 'MAKING A' : 'BUILD'} ${(bd.kind || '').toUpperCase()} ${dn[0]}/${dn[1]} (${Math.round(dn[0] / Math.max(1, dn[1]) * 100)}%)  ${bd.state || ''}`));
+            if (/^(lane|road)/.test(bd.kind || '') && bd.plan) it.label.appendChild(h('div', { class: 'muted' }, bd.plan));
             if ((bd.next || []).length) it.label.appendChild(h('div', {}, `NEXT ${bd.next.length}: ${[...new Set(bd.next.map((n) => n[3]))].slice(0, 3).join(', ')}  CARRY ${bd.carry ?? 0}`));
             if ((bd.crew || []).length) it.label.appendChild(h('div', {}, `CREW ${bd.crew.map((c) => c[1]).join(', ')}`));
             if (bd.why) it.label.appendChild(h('div', { class: 'muted' }, `WHY ${bd.why}`));
@@ -431,6 +443,7 @@ export class Debug {
               it.label.appendChild(h('div', {}, `BEAUTY ${f2(dg.b)} FIT ${f2(dg.f)} ARCH ${f2(dg.p)} BUDGET ${f2(dg.$)} = ${f2(dg.sc)}`));
               it.label.appendChild(h('div', {}, `CONSENSUS ${f2(dg.s)} (${dg.v || 0} voted)  CREW SO FAR ${bd.crew_ever || 0}  SIGNAL ${f2(bd.signal)}`));
               if (bd.knows) it.label.appendChild(h('div', { class: 'muted' }, `KNOWS ${bd.knows} designs, best: ${bd.best || '-'}`));
+              if (bd.site) it.label.appendChild(h('div', { class: 'muted' }, `HERE BECAUSE ${bd.site.why} (1 of ${bd.site.of} lots, for a ${bd.site.use})`));
             }
           }
           const pv = d.bplan;

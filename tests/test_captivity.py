@@ -72,7 +72,8 @@ def ticks(s, n):
 
 
 def flat_spot(w, B, nav, x, z, size, avoid=()):
-    """A patch of ground size x size (plus a margin) that is level enough to build on, away from buildings."""
+    """A patch of ground size x size (plus a margin) that is level enough to build on, away from buildings.  Where the land has none
+    (generation 4's rolls), the least uneven one is levelled for a stage."""
     best = None
     for r in range(0, 60, 3):
         for ang in range(0, 360, 30):
@@ -89,12 +90,27 @@ def flat_spot(w, B, nav, x, z, size, avoid=()):
                     hs.append(h)
                 if not ok:
                     break
-            if not ok or max(hs) - min(hs) > 2:
+            if not ok:
                 continue
             if any(abs(cx - a) < size + 8 and abs(cz - b) < size + 8 for a, b in avoid):
                 continue
-            return cx, max(hs) + 1, cz
-    return best
+            if max(hs) - min(hs) <= 2:
+                return cx, max(hs) + 1, cz
+            if best is None or max(hs) - min(hs) < best[0]:
+                best = (max(hs) - min(hs), cx, cz, sorted(hs)[len(hs) // 2])
+    if best is None:
+        return None
+    _, cx, cz, y = best
+    dirt = B.bid("dirt")
+    for x_ in range(cx - 2, cx + size + 2):
+        for z_ in range(cz - 2, cz + size + 2):
+            for yy in range(y - 6, y + 1):
+                if not B.SOLID[w.get(x_, yy, z_) or 0] or yy == y:
+                    w.set(x_, yy, z_, dirt, 0, ("system", None))
+            for yy in range(y + 1, y + 26):
+                if w.get(x_, yy, z_):
+                    w.set(x_, yy, z_, 0, 0, ("system", None))
+    return cx, y + 1, cz
 
 
 def build_room(w, B, pid, x0, y0, z0, inner=4, wall="stone_bricks", door=None, height=3):

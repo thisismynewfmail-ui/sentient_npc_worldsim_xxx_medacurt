@@ -29,6 +29,7 @@ from . import lines as X
 from . import maker as MK
 from . import parts as P
 from . import persona as AP
+from . import rounds as RD
 
 HOUR = 50.0
 
@@ -138,10 +139,17 @@ class Sweep(A.Action):
     group = "work"
 
     def start(self, n, ctx):
-        self.legs, self.pause, self.dust = random.randint(4, 8), 0.0, 0.0
+        self.legs, self.pause, self.dust, self.held_up = random.randint(4, 8), 0.0, 0.0, 0.0
         return self._next(n, ctx)
 
     def _next(self, n, ctx):
+        for _ in range(3):                                        # (its own round, if it has one: rounds.py)
+            g = RD.next_stop(n, ctx)
+            if g is None:
+                break
+            if self.go(n, ctx, tuple(g), near=1.2, max_nodes=6000):
+                self.legs -= 1
+                return True
         for _ in range(4):
             g = ctx.patrol_point(n)
             if g and self.go(n, ctx, g, near=1.6, max_nodes=5000):
@@ -157,21 +165,52 @@ class Sweep(A.Action):
             n.anim = "idle"
             n.vel[0] = n.vel[2] = 0.0
             if self.pause <= 0 and (self.legs <= 0 or not self._next(n, ctx)):
+                RD.tip(n, ctx)
                 return "done"
             return "run"
+        # somebody is standing on the bit it was about to do: it waits, and says so, and in the end goes round
+        o = RD.in_the_way(n, ctx) if self.held_up < 4.0 else None
+        if o is not None:
+            self.held_up += dt
+            n.anim = "idle"
+            n.vel[0] = n.vel[2] = 0.0
+            n.look = ("ent", o.id)
+            if not n.speech and random.random() < dt * 0.9:
+                AP.say(ctx, n, "in_my_way", 0.9)
+            return "run"
+        self.held_up = max(0.0, self.held_up - dt * 0.5)
         r = self.move(n, ctx, dt)
+        RD.work(n, ctx, dt, self.mover is not None)
         n.anim = "sweep" if self.mover is not None else "idle"
         self.dust += dt
-        if self.dust > 2.4 and self.mover is not None:
+        if self.dust > 2.4 and self.mover is not None and n.ad.get("round", "sweep") in RD.CLEANS:
             self.dust = 0.0
             ctx.s.app.broadcast({"t": "fx", "kind": "andr", "a": "dust", "id": n.id, "pos": [round(v, 2) for v in n.pos]})
         pc = _faces(n, ctx, 5.0)
         if pc and not n.speech and random.random() < dt * 0.12:
             n.look = ("ent", pc["id"])
-            AP.say(ctx, n, "sweeper", 0.9)
+            AP.say(ctx, n, "sweeper" if n.ad.get("round", "sweep") in ("sweep", "road", "clean") else "round_" + n.ad["round"], 0.9)
         if r in ("arrived", "stuck"):
-            self.pause = random.uniform(2.0, 7.0)
+            self.pause = RD.stay(n) if n.ad.get("beat") else random.uniform(2.0, 7.0)
+            if r == "arrived" and n.ad.get("round") == "post":
+                ctx.s.app.broadcast({"t": "fx", "kind": "post", "pos": [round(v, 2) for v in n.pos]})
+            if r == "arrived" and n.ad.get("round") == "shop":
+                AP.say(ctx, n, "round_shop", 0.8)
         return "run"
+
+
+@A.register
+class Round(Sweep):
+    """One of the other small machines, at whatever it is for (rounds.py)."""
+    name = "round"
+
+    @property
+    def label(self):
+        return RD.WORKS.get(self.kw.get("w"), RD.WORKS["sweep"])[0]
+
+    def start(self, n, ctx):
+        self.kw.setdefault("w", n.ad.get("round", "sweep"))
+        return super().start(n, ctx)
 
 
 @A.register
@@ -497,6 +536,10 @@ def candidates(br, ctx, n, out, add, sch):
         d = dock_near(ctx, n)
         if d:
             add((0.6 - b.charge) * 2.6 + 0.4, Recharge, "My cell is low", p=list(d))
+    if ad.get("works"):
+        from .plant import staff as SF
+        if SF.candidates(br, ctx, n, add, now):                       # (it has a post at a plant, and would not be anywhere else)
+            return
     # --- a limb lying there, and a socket with nothing in it
     t = n.part("torso")
     if t is not None and b.hands() or t is not None and b.gait() in ("walk", "track", "hop"):
@@ -528,7 +571,11 @@ def candidates(br, ctx, n, out, add, sch):
     if t is not None and t["c"] == "errand":
         ER.candidates(br, ctx, n, add, now)                       # (whatever its trade is, that is what those legs are for)
     if role == "sweep" and (t is None or t["c"] != "errand") or (t is not None and t["c"] == "tracked" and K.model("tracked", t["m"])["key"] in ("sweeper", "washer", "scrubber", "plough")) and not n.d.get("party"):
-        add(1.0 + gov * 0.2, Sweep, "The street isn't going to sweep itself")
+        if ad.get("round", "sweep") == "sweep":
+            add(1.0 + gov * 0.2, Sweep, "The street isn't going to sweep itself")
+    if ad.get("beat") and ad.get("round", "sweep") != "sweep" and not n.d.get("party"):
+        w_ = ad["round"]
+        add(1.0 + gov * 0.2, Round, RD.WORKS[w_][1], w=w_)
     if ad.get("post") and not n.d.get("party"):
         haul = ad.get("haul")
         if haul and b.hands():

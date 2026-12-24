@@ -39,12 +39,17 @@ def digest_plan(p):
 
 def digest_writes(writes):
     from sentient.world.blocks import block_name
+    from sentient.world.chunk import H
     h = hashlib.sha1()
+
+    def at(i):                    # (the index of a cell in its chunk as it was when this was pinned: a world 128 blocks high)
+        assert i % H < 128
+        return i // H * 128 + i % H
     for key in sorted(writes):
         e = writes[key]
         cols = [[lx, lz, fill_to, clear_from, block_name(top)] for (lx, lz, fill_to, clear_from, top) in e.cols]
-        cells = [[i, block_name(bid), meta] for (i, bid, meta) in e.cells]
-        h.update(json.dumps([list(key), e.hid, cols, cells, [[i, t] for i, t in e.tiles], e.blight, list(e.box),
+        cells = [[at(i), block_name(bid), meta] for (i, bid, meta) in e.cells]
+        h.update(json.dumps([list(key), e.hid, cols, cells, [[at(i), t] for i, t in e.tiles], e.blight, list(e.box),
                              e.displays], sort_keys=True).encode())
     return h.hexdigest()
 

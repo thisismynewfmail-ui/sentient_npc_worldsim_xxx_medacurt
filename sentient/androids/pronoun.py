@@ -18,7 +18,11 @@ _TOK = re.compile(r"\[([A-Za-z]+(?:'[a-z]+)?)\]")
 
 def she(n):
     """Is that one a she?  (n: one of them, or its record, or a class.)"""
-    c = n if isinstance(n, str) else (n.get("android") or {}).get("cls") if isinstance(n, dict) else n.ad["cls"]
+    if isinstance(n, str):
+        c = n
+    else:                                                   # (a record that is nobody yet - one for sale - carries only the record: works._Phen)
+        d = n if isinstance(n, dict) else getattr(n, "d", None) or {}
+        c = (d.get("android") or {}).get("cls")
     return K.CLASS.get(c, {}).get("sex") == "f"
 
 

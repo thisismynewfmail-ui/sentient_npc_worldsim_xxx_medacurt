@@ -36,16 +36,17 @@ import copy
 import json
 import os
 import re
-import resource
 import shutil
 import subprocess
 import sys
 import tempfile
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAILS = []
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from hollowstand import SuiteClock   # noqa: E402
+
 TOOLS = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots", "hollow_tour")
 GALLERIES = ("hollow_devices_gallery", "hollow_people_gallery", "hollow_ui_shots")
 COMMON = "hollow_shots_common"
@@ -764,7 +765,7 @@ def failing_checks():
 
 def main():
     global SCRATCH, TMP
-    t0 = time.time()
+    clock = SuiteClock()
     if shutil.which("node") is None:
         print("skipped: no node on this machine")
         return 0
@@ -837,9 +838,7 @@ def main():
         shutil.rmtree(scratch, ignore_errors=True)
     after = set(os.listdir(ROOT))
     check(after == before, "nothing new at the repository's root after the runs (%s)" % sorted(after - before))
-    u = [resource.getrusage(w) for w in (resource.RUSAGE_SELF, resource.RUSAGE_CHILDREN)]
-    cpu = sum(x.ru_utime + x.ru_stime for x in u)
-    check(cpu < 10.0, "the suite took %.1f s of processor time (< 10 s; %.1f s by the clock)" % (cpu, time.time() - t0))
+    clock.judge(check, 10.0, children=True)
     print("%d checks failed" % len(FAILS) if FAILS else "all checks passed")
     return 1 if FAILS else 0
 
