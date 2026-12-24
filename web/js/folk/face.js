@@ -225,7 +225,7 @@ export class FolkFace {
 
   _blood(w) {
     const y = this.my, o = this.seed % 2 ? -1 : 1, red = [150, 12, 18], dark = [106, 5, 11], run = (x, a, b, wd) => { for (let q = a; q < b; q++) for (let k = 0; k < wd; k++) this._set(x + k + Math.sin(q * 0.7) * 0.5, q, q > b - 3 || k === wd - 1 ? dark : red, 0.94); };
-    if (w.includes('n')) { this._oval(32 + o * 1.5, this.bot + 2, 1.8, 1.2, dark); run(30 + o * 2, this.bot + 2, Math.min(64, y + 7), 4); run(31 - o * 3, this.bot + 2, y + 1, 3); for (let x = 27; x < 37; x++) this._set(x, y - 1, red, 0.55); }
+    if (w.includes('n')) { this._oval(32 + o * 1.5, this.bot + 2, 1.8, 1.2, dark); run(30 + o * 2, this.bot + 2, Math.min(64, y + 7), 4); run(31 - o * 3, this.bot + 2, y + 3, 3); for (let x = 27; x < 37; x++) this._set(x, y - 1, red, 0.55); }
     if (w.includes('m')) { for (let x = 25; x < 39; x++) { this._set(x, y, red, 0.8); this._set(x, y + 1, dark, 0.7); } run(31 + o * 4, y, 64, 4); run(30 - o * 5, y, Math.min(64, y + 5), 3); }
   }
 
