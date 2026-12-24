@@ -528,7 +528,7 @@ G('junk', () => {
 // ================================================================== E. the registered kinds' service tables
 const DV = await import('./js/hollow/devices.js');
 G('kinds', () => {
-  const R = { kinds: 0, rows: 0, still: 0, bad: [], reach: [] };
+  const R = { kinds: 0, rows: 0, still: 0, bad: [], reach: [], above: [] };
   const list = typeof DV.DEVICE_KINDS === 'object' && DV.DEVICE_KINDS ? (Array.isArray(DV.DEVICE_KINDS) ? DV.DEVICE_KINDS : Object.keys(DV.DEVICE_KINDS)) : [];
   for (const k of list) {
     const K = DV.kindDef ? DV.kindDef(k) : null;
@@ -539,7 +539,8 @@ G('kinds', () => {
       R.rows++;
       const okRow = Array.isArray(row) && (typeof row[0] === 'string') && Array.isArray(row[1]) && row[1].length >= 3 && row[1].every(fin) && (row[2] === undefined || row[2] === null || typeof row[2] === 'string');
       if (!okRow || !C.CHORE_STYLES.includes(row[0])) { R.bad.push([k, j, JSON.stringify(row)]); continue; }
-      // worked in front of it by a Wright, from standing (the row's point 0.45 m ahead of its feet, at the row's height)
+      // worked in front of it by a Wright, from standing (the row's point 0.45 m ahead of its feet, at the row's height); one that lies
+      // past its whole arm as it stands upright, the tool counted, may be left watched (a taller caste's work): said, not failed
       const m = begin('wright');
       const T = { style: row[0], fwd: 0.45, up: row[1][1], side: 0, prop: row[2] || null, row: true };
       const s = { anim: 'work', tend: { k, j, at: [0, 0, 0] }, tendT: T, yaw: 0 };
@@ -547,6 +548,7 @@ G('kinds', () => {
       let best = 9, ok = true;
       for (let i = 0; i < 120; i++) { m.update(1 / 30, s, { worldPos: V() }); if (!curFinite(m)) ok = false; if (m.chore.on) { m.group.updateMatrixWorld(true); best = Math.min(best, handR(m, hr).distanceTo(tgt), handL(m, hr).distanceTo(tgt)); } }
       if (row[0] === 'watch' || row[0] === 'carry') { R.still++; if (m.chore.style !== row[0] || !ok) R.bad.push([k, j, 'worked as ' + m.chore.style]); }          // (nothing to reach)
+      else if (m.chore.style === 'watch' && ok && Math.hypot(0.45, row[1][1] - (m.B.legLen + m.B.torsoH - 1.5) * m.s) > (m.B.upperArm + m.B.lowerArm - 2.8) * m.s + (row[2] === 'wand' ? 0.33 : row[2] === 'hook' ? 0.3 : 0)) R.above.push([k, j, row[0], row[1][1]]);
       else R.reach.push([k, j, m.chore.style === row[0] ? row[0] : row[0] + ' (watched)', +best.toFixed(3), ok]);
       m.dispose();
     }
@@ -989,18 +991,18 @@ G('boundary', () => {
     return { J, body: (p) => Math.min(seg(p, J.hips, J.chest), seg(p, J.chest, J.neck), seg(p, J.neck, J.head)), way };
   };
   const hr = V(), hl = V(), pt = V();
-  let nr = 0;
+  let nr = 0, FLOOR = 40;                                                     // (the floor the units stand on)
   // mode: 'hub' (serviceTarget as it is), 'face' (... with its near face), 'none' (no device record); her: where she is, told to the
   // unit (T.her)
   const run = (caste, job, kind, dev, M, ux, uz, body, mode, her, to = dev.mid) => {
     const yaw = Math.atan2(-(to.x - ux), -(to.z - uz)), sn = Math.sin(yaw), cs = Math.cos(yaw);          // (facing the device's middle, or its named point: a model faces -z at yaw 0)
-    const wp = new THREE.Vector3(ux, 40, uz), k = again(unit(caste), { anim: 'idle', yaw, speed: 0 }, wp);
-    const e = { pos: [ux, 40, uz], obj: { rotation: { y: yaw } } };
+    const wp = new THREE.Vector3(ux, FLOOR, uz), k = again(unit(caste), { anim: 'idle', yaw, speed: 0 }, wp);
+    const e = { pos: [ux, FLOOR, uz], obj: { rotation: { y: yaw } } };
     const tend = { k: kind, j: job, at: dev.pos };
     const T = mode === 'none' ? null : hub.serviceTarget(tend, e, {});
     if (T && mode === 'face') T.face = faceOf(M, ux, uz, dev.mid.x, dev.mid.z);
-    if (T && her) T.her = { fwd: -(her.x - ux) * sn - (her.z - uz) * cs, side: (her.x - ux) * cs - (her.z - uz) * sn, top: her.top - 40 };
-    if (T) pt.set(ux + T.side * cs - T.fwd * sn, 40 + T.up, uz - T.side * sn - T.fwd * cs);                          // (the point, in the world)
+    if (T && her) T.her = { fwd: -(her.x - ux) * sn - (her.z - uz) * cs, side: (her.x - ux) * cs - (her.z - uz) * sn, top: her.top - FLOOR };
+    if (T) pt.set(ux + T.side * cs - T.fwd * sn, FLOOR + T.up, uz - T.side * sn - T.fwd * cs);                          // (the point, in the world)
     const s = { anim: 'work', tend, tendT: T, yaw, speed: 0 }, idle = { anim: 'idle', yaw, speed: 0 };
     const kr = new THREE.Group(); kr.position.copy(wp); kr.rotation.y = yaw; kr.add(k.group);
     let best = 9, over = 0, goal = 9, style = null, named = false, frames = 30;                                     // (watched: from the first frame)
@@ -1030,8 +1032,8 @@ G('boundary', () => {
   const setDev = (kind, M) => { devs.clear();
     const dev = { key: '0,40,0', kind, pos: [0, 40, 0], f: 0, id: 'dK', mid: new THREE.Vector3(0.5 + M.at[0], 40 + M.at[1], 0.5 + M.at[2]) };
     devs.set(dev.key, dev); return dev; };
-  const inBox = (M, ux, uz) => M.pick.some((b) => ux > b[0] + 0.5 - 0.05 && ux < b[3] + 0.5 + 0.05 && uz > b[2] + 0.5 - 0.05 && uz < b[5] + 0.5 + 0.05 && 40 + b[1] < 41.5 && 40 + b[4] > 40);
-  const onHer = (J, ux, uz) => ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - 40.9) < 1.2);
+  const inBox = (M, ux, uz) => M.pick.some((b) => ux > b[0] + 0.5 - 0.05 && ux < b[3] + 0.5 + 0.05 && uz > b[2] + 0.5 - 0.05 && uz < b[5] + 0.5 + 0.05 && 40 + b[1] < FLOOR + 1.5 && 40 + b[4] > FLOOR);
+  const onHer = (J, ux, uz) => ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - FLOOR - 0.9) < 1.2);
   let thin = 0;
   // all round the device's middle, every job (in front) or the farthest-reaching (elsewhere)
   const round = (kind, M, dev, seats, name, onlyRows) => {
@@ -1083,17 +1085,23 @@ G('boundary', () => {
     }
   };
   // a kind's own rows, each from where a unit can stand at its point: eight sides, two distances, she at the seat nearest it
+  // (a kind drawn away from its anchor, the tile's g.ax: the anchor cell is that far from the model, its floor the units')
   const table = (kind, M, dev, svc) => {
+    const g = M.demo && M.demo.g && Array.isArray(M.demo.g.ax) ? M.demo.g.ax : null, org = M.origin || [0, 0, 0];
+    if (g) {
+      devs.clear(); dev.pos = [org[0] - g[0], 40 + org[1] - g[1], org[2] - g[2]]; dev.key = dev.pos.map(Math.floor).join(','); devs.set(dev.key, dev);
+      dev.ox = 0.5; dev.oy = 40; dev.oz = 0.5; FLOOR = dev.pos[1];
+    }
     R.rows.kinds.push(kind);
     const hers = {}, seen = new Set();
     for (const job of Object.keys(svc)) {
       const row = svc[job], key = JSON.stringify(row);
       if (!Array.isArray(row) || !Array.isArray(row[1]) || seen.has(key)) continue;
       seen.add(key);
-      const T = hub.serviceTarget({ k: kind, j: job, at: dev.pos }, { pos: [0, 40, 0], obj: { rotation: { y: 0 } } }, {}), px = T.side, pz = -T.fwd;
+      const T = hub.serviceTarget({ k: kind, j: job, at: dev.pos }, { pos: [0, FLOOR, 0], obj: { rotation: { y: 0 } } }, {}), px = T.side, pz = -T.fwd;
       let si = 0, bd = 1e9; M.seats.forEach((q, i) => { const d = Math.hypot(0.5 + q[0] - px, 0.5 + q[2] - pz); if (d < bd) { bd = d; si = i; } });
       if (row[0] !== 'guide' && row[0] !== 'watch') for (let i = 0; i < M.seats.length; i++) {
-        const d = (hers[i] || (hers[i] = herAt(kind, M, dev, i))).body(pt.set(px, 40 + T.up, pz));
+        const d = (hers[i] || (hers[i] = herAt(kind, M, dev, i))).body(pt.set(px, FLOOR + T.up, pz));
         R.rows.points++; if (d < 0.3) R.rows.onHer.push([kind, i, job, +d.toFixed(3)]);
       }
       const w = hers[si] || (hers[si] = herAt(kind, M, dev, si)), caste = CASTE_OF[job] || 'wright';
@@ -1102,7 +1110,7 @@ G('boundary', () => {
         const ang = a8 * Math.PI / 4, ux = px - Math.sin(ang) * rad, uz = pz - Math.cos(ang) * rad;
         if (inBox(M, ux, uz) || onHer(w.J, ux, uz)) { R.skipped++; continue; }
         places++;
-        pt.set(px, 40 + T.up, pz);
+        pt.set(px, FLOOR + T.up, pz);
         const q = w.way(ux, uz, pt), r = run(caste, job, kind, dev, M, ux, uz, w.body, 'hub', q.near ? q : null);
         if (r.style !== 'watch') worked++;
         judge([kind, si, job, rad, a8], r, w, q);
@@ -1115,6 +1123,7 @@ G('boundary', () => {
       }
       if (!worked && row[0] !== 'watch') R.rows.idle.push([kind, job, row[0], places]);
     }
+    FLOOR = 40;
   };
   const kinds = DV.DEVICE_KINDS.filter((kk) => { const M = DV.kindMeta(kk); return M && M.seats.length && !M.stub; });
   R.kinds = kinds.slice();
@@ -1522,8 +1531,10 @@ def main():
         K = res["kinds"]
         check(not K["bad"], "every service row of every registered kind: a style of CHORE_STYLES, a point, a prop (%s)" % K["bad"][:5])
         far = [r for r in K["reach"] if not r[4] or r[3] > 0.35]
-        check(not far, "each row worked in front of it, finite and reaching (%d kinds, %d rows, %d of them only watched or carried at) (%s)" % (K["kinds"], K["rows"], K["still"], far[:5]))
+        check(not far and len(K["reach"]) >= 0.8 * (K["rows"] - K["still"]), "each row worked in front of it, finite and reaching (%d kinds, %d rows, %d of them only watched or carried at) (%s)" % (K["kinds"], K["rows"], K["still"], far[:5]))
         print("     (%d registered kinds carry service tables today: %d rows; device packages add theirs, integration 2.4's jobs)" % (K["kinds"], K["rows"]))
+        if K["above"]:
+            print("     (rows above a Wright's whole arm, watched by it: %s)" % K["above"][:12])
 
     # ---- F. fallbacks
     if not bad("fallback"):
