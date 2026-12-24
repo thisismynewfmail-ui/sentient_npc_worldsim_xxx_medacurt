@@ -1,14 +1,136 @@
-# worktree art-h2 on 3e55fa4ccf539811fa7245ddf8f3b6877a4a740c
-diff --git a/web/js/hollow/halls.js b/web/js/hollow/halls.js
-index b5295c6b..de7a8527 100644
---- a/web/js/hollow/halls.js
-+++ b/web/js/hollow/halls.js
-@@ -86,7 +86,7 @@ const HULL = {
-   yoke: [[-6.5, 0, -1.5, 6.5, 4, 1.5]],
- };
- const PICK = new Map(), picks = (kind) => { if (!PICK.has(kind)) { const m = kindMeta(kind); PICK.set(kind, m && Array.isArray(m.pick) ? m.pick : null); } return PICK.get(kind); };     // (and their drawn bodies)
--const ROUND = { lung: 3.4, inmost: 3.4 };            // (these two hang in the column's well: a drum of this radius, not their whole booking)
-+const ROUND = { lung: 3.4, inmost: 3.4, drover: 3.4 };      // (these hang in the middle of a round room: a drum of this radius, not their whole booking)
- 
- // of a kind's ways to lie those that can be this device's: the ones with no rock in them - a hive never says which it took -, or the one with the least
- function hullsOf(cells, x, y, z, f, sets) {
+# worktree art-h2 on 35491ebbaf74ca571ade4b61f7d5a073f2a8b6b2
+diff --git a/web/js/hollow/halls_relics.js b/web/js/hollow/halls_relics.js
+new file mode 100644
+index 00000000..f177ab6c
+--- /dev/null
++++ b/web/js/hollow/halls_relics.js
+@@ -0,0 +1,129 @@
++// What the hive had to hand (WP-33; design/dark.md): skulls, jaws, hands, arms, rib cages, spines, faces asleep, hooded figures - the parts of every
++// hall's set piece. Grown people's, all of them; bone, cartilage and black chitin, never bare flesh. Drawn with the builder's words (halls_core.js) in a
++// frame of their own: x to the right of who looks at it, y up, z toward them, in metres at a grown man's size; under(B, m, fn) puts them where they belong.
++//
++//   under(B, m, fn)            fn draws in the frame m of the frame that holds
++//   skull(B, name, o)          0.2 m wide, its middle between the eyes. o: jaw (how far the mouth stands open; false: none), glow [r, g, b] (light in the sockets)
++//   jaw(B, name, o)            the lower jaw alone with its teeth, hanging by its two heads at the origin
++//   face(B, name, o)           a face asleep, pressed out of the wall behind it (z 0): w, h its half sizes, deep, age (0..1), veil (how far its border runs out)
++//   hand(B, name, o)           from the wrist at the origin up: pose (open, reach, grip, cup, fold, point, fist), left
++//   arm(B, name, o)            two bones from the elbow at the origin up to the wrist at y = len, its hand on it (pose; false: none)
++//   cage(B, name, o)           a rib cage on its spine, the breastbone toward z: n pairs of ribs, its middle at the origin, 0.42 m high
++//   spine(B, name, pts, r, o)  a string of vertebrae along points, one loft: for the small ones a kit is too dear for
++//   figure(B, o)               a hooded figure to its hem, its hands folded: y 0 the hem, 1.75 the crown
++import { TAU, clamp, curve, lerp, rail, ringSec, smooth } from './halls_core.js';
++
++const X3 = [1, 0, 0], Z3 = [0, 0, 1], R4 = [[1, 0], [0, 1], [-1, 0], [0, -1]], R3 = [[1, 0], [-0.5, 0.87], [-0.5, -0.87]], ALL = { all: true };
++const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2));
++export function under(B, m, fn) { const T = B.T; B.T = T ? T.clone().multiply(m) : m; try { return fn(); } finally { B.T = T; } }
++
++// ---- a skull: rows from the crown to the upper teeth, the columns set where a face has its edges
++const SK = {      // [y, half width, front, back, how deep the sockets are cut, the nose's hole, the cheek's arch]
++  hi: [[0.128, 0.02, 0.02, 0.035, 0, 0, 0], [0.12, 0.05, 0.052, 0.075, 0, 0, 0], [0.095, 0.071, 0.077, 0.1, 0, 0, 0], [0.06, 0.078, 0.089, 0.112, 0, 0, 0], [0.03, 0.074, 0.094, 0.112, 0, 0, 0.1], [0.018, 0.072, 0.092, 0.108, 0.55, 0, 0.3], [0.002, 0.07, 0.086, 0.1, 1, 0.1, 0.7],
++    [-0.016, 0.07, 0.083, 0.088, 0.9, 0.6, 1], [-0.028, 0.069, 0.086, 0.074, 0.12, 1, 1], [-0.044, 0.058, 0.082, 0.056, 0, 0.75, 0.35], [-0.056, 0.045, 0.079, 0.04, 0, 0, 0], [-0.07, 0.036, 0.078, 0.03, 0, 0, 0], [-0.083, 0.034, 0.074, 0.026, 0, 0, 0]],
++  lo: [[0.128, 0.02, 0.02, 0.035, 0, 0, 0], [0.1, 0.069, 0.074, 0.097, 0, 0, 0], [0.032, 0.076, 0.094, 0.112, 0, 0, 0.1], [0.004, 0.07, 0.086, 0.1, 1, 0.1, 0.8], [-0.028, 0.068, 0.085, 0.074, 0.2, 1, 1], [-0.056, 0.045, 0.079, 0.04, 0, 0, 0], [-0.083, 0.034, 0.074, 0.026, 0, 0, 0]],
++};
++// columns: [share of the half width, how far toward the front (1) or back (-1)]
++const SC = { hi: [[0, 1], [0.16, 0.99], [0.3, 0.96], [0.52, 0.86], [0.76, 0.62], [0.97, 0.2], [1, -0.22], [0.72, -0.76], [0, -1]], lo: [[0, 1], [0.3, 0.96], [0.62, 0.8], [0.98, 0.15], [0.74, -0.74], [0, -1]] };
++export function skull(B, name = 'bone', o = {}) {
++  const low = B.low || o.low, R = low ? SK.lo : SK.hi, H = low ? SC.lo : SC.hi, C = [...H, ...H.slice(1, -1).reverse().map(([a, b]) => [-a, b])], n = C.length;
++  const socket = (u) => (low ? bump(Math.abs(u), 0.46, 0.26) : Math.abs(u) > 0.2 && Math.abs(u) < 0.7 ? 1 : Math.abs(u) < 0.72 ? 0.12 : 0);
++  B.skin(name, R.length, n, (i, j) => {
++    const [y, w, f, b, eye, nose, arch] = R[i], [u, v] = C[j], front = v > 0.55, e = front ? eye * socket(u) : 0, k = front && Math.abs(u) < 0.2 ? nose : 0;
++    const x = u * w * (1 + (Math.abs(u) > 0.7 && v > 0 ? 0.12 * arch : 0)), z = (v > 0 ? v * f : v * b) - e * 0.034 - k * (Math.abs(u) < 0.05 ? 0.012 : 0.022) - (v < 0.4 && v > -0.4 ? 0.012 * arch * (Math.abs(u) > 0.9 ? 1 : 0) : 0);
++    return [x, y + (i === 0 ? 0 : 0.004 * v), z, clamp((1 - 0.93 * e) * (1 - 0.88 * k) * (0.62 + 0.38 * smooth(-0.09, 0.03, y)) * (Math.abs(v) < 0.3 && y < 0.03 ? 0.55 : 1), 0.03, 1)];
++  }, { closed: true, all: true, flip: true, gi: o.gi });
++  // the upper teeth: a strip, every gap dark
++  const m = low ? 6 : 10; B.skin(name, 2, m * 2 + 1, (i, j) => { const a = (j / (m * 2) - 0.5) * 2.5, g = j % 2; return [Math.sin(a) * 0.035, -0.078 - 0.013 * i, 0.041 + Math.cos(a) * 0.037 + (g ? 0 : 0.002), g ? 0.12 : 1]; }, { all: true, flip: true, gi: o.gi });
++  if (o.jaw !== false) under(B, tilt(0, -0.026, -0.004, o.jaw || 0.06), () => jaw(B, name, o));
++  if (o.glow) for (const e of [-1, 1]) B.loft('glow', rail([[e * 0.033, 0, 0.058], [e * 0.033, 0, 0.0625]], X3), ringSec(5), 0.013, { cap: 2, gi: o.k === undefined ? 0.8 : o.k, col: o.glow });
++}
++const tilt = (x, y, z, a, s = 1) => { const c = Math.cos(a) * s, d = Math.sin(a) * s, m = mk(); m.set(s, 0, 0, x, 0, c, -d, y, 0, d, c, z, 0, 0, 0, 1); return m; };
++import { mat } from './halls_core.js';
++const mk = () => mat([0, 0, 0]);
++export function jaw(B, name = 'bone', o = {}) {
++  const low = B.low || o.low, P = low ? [[-0.063, 0, 0], [-0.052, -0.06, 0.006], [-0.02, -0.092, 0.072], [0.02, -0.092, 0.072], [0.052, -0.06, 0.006], [0.063, 0, 0]] : [[-0.063, 0.002, -0.002], [-0.06, -0.03, 0.002], [-0.053, -0.062, 0.006], [-0.042, -0.078, 0.034], [-0.022, -0.091, 0.068], [0, -0.095, 0.078], [0.022, -0.091, 0.068], [0.042, -0.078, 0.034], [0.053, -0.062, 0.006], [0.06, -0.03, 0.002], [0.063, 0.002, -0.002]];
++  const F = rail(P, null), n = P.length;                       // (its blade: thin across, high)
++  B.skin(name, n, 4, (i, j) => { const [x, y, z] = P[i], t = Math.abs(2 * i / (n - 1) - 1), h = 0.016 + 0.004 * (1 - t), c = [[0, h], [0.006, 0], [0, -h], [-0.006, 0]][j], up = t > 0.72 ? 0.35 : 1, l = Math.hypot(x, z * 0.8 + 0.02) || 1; return [x + c[0] * x / l * 1.4, y + c[1] * up, z + c[0] * z / l + (up < 1 ? c[1] * 0.8 : 0), j === 3 ? 0.35 : 1]; }, { closed: true, all: true, flip: true, gi: o.gi });
++  const m = low ? 5 : 9; B.skin(name, 2, m * 2 + 1, (i, j) => { const a = (j / (m * 2) - 0.5) * 2.4, g = j % 2; return [Math.sin(a) * 0.036, -0.06 - 0.014 * i, 0.036 + Math.cos(a) * 0.037 + (g ? 0 : 0.002), g ? 0.12 : 1]; }, { all: true, flip: true, gi: o.gi });
++  return F;
++}
++
++// ---- a face asleep: a relief over x -1..1, y -1..1 (its lines lie where the eye looks for them)
++const FY = { hi: [1, 0.86, 0.68, 0.52, 0.42, 0.32, 0.25, 0.18, 0.12, 0.05, -0.06, -0.17, -0.24, -0.3, -0.37, -0.44, -0.49, -0.52, -0.57, -0.64, -0.72, -0.82, -0.92, -1], lo: [1, 0.8, 0.52, 0.41, 0.26, 0.13, 0, -0.2, -0.29, -0.43, -0.51, -0.58, -0.68, -0.82, -1] };
++const FX = { hi: [0, 0.07, 0.14, 0.22, 0.34, 0.47, 0.6, 0.76, 0.9, 1], lo: [0, 0.1, 0.22, 0.4, 0.62, 0.86, 1] };
++export function faceAt(x, y, o = {}) {
++  const a = Math.abs(x), age = o.age === undefined ? 0.4 : o.age, r2 = Math.min(1, (a / 1.0) ** 2.3 + Math.abs(y * (y > 0 ? 0.98 : 0.96)) ** 3.0), base = 0.64 * Math.sqrt(1 - r2);
++  const nz = y < 0.42 && y > -0.31 ? lerp(0.05, 0.3, smooth(0.42, -0.2, y)) * (1 - smooth(-0.24, -0.31, y)) : 0, nw = lerp(0.075, 0.12, smooth(0.35, -0.2, y));
++  let z = base + 0.075 * bump(y, 0.42, 0.085) * bump(a, 0.32, 0.34) - 0.03 * bump(y, 0.4, 0.06) * bump(a, 0, 0.09) - 0.15 * bump(a, 0.35, 0.2) * bump(y, 0.24, 0.13) + 0.1 * bump(a, 0.35, 0.15) * bump(y, 0.19, 0.09);
++  z += nz * bump(a, 0, nw) + 0.09 * bump(a, 0.14, 0.05) * bump(y, -0.22, 0.055) + 0.05 * bump(a, 0.58, 0.16) * bump(y, 0.0, 0.12) - (0.07 + 0.1 * age) * bump(a, 0.52, 0.16) * bump(y, -0.36, 0.2);
++  z += 0.075 * bump(a, 0.02, 0.2) * bump(y, -0.45, 0.042) + 0.09 * bump(a, 0, 0.18) * bump(y, -0.57, 0.046) - 0.03 * bump(a, 0, 0.22) * bump(y, -0.515, 0.02) - 0.035 * bump(a, 0, 0.2) * bump(y, -0.66, 0.05) + 0.1 * bump(a, 0, 0.2) * bump(y, -0.82, 0.1);
++  // (how open: the line of the lashes, the folds, what lies under the brow and the nose, between the lips)
++  let ao = 0.45 + 0.55 * smooth(1, 0.72, r2); ao *= 1 - 0.82 * bump(a, 0.35, 0.16) * bump(y, 0.115 + 0.12 * (a - 0.35) ** 2, 0.022) - 0.4 * bump(a, 0.33, 0.17) * bump(y, 0.32, 0.035); ao *= 1 - 0.7 * bump(a, 0.06, 0.1) * bump(y, -0.31, 0.03) - 0.88 * bump(a, 0, 0.2) * bump(y, -0.515, 0.017);
++  ao *= 1 - (0.25 + 0.3 * age) * bump(a, 0.2 + 0.4 * smooth(-0.2, -0.55, y), 0.035) * smooth(-0.16, -0.24, y) * smooth(-0.62, -0.5, y); return [z, clamp(ao, 0.05, 1)];
++}
++export function face(B, name = 'cart', o = {}) {
++  const low = B.low || o.low, w = o.w || 0.075, h = o.h || 0.115, k = o.deep || w * 1.15, Y = low ? FY.lo : FY.hi, H = low ? FX.lo : FX.hi, X = [...H.slice(1).reverse().map((v) => -v), ...H], v = o.veil || 0, n = X.length, sk = o.skew || 0;
++  B.skin(name, Y.length + (v ? 2 : 0), n + (v ? 2 : 0), (i, j) => {
++    const a = v ? i - 1 : i, b = v ? j - 1 : j, y = Y[clamp(a, 0, Y.length - 1)], x = X[clamp(b, 0, n - 1)], out = a < 0 || a >= Y.length || b < 0 || b >= n;
++    const rx = Math.sqrt(Math.max(0, 1 - Math.abs(y) ** 3.4)), px = x * (0.3 + 0.7 * rx), [z, ao] = faceAt(x, y, o), e = out ? 1 + v : 1;     // (its border is an oval, squared a little at the jaw)
++    return [(px * w + sk * w * 0.12 * y) * e, y * h * e, out ? 0 : 0.004 + z * k, out ? 0.6 : ao];
++  }, { all: true, gi: o.gi, flip: false });
++}
++
++// ---- a hand, 0.19 m from the wrist to the middle finger's tip, its back toward z
++const POSE = {     // each finger's three joints bent (degrees), how they spread, the thumb's [out, bend]
++  open: [[8, 10, 6], 9, [42, 12]], reach: [[26, 34, 22], 13, [50, 24]], cup: [[34, 36, 26], 5, [38, 30]], grip: [[72, 88, 52], 2, [24, 70]], fist: [[88, 98, 62], 1, [14, 84]], fold: [[30, 62, 34], 2, [26, 34]], point: [[88, 98, 62], 2, [20, 78]],
++};
++const FING = [[-0.031, 0.088, 0.046, 0.026, 0.019, 0.0085], [-0.0105, 0.094, 0.051, 0.03, 0.021, 0.009], [0.0105, 0.091, 0.047, 0.028, 0.02, 0.0085], [0.03, 0.082, 0.036, 0.021, 0.017, 0.0075]];
++export function hand(B, name = 'bone', o = {}) {
++  const low = B.low || o.low, [J, sp, th] = POSE[o.pose || 'open'], s = o.left ? -1 : 1, q = Math.PI / 180, gi = o.gi, S = low ? R3 : R4, fl = { all: true, gi, flip: s < 0 };
++  // the palm: from the wrist's two knobs to the four knuckles
++  B.loft(name, rail([[0, -0.006, 0], [0, 0.014, 0], [s * 0.002, 0.05, 0.002], [0, 0.084, 0.004], [0, 0.1, 0.002]], X3), low ? R4 : [[0.6, -1, 0.7], [1, -0.3], [1, 0.3], [0.6, 1, 0.7], [-0.8, 0.8, 0.6], [-0.8, -0.8, 0.6]], (t, i) => [[0.013, 0.012, 0.012, 0.013, 0.006][i], [0.026, 0.023, 0.034, 0.041, 0.036][i]], { all: true, gi });
++  const chain = (p, dir, bend, L, r, side) => {          // (a finger: bones thin at their middle, thick at the joints; bending toward -z)
++    const P = [], K = [], c = [...p]; let a = 0; L.forEach((l, k) => { a += bend[k] * q; const d = [dir[0] * Math.cos(a), dir[1] * Math.cos(a), dir[2] * Math.cos(a) - Math.sin(a)]; if (!k) { P.push([...c]); K.push(1.3); } P.push([c[0] + d[0] * l * 0.5, c[1] + d[1] * l * 0.5, c[2] + d[2] * l * 0.5]); K.push(0.74); for (let i = 0; i < 3; i++) c[i] += d[i] * l; P.push([...c]); K.push(k < 2 ? 1.16 - 0.1 * k : 0.42); });
++    B.loft(name, rail(P, side), S, (t, i) => r * K[i], { cap: 2, all: true, gi });
++  };
++  FING.forEach(([x, y, a, b, c, r], i) => { const e = (i - 1.5) * sp * q * 0.7, f = o.pose === 'point' && i === 0 ? [4, 6, 4] : J, k = 1 + 0.08 * (i % 2) * (f[0] > 20 ? 1 : -1); chain([s * x, y, 0.002], [s * Math.sin(e), Math.cos(e), 0], [f[0] * k, f[1], f[2] * k], [a, b, c], r, X3); });
++  const t = th[0] * q; chain([-s * 0.022, 0.022, -0.004], [-s * Math.sin(t), Math.cos(t), -0.1], [th[1] * 0.3, th[1] * 0.5, th[1] * 0.6], [0.042, 0.034, 0.026], 0.0095, [Math.cos(t), s * Math.sin(t), 0]);
++  void fl;
++}
++// ---- a forearm of two bones, its hand at its end
++export function arm(B, name = 'bone', o = {}) {
++  const l = o.len || 0.26, low = B.low || o.low, S = low ? R3 : ringSec(5), gi = o.gi, m = o.bend || 0;
++  for (const [e, r, k] of [[-1, 0.0125, 1], [1, 0.0105, 0.7]]) B.loft(name, rail([0, 0.06, 0.2, 0.5, 0.8, 0.94, 1].map((t) => [e * lerp(0.017, 0.013, t) + e * 0.007 * Math.sin(t * Math.PI), l * t, m * Math.sin(t * Math.PI) + 0.004 * e]), X3), S, (t) => r * (0.72 + 0.95 * k * bump(t, 0, 0.13) + 0.8 * bump(t, 1, 0.12)), { cap: 3, gi });
++  if (!low) B.loft(o.cord || 'sinew', rail([[0, 0.01, 0.012], [0.004, l * 0.35, 0.02 + m], [0.002, l * 0.7, 0.014 + m], [0, l * 0.98, 0.01]], X3), R3, 0.006, { gi });
++  if (o.pose !== false) under(B, mat([0, l + 0.004, 0], [0, o.turn || 0, 0]), () => hand(B, name, o));
++}
++// ---- a rib cage: every rib leaves the spine backward, comes round the side, falls toward the breastbone
++export function cage(B, name = 'bone', o = {}) {
++  const low = B.low || o.low, n = o.n || (low ? 5 : 9), gi = o.gi, w = o.w || 0.15, d = o.d || 0.1, H = 0.42, open = o.open || 0;
++  for (let i = 0; i < n; i++) {
++    const t = i / (n - 1), y = H * (0.44 - 0.8 * t), k = 0.52 + 0.48 * Math.sin(Math.PI * clamp(0.16 + 0.62 * t)), drop = 0.05 + 0.07 * t, fr = t < 0.8 ? 1 : 0.55, r = 0.0085;
++    for (const s of [-1, 1]) {
++      const P = [[s * 0.018, y, -d * 0.92], [s * w * k * 0.55, y + 0.012, -d * 1.08], [s * w * k * 0.97, y - drop * 0.35, -d * 0.35], [s * w * k * 0.96, y - drop * 0.75, d * 0.3], [s * w * k * lerp(0.7, 0.62, fr), y - drop, d * 0.78 * fr + 0.02], [s * lerp(w * k * 0.7, 0.026 + open * 0.05, fr), y - drop * (fr < 1 ? 1.05 : 0.86), d * (fr < 1 ? 0.6 : 0.98)]];
++      B.loft(name, rail(low ? P : curve(P, 8), null), R3, (u) => [r * (1.35 - 0.4 * u), r * 1.35], { all: true, gi });
++    }
++  }
++  if (o.front !== false) B.loft(name, rail([[0, H * 0.45, d * 0.86], [0, H * 0.36, d * 0.98], [0, H * 0.1, d * 1.04], [0, -H * 0.16, d * 1.0], [0, -H * 0.27, d * 0.95]], X3), R4, (t, i) => [0.008, [0.03, 0.022, 0.02, 0.019, 0.006][i]], { cap: 1, all: true, gi });
++  if (o.spine !== false) spine(B, name, [[0, H * 0.52, -d * 0.9], [0, H * 0.2, -d * 1.02], [0, -H * 0.2, -d * 0.96], [0, -H * 0.52, -d * 0.82]], 0.017, { n: low ? 5 : 10, gi });
++}
++// ---- a string of vertebrae in one loft: r the radius of a body, n of them, a crest on the back of each
++export function spine(B, name, pts, r, o = {}) {
++  const n = o.n || 12, P = curve(pts, n * 2), F = rail(P, o.side || X3), k = o.crest === undefined ? 1.5 : o.crest;
++  B.loft(name, F, B.low || o.low ? [[1, 0], [0, 1], [-1 - k * 0.5, 0], [0, -1]] : [[1, 0], [0.55, 0.9], [-0.4, 1.35, 0.8], [-1 - k * 0.6, 0], [-0.4, -1.35, 0.8], [0.55, -0.9]], (t, i) => { const v = i % 2 ? 0.62 : 1.06, q = typeof r === 'function' ? r(t) : r; return [q * v, q * v]; }, { all: true, gi: o.gi, cap: o.cap || 0, ao: (i) => (i % 2 ? 0.45 : 1), split: o.split });
++}
++// ---- a hooded figure in a robe of pleats, its hands folded over each other: standing, its head bowed. o: robe, skin (matters), head (false: the hood is empty), bow, hands
++export function figure(B, o = {}) {
++  const low = B.low || o.low, robe = o.robe || 'cart', skin = o.skin || 'bone', n = low ? 12 : 24, gi = o.gi, bow = o.bow === undefined ? 0.05 : o.bow, W = o.wide || 1;
++  // rows: y, half width, half depth, its middle's z, how deep the pleats
++  const R = [[1.77, 0.02, 0.02, -0.03 + bow, 0], [1.74, 0.085, 0.1, -0.02 + bow, 0], [1.65, 0.125, 0.14, -0.005 + bow, 0], [1.54, 0.135, 0.135, 0.0 + bow * 0.8, 0], [1.46, 0.13, 0.11, 0.0 + bow * 0.4, 0.1], [1.42, 0.2, 0.115, 0, 0.12], [1.36, 0.245, 0.125, 0, 0.14], [1.2, 0.26, 0.14, 0.01, 0.2], [0.95, 0.235, 0.135, 0.01, 0.35], [0.5, 0.25, 0.155, 0, 0.6], [0.12, 0.29, 0.185, 0, 0.85], [0, 0.31, 0.2, 0, 1]];
++  B.skin(robe, R.length, n, (i, j) => {
++    const [y, w, d, z0, p] = R[i], a = j / n * TAU, c = Math.cos(a), s = Math.sin(a), f = 1 - (j % 2 ? 0.2 : 0) * p, face = o.head !== false && y > 1.47 && y < 1.76 && s > 0.45 ? 1 : 0;      // (the hood's mouth: cut back round the face)
++    return [c * w * f * W, y, z0 + s * d * f - face * (s > 0.85 ? 0.11 : 0.02), face ? (s > 0.85 ? 0.08 : 0.8) : (j % 2 ? 1 - 0.75 * p : 1) * (y < 1.45 && y > 1.4 ? 0.7 : 1)];
++  }, { closed: true, all: true, flip: true, gi });
++  if (o.head !== false) under(B, mat([0, 1.6, 0.045 + bow], [0.16 + bow, 0, 0]), () => (o.head === 'skull' ? skull(B, skin, { jaw: 0.02, gi, low, glow: o.glow }) : face(B, skin, { w: 0.066, h: 0.1, deep: 0.08, gi, low, age: o.age })));
++  // the sleeves, meeting at the waist, and the two hands laid over each other
++  for (const s of [-1, 1]) B.loft(robe, rail(curve([[s * 0.21 * W, 1.38, 0.01], [s * 0.27 * W, 1.22, 0.05], [s * 0.24 * W, 1.05, 0.12], [s * 0.1, 1.04, 0.2]], low ? 4 : 8), Z3), ringSec(low ? 5 : 7), (t) => [0.052 + 0.022 * t, 0.06 + 0.03 * t], { cap: 2, gi });
++  if (o.hands !== false) for (const s of [-1, 1]) under(B, mat([s * 0.075, 1.035 - 0.012 * s, 0.215 + 0.012 * s], [0.12, 0, s * 1.36], 1.02), () => hand(B, skin, { pose: 'fold', left: s > 0, gi, low }));
++}

@@ -15,3 +15,4 @@
 - **The core.** `body.temp_band` lies in `kindspec.TEMP_LIMITS` (35.5 to 39.0 C). `lethal_step` asks heat and cold as it asks blood, water, food and air: the worst drift of the step, both ways.
 - **The crown** also comes off, into the stock of a factory hive and with a line, when she is moved on to a kind that is not crowned work.
 - **A husk** is not held to its row's dials or session; one that fails is reported and the other kinds stand.
+- **Rules, once more.** A rule true of a new machine by a tile key `st0` leaves out is refused at registration. A live kind's exit or entry on what the Cantor cannot see of a machine is named in the log (`kindspec.out_of_sight`).
