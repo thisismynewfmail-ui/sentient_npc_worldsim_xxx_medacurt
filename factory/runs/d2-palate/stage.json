@@ -11,22 +11,22 @@
   }
  },
  "id": "d2-palate",
- "run": "wf_8f040c94-0db",
- "started": "2026-12-23T23:49:08.530Z",
+ "run": "wf_b7335679-97e",
+ "started": "2026-12-24T23:40:22.734Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a152699f6b9d6aeca",
+   "af9056b2af5a3ab87",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-palate",
- "head": "46bd128900ccda15600c62b0e2cc753bb3eaaec8",
- "uncommitted": 1,
- "as_of": "2026-12-23T23:57Z"
+ "head": "09abf911181425a27914f176552046fbd4882605",
+ "uncommitted": 2,
+ "as_of": "2026-12-24T23:49Z"
 }

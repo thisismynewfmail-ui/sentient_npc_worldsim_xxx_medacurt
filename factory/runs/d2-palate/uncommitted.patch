@@ -1,22 +1,49 @@
 diff --git a/web/js/hollow/kind_palate.js b/web/js/hollow/kind_palate.js
-index 898015a2..5a90b29d 100644
+index 29cd73fb..1cbe57e3 100644
 --- a/web/js/hollow/kind_palate.js
 +++ b/web/js/hollow/kind_palate.js
-@@ -145,7 +145,7 @@ function couchWall(far) {
-   const o = { cap: true, aR: true, aW: () => 0 };
-   const cords = (a) => { const k = 1 + 0.17 * Math.cos(5 * a) + 0.05 * Math.cos(2 * a + 1); return [Math.cos(a) * k, Math.sin(a) * k]; };
-   const tongue = [[0.5, -0.05], [0.53, 0.0], [0.44, 0.075], [0.22, 0.1], [0, 0.065], [-0.22, 0.1], [-0.44, 0.075], [-0.53, 0.0], [-0.5, -0.05], [-0.22, -0.09], [0, -0.05], [0.22, -0.09]];
--  return [sweep([[0.03, -0.03, -0.17], [0, 0.505, -0.186]], (t) => 0.206 + 0.25 * (1 - t) ** 2.3 + 0.02 * t ** 6, { ...o, up: [0, 0, 1], radial: far ? 5 : 15, profile: far ? undefined : cords, twist: 1.5, nseg: far ? 2 : 6 }),
-+  return [sweep([[0.03, -0.03, -0.17], [0, 0.505, -0.186]], (t) => 0.2 + 0.25 * (1 - t) ** 4 + 0.02 * t ** 6, { ...o, up: [0, 0, 1], radial: far ? 5 : 15, profile: far ? undefined : cords, twist: 1.5, nseg: far ? 2 : 6 }),
-     sweep([[0, 0.4, 1.0], [0, 0.26, 0.74], [0, 0.36, 0.5], [0, 0.66, 0.41], [0, 0.97, 0.43]], (t) => (0.72 + 0.28 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5)) * (t > 0.85 ? 1 - 3.2 * (t - 0.85) ** 1.5 : 1),
-       { ...o, up: [1, 0, 0], profile: far ? tongue.filter((_, k) => k % 3 === 0) : tongue, nseg: far ? 3 : 6 })];
- }
-@@ -241,7 +241,7 @@ const KIND = {
+@@ -239,10 +239,11 @@ const KIND = {
+     // the troughs under her forearms, on struts out of the couch's flanks, a loose cuff over each wrist
+     for (const s of [-1, 1]) {
        // (her forearm comes down to it at a slant: the board faces up along the arm; the cuff is a wide hook laid over it from outside)
-       const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.108], [0.05, 0.088], [0, 0.066], [0, -0.066], [0.05, -0.088], [0.045, -0.108], [-0.018, -0.08], [-0.018, 0.08]];
-       bone.push(sweep([[g[0], g[1] - 0.153, g[2] + 0.13], [g[0], g[1] - 0.133, g[2]], [g[0], g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.2 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
--      bone.push(rod([s * 0.41, 0.46, 0.47], [g[0], g[1] - 0.145, g[2] + 0.06], 0.032));
-+      bone.push(rod([s * 0.52, 0.5, 0.47], [g[0] + s * 0.03, g[1] - 0.145, g[2] + 0.06], 0.03));     // (out past the widest skirt)
-       if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.225; return [g[0] + s * Math.cos(a) * 0.225, g[1] + 0.05 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
+-      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.108], [0.05, 0.088], [0, 0.066], [0, -0.066], [0.05, -0.088], [0.045, -0.108], [-0.018, -0.08], [-0.018, 0.08]];
+-      bone.push(sweep([[g[0], g[1] - 0.153, g[2] + 0.13], [g[0], g[1] - 0.133, g[2]], [g[0], g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.2 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
++      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.04, 0.084], [0.045, 0.066], [0, 0.05], [0, -0.05], [0.045, -0.066], [0.04, -0.084], [-0.018, -0.062], [-0.018, 0.062]];
++      const bx = g[0] + s * 0.034;     // (a little out from under her hand: a wide skirt hangs between)
++      bone.push(sweep([[bx, g[1] - 0.153, g[2] + 0.13], [bx, g[1] - 0.133, g[2]], [bx, g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.12 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
+       bone.push(rod([s * 0.52, 0.5, 0.47], [g[0] + s * 0.03, g[1] - 0.145, g[2] + 0.06], 0.03));     // (out past the widest skirt)
+-      if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.225; return [g[0] + s * Math.cos(a) * 0.225, g[1] + 0.05 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
++      if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.195; return [g[0] + s * (0.045 + Math.cos(a) * 0.195), g[1] + 0.045 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
      }
  
+     // her left: the hopper, a square mouth of black plates with a rim of bone, and the pipe into the gut
+diff --git a/web/js/hollow/pose_palate.js b/web/js/hollow/pose_palate.js
+index 981fe263..046d3615 100644
+--- a/web/js/hollow/pose_palate.js
++++ b/web/js/hollow/pose_palate.js
+@@ -7,11 +7,13 @@ import { SEATS, c01, recline, face, gaze, flinch, kickEnv, registerPose } from '
+ export const LEAN = 0.35;                                   // how far the fold's chair leans back (rad)
+ // where her closed hands lie, in HER SEAT'S FRAME (x to her right, y up from the seat, z behind her): the ends of the
+ // troughs. kind_palate.js grows its troughs through these same points
+-export const TROUGH = Object.freeze({ x: 0.42, y: 0.335, z: -0.12 });
++export const TROUGH = Object.freeze({ x: 0.4, y: 0.335, z: -0.055 });
+ export const STEP = Object.freeze({ y: -0.17, z: -0.62 });  // under her soles
+ 
+ // ---- a hand on a point: person.js's arm (the shoulder turned Z, X, Y; the elbow bends about X) solved in closed form after
+ // the torso is set. HAND[0..2]: the point in her LEANED frame, metres; [3]: how far the elbow stands out; [4]: the miss (m).
++// (Two bodies come here: the people as folk/model.js draws them, whose measures carry `grip`, and the crowd's figure on
++// person.js's older ones; their shoulders and grips stand a little apart.)
+ // (A typed array in and out: a number handed to a helper is boxed, and a pose makes nothing per frame.)
+ const HAND = new Float64Array(5);
+ const CL = Math.cos(LEAN), SL = Math.sin(LEAN);
+@@ -20,8 +22,8 @@ function reach(p, o, C, side) {
+   const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
+   const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
+   const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
+-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
++  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * ((B.chestW + B.armW) / 2 - (B.grip ? 0.05 : 0)), ty = y1 - B.chestH + (B.grip ? 1.62 : 1.5), tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
++  const A = B.upperArm - 1.5, L = B.lowerArm - (B.grip || 1.3), b = Math.sqrt(L * L + 0.09);
+   const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
+   let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
+   if (e < 0.02) e = 0.02;

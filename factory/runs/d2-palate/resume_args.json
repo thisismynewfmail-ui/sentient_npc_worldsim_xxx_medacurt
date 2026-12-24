@@ -6,7 +6,7 @@
    "title": "WP-D2.3 `palate` - Palate",
    "device": "palate",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/from_coordinator.md in full (binding).",
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/from_coordinator.md in full (binding), its last section (A-C) first: merge the newest factory-next before anything else. The builder_report.json on disk is from Dec 23 11:48 and stale: finish the work and write it anew.",
    "have": {},
    "resume": true
   }
