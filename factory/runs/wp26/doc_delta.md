@@ -34,7 +34,7 @@ New:
 * **At work** (`hollow/chores.js`, import-free, posed by person.js; CLIENT 7): a unit whose snapshot carries `tend:
   {k, j, at}` (with `anim: 'work'`) is posed by its chore. The hub's `serviceTarget` (entities.js puts it on `s.tendT`)
   gives the style, the prop and the point in the unit's own frame (metres forward, up from its feet, to its right) - the
-  kind's `service[j]` row, else its `service._`, else the device's middle, a point no row names (`row: false`); a chore no
+  kind's `service[j]` row (or the layout's own), else its `service._`, both marked `row: true`, else the device's middle, a point no row names (`row: false`); a chore no
   device answers for (a gullet, a vault) has the middle of its anchor cell, no row's either. Where a hand goes (decisions,
   Dec 19): only to a point a service row names - a valve, a slab, a feed port, a strap's buckle, her wrist or shoulder for
   a guiding hand - never into the space a held woman fills. A point no row names is never reached for: a guiding job
@@ -43,22 +43,26 @@ New:
   front of the unit, 0.15 m in front of that face (`FACE_GAP`) and 0.65 m from the middle of the chore's anchor cell (where a
   woman held in a v1 kind sits), at the unit's own working height, a lifted thing set back down where it was taken - or
   watched, with no room for that. The hub's fallback gives no face (a device's middle: its extent is the hub's to know),
-  so it is watched; the anchor fallback gives its cell's (`NEAR_FACE`, half a block). Until the hub marks its fallback
-  (`row`), a point is a row's only if the target names a style of its own or a prop. A named point out of reach (0.4 m
-  past the arm with the torso leaned in) is watched, not bowed to; it is worked again once within 0.3 m (another job,
-  anchor or row - a point that jumps - is judged afresh). A row's own style wins; `tend` or none means the job's own
+  so it is watched; the anchor fallback gives its cell's (`NEAR_FACE`, half a block). A named point out of reach (0.4 m
+  past the arm with the torso leaned in), behind the unit, or one a guiding hand could only reach across her (beyond her
+  middle from where the unit stands) is watched, not bowed to; it is worked again once within 0.3 m (another job, anchor
+  or row - a point that jumps - is judged afresh). A watching unit holds nothing lifted, poured or carried in both hands. A row's own style wins; `tend` or none means the job's own
   (`jobStyle`, `jobProp`: integration 2.4's jobs, ECONOMY 6.3's chores, the v1 jobs and the logistics' hands - `collect`,
   `sort` and `goods` lift, `haul` carries a crate, `unjam` pulls a lever, `restart` taps, `crack` scrapes with a scraper,
   `inspect` probes with a wand, `study` reads, `cut` reaches up with a hook); an unknown job is today's work. The 17
   styles of CLIENT 7.2 (`CHORE_STYLES`: tend, valve, lever, thread, reach_up, low, lift, carry, tap, probe, crank,
   scrape, pour, brace, guide, read, watch) each run on their own cycle (`CHORE_CYCLE`, seconds; 0 for the still ones; a
-  unit's phase from its seed) and put the hands on the work: a small damped least-squares solver per arm (the shoulder's
-  three turns and the elbow, warm from the last frame), the torso leaning into low or far work and back from high work, a
+  unit's phase from its seed) and put the hands on the work by a way of their own (`choreArms`, on the body as
+  person.js has eased it): the hand - a long tool's tip - goes up or down close to the unit's own body to the point's height,
+  straight out to it, about 0.1 m past it at most, and home the same way; the cycle begins when it is there. A small damped
+  least-squares solver per arm (the shoulder's three turns and the elbow, warm from the last frame) follows it, the arm no
+  longer eased joint by joint; the torso leaning into low or far work and back from high work, a
   long tool's length added to the forearm, the caste's hunch (`alienPosture`) counted in - within 0.35 m of the point for
   every caste; the head turned to the work; the legs together (a squat for low work, a braced stance to push; a unit on
   the move keeps its gait's legs). Props: an item key through `setHeld`, or one of the hive's tools (`CHORE_TOOLS`:
   wand, hook, scraper, canister, crate - shared geometries, the materials the model's own) through `setTool` on the
-  right grip; a lifted thing is in the hand only from the grasp to the setting down. While the chore runs the model
+  right grip (a crate between both hands); a lifted thing is in the hand only from the grasp to the setting down. A thing
+  leaves the hand, and another comes into it, only at the unit's own body, a tool only once its light is out. While the chore runs the model
   publishes `model.chore` (`style`, `k` the cycle's phase 0..1, `n` a cycle counter stepping by one each cycle, `prop`,
   `show`, `lean`, `reach`, `named` - whether a row named the point) for a kind's `frame` to time its reaction to (CLIENT
   7.4: `f.tend` is the first unit at the device, so a kind reads `f.tend.model.chore`); the feelings layer and the
@@ -103,8 +107,8 @@ New:
   its tile's phase (`ph`) and period (`per`, x1.3 while `ease`) at `landmarkGain(0.5, d, 60, decks)` - let go when it is
   out of range, `still`, unpowered or the hub is disposed. One owner a landmark: a kind that declares its sound a
   landmark (`KIND.sound.landmark`, devices.js's two landmark slots) sounds it itself while the device manager sounds that
-  device, fx.js keeping the beat's phase and its graph silent meanwhile, and fx.js's comes back the moment the manager
-  lets it go - never two beats. `hub.fx.lm.ph` is the beat's phase (0 at a beat), for a Heart drawn in time with what is
+  device; fx.js keeps the beat's phase and sounds only what is still missing under it - nothing for a kind heard as far as
+  the landmark itself (`sound.r` 90 the Heart's, 60 the Lung's), so never two beats, and never quieter on the way in. `hub.fx.lm.ph` is the beat's phase (0 at a beat), for a Heart drawn in time with what is
   heard. audio.js has the 20
   helpers of CLIENT 8.3 (`hollowBeat`, `hollowBreath` - a graph with `set(loud, phase)` and `stop()` -, `hollowPeal`,
   `hollowRatchet`, `hollowArc`, `hollowWhoosh`, `hollowIris`, `hollowGulp`, `hollowDrum`, `hollowHiss`, `hollowChime`,
@@ -214,19 +218,16 @@ Old: (none - a new row)
 
 New:
 ```
-| `python tests/test_hollow_chores.py` | ~4 s (Node.js) | (Node, on the browser's own modules) the Hollow at work (web/js/hollow/chores.js and person.js): chores.js imports nothing; the 17 styles, their cycles and the tools; every canonical job of integration 2.4 has a style, the jobs read as their work (collect, sort and goods lift, haul carries), a row's style wins and an unknown job falls back; nothing made per call (no typed array, a few bytes a call once optimised); every style for nine castes for 3 s at 30 fps finite, the reaching styles within 0.35 m of the service point (both hands for the two-handed, once a cycle for the cyclic) with the hunch added after, the legs together, the chore published for a device's frame, the cycle at its rate; the props (the tools on the right grip and shared, items through setHeld, a lifted thing in the hand only from grasp to set-down, a crate hauled on the move); junk never throws; every service row of every registered kind reaches; the hub's serviceTarget fallbacks; the called walk (shorter, quicker steps, the arms close, the head bowed, the lids at 0.6, still so when stopped); a long skirt, gown, robe and mini on every seat and standing and walking at three heights never below her soles' plane; the landmarks (the nearest Heart's beat at its bpm and loudness, one breath graph, halved a deck boundary, silent when stopped, freed out of range and on dispose; 40 bpm in a handover, the eased breath x1.3 slower; one owner - quiet while the device manager sounds a kind's own landmark, back when it lets go); every factory effect with and without a sound card; where a hand goes: every kind that holds someone, a woman posed on each seat, units all round it - through the hub's serviceTarget (every rowless job watched), with the device's near face given (worked in front of it, no hand nor tool tip over the device's footprint) and with no device record - no hand nor tool tip within 0.3 m of her body, every guiding job watched; the row classification and the near face; a named point out of reach watched, not bowed to, without flicker at the edge; the props make no Object3D, material or geometry over 20 s of steady lifting or from chore to chore, the crate's light eased (<= 0.2 a frame), every prop material freed on dispose; the hem rule off on her side in the Hush Cradle |
+| `python tests/test_hollow_chores.py` | ~10 s (Node.js; `--only <sections>`) | (Node, on the browser's own modules) the Hollow at work (web/js/hollow/chores.js and person.js): chores.js imports nothing; the 17 styles, their cycles and the tools; every canonical job of integration 2.4 has a style, the jobs read as their work (collect, sort and goods lift, haul carries), a row's style wins and an unknown job falls back; nothing made per call (no typed array, a few bytes a call once optimised); every style for nine castes for 3 s at 30 fps finite, the reaching styles within 0.35 m of the service point (both hands for the two-handed, once a cycle for the cyclic) with the hunch added after, the legs together, the chore published for a device's frame, the cycle at its rate; the props (the tools on the right grip and shared, items through setHeld, a lifted thing in the hand only from grasp to set-down, a crate hauled on the move); junk never throws; every service row of every registered kind reaches (one above a Wright's whole arm is watched and listed); the hub's serviceTarget fallbacks; the called walk (shorter, quicker steps, the arms close, the head bowed, the lids at 0.6, still so when stopped); a long skirt, gown, robe and mini on every seat and standing and walking at three heights never below her soles' plane; the landmarks (the nearest Heart's beat at its bpm and loudness, one breath graph, halved a deck boundary, silent when stopped, freed out of range and on dispose; 40 bpm in a handover, the eased breath x1.3 slower; one owner - quiet while the device manager sounds a kind's own landmark, back when it lets go); every factory effect with and without a sound card; where a hand goes: every kind that holds someone, a woman posed on each seat, units all round it - through the hub's serviceTarget (every rowless job watched), with the device's near face given (worked in front of it, no hand nor tool tip over the device's footprint) and with no device record - no hand nor tool tip within 0.3 m of her body, every guiding job watched; each kind's own service rows and two tables put on a frame, every frame there and back from standing: worked at the point or watched, never within 0.15 m of her; a guiding hand's way to her shoulder or forearm from all round, a wand over a glass, a long tool at a near point; the row classification and the near face; a named point out of reach watched, not bowed to, without flicker at the edge; the props make no Object3D, material or geometry over 20 s of steady lifting or from chore to chore, the crate's light eased (<= 0.2 a frame), every prop material freed on dispose; the hem rule off on her side in the Hush Cradle |
 ```
 
 ## For other packages (not doc edits)
 
-* index.js (WP-19's; route through the coordinator): `serviceTarget` should mark its target - `out.row = true` for a
-  row's point, `false` for the fallback middle - the exact two lines in `runs/wp26/index_row_marker.diff` (checked to
-  apply; test_hollow_chores.py passes with it). Until then chores.js takes a point for a row's only if it names a style
-  of its own or a prop, so a row of `['tend', point]` with no prop is worked as a fallback. Optional, for liveliness at a
-  device with no row for the job: the fallback may also give `out.face` - how far short of the middle the device's near
-  face lies on the alien's way to it (the first of `kindMeta(kind).pick`, turned by the device's frame, that the level
-  line from its feet to the middle enters; test_hollow_chores.py's `faceOf` is the reference). With it a rowless job is
-  worked in front of that face; without it (today) it is watched.
+* index.js: `serviceTarget` marks its target (`row`) on factory-next since 9dfea543; `runs/wp26/index_row_marker.diff` is
+  done with. Optional, for liveliness at a device with no row for the job: the fallback may also give `out.face` - how far
+  short of the middle the device's near face lies on the alien's way to it (test_hollow_chores.py's `faceOf` is the
+  reference). With it a rowless job is worked in front of that face; without it (today) it is watched. Optional too:
+  `out.her` {fwd, side, top}, where she sits: a point with her in the way is then watched.
 * devices.js / the kind modules (WP-21b for the 14 v1 kinds, the device waves for theirs; decisions Dec 19): every
   holding kind's `service` table names its points (CLIENT 7.3's "the 14": frame `restart` at the gland's port, cocoon
   `crack` at the shell's outer face, loom `collect` at the tray, skinvat `skin` at the vat, dynamo `unjam` at the stator)
@@ -234,7 +235,8 @@ New:
   Until then a v1 chore is watched (no row, no near face given). The device reactions of 7.4: `f.tend` is the first unit at
   the device (devices.js `_tendOf`: one entity, not a list), so a kind reads `f.tend.model.chore` (`style`, `k`, `n`,
   `show`, `named`); the soft glow ring at a tended point (7.1). A D1 `inmost`/`lung` that sounds its own landmark declares
-  `sound.landmark` (fx.js then yields while the manager sounds it); an ambient sound of its own (the lung's rasp) leaves
+  `sound.landmark` with `r: 90` (the Heart) or `r: 60` (the Lung) (fx.js then sounds nothing under it; with a smaller r it
+  sounds the rest); an ambient sound of its own (the lung's rasp) leaves
   fx.js's beat and breath on.
 * WP-27: the people gallery's `chores` sheet: its `T` should carry `row: true` (a gallery point stands for a row's), or
   the `tend` row (no style of its own, no prop) is shown watching.

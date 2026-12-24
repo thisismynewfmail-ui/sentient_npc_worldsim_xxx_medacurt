@@ -1,0 +1,58 @@
+{
+ "commits": [
+  "1b61c3d0 fx.js: a landmark sounds the rest under a kind that sounds its own",
+  "93024496 The Hollow's hands go to their work by a way of their own, a tool leaves the hand dark",
+  "74bd068a chores.js: no arm left folded behind the unit, none turned faster than an arm turns",
+  "98a9731d chores.js: valve and crank go no further past their point; a bare arm's elbow comes up before the hand",
+  "c5db45fc merge factory-next be88ae38",
+  "89cc8319 merge factory-next 3076f61c",
+  "840879c6 test_hollow_chores.py: a kind's rows judged where the hive puts them",
+  "d73072d6 test_hollow_chores.py: every row's point has a place before it where a unit can stand"
+ ],
+ "summary": "All eight findings of the second verdict were real and are fixed on fp/wp26 (head d73072d6), with factory-next 3076f61c merged. The first four commits and the first merge are the stopped agent's, reviewed and kept; this run did the second merge, two test commits, the mutations, the suites and the pictures. The package's own two suites are green. test_hollow_people.py, an acceptance suite, is red with 40 fails, and has 40 on a clean export of factory-next too.",
+ "acceptance": [
+  {
+   "name": "test_hollow_chores.py (light)",
+   "result": "rc=0, 103 ok; also green with 12 other seeds and clocks"
+  },
+  {
+   "name": "test_hollow_ufo_client.py (light)",
+   "result": "rc=0, 64 ok"
+  },
+  {
+   "name": "test_hollow_people.py --no-browser (light)",
+   "result": "rc=1, 40 fails; also 40 on a clean export of factory-next 3076f61c (crowd figure against main's new folk body). rc=0 on the merge before (c5db45fc)"
+  },
+  {
+   "name": "test_hollow_people.py, browser half",
+   "result": "not run"
+  },
+  {
+   "name": "people gallery, chores sheets (browser)",
+   "result": "rc=0, 4 castes x 17 styles, console clean, read; plus a frame-by-frame sheet there and home, read for the Drone only"
+  },
+  {
+   "name": "14 mutations of the repaired guards",
+   "result": "all red (one, 4b, was green at first: a check was added for it)"
+  },
+  {
+   "name": "standins, devices, biomech, words, factory_client, tools, client_state, androids_client (light, on the merge; only test_hollow_chores.py changed since)",
+   "result": "rc=0 each"
+  },
+  {
+   "name": "test_weapon_client.py",
+   "result": "rc=1: 5 fails also on factory-next; 2 more vary from run to run on both trees"
+  },
+  {
+   "name": "test_placement.py",
+   "result": "rc=1: 2 fails, the same 2 on factory-next"
+  },
+  {
+   "name": "owncheck against factory-next",
+   "result": "CLEAN (4 files)"
+  }
+ ],
+ "deviations": "Minors 5-8 are fixed too: the stopped agent had already done them. A service row above a Wright's whole arm (one today: the Ganglion's `_`, 2.25 m) is listed by the suite, not failed. The frame-by-frame sheet was made with an edited scratch copy of the gallery tool; the tool itself is unchanged.",
+ "blocked": "test_hollow_people.py cannot go green in this package: its reds come from main's web/js/folk body and the crowd figures, files of others. Somebody has to own that.",
+ "notes": "Findings. 1 (boundary): the hand's place is moved, not its joints - up close to the unit's body, straight out, back the same way; a guiding hand only on her near side. Nearest any hand came to a held woman in the suite's service-row cases: 0.28 m. 2: a tool leaves the hand only at the body and with its light out. 3: a watching unit holds nothing lifted, poured or two-handed. 4: the suite judges a point by whether a row names it; 9 kinds with 34 rows pass; this run added the anchor cell's own frame (the Heart's console went unchecked before). 5: points behind or far aside are watched. 6: fx.js sounds what is missing under a kind's own landmark. 7: no skirt floor on the Display Stand. 8: suite seeded, dispose and material counted, doc delta brought in line. INTEG's chance red is covered by the seeds. Still there: at 5 of 4,440 random points a hand goes 0.10-0.13 m past its point (later.md). Not rerun: test_culture_clothing.py (983 s). For the coordinator: the commit message of main's 70ecaba9 says web/js/folk/body.js paints adult women's skin with intimate anatomy; that stands against dark.md section 2, rules 2 and 4, if the Hollow's captives wear that body; not touched. For WP-D5's Ganglion: its `_` row should use reach_up with a wand. Doc delta and later.md are in runs/wp26/."
+}

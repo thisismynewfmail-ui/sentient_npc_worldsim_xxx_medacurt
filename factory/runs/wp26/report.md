@@ -4,6 +4,39 @@ Branch `fp/wp26` (worktree `.claude/worktrees/fp-wp26`), base `380301b` (`factor
 Restarted fresh after the owner's pause (the first builder committed nothing). Every commit signed; the worktree clean;
 owncheck CLEAN (6 files).
 
+## Repair 2 (after the second verdict; head `d73072d6`)
+
+Commits: 1b61c3d0 (6), 93024496 (1-5, 7, 8), 74bd068a and 98a9731d (1), 840879c6 and d73072d6 (4), merges c5db45fc and
+89cc8319 (factory-next 3076f61c). All eight findings were real; findings 1-4 (kinds boundary and bug) and the minors 5-8 are done.
+
+| finding | what was done | its check, and the mutation that turns it red |
+|---|---|---|
+| 1 the hand's way through her | choreArms moves the hand's place, not its joints: close up the unit's own body, straight out, back the same way; a guiding hand on her near side only, else watched; heads kept apart | section K without a skip, from standing, there and back; K2 (192 guides, 48 at a glass, 162 near points). Red: the way switched off (5), the beyond-her rule off (3), the heads' distance 0 (1) |
+| 2 light cut off | a tool leaves only at the body and dark (_inHand, _propShow), all ways out | C3 hands_over. Red: leaves at once (3), light not eased (2) |
+| 3 a watcher with a crate | nothing lifted, poured or two-handed while watching | C4 watching. Red (1) |
+| 4 the suite against service rows | each point judged by whether a row names it; two tables put on a frame; now also: the anchor cell's own frame (the Heart's console), a row above the arm (the Ganglion's) listed, not failed | kinds, boundary: 9 kinds, 34 rows. Red: all rows too far (1), an 'a' row in the model's frame (1) |
+| 5 behind, far aside | judged where the point is, before any clamp | L far. Red: rule off (1), side clamped first (1) |
+| 6 silent ring | fx.js sounds the rest under the kind's own sound; doc delta: r 90 / 60 | I2 walkIn. Red (1) |
+| 7 hem on the display stand | no floor while s.disp | H field. Red (1) |
+| 8 suite's claims | seeded, clocks fixed, dispose and item material counted, seats sampled, `--only`; 12 other seeds and clocks green (INTEG's phase 9.3 too) | props. Red: tools not freed (1), material not freed (1) |
+
+Suites on the head: test_hollow_chores 103 ok, test_hollow_ufo_client 64 ok. On the merge (only the chores suite changed
+since): standins, devices, biomech, words, factory_client, tools, client_state, androids_client rc=0. RED, and red the same on a clean
+export of factory-next 3076f61c (not this package's):
+- test_hollow_people.py --no-browser: 40 fails, the same 40 count - the crowd's figure against the live woman (up to 0.55 m) since
+  main's new body for people born here (web/js/folk/model.js, HumanModel.Person). Section 5's acceptance names this suite: it cannot be
+  green on this base. The browser half was not run. On the merge before it (c5db45fc) the --no-browser run was rc=0.
+- test_placement.py: 2 fails on both. test_weapon_client.py: 5 on both; two more ("comes up with the hand", limit 10.0) come and go on both trees
+  (section `lying`, 6 runs each: 7.3-9.4 here, 6.1-11.5 on factory-next; one more run here gave 11.5).
+Not rerun: test_culture_clothing.py (983 s; green in the re-check, person.js's skirt floor changed since for s.disp only).
+
+Pictures read: out/wp26/repair2/sheets (4 castes, 17 styles) and out/wp26/repair2/way (each chore frame by frame, there and home, made with an edited copy
+of the gallery): hand and tool on the point, crate in both hands, wand dark before it goes, watcher empty-handed. Pale arms in some cells
+are the chitin's sun glint (also in factory-next's sheets).
+
+For the coordinator: main's 70ecaba9 (web/js/folk/body.js) paints adult women's skin with intimate anatomy; dark.md section 2 rules 2 and 4 speak
+against that in the Hollow. Read from its commit message only; not touched. Minors left: later.md.
+
 ## Repair after the verifier's FAIL
 
 The verifier's verdict (`runs/wp26/verdict.md`: FAIL, 1 boundary, 1 bug, 5 minor) is repaired on `fp/wp26` (the

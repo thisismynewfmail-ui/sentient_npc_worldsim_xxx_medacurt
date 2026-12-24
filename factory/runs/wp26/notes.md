@@ -1,20 +1,20 @@
 # WP-26 repair round 2 - my checklist (head at start: 98707d5)
 
-- [ ] 0 probes copied to repair2/, findings confirmed on 98707d5 (before numbers kept in out/wp26/repair2/before/)
-- [ ] 1 the hand's path (chores.js + person.js), guide beyond her middle watched, heads apart
-- [ ] 2 the light out before the tool goes (four ways out)
-- [ ] 3 a watching unit shows no lifted / poured / two-handed prop
-- [ ] 4 section K judges each case by what its target is; a kind with a table registered in the suite
-- [ ] 5 the far rule on the raw point (behind, far to the side)
-- [ ] 6 landmarks: the remainder while the manager sounds the kind; doc delta r 90 / 60
-- [ ] 7 no skirt floor on the display stand
-- [ ] 8 the suite: seeded, standing start, every frame, dispose, material, seats sampled; doc delta sentences true
-- [ ] mutations: each new check red
-- [ ] verifier's probes after
-- [ ] acceptance suites through hrun (chores, ufo_client light; people browser + no-browser; the related ones)
-- [ ] pictures read with the content gate
-- [ ] report.md (Repair 2), doc_delta.md, hand-offs; owncheck; merge-tree with factory / factory-next; clean tree
-- [ ] repair2_report.json, StructuredOutput once
+- [x] 0 probes copied to repair2/, findings confirmed on 98707d5 (before numbers kept in out/wp26/repair2/before/)
+- [x] 1 the hand's path (chores.js + person.js), guide beyond her middle watched, heads apart
+- [x] 2 the light out before the tool goes (four ways out)
+- [x] 3 a watching unit shows no lifted / poured / two-handed prop
+- [x] 4 section K judges each case by what its target is; a kind with a table registered in the suite
+- [x] 5 the far rule on the raw point (behind, far to the side)
+- [x] 6 landmarks: the remainder while the manager sounds the kind; doc delta r 90 / 60
+- [x] 7 no skirt floor on the display stand
+- [x] 8 the suite: seeded, standing start, every frame, dispose, material, seats sampled; doc delta sentences true
+- [x] mutations: each new check red
+- [x] verifier's probes after
+- [x] acceptance suites through hrun (chores, ufo_client light; people browser + no-browser; the related ones)
+- [x] pictures read with the content gate
+- [x] report.md (Repair 2), doc_delta.md, hand-offs; owncheck; merge-tree with factory / factory-next; clean tree
+- [x] repair2_report.json, StructuredOutput once
 
 ## Confirmed on 98707d5 (the verifier's probes, my run, out/wp26/repair2/before/; `sum.py <dir>`)
 1 r15 351 cross before her trunk, 267 within 0.15, nearest 0.005; r14 stalk 360/360 through the glass (0.28-0.83 m), 45 under 0.15; r5 150/360 peaks > 0.1 past -> real
@@ -29,3 +29,5 @@
 - a tool changes only with the hand home and its light out; crate lowered in both hands; watch shows no lifted/poured/two-handed prop.
 - guide: the hand on the point's side; beyond her middle (T.her, else the anchor cell's middle within 0.45 m of the point) watched; the head stays off hers.
 - far rule on the raw point; not ahead -> watched. No skirt floor with s.disp. fx: the remainder under the manager's sound.
+
+(round 2 finished on d73072d6: report.md, Repair 2; what was not run is said there.)
