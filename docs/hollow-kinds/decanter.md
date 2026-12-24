@@ -9,8 +9,8 @@ The Hollow call it Morauhl-Ulm, "the wheel of stopped glass".
 ## What it is
 
 A wheel of twenty-four flasks turning slowly in a frame of black bone, square-shouldered and ribbed. Nozzles fill them
-from the mains with haem, ichor, serum and gel, and a claw presses each stopper home. What is bottled does not spoil,
-and a ward can live on it when its main fails.
+from the mains with haem, ichor, serum and gel, and a claw presses each stopper home and hangs the day on its neck. What
+is bottled does not spoil, and a ward can live on it when its main fails.
 
 It fills haem, ichor, serum and gel from the mains into flasks for the racks. What is bottled does not spoil (20 % on
 that fluid's cap), and the halls of care are served from flasks when their main fails.

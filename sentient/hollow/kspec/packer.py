@@ -4,8 +4,8 @@ stands and what it makes and uses from the design of the factory's transport, se
 ROW = dict(
     key="packer", name="Packer", label="Packer", noun="the packer",
     describe="A walking rack on six legs, without a head, its ribs closed round a stack of crates. It goes where no "
-             "rail does, at the pace of someone tired, by a lamp that burns on a cell of its own: when the ways stand "
-             "still, it still walks.",
+             "rail does, at the pace of someone tired, and the floor is worn into its road. Its lamp burns on a cell of "
+             "its own: when the ways stand still, it still walks.",
     alien=("Zhoukaer-Rau", "the walker under load"), gen=(2,), tier="B", module="dev_packer", hooks=(),
     deck=(3,), hall=("yard",),
     block={"id": 603, "label": "Packer", "shape": "cube", "rgb": (44, 48, 46), "light": 5},

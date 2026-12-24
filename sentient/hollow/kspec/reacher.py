@@ -5,7 +5,8 @@ ROW = dict(
     key="reacher", name="Reacher", label="Reacher", noun="the reacher",
     describe="A girder of fused ribs riding on rails under the vault, a trolley along it, and a grab on a sinew below. "
              "It takes cassettes off the racks, lays them into the stacks and loads the harrow-ships. One lens watches "
-             "what it carries, and it flinches back from anyone who stands beneath.",
+             "what it carries. It has learned how hard it may close, and it flinches back from anyone who stands "
+             "beneath.",
     alien=("Khaerak-Venn", "the hand above the hall"), gen=(2,), tier="B", module="dev_reacher", hooks=(),
     deck=(1, 3), hall=("yard", "loom_hall", "flight_works"),
     block={"id": 599, "label": "Reacher", "shape": "cube", "rgb": (58, 66, 62), "light": 4},

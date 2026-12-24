@@ -3,9 +3,9 @@ stands and what it makes and uses from the design of the factory's transport, se
 
 ROW = dict(
     key="litter", name="Litter", label="Litter", noun="the litter",
-    describe="A low step under a hatch, and the frame that stops there: open ribs of bone, a footboard, a back brace, "
-             "a padded bar. A woman who is moved between two halls stands in it, awake, her hands on its ribs, and is "
-             "carried at walking pace over the heads of the others to the next step.",
+    describe="A low step under a hatch, and the frame that stops there: open ribs of bone, a footboard, a back brace, a "
+             "padded bar. A woman who is moved between two halls stands in it, awake, her hands where others have worn "
+             "the ribs smooth, and is carried at walking pace over the heads of the rest to the next step.",
     alien=("Kheirael-Nai", "the carried, standing"), gen=(2,), tier="B", module="dev_litter", hooks=(),
     deck=(1, 2, 3),
     hall=("vault_hall", "flight_works", "intake", "hub", "shelf_n", "shelf_s", "throat_d2", "recovery", "throat_d3",

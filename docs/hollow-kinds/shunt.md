@@ -8,9 +8,9 @@ The Hollow call it Eshourn-Tesh, "the hand on the ways".
 
 ## What it is
 
-A waist-high post of fused vertebrae under the rail, its crown a fan of levers. It halts its way, slows it, sets the
-points overhead, and lets a hook down that brings one rack to the hand. On its face the whole way runs in small, rack by
-rack.
+A waist-high post of vertebrae under the rail, fused, no two of them from the same back, its crown a fan of levers worn
+bright. It halts its way, slows it, sets the points overhead, and lets a hook down that brings one rack to the hand. On
+its face the whole way runs in small, rack by rack.
 
 One stands beside every way. Its lever halts the way, slows it and lets it run again; the points overhead open one
 branch and close the other; the hook lowers one rack to the hand, and what hangs on it can be taken, or something of

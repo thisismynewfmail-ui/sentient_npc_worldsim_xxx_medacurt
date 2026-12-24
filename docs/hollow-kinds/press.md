@@ -9,7 +9,8 @@ The Hollow call it Vouraek-Seth, "one blow, one breath".
 ## What it is
 
 Two jaws of black bone under a hanging weight, and a die between them. Once a breath the weight comes down, slowly, and
-a husk of warm resin is a plate. It keeps time with the Lung, and the floor keeps time with it.
+a husk of warm resin is a plate. It keeps time with the Lung, and the floor keeps time with it. Now and then a plate
+comes out with the print of a hand in it. It is used like the others.
 
 It presses resin and spoiled plates into new plates and into the racks' cassettes, one slow blow a breath of the Lung:
 0.3 of resin gives 0.2 of plates a game hour. When the Lung falters, so does it.

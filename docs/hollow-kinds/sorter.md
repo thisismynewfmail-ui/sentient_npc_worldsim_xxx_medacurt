@@ -8,9 +8,9 @@ The Hollow call it Ithaersk-Varr, "the crown that sorts".
 
 ## What it is
 
-Thirty jointed limbs of bone round a turning crown, taking the vessels from the racks that come in and hanging them on
-the racks that leave. With the hive's nerve behind it, it is never wrong; without, goods go to the wrong hall, and it
-does not notice.
+Thirty arms round a turning crown, bone to the wrist and black wire beyond it, taking the vessels from the racks that
+come in and hanging them on the racks that leave. Fifteen pairs, and they still work in pairs. With the hive's nerve
+behind them they are never wrong; without, goods go to the wrong hall, and nobody notices.
 
 The knot of every way in the Marshalling Yard: racks come in on one side of it and leave on the other, and its limbs
 carry the vessels across. While the nerve line stands well it sorts right. Under 0.3 it errs, and goods come late or to
@@ -25,7 +25,7 @@ the wrong hall.
 ## What it never does
 
 It touches nobody: a warm-body stop halts every moving part within 1.2 m of a person - the visitor, a captive, one of
-the Hollow - and visibly: the parts flinch back. Its limbs carry vessels alone.
+the Hollow - and visibly: the parts flinch back. Its hands take what hangs on a rack, never who stands beside it.
 
 ## The row
 

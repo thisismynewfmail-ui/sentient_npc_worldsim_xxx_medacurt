@@ -5,7 +5,7 @@ ROW = dict(
     key="press", name="Husk Press", label="Husk Press", noun="the husk press",
     describe="Two jaws of black bone under a hanging weight, and a die between them. Once a breath the weight comes "
              "down, slowly, and a husk of warm resin is a plate. It keeps time with the Lung, and the floor keeps time "
-             "with it.",
+             "with it. Now and then a plate comes out with the print of a hand in it. It is used like the others.",
     alien=("Vouraek-Seth", "one blow, one breath"), gen=(2,), tier="B", module="dev_press", hooks=(),
     deck=(3,), hall=("loom_hall", "wright_studio"),
     block={"id": 604, "label": "Husk Press", "shape": "cube", "rgb": (62, 46, 34), "light": 4},

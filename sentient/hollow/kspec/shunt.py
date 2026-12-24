@@ -3,9 +3,9 @@ and what it makes and uses from the design of the factory's transport, sections 
 
 ROW = dict(
     key="shunt", name="Shunt", label="Shunt", noun="the shunt",
-    describe="A waist-high post of fused vertebrae under the rail, its crown a fan of levers. It halts its way, slows "
-             "it, sets the points overhead, and lets a hook down that brings one rack to the hand. On its face the "
-             "whole way runs in small, rack by rack.",
+    describe="A waist-high post of vertebrae under the rail, fused, no two of them from the same back, its crown a fan "
+             "of levers worn bright. It halts its way, slows it, sets the points overhead, and lets a hook down that "
+             "brings one rack to the hand. On its face the whole way runs in small, rack by rack.",
     alien=("Eshourn-Tesh", "the hand on the ways"), gen=(2,), tier="B", module="dev_shunt", hooks=(),
     deck=(1, 2, 3),
     hall=("vault_hall", "flight_works", "intake", "hub", "shelf_n", "shelf_s", "racks", "throat_d2", "sanguine",

@@ -9,8 +9,8 @@ The Hollow call it Khaerak-Venn, "the hand above the hall".
 ## What it is
 
 A girder of fused ribs riding on rails under the vault, a trolley along it, and a grab on a sinew below. It takes
-cassettes off the racks, lays them into the stacks and loads the harrow-ships. One lens watches what it carries, and it
-flinches back from anyone who stands beneath.
+cassettes off the racks, lays them into the stacks and loads the harrow-ships. One lens watches what it carries. It has
+learned how hard it may close, and it flinches back from anyone who stands beneath.
 
 One works over the Marshalling Yard, one over the Loom Hall, one over the Flight Works. It is the arm between the racks,
 the stacks and the ships: how fast the stacks give and take is its doing, and a raid whose ship it loaded leaves better
@@ -26,7 +26,7 @@ supplied.
 ## What it never does
 
 It touches nobody: a warm-body stop halts every moving part within 1.2 m of a person - the visitor, a captive, one of
-the Hollow - and visibly: the parts flinch back. Its grab closes on cassettes alone.
+the Hollow - and visibly: the parts flinch back. Its grab closes on what was laid down for it, never on somebody.
 
 ## The row
 

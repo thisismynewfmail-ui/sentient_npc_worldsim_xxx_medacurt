@@ -9,7 +9,8 @@ The Hollow call it Ouraeth-Kael, "the marrow that climbs".
 ## What it is
 
 A chain as thick as an arm, running over toothed wheels of bone up a shaft through three decks. Buckets of black chitin
-climb on it, a crate in each, and a counterweight slides down past them: the hive's second way up, beside the capsules.
+climb on it, a crate in each, and a counterweight slides down past them: the hive's second way up. On the wall beside it
+somebody scratched a mark for every bucket, as high as she could reach.
 
 It lifts the bulk crates from the Marshalling Yard to the Fold, a crate every few seconds, for as long as the line shaft
 turns. The care goods - haem, serum, medicine, gel, clot-silk - ride the goods capsules on air, and so does everything

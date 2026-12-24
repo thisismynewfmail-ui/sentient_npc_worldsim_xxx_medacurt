@@ -4,8 +4,9 @@ stands and what it makes and uses from the design of the factory's transport, se
 ROW = dict(
     key="decanter", name="Decanter", label="Decanter", noun="the decanter",
     describe="A wheel of twenty-four flasks turning slowly in a frame of black bone, square-shouldered and ribbed. "
-             "Nozzles fill them from the mains with haem, ichor, serum and gel, and a claw presses each stopper home. "
-             "What is bottled does not spoil, and a ward can live on it when its main fails.",
+             "Nozzles fill them from the mains with haem, ichor, serum and gel, and a claw presses each stopper home "
+             "and hangs the day on its neck. What is bottled does not spoil, and a ward can live on it when its main "
+             "fails.",
     alien=("Morauhl-Ulm", "the wheel of stopped glass"), gen=(2,), tier="B", module="dev_decanter", hooks=(),
     deck=(2, 3), hall=("yard", "sanguine", "gut_annex"),
     block={"id": 601, "label": "Decanter", "shape": "cube", "rgb": (84, 104, 82), "light": 5},

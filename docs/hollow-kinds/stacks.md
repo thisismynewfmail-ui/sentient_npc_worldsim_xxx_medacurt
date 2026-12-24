@@ -8,9 +8,9 @@ The Hollow call it Azoureth-Oss, "the wall that keeps".
 
 ## What it is
 
-A wall of bays built like a ribcage laid open, every rib a shelf. A stacker climbs it and lays up plates, silk, stone
+A wall of bays built out of ribcages laid open, every rib a shelf. A stacker climbs it and lays up plates, silk, stone
 and salt; and in the low bays, each under its tag, lie the bags, letters and instruments of the people who were taken.
-The hive keeps a list of whose.
+The hive keeps a list of whose. The list is always right.
 
 Every one that is built lets the hive keep more of its solid stocks (15 % on their caps), and keeps the things of the
 people it took in bays of their own, by owner: whole, clean, tagged. Someone who looks along the tags finds whose a
@@ -27,8 +27,8 @@ violin was, and can carry it back to her.
 ## What it never does
 
 It touches nobody: a warm-body stop halts every moving part within 1.2 m of a person - the visitor, a captive, one of
-the Hollow - and visibly: the parts flinch back. In its bays lie goods and belongings, each belonging whole, clean and
-under its owner's tag; never clothes taken from a person, never anything of a body.
+the Hollow - and visibly: the parts flinch back. What was somebody's lies in a bay of its own, whole and under her tag,
+never in a heap with the rest, and it is never the clothes off anyone's back.
 
 ## The row
 

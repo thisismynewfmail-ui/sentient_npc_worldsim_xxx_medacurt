@@ -3,9 +3,9 @@ it stands and what it makes and uses from the design of the factory's transport,
 
 ROW = dict(
     key="stacks", name="Ossuary Stacks", label="Ossuary Stacks", noun="the ossuary stacks",
-    describe="A wall of bays built like a ribcage laid open, every rib a shelf. A stacker climbs it and lays up "
+    describe="A wall of bays built out of ribcages laid open, every rib a shelf. A stacker climbs it and lays up "
              "plates, silk, stone and salt; and in the low bays, each under its tag, lie the bags, letters and "
-             "instruments of the people who were taken. The hive keeps a list of whose.",
+             "instruments of the people who were taken. The hive keeps a list of whose. The list is always right.",
     alien=("Azoureth-Oss", "the wall that keeps"), gen=(2,), tier="B", module="dev_stacks", hooks=(),
     deck=(3,), hall=("yard",),
     block={"id": 600, "label": "Ossuary Stacks", "shape": "cube", "rgb": (178, 166, 138), "light": 3},

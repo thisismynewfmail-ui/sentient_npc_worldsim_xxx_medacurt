@@ -3,9 +3,10 @@ it stands and what it makes and uses from the design of the factory's transport,
 
 ROW = dict(
     key="sorter", name="Sorting Crown", label="Sorting Crown", noun="the sorting crown",
-    describe="Thirty jointed limbs of bone round a turning crown, taking the vessels from the racks that come in and "
-             "hanging them on the racks that leave. With the hive's nerve behind it, it is never wrong; without, goods "
-             "go to the wrong hall, and it does not notice.",
+    describe="Thirty arms round a turning crown, bone to the wrist and black wire beyond it, taking the vessels from "
+             "the racks that come in and hanging them on the racks that leave. Fifteen pairs, and they still work in "
+             "pairs. With the hive's nerve behind them they are never wrong; without, goods go to the wrong hall, and "
+             "nobody notices.",
     alien=("Ithaersk-Varr", "the crown that sorts"), gen=(2,), tier="B", module="dev_sorter", hooks=(),
     deck=(3,), hall=("yard",),
     block={"id": 602, "label": "Sorting Crown", "shape": "cube", "rgb": (150, 140, 116), "light": 6},

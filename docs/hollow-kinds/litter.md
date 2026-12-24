@@ -9,8 +9,8 @@ The Hollow call it Kheirael-Nai, "the carried, standing".
 ## What it is
 
 A low step under a hatch, and the frame that stops there: open ribs of bone, a footboard, a back brace, a padded bar. A
-woman who is moved between two halls stands in it, awake, her hands on its ribs, and is carried at walking pace over the
-heads of the others to the next step.
+woman who is moved between two halls stands in it, awake, her hands where others have worn the ribs smooth, and is
+carried at walking pace over the heads of the rest to the next step.
 
 Every eighth hanger of the Fold's, the wards', the ring's and the Recovery Wing's ways may be a litter. When the hive
 moves a woman between two halls that both have a litter step, and the way runs, she rides instead of being walked: she

@@ -9,7 +9,8 @@ The Hollow call it Zhoukaer-Rau, "the walker under load".
 ## What it is
 
 A walking rack on six legs, without a head, its ribs closed round a stack of crates. It goes where no rail does, at the
-pace of someone tired, by a lamp that burns on a cell of its own: when the ways stand still, it still walks.
+pace of someone tired, and the floor is worn into its road. Its lamp burns on a cell of its own: when the ways stand
+still, it still walks.
 
 It carries crates to the places no rail reaches - the Transport Racks, the pens, a waiting ship - on its lane round the
 Long Throat, and it carries for the Drones when a way stands. Its crib is in the Marshalling Yard.
