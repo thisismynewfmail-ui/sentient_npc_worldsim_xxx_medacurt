@@ -1,0 +1,23 @@
+{
+ "coil_long": {
+  "cpu_ms": 199,
+  "min": 193,
+  "draws": 196,
+  "tris": 636643,
+  "mean": 0.082
+ },
+ "z_wall_1m": {
+  "cpu_ms": 104,
+  "min": 95,
+  "draws": 156,
+  "tris": 652639,
+  "mean": 0.102
+ },
+ "d1_column_in": {
+  "cpu_ms": 412,
+  "min": 407,
+  "draws": 295,
+  "tris": 892403,
+  "mean": 0.098
+ }
+}

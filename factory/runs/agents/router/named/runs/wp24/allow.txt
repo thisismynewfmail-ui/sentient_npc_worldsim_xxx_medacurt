@@ -1,0 +1,9 @@
+# WP-24 Captive mind v2: MindSpec, the ambient record, social life (plan.md WP-24 "Files")
+sentient/hollow/captive_mind.py
+sentient/hollow/captive_lines.py
+sentient/hollow/ambient.py
+sentient/hollow/social.py
+sentient/hollow/klines/__init__.py
+tests/test_hollow_minds2.py
+tests/test_hollow_captive_mind.py
+tests/test_hollow_lines.py

@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "z6",
+   "title": "WP-Z6 Layout variants (audit 2 #8; ships only if proved)",
+   "notes": true
+  }
+ },
+ "id": "z6",
+ "run": "wf_b7ac4c5b-0ff",
+ "started": "2026-12-23T09:21:21.374Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a94af225a285195be",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/z6",
+ "head": "982cc57c6e6e829d22e8347b2cff1148808d523f",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:35Z"
+}

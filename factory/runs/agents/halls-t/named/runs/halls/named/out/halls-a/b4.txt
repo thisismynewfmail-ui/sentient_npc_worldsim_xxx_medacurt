@@ -1,0 +1,2 @@
+s4|i4|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_i4.json --size 960x540 --frames 50
+s4|i4h|cap|--halls recovery,hub,flight_works,night_ward,warm_gallery,loom_hall,vestibule,deep_rock,choir_crown,landing_d1,shelf_n --size 960x540 --frames 50

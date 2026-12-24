@@ -1,0 +1,30 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "wp29",
+   "title": "WP-29 The balance harness (ECON, I-E)",
+   "notes": true
+  }
+ },
+ "id": "wp29",
+ "run": "wf_8242246f-16e",
+ "started": "2026-12-23T08:54:54.906Z",
+ "now": "build",
+ "have": {},
+ "agents": [
+  [
+   "build",
+   null,
+   "a466259deb4a36be5",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp29",
+ "head": "890e73e0b847d75c9cd4fdcb353adaa5587183ee",
+ "uncommitted": 1,
+ "as_of": "2026-12-23T12:35Z"
+}

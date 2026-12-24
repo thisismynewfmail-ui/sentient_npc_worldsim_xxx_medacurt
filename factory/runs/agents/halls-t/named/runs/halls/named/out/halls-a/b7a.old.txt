@@ -1,0 +1,2 @@
+s7|after|cap|--halls choir_crown,coil_hall,flight_works,hub,landing_d1,lavage_lane,loom_hall,night_ward,paddock,recovery,sanguine,shelf_n,throat_d2,vestibule,warm_gallery,well_hall --size 960x540
+s7|after_close|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/shots_close.json --size 960x540

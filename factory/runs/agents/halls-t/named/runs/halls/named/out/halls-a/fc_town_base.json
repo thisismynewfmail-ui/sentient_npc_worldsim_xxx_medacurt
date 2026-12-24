@@ -1,0 +1,23 @@
+{
+ "town_day": {
+  "cpu_ms": 116,
+  "min": 113,
+  "draws": 77,
+  "tris": 259924,
+  "mean": 0.424
+ },
+ "town_night": {
+  "cpu_ms": 105,
+  "min": 96,
+  "draws": 77,
+  "tris": 259930,
+  "mean": 0.244
+ },
+ "town_air": {
+  "cpu_ms": 117,
+  "min": 102,
+  "draws": 77,
+  "tris": 259850,
+  "mean": 0.354
+ }
+}

@@ -1,0 +1,10 @@
+blocks {"arith":1029,"tex":12,"branch":97}
+chitin {"arith":882,"tex":5,"branch":45}
+glassF {"arith":530,"tex":4,"branch":27}
+membF {"arith":533,"tex":5,"branch":26}
+resinF {"arith":498,"tex":4,"branch":28}
+cryst {"arith":344,"tex":3,"branch":22}
+tread {"arith":387,"tex":3,"branch":21}
+fluid {"arith":515,"tex":4,"branch":33}
+crowd {"arith":340,"tex":4,"branch":23}
+glow {"arith":112,"tex":0,"branch":5}

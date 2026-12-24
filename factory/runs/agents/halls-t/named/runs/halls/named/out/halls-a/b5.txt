@@ -1,0 +1,5 @@
+s5|i5|cap|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_i5.json --size 960x540 --frames 50
+s5|i5h|cap|--halls recovery,loom_hall,night_ward,choir_crown,coil_hall --size 960x540 --frames 50
+s5|i5v1|v1|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_v1b.json --size 960x540
+s5|dev5|cap|device:--kind cradle --hall paddock --unit wright --views "front;walk"
+s5|dev5|cap|device:--kind cradle --hall recovery --views "front;close"
