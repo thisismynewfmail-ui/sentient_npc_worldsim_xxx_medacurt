@@ -897,6 +897,12 @@ stalled for a second or two receives nothing meanwhile, and on the clock alone i
 item came in, which was then thrown a second time from the hand. (Before, the item appeared 0.3-0.6 s after the key - the jitter buffer plus the round trip - hanging at
 the hand before it fell.)
 
+**A slow browser does not fall behind.** One that is busy drawing takes a message or two out of its socket for every picture, however small they are; at twenty ticks a second they
+would pile up there, and what it shows be a minute old after a while. So `Link` says on opening that it takes lists (`{"t": "hi", "bundle": 1}`); the server puts whatever is waiting
+into one message, a JSON list, and sends no more than four that have not been acknowledged (`{"t": "ack"}`, `net/websocket.py`). And where pictures take longer than the screen's
+own beat, `Game._next` leaves a breath of two milliseconds between one and the next, in which everything that has come is read. (`tests/test_link.py`; a client that says nothing
+gets every message by itself, as before.)
+
 Messages the browser cannot parse are logged (`Link`, at most every 10 s) - the server never sends a bare NaN or
 Infinity (`net/websocket.py dumps` writes them as null): a lost `ents` snapshot would leave every person, animal and
 item on screen where it was.

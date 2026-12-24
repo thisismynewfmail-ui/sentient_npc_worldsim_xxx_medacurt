@@ -32,7 +32,7 @@ from ..persist import writer
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.npc import NPC
 from ..world.chunk import H as CHUNK_H
-from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden, pen_room
+from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, takeable, is_hollow, held_kind, player_hidden, pen_room
 from . import lore as LORE
 from . import units as U
 from . import kindspec as KS
@@ -772,6 +772,8 @@ class HollowManager:
                 "missions": [], "dead": False, "a": {}}
         if gen >= 2:
             hive["gen"] = gen
+            if int(getattr(s.wm, "worldgen", 0) or 0) >= 4:
+                hive["apron"] = 1                           # (the land round it graded: stamp.py)
         return hive
 
     def _make_record(self, hive, plan, gen=1):
@@ -1220,6 +1222,8 @@ class HollowManager:
             hive = self.hive_at(n.pos, r=600.0) or (next(iter(self.hives.values())) if self.hives else None)
         if hive is None or not target_ok(n.sex, n.age, n.alive):
             return None
+        if not (n.d.get("taken") or n.d.get("ahold") or (mgr.index.get(n.id) or {}).get("ax")) and not takeable(n):
+            return None                                  # (at this moment as at every other: whoever is not to be taken is not)
         self._unparty(n.id)
         self.strip(n, by, why="take", hive=hive)
         tk = self.mark_taken(n.d, hive, by, how=how, stage="taken")
@@ -1260,6 +1264,8 @@ class HollowManager:
         rec = mgr.load_record(nid)
         if sm is None or rec is None or not sm.get("alive") or not target_ok(sm.get("sex"), sm.get("age")):
             return False
+        if not (rec.get("taken") or rec.get("ahold") or sm.get("ax")) and not (takeable(sm) and takeable(rec)):
+            return False                                 # (the index can be behind her record: both are asked)
         self._unparty(nid)
         items, money = U.strip_items(rec)
         self._stow(hive, items, money)
@@ -2287,7 +2293,7 @@ class HollowManager:
                 old = cur.get(key)
                 ce = ChunkWrites(hid, old.box if old is not None else box)
                 if old is not None:
-                    for f in ("cols", "cells", "tiles", "blight", "displays", "runs"):
+                    for f in ("cols", "cells", "tiles", "blight", "displays", "runs", "apron"):
                         setattr(ce, f, list(getattr(old, f)))
                 changed[key] = ce
             idx = (((x & 15) << 4) | (z & 15)) * CHUNK_H + y
@@ -2489,6 +2495,15 @@ class HollowManager:
         return best[1] if best else None
 
     # ------------------------------------------------------------------ F6: send a ship at someone
+    def _place_of(self, nid):
+        """Where somebody is, as far as anyone can tell: herself in the world, else her record's place, her home, her town.  (The
+        entry of someone who has never been in the world yet has the map's corner for a place.)"""
+        w = self.ships._where(nid) if self.ships is not None else None
+        if w is not None:
+            return [w[0], w[1], w[2]]
+        n = self.s.npcs.active.get(nid)
+        return list(n.pos) if n is not None else None
+
     def ufo_check(self, nid):
         """May a ship be sent for this person (F6)?  {"ok", "why", "hive"}."""
         mgr = self.s.npcs
@@ -2509,7 +2524,9 @@ class HollowManager:
             return {"ok": False, "why": "Held elsewhere.", "hive": None}
         if self.ships is not None and self.ships.after(nid):
             return {"ok": False, "why": "A ship is already on its way for her.", "hive": None}
-        pos = (n.pos if n is not None else sm.get("pos")) or [0, 0, 0]
+        if not takeable(n if n is not None else sm):                # (as the ship itself will find: it would not set out)
+            return {"ok": False, "why": "The Hollow will not take her as she is.", "hive": None}
+        pos = self._place_of(nid) or [0, 0, 0]
         h = self.nearest_hive(pos[0], pos[2])
         return {"ok": True, "why": None if h else "No hive yet: one will grow near her town first.",
                 "hive": h["name"] if h else None}
@@ -2523,8 +2540,7 @@ class HollowManager:
             return False
         mgr = self.s.npcs
         sm = mgr.index.get(nid) or {}
-        n = mgr.active.get(nid)
-        pos = (n.pos if n is not None else sm.get("pos")) or None
+        pos = self._place_of(nid)
         town = self.town(sm.get("town"))
         if pos is None and town is not None:
             pos = [town["x"], 64, town["z"]]
