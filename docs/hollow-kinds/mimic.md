@@ -57,7 +57,8 @@ persona it is said in one sentence, which changes as the glass learns.
   blanking, her wrong faces, how much of the reel is false; the session; words to her; the release.
 * **Machine:** where her face goes (veil, drum, Mask, town), the drum and the slates in the rack, the reel's course from now, the
   Masks with their tells and whom each last learnt, the booth's light (down only), the cover.
-* **Hive:** the skill, the words of her town, the Masks at home and out, the seat behind the glass.
+* **Hive:** the skill, the words of her town, the Masks at home and out, the seat behind the glass; how many faces this
+  glass has taken, and the names of the last four.
 * **Tamper:** whose face is on the drum and for whom; the drum's turn, the wipe, the overload (only when empty).
 * **Looks:** the glass's tint and darkness, the veil's colour and shimmer, the learnt face shown or not, the drum's tick.
 

@@ -76,6 +76,8 @@ def checks(ctx):
     ctx.near("a full reel after two game hours", bed.dev["st"]["rec"], 1.0, tol=0.02)
     bed.let_out(her, "transfer")
     ctx.check(bed.dev["tray"].get("mimic") == 1 and _face(bed, mid) == 0.7, "her reel lies on the drum and its Mask has not learnt it yet")
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, None, {})
+    ctx.check(v["nfaces"] == 1 and v["faces"] not in ("", "none yet"), "the glass keeps count of the faces it took, by name (%d: %s)" % (v["nfaces"], v["faces"]))
     ctx.check(bed.do("collect"), "a unit carries the reel to its Mask")
     gain = _face(bed, mid) - 0.7
     ctx.check(0.06 <= gain <= 0.1 and bed.dev["tray"].get("mimic") == 0, "the Mask's tell falls by %.3f with her true face" % gain)

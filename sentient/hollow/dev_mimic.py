@@ -275,6 +275,8 @@ class Mimic(Kind):
         mask = pr.get("mask") if pr.get("mask") in masks(H, hive) else chosen(H, hive, dev, pr.get("town"))
         pr["reel"] = {"q": round(rec * (0.7 + 0.3 * lex), 4), "bad": bool(st.get("spoil")), "mask": mask,
                       "face": _name1(H, pr.get("who")), "town": pr.get("town"), "t": round(H.now(), 1)}
+        pr["nfaces"] = int(f_(pr.get("nfaces"))) + 1       # (the tally of the glass: how many faces, and whose the last were)
+        pr["faces"] = [str(x) for x in pr.get("faces") or ()][-3:] + [pr["reel"]["face"] or "someone"]
         dev.setdefault("tray", {})["mimic"] = 1
         self._log(H, dev, "reel", mask=_name1(H, mask) or "no one yet")
         return True
@@ -481,7 +483,8 @@ class Mimic(Kind):
             "train": {"e": {"hang": round(k if on else 0.0, 2), "wind": round(rate * k, 2), "wear": 1.0 if reel else 0.0,
                             "go": 1.0 if out else 0.0}, "n": {"glass": 1 if st.get("cov") else 0, "drum": 1 if st.get("spoil") else 0}},
             "masks": rows, "study": ECO.study(hive, "mimic"), "words": lex, "seat": "there" if st.get("mask") else "empty",
-            "nmask": len(ms), "nout": len(out)}
+            "nmask": len(ms), "nout": len(out), "nfaces": int(f_(pr.get("nfaces"))),
+            "faces": P._txt(", ".join(str(x) for x in reversed(pr.get("faces") or ()))) or "none yet"}
 
     @staticmethod
     def _face(n, on, blank, spoil, t):
@@ -585,6 +588,7 @@ class Mimic(Kind):
                 W.meter("study", "What the Masks have learnt", src="fn:study", tip="It fades a little each day with nobody at the glass."),
                 W.meter("words", "Words of her town", src="fn:words", tip="From the Lexicon Well. A Mask with her words gets a truer reel."),
                 W.readout("abroad", "The Masks", rows=[("n", "In this hive", "fn:nmask"), ("o", "Out among people", "fn:nout"), ("g", "Learnt in an hour, %", "fn:gain")]),
+                W.readout("before", "Those before her", rows=[("n", "Faces taken here", "fn:nfaces"), ("w", "The last of them", "fn:faces")]),
                 W.lamp("seat", "The seat behind the glass", {"there": ("A Mask sits there", 1), "empty": ("Empty", 0)}, src="fn:seat")],
             "tamper": [
                 W.readout("onit", "The reel on the drum", rows=[("of", "Whose face", "fn:reel_of"), ("for", "Wound for", "fn:reel_for")]),

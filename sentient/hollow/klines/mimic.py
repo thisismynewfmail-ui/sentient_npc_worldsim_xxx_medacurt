@@ -81,7 +81,7 @@ LINES = {
 }
 
 THOUGHTS = {
-    "mimic.enter": ["It's sat where a guest would sit.", "Dark glass. I can see the lamp in it, and me, and somebody.", "Don't look frightened. It wants to know how that looks."],
+    "mimic.enter": ["It's sat where a guest would sit.", "Dark glass. I can see the lamp in it, and me, and somebody.", "Don't look frightened. It wants to know how that looks.", "Whose face did it have on before mine?"],
     "mimic.answer": ["It's the first person who's asked how I am. It isn't a person.", "I'll give it the weather. The weather's no use to anyone.", "Did I just tell it which door we leave open?"],
     "mimic.blank": ["Count the threads. Count them with nothing on your face.", "It's asking about the dog. Don't think about the dog.", "My cheeks ache from doing nothing."],
     "mimic.spoil": ["Somebody at a door will see that grin and shut it.", "Don't laugh. If you laugh it gets a true one.", "Let it learn this one. Let it learn this one well."],
