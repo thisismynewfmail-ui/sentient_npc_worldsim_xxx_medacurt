@@ -154,7 +154,7 @@ function shapes(g) {
   const lock = (i) => { const h = sac({ r: [0.095, 0.105, 0.12], c: [bankOf(i) * GATE_X, GATE_Y, gateZ(i)], seg: 10, ring: 6, stalk: 0, lobes: [[1.57, 0.4, 0.14, 0.5], [1.4, 3.3, 0.16, 0.5], [0.5, 1.8, 0.12, 0.5]], q: 0.8 }); h.attributes.aW.array.fill(0.12); return h; };
   g.galleyPumps = mergeX([...Array.from({ length: 8 }, (_, i) => lock(i)), ...PUMPS.map((z, i) => sac({ r: [0.2, 0.27, 0.215], c: [0, RACK_Y + 0.1, z], seg: 14, ring: 9, stalk: 0.14, lobes: [[1.4, 0.6 + i, 0.16, 0.5], [2.0, 3.4 + i, 0.14, 0.6]], pinch: [[0.3, 0.14], [0.5, 0.17], [0.7, 0.13]], q: 0.9 }))]);
   // cloth wound on a loom where her hands go (st.wr)
-  g.galleyCloth = sweep([[-0.095, 0, 0], [0, 0, 0], [0.095, 0, 0]], (t) => 0.034 + 0.004 * Math.sin(t * 4.5 * TAU), { radial: 5, nseg: 6, q: 1 });
+  g.galleyCloth = sweep([[-0.07, 0, 0], [0, 0, 0], [0.07, 0, 0]], (t) => 0.03 + 0.004 * Math.sin(t * 4.5 * TAU), { radial: 5, nseg: 6, q: 1 });
   // the sap overhead: the main and its two pipes, one draw; aT along them all from the floor to the bow (uLevel: how far the sap has come)
   const along = (h, a, b) => { const T = h.attributes.aT.array; for (let i = 0; i < T.length; i++) T[i] = a + (b - a) * T[i]; return h; };
   const tube = (q, n, radial) => mergeX([along(sweep(MAIN, (t) => 0.105 - 0.02 * t, { nseg: 4, radial: radial + 1, q }), 0, MAIN_T), ...[-1, 1].map((s) => along(sweep(PIPE(s), 0.06, { nseg: n, radial, q, cap: true }), MAIN_T * 0.86, 1))]);

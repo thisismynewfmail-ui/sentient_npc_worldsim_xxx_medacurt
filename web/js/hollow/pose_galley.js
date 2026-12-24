@@ -9,7 +9,7 @@ import { SEATS, c01, seat, flinch, kickEnv, registerPose } from './poses.js';
 //   px, py, pz: the oarlock it pivots in, seen from the seat; hand: her two hands on it, measured out from the pivot; end: the
 //   butt of the loom; amp: how far it swings each way (rad); lift: how far it rises on the way back; in: the pivot to the pin
 //   that takes it at the rack; stow: where it lies when it is shipped (rad: the loom forward, along the keel)
-export const OAR = Object.freeze({ px: 0.62, py: 0.31, pz: -0.345, hand: Object.freeze([0.36, 0.87]), end: 0.95, amp: 0.185, lift: 0.05, in: 1.08, stow: 1.25 });
+export const OAR = Object.freeze({ px: 0.62, py: 0.325, pz: -0.345, hand: Object.freeze([0.36, 0.87]), end: 0.925, amp: 0.185, lift: 0.05, in: 1.08, stow: 1.25 });
 const IN = OAR.hand[0], OUT = OAR.hand[1], PX = OAR.px, PY = OAR.py, PZ = OAR.pz, AMP = OAR.amp, LIFT = OAR.lift;      // (a pose reads plain numbers)
 export const DRIVE = 0.45;                                   // the share of a stroke that is the pull
 
@@ -19,7 +19,7 @@ export function pull(u) { const v = u - Math.floor(u); return 0.5 - 0.5 * Math.c
 // ---- a hand on a point: closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso
 // is set. HAND[0..2]: the point for the middle of the closed hand, seat frame, metres; HAND[3]: how far the elbow stands out;
 // side -1 her left, 1 her right; HAND[4]: how far the grip stays from the point (m). Nothing is made.
-const HAND = new Float64Array(5), LAST = new Float64Array(4);
+const HAND = new Float64Array(5), LAST = new Float64Array(5);        // (LAST[4]: how far her head is turned, for the checks)
 function reach(p, o, C, side) {
   const B = C.B, S = C.S;
   // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
@@ -84,6 +84,7 @@ registerPose('galley', {
     if (h.m === 'resist') p.headX -= 0.16;                    // (holding it back she looks up, at the drum)
     if (h.m === 'shield') { p.headX += 0.2; p.chestX -= 0.08; }     // (the crown burned: her head goes down between her shoulders, her hands stay shut on the oar)
     if (h.m === 'talk') p.headY = (p.headY || 0) + 0.24 * bank;          // (a whisper: toward the bench across the keel)
+    LAST[4] = p.headY || 0;
     // 3. the hands, last: on the loom wherever it is; as it slides home they let it go and come to her knees
     HAND[3] = 0.08;
     const c = Math.cos(fi), s = Math.sin(fi);
@@ -120,7 +121,7 @@ registerPose('galley', {
     }
     // a whisper goes across the keel: the even slots sit at +x, so toward it is her left (headY > 0), the odd ones' their right
     for (const s of [0, 1]) {
-      const bank = s ? -1 : 1, d = (T.pose({ k: 'galley', m: 'talk', s, u: 0.2 }).headY || 0) - (T.pose({ k: 'galley', m: 'row', s, u: 0.2 }).headY || 0);
+      const bank = s ? -1 : 1, turned = (m) => { T.pose({ k: 'galley', m, s, u: 0.2 }); return LAST[4]; }, d = turned('talk') - turned('row');
       out.push([d * bank > 0.15, 'galley: whispering she turns to the bench across the keel, bank ' + s + ' (' + d.toFixed(2) + ')']);
     }
     out.push([OAR.hand[1] < OAR.end && Math.abs(pull(0)) < 1e-9 && Math.abs(pull(DRIVE) - 1) < 1e-9, 'galley: her hands are on the loom; the pull runs from the catch to the finish']);
