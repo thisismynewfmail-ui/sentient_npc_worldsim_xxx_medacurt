@@ -49,6 +49,7 @@ LIT = {KID[k]: KID[k + "_off"] for k in LAMPS}
 UNLIT = {v: k for k, v in LIT.items()}
 NEAR = 86.0                               # how far off doors and lamps are kept
 LAMP_STEP = 0.35                          # seconds between one lamp of a house and the next
+DRAPES = frozenset((KID["curtain"], KID["curtain_shut"]))
 
 
 def _clock(h):
@@ -61,6 +62,7 @@ class TownLife:
         self.s = session
         self.t = 0.0
         self.lamps = {}                   # building key -> its lamps (cells)
+        self.drapes = {}                  # building key -> its curtains (a cell of each)
         self.lamp_q = []                  # [(due, cell, on)]
         self.doors = {}                   # building key -> its outer doors (feet cells)
         self.work = {}                    # building key -> (until, [ids of those who work there])
@@ -339,11 +341,38 @@ class TownLife:
             if due > now:
                 left.append((due, c, on))
                 continue
+            if on in ("shut", "open"):
+                from .kituse import draw
+                draw(w, c[0], c[1], c[2], on == "shut", ("world", None))
+                continue
             b = w.get(*c)
             to = UNLIT.get(b) if on else LIT.get(b)
             if to:
                 w.set(c[0], c[1], c[2], to, w.get_meta(*c), ("world", None))
         self.lamp_q = left
+
+    def _curtains(self, e, dark):
+        """At home after dark one draws the curtains; in the morning they are opened."""
+        w = self.s.world
+        if self.hours(e) is not None or self.s.player.home == e["key"] or any(q[2] in ("shut", "open") for q in self.lamp_q):
+            return
+        cells = self.drapes.get(e["key"])
+        if cells is None:
+            y0 = int(e.get("y", 0))
+            if any(w.get(x, y0, z) is None for x in (e["x0"], e["x1"]) for z in (e["z0"], e["z1"])):
+                return
+            cells = [(x, y, z) for x in range(e["x0"], e["x1"] + 1) for z in range(e["z0"], e["z1"] + 1) for y in range(y0 + 1, y0 + 5 + 4 * int(e.get("floors") or 1)) if w.get(x, y, z) in DRAPES]
+            self.drapes[e["key"]] = cells
+            if len(self.drapes) > 1500:
+                self.drapes.pop(next(iter(self.drapes)))
+        if not cells or not any(not n.sleeping for n in self.inside(e)):
+            return                                             # (nobody there, or nobody up, to see to them)
+        was = KID["curtain"] if dark else KID["curtain_shut"]
+        due, n = self.s.clock.t + 2.0, 0
+        for c in cells:
+            if w.get(*c) == was:
+                self.lamp_q.append((due + n * 0.6, c, "shut" if dark else "open"))
+                n += 1
 
     def _house(self, e, dark):
         """Somebody up in the house after dark: its lamps burn; everybody asleep or out: they do not."""
@@ -400,6 +429,7 @@ class TownLife:
             if d > NEAR:
                 continue
             self._house(e, dark)
+            self._curtains(e, dark)
             if self.hours(e) is not None:
                 self._reconcile(e, d, now)
             done += 1

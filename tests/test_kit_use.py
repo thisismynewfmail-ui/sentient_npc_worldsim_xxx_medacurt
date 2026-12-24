@@ -199,6 +199,57 @@ def main():
         check(n_.pos[0] - x0 > 0.5, "somebody lying on it goes where it goes (%.2f in two seconds)" % (n_.pos[0] - x0))
         n_.d.pop("kd", None)
 
+    # ---- what hangs, what stands written, what is drawn
+    from sentient.items import items as I
+    from sentient.items import clothing as CL
+    from sentient.sim.interact import RACKS
+    for kind in ("weapon_rack", "tool_rack", "pot_rack", "spice_rack", "coat_stand", "clothes_rail", "mannequin", "hanging_goods"):
+        w.set_tile(x, y, z, None)
+        lay(kind, 0 if kind != "hanging_goods" else K.GOODS.index("meat"))
+        got = use()
+        inv = [q for q in ((w.get_tile(x, y, z) or {}).get("inv") or []) if q]
+        fit = RACKS[kind]
+        ok = bool(inv) and any(m.get("t") == "container" for m in got) and all(q["k"].startswith("cloth:") if fit == "clothes" else q["k"].startswith("raw_") if fit == "goods" else any(q["k"] in g[2] for g in fit) for q in inv)
+        ok = ok and (fit != "clothes" or all(CL.template_of(q)["slot"] in ("jacket", "hat", "outer_top", "outer_bottom") for q in inv))
+        check(ok, "%s holds what belongs on it (%s)" % (kind, ", ".join(I.name_of(q) if not q["k"].startswith("cloth:") else q["k"] for q in inv)))
+    w.set_tile(x, y, z, None)
+    lay("curtain", 4)
+    for dx, dy in ((1, 0), (0, 1), (1, 1)):
+        w.set(x + dx, y + dy, z, KID["curtain"], K.meta(0, 4))
+    use()
+    shut = [w.get(x + dx, y + dy, z) == KID["curtain_shut"] and w.get_meta(x + dx, y + dy, z) == K.meta(0, 4) for dx in (0, 1) for dy in (0, 1)]
+    use()
+    check(all(shut) and w.get(x + 1, y + 1, z) == KID["curtain"], "a curtain is drawn over the whole window, and opened again")
+    for dx, dy in ((1, 0), (0, 1), (1, 1)):
+        w.set(x + dx, y + dy, z, 0, 0)
+    shop = next((e for es in s.townreg.buildings.values() for e in es if e.get("store") and e.get("status") == "built" and (s.economy.store(e["key"]) or {}).get("inv") and s.life.hours(e)), None)
+    if check(shop is not None, "there is a shop"):
+        was = s.townreg.building_at
+        s.townreg.building_at = lambda *a, **k: shop
+        an = it._anchor_at
+        it._anchor_at = lambda *a, **k: (shop, None)
+        lay("price_board")
+        got = use()
+        st = s.economy.store(shop["key"])
+        one = next(q for q in st["inv"] if q and not q["k"].startswith("cloth:")) if any(q and not q["k"].startswith("cloth:") for q in st["inv"]) else None
+        check(any(m.get("t") == "read" and m["title"] == st["name"] and (one is None or I.name_of(one) in m["text"]) for m in got), "the price board shows what %s sells, at its price" % st["name"])
+        lay("trade_sign")
+        got = use()
+        check(any(s.life.says(shop).capitalize() in (m.get("text") or "") for m in got), "the sign says when it is open: %s" % (got[0].get("text") if got else None))
+        s.townreg.building_at, it._anchor_at = was, an
+    town = next(t for t in s.towns if t.get("events"))
+    was = s.townreg.town_at
+    s.townreg.town_at = lambda *a, **k: town
+    lay("monument")
+    got = use()
+    told = [s.hist.events[i]["text"] for i in town["events"] if isinstance(i, int)]
+    check(any(m.get("t") == "read" and str(town["founded"]) in m["text"] and any(q in m["text"] for q in told) for m in got), "a statue tells what %s remembers" % town["name"])
+    lay("niche_wall")
+    got = use()
+    check(any(m.get("t") == "read" and len(m["text"].split("\n")) == 4 for m in got), "the little doors have names on them")
+    s.townreg.town_at = was
+    w.set(x, y, z, 0, 0)
+
     # ---- somebody else's
     p.home = None
     p.pos = list(home)

@@ -818,7 +818,7 @@ def clutter(eng):
     bp, t, cult, role, rng = eng.bp, eng.tier, eng.cult, eng.arch.role, eng.rng
     v = K.variant(cult, t)
     modern = eng.tech > 0.55
-    lst = {"home": ["water_butt", "crate", "sacks", "flower_tub", "plant", "bench"] if not modern else ["litter_bin", "flower_tub", "bicycle", "plant", "bench"],
+    lst = {"home": ["water_butt", "crate", "sacks", "flower_tub", "plant", "bench"] if not modern else ["litter_bin", "flower_tub", "flower_tub", "plant", "bench"],
            "shop": ["crate", "cask", "crate", "sacks", "litter_bin"], "craft": ["crate", "cask", "sacks", "water_butt", "crate"], "industry": ["crate", "crate", "cask", "part_heap" if cult == "ashen" else "crate"],
            "civic": ["flower_tub", "bench", "flower_tub"], "temple": ["flower_tub", "candle_stand"]}.get(role, ["crate", "flower_tub"])
     if t <= 1 and modern:
