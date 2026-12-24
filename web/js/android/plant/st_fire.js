@@ -86,7 +86,7 @@ const quench = {
 // ================================================================================================ the cage up out of the pit
 const hoist = {
   make(S) { const { R } = S; R.node('base', '', [0, 0, 0], (K) => { for (const a of [-1, 1]) for (const b of [-1, 1]) K.box(a * 14.5, 76, b * 14.5, 2.6, 152, 2.6, M.rust, { ch: 0.3 }); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) { K.box(0, 10 + i * 20, s * 14.5, 28, 1.4, 1.4, M.rust2, { ch: 0 }); K.box(s * 14.5, 10 + i * 20, 0, 1.4, 1.4, 28, M.rust2, { ch: 0 }); K.rod([-14, 10 + i * 20, s * 14.5], [14, 30 + i * 20, s * 14.5], 0.5, M.rust2); } K.box(0, 154, 0, 34, 5, 34, M.iron, { ch: 1 }); G.motor(K, 0, 162, 0, 6, 16); }); R.node('cg', '', [0, 14, 0], (K) => { K.box(0, 0, 0, 24, 1.6, 24, M.plate, { ch: 0.2 }); for (const a of [-1, 1]) for (const b of [-1, 1]) K.rod([a * 11, 0, b * 11], [a * 11, 22, b * 11], 0.9, M.yellow); K.box(0, 22, 0, 25, 1.6, 25, M.yellow, { ch: 0.4 }); K.box(0, 11, 11.6, 23, 20, 0.3, M.mesh('#5a5046', 2.4), { ch: 0 }); }); R.link('base', [0, 152, 0], 'cg', [0, 23, 0], { kind: 'cable', r: 0.6 }); S.y = 14; },
-  step(S, dt) { let y = 14; const up = S.view.on('n3')[0]; if (up) y = S.local(up.obj.g.position)[1] - 1; S.runs.forEach((r) => { const T = S.tok(r); if (T) S.put(T, [0, S.y + 1.2, 0], { ry: (T.yaw ?? S.yaw) - S.yaw }); }); S.y += (y - S.y) * Math.min(1, dt * (up ? 12 : 2.4)); S.n.cg.position.y = S.y; },
+  step(S, dt) { let y = 14; const up = S.on_('n3')[0]; if (up) y = S.local(up.obj.g.position)[1] - 1; S.runs.forEach((r) => { const T = S.tok(r); if (T) S.put(T, [0, S.y + 1.2, 0], { ry: (T.yaw ?? S.yaw) - S.yaw }); }); S.y += (y - S.y) * Math.min(1, dt * (up ? 12 : 2.4)); S.n.cg.position.y = S.y; },
   beat() {},
 };
 

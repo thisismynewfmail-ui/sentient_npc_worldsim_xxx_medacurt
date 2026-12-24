@@ -692,7 +692,7 @@ def town(h, seed):
     from sentient.androids import catalog as K, errand as ER, is_android
     s, m, mgr, p = h.s, h.m, h.mgr, h.p
     idx = mgr.index
-    L = [a for a in m.ids if idx[a].get("chassis")]
+    L = [a for a in m.ids if idx[a].get("chassis") and not idx[a].get("wk")]                          # (those of a reclamation works have a post there: test_plant.py, test_grand.py)
     kinds = {}
     for a in L:
         kinds[idx[a]["chassis"]] = kinds.get(idx[a]["chassis"], 0) + 1
@@ -709,7 +709,7 @@ def town(h, seed):
     h.goto([at[0], at[1], at[2]], 4)
     s.clock.t = ((s.clock.day + 17 / 24.0) - 0.25) * 1200.0
     h.tick(8.0)
-    act = [n for n in mgr.active.values() if is_android(n) and ER.chassis(n)]
+    act = [n for n in mgr.active.values() if is_android(n) and ER.chassis(n) and not n.ad.get("works")]
     check(len(act) >= 2, "%d of %d awake near me" % (len(act), len(by[tid])))
     p0 = {n.id: list(n.pos) for n in act}
     seen, moved = {}, set()

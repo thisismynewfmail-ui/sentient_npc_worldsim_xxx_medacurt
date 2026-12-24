@@ -204,6 +204,19 @@ MODELS = {
         _m("choir", "Glass Choir", "Schwarzwald Uhrwerk", 1931, 4, "thirteen throats in glass, a lung for all of them, nine hymns, and an arm that has never stopped turning the handle", ("music", "stage", "arcade"), musicality=.5, creativity=.12),
         _m("paviour", "Paviour", "Department of Roads", 1983, 2, "a roller, a stamp, a kettle of tar, and jaws that will make road of anything", ("road", "builder"), conscientiousness=.1, openness=-.1),
         _m("courser", "Courser", "Civic Trust Fabrication", 1989, 3, "made to catch people up; four long bones, a cold light in the ribs, and now it is told to go in front", ("escort", "guard"), empathy=.1, risk=.14),
+        # ... and those of the great works of the metropolises, who are put together there, and are nowhere else (plant/staff2.py)
+        _m("overseer", "Overseer", "Reclamation Board", 1949, 5, "a back as long as a stair, seven lenses on stalks, and two fingers a yard long to point with; it has never been downstairs", ("grandworks",), intellect=.24, empathy=-.3, conscientiousness=.12),
+        _m("stoker", "Stoker", "Halden Gasworks", 1937, 4, "a grate with shoulders on it: one arm ends in a shovel, and the other in what it stirs with", ("grandworks",), aggression=.12, conscientiousness=.1),
+        _m("gibbon", "Gibbon", "Consolidated Steelworks", 1962, 4, "two arms, each of them six arms long, and somebody small hung in between; it goes about by the rails overhead and has not touched a floor in years", ("grandworks",), risk=.3, humor=.2),
+        _m("shears", "Shears", "Harrow & Daughters", 1954, 4, "a leather apron, two blades it has instead of arms, and under them two little hands to hold you still", ("grandworks",), empathy=-.24, conscientiousness=.18),
+        _m("hod", "Hod", "Dunmore & Low", 1941, 3, "bent double under a wire basket of arms and legs, some of which hold on to it", ("grandworks",), neuroticism=.12, agreeableness=.1),
+        _m("looker", "Looker", "Astor Optical", 1971, 4, "a neck like a heron's with nothing on the end of it but glass; it wheels itself up very close", ("grandworks",), openness=.3, empathy=-.16),
+        _m("scribe", "Scribe", "Dead Letter Office", 1951, 4, "a skirt of paper tape, an ear trumpet on either side, and two hands in its lap that never stop typing; it would like to know if there is anything you want to add", ("grandworks",), creativity=.2, empathy=.1),
+        _m("mastiff", "Mastiff", "Halden Yard", 1983, 4, "four arms to run on, a magnet for a muzzle, and a yard of chain that wags", ("grandworks",), aggression=.3, agreeableness=-.2),
+        _m("maestro", "Kapellmeister", "Schwarzwald Uhrwerk", 1929, 5, "eleven organ pipes out of its back, a metronome where a heart would go, and an arm for every section", ("grandworks",), musicality=.6, creativity=.3, humor=.1),
+        _m("gleaner", "Gleaner", "Reclamation Board", 1978, 2, "a pair of hands joined at the wrist, that go about on their fingers picking up what the others drop", ("grandworks",), openness=.2, conscientiousness=.2),
+        _m("milliner", "Milliner", "Maison Verrier", 1938, 5, "a dressmaker's stand with needles for fingers and a rail of faces round her shoulders; she is never seen in the same one twice", ("grandworks",), creativity=.4, extraversion=.24, empathy=-.1),
+        _m("drayman", "Drayman", "Continental Porter Co.", 1926, 3, "two cart wheels, a crane for a spine and a brass horn; whatever leaves the house leaves it past him", ("grandworks",), extraversion=.2, humor=.14),
     ],
 }
 INDEX = {c: {m["key"]: i for i, m in enumerate(ms)} for c, ms in MODELS.items()}
@@ -222,9 +235,15 @@ CHASSIS = {
     "knacker": (1.50, 0.85, 0.0, 0, "on two great feet"), "pall": (1.18, 1.1, 0.0, 0, "on six cables"), "larder": (1.53, 0.85, 0.0, 1, "on castors"),
     "wheel": (0.43, 1.7, 0.0, 0, "in a wheel"), "clinker": (0.99, 1.25, 0.0, 1, "on two wire brushes"), "choir": (0.82, 0.7, 0.0, 0, "on cart wheels"),
     "paviour": (0.78, 0.75, 0.0, 0, "behind a roller"), "courser": (0.98, 1.75, 0.0, 0, "on four long bones"),
+    "overseer": (2.30, 0.6, 0.0, 0, "on an iron bell with castors under it"), "stoker": (1.30, 0.8, 0.0, 0, "on two short iron legs"), "gibbon": (2.05, 1.35, 1.5, 0, "hand over hand, along the ceiling"),
+    "shears": (1.52, 0.95, 0.0, 0, "on two long shins"), "hod": (1.12, 0.9, 0.0, 0, "on four stumps"), "looker": (1.92, 0.9, 0.0, 0, "on one wheel"), "scribe": (1.32, 0.65, 0.0, 0, "under a skirt of paper"),
+    "mastiff": (0.80, 1.7, 0.0, 0, "on four arms"), "maestro": (1.62, 0.8, 0.0, 0, "on the three feet of a piano stool"), "gleaner": (0.36, 1.15, 0.0, 0, "on its fingers"), "milliner": (1.36, 0.8, 0.0, 0, "on the post of a dress stand"),
+    "drayman": (1.42, 0.85, 0.0, 0, "between two cart wheels"),
 }
+# those of the great works: nowhere else, and never by chance (N_MODELS)
+WORKS_ONLY = ("overseer", "stoker", "gibbon", "shears", "hod", "looker", "scribe", "mastiff", "maestro", "gleaner", "milliner", "drayman")
 # those there is not the room for indoors
-BIG = ("gibbet", "vigil", "lung", "bearer", "scaffold", "reaper", "knacker", "pall", "wheel", "choir", "paviour")
+BIG = ("gibbet", "vigil", "lung", "bearer", "scaffold", "reaper", "knacker", "pall", "wheel", "choir", "paviour", "overseer", "gibbon", "drayman")
 
 
 def chassis(c, i):
@@ -269,5 +288,5 @@ SLOT_SHARE = {"head": 0.5, "torso": 0.2, "l_arm": 0.08, "r_arm": 0.08, "l_leg": 
 def client_catalog():
     """What the browser needs to name things (App.registry): the looks themselves are web/js/android/designs.js's."""
     return {"classes": [{"key": c, "label": CLASS[c]["label"], "short": CLASS[c]["short"], "wears": CLASS[c]["wears"], "blurb": CLASS[c]["blurb"],
-                         "models": [{"key": m["key"], "name": m["name"], "maker": m["maker"], "year": m["year"], "tier": m["tier"], "blurb": m["blurb"]}
+                         "models": [dict({"key": m["key"], "name": m["name"], "maker": m["maker"], "year": m["year"], "tier": m["tier"], "blurb": m["blurb"]}, **({"w": 1} if m["key"] in WORKS_ONLY else {}))
                                     for m in MODELS[c]]} for c in CLASSES]}

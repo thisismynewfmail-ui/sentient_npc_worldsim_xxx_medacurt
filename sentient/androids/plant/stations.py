@@ -58,8 +58,12 @@ KIND = {
 }
 
 
+WAY = [None]                                        # the way whoever has the desk has told a machine to go about it (control.py WAYS), while it begins
+
+
 def _pick(rng, *q):
-    return q[int(rng.random() * len(q)) % len(q)]
+    k = q[int(rng.random() * len(q)) % len(q)]
+    return WAY[0] if WAY[0] in q else k
 
 
 class Work:
@@ -72,6 +76,13 @@ class Work:
     def ready(self, p, s, dt):
         """Does it begin on what is waiting?"""
         return True
+
+    def entered(self, p, s, c, port):
+        """Something has just come in."""
+
+    def holds(self, p, s, r):
+        """Does it stand still, in the middle of this?"""
+        return False
 
     def begin(self, p, s, c, port, rng):
         return "work", 4.0, []
@@ -304,13 +315,23 @@ class Peeler(Work):
 
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
-        if c.get("grade") in ("D", "E") and w and w.torso is not None and rng.random() < 0.7:
+        sold = p.io(s, "sh") in p.e                                                                    # (where somebody has a use for shells nearly everybody's comes off)
+        if (w and w.torso is not None or sold and c["k"] == "part" and c["part"]["q"] > 1) and (c.get("grade") in ("D", "E") or sold) and rng.random() < (0.85 if sold else 0.7):
             return _pick(rng, "peel", "peel_steam", "peel_brush"), 11.0, [(0.9, "shut", None), (1.9, "hot", None), (3.4, "brush", None), (7.4, "face", None), (9.6, "open", None)]
         return "pass", 0.8, []
 
     def beat(self, p, s, r, c, what, arg):
         w = p.who(c)
         if not w:
+            t = c.get("part")
+            if what == "face" and t:
+                if p.io(s, "sh") in p.e:
+                    s["shell"] = p.make("shell", of=[P.look(dict(t, on={}))], nm="a shell", at=["s", s["id"], "held", "shell"])["id"]
+                for q in [t] + list((t.get("on") or {}).values()):
+                    if q and q["q"] > 1:
+                        q["q"], q["hp"] = 1, 1.0
+                c["bare"] = 1
+                p.ch(c)
             return
         if what == "shut":
             w.say("p_peeler")
@@ -320,6 +341,8 @@ class Peeler(Work):
                 if q and q["q"] > 1:
                     q["q"], q["hp"] = 1, 1.0
             c["bare"] = 1
+            if t is not None and p.io(s, "sh") in p.e:                                                  # (where somebody has a use for them they are kept)
+                s["shell"] = p.make("shell", of=[P.look(dict(t, on={}))], nm="%s's shell" % w.first, who=w.first, at=["s", s["id"], "held", "shell"])["id"]
             w.hist("shell taken off")
             w.remember("peeled", "they took my face off with brushes")
             w.feel("fear", 0.7, "I can feel the air on the inside of my face")
@@ -327,6 +350,9 @@ class Peeler(Work):
             p.stocked("scrap_metal", 1)
 
     def done(self, p, s, r, c):
+        k = p.c.get(s.pop("shell", None) or "")
+        if k:
+            p.out(k, s, "sh")
         p.out(c, s, "r5")
 
 
@@ -338,7 +364,8 @@ class Tip(Work):
         if s["runs"] or not p.near:
             return
         s["wait"] = s.get("wait", 6.0) - dt
-        if s["wait"] <= 0 and len(p.e["b2"]) < 12 and p.count("part") < 26:
+        to = p.lay.ed[p.io(s, "tp")]["join"]
+        if s["wait"] <= 0 and len(p.e[to]) < 12 and p.count("part") < p.parts_most:
             s["wait"] = p.rng.uniform(26.0, 58.0)
             n = p.rng.choice((2, 3, 3, 4, 5))
             p.start(s, None, "tip", _pick(p.rng, "tip", "tip_jam", "tip_thump"), 3.0 + n * 0.9, [(2.0 + i * 0.9, "drop", None) for i in range(n)])
@@ -479,7 +506,7 @@ class Unmaker(Work):
             q = w.off(arg, rough) if w else P.detach(c["part"], arg)
             if q is not None:
                 k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None, at=["s", s["id"], "held", arg])
-                k["grade"], k["to"] = C.of_part(q), "u1" if q["q"] >= 3 else "u2"
+                k["grade"], k["to"] = C.of_part(q), "u1" if (arg.endswith("arm") if p.lay.st[s["id"]].get("limbs") else q["q"] >= 3) else "u2"
                 p.ch(k)
                 s.setdefault("held", {})[arg] = k["id"]
                 if w:
@@ -806,7 +833,12 @@ class Magnet(Work):
     def done(self, p, s, r, c):
         for k in s.pop("lets", None) or ():
             if k in p.c:
-                p.out(p.c[k], s, "k4")
+                if p.io(s, "k4") in p.e:
+                    p.out(p.c[k], s, "k4")
+                else:                                                       # (no tube: a bin on wheels, and somebody who empties it)
+                    for a, n in (p.c[k].get("yield") or {}).items():
+                        p.stocked(a, n)
+                    p.gone(p.c[k], "store")
         p.out(c, s, "k1")
 
 
@@ -827,7 +859,7 @@ class Crucible(Work):
     voice = 1
 
     def takes(self, p, s, c, port):
-        return (port == "feed" or not s["hold"] and not s["runs"]) and len(s["hold"]) + len(s["runs"]) < 4 and not p.st["ladle"].get("dips")
+        return (port == "feed" or not s["hold"] and not s["runs"]) and len(s["hold"]) + len(s["runs"]) < 4 and not p.mate(s, "ladle").get("dips")
 
     def begin(self, p, s, c, port, rng):
         if port == "feed":
@@ -869,7 +901,7 @@ class Ladle(Work):
     voice = 0
 
     def idle(self, p, s, dt):
-        cr, ca = p.st["crucible"], p.st["caster"]
+        cr, ca = p.mate(s, "crucible"), p.mate(s, "caster")
         if s["runs"] or cr.get("bath", 30.0) < (70.0 if p.near else 60.0) or cr["runs"] or cr["hold"] or ca.get("full", 0) > 0 or not ca["on"]:
             return
         s["wait"] = s.get("wait", 4.0) - dt
@@ -881,14 +913,14 @@ class Ladle(Work):
         p.start(s, None, "x", nm, 31.0, [(1.6, "door", None), (4.8, "fill", None), (8.6, "clear", None), (15.0, "over", None), (17.0, "tilt", None), (18.2, "stream", None), (25.6, "stop", None), (30.0, "home", None)])
 
     def beat(self, p, s, r, c, what, arg):
-        cr, ca = p.st["crucible"], p.st["caster"]
+        cr, ca = p.mate(s, "crucible"), p.mate(s, "caster")
         if what == "fill":
             s["kg"] = min(120.0, round(cr.get("bath", 30.0) - 25.0, 1))
             cr["bath"] = round(cr["bath"] - s["kg"], 1)
         elif what == "clear":
             s["dips"] = 0
         elif what == "stop":
-            ca["full"] = int(clamp(round(s.get("kg", 60.0) / 9.0), 2, 12))
+            ca["full"] = int(clamp(round(s.get("kg", 60.0) / p.bar), 2, 12))
             ca["set"] = p.now() + 6.0
             s["kg"] = 0
 
@@ -897,7 +929,7 @@ class Caster(Work):
     voice = 0
 
     def idle(self, p, s, dt):
-        if s["runs"] or not s.get("full") or p.now() < s.get("set", 0.0) or not p.room_on("n1"):
+        if s["runs"] or not s.get("full") or p.now() < s.get("set", 0.0) or not p.room_on(p.io(s, "n1")):
             return
         p.start(s, None, "x", "knock", 2.6, [(1.2, "knock", None)])
 
@@ -962,7 +994,7 @@ class Compactor(Work):
         """Nothing gets in while the walls are moving, or while there is somebody on the way down."""
         if port == "drop":
             return True
-        if s["runs"] or len(s["hold"]) >= 5 or (p.st.get("drop") or {}).get("runs"):
+        if s["runs"] or len(s["hold"]) >= 5 or p.mate(s, "drop").get("runs"):
             return False
         L = [p.c.get(h[0]) for h in s["hold"]]
         return not L if c["k"] == "cube" else not any(q is None or q["k"] in ("unit", "cube") for q in L)
@@ -971,7 +1003,7 @@ class Compactor(Work):
         """Somebody goes in at once, with whatever is lying in it.  Arms and legs by themselves it saves up until there is a boxful."""
         s["hold"].sort(key=lambda h: (p.c.get(h[0]) or {}).get("k") != "unit")
         L = [p.c.get(h[0]) for h in s["hold"]]
-        if (p.st.get("drop") or {}).get("runs"):
+        if p.mate(s, "drop").get("runs"):
             return False
         if not L or any(q is None or q["k"] in ("unit", "cube") for q in L[:1]) or len(L) >= 5:
             s["since"] = 0.0
@@ -1025,7 +1057,7 @@ class Drop(Work):
 
     def ready(self, p, s, dt):
         """Not before the box is empty: until then whoever is on the hook hangs over it, and can see in."""
-        k = p.st["compactor"]
+        k = p.mate(s, "compactor")
         return k["on"] and not k.get("broken") and not k["runs"] and not any((p.c.get(h[0]) or {}).get("k") in ("unit", "cube") for h in k["hold"]) and len(k["hold"]) < 4
 
     def begin(self, p, s, c, port, rng):
@@ -1060,14 +1092,15 @@ class Drop(Work):
                 slot = p.rng.choice(on)
                 q = w.off(slot, 1) if w else P.detach(t, slot)
                 if q is not None:
-                    k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None, at=["s", "compactor", "in"])
+                    box = p.mate(s, "compactor")
+                    k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None, at=["s", box["id"], "in"])
                     k["grade"] = C.of_part(q)
-                    p.st["compactor"]["hold"].append([k["id"], "drop"])
+                    box["hold"].append([k["id"], "drop"])
                     p.ch(c)
 
     def done(self, p, s, r, c):
         c["hung"] = 0
-        p.enter(c, "compactor", "drop")
+        p.enter(c, p.mate(s, "compactor")["id"], "drop")
 
 
 class Stacker(Work):

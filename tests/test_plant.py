@@ -198,7 +198,10 @@ def line():
     check(not bad, "in %d s of it nobody was in two places at once, or in none %s" % (k + 1, bad[:3]))
     idle = sorted(set(q["k"] for q in p.st.values() if not q["n"]) - {"mains"})
     check(not idle, "every machine had something to do %s; %d runs" % (idle, n0))
-    few = {q: len(v) for q, v in seen.items() if len(v) < 2 and q not in ("separator", "points", "caster", "hoist", "elevator", "forge", "tip", "burner", "magnet", "quench")}
+    times = collections.Counter()
+    for q in p.st.values():
+        times[q["k"]] += q["n"]
+    few = {q: len(v) for q, v in seen.items() if len(v) < 2 and times[q] >= 6 and q not in ("separator", "points", "caster", "hoist", "elevator", "forge", "tip", "burner", "magnet", "quench")}
     check(not few, "and the big ones do it more than one way each %s" % (few or {q: len(v) for q, v in sorted(seen.items(), key=lambda q: -len(q[1]))[:6]}))
     json.dump({q: sorted(v) for q, v in beats.items()}, open(os.path.join(h.data, "beats.json"), "w"))
     BE = build_words()

@@ -62,12 +62,42 @@ GROUND = {"stadium": ((52, 50), (68, 66)), "castle": ((46, 44), (58, 56)), "biod
 GREAT_OWN = {"hearth": "great_cathedral", "iron": "great_station", "sun": "great_ziggurat", "frost": "great_gate", "verdant": "great_tree", "aurelian": "great_basilica", "meridian": "great_tower",
              "ashen": "great_wreck", "stone": "great_gate", "neo": "great_twins", "elder": "great_spire"}
 GREAT_COST = {"great_tower": 1, "great_twins": 2, "great_spire": 1, "great_basilica": 2, "great_cathedral": 2, "great_station": 2, "great_ziggurat": 3, "great_tree": 2, "great_gate": 2, "great_wreck": 2,
-              "great_colossus": 1, "great_works": 3, "great_reclaim": 1}
+              "great_colossus": 1, "great_works": 3, "great_reclaim": 1, "grand_reclaim": 2}
 GREAT_AT = {"great_tower": 0.3, "great_twins": 0.3, "great_spire": 0.35, "great_basilica": 0.25, "great_cathedral": 0.25, "great_station": 0.5, "great_ziggurat": 0.3, "great_tree": 0.35, "great_gate": 0.55,
-            "great_wreck": 0.55, "great_colossus": 0.2, "great_works": 0.9, "great_reclaim": 0.8}
+            "great_wreck": 0.55, "great_colossus": 0.2, "great_works": 0.9, "great_reclaim": 0.8, "grand_reclaim": 0.7}
 for _k in GREAT_COST:
     _a = CAT.ARCHETYPES[_k]
     GROUND[_k] = ((_a.min_size[0] + 2, _a.min_size[1] + 3), (_a.size[0][1] + 4, _a.size[1][1] + 6))
+
+
+def seat_of(town, seed):
+    """(where the great works of a metropolis would go if the ground were level there: (x0, z0, x1, z1) or None;  is it level enough as it is)"""
+    a = TownPlanner4(town, seed)
+    if not a._grand_here():
+        return None, False
+    a._plan_grid()
+    if a._seat and not a._no_grand:
+        return a._seat, True
+    b_ = TownPlanner4(town, seed)
+    b_._seek = "grand_reclaim"
+    b_._plan_grid()
+    return b_._seat, False
+
+
+def make_room(wm, towns, seed):
+    """When a world is made: a metropolis digs itself a bench for its works (lie.bench), and only then are the roads laid to it.  However it lies, one wants a hundred
+    paces by ninety, dead level."""
+    from ..world.lie import bench
+    for t in towns:
+        if t["type"] != "metropolis" or int(t.get("rev") or 0) < 2 or not t.get("androids") or not t.get("lie") or t.get("destroyed"):
+            continue
+        st = wm.sites[t["site"]]
+        for _ in range(4):
+            seat, ok = seat_of(t, seed)
+            if ok or seat is None:
+                break
+            t["lie"] = st["lie"] = bench(t["lie"], seat, t["h"], int(round(t["x"])), int(round(t["z"])), t["r"])
+        wm._lies = {}
 
 
 def side_of(rot, world):
@@ -90,7 +120,7 @@ class TownPlanner4(TownPlanner3):
             return big, special
         r = random.Random(hash64(self.seed, "great", self.t["id"]))
         old = self.era in ("ancient", "medieval")
-        ok = [a.id for a in self.cat.values() if "great" in a.tags and a.in_tech(tech) and not (old and a.id in ("great_tower", "great_twins", "great_station", "great_works"))]
+        ok = [a.id for a in self.cat.values() if "great" in a.tags and a.id != "grand_reclaim" and a.in_tech(tech) and not (old and a.id in ("great_tower", "great_twins", "great_station", "great_works"))]
         own = GREAT_OWN.get(self.culture)
         want = []
         if t in ("city", "metropolis") or cap:
@@ -106,10 +136,88 @@ class TownPlanner4(TownPlanner3):
             want.insert(min(1, len(want)), "great_works")
             big = [q for q in big if q[0] != "android_factory"]
         if int(self.t.get("rev") or 0) >= 1 and self.t.get("androids") and "great_reclaim" in ok and t in ("city", "metropolis", "industrial"):       # (a city that has them has somewhere to be rid of them)
-            want.insert(min(1, len(want)), "great_reclaim")
+            want.insert(min(1, len(want)), "grand_reclaim" if self._grand_here() else "great_reclaim")
             big = [q for q in big if q[0] != "android_recycler"]
-        pref = {"great_station": "commercial", "great_works": "industrial", "great_reclaim": "industrial", "great_tower": "financial", "great_twins": "financial"}
-        return [(k, pref.get(k, "civic"), {}) for k in want if k in ok or k == "great_colossus" and k in self.cat] + big, special
+        pref = {"grand_reclaim": "industrial", "great_station": "commercial", "great_works": "industrial", "great_reclaim": "industrial", "great_tower": "financial", "great_twins": "financial"}
+        return [(k, pref.get(k, "civic"), {}) for k in want if k in ok or k in ("great_colossus", "grand_reclaim") and k in self.cat] + big, special
+
+    def _grand_here(self):
+        """A metropolis has one three times the size of what a city has (reclaim2.py) - in worlds from when there was one, and where there is the
+        ground for it (_plan_grid, _superblocks: they say so in _no_grand)."""
+        a = self.cat.get("grand_reclaim")
+        return int(self.t.get("rev") or 0) >= 2 and self.type == self.lay == "metropolis" and a is not None and a.in_tech(self.tech) and not self._no_grand
+
+    def _superblocks(self, blocks, big, center, small_town):
+        """(... and for the works of a metropolis six of them: two by three, round no main street)"""
+        if not self._xl:
+            return [bl for bl in blocks if bl.get("reserved_for")]                    # (their ground was cut out of the quarters as they were split: _split)
+        got = self._six(blocks, center, small_town) if any(q[0] == "grand_reclaim" for q in big) else None
+        if got is None:
+            for i, q in enumerate(big):
+                if q[0] == "grand_reclaim":
+                    big[i], self._no_grand = ("great_reclaim",) + tuple(q[1:]), True
+        out = super()._superblocks(blocks, [q for q in big if q[0] != "grand_reclaim"], center, small_town)
+        return ([got] if got else []) + out
+
+    def _dry_part(self, x0, z0, x1, z1, a):
+        """The driest corner of some blocks that is large enough, or None."""
+        for w, d in ((a.min_size[0] + 3, a.min_size[1] + 5), (a.min_size[1] + 5, a.min_size[0] + 3)):
+            for px in (x0, x1 - w + 1, (x0 + x1 - w) // 2):
+                for pz in (z0, z1 - d + 1, (z0 + z1 - d) // 2):
+                    if px >= x0 and pz >= z0 and px + w - 1 <= x1 and pz + d - 1 <= z1 and (px in (x0, x1 - w + 1) or pz in (z0, z1 - d + 1)) and self.lie.dry(px, pz, px + w - 1, pz + d - 1):
+                        return px, pz, px + w - 1, pz + d - 1
+        return None
+
+    def _six(self, blocks, center, small_town):
+        a, xl, zl = CAT.ARCHETYPES["grand_reclaim"], self._xl, self._zl
+        idx = {(bl["i"], bl["j"]): bl for bl in blocks if not bl.get("mega") and not bl.get("reserved_for") and (bl is not center or small_town)}
+        best = None
+        for (i, j) in sorted(idx):
+            for ni, nj in ((2, 2), (2, 3), (3, 2), (3, 3)):
+                g = [(i + p, j + q) for p in range(ni) for q in range(nj)]
+                if any(k not in idx for k in g) or any(xl[i + p][2] >= 3 for p in range(1, ni)) or any(zl[j + q][2] >= 3 for q in range(1, nj)):
+                    continue
+                mem = [idx[k] for k in g]
+                x0, z0, x1, z1 = min(m["x0"] for m in mem), min(m["z0"] for m in mem), max(m["x1"] for m in mem), max(m["z1"] for m in mem)
+                bw, bd = x1 - x0 + 1, z1 - z0 + 1
+                if not (bw - 2 >= a.min_size[0] and bd - 3 >= a.min_size[1] or bd - 2 >= a.min_size[0] and bw - 3 >= a.min_size[1]):
+                    continue
+                far = max(math.hypot(px - self.cx, pz - self.cz) for px in (x0, x1) for pz in (z0, z1)) / float(self.R)
+                if far > 1.12:
+                    continue
+                if not self.lie.dry(x0, z0, x1, z1):                                        # (a corner of it lies in the river: what is left may still do)
+                    sub = self._dry_part(x0, z0, x1, z1, a)
+                    if sub is None:
+                        continue
+                    (x0, z0, x1, z1), bw, bd = sub, sub[2] - sub[0] + 1, sub[3] - sub[1] + 1
+                if self.lie.fall(x0, z0, x1, z1) > 9.0 and not self._seek:
+                    continue
+                dd = math.hypot((x0 + x1) / 2.0 - self.cx, (z0 + z1) / 2.0 - self.cz) / float(self.R)
+                sc = len(g) * 0.6 + abs(dd - GREAT_AT["grand_reclaim"]) * 2.0 - sum(0.4 for m in mem if m.get("district") == "industrial") + bw * bd * 1e-5
+                if best is None or sc < best[0]:
+                    best = (sc, mem, (x0, z0, x1, z1), dd)
+        if best is None:
+            return None
+        _, mem, (x0, z0, x1, z1), dd = best
+        self._seat = (x0, z0, x1, z1)
+        for x in range(x0, x1 + 1):                                                        # (the streets between them are closed)
+            for z in range(z0, z1 + 1):
+                if self.occ.get((x, z)) == "street":
+                    self.streets.pop((x, z), None)
+                    self.street_level.pop((x, z), None)
+                    self.occ.pop((x, z), None)
+        ends = {"i": [m["i"] for m in mem], "j": [m["j"] for m in mem]}
+        nb = dict(mem[0], x0=x0, z0=z0, x1=x1, z1=z1, d=dd, super=[m["id"] for m in mem], reserved_for="grand_reclaim", tier=max(m.get("tier", 1) for m in mem), district="industrial",
+                  lines=(xl[min(ends["i"])], xl[max(ends["i"]) + 1], zl[min(ends["j"])], zl[max(ends["j"]) + 1]))
+        for m in mem:
+            blocks.remove(m)
+        blocks.append(nb)
+        ids = {m["id"] for m in mem[1:]}
+        self.districts = [q for q in self.districts if q["id"] not in ids]
+        for q in self.districts:
+            if q["id"] == nb["id"]:
+                q.update({"x0": x0, "z0": z0, "x1": x1, "z1": z1, "type": "industrial", "tier": nb["tier"]})
+        return nb
 
     def _open_places(self, big, special):
         """What every town has besides houses (arch4/places.py): somewhere to bury people, a garden, a mill where there is grain - and
@@ -148,6 +256,9 @@ class TownPlanner4(TownPlanner3):
         self._on = ({}, {})                 # the street a cell lies on along x and along z: the two edges of it
         self._lots = []
         self._packed = False
+        self._no_grand = False
+        self._seek = self._seat = None       # (looking for where the great works would go, however steep it is: seat_of)
+        self._xl = self._zl = None
         self._want = []
         self._left = []
         self.cat = {a.id: a for a in CAT.catalogue_for(self.culture, era=self.era, gen=4)}
@@ -257,7 +368,7 @@ class TownPlanner4(TownPlanner3):
                 px0, pz0 = (x0 if near_w or w - nw <= 5 else x1 - nw + 1), (z0 if near_n or d - nd <= 5 else z1 - nd + 1)
                 px1, pz1 = px0 + nw - 1, pz0 + nd - 1
                 far = max(math.hypot(px - self.cx, pz - self.cz) for px in (px0, px1) for pz in (pz0, pz1)) / self.R
-                if far > 1.06 or not self.lie.dry(px0, pz0, px1, pz1) or self.lie.fall(px0, pz0, px1, pz1) > 9.0:
+                if far > 1.06 or not self.lie.dry(px0, pz0, px1, pz1) or self.lie.fall(px0, pz0, px1, pz1) > (9.0 if kind != self._seek else 99.0):
                     continue
                 if w - nw > 5:
                     a = (x0 + nw, x0 + nw + street - 1, 1) if near_w else (x1 - nw - street + 1, x1 - nw, 1)
@@ -270,6 +381,7 @@ class TownPlanner4(TownPlanner3):
                     self._split(x0, a[1] + 1, x1, z1, (lines[0], lines[1], a, lines[3]), prm, out, depth + 1)
                     return
                 self._want.remove(want)
+                self._seat = (x0, z0, x1, z1) if kind == "grand_reclaim" else self._seat
                 out.append({"x0": x0, "z0": z0, "x1": x1, "z1": z1, "lines": lines, "reserved_for": kind})
                 return
         if min(w, d) <= bmax and max(w, d) <= long_:
@@ -364,9 +476,15 @@ class TownPlanner4(TownPlanner3):
                 self._want.append((kind, (int(lo[0] + (hi[0] - lo[0]) * k_), int(lo[1] + (hi[1] - lo[1]) * k_))))
             rest = self._want[1:]                                # (what its people is known by has the first choice)
             self.rng.shuffle(rest)
-            rest.sort(key=lambda q: q[0] != "great_reclaim")     # (... and where they end the second: it takes more ground than anything)
+            rest.sort(key=lambda q: q[0] not in ("great_reclaim", "grand_reclaim"))     # (... and where they end the second: it takes more ground than anything)
             self._want[1:] = rest
+        wanted = list(self._want)
         raw = self._by_rule(prm) if rule else self._mill(prm)
+        if any(q[0] == "grand_reclaim" for q in self._want):         # (there is not the ground for it, for hills or water: a city's, then)
+            self._no_grand = True
+            lo, hi = GROUND["great_reclaim"]
+            self._want = [q if q[0] != "grand_reclaim" else ("great_reclaim", hi) for q in wanted]
+            raw = self._mill(prm)
         blocks = []
         lie = self.lie
         for bl in raw:
@@ -592,11 +710,6 @@ class TownPlanner4(TownPlanner3):
         for c in inner:
             self.occ.pop(c, None)
         return out
-
-    def _superblocks(self, blocks, big, center, small_town):
-        if self._xl:
-            return super()._superblocks(blocks, big, center, small_town)
-        return [bl for bl in blocks if bl.get("reserved_for")]
 
     def _roads_in(self):
         """Lead every country road from where it reaches the town to the nearest street."""

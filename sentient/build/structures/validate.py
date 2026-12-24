@@ -15,7 +15,7 @@ _NO_SUPPORT = ("door", "carpet", "layer", "fence", "wall", "pane", "gate")
 
 
 def _passable(bid):
-    return bid == 0 or not B.SOLID[bid] or B.SHAPE[bid] in _PASS_SHAPES or B.FLAT[bid]
+    return bid == 0 or not B.SOLID[bid] or B.SHAPE[bid] in _PASS_SHAPES or B.FLAT[bid] or bid == B.PLANT_SILL        # (a belt let down to the floor is stepped over)
 
 
 def _support(bid):

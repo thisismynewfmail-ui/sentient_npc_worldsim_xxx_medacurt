@@ -480,6 +480,8 @@ from .dark_lines import DARK_LINES as _DARK                              # noqa:
 L.update(_DARK)
 from . import errand_lines as _E                                        # noqa: E402  (... the yard machines: several in there, taking turns, and their trades)
 L.update(_E.ERRAND)
+from .errand2_lines import ERRAND2 as _E2                              # noqa: E402  (... the twelve of the great works, out in the world)
+L.update(_E2)
 from .rig_lines import RIG as _RIG                                     # noqa: E402  (... and as something carried on a belt)
 L.update(_RIG)
 from .kin_lines import KIN as _KIN                                     # noqa: E402  (... and among themselves)

@@ -77,7 +77,8 @@ export class WorksWindow {
       P.can ? null : h('div', { class: 'muted' }, 'You haven\'t the money.')))));
   }
 
-  _classes(only) { const C = (this.game.reg.androids || {}).classes || []; return only ? C.filter(only) : C; }
+  // (those of the great works, `w`, are made nowhere but there: nobody can order one)
+  _classes(only) { const C = ((this.game.reg.androids || {}).classes || []).map((c) => (c.models.some((q) => q.w) ? { ...c, models: c.models.filter((q) => !q.w) } : c)); return only ? C.filter(only) : C; }
   _pickClass(C) { return h('div', { class: 'wk-cls' }, C.map((c) => h('button', { class: 'btn small' + (this.cls === c.key ? ' on' : ''), title: c.blurb, onclick: () => { this.cls = c.key; this.mdl = 0; this.render(); } }, c.short || c.label))); }
 
   _order() {

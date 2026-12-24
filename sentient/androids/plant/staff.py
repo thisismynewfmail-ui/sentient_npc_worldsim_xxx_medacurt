@@ -19,12 +19,14 @@ from ...ai import actions as A
 from ...ai import nav
 from ...world import blocks as B
 from .. import PART, is_android
+from .. import catalog as K
 from .. import bond as BD
 from .. import persona as AP
 from ..duty import Flow, Bother
 from . import cargo as C
 from . import layout as LY
 from . import talk as TK
+from . import staff2 as S2
 
 DAY = 1200.0
 # each one's machines (the first is where it stands most), and what it is built as
@@ -33,7 +35,11 @@ BEATS = {
             ("sorting", ("arbiter", "peeler"), "labor"), ("frame", ("unmaker", "gutter"), "basic"), ("minds", ("reader", "vault", "oculist", "lattice"), "nandroid"), ("mouths", ("jaw", "shredder"), "labor"),
             ("boxes", ("compactor", "stacker"), "labor"), ("fire", ("crucible", "forge", "mains"), "basic"), ("pit", ("caster", "magnet"), "labor")],
     "yard": [("scale", ("desk",), "basic"), ("boxes", None, "labor"), ("fire", None, "basic")],
+    "grand": S2.GRAND,
 }
+
+
+STAY = ("scale", "scale2", "shop", "guide", "desk")                  # who does not leave their place for anything
 
 
 def manner(n):
@@ -69,6 +75,8 @@ class Staff:
             return [("desk", p.pl.p(16.5, 0, 10.5), p.pl.face(0), p.pl.p(16.5, 1, 8.5))]
         if p.lay.name == "big" and beat == "shop":
             return [("till", p.pl.p(47.5, 0, 11.5), p.pl.face(0), p.pl.p(47.5, 1, 9.5)), ("shelves", p.pl.p(39.5, 0, 9.5), p.pl.face(0), p.pl.p(40.5, 1, 7.5))]
+        if p.lay.name == "grand":
+            out = S2.spots(p, want)
         for sid, x, h, z, f in p.lay.posts:
             if want is None or sid in want:
                 q = p.lay.st.get(sid)
@@ -79,45 +87,71 @@ class Staff:
 
     def hire(self, p, beats=None):
         """All of them, or those that are missing."""
+        for d, post in self.drawn(p, beats):
+            self.m.register(d, post[:3], post[3])
+
+    def drawn(self, p, beats=None):
+        """[(somebody who works here, on paper so far; their post)]"""
         from .. import maker as MK
         from .. import populate as PO
         e = p.entry
         t = self.m.works.town_of(e) if e else {}
         T = PO.Town(self.m, t) if t.get("id") else None
         rng = random.Random(p.rng.getrandbits(32))
-        mans = list(TK.MANNERS)
+        mans, out = list(TK.MANNERS), []
         rng.shuffle(mans)
-        for i, (beat, _, cls) in enumerate(BEATS[p.lay.name]):
+        for i, (beat, _, cls) in enumerate(b[:3] for b in BEATS[p.lay.name]):
             if beats is not None and beat not in beats:
                 continue
+            cls, mdl = S2.build_as(cls)
             posts = self.posts(p, beat)
             if not posts:
                 continue
             if T is not None:
                 T.rng = rng
-                d = T.unit(cls, "scrap", "shop:" + p.key, wear=0.5)
+                d = T.unit(cls, "scrap", "shop:" + p.key, wear=0.5 if mdl is None else 0.2, **({} if mdl is None else {"mdl": mdl}))
             else:
-                d = MK.unit(rng, self.m.mgr.new_id(), t, self.s.hist, cls, None, role="scrap", own="shop:" + p.key, year=self.m.year())
+                d = MK.unit(rng, self.m.mgr.new_id(), t, self.s.hist, cls, mdl, role="scrap", own="shop:" + p.key, year=self.m.year())
             ad = d["android"]
             ad["works"], ad["manner"], ad["role"] = [p.key, beat], mans[i % len(mans)], "reclaim"
             ad["gov"] = round(rng.uniform(0.05, 0.3), 2)                     # (nobody has ever had to hold them back from this)
             d["job"] = {"key": p.key, "store": "android_recycler"}
             pos, f = posts[0][1], posts[0][2]
             ad["post"] = [round(pos[0], 2), round(pos[1] + 0.02, 2), round(pos[2], 2), round((0.0, -math.pi / 2, math.pi, math.pi / 2)[f], 2)]
-            d["backstory"] = HISTORY[ad["manner"]].format(name=d["first"], years=rng.randint(4, 17), n=rng.randint(9, 90) * 1000 + rng.randint(0, 999))
+            d["backstory"] = S2.HISTORY2.get(K.model(cls, mdl)["key"] if mdl is not None else "", HISTORY[ad["manner"]]).format(name=d["first"], years=rng.randint(4, 17), n=rng.randint(9, 90) * 1000 + rng.randint(0, 999))
             tg = d.setdefault("tags", {})
             for k in ("kind", "empathetic", "shy"):
                 tg.pop(k, None)
             tg.update({"cruel": 0.9, "patient": 0.6, "outgoing": 0.55, "curious": 0.7 if ad["manner"] == "curious" else 0.3})
             d.setdefault("stats", {})["courage"] = 0.85
-            self.dress(rng, d)
-            self.m.register(d, ad["post"][:3], ad["post"][3])
+            if mdl is None:
+                self.dress(rng, d)
+            out.append((d, list(ad["post"])))
+        return out
 
     @staticmethod
     def dress(rng, d):
         """The same coat of paint on all of them, and the badge."""
         from .. import livery as AL
         AL.paint(d["android"], AL.BRANDS["scrap"][0], rng.randint(1, 999))
+
+    # ------------------------------------------------------------------ ... and those who are put together in the house (stations2.py Recruit)
+    def wanted(self, p):
+        """Which of them is missing: its beat;  None: nobody."""
+        return next(iter(p.gap), None)
+
+    def enlisted(self, p, s, beat, d=None):
+        """Off the bench, and to its place: whoever was put together there, and nobody else (stations2.py Recruit)."""
+        if beat:
+            p.gap.pop(beat, None)
+        if d is None:
+            return self.hire(p, (beat,)) if beat else None
+        q = p.lay.st[s["id"]]
+        dx, dz = LY.turn((0.0, -0.25), q["f"])
+        at, yaw = p.pl.p(q["x"] + dx, q["h"] + 0.17, q["z"] + dz), (0.0, -math.pi / 2, math.pi, math.pi / 2)[p.pl.face(q["f"])]
+        self.m.register(d, at, yaw)
+        if not beat:
+            p.count_["made"] = p.count_.get("made", 0) + 1
 
     # ------------------------------------------------------------------ who is about
     def here(self, p):
@@ -138,8 +172,9 @@ class Staff:
         return line
 
     def at_counter(self, p, key, /, **kw):
-        n = self.by_beat(p, "scale")
-        if n is not None and math.dist(n.pos, self.ps.trade.spot(p, "desk")) < 7.0:
+        L = [n for n in (self.by_beat(p, b) for b in ("scale", "scale2")) if n is not None]
+        n = min(L, key=lambda q: math.dist(q.pos, self.s.player.pos)) if L else None
+        if n is not None and math.dist(n.pos, self.ps.trade.spot(p, "desk")) < (7.0 if p.lay.name != "grand" else 22.0):
             self.say(p, n, key, 1.0, 0.0, **kw)
 
     def jeer(self, p, n, k):
@@ -151,11 +186,11 @@ class Staff:
         now = self.m.now()
         p.alarm = {"what": what, "who": who, "t": round(now, 1), "sid": sid}
         near = sorted(self.here(p), key=lambda n: math.dist(n.pos, self.s.player.pos))
-        eyes = [n for n in near if math.dist(n.pos, self.s.player.pos) < 26.0 and n.ad["works"][1] not in ("shop",)]
+        eyes = [n for n in near if math.dist(n.pos, self.s.player.pos) < 26.0 and n.ad["works"][1] not in ("shop", "guide")]
         if what in ("freed", "took") and eyes:
             for n in eyes[:2]:
                 br = self.s.npcs.brains.get(n.id)
-                if br is not None and not isinstance(br.current, Catch) and n.ad["works"][1] != "scale":
+                if br is not None and not isinstance(br.current, Catch) and n.ad["works"][1] not in STAY:
                     br.switch(Catch(works=p.key, who=who, what=what), self.s.npcs)
             self.say(p, eyes[0], "s_chase")
             for n in eyes:
@@ -168,6 +203,24 @@ class Staff:
             self.hush(p, "p_stopped")
         elif what in ("switched", "meddled") and eyes:
             self.say(p, eyes[0], "s_intruder", 0.8)
+        elif what in ("desk", "judging", "judged", "spared"):                          # (somebody in the chair: control.py)
+            o = self.by_beat(p, "desk") or (eyes[0] if eyes else None)
+            if o is None:
+                return
+            o.look = ("ent", who)
+            self.say(p, o, "s_" + what, 1.0 if what != "judged" else 0.6, 0.0 if what != "judged" else 5.0, to=sid)
+            if what == "spared":
+                o.mind.feel("anger", 0.7, who, "one of them was let go, from my chair", None, now)
+                o.mind.adjust(who, like=-0.3, trust=-0.3)
+                for n in near:
+                    if S2.kind_of(n) == "mastiff" and not n.combat:
+                        br = self.s.npcs.brains.get(n.id)
+                        if br is not None and not isinstance(br.current, Catch):
+                            br.switch(Catch(works=p.key, who=who, what="spared"), self.s.npcs)
+                        break
+            elif what == "judged":
+                o.mind.feel("joy", 0.5, who, "they have the hang of it", None, now)
+                o.mind.adjust(who, like=0.12, familiarity=0.1)
 
     def hush(self, p, key):
         """Everybody on the line, when it stops - or when it starts again."""
@@ -198,6 +251,7 @@ class Staff:
                     s.pop("broken", None)
                 continue
             self._missing(p, now)
+            S2.tidy(p, now)
             H = self.here(p)
             if not H:
                 if not p.run and now - p.off_t > 900.0:
@@ -214,10 +268,10 @@ class Staff:
                 q = p.lay.st[off]
                 self._send(p, free, Restart(works=p.key, sid=off), p.pl.p(q["x"], q["h"], q["z"]))
             if p.holes and not any(isinstance(b, Patch) for b in busy):
-                self._send(p, [n for n in free if n.ad["works"][1] not in ("scale", "shop")], Patch(works=p.key), p.holes[0][:3])
+                self._send(p, [n for n in free if n.ad["works"][1] not in STAY], Patch(works=p.key), p.holes[0][:3])
 
     def _send(self, p, who, act, to):
-        who = [n for n in who if n.ad["works"][1] not in ("scale", "shop")] or who
+        who = [n for n in who if n.ad["works"][1] not in STAY and S2.kind_of(n) != "gleaner"] or [n for n in who if n.ad["works"][1] not in STAY] or who
         if not who:
             return
         n = min(who, key=lambda q: math.dist(q.pos, to))
@@ -235,7 +289,7 @@ class Staff:
                 w = (idx.get(a) or {}).get("wk")
                 if w and w[0] == p.key and idx[a].get("alive"):
                     alive.add(w[1])
-            for beat, _, _ in BEATS[p.lay.name]:
+            for beat in (b[0] for b in BEATS[p.lay.name]):
                 if beat in alive:
                     p.gap.pop(beat, None)
                 elif beat not in p.gap:
@@ -318,7 +372,7 @@ class _Work(Flow):
 
 
 @A.register
-class Tend(_Work):
+class Tend(S2.Ways, _Work):
     """What they do all day, and all night."""
     name = "plant_tend"
     label = "minding the machines"
@@ -345,7 +399,10 @@ class Tend(_Work):
             ways = [("lever", 2.0), ("watch", 1.2), ("taunt", 2.2), ("prod", 1.2), ("toy", 0.8), ("gossip", 0.8), ("visitor", 5.0), ("round", 1.7), ("sweep", 0.9), ("mock", 0.4 if man == "clerk" else 1.4), ("toss", 0.8),
                     ("fire", 0.9 if k in ("crucible", "caster", "forge", "mains") else 0.0), ("knock", 1.6 if k in ("stacker", "compactor") else 0.0), ("polish", 1.4 if k in ("vault", "desk", "till", "shelves", "oculist", "reader", "lattice") else 0.3),
                     ("rite", 0.7)]
-            if man == "devout":
+            own = S2.LIKES.get(S2.kind_of(n))
+            if own:                                                                                  # (one of the twelve: it has its own idea of how to pass the time)
+                ways = list(own)
+            elif man == "devout":
                 ways = [(a, w * (2.4 if a in ("fire", "rite") else 1.0)) for a, w in ways]
             ways = [w for w in ways if w[1] > 0 and w[0] != last]
             x = rng.random() * sum(w for _, w in ways)
@@ -680,7 +737,7 @@ class Tend(_Work):
         inside = z > 13.0
         with_ = [o for o in ctx.active.values() if is_android(o) and o.ad.get("own") == pl.id and not o.ad.get("pl") and math.dist(o.pos, pl.pos) < 6.0]
         n.look, n.look_t = ("ent", pl.id), now
-        key = "s_yours" if with_ and random.random() < 0.7 else "s_intruder" if inside else "s_greet"
+        key = "s_yours" if with_ and random.random() < 0.7 else "s_guide" if n.ad["works"][1] == "guide" else "s_intruder" if inside else "s_greet"
         if not self.st.say(p, n, key, 1.0, 3.0):
             return False
         if with_ and key == "s_yours":
@@ -867,7 +924,7 @@ class Catch(_Work):
         for eid, ed in p.lay.ed.items():
             if ed["k"] != ("rail" if big else "belt") or eid in ("w", "in") or ed["b"] in ("store", None) and not ed.get("join"):
                 continue
-            if eid not in (("r1", "r2", "r3", "r4", "r5") if big else ("b1", "b2", "h")):
+            if eid not in (("r1", "r2", "r3", "r4", "r5", "asc", "ascW", "ascE", "hx", "la", "lb", "lc", "ld", "le") if big else ("b1", "b2", "h", "H", "m1b", "head1")):
                 continue
             s = p.lay.near(eid, p.pl.back(*self.n.pos))
             d = math.dist(p.pl.p(*p.lay.at(eid, s)[0]), self.n.pos)
@@ -875,7 +932,7 @@ class Catch(_Work):
                 best = (d, eid, s)
         c["hung" if big else "strap"] = 1
         if best is None:
-            best = (0, "r1" if big else "b1", 0.0)
+            best = (0, next(q for q in (("r1", "asc") if big else ("b1", "H")) if q in p.e), 0.0)
         p.put_on(c, best[1], best[2])
         if not o.body.unconscious:
             o.mind.feel("fear", 1.0, self.n.id, "I was nearly out", None, ctx.now())

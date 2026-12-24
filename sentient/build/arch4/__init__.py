@@ -81,7 +81,7 @@ def _grounded(bp):
 
 # what stands there where a great work (great.py) finds no room
 LESSER = {"great_tower": "skyscraper", "great_twins": "arcology", "great_spire": "observatory", "great_basilica": "great_temple", "great_cathedral": "great_temple", "great_station": "rail_station",
-          "great_ziggurat": "great_temple", "great_tree": "tavern", "great_gate": "noble_palace", "great_wreck": "tavern", "great_colossus": "grand_arch", "great_works": "android_factory", "great_reclaim": "android_recycler"}
+          "great_ziggurat": "great_temple", "great_tree": "tavern", "great_gate": "noble_palace", "great_wreck": "tavern", "great_colossus": "grand_arch", "great_works": "android_factory", "great_reclaim": "android_recycler", "grand_reclaim": "android_recycler"}
 
 
 def _unhung(bp):

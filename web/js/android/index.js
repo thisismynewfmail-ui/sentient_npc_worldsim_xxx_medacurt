@@ -12,6 +12,8 @@ import { Fixtures } from './fixtures.js';
 import { PlantView } from './plant/view.js';
 import { HOT } from './mat.js';
 import { DIRT } from './plant/hall.js';
+import { Words } from './plant/words.js';
+import { play as noise } from './plant/sound.js';
 import { PlantPanel, IntakeWindow, StoreWindow } from './plant/windows.js';
 import { uiConfirm } from '../dialog.js';
 import { setSeen, lying, inHand, lookOf } from './held.js';
@@ -25,10 +27,11 @@ export class Androids {
     this.lamps = game.scene ? new Lamps(game) : null;                                      // lights that go about with somebody
     this.yard = new YardSound(game);                                                       // ... and what one hears of them coming
     this.plants = new Map();                                                               // the reclamation plants near by, running (plant/view.js)
+    this.words = game.scene ? new Words(game) : null;                                      // ... and what is said in there by nobody (plant/words.js)
     const who = (id) => { const e = game.entities && game.entities.map.get(id); return e && e.last ? (game.entities.speech.has(id) ? { ...e.last, speech: 1 } : e.last) : null; }; setSeen(who); setWornSeen(who); this.who = who;
     setWind(() => { const v = game.env && game.env.target; return v ? [v.windDir[0], v.windDir[1], v.wind] : [1, 0, 0.3]; });
   }
-  update(dt) { this._plants(dt); this.t += dt; if (this.lamps) this.lamps.update(dt); this.yard.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
+  update(dt) { this._plants(dt); if (this.words) this.words.update(dt); this.t += dt; if (this.lamps) this.lamps.update(dt); this.yard.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
 
   // ---- the reclamation plants (sentient/androids/plant): what the server says of one goes to its view
   onPlant(m) {
@@ -128,8 +131,10 @@ export class Androids {
   // what happens to them and with them, as the server tells it: {a: pickup | mount | kick | clonk | on | off | sever | spark | weld | press ...}
   onFx(m) {
     if (m.a === 'remember') this._remember(m);
-    const au = this.game.audio; if (!au || !au.ensure) return;
-    const p = m.pos, me = this.game.player && this.game.player.pos, d = p && me ? Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) : 0; if (d > 30) return;
+    const au = this.game.audio, p = m.pos, me = this.game.player && this.game.player.pos, d = p && me ? Math.hypot(p[0] - me[0], p[1] - me[1], p[2] - me[2]) : 0;
+    // (the ceiling of a works is heard on every floor of it; a voice in a machine is read where it comes from)
+    if (m.a === 'tannoy' && m.text) { const P = this.plants.get(m.key); if (!P || P.far > 4) return; P.tannoy(); if (this.words) this.words.above(m.text, m.own); noise(au, 'tannoy', 0.8); return; }
+    if (d > 30) return; if (m.a === 'mumble') { if (this.words && p) this.words.from(p, m.text, m.secs); this._mutter(au, m, d); return; } if (!au || !au.ensure) return;
     const v = 1 / (1 + d * 0.22);
     if (p) { try { this._show(m, p); } catch (e) { console.error('android fx:', e); } }
     switch (m.a) {
@@ -163,6 +168,9 @@ export class Androids {
       case 'tap': for (let i = 0; i < 3; i++) { au._tone(1250, 0.07, 0.16 * v, 'sine', 0.9, i * 0.16); au._burst(2600, 0.02, 0.16 * v, 5, 'bandpass', i * 0.16); } break;
       case 'pick': au._burst(1500, 0.05, 0.2 * v, 2); au._tone(660, 0.1, 0.06 * v, 'triangle', 1.4, 0.05); break;
       case 'work': this._worksound(m.k, au, v); break;
+      // (the shears, the mastiff, the kapellmeister's pipes: a works' own noises)
+      case 'pipes': noise(au, 'chord', 1.2 * v * (m.k || 0.7), m.n || 0); noise(au, 'voice', 0.7 * v, m.n || 0); break;
+      case 'snip': case 'whet': case 'bark': case 'growl': case 'horn': noise(au, m.a, 1.3 * v * (m.k || 0.7)); break;
       default: if (!this._smallsound(m, au, v)) this._darksound(m, au, v); break;
     }
   }
@@ -203,6 +211,10 @@ export class Androids {
     else if (a === 'puff') A.smoke(p, { n: 2, size: 0.16, life: 2.2, grow: 2.6, color: 0xcfc9c0, rise: 0.35 });
     else if (a === 'snap2') { A.debris([p[0], p[1] + 0.1, p[2]], { n: 9, color: 0x5a4a34, size: 0.03, dir: up, push: 1.0, speed: 1.4, life: 0.9 }); A.sparks([p[0], p[1] + 0.2, p[2]], up, 0xffd070, 6); }
     else if (a === 'coin') A.sparks([p[0], p[1] + 1.0, p[2]], up, 0xffe08a, 4);
+    else if (a === 'snip') A.debris(p, { n: 5, color: [0x8a4a3a, 0x3a3436, 0xc8b48a][Math.floor(Math.random() * 3)], size: 0.02, dir: up, push: 0.5, speed: 0.6, life: 1.1 });
+    else if (a === 'whet') { for (const t of [0, 420, 840]) setTimeout(() => { if (this.game) A.sparks(p, up, 0xffd890, 6); }, t); }
+    else if (a === 'horn' || a === 'pipes') A.smoke([p[0], p[1] + 0.5, p[2]], { n: a === 'horn' ? 3 : 1, size: 0.12, life: 1.5, grow: 2.2, color: 0xd8d4cc, rise: 0.5 });
+    else if (a === 'bark') A.debris(p, { n: 3, color: 0x2a2c30, size: 0.02, dir: up, push: 0.8, speed: 1.2, life: 0.6 });
     else if (a === 'bite') A.debris([p[0], p[1] + 0.2, p[2]], { n: 5, color: 0x6a1a16, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.7 });
     else if (m.k && String(m.k).startsWith('head_')) {
       if (this.fixtures) this.fixtures.work(p);
@@ -340,7 +352,12 @@ export class Androids {
     else if (k === 'head_vane') au._tone(620, 0.4, 0.06 * v, 'triangle', 0.7);
     else { au._burst(1300, 0.05, 0.24 * v, 3); au._tone(330, 0.12, 0.07 * v, 'triangle', 1.3, 0.05); }
   }
+  // somebody in a machine, through all that is round them: the length of what they say, low, with no edges to it
+  _mutter(au, m, d) {
+    if (!au || !au.ensure || !m.text || d > 18 || !au.ensure()) return; const v = 0.5 / (1 + d * 0.3), n = Math.min(14, Math.ceil(m.text.length / 5)), f = 150 + (m.text.length * 37) % 130;
+    for (let i = 0; i < n; i++) { const t = i * 0.17 + Math.random() * 0.05; au._tone(f * (0.86 + Math.random() * 0.34), 0.15, 0.16 * v, 'triangle', 0.9, t); au._burst(620 + Math.random() * 420, 0.1, 0.2 * v, 2.4, 'bandpass', t); }
+  }
   // the cradle at work: a star at the tip, a spray of sparks every so often, for as long as it takes
   _weld(dt) { const w = this.weld; if (!w) return; w.t -= dt; w.n -= dt; if (w.n <= 0) { w.n = 0.13 + Math.random() * 0.12; const q = [w.p[0] + 0.1, w.p[1] + 0.5, w.p[2] - 0.05]; this.game.arsenal.sparks(q, [(Math.random() - 0.5) * 0.8, 0.5, (Math.random() - 0.5) * 0.8], 0xfff0c8, 5); } if (w.t <= 0) this.weld = null; }
-  dispose() { setSeen(null); if (this.fixtures) this.fixtures.dispose(); this.fixtures = null; this.game = null; this.boards.clear(); }
+  dispose() { setSeen(null); if (this.words) this.words.dispose(); this.words = null; if (this.fixtures) this.fixtures.dispose(); this.fixtures = null; this.game = null; this.boards.clear(); }
 }

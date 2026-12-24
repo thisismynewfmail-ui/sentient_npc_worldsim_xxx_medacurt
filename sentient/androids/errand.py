@@ -58,7 +58,7 @@ LADDER, GRAVE, COBBLE = B.bid("ladder"), B.bid("gravestone"), B.bid("cobble_road
 
 # ====================================================================== small helpers
 def chassis(n):
-    """Which of the twenty it goes about on, or None."""
+    """Which of them (twenty, and the twelve of the great works) it goes about on, or None."""
     t = n.part("torso")
     return K.model("errand", t["m"])["key"] if t is not None and t["c"] == "errand" and t["q"] > 0 else None
 
@@ -2754,5 +2754,7 @@ def words(n, ctx):
     return "What you go about on was put together at a yard for one trade, %s, and you do it all day, whoever you were before. It leaves you %s (%s). %s You can be asked to: %s." % (
         J.du.label, v[1], v[2], YD.told(n, ctx), "; ".join(a[1].lower() for a in J.asks) or "do just that")
 
+
+from . import errand2 as _E2                                                          # noqa: E402,F401  (the twelve of the great works, when they are anywhere else)
 
 __all__ = ["Errands", "Errand", "JOBS", "chassis", "candidates", "flag", "fold", "caps"]

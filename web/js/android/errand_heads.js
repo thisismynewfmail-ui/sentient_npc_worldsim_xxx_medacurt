@@ -3,10 +3,11 @@
 // None of them was built for the work.  It is always the same thing underneath - a skull off the line, or somebody's - and then
 // a plate where the face interfered, a hose where the mouth was, a door.  Drawn at the head's own finer grain; the neck is at
 // the origin, the face looks along -z.
-import { PAT } from './kit.js';
+import { PAT, KIND, fin } from './kit.js';
 import { offcuts, RIV, RIB, VENT, HIDE, dim, GLO, RUB, POR, CLO, MET, femur, spine, denture, eye, tress, hose, loom, ram, sideways, links, staples, tag, flame, hook, TAU } from './yard.js';
 void [femur, spine, eye, HIDE, MET, POR];
 
+const PI2 = Math.PI / 2, LEATH = HIDE(RUB('#4a2a18', { gloss: 0.24 })), WOOD_ = fin('#4a2c1a', { k: KIND.wood ?? KIND.paint, gloss: 0.14 }), PNT_ = (h) => fin(h, { k: KIND.paint, gloss: 0.26 }), HAIR_ = (h) => fin(h, { k: KIND.hair, gloss: 0.12, pat: [PAT.strand, 3, 0.6, 0] });
 export function errandHead(S, H) {
   const K = S.J('head'), Q = offcuts(S), d = S.d, k = 1 + S.g.head * 0.05, w = S.q > 1, scr = { ...Q.glass, pat: [PAT.face, 0, 0, 0], wear: 0 };
   let W = 5.2, h = 6.0, hz = 2.5, hatR = null, hatY = null;
@@ -114,6 +115,56 @@ export function errandHead(S, H) {
     // cast round it.  There was a rod in the middle to keep it straight
     case 'castblock': {
       const cc = POR('#8a877e', { gloss: 0.03 }), tar = { ...Q.oil }; plate(1, 0, 3.2, 0.2, 5.8, 5.6, 5.0, cc, { ch: 0.5, t: [0.94, 0.94] }); core(3, 3.6, 3, 3); pane(3.1, 5.0, -2.42); for (const [x, z] of [[-1.7, -1.2], [1.6, -1.0], [-1.4, 1.6], [1.8, 1.4]]) { K.rod([x, 5.6, z], [x * 1.05, 7.4 + Math.abs(x) * 0.4 + z * 0.2, z * 1.1], 0.2, Q.rust); } if (!S.lost(2)) { box(0, 6.1, 0.2, 5.2, 0.7, 4.6, tar, { ch: 0.3 }); for (let i = 0; i < 7; i++) { const a = i * 0.94, x = Math.sin(a) * 2.8, z = 0.2 + Math.cos(a) * 2.5, l = 1.0 + (i % 3) * 0.9; box(x, 6.1 - l / 2, z, 0.7, l, 0.5, tar, { ch: 0.14, r: [0, a, 0] }); } } for (const s of [-1, 1]) { sideways(K, s * 2.95, 2.4, 0.6, () => K.lathe([[0.3, 0.7], [-0.3, 0.7]], Q.dull, { sides: 6, cap: true })); } h = 6.4; W = 6; hatY = 6.4; break;
+    }
+    // ---- those of the great works (frames3.js)
+    // a clerk's: a green shade over everything it does not want to see, a pencil behind each ear, and somebody always on the line
+    case 'greenshade': {
+      core(3.2, 3, 2.2, 3); turn([[6.6, 1.0, 1.4], [5.8, 1.8, 2.2], [3.4, 1.9, 2.4], [1.4, 1.5, 1.9], [0.8, 0.9, 1.2]].map((r) => [r[0], r[1], r[2], 0, 0.3]), Q.iron, { hole: S.hole(6, 4, 2), top: true }); block(3.2, 4.4, -2.5, Q.porc2); pane(3.2, 4.4, -2.5); rim(3.2, 4.4, -2.36, Q.gold, 0.2);
+      box(0, 5.7, -3.4, 5.6, 0.24, 2.8, GLO('#2f7a4a', 0.35), { ch: 0.06, r: [0.26, 0, 0], t: [0.86, 1] }); K.ring(0, 5.5, 0.1, 2.4, 0.3, Q.black, { Rz: 2.7, flat: [0.6, 1.3] }); for (const s of [-1, 1]) { K.rod([s * 2.5, 4.4, 2.4], [s * 2.7, 5.4, -2.6], 0.16, s > 0 ? PNT_('#a8322a') : PNT_('#b98a20')); K.lathe([[0.3, 0.9], [-0.3, 1.0]].map(([y, r]) => [y, r]), Q.black, { sides: 8, cap: true }); } sideways(K, 2.7, 3.0, 0.6, () => K.lathe([[0.5, 0.8], [-0.3, 1.1]], Q.black, { sides: 8, cap: Q.gold })); hose(K, Q, [[3.0, 2.4, 0.6], [3.2, 0.6, 0.8], [1.4, -0.8, 1.4]], 0.18, Q.dk); h = 6.8; W = 5; hz = 2.7; hatY = 6.8; break;
+    }
+    // a little stove of its own; the lid does not fit
+    case 'firebox': {
+      core(3, 3, 3, 3); plate(1, 0, 3.1, 0.2, 5.4, 5.4, 5.0, RIV(Q.rust, 1.4), { ch: 0.6 }); pane(3.1, 4.6, -2.42); rim(3.1, 4.6, -2.3, Q.iron, 0.4, { bolts: 1 }); K.lathe([[7.4, 1.9], [6.9, 2.3], [5.8, 2.4]].map((r) => [r[0], r[1], r[1], 0, 0.2]), Q.iron, { sides: 8, cap: Q.iron }); K.box(0, 5.86, 0.2, 5.0, 0.3, 5.0, GLO('#ff6a1c', 0.9), { ch: 0 }); K.rod([-0.9, 7.6, 0.2], [0.9, 7.6, 0.2], 0.2, Q.dull); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) box(s * 2.76, 2.2 + i * 1.0, 0.4, 0.2, 0.4, 2.8, Q.hole, { ch: 0 }); K.disc(s * 2.4, 5.0, -2.5, 0.26, Q.steel, { n: 6, th: 0.2 }); } for (let i = 0; i < 6; i++) box((i - 2.5) * 0.8, 0.5, -2.4, 0.5, 0.8, 0.5, Q.tooth, { ch: 0.08 }); h = 7.6; W = 5.6; hatY = 7.4; break;
+    }
+    // a cap, a band, a lamp on it: whoever works over other people's heads must be seen
+    case 'flatcap': {
+      block(3.1, 4.5, -2.5, Q.skin); core(3, 2.6, 2.4, 2.8); skull(Q.skin, { salt: 7 }); pane(3.1, 4.5, -2.5); rim(3.1, 4.5, -2.36, Q.iron, 0.24); for (const s of [-1, 1]) box(s * 2.5, 2.8, 0.3, 0.5, 1.5, 1.1, Q.skin, { ch: 0.2 }); const cap = CLO('#3a3a34', { pat: [PAT.weave ?? 0, 0, 0, 0] }); turn([[7.0, 1.4, 1.8], [6.6, 2.8, 3.2], [5.6, 3.0, 3.4], [5.0, 2.6, 2.8]].map((r) => [r[0], r[1], r[2], 0, -0.1]), cap, { top: true }); box(0, 5.2, -3.4, 4.6, 0.36, 2.0, cap, { ch: 0.14, r: [0.16, 0, 0] }); K.ring(0, 4.9, 0.1, 2.6, 0.3, LEATH, { Rz: 2.8, flat: [0.5, 1.3] }); K.push(0, 5.9, -3.0, -PI2, 0, 0); K.lathe([[1.3, 1.0], [0.6, 0.8], [0, 0.4]], Q.gold, { seg: 8 }); K.lathe([[1.24, 0.9], [1.2, 0.05]], GLO('#fff0c0', 1), { seg: 8 }); K.pop(); K.chain([[-2.5, 4.4, -0.4], [-2.0, 0.6, -1.0], [0, -0.2, -1.4], [2.0, 0.6, -1.0], [2.5, 4.4, -0.4]], [0.5, 0.16], LEATH, { n: 6 }); h = 7.0; W = 5.4; hatY = 6.4; break;
+    }
+    // what goes on a finger so that the needle does not
+    case 'thimble': {
+      core(3, 3.6, 2.6, 3); turn([[7.2, 1.2, 1.3], [6.8, 2.0, 2.1], [4.4, 2.5, 2.6], [1.6, 2.8, 2.9], [0.7, 2.9, 3.0]], { ...Q.steel, pat: [PAT.perf, 0.8, 0.5, 0] }, { hole: S.hole(8, 5, 2), top: true }); K.ring(0, 0.8, 0, 3.0, 0.34, Q.gold); K.ring(0, 5.2, 0, 2.46, 0.14, Q.gold); block(3.3, 4.6, -2.9, Q.dull, 1.2); pane(3.3, 4.6, -2.9); rim(3.3, 4.6, -2.76, Q.gold, 0.22); tress(K, [-1.6, 0.9, 2.4], [1.6, 0.9, 2.4], 4, 2.6, PNT_('#a8322a'), { n: 3, up: [0, 0, 1], th: 0.5 }); for (const s of [-1, 1]) K.rod([s * 2.7, 2.0, 1.0], [s * 3.4, 6.4, 1.6], 0.09, Q.steel); h = 7.2; W = 5.6; hz = 2.9; hatY = 7.2; break;
+    }
+    // a sack, tied.  It was the easiest way to stop it asking
+    case 'sackcloth': {
+      const sk = CLO('#7a6646', { pat: [PAT.weave ?? 0, 0, 0, 0] }); core(3, 3, 2.4, 3); turn([[7.0, 0.7, 0.9], [6.2, 2.2, 2.3], [4.4, 2.8, 2.9], [2.4, 2.6, 2.7], [0.9, 1.5, 1.6], [0.1, 1.9, 2.0]].map((r) => [r[0], r[1], r[2], 0.1, 0.2]), sk, { hole: S.hole(6, 4, 3), top: true }); pane(3.2, 4.6, -2.76); K.ring(0, 0.9, 0.2, 1.8, 0.3, Q.wood || LEATH, {}); K.chain([[1.2, 0.9, -1.4], [1.7, -0.4, -2.2], [1.4, -2.0, -2.0]], [0.3, 0.3], CLO('#a8946a'), { n: 3 }); box(-1.9, 5.4, -1.9, 1.7, 1.5, 0.2, CLO('#8a3a2a'), { ch: 0, r: [0.3, -0.5, 0.2] }); staples(K, [[-2.6, 6.0, -1.7], [-1.2, 5.9, -2.2]], 3, 0.5, Q.steel); staples(K, [[1.0, 6.4, -1.8], [2.2, 4.6, -1.9]], 4, 0.6, Q.dk); for (let i = 0; i < 5; i++) K.rod([(i - 2) * 0.6, 7.0, 0.2], [(i - 2) * 0.9, 7.9 + (i % 2) * 0.5, 0.3], 0.07, sk); h = 7.0; W = 5.6; hz = 2.8; hatY = 6.6; break;
+    }
+    // there is nothing behind it at all
+    case 'eyepiece': {
+      K.push(0, 3.0, 0, Math.PI / 2, 0, 0); K.lathe([[2.8, 1.4], [2.2, 2.2], [0.6, 2.4], [0.4, 2.7], [-1.0, 2.7], [-1.2, 2.4], [-2.5, 2.5]], Q.gold, { seg: 10, hole: S.hole(6, 3, 1), top: true }); for (const y of [1.6, 0, -0.6]) K.ring(0, y, 0, 2.76, 0.16, Q.iron); K.pop(); block(3.0, 4.6, -2.56, Q.iron, 0.8); pane(3.0, 4.6, -2.6); K.push(0, 3.0, -2.7, Math.PI / 2, 0, 0); K.ring(0, 0, 0, 2.9, 0.5, LEATH, { Rz: 2.6 }); K.pop(); for (const s of [-1, 1]) sideways(K, s * 2.8, 3.0, 0.2, () => K.lathe([[0.4, 0.9], [-0.4, 0.9]], Q.dull, { sides: 10, cap: Q.gold })); box(0, 5.7, 0.2, 1.0, 0.5, 2.6, Q.iron, { ch: 0.1 }); hose(K, Q, [[0.8, 1.0, 1.6], [1.4, 1.6, 3.2], [0.4, 3.2, 3.6]], 0.26, Q.gut2); h = 5.9; W = 5.6; hz = 2.7; break;
+    }
+    // pens where there was hair.  All of them are full
+    case 'blotter': {
+      block(3.1, 4.6, -2.56, Q.porc); core(3, 2.8, 2, 2.8); skull(Q.porc, { salt: 4 }); pane(3.1, 4.6, -2.56); rim(3.1, 4.6, -2.42, Q.porc2, 0.18); K.push(0, 6.2, 0.6, 0, 0, Math.PI / 2); K.lathe([[2.5, 1.3], [-2.5, 1.3]], CLO('#b8a884'), { sides: 10, cap: WOOD_ }); K.pop(); for (let i = 0; i < 9; i++) { if (S.lost(20 + i)) continue; const s = (i - 4) / 4; K.push(s * 2.2, 5.0, 1.6 + Math.abs(s) * -0.6, -0.8 + (i % 3) * 0.16, 0, -s * 0.8); K.rod([0, 0, 0], [0, 3.6 + (i % 2) * 0.9, 0], 0.15, [Q.black, WOOD_, Q.gold][i % 3]); K.lathe([[4.8 + (i % 2) * 0.9, 0.03], [4.0 + (i % 2) * 0.9, 0.24], [3.5 + (i % 2) * 0.9, 0.16]], Q.steel, { sides: 4 }); K.pop(); } for (const s of [-1, 1]) K.push(s * 1.1, 5.0, -2.8, Math.PI / 2 - 0.3, 0, 0), K.ring(0, 0, 0, 0.8, 0.12, Q.gold), K.pop(); K.rod([-0.3, 5.1, -2.9], [0.3, 5.1, -2.9], 0.1, Q.gold); h = 6.8; hatY = 7.0; break;
+    }
+    // a horseshoe where it would have barked
+    case 'lodestone': {
+      core(2.8, 2.6, 2.4, 3); plate(1, 0, 3.2, 0.6, 5.0, 4.2, 4.6, RIV(Q.iron, 1.2), { ch: 0.8, t: [0.8, 0.8] }); block(3.6, 4.2, -2.2, Q.dull, 1.0); pane(3.6, 4.2, -2.3); rim(3.6, 4.2, -2.16, Q.rust, 0.26); const red = PNT_('#a02a20'); K.chain([[-1.7, 1.0, -4.8], [-1.9, 1.0, -2.6], [-1.6, 1.0, -0.4], [0, 1.0, 0.8], [1.6, 1.0, -0.4], [1.9, 1.0, -2.6], [1.7, 1.0, -4.8]], [1.5, 1.3], red, { n: 10, up: [0, 1, 0] }); for (const s of [-1, 1]) { box(s * 1.7, 1.0, -5.0, 1.36, 1.56, 1.5, Q.steel, { ch: 0.06 }); K.chain([[s * 2.0, 4.8, 1.0], [s * 2.9, 6.8, 1.4], [s * 2.5, 7.6, 0.4]], (t) => [1.5 - t * 0.9, 0.3], Q.iron, { n: 3, up: [0, 0, -1] }); sideways(K, s * 2.5, 2.2, 0.8, () => K.lathe([[0.3, 0.7], [-0.3, 0.7]], Q.steel, { sides: 6, cap: true })); } for (let i = 0; i < 16; i++) { const s = i % 2 ? 1 : -1, a = i * 1.7; K.rod([s * 1.7, 1.0, -5.7], [s * 1.7 + Math.sin(a) * 1.0, 1.0 + Math.cos(a) * 1.0, -6.4 - (i % 3) * 0.4], 0.07, i % 5 === 2 ? Q.gold : Q.steel); } if (!S.lost(5)) { K.push(-1.4, 0.2, -6.0, 0.8, 0.4, 0.6); K.box(0, 0, 0, 0.5, 1.7, 0.5, Q.porc, { ch: 0.08 }); K.pop(); } h = 6.2; W = 5.4; hz = 2.6; break;
+    }
+    // a bust off a piano, with everything that goes with it
+    case 'kapellkopf': {
+      block(3.1, 4.6, -2.56, Q.porc); core(3, 2.8, 2, 2.8); skull(Q.porc, { salt: 9 }); pane(3.1, 4.6, -2.56); rim(3.1, 4.6, -2.42, Q.porc2, 0.16); const hr = HAIR_('#cfc8bc'); for (let i = 0; i < 9; i++) { const s = (i - 4) / 4; K.chain([[s * 1.7, 5.7, -1.8 + Math.abs(s) * 0.6], [s * 2.6, 6.9 - Math.abs(s) * 0.8, 0.4], [s * 3.0, 5.0, 2.8], [s * 2.6, 2.2 - (i % 2) * 0.8, 3.8 + (i % 3) * 0.3]], (t) => [1.3 - t * 0.4, 0.6], hr, { n: 5, up: [s, 1, 0.4] }); } for (const s of [-1, 1]) K.chain([[s * 2.5, 4.2, -1.4], [s * 2.8, 2.4, -1.8], [s * 2.5, 0.9, -1.9]], (t) => [0.8 + t * 0.4, 0.5], hr, { n: 3, up: [s, 0, -0.4] }); K.push(1.1, 3.6, -2.8, Math.PI / 2, 0, 0); K.ring(0, 0, 0, 0.94, 0.14, Q.gold); K.pop(); K.tube([[2.0, 3.4, -2.8], [2.7, 1.6, -2.4], [2.2, -0.6, -1.4]], 0.06, Q.gold, { seg: 3 }); h = 6.8; hatY = 6.6; break;
+    }
+    // very little: what is needed to find a tooth in the dark
+    case 'marble': {
+      K.ball(0, 2.5, 0.2, [1.9, 1.9, 1.9], Q.porc, { seg: 10, n: 6 }); K.box(0, 2.5, -1.2, 3.2, 2.7, 0.9, Q.porc2, { ch: 0.2 }); pane(2.5, 3.0, -1.7); rim(2.5, 3.0, -1.6, Q.gold, 0.18); K.ring(0, 2.5, 0.3, 2.0, 0.16, Q.iron, { r: [0, 0, 0] }); K.rod([0, 4.3, 0.4], [0.3, 6.4, 0.9], 0.07, Q.steel); K.ball(0.3, 6.5, 0.9, 0.3, GLO('#ffd27a', 1), { seg: 6, n: 4 }); K.lathe([[4.5, 0.4], [4.1, 0.9]].map((r) => [r[0], r[1], r[1], 0, 0.3]), Q.gold, { sides: 8, cap: true }); h = 4.5; W = 3.8; hz = 1.8; hatY = 4.4; break;
+    }
+    // what a hat is tried on.  There was never any need for more
+    case 'standhead': {
+      const li = CLO('#b9a98c'); core(3, 3, 2.4, 2.6); turn([[6.5, 0.6, 0.8], [6.0, 1.7, 2.0], [4.4, 2.3, 2.6], [2.6, 2.1, 2.3], [1.0, 1.1, 1.3], [0.2, 1.0, 1.1]], li, { hole: S.hole(6, 4, 2), top: true }); block(3.2, 4.2, -2.5, li, 1.0); pane(3.2, 4.2, -2.54); K.chain([[0, 6.5, -0.8], [0, 6.6, 0.8], [0, 4.6, 2.7], [0, 2.0, 2.3]], [0.14, 0.1], Q.hole, { n: 4, up: [0, 1, 0.4] }); K.lathe([[7.6, 0.2], [7.0, 0.6], [6.4, 0.3]], Q.gold, { sides: 8, cap: true }); for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.6, x = Math.sin(a) * 2.2, z = Math.cos(a) * 2.2; K.rod([x, 4.6 + (i % 3) * 0.4, z], [x * 1.5, 5.4 + (i % 3) * 0.6, z * 1.5], 0.05, Q.steel); K.ball(x * 1.5, 5.4 + (i % 3) * 0.6, z * 1.5, 0.17, i % 2 ? PNT_('#a8322a') : Q.gold, { seg: 5, n: 3 }); } h = 6.6; W = 4.8; hatY = 6.0; break;
+    }
+    // a tall hat that has been sat on, and whiskers
+    case 'topper': {
+      block(3.1, 4.6, -2.56, Q.skin); core(3, 2.8, 2, 2.8); skull(Q.skin, { salt: 3 }); pane(3.1, 4.6, -2.56); rim(3.1, 4.6, -2.42, Q.iron, 0.22); const ht = CLO('#17161a'), wk = HAIR_('#8a7a62'); K.push(0.2, 5.4, 0, -0.06, 0, -0.09); turn([[0.5, 3.9, 4.2], [0.1, 3.9, 4.2]], ht, { cap: true }); turn([[6.6, 2.9, 3.1], [6.2, 2.7, 2.9], [3.4, 2.3, 2.5], [0.3, 2.5, 2.7]], ht, { hole: S.hole(6, 4, 1), top: true }); K.ring(0, 1.0, 0, 2.5, 0.4, CLO('#7a2a22'), { Rz: 2.7, flat: [0.5, 1.6] }); K.pop(); for (const s of [-1, 1]) K.chain([[s * 2.5, 3.8, -1.2], [s * 3.0, 2.0, -1.6], [s * 2.6, 0.2, -1.8]], (t) => [1.0 + t * 0.7, 0.8], wk, { n: 4, up: [s, 0, -0.4] }); K.rod([1.6, 6.2, -2.7], [2.0, 9.6, -2.2], 0.1, PNT_('#a8322a')); h = 6.4; W = 5.4; hatY = 6.4; break;
     }
     // bare
     case 'bareskull': default: {

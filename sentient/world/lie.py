@@ -258,3 +258,58 @@ def survey(natural, cx, cz, r, slope=0.2, sea=48.0):
         b[i] = max(b[i], sea + 0.6)
     rec["h"] = _pack("h", [int(clamp(round(q * 64.0), -32000, 32000)) for q in b])
     return rec, int(lvl)
+
+
+def bench(rec, rect, lvl, cx, cz, r, slope=0.17, pad=4):
+    """A bench dug for one great building: the survey again, with a rectangle (x0, z0, x1, z1) of it level, the square where it was, and the land between
+    and behind eased to what a street can climb."""
+    L, s, n = Lie(rec), rec["s"], rec["n"]
+    b = [q / 64.0 for q in L.v]
+    x0, z0, x1, z1 = rect[0] - pad, rect[1] - pad, rect[2] + pad, rect[3] + pad
+    X, Z = [rec["x"] + i * s for i in range(n)], [rec["z"] + i * s for i in range(n)]
+    core = max(9.0, min(17.0, r * 0.2))
+    away = math.hypot(max(x0 - cx, 0, cx - x1), max(z0 - cz, 0, cz - z1))
+    inn = [iz * n + ix for iz in range(n) for ix in range(n) if x0 - s < X[ix] < x1 + s and z0 - s < Z[iz] < z1 + s]
+    if not inn:
+        return rec
+    give = max(0.0, away - core) * slope * 0.8                                       # (not so high over the square, or so far under it, that there is no way between)
+    level = min(max(sum(b[i] for i in inn) / len(inn), lvl - give), lvl + give)
+    near = max([L.wet(x, z) for x in range(int(x0) - 12, int(x1) + 13, 6) for z in range(int(z0) - 12, int(z1) + 13, 6)] or [0])
+    level = float(round(max(level, near + 1.5 if near else 0.0)))
+    dist = [math.hypot(X[i % n] - cx, Z[i // n] - cz) for i in range(n * n)]
+    held = set(inn)
+    for i in inn:
+        b[i] = level
+    was = [L.wet(X[i % n], Z[i // n]) for i in range(n * n)]
+    held |= {i for i in range(n * n) if dist[i] < core}
+    lim, old = slope * s, [q / 64.0 for q in L.v]                                     # (what was as steep as that before stays as it was)
+    for _ in range(140):
+        worst = 0.0
+        for i in range(n * n):
+            if dist[i] > r * 1.3:
+                continue
+            ix, iz = i % n, i // n
+            for j, ok in ((i + 1, ix < n - 1), (i + n, iz < n - 1)):
+                if not ok:
+                    continue
+                d = b[j] - b[i]
+                over = abs(d) - max(lim, abs(old[j] - old[i]))
+                if over > 0.0:
+                    fi, fj = i in held, j in held
+                    if fi and fj:
+                        continue
+                    worst = max(worst, over)
+                    m = over * (0.5 if d > 0 else -0.5)
+                    if fi:
+                        b[j] -= m * 2.0
+                    elif fj:
+                        b[i] += m * 2.0
+                    else:
+                        b[i] += m
+                        b[j] -= m
+        if worst < 0.05:
+            break
+    for i in range(n * n):
+        if was[i]:
+            b[i] = max(b[i], was[i] + 0.6)
+    return dict(rec, h=_pack("h", [int(clamp(round(q * 64.0), -32000, 32000)) for q in b]))

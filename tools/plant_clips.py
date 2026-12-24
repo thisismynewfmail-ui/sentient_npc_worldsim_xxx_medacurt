@@ -1,7 +1,9 @@
 """Clips of a reclamation plant at work, for tools/plant_gallery.mjs: one of every way each of its machines has of doing what it does, as a browser is
 told of it - who is in there at the start, and every event until it is done.
 
-    python3 tools/plant_clips.py <out.json> [seconds of its time to look through, 2400] [seed]        (SENTIENT_TEST_WORLD: a world to stand it in)
+    python3 tools/plant_clips.py <out.json> [seconds of its time to look through, 2400] [seed] [grand]        (SENTIENT_TEST_WORLD: a world to stand it in)
+
+grand: the works of a metropolis, with its thirty-one machines more.
 """
 import collections
 import json
@@ -14,19 +16,19 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-ALSO = {"ladle": ("crucible", "caster"), "caster": ("ladle",), "drop": ("compactor",), "compactor": ("drop",)}                   # what else one has to see to make sense of it
+ALSO = {"ladle": ("crucible", "caster"), "caster": ("ladle",), "drop": ("compactor",), "compactor": ("drop",), "chandelier": ("well",), "well": ("chandelier",), "magpie": ("bay",), "bay": ("magpie",), "boiler": ("lungs",)}                   # what else one has to see to make sense of it
 
 
-def main(out, secs=2400.0, seed=7):
+def main(out, secs=2400.0, seed=7, grand=False):
     import plantground as G
     import test_androids as T
     data = tempfile.mkdtemp(prefix="clips")
     app, s = G.world(data)
     h = T.Harness(data, s)
-    x, z = G.meadow(s)
-    h.goto([x + 30, 100, z + 30], 4)
-    e, p = G.stand(s, x, z)
-    at = p.pl.p(14.5, 0, 20.5)
+    x, z = G.meadow(s, 114, 102) if grand else G.meadow(s)
+    h.goto([x + 30, 100, z + 30], 5 if grand else 4)
+    e, p = G.stand(s, x, z, yard="grand" if grand else False)
+    at = p.pl.p(53.5, 12.1, 43.5) if grand else p.pl.p(14.5, 0, 20.5)
     s.player.pos, s.player.gamemode = [at[0], at[1] + .1, at[2]], "creative"
     ps, clips, live = h.m.plants, {}, []
     p.rng = random.Random(seed)
@@ -57,9 +59,14 @@ def main(out, secs=2400.0, seed=7):
 
     n, t, sold = 0, 0.0, 0
     t0 = time.time()
-    while t < secs and time.time() - t0 < 80:
+    if grand:                                                    # (two blows from below, a flare, and a row of hands that is asked to: what they look like when somebody has leant on a button)
+        cues = [(sid, w) for k, w in (("lungs", "blow"), ("well", "flare"), ("crucible", "flare"), ("facering", "face"), ("row", "clench"), ("boiler", "flare")) for sid in [next((i for i, q in p.st.items() if q["k"] == k), None)] if sid]
+    while t < secs and time.time() - t0 < (150 if grand else 80):
         s.clock.t += 0.1
         t += 0.1
+        if grand and n % 90 == 60 and cues:
+            sid, w = cues[(n // 90) % len(cues)]
+            p.tell("cue2", sid, w, 3.0)
         p.policy["poor"] = ("mix", "press", "shred", "melt")[int(4 * t / secs) % 4]                      # (every way there is of going)
         if n % 260 == 40:                                        # (somebody over the counter now and then: by both arms, and small things on the pan)
             sold += 1
@@ -84,7 +91,7 @@ def main(out, secs=2400.0, seed=7):
                     c["mv"].append([round(t - c["t0"], 2), [q for q in m["l"] if q[0] in c["ids"] or True]])
             for ev in m.get("ev", ()):
                 if ev[0] == "run":
-                    k = ev[1] + "/" + ev[2]["name"]
+                    k = (p.st[ev[1]]["k"] if grand else ev[1]) + "/" + ev[2]["name"]
                     q = p.c.get(ev[2].get("c"))                  # (of two that go the same way the one with more to them: whole, awake, a head, a torso)
                     size = 0 if q is None else 10 * (q["k"] == "unit") + 4 * bool(q.get("aid")) + 2 * bool(q.get("gut")) + min(3, len(str(q.get("body") or "").split("+")))
                     if k in clips and clips[k]["size"] >= size or p.st[ev[1]]["k"] == "tip" and not ev[2]["b"]:
@@ -99,6 +106,11 @@ def main(out, secs=2400.0, seed=7):
                     c = clips[k] = {"size": size, "id": ev[1], "k": p.st[ev[1]]["k"], "name": ev[2]["name"], "dur": ev[2]["dur"], "b": ev[2]["b"], "full": f, "ev": [], "mv": [], "t0": t, "ids": set(), "near": sorted(near), "keep": sorted(keep)}
                     live.append(c)
         live = [c for c in live if t - c["t0"] < c["dur"] + 1.0]
+    if grand:                                                    # (and those that never have anybody in them: as they stand and go)
+        for k in sorted({q["k"] for q in p.st.values()} - {c["k"] for c in clips.values()}):
+            sid = next(i for i, q in p.st.items() if q["k"] == k)
+            f, keep, near = full(sid)
+            clips[k + "/idle"] = {"size": 0, "id": sid, "k": k, "name": "idle", "dur": 8.0, "b": [], "full": f, "ev": [[2.0, [["cue2", sid, "blow" if k == "lungs" else "flare", 3.0]]]], "mv": [], "t0": t, "ids": set(), "near": sorted(near), "keep": sorted(keep)}
     for c in clips.values():
         near, keep = set(c.pop("near")), set(c.pop("keep"))
         c.pop("ids")
@@ -111,7 +123,7 @@ def main(out, secs=2400.0, seed=7):
                 if ev[0] == "add" and (ev[2][0] == "s" and ev[2][1] in keep or ev[2][0] == "e" and ev[2][1] in near or ev[2][0] == "x"):
                     ids.add(ev[1]["id"])
                     K.append(ev)
-                elif ev[0] == "ch" and ev[1]["id"] in ids or ev[0] in ("del", "at", "jolt") and ev[1] in ids or ev[0] in ("run", "end", "st") and ev[1] in keep and ev[1] != c["id"] or ev[0] == "st" and ev[1] in keep:
+                elif ev[0] == "ch" and ev[1]["id"] in ids or ev[0] in ("del", "at", "jolt") and ev[1] in ids or ev[0] in ("run", "end", "st") and ev[1] in keep and ev[1] != c["id"] or ev[0] in ("st", "cue2") and ev[1] in keep:
                     K.append(ev)
             if K:
                 ev2.append([tt, K])
@@ -125,4 +137,4 @@ def main(out, secs=2400.0, seed=7):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 2400.0, int(sys.argv[3]) if len(sys.argv) > 3 else 7)
+    main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 2400.0, int(sys.argv[3]) if len(sys.argv) > 3 else 7, len(sys.argv) > 4)
