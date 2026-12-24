@@ -51,7 +51,7 @@ def _grounded(bp):
     corbel; a column is carried down to the ground, where the way is free, or is not there."""
     from ...world import blocks as B
     KID, bl = B.KIT_ID, bp.blocks
-    wall, free = {KID["pilaster"], KID["buttress"]}, {KID["column"], KID["post"]}
+    wall, free = {KID["pilaster"], KID["buttress"], KID["downpipe"]}, {KID["column"], KID["post"]}      # (a fin up a tower is a pipe)
 
     def at(c):
         v = bl.get(c)
