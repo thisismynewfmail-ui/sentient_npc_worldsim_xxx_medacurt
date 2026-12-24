@@ -277,7 +277,7 @@ class Economy:
                     key = C.pick(slot, rng, sex, tags, None, t.get("culture", "hearth"), tier, "spring")
                     if key:
                         q = int(round(clamp(q_base + rng.uniform(-0.6, 0.8), 1, 5)))
-                        out.append(C.garment(key, rng, q))
+                        out.append(C.own_stock(C.garment(key, rng, q), t.get("culture", "hearth"), sex, tags, tier))
                 continue
             if g == "@pawn":
                 k = rng.choice(PAWN_POOL)

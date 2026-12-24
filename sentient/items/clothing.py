@@ -1394,6 +1394,17 @@ def dress_own(outfit, sex, tags, occ, culture, wealth_tier, season="spring", wor
     return outfit
 
 
+def own_stock(inst, culture, sex, tags, wealth_tier):
+    """What a clothier of this people puts on the shelf: near half of it is what only they make.  (It draws on the garment it takes the
+    place of, not on the shop's dice.)"""
+    r = random.Random(hash64("stock", culture, inst.get("seed", 0)))
+    if r.random() > 0.45:
+        return inst
+    L = [(_score(t, sex, tags, None, culture, wealth_tier, "spring", False) + r.random() * 3.0, k) for k, t in FOLK.items() if t["folk"] == culture and t["slot"] == inst["slot"]]
+    L = [q for q in L if q[0] > -1e8]
+    return garment(max(L)[1], r, inst.get("q", 1)) if L else inst
+
+
 def template_of_key(inst):
     """The key in CLOTHES of what somebody has on ('cloth:tunic' -> 'tunic')."""
     k = str((inst or {}).get("k") or "")
