@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-thorn",
- "run": "wf_497f4392-d81",
- "started": "2026-12-23T23:50:44.685Z",
+ "run": "wf_60b23513-b30",
+ "started": "2026-12-24T23:41:05.837Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "a1eb11da6c242c0bb",
+   "a3c974c6fea6d9d64",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-thorn",
- "head": "898e3092e1940e87648c2f7a00e406732a58f657",
+ "head": "e29375c4b66e9014a223d788b984b8847bd34f18",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:59Z"
+ "as_of": "2026-12-24T23:49Z"
 }
