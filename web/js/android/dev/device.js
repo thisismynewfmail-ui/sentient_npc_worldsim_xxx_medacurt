@@ -14,7 +14,7 @@ import * as FX from '../plant/fx.js';
 import { play } from '../plant/sound.js';
 import { makeItemMesh } from '../../itemmesh.js';
 import { loose } from '../model.js';
-import { HOT } from '../mat.js';
+import { HOT, HEAT } from '../mat.js';
 
 export { THREE, Rig, Arm, G, M, HOTC, U, KIND, PAT, Kit, fin, withPat, keys, clamp, lerp, smooth, seeded, TAU, FX };
 export const DEV = {};
@@ -23,7 +23,7 @@ export const bumpf = (t, a, b, w = 0.4) => smooth((t - a + w) / w) * (1 - smooth
 
 // what is being done just now
 class Op {
-  constructor(m) { Object.assign(this, m); this.t = 0; this.x = m.x || {}; this.r = seeded((m.seed || 1) + 17); this.did = new Set(); this.n = [this.r(), this.r(), this.r(), this.r(), this.r(), this.r()]; }
+  constructor(m) { for (const q of ['fn', 'arg', 'v', 'dur', 'at', 'by', 'bp', 'id', 'seed']) this[q] = m[q]; this.v = this.v || 0; this.t = 0; this.x = m.x || {}; this.r = seeded((m.seed || 1) + 17); this.did = new Set(); this.n = [this.r(), this.r(), this.r(), this.r(), this.r(), this.r()]; }
   k(a, b) { return smooth((this.t - a) / Math.max(1e-3, b - a)); }
   bump(a, b, w = 0.4) { return bumpf(this.t, a, b, w); }
   once(name, t) { if (this.t < t || this.did.has(name)) return false; this.did.add(name); return true; }
@@ -70,14 +70,17 @@ export class Device {
 
   // somebody else's head, for as long as this goes on (o.stay: for as long as the machine stands).  .at([x, y, z], ry, rx, rz, size)  .face(expr, k, look)  .on(0..1)  .cut(how far up there is anything of it yet, 0..1, hex | null)
   other(look, o = {}) {
-    let h = null; try { h = loose(look, null, { on: o.on ?? 1 }); } catch (e) { h = null; } if (!h) return NOBODY; h.group.visible = false; this.group.add(h.group); const D = this, u = h.mat.userData, size = h.size[1] * 16; let ex = ['neutral', 0], lk = null, pw = o.on ?? 1, say = 0;
+    // (o.body: with what is under it;  o.sit: sat down.  A part, too: then there is no face to it)
+    const whole = !!o.body; let h = null; try { h = loose(look, o.body || null, whole ? { on: o.on ?? 1, state: { ad: { f: 'whole', l: 'walk', c: 1 }, anim: 'idle', sit: !!o.sit, speed: 0, mv: [0, 0] } } : { on: o.on ?? 1, bend: o.bend }); } catch (e) { h = null; } if (!h) return NOBODY; h.group.visible = false; this.group.add(h.group); const D = this, u = h.mat.userData, size = h.size[1] * 16; let ex = ['neutral', 0], lk = null, pw = o.on ?? 1, say = 0;
     const T = { m: h.group, h, size, q: null, at(p, ry = 0, rx = 0, rz = 0, k = 1) { T.q = p; h.group.visible = true; h.group.position.copy(D.world(p)); h.group.rotation.set(rx, D.yaw + ry, rz, 'YXZ'); h.group.scale.setScalar(k); return T; }, face(e, k = 1, look = null, talk = 0) { ex = [e, k]; lk = look; say = talk; return T; }, on(k) { pw = k; return T; }, flash(k) { u.uFlash.value = k; return T; },
       // (what is there of it so far; what is newest is still hot)   way: [x, y, z] the direction it grows in
       cut(k, hex = '#ffb050', way = [0, 1, 0]) { if (k === null || k >= 1) { u.uCut.value.set(0, 0, 0, 0); return T; } const d = D.dir(way), g = h.group.position, a = Math.abs(way[1]) > 0.5 ? size / 16 : h.size[0] * 1.25, lo = Math.abs(way[1]) > 0.5 ? (way[1] > 0 ? 0 : -a) : -a * 0.5; const c = new THREE.Color(hex); u.uCut.value.set(d.x, d.y, d.z, d.dot(g) + lo + a * k + 0.002); u.uEdge.value.set(c.r, c.g, c.b, 0.035); return T; },
-      heat(y, band, k) { u.uHeat.value.set(y, band, k, 0); return T; }, hide() { h.group.visible = false; }, step(dt) { if (!h.group.visible) return; h.model.setLight(D.R.light, D.R.torch); h.model.power += (pw - h.model.power) * Math.min(1, dt * 3); h.update(dt, { ad: { f: 'head', m: 'cortex_terminal', c: pw > 0.05 ? 1 : 0, dk: pw > 0.05 ? 0 : 1 }, uncon: pw <= 0.05, expr: ex, look: lk && [lk.x ?? lk[0], lk.y ?? lk[1], lk.z ?? lk[2]], speech: say, yaw: h.group.rotation.y }, { worldPos: h.group.position }); }, free() { D.things.delete(T); if (h.group.parent) h.group.parent.remove(h.group); h.dispose(); } };
+      heat(y, band, k) { u.uHeat.value.set(y, band, k, 0); return T; }, crush(a, b, k, out = 1.5) { u.uBoxA.value.set(Math.min(a.x, b.x), Math.min(a.y, b.y), Math.min(a.z, b.z)); u.uBoxB.value.set(Math.max(a.x, b.x), Math.max(a.y, b.y), Math.max(a.z, b.z)); u.uCrush.value.set(k, out, 0.05, 0); return T; }, scan(y) { const p = D.world([0, y, 0]).y; u.uScan.value.set(0, 1, 0, p); return T; }, hide() { h.group.visible = false; }, step(dt) { if (!h.group.visible) return; if (!h.model) { u.uLight.value = D.R.light; u.uTorch.value = D.R.torch; return; } h.model.setLight(D.R.light, D.R.torch); h.model.power += (pw - h.model.power) * Math.min(1, dt * 3); h.update(dt, { ad: whole ? { f: 'whole', l: 'walk', c: pw > 0.05 ? 1 : 0, dk: pw > 0.05 ? 0 : 1 } : { f: 'head', m: 'cortex_terminal', c: pw > 0.05 ? 1 : 0, dk: pw > 0.05 ? 0 : 1 }, sit: !!o.sit && pw > 0.05, uncon: pw <= 0.05, expr: ex, look: lk && [lk.x ?? lk[0], lk.y ?? lk[1], lk.z ?? lk[2]], speech: say, yaw: h.group.rotation.y }, { worldPos: h.group.position }); }, free() { D.things.delete(T); if (h.group.parent) h.group.parent.remove(h.group); h.dispose(); } };
     this.things.add(T); T.stay = !!o.stay; return T;
   }
   // where the head that is in it is just now, in the world, and what is to be seen in its face (whoever draws it asks)
+  // (the same, as how far that is from where the server has it: for whoever is drawn there already)
+  pose(out) { const h = this.hd, s = Math.sin(this.yaw), c = Math.cos(this.yaw); out.d[0] = (h.x * c + h.z * s) / 16; out.d[1] = h.y / 16; out.d[2] = (h.z * c - h.x * s) / 16; out.r = this.hr; out.x = this.hx; out.op = !!this.op; out.show = !this.hid; out.dev = this; return out; }
   headAt() { const a = this.at, h = this.hd, v = this.world([a[0] + h.x, a[1] + h.y, a[2] + h.z]); return { p: [v.x, v.y, v.z], r: [this.hr[0], this.hr[1] + this.yaw, this.hr[2]], show: !this.hid, x: this.hx }; }
   // what is done to its shell: D.fx.flash: light run through it;  D.fx.heat: [from which height (units), how far, how much];  D.fx.cut: [height]
   dress(m) { const u = m && m.mat && m.mat.userData, f = this.fx, w = this.fxw; if (!u || !(f.flash || f.heat || f.cut || w)) return; this.fxw = !!(f.flash || f.heat || f.cut); u.uFlash.value = f.flash || 0; if (f.heat) u.uHeat.value.set(this.world([0, f.heat[0], 0]).y, f.heat[1] / 16, f.heat[2], 0); else u.uHeat.value.set(0, 0, 0, 0); if (f.cut) { u.uCut.value.set(0, 1, 0, this.world([0, f.cut[0], 0]).y); u.uEdge.value.set(1, 0.5, 0.15, 0.02); } else u.uCut.value.set(0, 0, 0, 0); }
@@ -89,11 +92,11 @@ export class Device {
   // (what the older messages still ask for: it does what it does, a little)
   work() { if (!this.op) this.twitch = 1; }
 
-  // e: {light, torch, on: 0..1, level, wind, d}
+  // e: {light, torch, on: 0..1, level, wind, d, unseen, real: how long it really has been (what it is told to do keeps the server's time, however few frames there are)}
   step(dt, e) {
-    this.d = e.d ?? 5; const far = this.d > 22 && !this.op; if (far) { this.skip += dt; if (this.skip < (this.d > 36 ? 0.5 : 0.16)) return; dt = Math.min(this.skip, 0.2); this.skip = 0; } if (this.R.baked) this.R.baked.grade(this.d < 13 ? 0 : this.d < 22 ? 1 : this.d < 36 ? 2 : 3);
+    this.d = e.d ?? 5; const far = (this.d > 22 || e.unseen) && !this.op; if (far) { this.skip += dt; if (this.skip < (this.d > 36 || e.unseen ? 0.5 : 0.16)) return; dt = Math.min(this.skip, 0.2); this.skip = 0; } if (this.R.baked) this.R.baked.grade(this.d < 13 ? 0 : this.d < 22 ? 1 : this.d < 36 ? 2 : 3);
     this.on += ((e.on ?? 1) - this.on) * (1 - Math.exp(-dt * 4)); this.lv = e.level || 0; this.wind = e.wind; this.t += dt; this.hd.set(0, 0, 0); this.hr[0] = this.hr[1] = this.hr[2] = 0; this.hx = null; this.hid = false; this.fx.flash = 0; this.fx.heat = this.fx.cut = null; this.R.setLight(e.light ?? 1, e.torch || 0); this.twitch *= Math.exp(-dt * 2.4); this.shk *= Math.exp(-dt * 7);
-    const o = this.op; try { this.def.step(this, dt, o); if (o) { o.t += dt; const f = this.def.ops[o.fn] || this.def.ops['*'] || COMMON[o.fn] || COMMON['*']; f.call(this.def.ops, this, o, dt); if (o.t >= o.dur) this._over(); } } catch (err) { if (!this.sick) { this.sick = 1; console.error('a machine, ' + this.kind + (o ? ' at ' + o.fn : ''), err); } if (o) this._over(); }
+    const o = this.op; try { this.def.step(this, dt, o); if (o) { o.t += e.real ?? dt; const f = this.def.ops[o.fn] || this.def.ops['*'] || COMMON[o.fn] || COMMON['*']; f.call(this.def.ops, this, o, dt); if (o.t >= o.dur) this._over(); } } catch (err) { if (!this.sick) { this.sick = 1; console.error('a machine, ' + this.kind + (o ? ' at ' + o.fn : ''), err); } if (o) this._over(); }
     for (const k in this.want) { const [v, r] = this.want[k]; this.val[k] += (v - this.val[k]) * (1 - Math.exp(-dt * r)); } for (const k in this.spins) { const s = this.spins[k]; s.v += (s.w - s.v) * (1 - Math.exp(-dt * (s.r || 4))); if (this.n[k]) this.n[k].rotation[s.ax || 'x'] += s.v * dt; }
     if (this.shk > 0.004) { this.R.in.position.set((Math.random() - 0.5) * this.shk * 0.05, (Math.random() - 0.5) * this.shk * 0.03, (Math.random() - 0.5) * this.shk * 0.05); this.hd.x += (Math.random() - 0.5) * this.shk * 0.8; this.hd.y += (Math.random() - 0.5) * this.shk * 0.5; } else if (this.R.in.position.x) this.R.in.position.set(0, 0, 0);
     for (const A of this.R.arms) A.step(dt); this.R.step(dt); this.R.sync(); for (const T of this.things) if (T.step) T.step(dt); if (this.d < 24) for (const f of this.fxs) if (f.material && f.material.uniforms && f.material.uniforms.uPx) f.material.uniforms.uPx.value = PX.v;
@@ -101,8 +104,8 @@ export class Device {
   spin(name, w, ax = 'x', r = 4) { const s = this.spins[name] || (this.spins[name] = { v: 0, w: 0, ax, r }); s.w = w; s.ax = ax; s.r = r; }
   dispose() { this._over(); for (const T of [...this.things]) T.free(); for (const f of this.fxs) if (f.free) f.free(); this.R.dispose(); const s = shapes.get(this.key); if (s) s.refs--; if (this.group.parent) this.group.parent.remove(this.group); }
 }
-const NOBODY = { m: null, size: 7, at() { return this; }, face() { return this; }, on() { return this; }, flash() { return this; }, cut() { return this; }, heat() { return this; }, hide() {}, free() {} };
-export const PX = { v: 700 }, HEAT = [];
+const NOBODY = { m: null, size: 7, at() { return this; }, face() { return this; }, on() { return this; }, flash() { return this; }, cut() { return this; }, heat() { return this; }, crush() { return this; }, scan() { return this; }, hide() {}, free() {} };
+export const PX = { v: 700 };
 export const COMMON = {};
 export const forget = () => { for (const s of shapes.values()) for (const g of s.geos) g.dispose(); shapes.clear(); };
-export { HOT };
+export { HOT, HEAT };

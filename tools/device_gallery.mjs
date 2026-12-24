@@ -4,6 +4,7 @@
 //   node tools/device_gallery.mjs --k head_copy,head_still            a strip for every button (and every way of doing it) of these
 //        [--fn copy] [--v 0] [--n 8] [--w 240] [--h 300] [--yaw 0.6] [--pitch 0.22] [--zoom 1] [--ty 0.9] [--empty] [--day] [--out <dir>] [--tag name] [--port 8823]
 //        [--batch specs.json]   several sheets in one go: [{"k": ..., "tag": ...}, ...]
+//   node tools/device_gallery.mjs --check                             nothing drawn: every button of every kind in every way it has, from beginning to end, and whatever is wrong with it (tests/test_devices.py)
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -27,13 +28,38 @@ for k, d in M.KINDS.items():
         if b in O.AT_ONCE: continue
         f.append([b, w, *O.times(k, b)])
     out[k] = {"at": d["at"], "label": d["label"], "fn": f}
-for k, f in (("recycler_press", "crush"), ("assembly_cradle", "repair")): out[k] = {"at": [0, 0.6, 0], "label": k, "fn": [[f, f, *O.times(k, f)]]}
+for k, f in (("recycler_press", "crush"), ("assembly_cradle", "repair"), ("android_desk", "till")): out[k] = {"at": [0, 0.6, 0], "label": k, "fn": [[f, f, *O.times(k, f)]]}
 print(json.dumps(out))`], { cwd: ROOT }).toString());
 const srv = spawn('python3', ['main.py', '--no-browser', '--port', String(port), '--data', data], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] }); let log = ''; srv.stdout.on('data', (d) => { log += d; }); srv.stderr.on('data', (d) => { log += d; }); process.on('exit', () => srv.kill());
 let up = false; for (let i = 0; i < 150 && !up; i++) { try { await (await fetch(base + '/api/state')).json(); up = true; } catch (e) { await sleep(200); } } if (!up) throw new Error('the server did not start:\n' + log.slice(-3000));
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-watchdog'] }), page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = [];
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.text()); }); page.on('pageerror', (e) => errors.push(String(e.stack || e))); await page.addInitScript(() => { try { localStorage.setItem('sentient_mature_ok', '1'); } catch (e) { /* none */ } });
 await page.goto(base + '/'); await page.waitForFunction(() => window.__boot && window.__boot.menu, null, { timeout: 120000 });
+
+if (args.check) {
+  const res = await page.evaluate(async ({ TAB }) => {
+    const THREE = await import('/lib/three.module.min.js'), { Device, DEV, FX, HEAT } = await import('/js/android/dev/index.js'), bad = [], LOOK = ['n.3.h.5.777777700000', 'f.1.h.4.777777700000', 'b.6.h.5.777777700000', 'l.2.h.5.777777700000']; let ops = 0, kinds = 0, tris = 0, worst = 0, sounds = 0; const NAMES = new Set((await import('/js/android/plant/sound.js')).NAMES), unknown = new Set();
+    const num = (v) => Number.isFinite(v), err0 = console.error; let last = ''; console.error = (...a) => { last = a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 400); };
+    for (const k in TAB) {
+      if (!DEV[k]) { bad.push(k + ': there is no such machine here'); continue; } kinds++; const scene = new THREE.Scene(), F = [['mount', '', 4.6, 3.4, 3], ...TAB[k].fn]; let i = 0;
+      for (const [fn, , dur, at, ways] of F) for (let v = 0; v < ways; v++) {
+        const look = LOOK[i++ % 4], who = `${k}/${fn}/${v}`, game = { scene, audio: null, arsenal: { sparks(p, d) { if (![...p, ...d].every(num)) bad.push(who + ': sparks nowhere'); }, smoke() {} } }; last = ''; ops++; let D = null;
+        try {
+          D = new Device(k, { game, seed: 3 + i * 5, neck: TAB[k].at, occ: true, cls: look[0], pos: [4, 70, -9], yaw: 0.7 }); if (!D.R.baked) throw new Error('nothing was made'); D.sound = (n) => { sounds++; if (!NAMES.has(n)) unknown.add(n + ' (' + k + ')'); };
+          const env = { light: 0.8, torch: 0.2, on: 1, level: v / 2, wind: 0.3, d: 3 }; for (let j = 0; j < 12; j++) D.step(0.05, env);
+          if (fn !== 'mount' && !DEV[k].ops[fn] && !(k === 'android_desk')) bad.push(who + ': it does nothing about it'); D.run({ t: 'andop', k, p: [4, 70, -9], fn, v, dur, at, seed: 5 + i, arg: fn === 'rinse' ? ['day', 'owner', 'all'][v] : fn === 'dial' ? String(v) : null, by: 'player', bp: [4.4, 71.5, -11], id: 'x', x: { look: LOOK[(i + 1) % 4], of: look, made: 'n', over: v === 1, alive: v !== 1, body: v === 2 ? 'n.3.t.5.777777700000+n.3.la.4.777777700000' : null, to: 5, fx: { win: v % 2, h: 0.7, bell: v % 2 } } });
+          for (let t = 0; t < dur + 0.6; t += 0.05) {
+            FX.TIME.value += 0.05; HEAT.length = 0; const a = performance.now(); D.step(0.05, env); worst = Math.max(worst, performance.now() - a); if (last) throw new Error(last); const h = D.headAt(); if (![...h.p, ...h.r].every(num)) throw new Error('its head is nowhere, at ' + t.toFixed(1)); const off = Math.hypot(D.hd.x, D.hd.y, D.hd.z); if (off > 24) throw new Error('its head has gone ' + off.toFixed(0) + ' off, at ' + t.toFixed(1));
+            for (const m of D.R.baked.meshes) { const U = m.material.userData.uN.value; for (let q = 0; q < D.R.parts.length * 16; q++) if (!num(U[q])) throw new Error('a joint is nowhere (' + ((D.R.parts[Math.floor(q / 16)].o.parent || {}).name || '?') + '), at ' + t.toFixed(1)); } if (HEAT.some((e) => !e.every(num))) throw new Error('a fire is nowhere, at ' + t.toFixed(1));
+          }
+          if (D.op) bad.push(who + ': it does not end'); if ([...D.things].some((T) => !T.stay)) bad.push(who + ': something is left lying about'); if (i === 1) tris += D.R.baked.meshes.reduce((n, m) => n + m.geometry.index.count / 3, 0);
+        } catch (e) { bad.push(who + ': ' + (e.message || e)); } if (D) D.dispose();
+      }
+    }
+    console.error = err0; for (const u of unknown) bad.push('no such sound: ' + u); return { bad, ops, kinds, worst, tris, sounds };
+  }, { TAB });
+  console.log(`${res.kinds} kinds, ${res.ops} operations from beginning to end, ${res.sounds} noises; the slowest step ${res.worst.toFixed(1)} ms; ${Math.round(res.tris / Math.max(1, res.kinds))} triangles on average`); console.log(res.bad.length ? res.bad.length + ' wrong:\n' + res.bad.join('\n') : 'nothing wrong'); if (errors.length) console.log('console:\n' + [...new Set(errors)].slice(0, 9).map((e) => e.slice(0, 400)).join('\n')); await browser.close(); process.exit(res.bad.length ? 1 : 0);
+}
 
 for (const more of args.batch ? JSON.parse(fs.readFileSync(args.batch, 'utf8')) : [{}]) {
   const o = { ...args, ...more }, t00 = Date.now(), kinds = o.k ? String(o.k).split(',') : null;
