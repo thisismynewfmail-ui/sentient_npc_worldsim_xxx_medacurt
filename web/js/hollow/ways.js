@@ -208,8 +208,8 @@ class Net {
       const top = Math.max(0.9, vault(x, y + 0.5, z, 0.9) + 0.5), hub = y + 1.02 * r, knee = y + top - (top - 1.02 * r) * 0.35;
       for (let f = 0; f < 5; f++) {
         const a = f / 5 * TAU + 0.4, c = Math.cos(a), sn = Math.sin(a), K = [x + c * 0.36, knee, z + sn * 0.36];
-        put(b, 0.17, 0.11, -sn, 0, c, c, 0, sn, [x + c * 0.62, y + top + 0.08, z + sn * 0.62], K);
-        put(b, 0.12, 0.085, -sn, 0, c, c, 0, sn, [K[0] + c * 0.02, K[1] + 0.05, K[2] + sn * 0.02], [x + c * 0.045, hub - 0.12, z + sn * 0.045]);
+        put(b, 0.17, 0.11, sn, 0, -c, c, 0, sn, [x + c * 0.62, y + top + 0.08, z + sn * 0.62], K);
+        put(b, 0.12, 0.085, sn, 0, -c, c, 0, sn, [K[0] + c * 0.02, K[1] + 0.05, K[2] + sn * 0.02], [x + c * 0.045, hub - 0.12, z + sn * 0.045]);
       }
       for (const i of k) for (const end of [0, 1]) {
         const s = end ? F.s0[i] + F.l[i] : F.s0[i];
@@ -664,7 +664,7 @@ export class Ways {
       if (A.up && lod < 3) {                                             // two horn arms from the chain to the crate
         const X = this._v; g[0] = L0; g[1] = L1; g[2] = pw;
         for (let c = -1; c < 2; c += 2) {
-          X[0] = 0; X[1] = 0.09; X[2] = 0; X[3] = rx * (CHAIN - 0.1); X[4] = 0.05; X[5] = rz * (CHAIN - 0.1); X[6] = fx * 0.05; X[7] = 0; X[8] = fz * 0.05;
+          X[0] = 0; X[1] = -0.09; X[2] = 0; X[3] = rx * (CHAIN - 0.1); X[4] = 0.05; X[5] = rz * (CHAIN - 0.1); X[6] = fx * 0.05; X[7] = 0; X[8] = fz * 0.05;
           X[9] = p[0] + rx * CHAIN; X[10] = p[1] + 0.3 * c + 0.03; X[11] = p[2] + rz * CHAIN; this._blade(X, 0);
         }
       }
@@ -859,7 +859,7 @@ export class Ways {
     g[0] = L0; g[1] = L1; g[2] = pw;
     for (let i = 0; i < 4; i++) {
       const a = (i + 0.5) / 4 * TAU, c = Math.cos(a), s = Math.sin(a);
-      X[0] = -s * 0.08; X[1] = 0; X[2] = c * 0.08; X[3] = c * (0.13 - wide); X[4] = top - foot; X[5] = s * (0.13 - wide); X[6] = c * 0.045; X[7] = 0; X[8] = s * 0.045; X[9] = gx + c * 0.13; X[10] = top; X[11] = gz + s * 0.13;
+      X[0] = s * 0.08; X[1] = 0; X[2] = -c * 0.08; X[3] = c * (0.13 - wide); X[4] = top - foot; X[5] = s * (0.13 - wide); X[6] = c * 0.045; X[7] = 0; X[8] = s * 0.045; X[9] = gx + c * 0.13; X[10] = top; X[11] = gz + s * 0.13;
       this._blade(X, 0);
     }
     if (!held) return;

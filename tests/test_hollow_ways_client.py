@@ -110,7 +110,7 @@ def main(argv):
     r = subprocess.run([node, "--expose-gc", judge] + [a for a in argv if a == "--timing"], cwd=ROOT, capture_output=True, text=True, timeout=600)
     print(r.stdout, end="")
     n = sum(1 for line in r.stdout.splitlines() if line.startswith("ok   "))
-    check(r.returncode == 0 and n >= 69, "the judge: %d checks passed, exit %d%s" % (n, r.returncode, (": " + r.stderr[-1500:]) if r.returncode and r.stderr else ""))
+    check(r.returncode == 0 and n >= 76, "the judge: %d checks passed, exit %d%s" % (n, r.returncode, (": " + r.stderr[-1500:]) if r.returncode and r.stderr else ""))
     real_plans(judge, node)
     tool = os.path.join(ROOT, "tools", "hollow_ways_gallery.mjs")
     before = set(os.listdir(ROOT))

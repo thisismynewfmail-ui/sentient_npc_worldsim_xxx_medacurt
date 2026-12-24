@@ -10,7 +10,7 @@
 //             halt    a halted line in the dark                                 jam      a jam, half a second after it
 //             loads   every load at 2 m (one sheet)                             film     eight pictures 0.25 s apart (one sheet)
 //             rail    the rail and a trolley close by                           wheel    a ring's return wheel (four looks)
-//             crane   a crane's girder and grab (plans that have one)
+//             crane   a crane's girder and grab, close by (plans that have one)
 //             time    seconds of script a frame, budgets (no picture)
 //   --hide    meshes left out (ways.js's names without 'ways-': light, hatch, rack ...; all: none of them)
 //   --synth   lay the tool's own lines (each deck's ring, a hall loop, a hoist) even where the plan has ways; without ways in the
@@ -188,6 +188,8 @@ window.say = (o) => {
 window.run = (n, dt) => { for (let i = 0; i < n; i++) { clock += dt * 1000; S.env.update(dt, S.camera.position); S.hub.update(dt, S.camera); } };
 const look = (p, t) => { const c = S.camera; c.position.set(...p); const d = [t[0] - p[0], t[1] - p[1], t[2] - p[2]]; c.rotation.set(Math.atan2(d[1], Math.hypot(d[0], d[2])), Math.atan2(-d[0], -d[2]), 0); c.updateMatrixWorld(true); c.matrixWorldInverse.copy(c.matrixWorld).invert(); S.game.player.pos = [p[0], p[1] - 1.62, p[2]]; };
 window.look = look;
+// close to a crane's grab, from under it and to one side
+window.lookCrane = (id) => { const W = S.hub.ways, A = W.way(S.meta.plan.hive, id); if (!A) return; W._grab(A); const [x, y, z, tx, , tz] = W._p; look([x + tx * 2.2 + tz * 1.1, y - 1.3, z + tz * 2.2 - tx * 1.1], [x, y - 0.3, z]); };
 window.meshed = async () => {
   const w = S.world, x = S.camera.position.x >> 4, z = S.camera.position.z >> 4, keys = [];
   for (const [cx, cz] of S.meta.chunks) if (Math.abs(cx - x) <= 3 && Math.abs(cz - z) <= 3) { const c = w.chunks.get(cx + ',' + cz); if (c) { keys.push(c); S.wanted.add(cx + ',' + cz); } }
@@ -211,7 +213,7 @@ window.film = () => window.sheet('film', 8, 2, 640, 360, () => window.run(15, 1 
 window.loads = async () => {
   const W = S.hub.ways, hv = S.meta.plan.hive, id = 'd2.ring', A = W.way(hv, id), K = A.slots, o = new Float64Array(6), use = A.use.slice(), m = S.meta.mid;
   let k = 3; A.use.fill(-1);                                                            // (every other rack out of the way)
-  return window.sheet('loads', LOADS.length, 7, 360, 440, async (i) => {
+  const done = await window.sheet('loads', LOADS.length, 7, 360, 440, async (i) => {
     // (a slot of the outer stream, where the ring is a plain curve)
     for (let j = 0; j < K; j++) { k = (k + 1) % K; W.slotAt(hv, id, k, o); const a = Math.atan2(o[2] - m[2], o[0] - m[0]); if (use[k] >= 0 && Math.hypot(o[0] - m[0], o[2] - m[2]) > 28.4 && Math.abs(o[4]) < 0.01 && a > 0.4 && a < 1.2) break; }
     A.rl.fill(-2);
@@ -219,6 +221,8 @@ window.loads = async () => {
     W.slotAt(hv, id, k, o); const dx = o[0] - m[0], dz = o[2] - m[2], l = Math.hypot(dx, dz), q = 26.6 / l;
     look([m[0] + dx * q + o[3] * 0.75, o[1] - 0.95, m[2] + dz * q + o[5] * 0.75], [o[0], o[1] - 1.22, o[2]]); window.run(3, 1 / 60);
   }, (i) => LOADS[i]);
+  A.use.set(use);                                                                      // (and back again, for the views after this one)
+  return done;
 };
 window.time = (n) => {
   const W = S.hub.ways, t = [];
@@ -278,6 +282,7 @@ async function main() {
       if (!(await call('meshed'))) errors.push(v + ': the chunks were not meshed in time');
       await call('run', 150, 1 / 60);
       let r;
+      if (v === 'crane') { await call('lookCrane', br.id); await call('run', 30, 1 / 60); }
       if (v === 'halt') { await call('say', { v: 0, st: 'halt', pw: 0 }); await call('run', 240, 1 / 60); }
       if (v === 'jam') { await call('say', { v: 0, st: 'jam', tau: 0.25 }); await call('run', 34, 1 / 60); }
       if (v === 'time') { console.log('time: ' + JSON.stringify(await call('time', 600))); continue; }
@@ -286,6 +291,7 @@ async function main() {
       else { r = await call('shoot'); await call('save', v); }
       console.log(`${v}: racks and loads ${r.racks} draws ${Math.round(r.tris)} triangles, rails ${r.rails} draws ${Math.round(r.railTris)}; near ${r.stat[0]} mid ${r.stat[1]} far ${r.stat[2]}`);
       if (r.err.length) errors.push(...r.err);
+      if (['ring', 'gallery', 'film', 'jam'].includes(v) && !(r.stat[0] + r.stat[1])) errors.push(v + ': no rack in the picture');
     }
   } finally { await browser.close().catch(() => null); server.close(); }
   for (const e of new Set(errors)) console.log('ERROR ' + e);

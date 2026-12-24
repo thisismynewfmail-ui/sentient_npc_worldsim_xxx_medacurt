@@ -36,7 +36,9 @@ A load changes only where nobody sees it: inside the rock, behind a wall, outsid
 at the way's own speed, two sinews to the vault every metre and a half, a dim green seam. A trolley is a low black carapace in lapping plates, four
 hooked legs over the beams, one slit of lamplight: green running, amber slow, ember halted, red jammed. Under it, on its sinews, a
 rib cage of seven ribs a side with three slatted shelves, 0.80 m across, 1.0 along and 1.65 high, 0.4 under the rail. Where a line meets a wall: a mouth square in its shoulders, ribs hooked over its
-rim, nine leaves of baleen that every rack pushes aside. A hoist's chain runs beside its racks over toothed wheels of bone.
+rim, nine leaves of baleen that every rack pushes aside. A hoist's chain runs beside its racks over toothed wheels of bone. Its crates are
+the rack made smaller, hung round the chain's line. A bridge way (an open line with a `span`) is a crane: a girder of the rail's own bone goes to
+and fro on two rails, a trolley along it with a grab of four horn claws that holds one vessel of its load.
 A deck's ring is one loop, out on one side of the gallery and back on the other. At each end of its gap the plan's `wheels` place a return
 wheel: it lies flat, a ribbed crown of bone held from the vault by a claw of five tendons, turns with the line and carries the trolleys round on its rim.
 
@@ -79,5 +81,5 @@ the lit materials' batch form, a vessel is the cut crystals' form with its colou
 
 **Failing soft.** A way without a proper path, junk in a message, an unknown resource (empties hang there), no world: nothing thrown.
 
-**Seeing it.** `node tools/hollow_ways_gallery.mjs --out <dir> [--views ring,gallery,rail,hall,hatch,hoist,night,halt,jam,wheel,loads,film,time]`
+**Seeing it.** `node tools/hollow_ways_gallery.mjs --out <dir> [--views ring,gallery,rail,hall,hatch,hoist,night,halt,jam,wheel,crane,loads,film,time]`
 stands the part in a real hive without a server; a plan without ways gets the tool's own lines. `--synth` forces those.

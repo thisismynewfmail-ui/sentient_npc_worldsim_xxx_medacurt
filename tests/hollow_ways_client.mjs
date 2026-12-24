@@ -82,6 +82,8 @@ function hive(ways = WAYS(), o = {}) {
   return { game, hub, W, cam: game.camera, plan: S_.plan };
 }
 const look = (S, p, t) => { const c = S.cam; c.position.set(...p); c.up.set(0, 1, 0); c.lookAt(...t); c.updateMatrixWorld(true); };
+// the names of the meshes with an instance turned inside out (a mirrored matrix: its facets are lit from behind)
+const inside = (W, L = new Set()) => { for (const Q of W.sets) for (let i = 0; i < Q.n; i++) { const m = Q.M.subarray(i * 16, i * 16 + 11); if (!(m[0] * (m[5] * m[10] - m[6] * m[9]) - m[1] * (m[4] * m[10] - m[6] * m[8]) + m[2] * (m[4] * m[9] - m[5] * m[8]) > 0)) L.add(Q.m.name); } return L; };
 const step = (S, n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { clock += dt * 1000; S.hub.decks.update(S.cam); S.W.update(dt, S.cam); } };
 const say = (S, v, st = 'run', o = {}) => {
   const w = {}; for (const n of S.W.list) for (const a of n.ways) w[a.id] = [o.S !== undefined ? o.S : a.z[6], o.v0 !== undefined ? o.v0 : a.z[7], v, o.tau || 1.2, st];
@@ -193,7 +195,7 @@ T.shapes = () => {
 // ------------------------------------------------------------------------------------------------- what is drawn
 T.budget = () => {
   const S = hive(); say(S, 0.9, 'run', { v0: 0.9 });
-  let D = 0, R = 0, tri = 0, rt = 0, w = '', wt = '', most = 0, nan = 0;
+  let D = 0, R = 0, tri = 0, rt = 0, w = '', wt = '', most = 0, nan = 0; const back = new Set();
   for (const [name, p, t] of VIEWS) {
     look(S, p, t); step(S, 90);
     const b = S.W.budget(), n = S.W.stat[0] + S.W.stat[1] + S.W.stat[2];
@@ -201,11 +203,13 @@ T.budget = () => {
     if (b.tris > tri) { tri = b.tris; wt = name; }
     R = Math.max(R, b.rails); rt = Math.max(rt, b.railTris); most = Math.max(most, n);
     for (const Q of S.W.sets) { const M_ = Q.m.instanceMatrix.array; for (let i = 0; i < Q.n * 16; i++) if (!Number.isFinite(M_[i])) nan++; }
+    inside(S.W, back);
   }
   check(D <= 14, `racks and loads: at most ${D} draws of 14 (${w}), over ${VIEWS.length} views`);
   check(tri <= 160000, `racks and loads: at most ${Math.round(tri)} triangles of 160000 (${wt})`);
   check(R <= 5, `rails, chains and hatches: at most ${R} draws (4, and the wheels of a hoist or a ring), ${Math.round(rt)} triangles`);
   check(nan === 0, 'every number of every matrix is one');
+  check(back.size === 0, 'nothing drawn is turned inside out' + (back.size ? ': ' + [...back] : ''));
   console.log(`     at most ${most} racks in one view`);
   check(S.W.errors.length === 0, 'nothing failed on the way' + (S.W.errors.length ? ': ' + S.W.errors.join('; ') : ''));
   S.W.dispose(); check(S.game.scene.children.length === 0, 'disposed: nothing left in the scene');
@@ -356,7 +360,6 @@ T.hatches = () => {
   check(own1.length === 1 && near(own1[0].p[0], p[0], 1e-6) && near(own1[0].f[0] * own1[0].n, -1, 1e-6), 'a hatch stands where the plan has it and opens the way it says');
   check(junk.length === 2 && plain.length === 2 && plain.every((h) => near(h.f[0] * h.n, -1, 1e-3)), 'without one it stands where the rock begins, out of the wall');
 };
-// a real plan (--plan): every way as long as the server says, every slot where and what the server says
 // a crane (an open line, `span` to each side) and the deep hoist, as ways1's yard lays them: what hangs keeps to the room the server keeps free
 T.crane = () => {
   const L = 14, yc = Y2 + 7, cr = { id: 'crane', m: 'bridge', deck: 2, decks: [2], loop: false, pts: [[262, yc, 170, 0], [262 + L, yc, 170, 0]], span: 4, pitch: L, slots: 1, rock: [], wheels: [], hatch: [], mix: [['plates', 1]], st: [], k: 0.5 };
@@ -378,6 +381,7 @@ T.crane = () => {
   check(segs >= 8 && side > 3.2 && side < 4 && high === 3, `its girder spans the hall on its two rails with three trolleys (${segs} pieces, ${side.toFixed(1)} m to a side)`);
   check(W.rack.n + W.mid.n === 0 && low > -0.62 && low < -0.5 && W.midB.n === 1, `no rack under it: its claws end ${(-low).toFixed(2)} m under the line and hold one of what it carries`);
   const z0 = [...W.trolley.M.slice(0, 48)]; say(S, 0, 'halt'); step(S, 900); const z1 = [...W.trolley.M.slice(0, 48)]; step(S, 60); check(z1.every((x, j) => x === W.trolley.M[j]) && z0.some((x, j) => x !== z1[j]), 'a halted crane stands, its grab too');
+  const c0 = inside(W); check(c0.size === 0, 'nothing of the crane is turned inside out' + (c0.size ? ': ' + [...c0] : ''));
   check(W.errors.length === 0, 'nothing failed on the way'); W.dispose();
   // the hoist: slots 1.6 m apart, half a metre over and under the line and 0.6 to a side kept free; its line runs on through the rock sideways
   const x = 275, z = 175, F0 = Y2 + 1, T0 = Y2 + 8, ho = { id: 'deep', m: 'hoist', deck: 2, decks: [2], loop: true, pts: [[x, F0, z, 0.75], [x, F0, z + 1.5, 0.75], [x, 55, z + 1.5, 0.7], [x + 60, 55, z + 1.5, 0.7], [x + 60, 56.4, z + 1.5, 0.7], [x, 56.4, z + 1.5, 0.7], [x, 56.4, z, 0.7]], pitch: 1.6, mix: MIX, st: [], k: 0.6, hatch: [] };
@@ -388,8 +392,10 @@ T.crane = () => {
   Y.sort((u, w) => u[0] - w[0] || u[1] - w[1]); for (let i1 = 1; i1 < Y.length; i1++) if (Y[i1][0] === Y[i1 - 1][0]) over = Math.max(over, Y[i1 - 1][2] - Y[i1][1]);
   check(Y.length >= 4 && over < 0 && wide < 0.6 && up < 0.5 && down > -0.5 && D.trolley.n === 0, `the hoist's ${Y.length} near crates hang clear of each other (${(-over).toFixed(2)} m between two) and keep to the room of their line: ${up.toFixed(3)} m over it, ${(-down).toFixed(3)} under, ${wide.toFixed(2)} to a side`);
   check(B.face[0] === 0 && B.wheels.length === 1 && near(B.wheels[0].r, 0.75, 1e-6) && Math.hypot(B.wheels[0].p[1] - F0 - 0.75, B.wheels[0].p[2] - z - 0.75) < 1e-6 && D.wheel.n === 1, 'one wheel to a half turn, where the plan has it, in the plane of the chain that is seen');
+  const c1 = inside(D); check(c1.size === 0 && D.blade.n > 20, 'nothing of the hoist is turned inside out' + (c1.size ? ': ' + [...c1] : ''));
   D.dispose();
 };
+// a real plan (--plan): every way as long as the server says, every slot where and what the server says
 T.real = () => {
   if (!PLAN) { console.log('     (no --plan: the wrapper gives one once the server\'s half is merged)'); return; }
   const S = hive(null, { plan: PLAN.msg }), hv = PLAN.msg.hive, w = {}, o = new Float64Array(6); for (const x of PLAN.want) w[x.id] = [PLAN.S, 0, 0, 1, 'halt'];
