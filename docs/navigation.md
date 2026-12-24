@@ -41,6 +41,9 @@ From a cell to its 8 neighbours at the same level, one up, or one to three down:
   through floors or tables); more than 1.2 down is a `drop`;
 * diagonals only on the level and only if both sides are open; doors cost extra and are flagged `door`;
   low ceilings are flagged `duck`; water `swim`; ladders `ladder`.
+* **Crawling.** A gap one block high (`CRAWL_H` 0.95 m) is a way for whoever can go on hands and knees: `PathSearch._crawl_in` puts cells flagged `crawl` into
+  the path, at the cost `NPCManager.crawl_cost(n)` gives (more for the old, the proud and the well dressed, less for a child or somebody running; `None`: not
+  this one), the mover goes down (`height_of`), and the snapshot says so. `tests/test_crawl.py`.
 
 Ladders and the builders' scaffolding (`B.CLIMB`; scaffolding is not solid on the server) are climbed straight up
 and down their column, one cell past the top. From a ladder node the next move may be up onto a ledge of any shape
@@ -62,6 +65,18 @@ so what a node costs is what a tick costs: `step` reads `node_ok`'s per-chunk ca
 lookup per neighbouring column, and falls through to `node_ok` only on a miss (the same answers). A failed search gives
 the partial path to the closest reachable cell. If the person stands in a cell shared with a thin post
 (a fence by a balcony edge) the search starts beside it.
+
+## A long way across a town (`ai/streetwise.py`)
+
+`Action._seek` plans a walk. If the goal is `FAR` (46) blocks off or more and the walker is in a town of generation 4, it asks
+`NPCManager.corner` for the next corner on the way and plans only that far; before that leg is walked `move` plans the next. `Streets`
+is a net of knots, one to 4 blocks of street (`roadworks.streetwise`: the planned streets and the lanes laid since). A way over it is
+found once per place one goes to: a later walk to the same place joins the known way where it meets it. A house is reached by its door
+(`outside`). A corner has to be loaded; if there is no way to it, the whole way is planned as before (`straight`). Where the goal itself
+is not loaded, a search ends after 900 places: there is nothing to be found.
+
+Without this, one search for a home at the other end of a city looked at 9000 places and failed; five of them filled a tick's budget.
+`tests/test_streetwise.py` walks from door to door in towns of every size.
 
 ## Following a path (`Mover`)
 

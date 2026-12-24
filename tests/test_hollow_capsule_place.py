@@ -132,6 +132,11 @@ def main():
         if dev is None or fix is None:
             return 1
         p.pos = [dev["a"][0] + 2.5, dev["a"][1], dev["a"][2] + 0.5]      # (within the panel's reach of the anchor)
+        near = [((int(p.pos[0]) >> 4) + dx, (int(p.pos[2]) >> 4) + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)]
+        for c in near:
+            s.world.request(*c)
+        for c in near:
+            s.world.wait_chunk(c[0], c[1], 60)                           # (nobody comes into the world where the ground is not there yet)
         s._handle(conn, {"t": "creative", "on": True})
         check(p.gamemode == "creative", "creative mode on")
 
