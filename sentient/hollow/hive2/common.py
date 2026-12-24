@@ -3,17 +3,56 @@ Spine's stations at the column's edge."""
 import math
 
 from .build import AX, BARS, DIRS4, face_to
-from .grid import box, annulus
+from .grid import box, annulus, disc_cells
 
 RING = (26.0, 30.0)          # the Long Throat ring's interior radii (decks 2 and 3)
+BEND = 2.5                   # how far a meandering arc's centre line swings out of the ring's circle
+
+
+def bend(h, deck, bearing):
+    """How far the Long Throat's centre line lies outside (+) or inside (-) its circle at a bearing: 0 everywhere in the
+    first plan.  A variant (form "meander": {deck: a diagonal's bearing}) lets one quarter of the ring wind: clockwise from
+    the spoke before the diagonal the way swings out - along the side of the square the round ring touches at its spokes,
+    never beyond it: the sector halls begin there - crosses its circle on the diagonal and swings in before the next
+    spoke, where the growth alcoves stand on longer links.  It runs true past both spokes."""
+    at = (h.form("meander") or {}).get(deck)
+    if at is None:
+        return 0.0
+    u = ((bearing - at + 180.0) % 360.0 - 180.0) / 45.0          # -1 at the spoke before the diagonal, 1 at the next
+    if abs(u) >= 1.0:
+        return 0.0
+    off = -BEND * math.sin(math.pi * u) * min(1.0, (1.0 - abs(u)) / 0.25)
+    if off > 0:
+        off = min(off, RING[1] * (1.0 / math.cos(math.radians(45.0 * (1.0 - abs(u)))) - 1.0))
+    return off
 
 
 def throat_ring(h, deck, feet, top_side=5, top_mid=7):
     """The Long Throat: a ribbed ring gallery round the column under a barrel vault, r 26..30 - the deck's patrol loop,
-    crossing every spoke (no dead ends on the trunk)."""
+    crossing every spoke (no dead ends on the trunk).  In a variant one arc of it meanders (bend)."""
     sp = annulus(AX[0], AX[1], RING[0], RING[1], feet, top_side, top_mid)
+    if (h.form("meander") or {}).get(deck) is not None:
+        rm, hw = (RING[0] + RING[1]) / 2.0, (RING[1] - RING[0]) / 2.0
+        sp = {}
+        for (x, z) in disc_cells(AX[0], AX[1], RING[1] + BEND):
+            dx, dz = x + 0.5 - AX[0], z + 0.5 - AX[1]
+            r, b = math.hypot(dx, dz), math.degrees(math.atan2(dz, dx))
+            t = (r - rm - bend(h, deck, b)) / hw
+            if abs(t) <= 1.0:
+                # (the vault springs from the way's middle: where the way runs aslant its walls are nearer than along the
+                # radius, and its roof stands as high over the racks as it does over the true ring)
+                slope = (bend(h, deck, b + 1.0) - bend(h, deck, b - 1.0)) / math.radians(2.0) / rm
+                t /= math.hypot(1.0, slope)
+                sp[(x, z)] = (feet, feet + top_side - 1 + int(round((top_mid - top_side) * (1.0 - t * t))))
     h.carve_spans("throat_d%d" % deck, sp, deck=deck, rib=4, flesh=50, centre=AX, kind="throat")
+    h.throats[deck] = sp
     return sp
+
+
+def ring_cell(h, deck, bearing):
+    """The cell in the middle of the Long Throat at a bearing."""
+    a, r = math.radians(bearing), (RING[0] + RING[1]) / 2.0 + bend(h, deck, bearing)
+    return int(math.floor(AX[0] + r * math.cos(a))), int(math.floor(AX[1] + r * math.sin(a)))
 
 
 def spokes(h, deck, feet):

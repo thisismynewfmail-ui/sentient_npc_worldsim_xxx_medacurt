@@ -6,12 +6,14 @@ deck-3 console."""
 import math
 
 from . import common as C
-from .build import (B, AIR, BONE, NORTH, EAST, SOUTH, WEST, AX, FEET, face_to)
+from .build import (B, AIR, BONE, NORTH, EAST, SOUTH, WEST, AX, DIRS4, FEET, face_to)
 from .grid import box
+
 
 def niche(h, deck, ax, az, f, room, kind, built, w=1, hgt=3, **extra):
     """A device in a niche cut into a wall (carved for every slot of the cap: an unbuilt one is an empty niche): the anchor
-    (ax, az) one step behind the stand, facing f toward it.  On the surface it stands free."""
+    (ax, az) one step behind the stand, facing f toward it.  On the surface it stands free.  `h`: the frame of the hall whose
+    wall it is (its own coordinates).  Returns the placement and the niche's cells in the plan."""
     y = FEET[deck]
     dx, dz = B.DIRS[f]
     cells = [(ax, az)]
@@ -21,7 +23,7 @@ def niche(h, deck, ax, az, f, room, kind, built, w=1, hgt=3, **extra):
     if deck:
         h.carve_spans(None, {c: (y, y + hgt - 1) for c in cells}, deck=deck, rib=0, wall=BONE, kind="alcove")
     d = h.dev(kind, (ax, y, az), f, (ax + dx, y, az + dz), room, deck, fp=[ax, y, az, ax, y + hgt - 1, az], built=built, **extra)
-    return d, cells
+    return d, h.cells(*cells)
 
 
 VIGILS = [
@@ -52,10 +54,10 @@ SEAL_DOORS = [
     (2, [(55, 44), (55, 45), (55, 46), (55, 47)], WEST, "tower"),            # the South-East Tower on deck 2
     (3, [(17, 32), (18, 32), (19, 32)], NORTH, "tower"),                     # the West Tower's foot (deck 3)
     (3, [(55, 44), (55, 45), (55, 46), (55, 47), (55, 48)], WEST, "tower"),  # the South-East Tower's foot (deck 3)
-    (2, [(28, -3), (29, -3), (30, -3), (31, -3)], SOUTH, "crown"),           # the Choir Crown's door (the Cantor's sanctum)
+    (2, None, None, "crown"),                                                # the Choir Crown's door (deck2.crown: h.crown_door)
 ]
 
-# (kind, deck, room, cells (x0, z0, x1, z1) against the room's wall; None: from the room's box)
+# (kind, deck, room, cells (x0, z0, x1, z1) against the room's wall in the room's own coordinates; None: from its box)
 TANKS = [("cistern", 3, "well_hall", None), ("sap", 3, "galley_hall", None), ("haem", 2, "sanguine", None),
          ("gel", 3, "gut_annex", (45, 37, 46, 38)), ("serum", 2, "warm_gallery", (-15, 22, -14, 23)),
          ("resin", 2, "recovery", (7, 63, 8, 64))]
@@ -112,7 +114,7 @@ def stations(h):
 
     def wall(deck, x, z, face, room, name):
         def f(built):
-            d, cells = niche(h, deck, x, z, face, room, "throatway", built, w=2, station=name, var=name)
+            d, cells = niche(h.frame(room), deck, x, z, face, room, "throatway", built, w=2, station=name, var=name)
             return d, cells
         return f
 
@@ -130,8 +132,11 @@ def stations(h):
             return d, None
         return f
 
+    # (the Sanguine Hall's station in the wall beside its spoke's mouth, wherever a variant's shift lets the spoke open)
+    dz = h.frame("sanguine").shift()[1]
     st = [lock, fold, spine(2), spine(3), wall(2, 24, 61, SOUTH, "recovery", "recovery"), hub_dock(135, "hub_blood"),
-          hub_dock(45, "hub_works"), wall(3, 61, 34, EAST, "coil_hall", "coil"), wall(2, 61, 36, EAST, "sanguine", "sanguine"),
+          hub_dock(45, "hub_works"), wall(3, 61, 34, EAST, "coil_hall", "coil"),
+          wall(2, 61, 34 - dz if dz else 36, EAST, "sanguine", "sanguine"),
           wall(1, -2, 33, EAST, "bell_well", "catacomb")]
     for fn, built in slots(h, "throatway", st):
         d, cells = fn(built)
@@ -149,15 +154,13 @@ def stations(h):
 
 def ganglia(h):
     """The Ganglion: a relay niche on every landing (bearings 315, 225, 135), knots in the big halls' walls."""
-    def coil_knot(built):
-        z0 = h.rooms["coil_hall"]["box"][2]
-        return niche(h, 3, 73, z0 - 1, SOUTH, "coil_hall", "ganglion", built, w=2, var="knot")
+    def knot(deck, x, z, f, room):
+        return lambda built: niche(h.frame(room), deck, x, z, f, room, "ganglion", built, w=2, var="knot")
 
     gl = [lambda b: C.ganglion_niche(h, 1, FEET[1], 315, b), lambda b: C.ganglion_niche(h, 2, FEET[2], 225, b),
           lambda b: C.ganglion_niche(h, 3, FEET[3], 135, b),
-          lambda b: niche(h, 2, 61, 18, EAST, "sanguine", "ganglion", b, w=2, var="knot"),
-          lambda b: niche(h, 3, -10, 5, SOUTH, "galley_hall", "ganglion", b, w=2, var="knot"),
-          lambda b: niche(h, 1, 10, 57, WEST, "shelf_s", "ganglion", b, w=2, var="knot"), coil_knot]
+          knot(2, 61, 18, EAST, "sanguine"), knot(3, -10, 5, SOUTH, "galley_hall"), knot(1, 10, 57, WEST, "shelf_s"),
+          knot(3, 73, h.frame("coil_hall").room_box("coil_hall")[2] - 1, SOUTH, "coil_hall")]
     for fn, built in slots(h, "ganglion", gl):
         fn(built)
 
@@ -166,9 +169,9 @@ def consolers(h):
     """Consolers: a bench in a 2 x 2 alcove (the effigy beside her is the browser's)."""
     def alcove(deck, bx, a, f, stand, room):
         def fn(built):
-            y = FEET[deck]
-            h.carve_spans(None, box(bx[0], bx[1], bx[2], bx[3], y, y + 2), deck=deck, rib=0, wall=BONE, kind="alcove")
-            return h.dev("consoler", (a[0], y, a[1]), f, (stand[0], y, stand[1]), room, deck,
+            y, v = FEET[deck], h.frame(room)
+            v.carve_spans(None, box(bx[0], bx[1], bx[2], bx[3], y, y + 2), deck=deck, rib=0, wall=BONE, kind="alcove")
+            return v.dev("consoler", (a[0], y, a[1]), f, (stand[0], y, stand[1]), room, deck,
                          fp=[bx[0], y, bx[1], bx[2], y + 2, bx[3]], built=built)
         return fn
 
@@ -198,9 +201,10 @@ def censers(h):
           ("pens_d1", (-11, -14, 33), (-12, -14, 33), [-16, -11, 34])]          # (in the walk before the pens' doors)
     ce = [c for c in ce if c[0] in h.rooms]
     for (room, a, s, hang), built in slots(h, "censer", ce):
-        d = h.dev("censer", a, EAST if room != "pens_d1" else WEST, s, room, 1, hang=hang,
+        v = h.frame(room)
+        d = v.dev("censer", a, EAST if room != "pens_d1" else WEST, s, room, 1, hang=hang,
                   fp=[hang[0] - 1, hang[1] - 1, hang[2] - 1, hang[0] + 1, hang[1] + 1, hang[2] + 1], built=built)
-        h.consoles.append({"cell": list(a), "dev": d["id"], "stand": list(s)})
+        v.console(a, d["id"], s)
 
 
 def second_lavage(h):
@@ -229,8 +233,8 @@ def seal_doors(h):
     gate's and the pens' doors are never slack (sap False)."""
     for (deck, cells, f, role) in SEAL_DOORS:
         y = FEET[deck]
-        if role == "crown" and h.size == "small":
-            cells = [(x, h.crown_box[3] + 1) for (x, _) in cells]
+        if role == "crown":
+            cells, f = h.crown_door
         ok = all(h.is_air(x, y, z) and h.is_air(x, y + 1, z) and h.g.get(x, y - 1, z) not in (None, AIR) for (x, z) in cells)
         if not ok:
             if h.strict:
@@ -243,30 +247,46 @@ def seal_doors(h):
 
 
 def keepers_hall(h):
-    """Deck 1's quarters (Keepers, Sentinels): twelve rest niches in the west strip between the Catacomb and the column."""
-    h.carve_spans("keepers_hall", box(13, 3, 20, 21, -14, -10), deck=1, rib=3, flesh=140, kind="quarters")
-    h.carve_spans("keepers_link", box(15, 21, 18, 28, -14, -11), deck=1, rib=0, kind="corridor")
-    for i in range(12):
-        x = 13 if i < 6 else 20
-        z = 4 + 3 * (i % 6)
-        h.dev("rest", (x, -14, z), EAST if x == 13 else WEST, (x + (1 if x == 13 else -1), -14, z), "keepers_hall", 1)
+    """Deck 1's quarters (Keepers, Sentinels): twelve rest niches, each a cell past a rib - in the west strip between the
+    Catacomb and the column, two facing rows; or, in a variant, the same hall behind the Paddock's west wall, by the
+    Drover's Ring they keep: six in the west wall, four beside the way to the Paddock, two at the hall's head."""
+    if h.form("keepers") == "paddock":
+        h.carve_spans("keepers_hall", box(13, 45, 20, 63, -14, -10), deck=1, rib=3, flesh=140, kind="quarters")
+        h.carve_spans("keepers_link", box(20, 48, 22, 51, -14, -11), deck=1, rib=0, kind="corridor")
+        spots = [(13, z, EAST) for z in range(46, 62, 3)] + [(20, z, WEST) for z in (46, 55, 58, 61)] + \
+                [(x, 63, NORTH) for x in (15, 18)]
+    else:
+        h.carve_spans("keepers_hall", box(13, 3, 20, 21, -14, -10), deck=1, rib=3, flesh=140, kind="quarters")
+        h.carve_spans("keepers_link", box(15, 21, 18, 28, -14, -11), deck=1, rib=0, kind="corridor")
+        spots = [(13, z, EAST) for z in range(4, 20, 3)] + [(20, z, WEST) for z in range(4, 20, 3)]
+    for (x, z, f) in spots:
+        dx, dz = B.DIRS[f]
+        h.dev("rest", (x, -14, z), f, (x + dx, -14, z + dz), "keepers_hall", 1)
 
 
 def ring_alcoves(h, deck):
     """Growth alcoves (3 x 3 x 4 shells) off the Long Throat ring's outer wall on the diagonals, each joined to the ring by
-    a 1-wide link stepping inward along its bearing; a bearing whose shell would open into another room is skipped."""
+    a 1-wide link stepping inward along its bearing (longer where a variant's ring swings in); a bearing whose shell would
+    open into another room - or, in a variant, stand wall to wall with one: a niche cut into that wall would join them - is
+    skipped."""
     y = FEET[deck]
     for bearing in (67.5, 157.5, 247.5, 337.5):
         a = math.radians(bearing)
         cx = int(math.floor(AX[0] + 31.5 * math.cos(a)))
         cz = int(math.floor(AX[1] + 31.5 * math.sin(a)))
         cells = [(x, z) for x in range(cx - 1, cx + 2) for z in range(cz - 1, cz + 2)]
-        if any(h.g.get(x, y, z) == AIR for (x, z) in cells):
+        beside = [] if h.var.plain else [c for (x, z) in cells for c in ((x + dx, z + dz) for dx, dz in DIRS4)
+                                         if c not in h.throats[deck]]
+        if any(h.g.get(x, y, z) == AIR for (x, z) in cells + beside):
             continue
         link = []
-        for t in range(0, 4):
+        longer = int(math.ceil(max(0.0, -C.bend(h, deck, bearing))))
+        for t in range(0, 4 + longer):
             r = 31.5 - t
-            link.append((int(math.floor(AX[0] + r * math.cos(a))), int(math.floor(AX[1] + r * math.sin(a)))))
+            c = (int(math.floor(AX[0] + r * math.cos(a))), int(math.floor(AX[1] + r * math.sin(a))))
+            if longer and link and c[0] != link[-1][0] and c[1] != link[-1][1]:
+                link.append((c[0], link[-1][1]))        # (a way of its own: nobody steps across a corner)
+            link.append(c)
         spans = {c: (y, y + 3) for c in cells}
         for c in link:
             spans.setdefault(c, (y, y + 2))
@@ -283,13 +303,13 @@ def tanks(h):
     for kind, deck, room, bx in TANKS:
         if room not in h.rooms:
             continue
-        y = FEET[deck]
-        b = h.rooms[room]["box"]
+        y, v = FEET[deck], h.frame(room)
+        b = v.room_box(room)
         if kind in ("cistern", "sap"):
             bx = (b[0], b[2] + 1, b[0] + 1, b[2] + 2)
         elif kind == "haem":
             bx = (62, b[5] - 3, 63, b[5] - 2)
-        cells = [(x, z) for x in range(bx[0], bx[2] + 1) for z in range(bx[1], bx[3] + 1)]
+        cells = v.cells(*[(x, z) for x in range(bx[0], bx[2] + 1) for z in range(bx[1], bx[3] + 1)])
         if not all(h.is_air(x, y, z) and (x, y, z) not in h.reserved for (x, z) in cells):
             if h.strict:
                 raise AssertionError("a tank could not be placed: %s %s" % (kind, cells))
@@ -301,8 +321,8 @@ def tanks(h):
             h.dcell[(x, y, z)] = tid
             for yy in range(y, y + 3):
                 h.reserve((x, yy, z))
-        h.tanks.append({"id": tid, "kind": kind, "deck": deck, "room": room, "box": [bx[0], y, bx[1], bx[2], y + 2, bx[3]],
-                        "parts": parts})
+        h.tanks.append({"id": tid, "kind": kind, "deck": deck, "room": room,
+                        "box": v.box6([bx[0], y, bx[1], bx[2], y + 2, bx[3]]), "parts": parts})
 
 
 def inmost_console(h):

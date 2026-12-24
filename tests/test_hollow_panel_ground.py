@@ -822,6 +822,16 @@ def sec_gate():
     check(not any(W.dev["occ"]) and all(KG.world(warm=60.0).dev["occ"]), "a session over before the warm-up: the gate's hive has somebody in it")
     bad, said = judged("tk_g_short", KG.sec_verbs)
     check(not bad and "release  free      at 0" in said, "... and her way out is judged (%s)" % bad)
+    # what a pass may cost: 0.3 ms, 0.02 more a place past four; a kind that reckons too much in vals() is over it, however long it is timed
+    got = [round(P.values_budget(n), 3) for n in (0, 1, 4, 5, 8, 10)]
+    check(got == [0.3, 0.3, 0.3, 0.32, 0.38, 0.42], "a pass over the panel: 0.3 ms, 0.02 more for each place past four (%s)" % got)
+    for key, turns, fits in (("tk_g_quick", 20, True), ("tk_g_slow", 12000, False)):
+        kind(key, table(slotmap={"fields": [("x", "Pull", "", "fn:x")]}), slots=8, vals=lambda self, *a, turns=turns: {"x": sum(range(turns))})
+        whole(key)
+        C = P.compiled(key)
+        bad, _ = judged(key, lambda k, C: KG.sec_size(k, C, P.struct(C, 8, None)))
+        check(bool(bad) is not fits and all("a pass <= 0.38 ms" in b for b in bad), "eight places, vals() %s (%s)" % (
+            "light: inside its time" if fits else "slow: over its time", bad))
 
 
 SECTIONS = [sec_undone, sec_refusal, sec_items, sec_speech, sec_chips, sec_locks, sec_rekey, sec_ticks, sec_tone, sec_rows, sec_many, sec_fuse, sec_fields, sec_passes, sec_horizon,

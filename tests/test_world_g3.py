@@ -321,7 +321,7 @@ def count(chs, ids):
 def world_checks(seed, size):
     from sentient.world.genesis import create_world
     t0 = time.time()
-    wm, hist, _ = create_world(seed, size)
+    wm, hist, _ = create_world(seed, size, version=3)
     feats = wm.to_features()
     ctx = G.make_context(seed, feats, hist.towns)
     print("world %d (%d blocks, generation %s) in %.1fs: %d towns" % (seed, size, feats.get("worldgen", 2), time.time() - t0, len(hist.towns)))
@@ -744,7 +744,7 @@ def terrain_world_checks(seed, size):
     from sentient.world.genesis import create_world
     for opts in ({"terrain": "tropical"}, {"terrain": "canyonlands"}):
         t0 = time.time()
-        wm, hist, _ = create_world(seed, size, options=opts)
+        wm, hist, _ = create_world(seed, size, options=opts, version=3)
         ctx = G.make_context(seed, wm.to_features(), hist.towns)
         by = wild_chunks(ctx, step=3)
         rnd = random.Random(seed + 1)
