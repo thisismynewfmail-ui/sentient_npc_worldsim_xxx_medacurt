@@ -209,8 +209,14 @@ def main():
             if n is None:
                 continue
             d = math.dist(spawned.get(nid, n.pos), k["pos"])
+            by = (n.d.get("android") or {}).get("carried")
+            if by and by in back and back[by] is not None:
+                d = max(0.0, math.dist(n.pos, back[by].pos) - 1.2)          # (in somebody's arms: it is wherever they are)
             if d > 0.75:
                 off.append((n.name, round(d, 1)))
+                rec = n.d
+                print("     %s: was at %s, appears at %s; %s, embedded %s, android %s" % (n.name, [round(v, 2) for v in k["pos"]], [round(v, 2) for v in spawned.get(nid, n.pos)], (rec.get("ctx") or {}).get("act"), rec.get("emb"),
+                                                                                             {q: v for q, v in (rec.get("android") or {}).items() if q in ("dock", "wired", "carried", "job", "rig", "st", "pod", "home")}))
         check(not off, "everyone is where they stood when the game was saved%s" % ((" (off: %s)" % off[:5]) if off else ""))
         sl = back.get(sleeper.id) if sleeper else None
         check(sl is not None and sl.sleeping and mgr.brains[sl.id].current is not None and mgr.brains[sl.id].current.name == "sleep",
@@ -248,7 +254,7 @@ def main():
         t = s.townreg.town_at(p.pos[0], p.pos[2]) or min(s.towns, key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
         caught = []
         for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)):
-            if o.alive and not o.d.get("party") and o.age >= 18 and len(caught) < 3:
+            if o.alive and not o.d.get("party") and not (o.d.get("android") or {}).get("carried") and not getattr(o, "thing", None) and o.age >= 18 and len(caught) < 3:
                 c = nav.nearest_standable(w, int(o.pos[0]) + 1, int(o.pos[1]), int(o.pos[2]), 2)
                 p.pos = [c[0] + 0.5, c[1], c[2] + 0.5]
                 s._handle(conn, {"t": "capsule", "op": "capture", "id": o.id})
@@ -303,7 +309,11 @@ def main():
         lost = [mgr.index[nid]["name"] for nid in wild if nid not in spawned]
         check(not lost, "after a reload everyone out here is back, though their town is far away%s" % ((" (missing: %s)" % lost) if lost else ""))
         off = [(mgr.index[nid]["name"], round(math.dist(spawned[nid], wild[nid]), 1)) for nid in wild if nid in spawned
-               and math.dist(spawned[nid], wild[nid]) > 0.75]
+               and (math.hypot(spawned[nid][0] - wild[nid][0], spawned[nid][2] - wild[nid][2]) > 0.75 or abs(spawned[nid][1] - wild[nid][1]) > 1.3)]          # (caught in the middle of a hop: on the ground)
+        for nm, _d in off:
+            q = next(nid for nid in wild if mgr.index[nid]["name"] == nm)
+            print("     %s was at %s, appears at %s; %s; ground %s" % (nm, [round(v, 2) for v in wild[q]], [round(v, 2) for v in spawned[q]], {k: v for k, v in (mgr.active[q].d if q in mgr.active else {}).items() if k in ("emb", "loc", "ctx")},
+                                                                        [(yy, s.world.get(int(math.floor(wild[q][0])), yy, int(math.floor(wild[q][2])))) for yy in range(int(wild[q][1]) - 2, int(wild[q][1]) + 3)]))
         check(not off, "exactly where they were%s" % ((" (off: %s)" % off) if off else ""))
 
         # ---- someone held (on the collar) stays put while the player is away, whatever the background does

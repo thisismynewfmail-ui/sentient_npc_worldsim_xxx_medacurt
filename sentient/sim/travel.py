@@ -87,6 +87,8 @@ from ..world.chunk import H
 from ..items import items as I
 from ..items import clothing as C
 from ..items.inventory import Inventory
+from ..build.city_engine import street_y
+from ..world.lie import lie_of
 from ..ai import nav
 from ..ai import routes as R
 from ..ai import situation as SIT
@@ -685,9 +687,9 @@ class Travel:
     def _plan_of(self, t):
         pl = self._plans.get(t["id"])
         if pl is None:
-            from ..build.city_engine import plan_town
+            from ..build.city_engine import kept_plan
             try:
-                pl = plan_town(t, self.s.seed)
+                pl = kept_plan(t, self.s.seed)
             except Exception:
                 errors.report("fast travel")
                 pl = {"streets": {}, "plots": [], "y": int(t.get("h", 64) or 64), "cx": t["x"], "cz": t["z"]}
@@ -1268,6 +1270,7 @@ class Travel:
             spot = self._fallback_spot(job)
             if spot:
                 s.player.pos = spot
+                s.jumped()
                 s.app.broadcast({"t": "correct", "pos": spot, "respawn": True})
         except Exception:
             errors.report("fast travel")
@@ -1624,6 +1627,7 @@ class Travel:
             p.hold_full()
         job["arrived"] = time.time()
         summary = self._summary(job, where)
+        s.jumped()
         s.app.broadcast({"t": "correct", "pos": p.pos, "respawn": True})
         s.app.broadcast({"t": "travel", "phase": "arrive", "to": dest["name"], "tid": dest["id"], "kind": dest["kind"], "pos": p.pos,
                          "yaw": round(p.yaw, 4), "summary": summary, "clock": s.clock.state(), "where": where})
@@ -1828,6 +1832,8 @@ class Travel:
                         pen = OPEN_KINDS[e["kind"]]
                     elif (x, z) not in streets:
                         pen = 2.0                             # open ground off the streets: a yard, a verge
+                    if y_ref is not None and "sy" in plan:
+                        y_ref = street_y(plan, x, z) + 1 if (x, z) in streets else lie_of(t).y(x, z) + 1      # (generation 4: the cell's own level)
                     pos = self._stand_cell(x, z, y_ref) if y_ref is not None else None
                     if pos is None:
                         pos = self._stand_cell(x, z)          # the ground on top (the land over a buried street)

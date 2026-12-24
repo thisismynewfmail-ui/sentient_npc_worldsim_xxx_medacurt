@@ -17,6 +17,7 @@ whoever gets to it first.
 import math
 import random
 
+from ..core import turns as TURNS
 from ..core.rng import hash64
 from ..items import items as I
 from ..world import blocks as B
@@ -113,6 +114,7 @@ class Place:
         self.at = tuple(at) if at else None
         self.spots, self.by = [], {}
         self.read_t, self.dirty, self.whole = -1e9, True, False
+        self.lead = TURNS.start(hash64(key, "turn") % 100 * 0.15)                         # (s) read again this much sooner: not all of them in one step
         self.claims, self.bad = {}, {}                                                   # spot id -> (who, until);  spot id -> not before
         self.visits = {}                                                                 # who -> {"t": since, "seen": last, "g": greeted, "r": recommended to}
         self.using = {}                                                                  # who -> [what of theirs will be left, for how long, where]
@@ -159,7 +161,7 @@ class Place:
     def read(self, world, now):
         """What there is here, off the blocks: [{"id", "k", "p", "n"}]; where to stand for each is found when it is wanted."""
         x0, y0, z0, x1, y1, z1 = self.box
-        y0, y1 = max(1, y0), min(126, y1)
+        y0, y1 = max(1, y0), min(H - 2, y1)
         spots, floors, whole = [], [], True
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
@@ -188,6 +190,9 @@ class Place:
         if len(spots) > MAX_SPOTS:
             r = random.Random(hash64(self.key, "spots"))
             spots = r.sample(spots, MAX_SPOTS)
+        rooms = (self.e or {}).get("rooms") or ()
+        if rooms:                                                     # (not the dark under the roof: nobody gets in there)
+            floors = [c for c in floors if any(r["x0"] <= c[0] <= r["x1"] and r["z0"] <= c[2] <= r["z1"] and 0 <= c[1] - r["y"] <= 1 for r in rooms)]
         if len(floors) > 36:
             floors = random.Random(hash64(self.key, "floor")).sample(floors, 36)
         spots += [{"id": "floor:%d,%d,%d" % c, "k": "floor", "p": c, "n": "floor", "l": "floor", "s": c} for c in floors]
@@ -209,7 +214,7 @@ class Place:
 
     def fresh(self, now):
         """Read again if anything has changed, or it has been a while."""
-        if self.dirty and now - self.read_t > 1.0 or now - self.read_t > RESCAN or not self.whole and now - self.read_t > 5.0 or now < self.read_t:
+        if self.dirty and now - self.read_t > 1.0 or now - self.read_t > RESCAN - self.lead or not self.whole and now - self.read_t > 5.0 or now < self.read_t:
             if self.dirty:
                 for s in self.spots:
                     s.pop("s", None) if s["k"] != "floor" else None
@@ -444,7 +449,7 @@ class Places:
         self.all = {}
         self.saved = {}
         self.t = 0.0
-        self.acc = 0.0
+        self.acc = TURNS.start(0.5)
 
     def to_json(self):
         now = self.s.clock.t

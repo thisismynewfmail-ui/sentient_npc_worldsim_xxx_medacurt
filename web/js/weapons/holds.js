@@ -150,13 +150,13 @@ const HOLDS = {
     aim(o, C) {
       const x = C.cW / 2 - 0.2, y = C.cH - 1.55, z = -C.cD / 2 + 0.2;
       toward(o, C, x, y, z); shouldered(o, C); o.L = 'fore'; o.pR.set(1, -0.45, 0.55);
-      const b = o.b; b[TW] = -0.55; b[PW] = -0.22; b[BOW] = 0.1; b[NOD] = 0.1; b[COCK] = 0.15; feet(o, -2.5, -3.2, 3.1, 2.7, 0.8);
+      const b = o.b, w = side(C, 0.55); b[TW] = -w; b[PW] = -0.4 * w; b[BOW] = 0.1; b[NOD] = 0.1; b[COCK] = 0.15; feet(o, -2.5, -3.2, 3.1, 2.7, 0.8);
     },
     // from the hip: in a hurry, or a farmer with a shotgun
     hip(o, C) {
       const x = C.cW / 2 + 0.6, y = -0.9, z = -1.4;
       toward(o, C, x, y, z); V(o.F, x, y, z); o.L = 'fore'; o.pR.set(0.7, -0.2, 1);
-      const b = o.b; b[TW] = -0.42; b[PW] = -0.2; b[BOW] = 0.05; feet(o, -3, -2.6, 3.2, 2.4, 1.2);
+      const b = o.b, w = side(C, 0.42); b[TW] = -w; b[PW] = -0.2 - 0.4 * (w - 0.42); b[BOW] = 0.05; feet(o, -3, -2.6, 3.2, 2.4, 1.2);
     },
     // it is a stick, to them: held by the barrel in both hands, the stock up over the shoulder
     club(o, C) {
@@ -341,9 +341,12 @@ HOLDS.heavy.club = HOLDS.heavy.hang;
 function shouldered(o, C) {
   o.F.set(C.cW / 2 - 0.2, C.cH - 1.55, -C.cD / 2 + 0.2).addScaledVector(o.D, -C.M.sx); o.F.y -= C.M.sy * 0.6;
 }
+// how far they turn their side to what they aim at: as far as it takes for the left hand to get to the gun across them (rad)
+function side(C, usual) { return C.k < 1 ? clamp(Math.acos(clamp((0.76 * C.R) / (C.sx + C.cW / 2 - 0.2), 0.4, 1)), usual, 1.05) : usual; }
 // a minigun by its two top handles; a projector on the right hip, its side handle in the other hand
 function heavyAt(o, C) {
-  if (C.M.dn < -3) V(o.F, C.cW / 2 - 1.2, -2.7, -C.cD / 2 - 3.2 - C.bu * 0.3); else V(o.F, C.cW / 2 + 0.6, -3.4, -C.cD / 2 - 2.6);
+  const n = Math.min(1, (1 - (C.k ?? 1)) * 3), x = (a) => a + (1.3 - a) * n;                  // (short arms: before the middle of them, and higher)
+  if (C.M.dn < -3) V(o.F, x(C.cW / 2 - 1.2), -2.7 + n * 2.7, -C.cD / 2 - 3.2 - C.bu * 0.3); else V(o.F, x(C.cW / 2 + 0.6), -3.4 + n * 1.3, -C.cD / 2 - 2.6 - C.bu * 0.3 * n);
   o.L = 'fore'; o.pR.set(1, -0.2, 0.8); o.pL.set(-1, -0.3, 0.5);
 }
 // a point kept on them

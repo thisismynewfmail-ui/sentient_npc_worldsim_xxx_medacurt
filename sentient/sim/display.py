@@ -1991,7 +1991,7 @@ class DisplayStands:
                 seen = n.d.setdefault("seen_device", {})
                 if now - seen.get(key, -1e9) < GAME_DAY:
                     continue
-                eye = (n.pos[0], n.pos[1] + (1.25 if n.crouch else 1.62), n.pos[2])
+                eye = (n.pos[0], n.pos[1] + n.eye_height(), n.pos[2])
                 if P.raycast_visibility(w, eye, plate) <= 0.4:
                     continue
                 seen[key] = now
@@ -2029,7 +2029,7 @@ class DisplayStands:
             try:
                 TR.tick(mgr, n, now)
                 if cells and not n.d.get("display"):
-                    eye = (n.pos[0], n.pos[1] + 1.62, n.pos[2])
+                    eye = (n.pos[0], n.pos[1] + n.eye_height(), n.pos[2])
                     near = [c for c in cells if math.dist(n.pos, (c[0] + 0.5, c[1], c[2] + 0.5)) < NEAR_DEVICE_R
                             and P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + PLATE_H + 0.05, c[2] + 0.5)) > 0.4]
                     if near:
