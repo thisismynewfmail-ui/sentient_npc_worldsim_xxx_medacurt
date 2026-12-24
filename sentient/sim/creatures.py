@@ -992,7 +992,7 @@ class CreatureManager:
         out = []
         season = self.s.clock.season
         for c in self.items.values():
-            if math.dist(c.pos, ppos) > 72:
+            if math.dist(c.pos, ppos) > 72 + 14.0 * max(0.0, c.h * c.size - 1.6):          # (an elephant, a whale is seen from further off)
                 continue
             e = {"id": c.id, "type": "creature", "sp": c.species, "model": c.model, "p": [round(v, 3) for v in c.pos],
                  "yaw": round(c.yaw, 3), "anim": c.anim, "dead": not c.alive, "size": round(c.size, 2), "coat": c.coat(season),
@@ -1000,6 +1000,12 @@ class CreatureManager:
                  "w": c.w, "h": c.h, "owner": c.owner, "sex": c.genome.sex}
             if c.air:
                 e["air"] = 1
+            if self.rt - getattr(c, "blow", -9.0) < 1.0:
+                e["blow"] = 1
+            if getattr(c, "leap", False):
+                e["leap"] = 1
+            if self.rt - getattr(c, "splash", -9.0) < 0.8:
+                e["spl"] = 1
             if c.body.marks or c.pace < 1.0 or c.body.unconscious or c.down_until > 0.0:
                 BEASTS.shown(c, self.s.clock.t, self.tick, e)
             out.append(e)

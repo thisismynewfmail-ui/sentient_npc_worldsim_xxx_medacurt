@@ -28,9 +28,9 @@ const TAU = Math.PI * 2;
 
 // what sort of animal: how it moves about it, and how it cries out
 const KINDS = {
-  dog: 'wolf fox white_fox rad_hound dog', cat: 'cat lion jaguar', bear: 'bear polar_bear', cow: 'cow yak', horse: 'horse', goat: 'goat mountain_goat sheep camel deer elk',
-  pig: 'pig boar', rodent: 'rabbit snow_hare marmot red_panda scavenger_rat', bird: 'parrot crane pheasant vulture chicken', bug: 'crab bee scorpion spider cave_crawler',
-  lizard: 'ember_lizard crocodile', frog: 'frog', fish: 'fish', dead: 'risen_dead skeleton ghoul night_stalker',
+  dog: 'wolf fox white_fox rad_hound dog', cat: 'cat lion jaguar', bear: 'bear polar_bear', cow: 'cow yak bison elephant', horse: 'horse zebra giraffe', goat: 'goat mountain_goat sheep camel deer elk husk_stag',
+  pig: 'pig boar', rodent: 'rabbit snow_hare marmot red_panda scavenger_rat squirrel otter', bird: 'parrot crane pheasant vulture chicken owl eagle gull duck wire_crane', bug: 'crab bee scorpion spider cave_crawler seam_tick lamp_moth',
+  lizard: 'ember_lizard crocodile seal sea_turtle plate_tortoise', frog: 'frog', fish: 'fish dolphin shark whale jellyfish', dead: 'risen_dead skeleton ghoul night_stalker',
 };
 const KIND = {};
 for (const [k, l] of Object.entries(KINDS)) for (const sp of l.split(' ')) KIND[sp] = k;
@@ -50,101 +50,146 @@ function box(cx, cy, cz, w, h, d, f, u, v, o) {
   return o;
 }
 
-// the hide at a body part's face (0 front, 1 back, 2 left, 3 right) and place on it, in the frame of the node it is on
+// the hide at a body part's face (0 front, 1 back, 2 left, 3 right) and place on it, in the frame of the node it is on.  A part has a box
+// (where its blocks are: fauna/plans.js); the place on that is carried in to the hide itself - once: an animal's blocks do not change
 export function placeOn(M, part, f, u, v, o = IN) {
-  const g = M.geo;
-  f = f | 0;
-  const no = legNo(part);
-  if (no >= 0 && no < 2 && M.claws && /hand/.test(part)) { o.node = M.claws[no]; return box(0, g.Ho * 0.1, -g.L * 0.45, g.W * 0.26, g.Ho * 0.55, g.L * 0.22, f, u, v, o); }      // (pincers)
+  const C = M._spots || (M._spots = new Map()), key = part + (f | 0) + '/' + Math.round(u * 100) + '/' + Math.round(v * 100); let s = C.get(key);
+  if (!s) { s = find(M, part, f | 0, u, v, { n: new THREE.Vector3(), p: new THREE.Vector3(), node: null }); if (C.size > 240) C.clear(); C.set(key, s); }
+  o.node = s.node; o.p.copy(s.p); o.n.copy(s.n); return o;
+}
+// the blocks that hang on a node, and the box they fill
+const meshOf = (M, node) => (node === M.root ? M.body : node.isMesh ? node : node.children.find((c) => c.isMesh)) || null;
+const boxOf = (mesh) => { const g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox(); return g.boundingBox; };
+const A3 = new THREE.Vector3(), B3 = new THREE.Vector3(), C3 = new THREE.Vector3(), RAY = new THREE.Ray(), HIT = new THREE.Vector3(), E1 = new THREE.Vector3(), E2 = new THREE.Vector3();
+// from outside at p, going against n: where the blocks of a mesh are met (p is moved there, n becomes the way out of the hide), or false
+function onto(mesh, p, n) {
+  const g = mesh.geometry, P = g.attributes.position, I = g.index, count = I ? I.count : P.count, far = 40; let best = 1e9, bi = -1;
+  RAY.origin.copy(p).addScaledVector(n, far); RAY.direction.copy(n).negate();
+  for (let i = 0; i < count; i += 3) {
+    A3.fromBufferAttribute(P, I ? I.getX(i) : i); B3.fromBufferAttribute(P, I ? I.getX(i + 1) : i + 1); C3.fromBufferAttribute(P, I ? I.getX(i + 2) : i + 2);
+    if (RAY.intersectTriangle(A3, B3, C3, true, HIT)) { const d = HIT.distanceTo(RAY.origin); if (d < best) { best = d; bi = i; } }
+  }
+  if (bi < 0) return false;
+  p.copy(RAY.origin).addScaledVector(RAY.direction, best); const i = bi; A3.fromBufferAttribute(P, I ? I.getX(i) : i); B3.fromBufferAttribute(P, I ? I.getX(i + 1) : i + 1); C3.fromBufferAttribute(P, I ? I.getX(i + 2) : i + 2);
+  n.copy(E1.subVectors(B3, A3).cross(E2.subVectors(C3, A3)).normalize()); return true;
+}
+// ... trying nearer and nearer to the middle c when there is nothing where it was looked for
+function land(mesh, o, c) {
+  if (!mesh) return o; const p0 = o.p.clone(), n0 = o.n.clone();
+  for (const k of [0, 0.25, 0.5, 0.75, 0.95]) { o.p.copy(p0); o.n.copy(n0); for (const a of ['x', 'y', 'z']) if (Math.abs(n0[a]) < 0.5) o.p[a] += (c[a] - p0[a]) * k; if (onto(mesh, o.p, o.n)) return o; }
+  o.p.copy(p0); o.n.copy(n0); return o;
+}
+const MIDB = new THREE.Vector3(), SPAN = new THREE.Vector3();
+const faceOf = (b, f, u, v, o) => { b.getCenter(MIDB); b.getSize(SPAN); return box(MIDB.x, MIDB.y, MIDB.z, SPAN.x, SPAN.y, SPAN.z, f, u, v, o); };
+// a leg: the pieces it is made of ([node, from, to, how thick there, and there], ...) and how far along it a place is (0 the hip .. 1 the foot)
+const pathOf = (L) => L.userData.path || (L.userData.path = [[L, [0, 0, 0], [0, -0.3, 0], 0.05, 0.05]]);
+const plen = (s) => Math.hypot(s[2][0] - s[1][0], s[2][1] - s[1][1], s[2][2] - s[1][2]);
+function along(L, q) { const P = pathOf(L), all = P.reduce((a, s) => a + plen(s), 0); let d = clamp(q) * all; for (const s of P) { const l = plen(s); if (d <= l || s === P[P.length - 1]) return [s, clamp(d / l)]; d -= l; } return null; }
+
+function find(M, part, f, u, v, o) {
+  const no = legNo(part), n = M.legs.length;
+  if (no >= 0 && no < 2 && M.claws && /hand/.test(part)) { o.node = M.claws[no]; const m = meshOf(M, o.node); faceOf(boxOf(m), f, u, v, o); return land(m, o, MIDB.clone()); }      // (pincers)
   if (no >= 0) {
     // a leg - or, of what has two of them, a wing for an arm
-    const n = M.legs.length, seg = /upper_arm|thigh/.test(part) ? [0.06, 0.4] : /forearm|shin/.test(part) ? [0.46, 0.36] : [0.82, 0.16];
+    const seg = /upper_arm|thigh/.test(part) ? [0.06, 0.4] : /forearm|shin/.test(part) ? [0.46, 0.36] : [0.82, 0.16];
     if (n === 2 && no < 2 && M.wings) {
-      o.node = M.wings[no]; const s = no ? 1 : -1;
-      o.p.set(s * M.geo.W * (0.12 + 0.6 * (seg[0] + seg[1] * v)), M.geo.W * 0.03, (u - 0.5) * g.L * 0.5); o.n.set(0, 1, 0);
-      return o;
+      const q = seg[0] + seg[1] * v, arm = q < 0.48; o.node = M.folds ? (arm ? M.folds[no] : M.hands[no]) : M.wings[no]; const m = meshOf(M, o.node), b = boxOf(m), s = no ? 1 : -1; b.getSize(SPAN); b.getCenter(MIDB);
+      const k = M.folds ? (arm ? q / 0.48 : (q - 0.48) / 0.52) : q; o.p.set(s * SPAN.x * k * 0.94, b.max.y, b.min.z + SPAN.z * u); o.n.set(0, 1, 0); return land(m, o, MIDB.clone());
     }
     const i = n === 4 ? no : n === 2 ? no % 2 : n === 8 ? (no < 2 ? 0 : 4) + (u < 0.5 ? 0 : 2) + no % 2 : -1;
     if (n === 8) u = (u * 2) % 1;                                    // (which of the two pairs: by u)
     if (i >= 0) {
-      o.node = M.legs[i];
-      return box(0, -g.legH * (seg[0] + seg[1] / 2), 0, g.legT, g.legH * seg[1], g.legT, f, u, v, o);
+      const [s, k] = along(M.legs[i], seg[0] + seg[1] * v), w = s[3] + (s[4] - s[3]) * k, c = [0, 1, 2].map((a) => s[1][a] + (s[2][a] - s[1][a]) * k); o.node = s[0];
+      box(c[0], c[1], c[2], w, w * 0.1, w, f, u, 0.5, o); return land(meshOf(M, s[0]), o, new THREE.Vector3(...c));
     }
     part = no < 2 ? 'chest' : 'pelvis';
   }
-  if (part === 'head' && M.head) { const q = M.head.geometry.parameters; o.node = M.head; return box(0, 0, 0, q.width, q.height, q.depth, f === 1 ? 2 + (u > 0.5 ? 1 : 0) : f, u, v, o); }
-  if (part === 'neck' && M.neck) { o.node = M.neck; const h = Math.max(g.hs * 0.5, M.head.position.y), w = Math.max(g.hs * 0.45, g.W * 0.3); return box(0, h * 0.4, 0, w, h * 0.7, w, f === 1 ? 2 + (u > 0.5 ? 1 : 0) : f, u, v, o); }
+  if (part === 'head' && M.head) { const q = M.head.geometry.parameters; o.node = M.head; box(0, 0, 0, q.width, q.height, q.depth, f === 1 ? 2 + (u > 0.5 ? 1 : 0) : f, u, v, o); return land(M.head, o, new THREE.Vector3()); }
+  if (part === 'neck') { const m = M.neck && M.neck.children.find((c) => c.isMesh && c !== M.head); if (m) { o.node = M.neck; faceOf(boxOf(m), f === 1 ? 2 + (u > 0.5 ? 1 : 0) : f, u, v, o); return land(m, o, MIDB.clone()); } part = 'chest'; }
   // the trunk: its fore part, the barrel, the hindquarters
-  o.node = M.root;
-  const [z0, z1] = part === 'chest' ? [-0.5, -0.16] : part === 'abdomen' ? [-0.16, 0.2] : part === 'pelvis' ? [0.2, 0.5] : part === 'buttocks' ? [0.35, 0.5] : [-0.35, 0.35];
-  if (part === 'back') { o.p.set((u - 0.5) * g.W * 0.8, g.y + g.Ho / 2, (v - 0.5) * g.L * 0.75); o.n.set(0, 1, 0); }
-  else {
-    if (part === 'buttocks') f = 1;
-    else if (f === 0 && part !== 'chest' || f === 1 && part !== 'pelvis') { f = u < 0.5 ? 2 : 3; u = (u * 2) % 1; }       // (its flank, then: nobody sees the belly from in front)
-    box(0, g.y, (z0 + z1) / 2 * g.L, g.W, g.Ho, (z1 - z0) * g.L, f, u, v, o);
-  }
-  if (g.round) {
-    // (a bird's, a fish's body is round)
-    const a = g.W * 0.5, b = g.Ho * 0.5, c = g.L * 0.5, q = o.p; q.y -= g.y;
-    const k = Math.hypot(q.x / a, q.y / b, q.z / c) || 1; q.multiplyScalar(1 / k);
-    o.n.set(q.x / (a * a), q.y / (b * b), q.z / (c * c)).normalize(); q.y += g.y;
-  }
-  return o;
+  o.node = M.root; if (!M.body) { const g = M.geo; return box(0, g.y, 0, g.W, g.Ho, g.L, f, u, v, o); }
+  const b = boxOf(M.body), [z0, z1] = ZONE[part] || [0.15, 0.85]; b.getSize(SPAN); b.getCenter(MIDB);
+  if (part === 'back') { o.p.set(MIDB.x + (u - 0.5) * SPAN.x * 0.8, b.max.y, MIDB.z + (v - 0.5) * SPAN.z * 0.8); o.n.set(0, 1, 0); return land(M.body, o, MIDB.clone()); }
+  if (part === 'buttocks') f = 1;
+  else if (f === 0 && part !== 'chest' || f === 1 && part !== 'pelvis') { f = u < 0.5 ? 2 : 3; u = (u * 2) % 1; }       // (its flank, then: nobody sees the belly from in front)
+  const R2 = M.legs.length ? UPTO[part + f] : null; if (R2) v = R2[0] + (R2[1] - R2[0]) * v; const cz = b.min.z + (z0 + z1) / 2 * SPAN.z, top = f < 2 ? ends(M)[f] : b.max.y, cy = (top + b.min.y) / 2; b.getSize(SPAN); b.getCenter(MIDB);
+  box(MIDB.x, cy, f < 2 ? MIDB.z : cz, SPAN.x, top - b.min.y, f < 2 ? SPAN.z : (z1 - z0) * SPAN.z, f, u, v, o);
+  return land(M.body, o, new THREE.Vector3(MIDB.x, cy, cz));
 }
+// which of its height is meant, by part and side (the rump above and the buttocks under it, the breast under the neck)
+const UPTO = { pelvis1: [0, 0.42], buttocks1: [0.42, 1], chest0: [0.4, 1] };
+// how high the trunk is at its two ends (a bison's rump is far under its hump): [front, rear]
+function ends(M) {
+  if (M._ends) return M._ends; const b = boxOf(M.body), at = (k) => { const p = new THREE.Vector3((b.min.x + b.max.x) / 2, 0, b.min.z + (b.max.z - b.min.z) * k), n = new THREE.Vector3(0, 1, 0); return onto(M.body, p, n) ? p.y : b.max.y; };
+  return (M._ends = [at(0.1), at(0.9)]);
+}
+// how far along the trunk each part is (0 its front .. 1 its rear)
+const ZONE = { chest: [0, 0.34], abdomen: [0.34, 0.7], pelvis: [0.7, 1], buttocks: [0.85, 1] };
 
 // ---- and back: the part of it under a ray, and where on that (what the player aims at) - {part, face, u, v, t}, or null
-const RC = new THREE.Raycaster(), BALL = new THREE.Sphere(), INV = new THREE.Matrix4(), HP = new THREE.Vector3(), HN = new THREE.Vector3();
+const RC = new THREE.Raycaster(), BALL = new THREE.Sphere(), INV = new THREE.Matrix4(), HP = new THREE.Vector3(), HN = new THREE.Vector3(), QP = new THREE.Vector3();
 const SEG = [[0.44, 0.06, 0.4, 'upper_arm', 'thigh'], [0.82, 0.46, 0.36, 'forearm', 'shin'], [9, 0.82, 0.16, 'hand', 'foot']];
-function boxAt(cx, cy, cz, w, h, d, p, n, r) {
-  const f = r.face = n.z < -0.5 ? 0 : n.z > 0.5 ? 1 : n.x > 0.5 ? 3 : n.x < -0.5 ? 2 : Math.abs(p.x - cx) / w > Math.abs(p.z - cz) / d ? (p.x > cx ? 3 : 2) : p.z > cz ? 1 : 0;
+let BOXD = null;                                                 // (the box a place was told in last: refine() tries its other sides)
+function boxAt(cx, cy, cz, w, h, d, p, n, r, force = -1) {
+  BOXD = [cx, cy, cz, w, h, d]; const f = r.face = force >= 0 ? force : n.z < -0.5 && Math.abs(n.z) >= Math.abs(n.x) ? 0 : n.z > 0.5 && Math.abs(n.z) >= Math.abs(n.x) ? 1 : n.x > 0.4 ? 3 : n.x < -0.4 ? 2 : Math.abs(p.x - cx) / w > Math.abs(p.z - cz) / d ? (p.x > cx ? 3 : 2) : p.z > cz ? 1 : 0;
   r.u = f === 0 ? (cx + w / 2 - p.x) / w : f === 1 ? (p.x - cx + w / 2) / w : f === 2 ? (p.z - cz + d / 2) / d : (cz + d / 2 - p.z) / d;
   r.v = (cy + h / 2 - p.y) / h;
   return r;
 }
+// is the place told really the place that was met?  if not, by another side of the same box
+const TRY = { n: new THREE.Vector3(), p: new THREE.Vector3(), node: null }, WAS = new THREE.Vector3();
+function refine(M, r, at, p, leg, half) {
+  const off = (q) => { const o = placeOn(M, q.part, q.face, q.u, q.v, TRY); return WAS.copy(o.p).applyMatrix4(o.node.matrixWorld).distanceTo(at); };
+  done(r); let best = off(r); if (best < 0.045 * M.geo.H || !BOXD) return r; const b = BOXD.slice(), v = r.v;
+  for (let f = 0; f < 4; f++) { if (f === r.face || r.part === 'head' && f === 1 || (r.part === 'neck' && f === 1)) continue; const q = boxAt(...b, p, null, { part: r.part }, f); if (leg) { q.v = v; if (half >= 0) q.u = clamp(q.u, 0, 0.98) / 2 + half; } done(q); const d = off(q); if (d < best - 1e-4) { best = d; r.face = q.face; r.u = q.u; r.v = q.v; } }
+  return r;
+}
 export function partAt(M, origin, dir, max = 300) {
   const g = M.geo, e = M.group.matrixWorld.elements;
-  BALL.center.set(e[12], e[13] + g.H * 0.5, e[14]); BALL.radius = g.L * 0.5 + g.H + 0.4;
+  BALL.center.set(e[12], e[13] + g.H * 0.5, e[14]); BALL.radius = Math.max(g.L * 0.5 + g.H, (g.long || 0)) + 0.4;
   RC.set(origin, dir); RC.far = max;
   if (!RC.ray.intersectsSphere(BALL)) return null;
   M.group.updateMatrixWorld(true);
-  const hit = RC.intersectObject(M.group, true)[0];
+  const hit = RC.intersectObject(M.group, true).find((h) => h.object.visible && !h.object.userData.mark);
   if (!hit) return null;
   let o = hit.object, i = -1, node = null, what = '';
   for (; o && o !== M.group && !what; o = o.parent) {
     if (o === M.head) { what = 'head'; node = o; } else if (o === M.neck) { what = 'neck'; node = o; } else if (o === M.tail) { what = 'tail'; node = M.root; }
-    else if ((i = M.legs.indexOf(o)) >= 0) { what = 'leg'; node = o; } else if (M.wings && (i = M.wings.indexOf(o)) >= 0) { what = 'wing'; node = o; } else if (M.claws && (i = M.claws.indexOf(o)) >= 0) { what = 'claw'; node = o; }
+    else if ((i = M.legs.indexOf(o)) >= 0) { what = 'leg'; node = o; } else if (M.wings && (i = M.wings.indexOf(o)) >= 0) { what = M.legs.length === 2 ? 'wing' : 'trunk'; node = what === 'wing' ? o : M.root; } else if (M.claws && (i = M.claws.indexOf(o)) >= 0) { what = 'claw'; node = o; }
   }
   if (!what) { what = 'trunk'; node = M.root; }
-  INV.copy(node.matrixWorld).invert();
-  const p = HP.copy(hit.point).applyMatrix4(INV), n = hit.face ? HN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).transformDirection(INV) : HN.set(0, 0, -1);
-  const r = { part: 'chest', face: 0, u: 0.5, v: 0.5, t: hit.distance };
-  if (what === 'head') { const q = M.head.geometry.parameters; r.part = 'head'; boxAt(0, 0, 0, q.width, q.height, q.depth, p, n, r); }
-  else if (what === 'neck') { const h = Math.max(g.hs * 0.5, M.head.position.y), w = Math.max(g.hs * 0.45, g.W * 0.3); r.part = 'neck'; boxAt(0, h * 0.4, 0, w, h * 0.7, w, p, n, r); }
-  else if (what === 'tail') { r.part = 'buttocks'; r.face = 1; r.v = 0.25; }
-  else if (what === 'claw') { r.part = (i ? 'r' : 'l') + '_hand'; boxAt(0, g.Ho * 0.1, -g.L * 0.45, g.W * 0.26, g.Ho * 0.55, g.L * 0.22, p, n, r); }
-  else if (what === 'wing' || what === 'leg') {
-    const k = M.legs.length, s = i % 2 ? 'r_' : 'l_';
-    {
-      const q = clamp(what === 'wing' ? (Math.abs(p.x) / g.W - 0.12) / 0.6 : -p.y / Math.max(0.01, g.legH)), S = SEG.find((x) => q < x[0]);
-      r.part = s + S[what === 'wing' || (k === 4 && i < 2) || (k === 8 && i < 4) ? 3 : 4];
-      if (what === 'leg') boxAt(0, 0, 0, g.legT, 1, g.legT, p, n, r); else { r.face = 1; r.u = p.z / (g.L * 0.5) + 0.5; }
-      r.v = (q - S[1]) / S[2];
-      if (k === 8 && what === 'leg') r.u = clamp(r.u, 0, 0.98) / 2 + (i % 4 < 2 ? 0 : 0.5);
-    }
-  } else {
-    if (g.round) {
-      // (out from its middle to the box it is told in: placeOn)
-      const a = g.W * 0.5, b = g.Ho * 0.5, c = g.L * 0.5; p.y -= g.y; const x = Math.abs(p.x) / a, y = Math.abs(p.y) / b, z = Math.abs(p.z) / c, k = Math.max(x, y, z) || 1;
-      p.multiplyScalar(1 / k); if (k === x) n.set(Math.sign(p.x), 0, 0); else if (k === y) n.set(0, Math.sign(p.y), 0); else n.set(0, 0, Math.sign(p.z)); p.y += g.y;
-    }
-    if (n.y > 0.6) { r.part = 'back'; r.face = 1; r.u = p.x / (g.W * 0.8) + 0.5; r.v = p.z / (g.L * 0.75) + 0.5; return done(r); }
-    const z = p.z / g.L, rear = n.z > 0.6;
-    const [part, z0, z1] = rear ? ['buttocks', 0.35, 0.5] : z < -0.16 ? ['chest', -0.5, -0.16] : z < 0.2 ? ['abdomen', -0.16, 0.2] : ['pelvis', 0.2, 0.5];
-    r.part = part;
-    if (n.y < -0.6) n.set(p.x > 0 ? 1 : -1, 0, 0);                                // (from below: its belly)
-    boxAt(0, g.y, (z0 + z1) / 2 * g.L, g.W, g.Ho, (z1 - z0) * g.L, p, n, r);
+  const into = (nd) => { INV.copy(nd.matrixWorld).invert(); HP.copy(hit.point).applyMatrix4(INV); if (hit.face) HN.copy(hit.face.normal).transformDirection(hit.object.matrixWorld).transformDirection(INV); else HN.set(0, 0, -1); return HP; };
+  const r = { part: 'chest', face: 0, u: 0.5, v: 0.5, t: hit.distance }, p = into(node), n = HN; let leg = false, half = -1; BOXD = null;
+  if (what === 'neck' && !(M.neck.children.some((c) => c.isMesh && c !== M.head))) { what = 'trunk'; into(M.root); }
+  if (what === 'head') { const q = M.head.geometry.parameters; r.part = 'head'; boxAt(0, 0, 0, q.width, q.height, q.depth, p, n, r); if (r.face === 1) { r.face = p.x > 0 ? 3 : 2; r.u = r.face === 2 ? 0.98 : 0.02; } }
+  else if (what === 'neck') { const b = boxOf(M.neck.children.find((c) => c.isMesh && c !== M.head)); b.getCenter(MIDB); b.getSize(SPAN); r.part = 'neck'; boxAt(MIDB.x, MIDB.y, MIDB.z, SPAN.x, SPAN.y, SPAN.z, p, n, r); if (r.face === 1) { r.face = p.x > MIDB.x ? 3 : 2; r.u = r.face === 2 ? 0.98 : 0.02; } }
+  else if (what === 'tail') {
+    // (what it hangs from)
+    const b = M.body && boxOf(M.body); r.part = 'buttocks'; r.face = 1; r.v = 0; if (b) { b.getCenter(MIDB); b.getSize(SPAN); r.u = clamp((p.x - MIDB.x) / SPAN.x + 0.5); const tp = ends(M)[1], v = clamp((tp - p.y) / (tp - b.min.y)); if (!M.legs.length) r.v = v; else if (v < UPTO.pelvis1[1]) { r.part = 'pelvis'; r.v = v / UPTO.pelvis1[1]; } else r.v = (v - UPTO.buttocks1[0]) / 0.58; }
   }
-  return done(r);
+  else if (what === 'claw') { const b = boxOf(meshOf(M, node)); b.getCenter(MIDB); b.getSize(SPAN); r.part = (i ? 'r' : 'l') + '_hand'; boxAt(MIDB.x, MIDB.y, MIDB.z, SPAN.x, SPAN.y, SPAN.z, p, n, r); }
+  else if (what === 'wing') {
+    let q = 0.3; const arm = M.folds && M.folds[i], hand = M.hands && M.hands[i]; let at = hit.object, onHand = false; while (at && at !== M.group) { if (at === hand) onHand = true; at = at.parent; }
+    const nd = arm ? (onHand ? hand : arm) : node, m = meshOf(M, nd), b = boxOf(m); into(nd); b.getSize(SPAN); const k = clamp(Math.abs(p.x) / (SPAN.x * 0.94)); q = arm ? (onHand ? 0.48 + 0.52 * k : 0.48 * k) : k;
+    const Z = SEG.find((x) => q < x[0]); r.part = (i ? 'r_' : 'l_') + Z[3]; r.face = 1; r.u = (p.z - b.min.z) / SPAN.z; r.v = (q - Z[1]) / Z[2];
+  } else if (what === 'leg') {
+    // (the piece of it nearest to where it was met, and how far along)
+    const k = M.legs.length, s = i % 2 ? 'r_' : 'l_', P = pathOf(M.legs[i]), all = P.reduce((a, x) => a + plen(x), 0); let q = 0, best = 1e9, sum = 0, pick = null;
+    for (const x of P) {
+      const l = plen(x), h = into(x[0]), d = [0, 1, 2].map((a) => (x[2][a] - x[1][a]) / l), t = clamp((h.x - x[1][0]) * d[0] + (h.y - x[1][1]) * d[1] + (h.z - x[1][2]) * d[2], 0, l); QP.set(x[1][0] + d[0] * t, x[1][1] + d[1] * t, x[1][2] + d[2] * t); const m = QP.distanceTo(h);
+      if (m < best) { best = m; q = (sum + t) / all; pick = [x, QP.clone(), x[3] + (x[4] - x[3]) * t / l]; } sum += l;
+    }
+    into(pick[0][0]); const Z = SEG.find((x) => q < x[0]), c = pick[1], w = pick[2]; r.part = s + Z[(k === 4 && i < 2) || (k === 8 && i < 4) ? 3 : 4]; boxAt(c.x, c.y, c.z, w, 1, w, p, n, r); r.v = (q - Z[1]) / Z[2];
+    leg = true; if (k === 8) { half = i % 4 < 2 ? 0 : 0.5; r.u = clamp(r.u, 0, 0.98) / 2 + half; }
+  } else {
+    const b = M.body ? boxOf(M.body) : null; if (b) { b.getCenter(MIDB); b.getSize(SPAN); } else { MIDB.set(0, g.y, 0); SPAN.set(g.W, g.Ho, g.L); } const z = (p.z - MIDB.z) / SPAN.z + 0.5;
+    if (n.y > 0.6) { r.part = 'back'; r.face = 1; r.u = (p.x - MIDB.x) / (SPAN.x * 0.8) + 0.5; r.v = (z - 0.5) / 0.8 + 0.5; return done(r); }
+    if (n.y < -0.6) n.set(p.x > MIDB.x ? 1 : -1, 0, 0);                                // (from below: its belly)
+    let rear = n.z > 0.6, fore = n.z < -0.6; const tops = b ? ends(M) : [MIDB.y + SPAN.y / 2, MIDB.y + SPAN.y / 2], bot = MIDB.y - SPAN.y / 2, part = rear && z > 0.8 ? ((tops[1] - p.y) / (tops[1] - bot) < UPTO.pelvis1[1] ? 'pelvis' : 'buttocks') : z < 0.34 ? 'chest' : z < 0.7 ? 'abdomen' : 'pelvis', [z0, z1] = ZONE[part]; r.part = part;
+    if (rear && part !== 'buttocks' && part !== 'pelvis' || fore && part !== 'chest') n.set(p.x > MIDB.x ? 1 : -1, 0, 0);
+    const endOn = n.z > 0.5 || n.z < -0.5, tp = !endOn ? bot + SPAN.y : tops[n.z > 0 ? 1 : 0]; SPAN.y = tp - bot; MIDB.y = (tp + bot) / 2; boxAt(MIDB.x, MIDB.y, endOn ? MIDB.z : b ? b.min.z + (z0 + z1) / 2 * SPAN.z : 0, SPAN.x, SPAN.y, endOn ? SPAN.z : (z1 - z0) * SPAN.z, p, n, r); const R2 = M.legs.length ? UPTO[r.part + r.face] : null; if (R2) r.v = (r.v - R2[0]) / (R2[1] - R2[0]); BOXD = null;
+  }
+  return refine(M, r, hit.point, p, leg, half);
 }
 const done = (r) => { r.u = Math.round(clamp(r.u) * 100) / 100; r.v = Math.round(clamp(r.v) * 100) / 100; return r; };
 
@@ -228,17 +273,23 @@ export function moveOf(kind, cls, part, f, sev, light, hoofed) {
 
 // the lowest its feet and its belly are, as it stands on the rig now (in its own frame): so that nothing it does puts it in the floor
 const LQ = new THREE.Quaternion(), LP = new THREE.Vector3(), LE = new THREE.Euler();
+const LZ = new THREE.Vector3(0, 0, 1);
 function lowest(M) {
-  const R = M.root, g = M.geo, L = M.legs, b = g.y - g.Ho / 2, len = L.length === 8 ? g.legH + g.Ho * 0.35 : g.legH; let y = 9;
+  const R = M.root, g = M.geo, L = M.legs, b = g.y - g.Ho / 2; let y = 9;
   LQ.setFromEuler(R.rotation);
   const at = () => { const v = LP.applyQuaternion(LQ).y; if (v < y) y = v; };
   for (const x of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) { LP.set(x * g.W, b, z * g.L); at(); }
-  for (const l of L) { LP.set(0, -len, 0).applyEuler(LE.set(l.rotation.x, 0, l.rotation.z)).add(l.position); at(); }
+  for (const l of L) {
+    const f = l.userData.foot; if (f) LP.set(f[0], f[1], f[2]); else LP.set(0, -g.legH, 0); if (L.length === 8 && l.children[0]) LP.applyAxisAngle(LZ, l.children[0].rotation.z);
+    LP.applyEuler(LE.set(l.rotation.x, l.rotation.y, l.rotation.z)).add(l.position); at();
+  }
   return y + R.position.y;
 }
-// how high the lowest of a head, the tip of a tail is
+const onBack = (M) => M.geo.W > 1.5 * M.geo.Ho && (M.legs.length === 8 || !!M.sprawl);
+// how high the lowest of a head, the tip of a tail is (a tail of several joints: through each of them)
+const tipOf = (M) => { const T = M.tails || []; if (!T.length) return LP.set(0, 0, M.geo.tail); LP.set(0, M.geo.tipY || 0, M.geo.tail / (T.length + 1)); for (let i = T.length - 1; i >= 0; i--) LP.applyEuler(T[i].rotation).add(T[i].position); return LP; };
 const HEAD = (M) => { const q = M.head.geometry.parameters, h = M.head.position; let y = 9; for (const z of [-0.5, 0.5]) y = Math.min(y, LP.set(0, h.y - q.height / 2, h.z + q.depth * z).applyEuler(M.neck.rotation).add(M.neck.position).applyQuaternion(LQ.setFromEuler(M.root.rotation)).y); return y + M.root.position.y; };
-const TIP = (M) => LP.set(0, 0, M.geo.tail).applyEuler(M.tail.rotation).add(M.tail.position).applyQuaternion(LQ.setFromEuler(M.root.rotation)).y + M.root.position.y;
+const TIP = (M) => tipOf(M).applyEuler(M.tail.rotation).add(M.tail.position).applyQuaternion(LQ.setFromEuler(M.root.rotation)).y + M.root.position.y;
 
 // which side each has gone over on (id -> 1 left, -1 right): one that is drawn anew lies as it lay
 const LIES = new Map();
@@ -327,24 +378,25 @@ export class BeastReact {
     if (n === 4) for (let i = 0; i < 4; i++) {
       const l = this.lm[i]; if (l < 0.02) continue;
       const leg = M.legs[i], bears = moving ? Math.max(0, Math.cos(M.phase + (i === 1 || i === 2 ? Math.PI : 0))) : 0;
-      leg.rotation.x = leg.rotation.x * (1 - 0.7 * l) + (i < 2 ? 0.34 : 0.26) * l * (moving ? 1 - bears * 0.5 : 1);
-      leg.position.y = leg.userData.y0 + g.legH * 0.13 * l * (1 - bears * 0.6);
+      if (M.paddles) { leg.rotation.x *= 1 - 0.75 * l; leg.rotation.y *= 1 - 0.75 * l; leg.position.y = leg.userData.y0 + 0.2 * H * l; continue; } else leg.rotation.x = leg.rotation.x * (1 - 0.7 * l) + (i < 2 ? 0.34 : 0.26) * l * (moving ? 1 - bears * 0.5 : 1);
+      leg.position.y = leg.userData.y0 + Math.max(g.legH * 0.13, 0.055 * H) * l * (1 - bears * 0.6); if (M.knees && M.knees[i]) M.knees[i].rotation.x -= 0.75 * l * (1 - bears * 0.7);
       // (it leans off that leg; and goes down on it, its head up, each time it has to be put down)
-      dip += bears * l * 0.04; A.roll += (i % 2 ? 1 : -1) * l * (0.045 - bears * 0.1); A.pitch += (i < 2 ? 1 : -1) * l * (0.035 - bears * 0.075); if (i < 2) A.nod += l * bears * 0.22;
+      const wd = Math.min(1, 0.6 * H / g.W), ln = Math.min(1, 1.1 * H / g.L); dip += bears * l * 0.04 * Math.min(wd, ln); A.roll += (i % 2 ? 1 : -1) * l * (0.045 - bears * 0.1) * wd; A.pitch += (i < 2 ? 1 : -1) * l * (0.035 - bears * 0.075) * ln; if (i < 2) A.nod += l * bears * 0.22;
     } else if (n === 2) A.roll += (this.lm[3] - this.lm[2]) * 0.1;
     A.y -= dip;
     if (weak > 0) { A.nod -= 0.5 * weak; A.y += Math.sin(this.t * 9) * 0.008 * weak; A.tail += 0.35 * weak; }
     // ---- onto the rig (lying, only the little that shows then)
     const up = 1 - this.over;
     R.position.x += A.x * H * up; R.position.y += Math.max(-g.legH * 0.55, A.y * H) * up; R.position.z += A.z * H * up;
-    R.rotation.x += A.pitch * up; R.rotation.y += A.yaw * up; R.rotation.z += A.roll * up;
-    if (M.neck) { M.neck.rotation.x += clamp(A.nod, -1.1, 1.1); M.neck.rotation.y += clamp(A.turn, -1.35, 1.35); }
-    if (M.tail) { M.tail.rotation.x += clamp(A.tail, -1.4, 0.9) * 0.8 - A.sting * 0.9; M.tail.rotation.y += A.tail * 0.3; }
+    // (what is long for its height swings less far)
+    const lk = Math.min(1, 2.4 * H / (g.long || g.L)) * (M.legs.length === 8 ? 0.8 : 1); R.rotation.x += A.pitch * up * lk; R.rotation.y += A.yaw * up * lk; R.rotation.z += A.roll * up;
+    if (M.neck) { M.neck.rotation.x += clamp(A.nod, -1.1, 1.1); M.neck.rotation.y += clamp(A.turn, -1.35, 1.35) * Math.max(0.45, lk); }
+    if (M.tail) { const T = M.tails || [], k = 1 / (1 + 0.6 * T.length), x = (clamp(A.tail, -1.4, 0.9) * 0.8 - A.sting * 0.9 * up) * k * (0.35 + 0.65 * up), y = A.tail * 0.3 * k; M.tail.rotation.x += x; M.tail.rotation.y += y; for (const q of T) { q.rotation.x += x * 0.5; q.rotation.y += y; } }
     for (let i = 0; i < n; i++) {
       const L = M.legs[i], s2 = i % 2 ? 1 : -1;
-      if (n === 8) { L.rotation.z = -s2 * (0.9 - A.tuck * 0.75 - A.spread * 0.6); L.rotation.x += A.L[(i < 4 ? 0 : 2) + (i % 2)] * 0.5; continue; }
+      if (n === 8) { const kn = L.userData.knee, tk = Math.max(0, A.tuck) * up; L.rotation.z = -s2 * (0.9 - (kn ? 0 : A.tuck * 0.75) - A.spread * 0.6); if (kn) { L.children[0].rotation.z -= s2 * 0.3 * tk; kn.rotation.z -= s2 * 0.95 * tk; } L.rotation.x += A.L[(i < 4 ? 0 : 2) + (i % 2)] * 0.5 * up; continue; }
       const a = n === 4 ? A.L[i] : A.L[i] + A.L[i + 2];
-      L.rotation.x = clamp(L.rotation.x + a, -1.5, 1.5); L.rotation.z = s2 * A.spread * up;
+      L.rotation.x = clamp(L.rotation.x + a, -1.5, 1.5); if (up === 1) L.rotation.z = s2 * A.spread; else L.rotation.z += s2 * A.spread * up;
     }
     if (M.wings && A.wing) for (const [i, w] of M.wings.entries()) w.rotation.z += (i ? -1 : 1) * -A.wing * 0.8;
     // (nose down, tail down, over to one side: what would go into the floor holds the rest of it up)
@@ -369,11 +421,12 @@ export class BeastReact {
     if (o <= 0) return;
     this.moved = true;
     const a = down ? o * o * (3 - 2 * o) : smooth(o), knock = down ? Math.sin(Math.min(1, Math.max(0, this.fallT - 0.3) / 0.25) * Math.PI) * 0.06 : 0;
-    const lie = g.W * 0.5;                                // (the height of its middle, lying on its flank)
+    const back = onBack(M), lie = back ? g.top || g.Ho * 0.5 : g.lie || g.W * 0.5;                                // (the height of its middle, lying on its flank; on its back)
     const upright = s.dead ? 0 : R.position.y, ry = s.dead ? 0 : R.rotation.x;
-    R.rotation.set(ry * (1 - a) + (down ? 0 : Math.sin(o * Math.PI) * 0.16) - this.spin, 0, this.side * (Math.PI / 2 - 0.06) * a - this.side * knock);
+    R.rotation.set(ry * (1 - a) + (down ? 0 : Math.sin(o * Math.PI) * 0.16) - this.spin, 0, this.side * (back ? Math.PI - 0.16 : Math.PI / 2 - 0.06) * a - this.side * knock);
     // the middle of the body comes from where it stood down to its flank's height above the ground, turning about it
-    const y = g.y * (1 - a) + lie * a + Math.sin(a * Math.PI) * g.legH * 0.1 + upright * (1 - a);
+    const th = Math.abs(back ? (Math.PI - 0.16) * a : (Math.PI / 2 - 0.06) * a), over = Math.sin(th) * (g.lie || g.W * 0.5) + (Math.cos(th) > 0 ? Math.cos(th) * g.Ho * 0.5 : -Math.cos(th) * lie);
+    const y = Math.max(over, back && a > 0.5 ? 0 : g.y * (1 - a) + lie * a + Math.sin(a * Math.PI) * g.legH * 0.1) + upright * (1 - a);
     MID.set(0, g.y, 0).applyEuler(R.rotation);
     R.position.set(-MID.x, y - MID.y, -MID.z);
     // the legs: kicking out as it goes, and after - until it is dead or senseless
@@ -381,12 +434,14 @@ export class BeastReact {
     const kick = live ? 0.75 : clamp(1 - (t - 0.35) / 0.9) * 0.45;
     for (let i = 0; i < n; i++) { const fr = n === 4 ? i < 2 : i % 2; M.legs[i].rotation.x = M.legs[i].rotation.x * (1 - a) + a * ((fr ? 0.35 : -0.3) + Math.sin(t * 12 + i * 2.2) * kick); 
       // (the upper pair hanging down across the lower)
-      if (n !== 8) M.legs[i].rotation.z = (i % 2 === 1) === (this.side > 0) ? -this.side * a * 0.22 : 0;
+      const lowr = (i % 2 === 0) === (this.side > 0), s3 = i % 2 ? 1 : -1; if (n !== 8) M.legs[i].rotation.z = M.sprawl ? (back ? s3 * -0.35 * a : s3 * a * (lowr ? M.sprawl : 0.25)) : lowr ? 0 : -this.side * a * 0.22;
+      else if (M.legs[i].userData.knee) { const s2 = i % 2 ? 1 : -1, c = Math.min(1, a * 2) * (0.86 + (live ? Math.sin(t * 9 + i * 1.7) * 0.14 : 0.14)); M.legs[i].rotation.x *= back ? 0.12 : 0.3; M.legs[i].children[0].rotation.z = s2 * (0.9 + (back ? -1.2 : 0.85) * c); M.legs[i].userData.knee.rotation.z = -s2 * (back ? 0.75 : 1.6) * c; }
     }
-    if (M.neck) { M.neck.rotation.x = M.neck.rotation.x * (1 - a) + a * (live ? 0.15 + 0.35 * Math.max(0, Math.sin(t * 5)) : -0.12); M.neck.rotation.y = live ? this.side * -0.45 * a * (0.5 + 0.5 * Math.sin(t * 3.1)) : 0; }
-    if (M.tail) M.tail.rotation.y = live ? Math.sin(t * 9) * 0.5 * a : 0.2 * this.side * a;
+    if (back) { if (M.sting) { M.tail.rotation.x *= 1 - a; for (const q of M.tails) q.rotation.x *= 1 - a * 0.9; } if (M.claws) for (const c of M.claws) c.rotation.x = c.rotation.x * (1 - a) - 0.4 * a; }
+    if (M.neck) { M.neck.rotation.x = M.neck.rotation.x * (1 - a) + a * (live ? 0.15 + 0.35 * Math.max(0, Math.sin(t * 5)) : -0.12); M.neck.rotation.y = (live ? this.side * -0.45 * a * (0.5 + 0.5 * Math.sin(t * 3.1)) : 0) - this.side * (M.rack || 0) * a; }
+    if (M.tail) { const k = Math.min(1, 0.7 * g.H / Math.max(0.05, g.tail || 0.05)); M.tail.rotation.y = this.side * a * k * (live ? Math.abs(Math.sin(t * 9)) * 0.5 : 0.2); for (const q of M.tails || []) q.rotation.y *= 1 - 0.85 * a; }
     // (the wing under it spread on the ground behind its back, the upper one fallen over its flank; beating, while it lives)
-    if (M.wings) for (const [i, w] of M.wings.entries()) { const upper = (i === 1) === (this.side > 0); w.rotation.z = w.rotation.z * (1 - a) + a * (-this.side * (upper ? 1.2 : 1.5) + (live ? Math.sin(t * 34 + i) * (upper ? 0.9 : 0.35) : 0)); }
+    if (M.wings) for (const [i, w] of M.wings.entries()) { const upper = (i === 1) === (this.side > 0); const a2 = Math.min(1, a * 1.8); w.rotation.z = w.rotation.z * (1 - a2) + a2 * (-this.side * (upper ? 1.2 : 1.5) + (live ? Math.sin(t * 34 + i) * (upper ? 0.9 : 0.2) * Math.min(1, 0.7 * g.H / (g.span || g.H)) : 0)); if (!M.folds) w.rotation.y *= 1 - a2; else { M.folds[i].rotation.set(0, 0, 0); M.folds[i].scale.set(1, 1, 1); M.wings[i].rotation.x *= 1 - a; } }
   }
 
   // ------------------------------------------------------------------------------------------------ the marks on its hide
@@ -402,10 +457,10 @@ export class BeastReact {
       if (!D || (kind === 'bruise' && this.kind !== 'pig')) continue;                            // (a bruise does not show through a coat)
       const at = placeOn(this.M, PARTS[m[0]], m[3], clamp(m[4], 0.08, 0.92), clamp(m[5], 0.1, 0.9));
       const G = new THREE.Group();
-      G.position.copy(at.p); G.quaternion.setFromUnitVectors(Z, at.n);
-      if (Math.abs(at.n.z) < 0.5 && Math.abs(at.n.y) < 0.5) G.quaternion.setFromEuler(new THREE.Euler(0, at.n.x > 0 ? Math.PI / 2 : -Math.PI / 2, 0));      // (its y stays up)
-      else if (at.n.z < -0.5) G.quaternion.setFromEuler(new THREE.Euler(0, Math.PI, 0));
-      const dot = (x, y, w, h, col) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w * H, h * H, 0.012 * H), material(col)); q.position.set(x * H, y * H, 0); G.add(q); return q; };
+      // (flat on the hide there, its y up as far as it can be)
+      const N = at.n.clone().normalize(), Xx = new THREE.Vector3(0, 1, 0); if (Math.abs(N.y) > 0.92) Xx.set(0, 0, -1); Xx.cross(N).normalize();
+      G.position.copy(at.p).addScaledVector(N, 0.004 * H); G.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xx, N.clone().cross(Xx), N));
+      const dot = (x, y, w, h, col) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w * H, h * H, 0.012 * H), material(col)); q.userData.mark = 1; q.position.set(x * H, y * H, 0); G.add(q); return q; };
       D(dot, sev, st, m[6] || 0, (i) => ((Math.sin((m[4] * 91 + m[5] * 57 + i) * 78.233) * 43758.5) % 1 + 1) % 1, !!m[8]);
       if (m[8] && Math.abs(at.n.y) < 0.5) dot(0, -0.05 - 0.05 * sev, 0.022, 0.09 + 0.12 * sev, '#6e0a0c');       // (running down)
       if (m[9]) dot(0, 0, 0.16, 0.1, '#e8e2d2');
