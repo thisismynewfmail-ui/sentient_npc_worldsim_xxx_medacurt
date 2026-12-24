@@ -2,3 +2,7 @@ wp28 test_hollow_body_devices rc=0 89s fails=0 log=/tmp/claude-0/s/700943689241/
 wp28 test_hollow_work_devices rc=0 76s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235145_3435_test_hollow_work_devices.log
 wp28 test_hollow_captive_mind rc=0 52s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235301_5402_test_hollow_captive_mind.log
 wp28 test_hollow_controls_fuzz rc=1 93s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235353_5854_test_hollow_controls_fuzz.log
+wp28 test_hollow_growth rc=0 165s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235526_7628_test_hollow_growth.log
+wp28 test_hollow_minds2 rc=0 43s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235811_9105_test_hollow_minds2.log
+wp28 test_hollow_creative rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235854_9301_test_hollow_creative.log
+DONE
