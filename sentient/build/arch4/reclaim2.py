@@ -305,6 +305,7 @@ class Descent(Reclaim):
                     self.keep |= {(a, h + q, c) for q in (0, 1)}
         for p in L.posts:
             self.keep |= {(p[1], p[2], p[3]), (p[1], p[2] + 1, p[3])}
+        self.keep |= {(x + a, h, z + c) for x, h, z in L.sill for a in (-1, 0, 1) for c in (-1, 0, 1)}
 
     # ------------------------------------------------------------------ what is solid
     def solids(self):
@@ -658,10 +659,10 @@ class Descent(Reclaim):
                     f = (wall[0] + 2) & 3
                     # (never where it would shut a way: what is beside it must still be open on the far side)
                     dx, dz = NEIGH[f]
-                    if free(x + dx, h, z + dz):
+                    if free(x + dx, h, z + dz) and GR.aside(lambda u, v: (u, h, v) in self.L.reach and not self.at(u, h + 1, v), x, z):
                         self.put(x, h + 1, z, KID[k], K.meta(f, 0))
         for (x, z) in ((20, 34), (16, 47), (20, 55), (25, 34), (80, 57), (88, 47), (72, 48), (86, 21), (75, 20), (40, 68), (45, 71), (34, 70)):
-            if free(x, G, z):
+            if free(x, G, z) and GR.aside(lambda u, v: (u, G, v) in self.L.reach and not self.at(u, 1, v), x, z):
                 self.put(x, 1, z, KID[rr.choice(("part_heap", "hand_crate", "ore_tub", "fire_barrel"))], K.meta(rr.randrange(4), 0))
         # hooks with nothing on them, or with what was left; under every ceiling
         for h, top in ((G, MID), (MID, TOP), (TOP, ROOF)):

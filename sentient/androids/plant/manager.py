@@ -24,6 +24,7 @@ from . import layout as LY
 from . import stations as S
 from . import trade as TR
 from . import staff as SF
+from . import control as CT
 
 NEAR, FAR = 96.0, 116.0                   # metres round the middle of it: watched from here, let go of there
 ARCH = {"great_reclaim": "big", "grand_reclaim": "grand"}
@@ -53,6 +54,7 @@ class Plants:
         self.turns = []                       # (the works nobody is at, and for how long: waiting to be brought up to date, step)
         self.trade = TR.Trade(self)
         self.staff = SF.Staff(self)
+        self.desk = CT.Desk(self)
         self.cells = {}                    # key -> {(x, y, z): ("st", id) | ("ed", id) | ("stop", n) | ("bay", n)}
         self.open_ = None                  # the panel the player has open: [key, station]
         self._full = set()                 # to be sent again, whole
@@ -119,13 +121,15 @@ class Plants:
             for sid in p.lay.st:
                 for (x, h, z) in p.lay.hull(sid):
                     m[p.pl.cell(x, h, z)] = ("st", sid)
-            if "crucible" in p.lay.st:
-                for (x, h, z) in p.lay.bath("crucible"):
-                    m[p.pl.cell(x, h, z)] = ("st", "crucible")
-            if p.lay.name == "big":
-                for x in range(8, 12):
-                    for h in range(4):
-                        m[p.pl.cell(x, h, 13)] = ("st", "scale")
+            for sid, s in p.lay.st.items():
+                if s["k"] in ("crucible", "well"):
+                    for (x, h, z) in p.lay.bath(sid):
+                        m[p.pl.cell(x, h, z)] = ("st", sid)
+                elif s["k"] == "scale" and p.lay.name in ("big", "grand"):                          # (the mouth in the wall behind it)
+                    x0 = int(s["x"]) - 2
+                    for x in range(x0, x0 + 4):
+                        for h in range(4):
+                            m[p.pl.cell(x, h, 13)] = ("st", sid)
             for i, (x, h, z) in enumerate(p.lay.bays.get("stacker", ())):
                 m[p.pl.cell(int(x), h, int(z))] = ("bay", i)
             for i, (x, h, z, f) in enumerate(p.lay.stops):
@@ -165,6 +169,7 @@ class Plants:
 
     def on_join(self, conn):
         self.open_ = None
+        self.desk.close()
         self._full |= {k for k, p in self.all.items() if p.near}
 
     # ------------------------------------------------------------------ time
@@ -226,6 +231,7 @@ class Plants:
             self.t_mv = 0.0
         self.staff.step(dt)
         self.trade.step(dt)
+        self.desk.step(dt)
 
     def _keep(self, p):
         """Those in here are where they are carried."""
@@ -266,18 +272,19 @@ class Plants:
                 continue
             q = p.lay.st[sid]
             r, lo, hi, dmg = hm
-            top = 7 if s["k"] == "crucible" else 0
-            if math.hypot(x - q["x"], z - q["z"]) < r and lo + top <= h - q["h"] + (0 if not top else 0) <= hi + top and (s["runs"] or s["k"] in ("shredder", "crucible")):
+            top = 7 if s["k"] in ("crucible", "well") else 0
+            if math.hypot(x - q["x"], z - q["z"]) < r and lo + top <= h - q["h"] <= hi + top and (s["runs"] or s["k"] in ("shredder", "crucible", "well")):
                 self._hurt(p, s, dmg * dt)
 
     def _hurt(self, p, s, dmg):
         pl, k = self.s.player, s["k"]
-        part, how = {"shredder": ("l_shin", "cut"), "crucible": ("l_foot", "burn")}.get(k, ("chest", "blunt"))
+        part, how = {"shredder": ("l_shin", "cut"), "crucible": ("l_foot", "burn"), "well": ("l_foot", "burn"), "rosette": ("r_upper_arm", "cut"), "calender": ("l_hand", "blunt")}.get(k, ("chest", "blunt"))
         pl.body.hit(part, dmg, how, None)
         now = p.now()
         if now - s.get("ate", -99.0) > 3.0:
             s["ate"] = round(now, 1)
-            self.m.notify(None, {"shredder": "The teeth have your boot.", "crucible": "You are standing in steel.", "jaw": "It is coming down, and you are under it.", "compactor": "The wall touches your back."}.get(k, "The machine has not noticed that you are not scrap."), "death")
+            self.m.notify(None, {"shredder": "The teeth have your boot.", "crucible": "You are standing in steel.", "jaw": "It is coming down, and you are under it.", "compactor": "The wall touches your back.", "well": "You are in the Well. There is no bottom to stand on.",
+                                 "rosette": "The wheel has turned, and it is your place it has come to.", "calender": "It has your sleeve."}.get(k, "The machine has not noticed that you are not scrap."), "death")
             for n in self.staff.here(p):
                 self.staff.jeer(p, n, k)
 
@@ -294,7 +301,7 @@ class Plants:
             if i in p.hatched or not (x0 <= c[0] < x0 + 16 and z0 <= c[2] < z0 + 16):
                 continue
             p.hatched.append(i)
-            if w.get(*c) in self.DECK:
+            if p.lay.name == "big" and w.get(*c) in self.DECK:
                 w.set(c[0], c[1], c[2], 0, 0, ("works", p.key))
                 new = True
         if not new:
@@ -569,9 +576,13 @@ class Plants:
             a, h, b = p.pl.back(x + 0.5, y + 0.5, z + 0.5)
             if not (0 <= a <= p.lay.w and 0 <= b <= 13.0 and 0.0 <= h < 6.0):
                 continue
+            pub = getattr(p.lay, "public", None)
+            hall = next((q[4] for q in pub or () if q[0] <= a <= q[2] + 1 and q[1] <= b <= q[3]), None)
+            if pub and hall is None:
+                continue
             if nm == "android_pod" and any(is_android(n) and math.dist(n.pos, (x + 0.5, y, z + 0.5)) < 0.9 for n in self.m.mgr.active.values()):
                 return False                                                                 # (somebody stands in it: their window)
-            self.trade.show(conn, p, "store" if a > p.lay.w * 0.58 else "intake")
+            self.trade.show(conn, p, hall or ("store" if a > p.lay.w * 0.58 else "intake"))
             return True
         return False
 
@@ -596,6 +607,8 @@ class Plants:
             if c is None:
                 return False
             self.touch(conn, p, c)
+        elif p.st[i]["k"] == "console":
+            self.desk.open(conn, p)
         else:
             self.panel(conn, p, i)
         assert pl
@@ -711,7 +724,7 @@ class Plants:
         for n in self.followers(p):
             if self.feeds(p, sid, n):
                 out.append(["feed", "Put %s in it" % n.d["first"], n.id])
-        if (s["runs"] or s["hold"]) and k not in ("vault", "stacker", "ladle", "caster", "tip"):
+        if (s["runs"] or s["hold"]) and k not in ("vault", "stacker", "ladle", "caster", "tip", "well", "magpie", "dock", "recruit"):
             out.append(["eject", "Pull out what is in it", 1])
         return out
 
@@ -720,7 +733,9 @@ class Plants:
         return [n for n in self.m.mgr.active.values() if is_android(n) and n.ad.get("own") == pl.id and not n.ad.get("carried") and not n.ad.get("pl") and not n.ad.get("at") and math.dist(n.pos, pl.pos) < 7.0]
 
     MOUTH = {"scale": "in", "rigger": "in", "strapper": "in2", "separator": "b1", "turnout": "r1", "bleeder": "r2", "assessor": "r3", "peeler": "r4", "unmaker": "ru", "gutter": "u4", "points": "tr", "vault": "in", "oculist": "m1", "reader": "m2", "lattice": "m3",
-             "jaw": "m4", "shredder": "top", "crucible": "hook", "compactor": "top", "arbiter": "belt"}
+             "jaw": "m4", "shredder": "top", "crucible": "hook", "compactor": "top", "arbiter": "belt",
+             "wheel": "r0", "facelift": "r4", "rosette": "ru", "voicer": "h", "quorum": "h", "spreader": "hook", "calender": "bed", "chandelier": "hook", "well": "feed", "grip": "a", "stringer": "a", "truing": "l", "crank": "l", "bay": "f",
+             "assize": "hook"}
 
     def feeds(self, p, sid, what):
         """Would this machine take that?"""
@@ -729,13 +744,13 @@ class Plants:
             return False
         if isinstance(what, dict):
             if what["k"] == HEAD:
-                return k in ("scale", "strapper", "vault", "oculist", "reader", "lattice", "jaw", "shredder", "crucible", "compactor", "arbiter")
-            t = what["ap"]["s"] == "torso"
-            return k in ("scale", "strapper", "jaw", "shredder", "compactor", "arbiter") or t and k in ("gutter", "unmaker")
+                return k in ("scale", "strapper", "vault", "oculist", "reader", "lattice", "jaw", "shredder", "crucible", "compactor", "arbiter", "voicer", "quorum", "well")
+            t, q = what["ap"]["s"] == "torso", what["ap"]["s"]
+            return k in ("scale", "strapper", "jaw", "shredder", "compactor", "arbiter", "bay", "well") or t and k in ("gutter", "unmaker", "rosette", "calender") or q.endswith("arm") and k in ("grip", "stringer") or q.endswith("leg") and k in ("stringer", "truing", "crank")
         whole = what.form() == "whole"
         if whole:
-            return k in ("scale", "rigger", "turnout", "bleeder", "assessor", "peeler", "unmaker", "crucible", "shredder", "compactor", "arbiter")
-        return k in ("scale", "strapper", "separator", "jaw", "shredder", "crucible", "compactor", "arbiter")
+            return k in ("scale", "rigger", "turnout", "bleeder", "assessor", "peeler", "unmaker", "crucible", "shredder", "compactor", "arbiter", "wheel", "facelift", "rosette", "spreader", "calender", "chandelier", "assize")
+        return k in ("scale", "strapper", "separator", "jaw", "shredder", "crucible", "compactor", "arbiter", "voicer", "quorum")
 
     def feed(self, conn, p, sid, arg, sure=False):
         """Something of the player's into a machine, by hand."""
@@ -743,7 +758,7 @@ class Plants:
         port = self.MOUTH.get(s["k"])
         if port is None or not s["on"] or not p.run:
             return self.m.notify(conn, "It is standing still.")
-        if len(s["hold"]) > 3:
+        if len(s["hold"]) > (3 if s["k"] not in ("chandelier", "crank", "bay") else 7) or s["k"] == "chandelier" and s["runs"]:
             return self.m.notify(conn, "It has its mouth full.")
         if arg == "held":
             it = pl.held()
@@ -861,6 +876,7 @@ class Plants:
         t = msg.get("t")
         if t == "plant_close":
             self.open_ = None
+            self.desk.close()
             if (self.s.player.open or {}).get("kind") in ("plant", "intake", "store"):
                 self.s.player.open = None
             return True
@@ -869,6 +885,8 @@ class Plants:
         p = self.all.get(str(msg.get("key")))
         sid, op, arg = str(msg.get("id") or ""), msg.get("op"), msg.get("arg")
         if p is None or not self.s.player.body.alive or not p.near:
+            return True
+        if self.desk.op(conn, p, msg):
             return True
         pl = self.s.player
         near = sid in p.lay.st and self.reach(p, sid, pl.pos)
@@ -917,11 +935,15 @@ class Plants:
         dx, dz = max(0.0, abs(x - q["x"]) - w / 2.0), max(0.0, abs(z - q["z"]) - d / 2.0)
         return math.hypot(dx, dz) < 4.5 and -3.0 < h - q["h"] < q["hi"] + 2.0
 
-    def eject(self, conn, p, sid):
+    def eject(self, conn, p, sid, at=None):
         """What is in it, out on the floor."""
         s = p.st[sid]
-        at = self.s.player.pos
-        for cid in [r["c"] for r in s["runs"]] + [h[0] for h in s["hold"]]:
+        at = at or self.s.player.pos
+        held = s.get("held") if isinstance(s.get("held"), dict) else {}
+        more = [q for q in list(held.values()) + list(s.get("with") or ()) + list(s.get("load") or () if s["k"] == "magpie" else ()) + [s.get(q) for q in ("trunk", "body", "got", "face", "vox", "cord", "shell")] if isinstance(q, str)]
+        for k in ("held", "with", "trunk", "body", "got", "face", "vox", "cord", "shell", "asks") + (("load",) if s["k"] == "magpie" else ()):
+            s.pop(k, None)
+        for cid in [r["c"] for r in s["runs"]] + [h[0] for h in s["hold"]] + more:
             c = p.c.get(cid or "")
             if c is None:
                 continue

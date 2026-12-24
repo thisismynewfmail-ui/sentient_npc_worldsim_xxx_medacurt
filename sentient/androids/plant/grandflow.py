@@ -123,6 +123,8 @@ class Grand(F.Plant):
     def which_line(self, s, c):
         w = self.who(c)
         cls = w.ad["cls"] if w else (c.get("part") or {}).get("c", "basic")
+        if s.get("line") and self.io(s, s["line"]) in self.e:                    # (whoever has the desk has said which)
+            return s["line"]
         have = [r for r in "abc" if self.io(s, r) in self.e and self.room_on(self.io(s, r))] or [r for r in "abc" if self.io(s, r) in self.e]
         load = {r: len(self.e[self.io(s, r)]) + len(self.st[self.lay.ed[self.io(s, r)]["b"]]["hold"]) for r in have}
         like = {r: (-1.4 if (r in "bc") == (cls in WHITE) else 0.0) if s["id"] == "wheelW" else 0.0 for r in have}
@@ -207,9 +209,27 @@ class Grand(F.Plant):
             return True
         return False
 
+    def landing(self, at):
+        """Somewhere to stand, as near to that as there is: a machine's name, or a place in the world."""
+        if isinstance(at, str):
+            po = next((q for q in self.lay.posts if q[0] == at), None)
+            if po is not None:
+                return self.pl.p(po[1] + 0.5, po[2] + 0.05, po[3] + 0.5)
+            q = self.lay.st[at]
+            x, h, z = q["x"], q["h"], q["z"]
+        else:
+            x, h, z = self.pl.back(*at)
+        g = min(self.lay.reach, key=lambda c: abs(c[0] + 0.5 - x) + abs(c[2] + 0.5 - z) + (abs(c[1] - h) * 0.8 if c[1] <= h + 1.0 else 60.0))
+        return self.pl.p(g[0] + 0.5, g[1] + 0.05, g[2] + 0.5)
+
+    def free(self, c, to=None, vel=None, by=None):
+        """(half of them hang over nothing: they are let down where there is a floor)"""
+        return super().free(c, to or self.landing(self.pos_of(c)[0]), vel, by)
+
     def spared(self, c):
         """Set down on the bridge, on their own feet, and nobody has hold of them."""
         c["hung"] = 0
+        self.book("free", "%s was let go, from the Window" % (c.get("nm") or "somebody"))
         n = self.free(c, to=self.pl.p(50.5, 12.1, 52.5))
         if n is not None and not n.body.unconscious:
             from .. import persona as AP
@@ -235,6 +255,7 @@ class Grand(F.Plant):
         if pin is not None:
             c["pin"] = pin
         self.count_["w_" + key] = self.count_.get("w_" + key, 0) + n
+        self.book("ware", "%s%s%s" % (S2.WARES[key][2], " x%d" % n if n > 1 else "", ": %s" % ", ".join(W[:8]) if W else ""))
         self.ch(c)
         self.out(c, s, "m")
         return c
@@ -313,6 +334,7 @@ class Grand(F.Plant):
         if not text:
             return
         now = self.now()
+        self.book("call", "\"%s\"" % text)
         self.calls.append([round(now, 1), self.m.mgr.name_of(by) if by else "the works", text])
         del self.calls[:-12]
         at = [round(v, 2) for v in self.pl.p(50.5, 19, 43.5)]

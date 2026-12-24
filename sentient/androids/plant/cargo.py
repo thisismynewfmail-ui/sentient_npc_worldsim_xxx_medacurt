@@ -14,6 +14,14 @@ A piece of cargo is a small dict; the plant keeps them all by id (flow.py):
       goods   what they had on them                                "items" [...]
       rags    what of that nobody would want                       "items"
       ingot   cast                                                 "item"
+    and of what the great works make of them (stations2.py):
+      face    a face, in one piece                                 "of" [its look], "who"
+      shell   the plate off a chest                                "of"
+      vox     what somebody spoke with                             "of", "who", "note"
+      cord    what an arm was pulled by, wound                     "n" how many
+      plate   somebody, rolled                                     "looks", "pin" how they lie, "fired"
+      ware    what was made of it                                  "it" which (stations2.py WARES), "of", "who", "says"
+      crate   the same, nailed up
     at        ["e", edge, metres along it] | ["s", station, n-th in it] | ["b", station, bay]
 
 An android in here is in exactly one place, as everywhere (manager.py): its head says so too, android["pl"] = [the plant's key, the cargo's
@@ -194,17 +202,19 @@ def of_part(q):
 
 def looks_of(c, w=None):
     """The looks a piece of cargo is drawn from (parts.look): what is in it."""
-    if c["k"] in ("cube", "flat"):
+    if c["k"] in ("cube", "flat", "plate"):
         return list(c.get("looks") or ())
     if c["k"] == "part":
         return [P.look(c["part"])]
+    if c["k"] in ("face", "shell", "vox", "cord", "ware", "crate"):
+        return [q for q in c.get("of") or () if q]
     return []
 
 
 def show(c, m):
     """What the browser is told of it (web/js/android/plant/cargo.js)."""
     out = {"id": c["id"], "k": c["k"], "nm": c.get("nm")}
-    for k in ("sz", "gut", "strap", "hung", "grade", "tag", "n", "blind", "bare", "it", "lid", "from", "to"):
+    for k in ("sz", "gut", "strap", "hung", "grade", "tag", "n", "blind", "bare", "it", "lid", "from", "to", "bay", "pin", "lie", "fired", "note", "cell"):
         if c.get(k):
             out[k] = c[k]
     if c.get("aid"):

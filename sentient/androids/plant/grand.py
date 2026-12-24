@@ -569,8 +569,8 @@ def _finish(L):
     _eyes(L)
 
 
-def _free(L):
-    """(what is taken, what one can stand on): cells, by height."""
+def _free(L, rails=True):
+    """(what is taken, what one can stand on): cells, by height.  rails: whoever hangs over a place takes it up as well (one can walk through under them)."""
     solid = set()
     for sid in L.st:
         solid |= L.hull(sid)
@@ -585,7 +585,7 @@ def _free(L):
                 for a in (-0.45, 0.45):
                     for b in (-0.45, 0.45):
                         low.add((int(math.floor(x + a)), int(math.floor(h - 0.02)), int(math.floor(z + b))))
-            elif e["k"] == "rail":
+            elif e["k"] == "rail" and rails:
                 for q in (1.0, 2.0, 2.5):
                     low.add((int(math.floor(x)), int(math.floor(h - q)), int(math.floor(z))))
             s += 0.3
@@ -598,21 +598,28 @@ def _free(L):
     return solid, low, floor
 
 
+def aside(open_, x, z):
+    """Could something stand in that cell without shutting a way?  open_(x, z): can one walk there.  (What is open round it must be one piece.)"""
+    ring = [bool(open_(x + a, z + b)) for a, b in ((0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1))]
+    return sum(1 for i in range(8) if ring[i] and not ring[i - 1]) <= 1
+
+
 def _places(L):
     """Where somebody stands who has a machine to mind, where the red buttons are, and what holds the floors up."""
     solid, low, floor = _free(L)
     ok = lambda x, h, z: h in floor and (x, z) in floor[h] and not any((x, h + q, z) in solid or (x, h + q, z) in low for q in (0, 1))      # noqa: E731
     L.can = ok
     # where one gets to from the door to the works, over what can be stepped over
-    sill = {(int(math.floor(x)), int(math.floor(h)), int(math.floor(z))) for e in L.ed.values() if e["k"] == "belt" for t in range(int(e["len"] / 0.4) + 1) for (x, h, z), _ in (LY.along(e["pts"], t * 0.4),) if h % 1.0 < 0.36}
+    sill = {(int(math.floor(x + a)), int(math.floor(h)), int(math.floor(z + b))) for e in L.ed.values() if e["k"] == "belt" for t in range(int(e["len"] / 0.4) + 1) for (x, h, z), _ in (LY.along(e["pts"], t * 0.4),) if h % 1.0 < 0.36 for a in (-0.45, 0.45) for b in (-0.45, 0.45)}
     edge = lambda x, h, z: any((x + a, z + b) not in floor[h] and not (x + a, z + b) in _WALLS for a, b in ((0, -1), (1, 0), (0, 1), (-1, 0)))      # noqa: E731
-    seen, todo = set(), [(52, G_, 15), (52, M_, 15), (52, T_, 15), (50, F, 52), (24, F, 33), (80, F, 38), (24, 5, 71)]
+    down = _free(L, False)[1]
+    seen, todo = set(), [(52, G_, 15), (52, M_, 15), (52, T_, 15), (50, F, 52), (24, F, 33), (80, F, 38), (25, 5, 71)]
     while todo:
         c = todo.pop()
         if c in seen:
             continue
         x, h, z = c
-        if (x, z) in _WALLS or h not in floor or (x, z) not in floor[h] or (x, h, z) in solid or (x, h + 1, z) in solid or edge(x, h, z) or (x, h, z) in low and (x, h, z) not in sill or (x, h + 1, z) in low:
+        if (x, z) in _WALLS or h not in floor or (x, z) not in floor[h] or (x, h, z) in solid or (x, h + 1, z) in solid or edge(x, h, z) or (x, h, z) in down and (x, h, z) not in sill or (x, h + 1, z) in down:
             continue
         seen.add(c)
         todo += [(x + 1, h, z), (x - 1, h, z), (x, h, z + 1), (x, h, z - 1)]
@@ -639,18 +646,21 @@ def _places(L):
             _, x, z = best
             dx, dz = s["x"] - x - 0.5, s["z"] - z - 0.5
             L.posts.append((sid, x, h0, z, (1 if dx > 0 else 3) if abs(dx) > abs(dz) else (2 if dz > 0 else 0)))
-    taken = {(p[1], p[2], p[3]) for p in L.posts}
+    taken, stops = {(p[1], p[2], p[3]) for p in L.posts}, set()
     # a red button wherever one might want one: along the galleries, by whatever has walls that move, and none of them where one would walk into it
     for x, h, z, f in ((12, 0, 24, 2), (25, 0, 27, 3), (12, 0, 45, 1), (21, 0, 62, 0), (31, 0, 30, 1), (31, 0, 56, 1), (69, 0, 30, 3), (69, 0, 56, 3), (60, 0, 23, 0), (40, 0, 62, 2), (60, 0, 71, 2), (76, 0, 24, 1), (88, 0, 37, 2), (91, 0, 58, 1), (74, 0, 58, 1),
                        (22, 12, 34, 3), (18, 12, 45, 3), (30, 12, 30, 1), (30, 12, 56, 1), (69, 12, 30, 3), (69, 12, 57, 3), (54, 12, 41, 0), (77, 12, 27, 1), (77, 12, 50, 1), (90, 12, 36, 1), (22, 12, 67, 0), (40, 12, 67, 2), (60, 12, 67, 2),
                        (11, 24, 31, 2), (20, 24, 47, 2), (11, 24, 55, 0), (31, 24, 45, 1), (69, 24, 42, 3), (85, 24, 34, 2), (74, 24, 50, 1), (72, 24, 62, 1), (50, 24, 62, 2), (42, 24, 20, 2),
                        (41, -12, 34, 2), (60, -12, 52, 0), (32, -12, 43, 1), (69, -12, 43, 3), (20, -12, 46, 1), (81, -12, 43, 3), (12, 5, 67, 0) if False else (26, 0, 60, 1)):
-        q = min(((abs(x - a) + abs(z - b), a, b) for a in range(x - 4, x + 5) for b in range(z - 4, z + 5) if ok(a, h, b) and (a, h, b) in seen and (a, h, b) not in taken and (a, b) not in _WALLS), default=None)
+        q = min(((abs(x - a) + abs(z - b), a, b) for a in range(x - 4, x + 5) for b in range(z - 4, z + 5) if ok(a, h, b) and (a, h, b) in seen and (a, h, b) not in taken and (a, b) not in _WALLS and aside(lambda u, v: (u, h, v) in seen and (u, h, v) not in stops, a, b)), default=None)
         if q is not None:
             L.stops.append((q[1], h, q[2], f))
+            stops.add((q[1], h, q[2]))
             taken.add((q[1], h, q[2]))
     # columns: a forest of them, where there is room
     L.columns = []
+    taken |= {(x + a, h, z + b) for x, h, z in sill for a in (-1, 0, 1) for b in (-1, 0, 1)}      # (never where one steps over a belt)
+    L.sill = sill
     mid = {G_: (F, None), M_: (G_, None), T_: (M_, None), ROOF: (T_, None)}
     for top, (h, _) in mid.items():
         for x in (2, 10, 11, 18, 19, 29, 30, 38, 46, 54, 62, 70, 71, 76, 77, 84, 87, 91, 98):
@@ -660,7 +670,7 @@ def _places(L):
                 if any(abs(x - a) < 5 and abs(z - b) < 5 and q == h for a, q, b, _ in L.columns):
                     continue
                 if (x, z) in floor.get(h, ()) and all((x, q, z) not in solid and (x, q, z) not in low for q in range(h, top - 1)) and (x, h, z) not in taken and (top == ROOF or (x, z) in floor.get(top, ())) and (x, z) not in _WALLS:
-                    if any((x + a, h, z + b) in taken for a in (-1, 0, 1) for b in (-1, 0, 1)):
+                    if any((x + a, h, z + b) in taken for a in (-1, 0, 1) for b in (-1, 0, 1)) or not aside(lambda u, v: (u, h, v) in seen, x, z):
                         continue
                     L.columns.append((x, h, z, top))
 

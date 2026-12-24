@@ -69,7 +69,7 @@ def initials(maker):
 
 def pick_model(rng, cls, role=None, tier=None):
     """A model of the class for a kind of work: those made for it first, then any - near a price tier, when one is asked."""
-    ms = K.MODELS[cls]
+    ms = K.MODELS[cls][:K.N_MODELS]                                 # (those of the great works are made nowhere but there: catalog.WORKS_ONLY)
     w = []
     for i, m in enumerate(ms):
         k = 1.0

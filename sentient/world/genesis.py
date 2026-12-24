@@ -99,7 +99,8 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
         for t in hist.towns:
             t["gen"] = version                # towns are planned and built by that generation's engines
             if version >= 4:
-                t["rev"] = 1                  # (... as they are now: a town's plan is made again from its record each time, so what its planner learns to do later is for later worlds)
+                t["rev"] = 2                  # (... as they are now: a town's plan is made again from its record each time, so what its planner learns to do later is for later worlds.
+                #                                1: a works where androids end;  2: a metropolis has the great one)
     if version >= 3:
         wm.worldgen = version                 # (map features: the chunk generator's generation-3 branches, terrain2 ctx.g3)
         from .options import android_level
@@ -111,6 +112,8 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
         wm.set_site_radius(t["site"], t["r"], keep_water=bool(t.get("keep_water")))
     if version >= 4:
         wm.survey(hist.towns, progress=_stage(progress, 0.88, 0.9))
+        from ..build.city4 import make_room
+        make_room(wm, hist.towns, seed)
     if progress:
         progress("Laying roads", 0.9 if version >= 2 else 0.5)
     # hidden peoples (version 2) have no roads to the rest of the world: nobody knows the way

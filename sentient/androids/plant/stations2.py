@@ -405,6 +405,8 @@ class Quorum(Work):
             p.out(c, s, "sk")
 
     def idle(self, p, s, dt):
+        if s.pop("press", None) and 2 <= len(s.get("in") or ()) < 8 and not s["runs"]:                # (told to, from the desk: with as many as there are)
+            p.start(s, None, "x", "seal", 9.0, [(1.0, "down", None), (2.6, "press", None), (4.4, "light", None), (7.0, "cap", None)])
         if len(s.get("in") or ()) >= 8 and not s["runs"] and p.room_on(p.io(s, "m")):
             p.start(s, None, "x", "seal", 9.0, [(1.0, "down", None), (2.6, "press", None), (4.4, "light", None), (7.0, "cap", None)])
         elif p.near and len(s.get("in") or ()) > 1:
@@ -486,7 +488,7 @@ class Maypole(Work):
 
     def ready(self, p, s, dt):
         s["since"] = s.get("since", 0.0) + dt
-        if len(s["hold"]) >= 3 or len(s["hold"]) >= 2 and s["since"] > 26.0:
+        if len(s["hold"]) >= 3 or len(s["hold"]) >= 2 and s["since"] > 26.0 or s["hold"] and s["since"] > 900.0:
             s["since"] = 0.0
             return True
         return False
@@ -543,7 +545,7 @@ class Crank(Work):
 
     def ready(self, p, s, dt):
         s["since"] = s.get("since", 0.0) + dt
-        if len(s["hold"]) >= 6 or len(s["hold"]) >= 4 and s["since"] > 60.0:
+        if len(s["hold"]) >= 6 or len(s["hold"]) >= 4 and s["since"] > 60.0 or len(s["hold"]) >= 2 and s["since"] > 900.0:
             s["since"] = 0.0
             return True
         return False
@@ -728,7 +730,7 @@ class Chandelier(Work):
     def ready(self, p, s, dt):
         s["since"] = s.get("since", 0.0) + dt
         n = len(s["hold"])
-        if n >= 6 or n >= 3 and s["since"] > 45.0 or n and s["since"] > 80.0:
+        if n >= 6 or n >= 3 and s["since"] > 45.0 or n and s["since"] > 80.0:                       # (or whoever has the desk will not wait: since = 999)
             s["since"] = 0.0
             return True
         return False
@@ -915,6 +917,7 @@ class Dock(Work):
         elif what == "go":
             s["away"] = 1
         elif what == "new":
+            p.book("wagon", "a wagon has left with %d things on it" % len(s.get("load") or ()))
             s["load"], s["away"] = [], 0
             p.count_["wagons"] = p.count_.get("wagons", 0) + 1
             p.tell("st", s["id"], p.view_st(s))
@@ -963,6 +966,7 @@ class Assize(Work):
             p.tell("st", s["id"], p.view_st(s))
         elif what == "say":
             to = c.get("to") or "ru"
+            p.book("say", "%s, %s: %s" % (w.first if w else "somebody", c.get("grade") or "?", SAID.get(to, "sent on")))
             s.pop("asks", None)
             s["shows"] = [c.get("grade") or "", to, w.first if w else ""]
             p.tell("st", s["id"], p.view_st(s))

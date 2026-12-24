@@ -49,8 +49,14 @@ class Trade:
 
     # ------------------------------------------------------------------ where things are, out here
     @staticmethod
-    def spot(p, what):
-        """A place in the public halls: in front of the scale, at either counter, where a claimed head is set down."""
+    def spot(p, what, sid=None, near=None):
+        """A place in the public halls: in front of the scale (that one, or the one nearest to somebody), at either counter, where a claimed head
+        is set down."""
+        if what == "scale" and p.lay.name == "grand":
+            L = [q for q in p.lay.st.values() if q["k"] == "scale"]
+            x = p.pl.back(*near)[0] if near is not None else None
+            q = p.lay.st[sid] if sid in p.lay.st else min(L, key=lambda s: abs(s["x"] - x)) if x is not None else L[0]
+            return p.pl.p(q["x"], q["h"], q["z"] - 3.4)
         if p.lay.name == "big":
             q = {"scale": (10, 0, 7.6), "desk": (16.5, 0, 8.4), "store": (47.5, 0, 9.4), "tube": (48.5, 1.0, 10.5), "door": (28.5, 0, 12.0), "watch": (18.5, 0, 6.0)}[what]
         else:
@@ -86,7 +92,7 @@ class Trade:
             elif it["k"] in METAL:
                 v = I.value_of(dict(it, n=1)) * METAL[it["k"]] * it.get("n", 1)
                 out.append({"ref": "i:%d" % i, "kind": "metal", "name": I.name_of(it), "k": it["k"], "n": it.get("n", 1), "pay": max(1, round(v))})
-        at = self.spot(p, "scale")
+        at = self.spot(p, "scale", near=pl.pos)
         for n in self.s.npcs.active.values():
             if not is_android(n) or n.ad.get("pl") or n.ad.get("at"):
                 continue
@@ -122,7 +128,7 @@ class Trade:
             self.s.app.broadcast(msg)
 
     def intake(self, p):
-        return {"yours": self.yours(p), "tickets": self.tickets(p), "belt": [self.ps.card(p, c) for c in p.c.values() if c.get("aid") and c["at"][0] in ("e", "s") and c["at"][1] in ("in", "in2", "scale", "rigger", "strapper", "r1", "b1")][:9],
+        return {"yours": self.yours(p), "tickets": self.tickets(p), "belt": [self.ps.card(p, c) for c in p.c.values() if c.get("aid") and c["at"][0] in ("e", "s") and (c["at"][1] in ("in", "in2", "scale", "rigger", "strapper", "r1", "b1") or c["at"][1][:-1] in ("in", "hin", "scale", "rigger", "strap", "hu"))][:9],
                 "board": {"today": p.count_["in"], "ended": p.count_["ended"], "cubes": p.count_["cubes"], "kept": len((p.st.get("vault") or {}).get("shelf") or ())}}
 
     def tickets(self, p):
@@ -563,7 +569,7 @@ class _Visit(A.Action):
         p = self.plant(ctx)
         if p is None:
             return False
-        at = Trade.spot(p, what)
+        at = Trade.spot(p, what, getattr(self, "scale", None))
         g = nav.nearest_standable(ctx.world, int(math.floor(at[0])), int(math.floor(at[1] + 0.05)), int(math.floor(at[2])), 2)
         return bool(g) and self.go(n, ctx, g, near=near, max_nodes=8000)
 
@@ -592,6 +598,7 @@ class Bring(_Visit):
         if o is None:
             return False
         self.oid = o.id
+        self.scale = random.choice([k for k, s in p.lay.st.items() if s["k"] == "scale"])          # (there may be several, and people have their habits)
         self.kind = max(-1.0, min(1.0, _regard(n)))
         if not o.thing:
             br = ctx.brains.get(o.id)
@@ -624,8 +631,10 @@ class Bring(_Visit):
         self.t += dt
         n.vel[0] = n.vel[2] = 0.0
         n.anim = "idle"
-        at = Trade.spot(p, "scale")
-        self.look_at(n, p.pl.p(10, 0, 11))
+        at = Trade.spot(p, "scale", self.scale)
+        scale = p.st[self.scale]
+        q = p.lay.st[scale["id"]]
+        self.look_at(n, p.pl.p(q["x"], 0, q["z"]))
         if self.once("ask", self.t, 1.2):
             T.ps.staff.at_counter(p, "s_ask", who=o.d["first"])
         if self.once("tell", self.t, 4.2):
@@ -636,7 +645,7 @@ class Bring(_Visit):
         if self.t > 9.4:
             if not o.thing and math.dist(o.pos, at) > REACH and self.t < 16.0:
                 return "run"
-            if not p.run or len(p.st["scale"]["hold"]) > 3:
+            if not p.run or len(scale["hold"]) > 3:
                 return "fail"
             pay = T.worth(n=o)[0]
             if self.kind > 0.45 and random.random() < 0.3 and not o.body.unconscious:

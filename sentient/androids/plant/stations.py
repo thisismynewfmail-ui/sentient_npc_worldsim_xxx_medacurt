@@ -58,8 +58,12 @@ KIND = {
 }
 
 
+WAY = [None]                                        # the way whoever has the desk has told a machine to go about it (control.py WAYS), while it begins
+
+
 def _pick(rng, *q):
-    return q[int(rng.random() * len(q)) % len(q)]
+    k = q[int(rng.random() * len(q)) % len(q)]
+    return WAY[0] if WAY[0] in q else k
 
 
 class Work:

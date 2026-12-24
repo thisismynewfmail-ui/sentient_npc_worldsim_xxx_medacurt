@@ -386,18 +386,21 @@ FOLK = {
 def staff(rng, key, manner, /, _said=(), **kw):
     """One of them says it in its own manner.  _said: what has been said in here lately, and would be stale."""
     t = STAFF.get(key) or {}
-    pool = t.get(manner) or t.get("clerk") or ()
+    pool = list(t.get(manner) or ()) + list(t.get("any") or ()) or t.get("clerk") or ()
     if not pool:
         return ""
     line = rng.choice([q for q in pool if q not in _said] or pool)
     if hasattr(_said, "append"):
         _said.append(line)
+    if kw.get("what"):
+        kw.setdefault("What", kw["what"][0].upper() + kw["what"][1:])
     try:
         return line.format(**dict({"who": "it", "n": "?", "tag": "?"}, **kw))
     except (KeyError, IndexError, ValueError):
         return line
 
 
-from .talk2 import LINES2, MACHINE                                     # noqa: E402  (... and what is said in the great works of a metropolis)
+from .talk2 import LINES2, MACHINE, STAFF2                             # noqa: E402  (... and what is said in the great works of a metropolis)
 LINES.update(LINES2)
+STAFF.update(STAFF2)
 __all__ = ["LINES", "STAFF", "FOLK", "MACHINE", "MANNERS", "staff"]

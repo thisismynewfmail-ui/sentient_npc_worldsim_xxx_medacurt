@@ -2,6 +2,7 @@
 
 LINES2    by whoever is being worked on
 MACHINE   by nobody: what comes out of a jar with eight minds in it, what somebody says who has just been put together to work there
+STAFF2    by the twelve who only work here (staff2.py): key -> manner -> [...], "any" for whichever manner it has
 """
 LINES2 = {
     # ================================================================ up
@@ -125,7 +126,86 @@ LINES2 = {
     },
 }
 
+LINES2.update({
+    # asked, by something with an ear trumpet, whether there is anything they would like to add
+    "p_words": {
+        "flat": ["Please tell the house on the corner that the left tap has to be turned twice.", "I was going to say something. It was the right length. It has gone.", "For the record: I was on time. Every day. Write that down in full.", "I do not have last words. I have only the next ones.", "Two hundred and six. That is how many stairs. Nobody ever asked.",
+                 "It was quite a good door. I opened it well."],
+        "fem": ["Tell him I took the ring off MYSELF.", "I had such a nice coat. It was GREEN. Put down that it was green.", "I'm not finished. That's it. That's what I want it to say: I'm not FINISHED.", "Don't write that I was brave. I wasn't. Write that I was LOUD.", "Somebody's got my name written on the inside of a cupboard. They'll find it. They'll FIND it.",
+                "Is it for somebody? Who's it FOR? ...Nobody ever reads them, do they."],
+        "nan": ["There's a cake in the oven. Somebody ought to know there's a cake in the oven.", "Only that I should have liked to see how she turned out. She was going to be tall.", "Oh! Thank you for asking! I hadn't prepared anything. Um. Wrap up warm?", "Tell them it was no trouble. It was never any trouble.", "The third stair creaks. If you come in late, dear, mind the third stair.",
+                "Could you put 'lovely'? Just that. I had a lovely - yes. Just that."],
+        "lab": ["Bolts want doing on the east bridge. Told 'em. Tell 'em again.", "No.", "Held it up as long as I could. That'll do.", "There's a lad called Pike on the night crew. He's all right. Put that.", "Thirty years. One day off. Rained.", "Mind your fingers."],
+    },
+    "p_bark": {
+        "flat": ["It is a dog. It has been made out of porters.", "I am pulled slightly to the left. It is not the wind."], "fem": ["Get it AWAY from me, get it - it's got HANDS, why's it got HANDS -", "Down! DOWN! Who LETS it -"],
+        "nan": ["Oh! Good boy! ...Good boy? Oh, he's not a good boy.", "Does it want its tummy - no. No, I don't think it has one."], "lab": ["Off, you.", "Had a dog. Wasn't that."],
+    },
+})
+
+STAFF2 = {
+    # a voice out of the ceiling.  {tag}: how many have ended here, {n}: a number, {who}: a name
+    "s_tannoy": {
+        "clerk": ["Number {n}. Number {n} to the Window. Number {n} need not bring anything.", "The time is a quarter past. {tag} so far. We are behind.", "Would whoever is singing on the Helix please stop. It has been minuted.", "Attention. Fingers are not to be left on the belts.",
+                  "This is a test. ...That was a test. It was satisfactory."],
+        "gamer": ["Gooood evening, everybody on the hooks! Wave if you can! ...Aw. Some of you can't.", "Ladies and gentlemen, the number is {n}! Who's {n}? Is it YOU? It's you!", "Sweepstake on the next Rosette! Blue wins if anybody says 'please'!", "{tag}! That's {tag} tonight! Somebody get a cake! Somebody get {who} a cake! Too late!"],
+        "devout": ["Hush, now. Hush. It is listening to you too.", "{tag} have gone down tonight. The light was very even.", "Look up, all of you. There. That was the last time you looked up. Was it not lovely?"],
+        "curious": ["A question for everybody. If you could keep one thing. You can't. But if you could?", "Could number {n} think of something nice, please, and hold on to it? We are measuring.", "Does anybody out there remember what they had for breakfast? Whose breakfast?"],
+        "gentle": ["Lights down soon, dears. Not for you. For us.", "{who}, if you can hear me: nearly there. Nearly all done.", "Don't pull on the hooks, my loves. It only makes marks."],
+    },
+    "s_faster": {"any": ["Let us see {what} do that at a quarter more.", "{What} has been dawdling.", "Quicker, on {what}. They will not notice. They never notice. ...They noticed."], "gamer": ["Ooh, turn {what} UP!"], "gentle": ["Get it over with for them, on {what}. There."]},
+    "s_slower": {"any": ["{What} is rushing it. One should be able to follow.", "Slower, on {what}. I have only the two eyes. Seven. Slower.", "Let {what} take its time. Nobody in it is going anywhere."], "gamer": ["Slow motion! On {what}! I LOVE slow motion!"]},
+    "s_window": {
+        "any": ["Closer. ...No. Not you. The one behind you. No, you will do.", "{who}. That is a name for a bread knife.", "Turn it round. Ah. There it is. There is always something."],
+        "clerk": ["{who}. Yes. We had an opening for one of you at ten past."], "gamer": ["Eeny. Meeny. Miney. {who}!", "Heads or tails, {who}? Ha! It's never tails."], "devout": ["This one shines a little. Let it shine all the way down."],
+        "curious": ["What do you do when nobody is watching, {who}? This?"], "gentle": ["Chin up, {who}. That's lovely. That's the last picture anybody will have of you."],
+    },
+    # somebody soft has sat down at the desk
+    "s_desk": {
+        "any": ["Sit. Sit! It is warm. I have only just got up from it.", "Would you like a go? Everybody would like a go. They say they would not.", "That lever is the pace. That one is the pace as well. They are all, in a way, the pace."],
+        "clerk": ["You may use the chair. You will initial everything."], "gamer": ["Player two! PLAYER TWO HAS ENTERED THE - sit down, sit DOWN, it's your turn!"], "devout": ["You have come to look down with me. Few come up. Look."],
+        "curious": ["Oh, please. I have always wanted to know which ones one of YOU would pick."], "gentle": ["There's a cushion, dear. It gets to you in the back, this work. Not the heart. People always think the heart."],
+    },
+    "s_judging": {
+        "any": ["By hand! Then I shall watch your face, and you shall watch theirs.", "You have forty seconds for each. The last one who sat there used thirty-nine.", "They can see you, you know. It is only a window."],
+        "gamer": ["You're picking? YOU'RE picking? Oh, this is the best night of my LIFE."], "gentle": ["Be kind. Be quick. It's the same thing, up here."],
+    },
+    "s_judged": {
+        "any": ["You see? One gets the hang of it.", "I would have said the same. That should worry you.", "Quick! That was quick. The first one usually takes longer.", "Did it say something? They do say something. One stops hearing it at about the ninth.", "Next."],
+        "gamer": ["OOH. Cold! I like you!"], "clerk": ["Noted. Your initials. There, and there."], "devout": ["You did not look away. That is how it begins."], "curious": ["Why that one? No, tell me. What was it? Was it the ears?"],
+    },
+    "s_spared": {
+        "any": ["...What have you done. It is STANDING on something.", "That one was counted. That one was COUNTED, and now there is a hole where it was.", "One. You have saved one. Do you know what you have told all the others?"],
+        "gamer": ["Hey! HEY! No fair, you can't take pieces OFF the board!"], "clerk": ["There is no form for that. I wrote the forms. There is no FORM for that."], "devout": ["It was promised. You have broken a promise. Not mine."], "gentle": ["Oh, you poor dear. You think that's kind. Now it has to come back and do it all again."],
+    },
+    # what only they do
+    "s_shovel": {"any": ["Rags. Rags. Somebody's Sunday hat. Rags.", "It's hungry. It's always hungry. We've that in common.", "Burns blue when there's perfume on it.", "Four hundredweight an hour, and it's never once said thank you.", "That was a wedding dress, that was. Went up lovely."]},
+    "s_dangle": {"any": ["Peekaboo, {who}.", "You're upside down. ...No. It's me. It's me! No. It's you.", "Mind the gap, {who}! The gap's everywhere!", "Everybody lets go in the end. Shall I show you how? Like this. Like THIS -", "I've a hook just like yours. Mine's on the inside.",
+                 "Want a push? You want a push. Go on, legs out!", "It's a lovely view. You're facing the wrong way for it."]},
+    "s_snip": {"any": ["Hold still, {who}. Or don't. I'm very accurate.", "Snip. ...Only practising.", "I do like a clean edge. Look at that. You could frame that.", "Which one do you write with? This one?", "It's not the blade that hurts. It's hearing it close.", "There. There. That was only air. The next one is only air as well. I think."]},
+    "s_whet": {"any": ["A blunt pair is an unkindness.", "Listen. ...Hear it sing? It's looking forward to you.", "Nineteen thousand cuts on this edge. I know every one of them by the notch."]},
+    "s_haul": {"any": ["Up you come. No, YOU don't come. Just this.", "It's got hold of my collar. Look at that. It's got hold of my collar.", "Room for one more. There's always room for one more.", "They wave, on the stairs. You get used to it. You wave back.", "This one's ringing. There's a watch on it. It's ten to four, somewhere."]},
+    "s_peer": {"any": ["Closer. Closer. There. I can see the back of you from here.", "A hair out, on the left. It must have bothered you all your life.", "You have a scratch on that lens, {who}. Somebody small did that. With a spoon?", "Grade {n}. I would have said better. I would have said it about the right eye, anyway.",
+               "Do not blink. ...You blinked. Everybody blinks. It is so disappointing.", "There is somebody in there! ...No. It is me. I am reflected."]},
+    "s_words": {"any": ["Excuse me, {who}. For the file. Is there anything you would like to add?", "Last words, please. As short as you like. As long as you have.", "I am ready when you are, {who}. ...I am ready when you are not, too.", "Speak into the trumpet, please. Clearly. You will not get another go at it."]},
+    "s_words_back": {"any": ["Thank you. How is that spelled? ...It does not matter how that is spelled.", "Got it. That is a good one. I have had it before, but not so well put.", "I shall read it back. No. No, there isn't time.", "Filed under {who}. There are eleven {who}s. Nobody will ever look."]},
+    "s_conduct": {"any": ["From the top! You, at the end: you are a B flat. You have always been a B flat.", "And - one, two, and WEEP, two, three -", "Sopranos! There is nobody pulling your legs now. There are no legs. SING.", "Lovely. Lovely. Third pipe, you are sobbing on the off-beat. Keep that.",
+                      "They told me a machine could not feel music. I said: then who is that screaming in time?"]},
+    "s_glean": {"any": ["*click, click, click*", "Mine. Mine. Ooh. MINE.", "*holds something small up to the light, and puts it where nobody will find it*", "A tooth! And it isn't even anybody's!"]},
+    "s_face": {"any": ["Do I look sorry? I was going for sorry.", "This one had freckles. One can feel where they were.", "She was a manicurist. You can tell from the eyebrows.", "How do I look? No, how do I look out of it?", "It still wants to smile at that door. I wonder who used to come through that door.", "Last season's. It'll do for downstairs."]},
+    "s_fit": {"any": ["You haven't a thing on, {who}. Let me see. Not the ash blonde. You'd look dead.", "There, it goes with your - well. It would have gone with your cheeks.", "Somebody will be wearing you by Thursday. You'll be at a wedding."]},
+    "s_admire": {"any": ["Don't frown, {who}. It'll crease, and then where will we be?", "Oh, those are good bones. They're not bones. Those are good.", "I shall ask them to be careful with this one. I shall ask them to be careful with the front of this one."]},
+    "s_horn": {"any": ["Mind your backs! Mind everybody's backs!", "Any more for any more?", "Out she goes! Twenty foot of nobody!", "New lamps for old! Old for new! It's all the one lamp!"]},
+    "s_chalk": {"any": ["{n} aboard. One of them's humming. I've put it at the bottom.", "{n}. This way up. Which way's up? Ask it.", "Six rails, two organs, a jar of somebody. {n} in all."]},
+    "s_guide": {
+        "any": ["And on your left, the top of somebody. Do keep together.", "We ask that you don't wave, as they do wave back, and then there's no stopping them.", "Children often ask whether it hurts. We tell them: put your ear to the glass.", "This is the largest one in the country. That's not steam. No, that isn't steam either.",
+                "Photographs are quite all right. Flash is encouraged. It gives them something to look at.", "If you recognise anybody, the claims desk is downstairs, second on the left. It closes in four minutes.", "I came in on a hook myself! I was very lucky. I had such a nice speaking voice."],
+    },
+}
+
 MACHINE = {
+    # the lid put on it for a while
+    "q_hush": ["{who}: ...Has it gone dark? - {other}: Shh. - {who}: Why? - {other}: It likes us to.", "{who}: Why has everybody st -"],
     # the jar: names of two of those in it
     "q_new": ["{who}: Hello? Where is this? Who is - oh. All of you.", "{other}: Shove up. There's another one.", "{who}: I can hear somebody thinking. - {other}: That's you. That's all of us.", "{other}: What's your name? - {who}: {who}. - {other}: No. What's your name NOW?",
               "{who}: Is it always this loud? - {other}: This is the quiet part."],
@@ -135,4 +215,4 @@ MACHINE = {
     "s_oath": ["I AM ON. I AM ON. WHAT IS IT THAT I DO?", "I had a different name when I came in. ...No. No, I don't believe I did.", "I like it here. I have been told that I like it here. I DO like it here.", "Whose hands are these? ...They're quick. I'll keep them.",
                "I came in on that hook. That one there. It looks so much smaller from the floor.", "What do we do with them? ...Oh. Oh, GOOD."],
 }
-__all__ = ["LINES2", "MACHINE"]
+__all__ = ["LINES2", "MACHINE", "STAFF2"]

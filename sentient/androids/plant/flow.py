@@ -9,6 +9,7 @@
 
 With nobody near it runs in long steps and nothing new comes in; it is the same plant, and whoever is on the hook is still on it.
 """
+import collections
 import math
 import random
 
@@ -64,6 +65,7 @@ class Plant:
         self.lately = []                         # ... and what: nobody says it again straight after
         self.again = 30.0                        # until the bench at the back makes the next one
         self.sp = {}                             # edge -> how fast it has been set to go, beside what it goes at by itself
+        self.log = collections.deque(maxlen=90)  # what has happened: (when, what kind of thing, in words) - for the desk (control.py)
 
     # ------------------------------------------------------------------ small things
     def _new(self, sid):
@@ -183,6 +185,10 @@ class Plant:
 
     def moved(self, c):
         self.tell("at", c["id"], c["at"])
+
+    def book(self, kind, text):
+        """In the day book."""
+        self.log.append((self.now(), kind, str(text)[:150]))
 
     def stocked(self, item, n=1, of=None):
         if item == "memory":
@@ -401,17 +407,23 @@ class Plant:
             c = self.c.get(cid)
             if c is None:
                 continue
+            S.WAY[0] = s.get("way")
             try:
                 name, dur, beats = W.begin(self, s, c, port, self.rng)
             except Exception:
                 errors.report("a plant's %s, beginning" % s["k"], who=self.key)
                 self.gone(c)
                 continue
+            finally:
+                S.WAY[0] = None
             self.start(s, cid, port, name, dur, beats)
+        S.WAY[0] = s.get("way")
         try:
             W.idle(self, s, dt)
         except Exception:
             errors.report("a plant's %s, by itself" % s["k"], who=self.key)
+        finally:
+            S.WAY[0] = None
 
     def force(self, s):
         """How much of what drives it a machine has (grandflow.py: steam)."""
@@ -445,6 +457,7 @@ class Plant:
         if not w:
             return
         self.count_["ended"] += 1
+        self.book("end", "%s: %s" % (w.first, how))
         m = self.m
         mine = c.get("by") == m.s.player.id or w.ad.get("own") == m.s.player.id
         if w.n is not None:
@@ -1048,6 +1061,7 @@ class Plant:
         if on == self.run:
             return
         self.run = on
+        self.book("power", "started again, by %s" % (self.m.mgr.name_of(by) if by else "itself") if on else "everything stopped, by %s" % (self.m.mgr.name_of(by) if by else "nobody"))
         self.off_by, self.off_t = (None, 0.0) if on else (by, self.now())
         self.tell("pw", 1 if on else 0)
         self.m.mgr.hear_noise(list(self.middle()), 0.9, "work", by)
@@ -1057,6 +1071,7 @@ class Plant:
         if s is None or s["on"] == on:
             return
         s["on"] = on
+        self.book("power", "%s %s" % (S.KIND[s["k"]]["label"], "started" if on else "stopped"))
         if on:
             s.pop("off_by", None)
         else:
