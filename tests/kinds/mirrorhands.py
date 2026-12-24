@@ -48,7 +48,7 @@ const THREE = await import(DATA.three), P = await import('./js/person.js');
 (await import('./js/reg.js')).setReg({ clothes: {} });
 const { DeviceVisuals } = await import('./js/hollow/devices.js');
 await import('./js/hollow/poses_all.js');
-const H = 128, Y = 40, X = 8, ids = new Uint16Array(256 * H), at = (((X & 15) << 4) | (X & 15)) * H + Y;
+const H = (await import('./js/shapes.js')).WORLD_H, Y = 40, X = 8, ids = new Uint16Array(256 * H), at = (((X & 15) << 4) | (X & 15)) * H + Y;
 for (let i = 0; i < 256; i++) ids[i * H + Y - 1] = 1;
 ids[at] = 2;
 const ST = { sk: 0, rec: 0.6, scr: 0, rest: 0, sp: 1 }, tile = { type: 'hdev', kind: 'mirrorhands', dev: 'h1:mirrorhands:1', v: 1, f: 0, occ: ['w'], pw: 0.9, st: ST, cfg: {} };
@@ -148,13 +148,22 @@ def checks(ctx):
 
     # ---- resting: the sleeves let her be for one hour, her end does not move, then they come forward by themselves
     end, lib, st = her.ah.get("end_t"), _lib(bed), her.med["strain"]
+    says = [bed.k.body_text(her.n, bed.now)]
     r = bed.act("rest")
     ctx.check(r.ok and bed.dev["st"]["rest"] == 1 and bed.snap(her).get("wk") == 0, "Rest her hands: the sleeves draw back and she stops")
     _hour(bed, 0.9)
     ctx.check(_lib(bed) <= lib + 1e-6 and her.med["strain"] <= st + 1e-6, "while she rests nothing is taken and nothing asked (library %.3f, strain %.3f)" % (_lib(bed), her.med["strain"]))
     ctx.check(her.ah.get("end_t") == end, "a rest never lengthens her session")
+    says.append(bed.k.body_text(her.n, bed.now))
     _hour(bed, 0.3)
     ctx.check(bed.dev["st"]["rest"] == 0 and _lib(bed) > lib, "after a game hour they come forward by themselves")
+    says.append(bed.k.body_text(her.n, bed.now))
+    bed.dev["on"] = False
+    _hour(bed, 0.1)
+    says.append(bed.k.body_text(her.n, bed.now))
+    bed.dev["on"] = True
+    ctx.check("drawn back" in says[1] and "lie still" in says[3] and "motions of your trade" in says[0] and says[0] == says[2],
+              "she knows in her own body whether the sleeves work her, let her be or have gone dark (%s)" % says)
 
     # ---- a rest and what follows it, in steps of any length, in the world and out of it: one hour let be, 1.4 worked
     # (2.4 game hours are 120 s: whole ticks of her body at 40 clock seconds each)

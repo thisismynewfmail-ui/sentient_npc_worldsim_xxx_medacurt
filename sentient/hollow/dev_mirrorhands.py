@@ -65,6 +65,7 @@ CRAFTS = {0: "weaving", 1: "carving", 3: "stitching"}          # (crafting, by t
 USERS = {"crafting": "the looms", "medicine": "the cradles", "cooking": "the Palate"}      # (SERVES, in the panel's words)
 ARMS = (("l_hand", "Left hand"), ("l_forearm", "Left forearm"), ("r_hand", "Right hand"), ("r_forearm", "Right forearm"))
 SHOWN = {"crafting": "Craft", "medicine": "Bones", "cooking": "Knead", "building": "Carve", "smithing": "Forge", "music": "Play"}
+WORKS, RESTS, STILL = 0, 1, 2                 # ah["mh"]: what the sleeves are to her now (body_text)
 NOBODYS = {"skill": "crafting", "sk": 0, "who": "Someone", "bad": 0.0}      # (a spool in the tray that nobody signed)
 FRESH = {"who": None, "prof": None, "sk": 0, "skill": "crafting", "alts": [], "fid": 1.0, "got": 0.0, "off": None, "sl": False,
          "warm": None, "wrk": None, "seen": False, "q": []}
@@ -248,6 +249,8 @@ class MirrorHands(Kind):
         h, med["strain"], _ = run_on(p, f_(med.get("strain")), now - dtc, now, 0.0 if out else self.effort(hive, dev))
         p["wrk"] = h > 0.0
         p["out"] = out
+        a, b = p.get("off") or (0.0, 0.0)
+        ah["mh"] = RESTS if a <= now < b else WORKS if h > 0.0 else STILL
         for part in ("l_hand", "r_hand"):
             ache(n.body, part, 0.05 + 0.3 * med["strain"])
         evs = list(p["q"])
@@ -260,6 +263,7 @@ class MirrorHands(Kind):
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
         """Her body failing, or her session over: the filaments lie still and nothing is asked of her."""
         self.place(dev, slot)["wrk"] = False
+        ah["mh"] = STILL
         return []
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
@@ -523,15 +527,12 @@ class MirrorHands(Kind):
 
     def body_text(self, n, now):
         s = f_((n.d.get("med") or {}).get("strain"))
-        ah = n.d.get("ahold") or {}
-        hive, dev = (None, None)
-        try:
-            from . import manager_of
-            hive, dev = manager_of(n).devices.get(ah.get("dev"))
-        except Exception:
-            pass
-        if dev and (dev.get("st") or {}).get("rest"):
+        does = (n.d.get("ahold") or {}).get("mh")            # (tick and ease keep it: this hook gets no device)
+        if does == RESTS:
             return "The sleeves have drawn back and your hands lie in your lap. They still twitch with the work."
+        if does == STILL:
+            ache_ = " Your wrists ache to the elbow." if s > 0.25 else ""
+            return "The threads lie still along your fingers and nothing follows your hands." + ache_
         if s > 0.25:
             return "Your fingers are slow and hot, your wrists ache to the elbow, and the work goes on."
         return "Your hands make the motions of your trade on empty air, and the threads lie along every finger."
