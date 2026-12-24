@@ -60,6 +60,8 @@ class Menu:
         if not n.alive:
             return m.notify(conn, "%s is no more." % n.name)
         why = None
+        if greet:
+            self.s.parley.open(conn, n)                        # (everything stands still while the window is open: ai/parley.py)
         if not n.thing and not n.body.unconscious:
             why = mgr.wont_stop_for_player(n)
             br = mgr.brains.get(n.id)
@@ -217,6 +219,7 @@ class Menu:
         out["doing"] = [o["d"] for o in ad.get("orders") or ()]
         out["she"] = PN.she(n)                                     # (every nandroid, every fembot: pronoun.py)
         out["rig"] = self.m.rigs.view(n)
+        out["plant"] = self.m.plants.about(n) if ad.get("pl") else None
         out["kin"] = self.m.kin.shown(n)
         # a yard machine: how its work stands, what it can be asked for (errand.py), and whose it is made of (yard.py)
         note, asks = self.m.errands.view(n)
@@ -235,6 +238,9 @@ class Menu:
     def doing(self, n):
         if n.ad.get("carried") == self.s.player.id:
             return "in your bag" if n.ad.get("dark") else "in your hands"
+        if n.ad.get("pl"):
+            q = self.m.plants.about(n)
+            return q["where"] if q else "in the works"
         if n.ad.get("at"):
             return "fastened into %s" % MC.art(n.ad["at"]["m"])
         if n.ad.get("rig"):
@@ -259,6 +265,8 @@ class Menu:
         mine, near = ad.get("own") == p.id, True
         out = []
         carried = ad.get("carried") == p.id
+        if ad.get("pl"):
+            return self.m.plants.unit_acts(n)                  # (on a hook or a belt: there is getting it off, or not)
         if ad.get("rig") and self.m.rigs.wearer(n) is not None:
             return self.m.rigs.acts(n)                         # (it is on somebody: there is only talking to it, and having it off them)
         if carried:
@@ -321,6 +329,10 @@ class Menu:
                 self.s.send(conn, {"t": "android_picked", "id": n.id})
         elif op == "putdown":
             self.put_down(conn, n)
+        elif op == "rescue":
+            self.m.plants.rescue(conn, n)
+        elif op == "halt":
+            self.m.plants.halt(conn, n)
         elif op == "power":
             self.power(conn, n)
         elif op == "follow":
@@ -725,6 +737,11 @@ class Menu:
                     self.fit(conn, n, a)
                     self.refresh(force=True)
                     return True
+                # (a garment goes on - what was there comes back into the pack; the rest goes into its compartment)
+                if n is not None and it and self._near(n) and it["k"].startswith("cloth:") and self.takes_on(n, it.get("slot")) and self.s.interact.xfer(a, "p:%s:%s" % (n.id, it["slot"])):
+                    self.s.push_inventory(conn)
+                    self.refresh(force=True)
+                    return True
                 if n is not None and it and self._near(n):
                     self.give(conn, n, i)
                     self.refresh(force=True)
@@ -784,6 +801,11 @@ class Menu:
             n.mind.feel("gratitude", 0.2, p.id, "%s gave me %s" % (p.name, nm), None, now)
         return True
 
+    @staticmethod
+    def takes_on(n, slot):
+        """Can it have that on?  Anything there is, on a body that is cut like a person's; on any other, what goes on a head."""
+        return slot in ("hat", "face") or n.can_wear()
+
     def give(self, conn, n, i):
         """Something out of the pack into its compartment."""
         p = self.s.player
@@ -819,6 +841,13 @@ class Menu:
             return                                            # (the second lot of machines: devices.py)
         if fn not in [a for a, _ in MC.FUNCTIONS.get(at["m"], ())]:
             return
+        ops = self.m.devices.ops
+        if ops.busy(n):
+            return self.m.notify(conn, "It is in the middle of something.")
+        ops.run(n, fn, lambda: self._use(conn, n, fn, msg, now), arg=str(msg.get("text") or "")[:80] or None, by=self.s.player.id)
+
+    def _use(self, conn, n, fn, msg, now):
+        at = n.ad["at"]
         mgr, p, rng = self.mgr, self.s.player, self.mgr.rng
         k = at["m"]
         sk = MC.skill(k, n)
@@ -876,10 +905,8 @@ class Menu:
             key = rng.choice(["bottled_tea", "coffee", "hot_cocoa"] if fn == "drink" else ["onigiri", "instant_noodles", "muffin", "apple"])
             if p.gamemode != "creative":
                 p.wallet = round(p.wallet - price, 2)
-            left = p.inv.add(I.make(key, 1))
-            if left:
-                self.s._throw(left)
             self.s.push_inventory(conn)
+            self.m.devices.give(conn, I.make(key, 1))
             self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "vend", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": key})
             return AP.say(mgr, n, "vendor", force=True, place=self.place(n))
         if fn == "sing":

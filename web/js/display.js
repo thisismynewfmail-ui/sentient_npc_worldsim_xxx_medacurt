@@ -18,10 +18,10 @@
 import * as THREE from 'three';
 import { clamp, angleDiff } from './util.js';
 import * as DP from './display_pose.js';
+import { WORLD_H as H } from './shapes.js';       // chunk height
 import { VoltBody } from './weapons/volt.js';                  // the current through somebody held: what it does to their body
 import { Current } from './weapons/current.js';                // ... and what is seen and heard of it
 
-const H = 128;                 // chunk height (world.js)
 const BUILD_R = 64;            // a stand's visuals are built within this many metres of the camera ...
 const FREE_R = 80;             // ... and freed after 3 s farther than this
 const LOD_FULL = 48;           // farther: no column, cuffs, tethers or motes (the glow only)

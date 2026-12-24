@@ -963,7 +963,8 @@ def smoke(seed):
         check(tile is not None and not tile.get("occ"), "gallery: the hive's stand is loaded and empty")
         act = [nid for nid in hive["captives"] if nid in mgr.active and nid != n.id]
         berth = [mgr.active[nid] for nid in act if (mgr.active[nid].d.get("ahold") or {}).get("kind") == "berth"]
-        g = berth[0] if berth else mgr.active[act[0]]
+        free = [mgr.active[nid] for nid in act if not (mgr.active[nid].d.get("crown") or mgr.active[nid].d.get("tether") or mgr.active[nid].d.get("beam"))]      # (nobody a unit has in hand)
+        g = berth[0] if berth else (free or [mgr.active[act[0]]])[0]
         g.d["med"].update({"plasma": 0.0, "strain": 0.0, "hoarse": 0.0, "bone": 1.0})
         orders = G.stock(H, hive)
         # (the hive's own beat stocks the gallery while the player is near: the orders may be there already)

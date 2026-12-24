@@ -40,6 +40,7 @@ from ..ai import perception as P
 from . import beasts as BEASTS
 
 WATER = B.bid("water")
+WATERY = B.WATERY                       # (the water, and what grows under it)
 LAVA = B.bid("lava")
 HAZARD = {LAVA, B.bid("campfire"), B.bid("cactus")}
 for _n in ("fire", "magma", "magma_block", "brazier"):
@@ -938,7 +939,7 @@ class WildMind:
         fy = int(math.floor(c.pos[1] + 0.05))
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
             x, z = fx + dx, fz + dz
-            if (w.get(x, fy - 1, z) == WATER and not w.get(x, fy, z)) or w.get(x, fy, z) == WATER:
+            if (w.get(x, fy - 1, z) in WATERY and not w.get(x, fy, z)) or w.get(x, fy, z) in WATERY:
                 ex = min(max(c.pos[0], x), x + 1)
                 ez = min(max(c.pos[2], z), z + 1)
                 if math.hypot(ex - c.pos[0], ez - c.pos[2]) < c.w * c.size + 0.6:
@@ -1520,7 +1521,7 @@ class WildMind:
         spec = c.spec
         mv = spec["move"]
         if mv == "swim":
-            return w.get(xi, yf, zi) == WATER or w.get(xi, yf + 1, zi) == WATER
+            return w.get(xi, yf, zi) in WATERY or w.get(xi, yf + 1, zi) in WATERY
         b0 = w.get(xi, yf, zi)
         b1 = w.get(xi, yf + 1, zi)
         if b0 is None or b1 is None:
@@ -1551,16 +1552,79 @@ class WildMind:
                 continue
             if b in HAZARD:
                 return False
-            if b == WATER:
+            if b in WATERY:
                 if mv == "amphibious":
                     return True
-                deep = w.get(xi, yy - 1, zi) == WATER
+                deep = w.get(xi, yy - 1, zi) in WATERY
                 return not deep and yy >= yf - 1
             if B.IS_LIQUID[b]:
                 return False
             if B.SOLID[b]:
                 return True
         return False                                           # nothing to land on within reach: a cliff
+
+    # those that breathe air come up for it: every so many seconds, and how likely they are to come out of the water altogether
+    BREATH = {"whale": (75.0, 0.0), "dolphin": (22.0, 0.45)}
+
+    def _swim(self, c, dt):
+        """A swimmer keeps to a depth of its own and changes it now and then - between the bed and the light; a jellyfish rises with
+        the dark.  A whale comes up to blow (c.blow), a dolphin leaps (c.leap) and comes down with a splash (c.splash)."""
+        w = self.s.world
+        rt = self.m.rt
+        hgt = max(0.3, c.h * c.size)
+        bw, bh = min(c.w, 0.45), max(0.3, min(c.h, 1.9))
+        if getattr(c, "leap", False):
+            c.vel[1] -= 15.0 * dt
+            p, v, og, hit = nav.move_entity(w, c.pos, c.vel, dt, w=bw, h=bh, gravity=False)
+            c.pos, c.vel = p, v
+            if og or (v[1] < 0 and w.get(int(math.floor(p[0])), int(math.floor(p[1] + hgt * 0.4)), int(math.floor(p[2]))) in WATERY):
+                c.leap, c.splash = False, rt
+                c.depth, c.depth_t = p[1] - 1.5, rt + 4.0
+                if og:                                             # (on the sand: back the way it came)
+                    c.vel[0], c.vel[2] = -c.vel[0], -c.vel[2]
+                    c.yaw += math.pi
+            return
+        x, y, z = int(math.floor(c.pos[0])), int(math.floor(c.pos[1])), int(math.floor(c.pos[2]))
+        if rt >= getattr(c, "depth_t", -1.0):
+            top, bed = y, y
+            while top < y + 40 and w.get(x, top + 1, z) in WATERY:
+                top += 1
+            while bed > y - 40 and w.get(x, bed - 1, z) in WATERY:
+                bed -= 1
+            lo, hi = bed + 0.25, top + 0.75 - hgt
+            if hi < lo:
+                lo = hi = min(lo, (bed + top + 1.0 - hgt) * 0.5) if hi > bed - 0.5 else bed + 0.05
+            br = self.BREATH.get(c.species)
+            if br is not None and rt >= getattr(c, "breath_t", 0.0):
+                # (all the way up, however long it takes - and down again only once it has breathed)
+                c.depth, c.depth_t, c.rising = top + 0.9 - hgt * 0.74, rt + 6.0, True
+            else:
+                k = self.rng.random()
+                if c.species == "jellyfish":
+                    k = 0.62 + 0.38 * k if self.night else 0.35 * k
+                elif c.species == "whale":
+                    k *= 0.7
+                c.depth, c.depth_t, c.rising = lo + (hi - lo) * k, rt + self.rng.uniform(5.0, 16.0), False
+        want = getattr(c, "depth", c.pos[1])
+        top_v = 0.35 + 0.3 * c.spec["walk"]
+        c.vel[1] = clamp((want - c.pos[1]) * 0.8, -top_v, top_v)
+        if getattr(c, "rising", False) and want - c.pos[1] < 0.22:
+            c.rising, c.blow, c.depth_t = False, rt, rt + self.rng.uniform(2.0, 5.0)
+            c.breath_t = rt + self.BREATH[c.species][0] * self.rng.uniform(0.7, 1.4)
+            if self.rng.random() < self.BREATH[c.species][1] and c.alive and not c.body.unconscious:
+                f = max(3.2, math.hypot(c.vel[0], c.vel[2]))
+                c.vel[0], c.vel[2] = -math.sin(c.yaw) * f, -math.cos(c.yaw) * f
+                c.vel[1], c.leap, c.splash = self.rng.uniform(5.2, 6.6), True, rt
+                return
+        p, v, og, hit = nav.move_entity(w, c.pos, c.vel, dt, w=bw, h=bh, gravity=False)
+        if w.get(int(math.floor(p[0])), int(math.floor(p[1])), int(math.floor(p[2]))) not in WATERY:
+            c.vel[0] = -c.vel[0]
+            c.vel[2] = -c.vel[2]
+            c.yaw += math.pi
+            c.depth_t = min(getattr(c, "depth_t", 0.0), rt + 0.5)
+            return
+        c.pos, c.vel, c.on_ground = p, v, og
+        c.in_water = True
 
     def _physics(self, c, dt):
         moving = c.air or not c.on_ground or c.vel[1] != 0.0 or abs(c.vel[0]) + abs(c.vel[2]) > 0.02
@@ -1572,16 +1636,7 @@ class WildMind:
         w = self.s.world
         spec = c.spec
         if c.model == "fish" or spec["move"] == "swim":
-            c.vel[1] = 0.0
-            p, v, og, hit = nav.move_entity(w, c.pos, c.vel, dt, w=min(c.w, 0.45), h=max(0.3, min(c.h, 1.9)), gravity=False)
-            if w.get(int(math.floor(p[0])), int(math.floor(p[1])), int(math.floor(p[2]))) != WATER:
-                c.vel[0] = -c.vel[0]
-                c.vel[2] = -c.vel[2]
-                c.yaw += math.pi
-                return
-            c.pos, c.vel, c.on_ground = p, v, og
-            c.in_water = True
-            return
+            return self._swim(c, dt)
         if c.air:
             ty = c.alt
             if not c.landing:
@@ -1607,10 +1662,10 @@ class WildMind:
         bw, bh = min(c.w, 0.45), max(0.3, min(c.h, 1.9))
         for _ in range(n):
             fx, fz = int(math.floor(c.pos[0])), int(math.floor(c.pos[2]))
-            c.in_water = w.get(fx, int(math.floor(c.pos[1] + 0.35)), fz) == WATER
+            c.in_water = w.get(fx, int(math.floor(c.pos[1] + 0.35)), fz) in WATERY
             if c.in_water:
                 # afloat: paddle at the surface
-                head = w.get(fx, int(math.floor(c.pos[1] + 0.9)), fz) == WATER
+                head = w.get(fx, int(math.floor(c.pos[1] + 0.9)), fz) in WATERY
                 c.vel[1] = max(c.vel[1], 1.6 if head else 0.0)
             p, v, og, hit = nav.move_entity(w, c.pos, c.vel, sdt, w=bw, h=bh)
             if hit and (og or c.in_water) and (spec["climb"] > 0 or c.in_water):
@@ -1695,7 +1750,7 @@ class WildMind:
                 continue
             if spec["move"] == "swim":
                 yy = int(math.floor(leader.pos[1]))
-                if self.s.world.get(int(math.floor(x)), yy, int(math.floor(z))) == WATER:
+                if self.s.world.get(int(math.floor(x)), yy, int(math.floor(z))) in WATERY:
                     return [x, leader.pos[1], z]
                 continue
             f = self._floor_near(x, leader.pos[1], z, 4, 6)
@@ -1765,7 +1820,7 @@ class WildMind:
                 y = w.surface_y(x, z)
                 if y is None or y == 255:
                     continue
-                if w.get(x, y, z) != WATER:
+                if w.get(x, y, z) not in WATERY:
                     continue
                 if margin is not None and self.m.town_near(x, z, margin) is not None:
                     continue
@@ -1796,6 +1851,6 @@ class WildMind:
                         if (x, z) in bad:
                             continue
                         f = self._floor_near(x, by + 1, z, up, 2)
-                        if f is not None and w.get(x, f[1], z) != WATER:
+                        if f is not None and w.get(x, f[1], z) not in WATERY:
                             return [x + 0.5, float(f[1]), z + 0.5]
         return None

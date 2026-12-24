@@ -332,7 +332,7 @@ export class UI {
     // the game in between - that would lock the pointer just as the new window opens)
     this.game.input.uiMode = true;
     if (!opts.stack) { this._swapping = true; try { this.closeAll(true); } finally { this._swapping = false; } }
-    const dim = opts.dim === false ? null : h('div', { class: 'dimmer', onmousedown: () => { if (!opts.sticky) this.close(win); } });
+    const dim = opts.dim === false ? null : h('div', { class: 'dimmer' + (opts.veil ? ' ' + opts.veil : ''), onmousedown: () => { if (!opts.sticky) this.close(win); } });
     const win = { el, dim, onclose: opts.onclose, kind: opts.kind };
     el.classList.add('win');
     if (dim) this.root.appendChild(dim);
@@ -910,9 +910,21 @@ export class UI {
   hideTip() { this.tooltip.classList.add('hidden'); this._tipSrc = null; }
 }
 
+// what a piece of the kit is called in one of its looks (sentient/world/kit.py label_of), and how many looks it has
+const words = (s) => String(s).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+export function kitLooks(reg, b) {
+  const K = reg.kit || {}, L = { mat: K.mats, color: K.dyes, food: K.foods, drink: K.drinks, goods: K.goods, pic: K.pics, trade: K.trades, book: K.books, letter: K.letters, load: K.loads, cargo: K.cargo }[b.vt];
+  return b.vt === 'style' ? 1 + (K.styles || []).length * (K.classes || []).length : b.vt === 'form' ? 8 : L ? L.length : 1;
+}
+export function kitLabel(reg, b, v) {
+  const K = reg.kit || {}, at = (l) => (l && l[v] !== undefined ? words(Array.isArray(l[v]) ? l[v][0] : l[v]) : null); if (b.vt === 'style') { if (!v) return b.label; const n = K.classes.length; return `${K.classes[(v - 1) % n]} ${K.style_labels[Math.floor((v - 1) / n)]} ${b.label}`; }
+  if (b.vt === 'mat') return K.mats[v] ? `${K.mats[v][1]} ${b.label}` : b.label; if (b.vt === 'color') return at(K.dyes) ? `${at(K.dyes)} ${b.label}` : b.label;
+  if (b.vt === 'food' || b.vt === 'drink' || b.vt === 'book') return at({ food: K.foods, drink: K.drinks, book: K.books }[b.vt]) || b.label;
+  const t = at({ goods: K.goods, pic: K.pics, trade: K.trades, letter: K.letters, load: K.loads, cargo: K.cargo }[b.vt]); return t && !(v === 0 && (b.vt === 'load' || b.vt === 'cargo')) ? `${b.label} (${t})` : b.vt === 'form' && v ? `${b.label} ${v + 1}` : b.label;
+}
 export function itemName(game, it) {
   if (!it) return '';
-  if (it.name && (it.k.startsWith('cloth:') || it.author || it.k === 'deed' || it.w || it.look)) return it.name;
+  if (it.name && (it.k.startsWith('cloth:') || it.author || it.k === 'deed' || it.w || it.look || it.v)) return it.name;
   const d = game.reg.items[it.k];
   return d ? d.name : it.k;
 }
