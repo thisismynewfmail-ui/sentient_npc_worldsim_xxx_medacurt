@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-spinneret",
- "run": "wf_33725394-d55",
- "started": "2026-12-23T23:49:06.871Z",
+ "run": "wf_de6d84fa-01e",
+ "started": "2026-12-24T23:40:31.545Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "ae149ba76c028a606",
+   "a787157196e745b48",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-spinneret",
- "head": "f36c08248c4a96200c058d72c6c1889a4c67a01d",
- "uncommitted": 3,
- "as_of": "2026-12-23T23:57Z"
+ "head": "87bbcb7dc7d9c12af962899f2a78863ea36699e0",
+ "uncommitted": 2,
+ "as_of": "2026-12-24T23:48Z"
 }
