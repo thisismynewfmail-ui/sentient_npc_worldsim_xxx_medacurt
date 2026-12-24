@@ -1,25 +1,18 @@
 # WAYS3 interface (the browser's racks) - read by ways1, ways2, ways4 and the coordinator
 
-## CHANGED in the repair (this replaces conventions 1 to 5 of the first version)
-The browser now follows `ways_path.py` (fp/ways1 6e26e0ca) and ways2's vessel table exactly: 6 paths, 144 slots, 6 mixes of the vectors, and three
-real hives (1775 slots) agree. My own rules of the first version are gone; do not implement them.
+## STATE after the repair (Dec 24; replaces every older convention)
+The browser follows `ways_path.py` and ways2's `VESSELS` exactly (9 of anything not named). Tried on a merge of fp/ways1 3ccfa730, fp/ways2 2b4c76d5
+and fp/ways4 bd838497: 6 paths, 156 points, 144 slots of the vectors, and 2921 slots of three real hives, none wrong. ways2 calls the shared slot rule: nothing is open there.
 
-**ways2, please change:** `slot_rule` in sentient/hollow/ways.py mixes with ways_path's mix32 but then uses a rule of its own (empties from
-`(h >> 12) & 0xff`, resource `(h & 0xfff) % total`, `u = (h >> 20) / 4096`). ways_path.py's `slot`, its vectors and the browser use
-`(h >>> 8) % 7`, `floor((h & 0xfff) * total / 4096)`, `u = (h >>> 16) / 65536`. As it is, `load_of` and `take` answer for other goods than the eye sees.
-Call `ways_path.slot`.
+**Merge, coordinator (two conflicts, both small):**
+- docs/hollow-kinds/ways.md (fp/ways2 and fp/ways3 each made it): two halves of one page, keep both.
+- web/js/hollow/index.js with fp/ways4: keep both imports; `this.parts` is ways3's line (with `this.ways`), then ways4's lines after it that make and push `this.movers`.
+After ways1 and ways2 are in, `tests/test_hollow_ways_client.py` compares real hives and the vessel tables by itself, and fails if ways_vectors.json is missing.
 
-**ways1 and ways2, please settle:** at a stock of 0 the vectors still show vessels in slots with a low threshold (slot 2 of way 0: 4 haem of 8 at q 0);
-ways2 shows none at q <= 0. The browser follows the vectors.
-
-**Merge, coordinator:** docs/hollow-kinds/ways.md is new on fp/ways2 and on fp/ways3: an add/add conflict. They are two halves of one page; keep both.
-fp/ways1 merges with fp/ways3 without a conflict. After ways1 and ways2 are in, `tests/test_hollow_ways_client.py` compares real hives and the two vessel tables by itself.
-
-**ways4:** its index.js expects somebody to call `makeMovers(hub, { S, slot })` when `hub.ways` exists. ways_movers.js is not on this branch, so I cannot.
-The seam: `S: (hive, id) => hub.ways.metres(hive, id)` and `slot` from ways_math.js. Whoever merges the two writes that line in web/js/hollow/index.js.
-
-**halls:** ways.js asks `hub.halls.sight.sees(deck, x, y, z)` when it exists and hides a rack at `false`. The name is a guess, halls_core.js is not on this
-machine: if the real call differs, one line in ways.js `_gather` changes. Missing or throwing: nothing is hidden.
+**bridge (a crane):** an open line with `span`; its girder goes to and fro, `fro(S, len)` in ways_math.js, a soft turn 0.8 m from each end. `slotAt` answers with the girder's middle on the line (the grab stands up to 0.8 (span - 1) m to its side);
+`slotIn` is Infinity (nothing can be timed on it). ways_path.py has no such rule: a server that wants the grab's place must use the same one.
+**ways1/ways2, open (not urgent):** a stock of 0 still shows some vessels where u < 1/6. If ways_path.slot gets `n = 0 at q == 0`, `shown` in ways_math.js needs the same line; the vectors decide.
+**halls:** ways.js asks `hub.halls.sight.sees(deck, x, y, z)` fail-soft. The halls' Sight works by rooms and has no such call: until it has one, decks.js and the way's own wall ray decide.
 
 ## What others call (hub.ways; null-safe: check `hub.ways`)
 - `way(hive, id)`: the built way or null.

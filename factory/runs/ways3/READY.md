@@ -3,3 +3,7 @@
 - 91c6bc21 docs page, rounder ribs
 - 492005bc an unused shape out; judge green
 - ed2188f1 judge's measurements hardened; 45 checks green in the timed lane
+- f500f70e, 276e6858, 626ba388 the server's own maths, slots, return wheels, eased light and corrections (first half of the repair)
+- c13a6596 crane, hoist crates in their room, ways2's vessel table
+- 52746b4c factory-next 3076f61c merged
+- 337d8cd0 world height 192, nothing inside out, gallery: MERGE THIS ONE (79 judge checks; three real hives equal the server's)

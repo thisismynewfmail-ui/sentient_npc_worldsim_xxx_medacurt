@@ -1,0 +1,6 @@
+- halls: `hub.halls.sight` has no `sees(deck, x, y, z)`; the racks' seam to it stays unused until it has (ways.js _gather).
+- stock 0 still shows a few vessels (u < 1/6): the shared rule's, needs a line in ways_path.slot, its vectors and ways_math.shown together.
+- nobody has listened to the sounds; they are judged against a fake audio context only.
+- rails and hatches: 6 draws were seen in one gallery view on the real plan (loads: a hoist's wheel and a ring's wheel at once); the design says 4 a deck, the judge allows 5 over its own views.
+- in the browser one frame in 600 took 8.3 ms of script (p95 0.2 ms); cause not looked for.
+- the grain on surfaces closer than about 0.6 m is the lit shaders' at large world coordinates (bmat.js, not this package's).

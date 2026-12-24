@@ -10,26 +10,30 @@
   }
  },
  "id": "ways3",
- "run": "wf_4c8c96a5-d87",
- "started": "2026-12-23T23:49:08.532Z",
- "now": "repair 1",
+ "run": "wf_309fbb64-87e",
+ "started": "2026-12-24T23:40:23.254Z",
+ "now": "finished",
  "have": {
   "build": true,
   "verdict": "FAIL",
-  "rounds": []
+  "rounds": [
+   {
+    "repair": true
+   }
+  ]
  },
  "agents": [
   [
    "repair",
    null,
-   "aeba9218f963dc3d9",
-   "open",
+   "a5507c43dca33e69d",
+   "done",
    null
   ]
  ],
  "post": false,
  "branch": "fp/ways3",
- "head": "68a5ca423b2228347f7cfaef7ae874bf6abf4dba",
- "uncommitted": 7,
- "as_of": "2026-12-23T23:57Z"
+ "head": "337d8cd08a09b6e75f21bdbd769cb7f6f577f9b8",
+ "uncommitted": 0,
+ "as_of": "2026-12-24T23:49Z"
 }

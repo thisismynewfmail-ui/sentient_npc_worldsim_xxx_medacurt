@@ -1,31 +1,30 @@
-# WAYS3
+# WAYS3: repair
 
-The racks run in the browser on branch fp/ways3 (8 signed commits, not pushed): bone rails, trolleys, rib-cage racks, 21 load shapes (empties included), hatches with a parting curtain, the hoist chain, swing, a halt or jam running down the line as a wave, levels of detail and sound. With them come a judge test, a picture tool and the browser half of docs/hollow-kinds/ways.md. Everything was tested on lines the tests and the gallery make themselves: the server's half does not exist yet, so nothing has been compared with real server output.
+All ten code findings of the verdict were real; nine are fixed and proven, and the tenth (the halls' sight) is a fail-soft call that cannot work yet, because the halls' Sight has no such function. The eleventh was the branch state, already put right. The browser now has the server's paths, slots and vessel counts exactly: on a scratch merge with ways1, ways2 and ways4, 2921 slots of three real hives agree, none wrong. The stopped agent had committed most of this (f500f70e, 276e6858, 626ba388). I finished its open work (crane, hoist crates, vessel table), merged the newest factory-next, and fixed three faults found on the way. Head is 337d8cd0, not pushed.
 
-- 6d1c6eef The Ways in the browser: the path, the motion and the slots (ways_math.js)
-- 0b03cbdf The Ways' geometry: rail, trolley, rack and the vessels of every load (vessels.js)
-- f801bdb1 The racks run in the browser: rails, trolleys, racks, loads, hatches, the hoist (ways.js) and their gallery
-- b9e232b7 The racks judged: budgets, positions, unseen loads, the lurch, light, walls, junk; grown hatches, a softer seam
-- fc419670 The racks are heard: a rumble that follows the line's speed, a click a rack, a jam that grinds (fx.js)
-- 91c6bc21 The Ways' page, the browser's half; rounder ribs, a greener ichor
-- 492005bc The farthest rack's unused shape taken out (vessels.js)
-- ed2188f1 The judge measures honestly: wall time alone decides, the heap by the middle of nine settled rounds
+## Commits
+- c13a6596 The crane runs, the hoist's crates fit their shaft, a rack holds what the server counts
+- 52746b4c Merge branch 'factory-next' into fp/ways3 (3076f61c)
+- e142bd3e The racks read their walls at the world's own height
+- 337d8cd0 Nothing of the racks is drawn inside out; the gallery looks at the crane and gives the racks back
 
 ## Acceptance
-- **Judge test (test_hollow_ways_client.py --timing, timed lane)**: pass, 45 checks, 3 runs of 3 on the final code
-- **Budgets: racks 14 draws / 160k triangles**: pass: at most 14 draws, 148,244 triangles over 26 views with up to 227 racks
-- **Budget: rails and hatches 4 draws**: partly: 4, but 5 where a hoist's wheels are in view; the judge allows that fifth
-- **Script time 1.2 ms p95 with 220 racks**: pass: 0.41 to 0.47 ms wall time with 225 racks in the last 3 runs, in Node. In the browser 0.2 ms p95, max 8.2 ms, with only about 20 racks drawn
-- **Heap at most 256 bytes a frame**: pass: 43 bytes, the middle of 9 settled rounds of 1600 frames. The worst round averaged 2947 bytes a frame; a probe points to the engine recompiling after the test's forced collection
-- **Positions equal to the server's**: NOT PROVEN: exact against the design's formulas as written in the test; tests/ways_vectors.json and ways_path.py do not exist yet
-- **No load changes in sight; light rule; fail soft on junk; no new shader program**: pass in the judge (light at most about 0.026 a frame)
-- **Sound**: pass against a fake audio context only; nobody has listened to it
-- **Pictures**: all views rendered and read on near-final code: ring, night, hatch, film, halt, jam, rail, loads, hoist, gallery, hall
-- **Regressions**: words, factory_client, devices, standins, shaders pass. test_hollow_decks: 1 failure, a build step of about 80 ms; the same check fails on the untouched base (78.9 ms)
-- **Ownership, signatures, clean tree**: owncheck CLEAN (9 files), 8 of 8 commits signed, tree clean; a trial merge with factory-next (ecde7dd3) had no conflict
+- **test_hollow_ways_client.py --timing on fp/ways3 (timed lane)**: pass, 79 judge checks; 0.25 ms at the 95th percentile with 227 racks, in Node
+- **The same suite on fp/ways3 + ways1 + ways2 + ways4 (scratch merge)**: pass: ways_vectors.json exact (6 paths, 156 points, 144 slots, 6 mixes); small labor 838, medium harvest 1095 and large choir 988 slots, 0 wrong; vessel table equal to ways2's
+- **test_hollow_movers_client.py on the same scratch merge**: pass
+- **Budgets on the judge's 26 views**: racks 14 draws of 14, 150,590 triangles of 160,000; rails 5 draws where a wheel is in view, against 4 in the design
+- **words, shaders, standins, factory_client, devices, decks**: pass after the merge, but before the last commit; words was run again on 337d8cd0
+- **Pictures from the real medium hive**: all thirteen read by me; hoist, wheel, crane, loads and film again after the last fixes. Folders out/ways3/r2 and r3
+- **Ownership, signatures, tree**: owncheck CLEAN (9 files), 4 of 4 commits signed, tree clean
 
 ## Deviations
-Rails take a fifth draw where a hoist is in view. The judge's timing and heap checks were rewritten near the end because my first versions (smaller of two clocks, best of several rounds) could only flatter; the figures here are from the stricter ones, and the 53 bytes and the 0.17 to 0.25 ms from earlier runs should not be quoted. Rounding, a loop's metre 0, mix32 and the slot rule were left open by the design: my choices are in interface.md and the server must match them.
+Rails and hatches take a fifth draw where a hoist's or a ring's wheel is in view, and one gallery view on the real plan took six; the design says four. The racks do not use the halls' sight yet. dark.md says push at once, this task says never push: I did not push.
 
 ## Notes
-Next: ways1 must follow conventions 1 to 5 in runs/ways3/interface.md, or tell me what differs. The layout in which the judge reads ways_vectors.json is my guess and may need a small change when the file comes. Until the server sends ways in its plan, the game shows no racks; only the gallery's own lines do. Very close up (under about 0.6 m) surfaces show a speckle that comes from the existing lit shaders at large world coordinates; it is visible in the rack-height pictures. Pictures: /tmp/claude-0/s/700943689241/scratchpad/factory/out/ways3/g.
+FINDINGS. 1 corner rounding, 2 mix32 and slot rule, 3 the judge's vectors: fixed (f500f70e, 276e6858), proven on the vectors and on real hives; the judge fails if the vectors are missing once ways_path.py is there. 4 ring, rack size, merge: ring v1.1 laid, near rack 0.79 x 1.01 m, foot 2.04 m under the rail; newest factory-next merged. 5 return wheels: drawn and turning with the racks. 6 light: goods hung in sight move it at most 0.024 a frame. 7 backwards: 0 frames backwards at 0.4, 2.9 and halted corrections; a halted line drawn too far on is put right only when unseen. 8 vessels: ways2 had changed its table to ways3's first one meanwhile, so I took its present table. 9 halls' sight: asked fail-soft, but the halls' Sight works by rooms and has no such call; in later.md. 10 forgotten hive: its racks go. 11 branch state: was already right.
+
+FOUND ON THE WAY. (a) ways.js read chunks as 128 high; the world is 192 since the merge, so racks and wheels would have been wrongly hidden. Now the world's own height; putting 128 back turns the judge red. (b) The return wheel's claw, the hoist's arms and the crane's claws had mirrored matrices and were lit from behind, glaring white; a new check was red in three sections, now green. (c) The hoist's crates reached 0.59 m over their line where 0.50 is free; now 0.494 (red before, green after). Also, the gallery's film and timing after the loads sheet showed no racks; fixed.
+
+FOR THE MERGE. Two small conflicts, with the resolution in interface.md: docs/hollow-kinds/ways.md with ways2, web/js/hollow/index.js with ways4. Until ways1 and ways2 are in factory-next the game itself shows no racks.
+
+NOT DONE. Nobody has listened to the sounds, and I did not run the browser against a living server: real plans and the server's own slot functions were compared, not a played session. Open minors are in later.md.
