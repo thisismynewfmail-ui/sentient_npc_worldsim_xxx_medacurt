@@ -27,7 +27,7 @@ import { timingGlow } from './panel_math.js';
 
 // ---- the plan of the body, metres: x to her right, y up from the anchor cell's floor, z toward her back (she faces -z)
 export const VEIL_GAP = 0.11;                      // the veil's nearest thread to her face (never under 0.08)
-const SEAT_Y = 0.66, SEAT_Z = 0.08;                // dev_mimic.SEAT_Y, SEAT_Z (over the stool's block, which is 0.625 high)
+const SEAT_Y = 0.66, SEAT_Z = 0.14;                // dev_mimic.SEAT_Y, SEAT_Z (over the stool's block, which is 0.625 high)
 const OVAL = { y: 1.42, z: -0.455, a: 0.49, b: 0.93 };           // the glass's face: the column's is at z -0.5
 const COL = [[0.6, -0.02, -0.34], [0.73, 0.5, -0.43], [0.77, 1.25, -0.48], [0.68, 1.95, -0.47], [0.38, 2.44, -0.41], [0, 2.6, -0.37]];
 const ARCH = [...COL, ...COL.slice(0, -1).reverse().map((p) => [-p[0], p[1], p[2]])];
@@ -493,13 +493,13 @@ const KIND = {
       bone.push(ribBand([[s * 0.03, y, z], [s * 0.2, y + 0.04, z + 0.01], [s * 0.38, y + 0.03, z - 0.08], [s * 0.47, y - 0.03, z - 0.24]], 0.03, { q: qb, segs: 10, tip: 0.35, keelSide: s, up: [0, 1, 0] }));
     }
     for (const s of [1, -1]) {
-      const rest = [atY(0.62, s), [s * 0.64, 0.76, -0.53], [s * 0.5, 0.9, -0.5], [s * 0.37, REST_Y - 0.01, REST_Z - 0.17], [s * REST_X, REST_Y, REST_Z - 0.04]];
-      bone.push(ribBand(rest, 0.036, { q: qb, segs: 9, k: 0.45, tip: 0.8, keel: 0, up: [0, 1, 0], twist: 0 }));     // her rests: out of the spines, to under her hands
+      const rest = [atY(0.7, s), [s * 0.66, 0.9, -0.44], [s * 0.6, 1.0, -0.32], [s * 0.46, REST_Y + 0.02, REST_Z - 0.09], [s * REST_X, REST_Y, REST_Z - 0.03]];
+      bone.push(ribBand(rest, 0.036, { q: qb, segs: 9, k: 0.45, tip: 0.8, keel: 0, up: [0, 1, 0], twist: 0 }));     // her rests: out of the spines, round outside her skirts, to under her hands
       // the roots along the floor: from her chair's to the spines'
       const run = [[s * 0.1, 0.03, 0.55], [s * 0.42, 0.05, 0.46], [s * 0.62, 0.045, 0.2], [s * 0.67, 0.05, -0.08], [s * 0.61, 0.06, -0.3]];
       chitin.push(sweep(run, (t) => 0.034 + 0.008 * Math.sin(t * 60) + 0.02 * (t - 0.5) ** 2 * 4, { radial: 5, segs: far ? 3 : 10 }));
       if (!far) for (const k of [1, 3]) bone.push(boneClampLite(run[k], 0.052));
-      bone.push(ribBand([[s * 0.64, 0.1, -0.24], [s * 0.5, 0.31, -0.26], [s * 0.24, 0.392, -0.27], [0, 0.385, -0.28]], 0.034, { q: qb, segs: 10, tip: 0.85, up: [0, 1, 0], keel: 0 }));   // the foot rail
+      bone.push(ribBand([[s * 0.64, 0.1, -0.24], [s * 0.5, 0.31, -0.22], [s * 0.24, 0.392, -0.21], [0, 0.385, -0.22]], 0.034, { q: qb, segs: 10, tip: 0.85, up: [0, 1, 0], keel: 0 }));   // the foot rail
     }
     // the Mask's stool behind the glass, tied by one root
     const ms = seatGeo('stool', { q: 0.22, seed: 6 });

@@ -30,7 +30,7 @@ from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
 
 GH, DAY = PM.GAME_HOUR, KS.GAME_DAY
-SEAT_Y, SEAT_Z = 0.66, 0.08  # her seat over the anchor's floor (its stool is 0.625 high), and back from its middle (kind_mimic.js)
+SEAT_Y, SEAT_Z = 0.66, 0.14  # her seat over the anchor's floor (its stool is 0.625 high), and back from its middle (kind_mimic.js)
 SESSION_H = 2.0             # game hours to a full reel (the row's session cap)
 BLANK_K = 0.6               # a face held blank takes this much of the gain (the row's `reads`)
 BLANK_BG, SPOIL_BG = 0.15, 0.05                    # out of the world: the flags' constants (the row's `bg`)
