@@ -46,6 +46,9 @@ blocks (`plan["sy"][(x, z)]` is `2 * y`, or `2 * y + 1` with a half step on the 
   A village's square is its whole middle block. Gardens, burial grounds (one grave is always open), fields and camps are laid out in
   the same way (`grounds.py`); mills, lights, market halls and mines have builders of their own (`lone.py`);
 * a share of the lots is kept for homes (`HOME_SHARE`), by the size and the trade of the place;
+* a house knows how much ground of its own it has before its door (`spec["apron"]`): a portico stands on that, never in the street. Whatever
+  stands beside a house has something under it: over a street a pillar begins on a corbel (`_streets_clear`), where the ground lies lower than
+  the floor posts and pipes go down to it (`_feet`), and no builder may leave one hanging (`arch4._grounded`);
 * nothing stands in a street that has no use. There are no parked cars, and there will be none.
 
 Houses in the denser quarters stand wall to wall (`spec["party"]`: which sides are shared; `spec["clip"]`: how far a roof may reach).

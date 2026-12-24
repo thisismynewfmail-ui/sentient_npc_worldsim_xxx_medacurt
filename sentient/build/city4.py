@@ -203,6 +203,8 @@ class TownPlanner4(TownPlanner3):
             if sp:
                 sp["gen"] = GEN4
                 sp["headroom"] = max(12, H - 4 - int(pl.get("y", self.y)))
+                # how much ground of its own it has before its door, up to two blocks: a portico stands on that, never in the street
+                sp["apron"] = next((k - 1 for k in (1, 2) if any(c in self.streets for c in self._front_cells(pl, k))), 2)
                 if self.t.get("androids"):
                     sp["androids"] = self.t["androids"]
                     sp["cold"] = round(min(1.4, max(0.3, 1.45 - float(self.wealth) + (0.3 if self.culture == "ashen" else 0.0))), 2)

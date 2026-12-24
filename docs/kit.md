@@ -26,6 +26,15 @@ only near.
 stands, a kettle boils, a piano is played, a fire is lit, a clock tells the hour, a departures board opens the map. People use the
 same pieces in the same way (`ai/townlife_actions.py`). `tests/test_kit_use.py` presses E on every kind.
 
+## Carried and set down
+
+A piece taken up is the piece it was: the item keeps its variant (`v`) and is named for it (`items.piece`: "Fine Ironbound Armchair"); the put-out
+half of a lamp is the lamp, a drawn curtain the curtain. Set down (`session.place_block`, `_kit_stands`) its front looks at whoever sets it down;
+what hangs on a wall wants a wall behind it, what hangs from a ceiling a ceiling, what is two cells high the room for it, and
+nothing goes into the upper half of a tall piece. In the pack it is shown by a picture of its own model, in the hand and on the ground by the model itself
+(`web/js/kit/picture.js`). Creative mode's palette has every piece in every look: whose it is and of which class is chosen above
+the list, the material, dye or load of a piece with the arrows on it.
+
 ## Models (`web/js/kit/`)
 
 `def(kind, (k) => { ... })` builds a model out of boxes, prisms, rods and rolls in sixteenths of a block: `k.box`, `k.prism`, `k.roll`,

@@ -390,6 +390,24 @@ let PICTURES = null;
 export function setBlockPictures(fn) { PICTURES = fn; }
 const lookCanvas = (inst) => { if (!LOOKS) return null; try { return LOOKS(inst); } catch (e) { console.error('icon:', e); return null; } };
 
+// the furnishings (kit/picture.js, handed in by itemmesh.js): each its own model's picture.  A few are drawn at once; where hundreds
+// are asked for (the creative palette) they come in as there is time, each into the places that wait for it
+let KIT = null;
+export function kitArt(o) { KIT = o; }
+const WAIT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', queue = [];
+let budget = 0, stamp = 0;
+function kitUrl(bid, v) {
+  const key = 'k:' + bid + ':' + v; if (cache.has(key)) return cache.get(key);
+  const draw = () => { const u = KIT.picture(bid, v).toDataURL(); cache.set(key, u); return u; };
+  const now = performance.now(); if (now - stamp > 80) { stamp = now; budget = 6; }
+  if (budget-- > 0) return draw();
+  const tag = '#k-' + bid + '-' + v + '-', w = WAIT + tag;
+  if (!queue.some((q) => q.key === key)) {
+    queue.push({ key, tag, draw });
+    if (queue.length === 1) { const step = () => { const t = performance.now(); while (queue.length && performance.now() - t < 9) { const q = queue.shift(), u = q.draw(); for (const el of document.querySelectorAll('[style*="' + q.tag + '"]')) el.style.backgroundImage = `url(${u})`; } if (queue.length) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+  }
+  return w;
+}
 export function itemIcon(inst) {
   if (!inst) return null;
   const k = inst.k;
@@ -406,6 +424,7 @@ export function itemIcon(inst) {
   // ammunition and its makings: their own little models too (weapons/ammo.js)
   if (ammoSpec(k)) { const u = weaponIcon(ammoSpec(k)); if (u) return u; }
   const d = REG && REG.items[k];
+  if (KIT && d && d.sprite && d.sprite.t === 'block' && KIT.has(d.sprite.b)) { try { return kitUrl(d.sprite.b, inst.v | 0); } catch (e) { console.warn('picture of', k, e.message); } }
   const key = 'i:' + k + ':' + (inst.col || '') + ':' + (inst.hue ?? '');
   if (cache.has(key)) return cache.get(key);
   let canvas;
@@ -586,6 +605,6 @@ export function itemCanvas(inst) {
   if (w) { try { const c = weaponIconCanvas(w); if (c) return c; } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
   if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
-  if (d && d.sprite && d.sprite.t === 'block') return blockIcon(d.sprite.b);
+  if (d && d.sprite && d.sprite.t === 'block') { if (KIT && KIT.has(d.sprite.b)) { try { return KIT.picture(d.sprite.b, inst.v | 0); } catch (e) { /* the cube below */ } } return blockIcon(d.sprite.b); }
   return drawSprite(k === 'flower_item' && (inst.col || inst.hue !== undefined) ? { t: 'flower', c: [inst.col || hsvHex((inst.hue % 64) / 64)] } : (d ? d.sprite : { t: 'lump', c: ['#888'] }));
 }

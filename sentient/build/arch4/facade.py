@@ -665,17 +665,20 @@ def structural(eng, feats, trim):
     """What stands before the front on its own feet: a portico, an arcade, a porch."""
     cult, t, role = eng.cult, eng.tier, eng.arch.role
     want = None
+    room = int(eng.spec.get("apron", 2))                      # (blocks of its own ground before the front: what is wanted has to stand on it)
+    if room < 1:
+        return
     if "portico" in feats or (role in ("civic", "temple") and t >= 2 and cult in ("aurelian", "iron", "hearth", "elder")) or (cult == "aurelian" and role == "home" and t >= 3):
         want = "portico"
     elif "colonnade" in feats or (role == "civic" and t >= 2 and cult in ("sun", "stone")):
         want = "arcade"
     elif role == "home" and t >= 1 and cult in ("hearth", "verdant", "frost") and eng.rng.random() < 0.45:
         want = "porch"
-    if want == "portico" and _portico(eng, trim):
+    if want == "portico" and _portico(eng, trim, min(2, room)):
         return
-    if want == "arcade" and _arcade(eng, trim):
+    if want == "arcade" and (_arcade(eng, trim) if room > 1 else _portico(eng, trim, 1)):
         return
-    if want in ("porch",) and _porch(eng):
+    if want in ("porch",) and room > 1 and _porch(eng):
         return
 
 
@@ -697,8 +700,11 @@ def _wing_at_door(eng):
     return eng.wings[0]
 
 
-def _portico(eng, trim):
-    """Columns before the door bearing an entablature and a pediment; a giant order through two storeys on the great halls."""
+def _portico(eng, trim, deep=2):
+    """Columns before the door bearing an entablature and a pediment; a giant order through two storeys on the great halls.  deep: how
+    many blocks before the wall it may take: with one the columns stand close against the front."""
+    rows = (-1, -2)[:deep]
+    at = rows[-1]
     bp, t = eng.bp, eng.tier
     x0, x1 = _span(eng, 4 if eng.w >= 15 else 3 if eng.w >= 11 else 2)
     if x1 - x0 < 4:
@@ -706,7 +712,7 @@ def _portico(eng, trim):
     wg = _wing_at_door(eng)
     h = wg.top(eng.base) if wg.h >= 7 else 4 * min(2 if t >= 2 else 1, wg.floors)
     for x in range(x0, x1 + 1):
-        for z in (-1, -2):
+        for z in rows:
             for y in range(1, h + 1):
                 if not free(eng, x, y, z):
                     return False
@@ -714,23 +720,23 @@ def _portico(eng, trim):
     ent = {"aurelian": "marble", "elder": "marble", "iron": "limestone_bricks", "hearth": "limestone_bricks", "sun": "sandstone_bricks"}.get(eng.cult, "limestone_bricks")
     st = B.STAIRS["marble"] if ent == "marble" else B.STAIRS["limestone"]
     for x in range(x0, x1 + 1):
-        for z in (-1, -2):
+        for z in rows:
             bp.set(x, 0, z, marble)
     xs = [x0, x1] + [x for x in range(x0 + 2, x1 - 1, 2) if abs(x - eng.door_x) >= 1 and x1 - x >= 2]
     for x in sorted(set(xs)):
         if x == eng.door_x:
             continue
         for y in range(1, h):
-            bp.set(x, y, -2, KID["column"], K.meta(N_, trim))
+            bp.set(x, y, at, KID["column"], K.meta(N_, trim))
     for x in range(x0, x1 + 1):
-        for z in (-1, -2):
+        for z in rows:
             bp.set(x, h, z, b(ent))
     # a low pediment: half a block's rise to each stone (facing north, a piece's left is east... its feet are named by where they stand)
     mid = (x0 + x1) // 2
     for x in range(x0, x1 + 1):
         i = min(x - x0, x1 - x)
         lvl, up = i // 2, i % 2
-        for z in (-1, -2):
+        for z in rows:
             for y in range(h + 1, h + 1 + lvl):
                 if free(eng, x, y, z):
                     bp.set(x, y, z, b(ent))
@@ -743,7 +749,7 @@ def _portico(eng, trim):
                 kind = ("ped_r" if x < mid + (x1 - x0) % 2 else "ped_l") + ("2" if up else "1")
             bp.set(x, y, z, KID[kind], K.meta(N_, trim))
     if eng.tier >= 3 and (x1 - x0) >= 6:
-        put(eng, mid, h + 1 + (mid - x0) // 2 + 1, -2, "urn_stone", N_, trim)
+        put(eng, mid, h + 1 + (mid - x0) // 2 + 1, at, "urn_stone", N_, trim)
     eng.portico = (x0, x1, h)
     return True
 

@@ -455,7 +455,7 @@ void main() {
       snowAmt = step(vUv.y * 32.0, rows) * cover * step(0.5, vExtra.x);
     }
     if (snowAmt > 0.0) {
-      vec3 snowCol = vec3(0.93, 0.955, 1.0) * light * mix(1.0, dirShade, 0.6) * aoF;
+      vec3 snowCol = vec3(0.93, 0.955, 1.0) * snowGrain(top ? vWorld.xz : vec2(vWorld.x + vWorld.z, vWorld.y)) * light * mix(1.0, dirShade, 0.6) * aoF;
       float glint = step(0.997, h2(floor(vWorld.xz * 32.0) + floor(uTime * 0.5))) * sunF * 0.25;
       col = mix(col, snowCol + glint, snowAmt * 0.97);
     }
@@ -467,6 +467,7 @@ void main() {
     col *= 1.0 - 0.3 * wet;
     if (N.y > 0.5) col += vec3(0.06, 0.07, 0.09) * wet * uDaylight * vnoise(vWorld.xz * 2.0 + uTime * 0.2);
   }
+  col = film(col);
   if (flag == 6.0) col = max(col, tex.rgb * 0.92);
 #ifdef KIT
   if (vTint.a > 0.004) col = mix(col, kitCol * 1.12, vTint.a);        // what gives its own light
@@ -484,8 +485,7 @@ void main() {
     col += vec3(0.25, 0.3, 0.35) * pow(sunF, 18.0) * uDaylight;
     alpha = 0.72 + 0.15 * fres;
   }
-  // a soft filmic finish: highlights roll off instead of clipping, colours a touch richer
-  col = col / (1.0 + 0.22 * max(col - 0.62, 0.0)) ;
+  // colours a touch richer (highlights have rolled off already: film())
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(vec3(lum), col, 1.07);
   // distance: a gentle haze that thickens with distance (warmer toward the sun), then the edge of the loaded world
