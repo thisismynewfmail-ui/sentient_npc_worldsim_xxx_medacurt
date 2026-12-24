@@ -252,6 +252,30 @@ def checks(ctx):
                   "clamped, then %s%s: the bowl comes home (%.0f -> %.0f ml), her loss %.3f, unclamped %.3f"
                   % (cause, " out of the world" if out else "", held[0], held[1], held[2], free[2]))
 
+    # and with nothing else done for her: the clamp alone, her session's own end, a dead deck, crooked rings, near and far.
+    # The bowl is home before the bands open; only a session cut short far away gets it back from the door itself (give_back)
+    for out in (False, True):
+        for cause in ("left alone", "end", "dark", "jam"):
+            b = ctx.bed(mind=False)
+            h = b.put("rested")
+            b.run(40.0)
+            b.act("clamp", 0)
+            if out:
+                b.leave(h)
+            hold = h.sm["taken"] if out else h.ah
+            if cause == "end":
+                hold["end_t"] = b.now
+            elif cause != "left alone":
+                b.dev["st"]["on"], b.dev["jam"] = 0, int(cause == "jam")
+            was, most, last = P._place(b.dev, 0).get("bowl", 0.0), hold["end_t"] + 40.0, None
+            while h.held and b.now < most:
+                last = P._place(b.dev, 0).get("bowl", 0.0)
+                b.run(1.0, hive="full" if out else "work")
+            loss = h.med.get("bl", 0.0) if h.n is None else _loss(h)
+            ctx.check(was > 200.0 and not h.held and last is not None and (last <= 25.0 or out and cause == "end") and loss <= 0.004,
+                      "clamped, then %s%s: %.0f ml out of her, %s in the bowl as the bands open, her loss %.3f"
+                      % (cause, " out of the world" if out else "", was, "none" if not last else "%.0f ml" % last, loss))
+
     # a heart that raced once and then hangs between 122 and 130 is counted on, clamped or not: the same minute, the same end
     def raced(clamped):
         b = ctx.bed(mind=False)

@@ -259,6 +259,13 @@ class Orrery(Kind):
         if s["flow"] or not s["stop"]:
             s["flow"], s["stop"] = False, why
 
+    def last_call(self, s, hold, now):
+        """A clamped draw whose bowl still stands out of her: when her session has only the bowl's way home left, it is over,
+        as it would be by itself.  So she has it back before the bands open, near and far."""
+        end = f_((hold or {}).get("end_t"), None) if isinstance(hold, dict) else None
+        if end is not None and not s["flow"] and f_(s["bowl"]) > EMPTY_ML and now >= end - TAIL_S:
+            self.halt(s, "end")
+
     def left_s(self, hive, dev, s, hb, end, now):
         """Clock seconds the draw still runs as things stand: to her session's end, its measure or her floor."""
         r = self.rate(hive, dev)
@@ -334,6 +341,7 @@ class Orrery(Kind):
             self.halt(s, "hr")
         if b.consciousness < CON_STOP:
             self.halt(s, "con")
+        self.last_call(s, ah, now)
         bowl0, ml0, flow0 = f_(s["bowl"]), f_(s["ml"]), s["flow"]
         r = self.rate(hive, dev, tense)
         out, home, _ = self.step(r, dev, s, med, dtc, b.blood_loss, bmax, now)
@@ -398,6 +406,7 @@ class Orrery(Kind):
         s = self.place(dev, slot, nid, run=True)
         s["tense"] = tense = self.tense(None)
         self.recall(dev, s, sm)
+        self.last_call(s, sm.get("taken"), now)
         bmax = max(1000.0, f_(med.get("bmax"), BMAX0))
         loss = f_(blood_now(med, now - dtc))
         r = self.rate(hive, dev, tense)

@@ -34,7 +34,8 @@ ends, her session's end moves up to when the bowl is home, never back. The Canto
 for blood loss: the machine stops itself at 0.12, and only a loss of 0.14 sends for her.
 
 A racing heart is counted from 130 beats and goes on being counted until it is under 122. A clamped draw keeps every one
-of these stops: whatever would have ended the draw then sends the bowl home. However long a
+of these stops: whatever would have ended the draw then sends the bowl home. If nothing does, the bowl runs home by itself
+25 clock seconds before her session's end, so she has it back when the bands open. However long a
 beat of the clock is, no draw takes her past the 0.12.
 
 Whoever is clamped, stopped or waited for costs the hive no salt and no heat and counts for no haem (`Orrery.eco_units`). Her
