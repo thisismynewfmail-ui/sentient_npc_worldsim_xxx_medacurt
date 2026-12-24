@@ -1,9 +1,7 @@
-# wp22: the last steps of the agent that had not finished (stage: repair 2; run wf_dbfede8a-9d3; written 2026-12-23T23:54Z)
+# wp22: the last steps of the agent that had not finished (stage: repair 2; run wf_dbfede8a-9d3; written 2026-12-24T00:09Z)
 
 ## agent a29ef82c3b10108ac
 
-- SAID  Most of the repair is committed. Next: merge the newest factory-next, then review the diff critically.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp22 && git log -1 --format='%h %cd %s' factory-next; git log --oneline HEAD..factory-next | wc -l; git merge --no-edit factory-next 2>&1 | tail -5; git log -1 --format=%B; git cat-file -p HEAD | grep -c '^gpgsig'; git status --short | head; git diff factory-next HEAD --stat | tail -4; git log --oneline factory-next..HEAD; uptime; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/rv2 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp22 2>&1 | head -60; ls /tmp/claude-0/s/416384018383/scratchpad | head -40
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp22 && git diff factory-next HEAD -- sentient/hollow/alloc.py
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp22 && git diff factory-next HEAD -- sentient/hollow/cantor.py
 - GOT   be88ae38 Wed Dec 23 08:04:40 2026 -0800 Merge pull request #92 from thisismynewfmail-ui/claude/nice-carson-fy74v9 / 166 / Auto-merging sentient/hollow/cantor.py / CONFLICT (content): Merge conflict in sentient/hollow/cantor.py / Auto-merging tests/test_hollow_cantor2.
@@ -84,3 +82,5 @@ a='''    """Has she a broken bone that does not hold yet (the breaks labour rais
 assert s.count(a)==1
 s=s.replace(a,'''    """Has she a broken bone that does not hold yet (the breaks labour raises: med["inj"], dev_cradle.breaks)?  The rosters
     drop he
+- GOT   FAIL out of the world: 0 pending moves (budget 3 = background.io_moves), each with an ETA from her legs, every woman still in her old place - never an instant put ([]) / FAIL the pending moves land at the beats after their ETAs (0 women moved) / FAIL A8 a new hear
+- SAID  You've hit your weekly limit · resets 11pm (UTC)

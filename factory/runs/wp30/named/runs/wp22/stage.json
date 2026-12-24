@@ -5,7 +5,8 @@
   "item": {
    "id": "wp22",
    "title": "WP-22 Cantor v2 (ECON, I-D)",
-   "notes": true
+   "notes": true,
+   "extra": "New since the pause (F/plan/cloud/continue_message.txt, read it in full): before you go on, the builder/repairer merges the newest factory-next into the package's branch (git merge --no-edit factory-next, signed, never rebased or forced; a verifier only checks that it is in). Run owncheck with --base factory-next after that merge, so that the merge's own files do not count as this package's. Block numbers moved: v1 machines 472-485, the 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Never touch or extend the owner's own Breeder files. Repair bug and boundary findings; minors go to runs/wp22/later.md."
   }
  },
  "id": "wp22",
@@ -35,5 +36,5 @@
  "branch": "fp/wp22",
  "head": "4817688de1d0778053844c8532c1e0e177771d60",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:54Z"
+ "as_of": "2026-12-24T00:09Z"
 }
