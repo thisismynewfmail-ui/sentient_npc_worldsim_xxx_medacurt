@@ -13,15 +13,16 @@ in the Flight Works under the harrow pad; a large transport hive may grow a seco
   ends short in splinters, bound to its neighbour. The strands cage a great globe in a crown of black horns and go on up the hall's
   shaft. Amber insulators sit on a mast inside them and light **from the bottom up as the pile grows**; the great globe
   brightens with them.
-* **The drive**: the hive's line shaft comes up out of a clawed socket in the floor, threaded like a screw, and turns two
-  toothed drums beside the column; **the belt** runs over them as fast as the torque allows. Slipped, it hangs slack off its
+* **The drive**: the hive's line shaft comes up through a ribbed mouth in the floor, held open by claws of root, threaded like
+  a screw, and turns two toothed drums beside the column; **the belt** runs over them as fast as the torque allows. Slipped, it hangs slack off its
   lower drum, and shaft and drums stand with it.
 * **A globe** glows as well as its woman gathers, with thin filaments that end under her palms, and strands of light lift
   from her hair. From her pedestal beads of light creep through a vein in the floor to the column, faster the better she
   gathers. All of it goes dark in a few seconds when she gathers nothing: a chain lowered from the horns into her cup, a
   racing or failing heart, a session that is over, a belt that stands.
-* **The strike**: the light climbs the spire in about four tenths of a second, forks to the strands of bone, holds, and dies away over a second. It is
-  ramped over at least eight frames, never a flash. The four start back at the crack: arms and head only.
+* **The strike**: the light climbs the spire in about four tenths of a second, forks to the strands of bone, holds, and dies
+  away over a second. It is ramped over at least eight frames, never a flash. The four start back at the crack: arms and head
+  only.
 * **The Wright's post**: a root runs out over the floor and stands up as a crank, one for each ring, where the hive has the
   Wright stand. It works there and never on the four.
 * **Without power**, or switched off, the belt stands, the globes go dark and every other light sinks to a quarter, the

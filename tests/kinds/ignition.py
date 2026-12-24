@@ -80,6 +80,12 @@ out.off = run({ ch: 0.9, gat: 0, on: false }); out.dark = run({ ch: 0.9, gat: 0 
 // (the three strands' feet: the lowest of the bone round each)
 out.low = [0, 0.18, -0.12].map((o, k) => { const a = k * Math.PI * 2 / 3 + o, x = K.origin[0] + 1.12 * Math.sin(a), z = K.origin[2] - 1.12 * Math.cos(a); let low = 9;
   for (const g of K.parts(1, 'inner13').base.bone) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i) - x, P.getZ(i) - z) < 0.3) low = Math.min(low, P.getY(i)); } return +low.toFixed(2); });
+// (the mouth the hive's shaft goes down by, on the belt's side: how much of a half ring behind it is a rim that meets the floor)
+const N = 6, foot = Array(N).fill(9), top = Array(N).fill(-9);
+for (const g of K.parts(1, 'inner13').base.chitin) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) {
+  const x = P.getX(i) - K.origin[0] + 0.52, z = P.getZ(i) - K.origin[2] - 2.56, r = Math.hypot(x, z), a = Math.atan2(x, z) / Math.PI * N + N / 2;
+  if (r > 0.24 && r < 0.56 && a >= 0 && a < N) { foot[a | 0] = Math.min(foot[a | 0], P.getY(i)); top[a | 0] = Math.max(top[a | 0], P.getY(i)); } } }
+out.mouth = [Math.max(...foot), Math.min(...top)].map((y) => +y.toFixed(2));
 console.log(JSON.stringify(out));
 """
 
@@ -128,6 +134,7 @@ def seen(ctx):
     ctx.check(on["turned"] > 0.2 and max(o["off"]["turned"], o["dark"]["turned"], o["slip"]["turned"]) < 0.005,
               "the drums turn with the belt and stand with it (%s)" % [o[k]["turned"] for k in ("on", "off", "dark", "slip")])
     ctx.check(max(o["low"]) < -0.2, "the three strands come up from under the floor (%s m)" % o["low"])
+    ctx.check(o["mouth"][0] < -0.05 and o["mouth"][1] > 0.1, "the hive's shaft goes down through a rim that stands in the floor all round behind it (foot, top: %s m)" % o["mouth"])
 
 
 def checks(ctx):
