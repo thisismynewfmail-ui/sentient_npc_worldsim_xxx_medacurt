@@ -59,6 +59,7 @@ GH, DAY = 50.0, 1200.0                  # a game hour and a game day, clock seco
 CARE = ("vine", "cradle", "berth")      # what feeds and what mends: wanted in any bed where someone may be let out failing
 WAYS = ("panel", "freed", "rescued", "transfer", "dark", "broken", "floor", "bound", "record")   # every way out
 SPECS_PATH = os.path.join(HERE, "specs.json")
+OPEN_CUT = 0.3                          # ml a second: a cut that is still open when the machine next looks at her (a scratch of 0.01 has clotted)
 FRAMEWORK_SNAP = ("k", "m", "sg", "sa", "ey", "at", "f", "s")       # the snapshot's own hold fields (Devices.snap)
 
 
@@ -438,6 +439,11 @@ class Her:
             if key == "blood_loss":
                 if b is not None:
                     b.blood = b.blood_max * (1.0 - float(v))
+            elif key == "bleeding":
+                if b is not None:                    # (all of it from one cut)
+                    for part in b.parts.values():
+                        part["bleed"] = 0.0
+                    b.parts["l_forearm"]["bleed"] = max(float(v), OPEN_CUT) if v > 0 else 0.0
             elif key == "bone":
                 if b is not None:
                     b.bone = float(v)
@@ -1565,7 +1571,7 @@ class _Pinned:
     her pulse, her blood pressure and the like anew."""
 
     def __init__(self, her, pin):
-        self.her, self.pin = her, pin
+        self.her, self.pin = her, {k: v for k, v in pin.items() if k != "bleeding"}    # (opened in here, the guard would blame the kind)
         dev = her.dev
         self.k = D.KINDS.get(dev["kind"]) if dev is not None else None
         self.was = {}
@@ -1799,9 +1805,7 @@ def _meet(bed, path, x, slot):
             her.sm["med"] = dict(med)
     elif root == "body" and her.body is not None:
         b = her.body
-        if name == "bleeding":
-            b.parts["l_forearm"]["bleed"] = float(x)
-        elif name == "head_pain":
+        if name == "head_pain":
             b.parts["head"]["pain"] = float(x)
         elif name == "fracture":
             if x:

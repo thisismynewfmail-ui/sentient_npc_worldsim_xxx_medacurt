@@ -1504,7 +1504,7 @@ def u5(r):
             before, after, inbank, float(ECO.stock_of(bed.hive, res))))
         if "stock:" + res not in bed.holds:
             came = after - bed._goods0.get(res, 0.0) - float(LG.pipeline(bed.hive).get(res, 0.0) or 0.0) - bed.racked(res) - bed.tally.get(("lost", res), 0.0)
-            r.ok(near(bed.made(res), came, 1e-6 + 1e-3 * came), "the ledger counts %.4f of it made, and %.4f came home" % (bed.made(res), came))
+            r.ok(near(bed.made(res), came, ROUNDED + 1e-3 * came), "the ledger counts %.4f of it made, and %.4f came home" % (bed.made(res), came))
         whole = int(tray + 1e-9)
         if cap and whole:
             r.ok(float(ECO.stock_of(bed.hive, res)) >= inbank + whole - 1e-6 or bed.goods(res) - bed.tray(res) >= whole,
@@ -1526,6 +1526,7 @@ def u5(r):
            "v1's client never drew it")
 
 
+ROUNDED = 0.002                                         # (a bank keeps four places, the count of what was made all of them: two days of beats)
 FRAMEWORK_FX = ("hollow_hold", "hollow_free", "hollow_strip", "hollow_crown", "hollow_hold_noise")
 _WEB = []
 _BLOCKS = []
@@ -2070,7 +2071,7 @@ def harms(name, up):
     return (up > 0) != ((num(rest) and rest > 0.5) or key in ("energy", "blood", "consciousness", "spo2", "stamina", "immune", "hygiene"))
 
 
-RECKONED = ("consciousness", "hr", "sys_bp", "spo2")       # (fields of a body which its own step draws from the others)
+RECKONED = ("consciousness", "hr", "sys_bp", "spo2", "bleeding")      # (what a body's own step draws from the others, or closes)
 
 
 def reckoned(rule):
@@ -2079,7 +2080,7 @@ def reckoned(rule):
     for path, up, v in thresholds(rule):
         where, _, x = path.partition(".")
         if where == "body" and x in RECKONED:
-            out[x] = v + (1.0 if up else -1.0) * (0.02 if x == "consciousness" else 1.0)
+            out[x] = v + (1.0 if up else -1.0) * {"consciousness": 0.02, "bleeding": K.OPEN_CUT}.get(x, 1.0)
     return out
 
 
@@ -2100,7 +2101,7 @@ def spared(r, text, bring, holds, rule, makes):
         for b in (A, B, C):                                 #  stop is over after the first: a pulse, a faint)
             for w in b.women.values():
                 if w.held and w.body is not None:
-                    w.pin(**{x: getattr(w.body, x) if holds(b) else v for x, v in reckoned(rule).items()})
+                    w.pin(**{x: value_of(w, "body." + x) if holds(b) else v for x, v in reckoned(rule).items()})
     # -- the machine at such a moment against one that does nothing: what its row does to her, and what the rule is about, go no further
     B.halted = True
     a, b = (x.women[x.dev["occ"][0]] for x in (A, B))
@@ -2110,7 +2111,8 @@ def spared(r, text, bring, holds, rule, makes):
     for path, up, _v in thresholds(rule) if rule is not None else ():
         if path.split(".")[0] in ("med", "body"):
             fields.setdefault(path, 1.0 if up else -1.0)
-    fields = {x: up for x, up in fields.items() if value_of(a, x) is not None}
+    held = {"body." + x for x in reckoned(rule)} if rule is not None else set()      # (the runner holds these itself: they tell nothing)
+    fields = {x: up for x, up in fields.items() if x not in held and value_of(a, x) is not None}
 
     def again(bed):                                         # (a wound closes, a pulse comes down: the stop is asked about while it lasts)
         if rule is not None and any(bed.dev["occ"]) and not holds(bed):

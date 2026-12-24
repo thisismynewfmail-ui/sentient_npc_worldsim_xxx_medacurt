@@ -309,17 +309,20 @@ def _file(checks=((True, "of its own"),), **names):
     return m
 
 
-def _spares(heed=("stop", "hand"), units=True, ease=False, driven=False):
+def _spares(heed=("stop", "hand"), units=True, ease=False, driven=False, past=None):
     """The wheel as the rules want it: it leaves a woman alone at the row's stop (strain 0.5) and once a hand has stopped it, and
-    counts on neither.  heed, units, ease, driven: the one rule a copy breaks."""
+    counts on neither.  heed, units, ease, driven: the one rule a copy breaks.  past(body): a stop about her body beside it."""
     def still(dev, med):
         return ("stop" in heed and float((med or {}).get("strain") or 0.0) >= 0.5) or \
-               ("hand" in heed and bool((dev.get("proc") or {}).get("stopped")))
+               ("hand" in heed and bool((dev.get("proc") or {}).get("stopped"))) or \
+               ("stop" in heed and bool((dev.get("proc") or {}).get("past")))
 
     def make(base):
         def tick_(self, H, hive, dev, slot, n, ah, dtc, now):
             if driven and (dev.get("proc") or {}).get("driven"):
                 add("strain", 0.3)(H, hive, dev, slot, n, ah, dtc / GH, now)
+            if past is not None:
+                dev.setdefault("proc", {})["past"] = bool(past(n.body))
             if still(dev, n.d.get("med")):
                 ah["walking"] = False
                 return []
@@ -338,8 +341,20 @@ def _spares(heed=("stop", "hand"), units=True, ease=False, driven=False):
 _STOP = {"stops": [[["med.strain", ">=", 0.5]]]}
 
 
-def _spared(**kw):
-    return {"methods": _spares(**kw), "row": _STOP, "whole": {"methods": _spares(), "row": _STOP}}
+_PULSE = {"stops": [[["body.hr", ">", 130.0]]]}             # (what a body reckons anew at every step)
+_BLEEDS = {"stops": [[["body.bleeding", ">", 0.0]]]}        # (what closes by itself)
+
+
+def _spared(row=_STOP, past=None, **kw):
+    return {"methods": _spares(past=past, **kw), "row": row, "whole": {"methods": _spares(past=past), "row": row}}
+
+
+def _races(body):
+    return body.hr > 130.0
+
+
+def _open_cut(body):
+    return any(p["bleed"] > 0.0 for p in body.parts.values())
 
 
 def _twice_told(base):
@@ -488,6 +503,10 @@ CASES = [
         "whole": {"methods": _hums(), "row": _CALM, "file": _file(REACH={"line:calm": _hum})}}),
     ("U-S", "dynamo", "it walks her on at its own stop", r"at its stop, med\.strain >= 0\.5, it goes on with her: med\.strain", _spared(heed=("hand",))),
     ("U-S", "dynamo", "it counts on her at its own stop", r"at its stop, .* she still makes .*power", _spared(units=False)),
+    ("U-S", "dynamo", "it walks her on while her heart races", r"at its stop, body\.hr > 130.*, it goes on with her: med\.strain", _spared(
+        _PULSE, _races, heed=("hand",))),
+    ("U-S", "dynamo", "it walks her on while a cut of hers is open", r"at its stop, body\.bleeding > 0.*, it goes on with her: med\.strain", _spared(
+        _BLEEDS, _open_cut, heed=("hand",))),
     ("U-S", "dynamo", "eased by the floor, she is walked on", r"while the floor eases her, it goes on with her: med\.strain", _spared(ease=True)),
     ("U-S", "dynamo", "stopped by a hand, it runs on", r"a player's hand has stopped it, it goes on with her: med\.strain", _spared(heed=("stop",))),
     ("U-S", "dynamo", "at its stop the player's jam sets it on her again", r"at its stop, .* after the player's jam: med\.strain", _spared(driven=True)),
@@ -549,6 +568,8 @@ SOUND = [
     ("U2", "loom", "it draws on a pale woman alone, and its file says so", {"methods": _only_pale(0.05), "row": _PLASMA, "file": _file(REACH={
         "woman": lambda bed, her, t: her.set(blood_loss=0.12)})}),
     ("U-S", "dynamo", "it leaves her alone wherever it should", {"methods": _spares(), "row": _STOP}),
+    ("U-S", "dynamo", "it leaves her alone while her heart races", {"methods": _spares(past=_races), "row": _PULSE}),
+    ("U-S", "dynamo", "it leaves her alone while a cut of hers is open", {"methods": _spares(past=_open_cut), "row": _BLEEDS}),
     ("U-S", "dynamo", "it goes on at its stop, and its file says why", {"methods": _spares(units=False), "row": _STOP, "file": _file(GOES_ON={
         "power": "the wheel runs on by its own weight", "heat": "and warms its axle"})}),
     ("MIND", STRAND, "a factory kind as it should be", {"with": strand}),
