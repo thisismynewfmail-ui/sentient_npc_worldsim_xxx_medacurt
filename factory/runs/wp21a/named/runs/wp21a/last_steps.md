@@ -1,9 +1,7 @@
-# wp21a: the last steps of the agent that had not finished (stage: repair 1; run wf_022235ad-522; written 2026-12-23T23:57Z)
+# wp21a: the last steps of the agent that had not finished (stage: repair 1; run wf_022235ad-522; written 2026-12-24T00:09Z)
 
 ## agent a9a62f01cc3b06b22
 
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/report.md | cut -c1-900; tail -c 9000 /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md
-- GOT   - DID   Bash:  | grep -n -i "hunger\|her condition\|sedation" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/doc_delta.md | cut -c1-200; grep -n "exit_rules\|exit" /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp21b/sentient/ho
 - GOT   create mode 100644 web/js/weapons/wicon.js /  create mode 100644 web/js/weapons/wmodel.js /  create mode 100644 web/js/weapons/wtex.js / be88ae38 E Merge pull request #92 from thisismynewfmail-ui/claude/nice-carson-fy74v9 / 1 / 041e2660 Preview: merge integ at 90422b2b 
 - GOT   <persisted-output> / Output too large (38.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/d2aa24e7-824f-58d7-91f0-c3f89deed6aa/tool-results/bj00h37ys.txt /  / Preview (first 2KB): / # WP-21a - Panel v2 integration (the 
 - SAID  The branch fast-forwarded into the preview, which already holds all of its repair commits. I'll start the acceptance suites now and check the findings while they run.
@@ -85,3 +83,5 @@ no longer tell the bound's own way from that fallback: taking "bound" out of CRO
 where the crown went; that mutation, and a bound that leaves the crown on, both turn it red.
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthr
+- GOT   1 / dde84713 test_hollow_panel: at the bound her crown falls at her feet, not back into the hive's stock (WP-21a repair, finding 4) / wp21a test_hollow_cantor2 rc=0 7s fails=0 log=/tmp/claude-0/s/70094368 / wp21a test_hollow_economy rc=0 4s fails=0 log=/tmp/claude-0
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
