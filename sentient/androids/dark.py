@@ -224,6 +224,7 @@ class Dark:
             bg.pop(key, None)
             return True
         bg[key] = now
+        self.ops.no = True
         self.say(n, line)
         n.mind.feel("fear", 0.5, self.s.player.id, "they mean to do it", None, now)
         self.m.notify(None, "%s doesn't want you to. (Do it again if you mean it.)" % n.d["first"])
@@ -667,6 +668,8 @@ class Dark:
             r.update({"like": 0.35, "trust": 0.6, "familiarity": 1.0, "fear": 0.15})
             a.mind.feel("fear", 0.5, b.id, "that's me", None, now)
             a.mind.remember(now, "copied", "there are two of me now. %s" % ("I am the one it was read out of" if a is n else "I am the one on the right. I had been sure I would be the other one"), b.id, None, -0.6, 0.95, tags=["android", "self"])
+        from . import parts as P
+        self.ops.show(made=o.id if over is None else None, look=P.look(o.part("head")), over=over is not None, of=P.look(n.part("head")))
         self.fx(n, "copy")
         self.later(1.0, lambda: self.say(n, "x_copy_a"))
         self.later(4.0, lambda: self.say(o, "x_copy_b"))
@@ -2024,7 +2027,7 @@ class Dark:
     def number_of(self, n, now):
         """(the day's figures, where they are: (x, z, what))"""
         day = int(now / DAY)
-        r = random.Random(hash64(self.s.seed, "numbers", n.town, day))
+        r = random.Random(hash64(self.s.seed, "numbers", n.town or "", day))
         L = [(q["x"], q["z"], "site:%s" % q.get("id"), q.get("kind")) for q in getattr(self.s.wm, "pois", None) or ()]
         H = getattr(self.s, "hollow", None)
         L += [(h["x"], h["z"], "hive", None) for h in (H.hives.values() if H is not None else ()) if not h.get("dead")]
