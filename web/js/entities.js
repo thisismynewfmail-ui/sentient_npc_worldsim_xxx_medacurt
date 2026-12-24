@@ -18,6 +18,7 @@ import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
 import { overlaps, inLiquid } from './physics.js';
+import { Being, Crowd } from './matrices.js';
 
 // Snapshots carry the server tick; positions are interpolated on the server's clock (not on packet
 // arrival times, which bunch up when the network or the browser hiccups). A render clock runs a
@@ -44,7 +45,12 @@ const GRAV = 22;
 const ITEM_EXTRAP = 0.3;   // an item flies on along its arc at most this far past its newest snapshot
 const CORR_TAU = 0.08;     // a correction (a new snapshot that disagrees with what was drawn) is blended out over this
 const GHOST_SNAPS = 15;    // a predicted Q drop nobody claims goes after this many snapshots (1.5 s of server time)
-const BUILD_MS = 8;        // people's models built per frame: until this many ms are spent (at least one, nearest first)
+const BUILD_MS = 8;        // people's models built per frame: until this many ms are spent (nearest first) - fewer where the frame has less to spare
+const FRAME_MS = 14.5;     // what a frame may take in all, to be there for the next picture of a 60 Hz screen
+const BUILD_WAIT = 45;     // (ms) ... and where it has nothing to spare: one every so often all the same
+const PIECE_MS = 2;        // ... or a piece of one every frame: at least this much of it (or an eighth of a long frame), twice that for somebody near (_piece)
+const HURRY = 8;           // (s) just come here - a world opened, a journey's end: everybody at once, never mind the frames
+const POOL = 48;           // bodies kept of people who have gone from view: they come back, dressed as they were
 
 // Name tags and speech bubbles (people only): shown while the camera can see the person's head - tested along
 // two lines (to the top of the head and to the mouth) through the blocks (sight.js), a few times a second per
@@ -61,7 +67,7 @@ export class Entities {
   constructor(game) {
     this.game = game;
     this.map = new Map();
-    this.group = new THREE.Group();
+    this.group = new Crowd();
     this.group.name = 'entities';
     this.apps = new Map();       // npc id -> appearance
     this.appKeys = new Map();    // npc id -> that appearance as text (to tell a real change from a repeat)
@@ -78,6 +84,8 @@ export class Entities {
     this.drift = 0;              // how much slower than real time the server's game time runs (0: real time)
     this.rate = 1;               // = 1 - drift
     this.speech = new Map();     // id -> {text, until}
+    this.pool = new Map();       // person's id -> {key (their look), model}: bodies of those gone from view (_keepBody)
+    this._cost = 4;              // (ms) what building a body has been taking
   }
 
   init(scene) {
@@ -101,7 +109,9 @@ export class Entities {
   _forgetAll() {
     for (const g of this.ghosts || []) this._freeGhostMesh(g);
     this.ghosts = [];
+    this._closing = true;                                      // (nobody comes back from another world)
     for (const e of this.map.values()) this._remove(e);
+    this._closing = false; this._emptyPool();
     this.map.clear();
     this.apps.clear();
     this.appKeys.clear();
@@ -219,7 +229,9 @@ export class Entities {
       seen.add(s.id);
       let e = this.map.get(s.id);
       if (!e) {
-        e = { id: s.id, type: s.type, snaps: [], model: null, obj: new THREE.Group(), label: null, bubble: null, created: now };
+        // (turn: which of the frames is theirs while they are far off or out of view - dealt round, so that every frame has as many of them as
+        // the next: _step)
+        e = { id: s.id, type: s.type, snaps: [], model: null, obj: new Being(), label: null, bubble: null, created: now, turn: this._turn = ((this._turn ?? -1) + 1) % 12 };
         this.group.add(e.obj);
         this.map.set(s.id, e);
         if (s.type === 'item') this._claimGhost(e, s, now);
@@ -300,6 +312,7 @@ export class Entities {
 
   // rebuild every person (e.g. after the Skinnier display option changes)
   rebuildAll() {
+    this._emptyPool();
     for (const e of this.map.values()) {
       if (!e.last || e.last.type !== 'npc') continue;
       e.modelFail = undefined;
@@ -312,8 +325,51 @@ export class Entities {
     this._ensureModel(e);
   }
 
-  // may another person's or animal's model be built this frame? (at least one, then until BUILD_MS are spent)
-  _mayBuild() { return !this._built || performance.now() - this._buildT0 < BUILD_MS; }
+  // may another person's or animal's model be built this frame?  (Building one takes about as long as everything else in a frame together: a
+  // street's worth of people coming into view one after another was a second or two of stutter.)
+  _mayBuild(e) {
+    const spent = this._built ? performance.now() - this._buildT0 : 0;
+    if (this._atOnce(e)) return !this._built || spent < BUILD_MS;
+    const room = this._room();
+    if (this._built) return spent + this._cost * 0.8 <= room;
+    return this._cost <= room || performance.now() - (this._builtAt ?? -1e9) >= BUILD_WAIT;
+  }
+
+  // is there no waiting for this one?  (Right beside us; or we have only just come here: everybody at once, never mind the frames.)
+  _atOnce(e) { return (this._hurry ?? Infinity) > performance.now() / 1000 || (e.dist ?? 99) < 9; }
+
+  // (ms) what this frame has to spare for bodies
+  _room() { return Math.max(0, Math.min(BUILD_MS, FRAME_MS - (this.took || 0))); }
+
+  // Somebody's body made a piece at a time (person.js begin), as much of it in a frame as the frame has room for, the nearest first and one after
+  // the other; the one they have stays until the new one is whole. true: seen to, or not their turn; false: there is no such way - or no time.
+  _piece(e) {
+    const s = e.last; if (s.type !== 'npc' || !HumanModel.begin) return false;
+    let q = this.making; if (q && (this.map.get(q.id) !== q.e || q.key !== this.appKeys.get(q.id))) q = this._unmake();       // (gone, or looks different by now)
+    if (q && q.e !== e && (this.frame || 0) - q.at > 20) q = this._unmake();                    // (nobody has asked for that one lately)
+    const quick = !e.model && this._atOnce(e); if (q && q.e !== e) return !quick;               // (only a new look: there is no hurry, they have a body)
+    if (e.modelFail !== undefined && performance.now() / 1000 - e.modelFail < 5) return true;
+    if (!q) {
+      if (quick || this.pool.has(e.id)) return false;
+      const m = HumanModel.begin(this.apps.get(e.id)); if (!m) return false;
+      q = this.making = { e, id: e.id, key: this.appKeys.get(e.id), model: m.model, gen: m.gen, at: 0 };
+    }
+    q.at = this.frame || 0; const room = Math.max(this._room(), Math.max(PIECE_MS, (this.took || 0) * 0.12) * ((e.dist ?? 99) < 24 ? 2 : 1));
+    if (!quick && this._built) return true;                                                     // (somebody's whole body in this frame already)
+    while (quick || (this._pieceMs || 0) < room) {
+      const t = performance.now(); let r; try { r = q.gen.next(); } catch (err) { e.modelFail = performance.now() / 1000; this._unmake(); throw err; }
+      const ms = performance.now() - t; this._pieceMs = (this._pieceMs || 0) + ms; this._buildMs = (this._buildMs || 0) + ms;
+      if (r.value === 'long' && !quick) { this._pieceMs = 99; return true; }                     // (what comes next takes a while: a frame of its own)
+      if (r.done) { this.making = null; this._dropModel(e); e.model = q.model; e.obj.add(q.model.group); e.stale = false; return true; }
+    }
+    return true;
+  }
+
+  // one that was being made is not wanted after all
+  _unmake() { const q = this.making; this.making = null; if (q) { try { q.model.dispose(); } catch (err) { this._fail('dispose', { id: q.id }, err); } } return null; }
+
+  // how long the game's work of a frame takes, but for the bodies built in it (game.js)
+  frameTook(ms) { const q = Math.min(600, Math.max(0, ms - (this._buildMs || 0))); this.took = this.took === undefined ? q : this.took + (q - this.took) * 0.1; }
 
   // build (or rebuild) an entity's model if it needs one and this frame still has room for it
   _modelFor(e) {
@@ -324,14 +380,17 @@ export class Entities {
     // a harrow-ship the Hollow hub had no model for yet: asked again a second later, not every frame (it must not take
     // the frame's model build from the people)
     if (s.type === 'ufo' && e.modelWait !== undefined && performance.now() / 1000 < e.modelWait) return;
-    const costly = s.type !== 'item';
+    const kept = this.pool.get(e.id), costly = s.type !== 'item' && !(kept && !e.model && kept.key === this.appKeys.get(e.id));         // (their own from before: nothing to build)
     if (costly) {
-      if (!this._mayBuild()) return;
+      if (this._piece(e)) return;
+      if (!this._mayBuild(e)) return;
       if (!this._built) this._buildT0 = performance.now();
-      this._built = (this._built || 0) + 1;
+      this._built = (this._built || 0) + 1; this._builtAt = performance.now();
     }
     e.stale = false;
+    const t0 = performance.now();
     if (e.model) this._rebuild(e); else this._ensureModel(e);
+    if (costly) { const ms = performance.now() - t0; this._buildMs = (this._buildMs || 0) + ms; this._cost += (ms - this._cost) * 0.2; }
   }
 
   _dropModel(e) {
@@ -352,8 +411,11 @@ export class Entities {
 
   _buildModel(e, s) {
     if (s.type === 'npc') {
-      const app = this.apps.get(e.id);
+      const app = this.apps.get(e.id), was = this.pool.get(e.id);
       if (!app) return;
+      if (was) this.pool.delete(e.id);
+      if (was && was.key === this.appKeys.get(e.id)) { e.model = was.model; e.model.back(); e.obj.add(e.model.group); return; }        // (back again, as they were)
+      if (was) was.model.dispose();
       e.model = new HumanModel(app);
       e.obj.add(e.model.group);
     } else if (s.type === 'creature') {
@@ -398,12 +460,25 @@ export class Entities {
     this._remove(e);
   }
 
+  // somebody has gone from view: their body is put by, for when they come back - somebody walking along the edge of what is seen was built
+  // anew every time. (Not the dead, nor those something had hold of; the one that has lain there longest makes room.)
+  _keepBody(e) {
+    const m = e.model, s = e.last, key = this.appKeys.get(e.id);
+    if (this._closing || !m || !m.back || e.stale || !s || s.type !== 'npc' || !key || s.dead || s.disp || s.hold || s.breed || s.fi || s.dn || s.uncon || (s.ad && (s.ad.m || s.ad.car || s.ad.pl)) || e.holdM || e._crowd) return false;
+    e.model = null; if (m.group.parent) m.group.parent.remove(m.group);
+    this.pool.delete(e.id); this.pool.set(e.id, { key, model: m });
+    if (this.pool.size > POOL) { const [id, q] = this.pool.entries().next().value; this.pool.delete(id); try { q.model.dispose(); } catch (err) { this._fail('dispose', { id }, err); } }
+    return true;
+  }
+
+  _emptyPool() { this._unmake(); for (const [id, q] of this.pool) { try { q.model.dispose(); } catch (err) { this._fail('dispose', { id }, err); } } this.pool.clear(); }
+
   // everything of one entity goes, whatever happens on the way: a model that fails to free itself must never leave its
   // body, name tag or speech bubble behind, nor keep the others from being removed (that is how a skeleton's model,
   // whose dispose() threw, left ghost items, frozen people and their name tags stuck on the screen - even over the menu
   // and the next game)
   _remove(e) {
-    this._dropModel(e);
+    if (!this._keepBody(e)) this._dropModel(e);
     this.group.remove(e.obj);
     if (e.label) { e.label.remove(); e.label = null; }
     if (e.bubble) { e.bubble.remove(); e.bubble = null; }
@@ -648,7 +723,7 @@ export class Entities {
     this._tickClock(now);
     this._stepGhosts(rdt, now);
     this._placed = [];
-    this._built = 0;
+    this._built = 0; this._buildMs = 0; this._pieceMs = 0;
     // the camera's view: people out of it are posed less often (nobody sees their arms swing)
     camera.updateMatrixWorld();
     _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -664,6 +739,7 @@ export class Entities {
       live: this.lastSnap !== undefined && now - this.lastSnap < STALE,
       jumped: !this._camAt || cam.distanceToSquared(this._camAt) > 16,
       cutY: adm && adm.cutAt ? adm.cutAt() : Infinity };
+    if (lc.jumped) this._hurry = now + HURRY;
     (this._camAt || (this._camAt = new THREE.Vector3())).copy(cam);
     // nearest first (last frame's distances), so close speakers keep their bubble in place
     const list = [...this.map.values()].sort((a, b) => (a.dist ?? 1e9) - (b.dist ?? 1e9));
@@ -715,7 +791,7 @@ export class Entities {
 
   // one entity's frame: place it, light it, animate it; returns its state when its labels are to be looked at
   _step(e, dt, rdt, now, frame, cam) {
-    const world = this.game.world;
+    const world = this.game.world; e.own = false;            // (own: nothing and nobody has hold of them - said further down, once that is known; aside)
     this._modelFor(e);
     const st = this._place(e, rdt, now);
     // a head somebody is carrying: it is drawn in their hands, or in what they have about them (android/held.js, worn.js), and never a second time
@@ -842,39 +918,74 @@ export class Entities {
     // out of view (not even close by), likewise every fourth frame
     const far = dist > 36;
     const unseen = !far && dist > 4 && this._frustum && !this._frustum.intersectsSphere(_sph.set(_v3.set(st.pos[0], st.pos[1] + 1, st.pos[2]), 1.4));
-    if (far && frame % 3 !== (e.id.length % 3) && !fresh) return null;
-    if (unseen && frame % 4 !== (e.id.length % 4) && !fresh) return null;
+    // (their joints: somebody well out of the picture, whom nothing holds or is tied to, is left as they were posed until they are posed
+    // again - matrices.js; with the sun's shadows on everybody casts one)
+    const own = s.type === 'npc' && !hold && !mach && !(s.disp || s.collar || s.leash || s.hook || s.tether || s.lead || s.beam || s.crown || s.fi || s.dn || s.al || s.ad && (s.ad.m || s.ad.car || s.ad.pl));
+    const was = e.obj.done; e.obj.idle = false; e.obj.done = false; e.own = own;
+    if (far && frame % 3 !== e.turn % 3 && !fresh) { e.obj.done = was && own; return null; }                       // (as they were: nothing to work out if they have not moved either)
+    if (unseen && frame % 4 !== e.turn % 4 && !fresh) {
+      e.obj.done = was && own; e.obj.idle = own && !this._frustum.intersectsSphere(_sph.set(_v3, 5)) && !(this.game.settings.graphics && this.game.settings.graphics.sun_shadows);
+      return null;
+    }
     // (hidden for the crowd: her model kept fresh now and then - her name tag and speech bubble placed every frame all the
     // same, which a berth's crowd radius, 20 m + 4, leaves wanted out to 28 m)
     if (e._crowd && frame % 8 !== (e.id.length % 8)) return st;
     const adt = Math.min(0.3, e.animDt);
     e.animDt = 0;
-    const ctx = { worldPos: new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]), far, dist,
-      // (somebody going down: what they fall on, the water they fall in, the sound of it - weapons/fall.js)
-      boxes: (x0, y0, z0, x1, y1, z1) => overlaps(world, x0, y0, z0, x1, y1, z1), wet: (x, y, z) => inLiquid(world, x, y, z) > 0,
-      thud: (k, p) => { if (this.game.arsenal) this.game.arsenal.thud(k, p, dist); },
-      ground: (side) => {
-        // height of the ground under one foot relative to the body's feet
-        const fx = st.pos[0] + Math.cos(st.yaw) * side * 0.12, fz = st.pos[2] - Math.sin(st.yaw) * side * 0.12;
-        const by = Math.floor(st.pos[1] - 0.01), bx = Math.floor(fx), bz = Math.floor(fz);
-        let hgt = null;
-        for (const yy of [by + 1, by]) {
-          const id = world.get(bx, yy, bz);
-          if (id > 0) { const t = topHeight(id, world.getMeta(bx, yy, bz)); if (t !== null) { hgt = yy + t; break; } }
-        }
-        return hgt === null ? 0 : hgt - st.pos[1];
-      } };
+    const ctx = e._ctx || (e._ctx = this._ctxOf(e)); ctx.worldPos.set(st.pos[0], st.pos[1], st.pos[2]); ctx.far = far; ctx.dist = dist; e._yaw = st.yaw;
     // (walking in place on the Hollow's wheel: the gait runs at its step speed while the body stays put; held, the model
     // poses the composed hold; at work at a device, an alien gets its service target)
     const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
     const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
     e._posed = true; if (mach) mach.dev.dress(e.model);
-    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, mv: wheel === null ? e.mv : null, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
-      s.fl ? { flinch: 1 } : null, mach && mach.x && (mach.op || !s.expr || s.expr[0] === 'neutral') ? { expr: mach.x.expr || s.expr, look: mach.x.look ? [mach.x.look.x, mach.x.look.y, mach.x.look.z] : s.look, uncon: s.uncon || !!mach.x.dark, speech: mach.x.say || this.speech.has(e.id) ? 1 : 0 } : null,
-      hold ? { hold } : null, tendT ? { tendT } : null), ctx);
+    const said = this.speech.has(e.id) ? 1 : 0; let o = e._so;
+    if (mach || hold || tendT) {
+      e._sf = null; o = Object.assign({}, s, { speed: wheel ?? e.speed, mv: wheel === null ? e.mv : null, yaw: st.yaw, speech: said },
+        s.fl ? { flinch: 1 } : null, mach && mach.x && (mach.op || !s.expr || s.expr[0] === 'neutral') ? { expr: mach.x.expr || s.expr, look: mach.x.look ? [mach.x.look.x, mach.x.look.y, mach.x.look.z] : s.look, uncon: s.uncon || !!mach.x.dark, speech: mach.x.say || said ? 1 : 0 } : null,
+        hold ? { hold } : null, tendT ? { tendT } : null);
+    } else {
+      // (what the snapshot says of them, and how they move just now: the same object from frame to frame until there is another snapshot)
+      if (e._sf !== s) { e._sf = s; o = e._so = Object.assign({}, s); if (s.fl) o.flinch = 1; }
+      o.speed = e.speed; o.mv = e.mv; o.yaw = st.yaw; o.speech = said;
+    }
+    e.model.update(adt, o, ctx);
+    if (hold || mach || s.disp || s.breed || s.tether || s.lead || s.beam) e.obj.done = false;        // (what holds them may move them yet)
     if (hold && !e._crowd) { e._shown = true; if (e.model.group) e.model.group.visible = true; }
     if (s.fi && s.type === 'npc' && this.game.arsenal) this.game.arsenal.ablaze.burn(e.id, e.model, s.fi, dist);
     return st;
+  }
+
+  // For the one drawing of the scene (game.js): whoever is well out of the picture is set aside with everything that hangs on them, and put
+  // back afterwards - aside(null).  (three.js looks at every joint and every piece of everybody there is, every frame, to find that out.)
+  aside(view) {
+    const L = this._off || (this._off = []);
+    if (!view) { for (let i = 0; i < L.length; i++) L[i].visible = true; L.length = 0; return; }
+    if (view.parent === null) view.updateMatrixWorld();
+    const fr = this._fr || (this._fr = new THREE.Frustum()); fr.setFromProjectionMatrix(_pv.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse), view.coordinateSystem);
+    for (const e of this.map.values()) {
+      const o = e.obj; if (!e.own || !e.model || !o.visible) continue;
+      _sph.set(_v3.set(o.position.x, o.position.y + 1, o.position.z), 5); if (!fr.intersectsSphere(_sph)) { o.visible = false; L.push(o); }
+    }
+  }
+
+  // what a body asks of the world it is posed in: what is under it, what it falls on, the water it falls in, the sound of it (weapons/fall.js) -
+  // one for each entity, told where it is and how far off every time it is posed
+  _ctxOf(e) {
+    const world = this.game.world, ctx = { worldPos: new THREE.Vector3(), far: false, dist: 0,
+      boxes: (x0, y0, z0, x1, y1, z1) => overlaps(world, x0, y0, z0, x1, y1, z1), wet: (x, y, z) => inLiquid(world, x, y, z) > 0,
+      thud: (k, p) => { if (this.game.arsenal) this.game.arsenal.thud(k, p, ctx.dist); },
+      ground: (side) => {
+        // height of the ground under one foot relative to the body's feet
+        const w = ctx.worldPos, fx = w.x + Math.cos(e._yaw) * side * 0.12, fz = w.z - Math.sin(e._yaw) * side * 0.12;
+        const by = Math.floor(w.y - 0.01), bx = Math.floor(fx), bz = Math.floor(fz);
+        let hgt = null;
+        for (let yy = by + 1; yy >= by; yy--) {
+          const id = world.get(bx, yy, bz);
+          if (id > 0) { const t = topHeight(id, world.getMeta(bx, yy, bz)); if (t !== null) { hgt = yy + t; break; } }
+        }
+        return hgt === null ? 0 : hgt - w.y;
+      } };
+    return ctx;
   }
 
   // her hold as the model poses it: the snapshot's fields, her device's extras for her slot, a kick routed to her (its
@@ -953,9 +1064,7 @@ export class Entities {
         if (s.act && dist < 8) e.label.appendChild(h('div', { class: 'act' }, s.act));
         if (s.hp !== undefined && s.hp < 0.999) e.label.appendChild(h('div', { class: 'hp' }, h('div', { style: { width: (s.hp * 100) + '%' } })));
       }
-      e.label.style.left = (v.x * w2 + w2) + 'px'; e.label.style.top = (-v.y * h2 + h2) + 'px';
-      e.label.style.opacity = tagA;
-      e.label.style.display = '';
+      place(e.label, v.x * w2 + w2, -v.y * h2 + h2, tagA);
       e.labelFrame = lc.frame;
     }
     const bubA = wantBubble ? clamp((sp.until - now) * 1.5, 0, 1) * seen : 0;
@@ -971,10 +1080,7 @@ export class Entities {
         by = hit[1] - hit[3] - 4;
       }
       this._placed.push([bx, by, bw, bh]);
-      e.bubble.style.left = bx + 'px';
-      e.bubble.style.top = by + 'px';
-      e.bubble.style.display = '';
-      e.bubble.style.opacity = bubA;
+      place(e.bubble, bx, by, bubA);
       e.bubbleFrame = lc.frame;
     }
   }
@@ -1044,6 +1150,14 @@ export class Entities {
     }
     return best;
   }
+}
+
+// a tag or a bubble at a point of the screen (its foot, its middle): moved without the page being laid out again, and only told what is new
+function place(el, x, y, a) {
+  const S = el.style, r = window.devicePixelRatio || 1, at = `translate(${Math.round(x * r) / r}px, ${Math.round(y * r) / r}px) translate(-50%, -100%)`, o = a >= 1 ? '1' : a.toFixed(2);
+  if (el._at !== at) { if (el._at === undefined) { S.left = '0'; S.top = '0'; } el._at = at; S.transform = at; }
+  if (el._o !== o) { el._o = o; S.opacity = o; }
+  if (S.display !== '') S.display = '';
 }
 
 // an entity state's type ('npc', 'creature', 'item', 'ufo', ...), '' when it has none

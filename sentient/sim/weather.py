@@ -35,6 +35,7 @@ from array import array
 from collections import deque
 
 from ..core.noise import Perlin
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..persist import writer
 from ..world import blocks as B
@@ -236,7 +237,7 @@ class Weather:
         self.frost = [0.0] * (G * G)      # how long and hard it has been freezing (ice on still water)
         self.masses = []
         self.cyclones = []
-        self.timer = 0.0
+        self.timer = TURNS.start(0.6)            # (core/turns.py: not in the step everybody else falls due in)
         self.lightning = []
         self.snow_timer = 0.0
         self.override = None          # admin forced weather {"kind": "clear"/"rain"/"storm"/"snow"/"blizzard"/"fog"/"overcast", "until": t}

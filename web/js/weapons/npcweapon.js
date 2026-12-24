@@ -20,6 +20,7 @@
 // the back, a spear upright on the back, a prod at the hip.
 // How a body takes a blow is reactions.js (and moves.js, the library of what it does): it knocks the aim off (rx.gun) and
 // takes the other hand off the gun to where it hurts.
+import { renew } from '../matrices.js';
 import * as THREE from 'three';
 import { buildWeapon, poseLash, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
 import { feedOf, inHand, reloadAt, reloadSounds, trips } from './reload.js';
@@ -171,7 +172,7 @@ export class NpcArms {
 
   // where a holstered weapon is, in the chest's frame
   _where(g) {
-    this.m.group.updateMatrixWorld(true);
+    renew(this.m.group);
     _m.copy(this.m.j.chest.matrixWorld).invert().multiply(g.matrixWorld);
     const F = new THREE.Vector3(), Q = new THREE.Quaternion(); _m.decompose(F, Q, _v3);
     return { F, Q };
@@ -286,7 +287,7 @@ export class NpcArms {
   // the world position of one of the drawn weapon's anchors
   anchor(name) {
     if (!this.w || !this.w.anchors[name]) return null;
-    this.m.group.updateMatrixWorld(true);
+    renew(this.m.group);
     return this.w.anchors[name].getWorldPosition(new THREE.Vector3());
   }
 
@@ -535,7 +536,7 @@ export class NpcArms {
 
   _place(dt, s) {
     const m = this.m, j = m.j, C = this.C, B = m.B;
-    m.group.updateMatrixWorld(true);
+    renew(m.group);
     // where they aim: followed, not jumped to
     if (s.look && s.look[0] !== 'yaw' && !this.out) {
       _v.set(s.look[0], s.look[1] - 0.25, s.look[2]);
@@ -898,7 +899,7 @@ export class NpcArms {
   loose(k) {
     const g = this.w && this.w.group, j = this.m.j, par = g && g.parent;
     if (!par || k <= 0.001) return;
-    this.m.group.updateMatrixWorld(true);
+    renew(this.m.group);
     const at = j.gripR.getWorldPosition(new THREE.Vector3()), x = at.clone().sub(j.elbowR.getWorldPosition(_v));
     x.y *= 0.12;
     if (x.lengthSq() < 1e-8) x.set(1, 0, 0);
@@ -915,7 +916,7 @@ export class NpcArms {
   // the handle, sways, and follows through a crack
   finish() {
     if (this.w && this.lash) {
-      this.m.group.updateMatrixWorld(true);
+      renew(this.m.group);
       const S = this.swing, wh = S && S.P.whip;
       let fwd = _v.set(0, 0, -1).applyQuaternion(this.m.group.getWorldQuaternion(_q));
       if (wh && S.where) { const p = S.where(); if (p) { const h = this.anchor('grip'); if (h) fwd = _v.copy(p).sub(h).normalize(); } }
@@ -1029,7 +1030,7 @@ export class NpcArms {
     if (!o) return;
     if (has === 'round' || has === 'rod') {
       // its nose the way the barrel points, whatever the forearm is doing
-      this.m.group.updateMatrixWorld(true);
+      renew(this.m.group);
       gun.getWorldQuaternion(o.quaternion).multiply(Q_NOSE);
       o.quaternion.premultiply(o.parent.getWorldQuaternion(_q).invert());
     } else if (has === 'powder') o.rotation.set(-1.2 * R.pour, 0, Math.PI);

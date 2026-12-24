@@ -6,6 +6,7 @@
 // any other (poses.js).  By the time this runs everybody has been posed, the ones on the ground too (fall.js), so it only moves
 // the arms: each fist to a point on the other's skin, wherever that has got to by now; and shuffles whoever cannot reach it a
 // little nearer.
+import { unsettled } from '../matrices.js';
 import * as THREE from 'three';
 import { solveArm } from './ik.js';
 import { skinAt } from './reactions.js';
@@ -258,10 +259,10 @@ export class Aid {
     const j = M.j, B = M.B, T = wp ? wp[4] === 'ground' ? A.gr || (A.gr = this._ground(M, wp[3])) : this._whom(wp[4]) : null, E = this._E || (this._E = { me: V(), fwd: V(), sR: V(), sL: V() });
     A.clock += dt;
     if (wp && A.name !== wp[0]) { A.name = wp[0]; A.arm = null; }
-    M.group.updateWorldMatrix(true, true);
+    M.group.updateWorldMatrix(true, true); unsettled(M.group);                  // (their joints move again from here on)
     let up = null;
     if (T) {
-      if (T.M) T.M.group.updateWorldMatrix(true, true);
+      if (T.M) { T.M.group.updateWorldMatrix(true, true); unsettled(T.M.group); }
       E.T = T; E.part = wp[5] || 'chest'; E.f = wp[6] || 0; E.u = wp[7] ?? 0.5; E.v = wp[8] ?? 0.5; E.t = M.wpS.t; E.clock = A.clock; E.lead = wp[3] < 0 ? -1 : 1; E.arm = A.arm; E.k = M.s; E.sa = B.grip ? 1 : 0;
       E.up = wp[0] === 'helpup'; E.down = DOWN.has(wp[0]) || (E.up && !!(T.s && T.s.dn));
       this._me(M, E);

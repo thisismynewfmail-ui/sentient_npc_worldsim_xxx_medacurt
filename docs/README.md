@@ -30,6 +30,7 @@ the architecture page, then read the page for the system you want to change.
 | [client.md](client.md) | The browser: entity interpolation, the person model and skin, faces, animations and poses, lighting, debug views; the Display Stand's field, pose and panel, the 18+ notice; the Hollow's people, machines, part library and materials |
 | [weather.md](weather.md) | The weather and what it leaves on the ground (snow, wet ground, ice), its save; sky, clouds, haze, biome colours, snow cover, ambient particles and lamp glow |
 | [persistence.md](persistence.md) | Save layout, the background save writer, keeping old saves loading |
+| [speed.md](speed.md) | What keeps the game smooth: turns, kept answers, bodies made a piece at a time |
 | [testing.md](testing.md) | The test suite, what each test proves, and how to write a new one |
 
 ## Golden rules

@@ -11,6 +11,7 @@ To the browsers: {"t": "plant", "a": "full" all of one | "ev" what has happened,
 import math
 
 from ...core import errors
+from ...core import turns as TURNS
 from ...items import items as I
 from ...world import blocks as B, kit as KM
 from .. import HEAD, PART, is_android
@@ -48,6 +49,7 @@ class Plants:
         self.m = m
         self.all = {}
         self.t = self.t_mv = self.t_near = self.t_far = 0.0
+        self.turns = []                       # (the works nobody is at, and for how long: waiting to be brought up to date, step)
         self.trade = TR.Trade(self)
         self.staff = SF.Staff(self)
         self.cells = {}                    # key -> {(x, y, z): ("st", id) | ("ed", id) | ("stop", n) | ("bay", n)}
@@ -194,10 +196,14 @@ class Plants:
         self.t_far += dt
         if self.t_far >= 3.0:
             t, self.t_far = self.t_far, 0.0
-            for p in self.all.values():
-                if not p.near:
-                    p.step(t)
-                    self._books(p)
+            self.turns = [(p, t) for p in self.all.values() if not p.near]
+        while self.turns:                              # (those nobody is at, three seconds at a time: one of the works a step, not all ten of them in the same)
+            p, t = self.turns.pop(0)
+            if self.all.get(p.key) is p and not p.near:
+                p.step(t)
+                self._books(p)
+                if TURNS.few(dt):
+                    break
         for k in list(self._full):
             self._full.discard(k)
             if k in self.all:

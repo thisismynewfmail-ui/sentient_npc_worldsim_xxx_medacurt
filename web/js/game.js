@@ -29,6 +29,7 @@ import { Androids } from './android/index.js';
 import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
 import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
+import { keepPrograms, warmPrograms } from './shaders.js';
 
 // what the server says of weapons, and of bodies under them: weapons/index.js shows it
 const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'kicked', 'slam', 'doused', 'purse', 'npc_wind', 'vomit', 'cough', 'bash', 'scoop', 'thrown', 'scrub']);
@@ -99,6 +100,7 @@ export class Game extends Emitter {
     this.breeders = new BreederMachines(this);    // the Breeder machine: its canister, frame and accent light (breeder.js)
     this.hollow = new Hollow(this);               // the Hollow: devices, harrow-ships, tethers, effects (hollow/index.js)
     this.androids = new Androids(this);           // androids: machines with heads in them, parts, their windows (android/index.js)
+    warmPrograms(this.renderer, scene, this.camera, this.arsenal.stains.ready(this.world));      // (what a fight will want: compiled now, not at the first shot)
     this._bindActions();
     this._bindMessages();
     await this.link.connect();
@@ -753,6 +755,7 @@ export class Game extends Emitter {
   // ------------------------------------------------------------------ loop
   _frame(t) {
     if (!this.running) return;
+    const t0 = performance.now();
     requestAnimationFrame(this._frame);
     const maxFps = this.settings.graphics.max_fps || 0;
     if (maxFps && t - this.last < 1000 / maxFps - 1) return;
@@ -783,9 +786,12 @@ export class Game extends Emitter {
     this.ui.updateCompass(p.yaw);
     this._targetText();
     document.getElementById('underwater').style.opacity = this.underwater ? '1' : '0';
-    this.renderer.render(this.scene, view);
+    this.entities.aside(view);                           // (whoever is well out of the picture)
+    try { this.renderer.render(this.scene, view); } finally { this.entities.aside(null); }
     this.player.renderViewmodel(this.renderer);          // (nothing while the arm is out of sight: player.js)
+    keepPrograms(this.renderer);
     this.input.endFrame();
+    this.entities.frameTook(performance.now() - t0);
   }
 
   // collar chains: the one in your hand runs from your hand to their collar; one nobody holds hangs from the collar

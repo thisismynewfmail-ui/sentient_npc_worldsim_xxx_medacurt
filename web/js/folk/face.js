@@ -133,7 +133,7 @@ export class FolkFace {
     const a = { open: r(open, 12), low: r(p.low, 8), tilt: r(p.tilt, 4), arc: p.arc > 0.55 ? 1 : 0, sq: p.sq > 0.5 ? 1 : 0, bY: r(p.bY, 5), bT: r(p.bT, 5), bA: r(p.bA), mw: r(mw * this.mk, 3), mc: r(p.mc, 5), mo: r(mo, 10), mt: Math.round(p.mt), mg: p.mg > 0.5 ? 1 : 0, ms: r(p.ms), wob: p.wob > 0.4 ? 1 : 0, pu: r(pu, 6), heart: p.heart > 0.5 ? 1 : 0, wink: p.wink > 0.5 ? 1 : 0, roll: p.roll > 0.5 ? 1 : 0, down: r(p.down, 3),
       lx: r(L[0] * 4.6, 1.5), ly: r(L[1] * 3.2, 1.5), rx: r(R[0] * 4.6, 1.5), ry: r(R[1] * 3.2, 1.5), bl, tick, tears: cry ? 1 : 0, sweat: p.sweat > 0.3 || s.sweat ? 1 : 0, shut: shut ? 1 : 0, dead: st.dead ? 1 : 0, e: hu.e || '', j: hu.j ? 1 : 0, f: hu.f || '', cold };
     let key = this.mn + '|'; for (const n in a) key += a[n] + ',';
-    if (key === this.key) return; this.key = key; this._draw(a);
+    if (key === this.key) return false; this.key = key; this._draw(a); return true;
   }
 
   _set(x, y, c, a = 1) {

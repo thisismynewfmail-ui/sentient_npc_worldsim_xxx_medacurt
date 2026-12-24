@@ -245,6 +245,32 @@ def landmarks(mgr, tid):
     return out
 
 
+def _learn_all(places, marks, now, t):
+    for kind, a, bkey in marks:
+        places.learn(kind, a["p"], now, stand=a.get("s") or a.get("c"), building=bkey, town=t, info={"k": a["k"]} if a.get("k") else None)
+
+
+_HEART = [None, None, None, {}]          # the landmarks, the town, the moment, and what somebody knows who has just learnt them
+
+
+def _by_heart(places, marks, now, t):
+    """_learn_all, of somebody who knew of no place yet: it comes to the very same for everybody who comes into the world in one step, so it
+    is gone through once and copied.  (A street's worth of people raised together, each learning the town's few hundred landmarks one after
+    another, was the longest step there was.)"""
+    if _HEART[0] is not marks or _HEART[1] != t or _HEART[2] != now:
+        pm = type(places)()
+        _learn_all(pm, marks, now, t)
+        _HEART[:] = [marks, t, now, pm.places]
+    out = places.places = {}
+    for k, r in _HEART[3].items():
+        q = out[k] = dict(r)
+        q["p"] = list(r["p"])
+        if r["s"]:
+            q["s"] = list(r["s"])
+        if "info" in r:
+            q["info"] = dict(r["info"])
+
+
 def observe(mgr, n, now):
     """Every few seconds: note the landmarks in view, where known people are, and any danger."""
     m = n.mind
@@ -276,8 +302,10 @@ def observe(mgr, n, now):
     if t not in known_towns:
         # people know their own town: every landmark, quietly, at the start
         known_towns.append(t)
-        for kind, a, bkey in marks:
-            m.places.learn(kind, a["p"], now, stand=a.get("s") or a.get("c"), building=bkey, town=t, info={"k": a["k"]} if a.get("k") else None)
+        if m.places.places:
+            _learn_all(m.places, marks, now, t)
+        else:
+            _by_heart(m.places, marks, now, t)
         return
     for kind, a, bkey in marks:
         p = a["p"]

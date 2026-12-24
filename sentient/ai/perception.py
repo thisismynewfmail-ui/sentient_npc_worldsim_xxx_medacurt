@@ -232,6 +232,38 @@ def _light(world, x, y, z, daylight):
     return max(sky * daylight, best)
 
 
+_LINES = {}                      # (from, to) -> (how clear it is, the chunks it goes through, how often each of them had been changed)
+
+
+def _clear(world, a, b):
+    """raycast_visibility, remembered: half of the people about sit, sleep or stand at a counter, and look at each other from the same
+    places again and again.  What was found holds until a block changes in a chunk the line goes through."""
+    if not getattr(world, "is_grid", False):
+        return raycast_visibility(world, a, b)
+    key = (a, b)
+    try:
+        got = _LINES.get(key)
+    except TypeError:                                    # (places given as lists)
+        return raycast_visibility(world, a, b)
+    if got is not None:
+        for c, v in got[1]:
+            if c.version != v:
+                break
+        else:
+            if got[2] is world:
+                return got[0]
+    vis = raycast_visibility(world, a, b)
+    x0, z0, x1, z1 = math.floor(a[0]) >> 4, math.floor(a[2]) >> 4, math.floor(b[0]) >> 4, math.floor(b[2]) >> 4
+    if abs(x1 - x0) + abs(z1 - z0) <= 1:                 # (one chunk, or two side by side: most of them)
+        c0 = world.chunks.get((x0, z0))
+        c1 = c0 if (x1, z1) == (x0, z0) else world.chunks.get((x1, z1))
+        if c0 is not None and c1 is not None:
+            if len(_LINES) > 12000:
+                _LINES.clear()
+            _LINES[key] = (vis, ((c0, c0.version),) if c1 is c0 else ((c0, c0.version), (c1, c1.version)), world)
+    return vis
+
+
 def view_check(world, eye, yaw, target_head, target_chest, fov_deg=120.0, rng_light=40.0, light=1.0):
     """How well an observer at `eye` facing `yaw` sees a target.  Returns (visibility 0..1, distance, angle_deg)."""
     dx = target_chest[0] - eye[0]
@@ -249,9 +281,9 @@ def view_check(world, eye, yaw, target_head, target_chest, fov_deg=120.0, rng_li
     max_range = 8.0 + (rng_light - 8.0) * light
     if dist > max_range:
         return 0.0, dist, ang
-    v = raycast_visibility(world, eye, target_head)
+    v = _clear(world, eye, target_head)
     if v < 1.0:
-        v = max(v, raycast_visibility(world, eye, target_chest))
+        v = max(v, _clear(world, eye, target_chest))
     if v <= 0:
         return 0.0, dist, ang
     falloff = 1.0 - (dist / max_range) ** 2

@@ -13,6 +13,7 @@ import math
 import random
 
 from ...core import errors
+from ...core import turns as TURNS
 from ...core.rng import hash64, clamp
 from ...items import items as I
 from ...world import blocks as B
@@ -58,7 +59,7 @@ class Plant:
         self.alarm, self.gap = {}, {}            # what the staff have noticed; which of them are missing (staff.py)
         self.spoke = 0.0                         # when anybody on the line last said something of their own accord
         self.lately = []                         # ... and what: nobody says it again straight after
-        self.again = 30.0                        # until the bench at the back makes the next one
+        self.again = 30.0 + TURNS.start(hash64(key, "turn") % 40 * 0.05)      # until the bench at the back makes the next one (no two works in one step)
 
     # ------------------------------------------------------------------ small things
     def _new(self, sid):
@@ -662,14 +663,14 @@ class Plant:
     def pods(self):
         """The shop's own places to stand that nobody is standing in."""
         e = self.entry
-        if not e:
+        free = [(a, (a["p"][0] + 0.5, a["p"][1], a["p"][2] + 0.5)) for a in (e.get("anchors", ()) if e else ()) if a.get("mk") == "android_pod"]
+        if not free:
             return []
-        took = []
-        for aid in self.m.ids:
-            sm = self.m.mgr.index.get(aid) or {}
-            if sm.get("pos"):
-                took.append(sm["pos"])
-        return [a for a in e.get("anchors", ()) if a.get("mk") == "android_pod" and not any(math.dist(q, (a["p"][0] + 0.5, a["p"][1], a["p"][2] + 0.5)) < 1.0 for q in took)]
+        x0, x1 = min(q[0] for _, q in free) - 1.0, max(q[0] for _, q in free) + 1.0
+        z0, z1 = min(q[2] for _, q in free) - 1.0, max(q[2] for _, q in free) + 1.0
+        # (thousands of them in the world, a handful anywhere near this shop)
+        took = [p for sm in map(self.m.mgr.index.get, self.m.ids) if sm and (p := sm.get("pos")) and x0 <= p[0] <= x1 and z0 <= p[2] <= z1]
+        return [a for a, q in free if not any(math.dist(p, q) < 1.0 for p in took)]
 
     # ------------------------------------------------------------------ the stack stands on something
     def block(self, bay, on):

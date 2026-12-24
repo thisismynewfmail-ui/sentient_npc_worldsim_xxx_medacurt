@@ -22,6 +22,7 @@ import time
 from collections import deque
 
 from ..core import errors, pools
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
 from ..build.city_engine import plan_town, plan_key, kept_plan, keep_plan, has_plan, plot_blueprint, STORES, TownPlanner
@@ -146,7 +147,7 @@ class TownRegistry:
         self.state = {}          # tid -> dynamic state
         self.aest = None
         self.grid = {}           # (x//32, z//32) -> [building keys]
-        self.timer = 0.0
+        self.timer = TURNS.start(0.3)            # (core/turns.py: not in the step everybody else falls due in)
         self.rng = random.Random(hash64(session.seed, "towns"))
         # the builders' guild mind (ai/buildmind.py): what to build next, and how each street looks
         self.planner = BM.PlannerNet(seed=session.seed)
@@ -159,7 +160,7 @@ class TownRegistry:
         self.waking = {}         # tid -> future of the town's survey (a worker process)
         self.wake_pool = None
         self.planning = {}           # town id -> the plan being drawn up for it in a worker process (planned)
-        self.ahead = 0.0
+        self.ahead = TURNS.start(0.85)
         self.schooling = {}      # tid -> future of what its builders are learning (ai/buildschool.py)
         self.school_pool = None
         self.school_t = 0.0

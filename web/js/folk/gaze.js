@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { clamp, lerp, angleDiff } from '../util.js';
 
 export const YAW = 0.66, PITCH = 0.46;                            // (radians: as far as an eye turns)
-const _t = new THREE.Vector3(), _h = new THREE.Vector3(), _q = new THREE.Vector3();
+const _t = new THREE.Vector3(), _h = new THREE.Vector3(), _q = new THREE.Vector3(), _im = new THREE.Matrix4();
 const AVERT = { ashamed: 0.75, blushing: 0.5, smitten: 0.25, sad: 0.4, crying: 0.5, uneasy: 0.35 };
 const BUSY = new Set(['sew', 'weave', 'type', 'write', 'examine', 'knead', 'press', 'farm', 'garden', 'kneel', 'wash', 'saw', 'hammer', 'chop', 'build', 'work', 'pickup', 'eat', 'drink', 'play_music', 'reload', 'cook', 'read', 'count']);
 
@@ -38,7 +38,8 @@ export class Gaze {
     }
     if (T && !this.away) {
       this.point.copy(T); o.on = this.point;
-      for (let i = 0; i < 2; i++) { _q.copy(T); head.worldToLocal(_q); const x = _q.x - (i ? 1 : -1) * 2.07, y = _q.y - 1.95, z = _q.z + 4; yaw[i] = Math.atan2(-x, Math.max(0.3, -z)) + this.off[0]; pit[i] = Math.atan2(y, Math.hypot(x, z)) + this.off[1]; }
+      _im.copy(head.matrixWorld).invert();                          // (settled a moment ago: model.js)
+      for (let i = 0; i < 2; i++) { _q.copy(T).applyMatrix4(_im); const x = _q.x - (i ? 1 : -1) * 2.07, y = _q.y - 1.95, z = _q.z + 4; yaw[i] = Math.atan2(-x, Math.max(0.3, -z)) + this.off[0]; pit[i] = Math.atan2(y, Math.hypot(x, z)) + this.off[1]; }
     } else {
       o.on = null; let yy = this.idle[0], pp = this.idle[1];
       if (held && m._ho && m._ho.gaze) { yy = m.eyeYaw / 0.22 * YAW * 0.8; pp = -m.eyePitch / 0.22 * PITCH * 0.8; }

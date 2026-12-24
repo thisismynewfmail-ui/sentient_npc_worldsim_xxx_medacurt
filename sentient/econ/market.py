@@ -22,6 +22,7 @@ import math
 import os
 import random
 
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..items import items as I
 from ..items import clothing as C
@@ -145,8 +146,7 @@ class Economy:
         self.companies = []
         self.history_idx = []
         self.predictor = MLP([8, 10, 1], out="linear", seed=session.seed & 0xffff, lr=0.005)
-        self.timer = 0.0
-        self.market_timer = 0.0
+        self.timer, self.market_timer = TURNS.start(0.9), TURNS.start(0.4)       # (core/turns.py: each in a step of its own)
         self.rng = random.Random(hash64(session.seed, "economy"))
         self.events = []
         self.traders = {}
@@ -879,31 +879,28 @@ class Economy:
         prosperity = {}
         for tid, st in self.s.townreg.state.items():
             prosperity[tid] = clamp(st.get("happiness", 0.5) * 0.5 + min(1.0, st.get("treasury", 0) / 5000.0) * 0.5)
-        traders = self.s.npcs.trader_pool() if hasattr(self.s, "npcs") else []
+        pool = [(tr["strategy"], tr.get("town"), tr["wealth"] * 0.002, tr["id"]) for tr in (self.s.npcs.trader_pool() if hasattr(self.s, "npcs") else ())]
+        luck, held = rng.random, self.traders
         for c in self.companies:
             feats = self._features(c)
             pred = self.predictor.predict(feats)[0] / 10.0
             flow = 0.0
-            for tr in traders:
-                strat = tr["strategy"]
-                if strat == "momentum":
-                    sig = feats[0] + feats[1] * 0.5
-                elif strat == "value":
-                    sig = (c["earn"] * 15 - c["price"]) / max(1.0, c["price"])
-                elif strat == "analyst":
-                    sig = pred * 20
-                elif strat == "panic":
-                    sig = min(0.0, feats[0] * 2 + self.sentiment)
-                elif strat == "insider":
-                    sig = 1.0 if tr.get("town") == c["town"] and prosperity.get(c["town"], 0.5) > 0.55 else 0.0
-                else:
-                    sig = rng.uniform(-1, 1)
-                sig += rng.uniform(-0.3, 0.3)
-                if abs(sig) > 0.2:
-                    size = tr["wealth"] * 0.002 * (1 if sig > 0 else -1)
+            # (what each kind of trader makes of this company, then one look of luck apiece: rng.uniform, written out - some thousands of them)
+            tick, price, there = c["t"], max(1.0, c["price"]), 1.0 if prosperity.get(c["town"], 0.5) > 0.55 else 0.0
+            view = {"momentum": feats[0] + feats[1] * 0.5, "value": (c["earn"] * 15 - c["price"]) / price, "analyst": pred * 20,
+                    "panic": min(0.0, feats[0] * 2 + self.sentiment)}
+            for strat, town, stake, tid in pool:
+                sig = view.get(strat)
+                if sig is None:
+                    sig = (there if town == c["town"] else 0.0) if strat == "insider" else rng.uniform(-1, 1)
+                sig += -0.3 + (0.3 - -0.3) * luck()
+                if sig > 0.2 or sig < -0.2:
+                    size = stake if sig > 0 else -stake
                     flow += size
-                    pos = self.traders.setdefault(tr["id"], {})
-                    pos[c["t"]] = pos.get(c["t"], 0.0) + size / max(1.0, c["price"])
+                    pos = held.get(tid)
+                    if pos is None:
+                        pos = held[tid] = {}
+                    pos[tick] = pos.get(tick, 0.0) + size / price
             fundamentals = (prosperity.get(c["town"], 0.5) - 0.5) * 0.004 + (c["earn"] * 12 / max(1.0, c["price"]) - 1.0) * 0.002
             noise = rng.gauss(0, 0.012)
             impact = flow / max(1.0, c["price"] * c["shares"] * 0.0004)

@@ -298,6 +298,9 @@ export class Stains {
 
   get size() { return this.items.size; }
 
+  // the materials of a world's stains, made before there are any (shaders.js: their programs are compiled while the world is opened)
+  ready(w) { if (!this.mat && w && w.materials && w.materials.shared) this.warm = materials(w.materials.shared); return this.warm ? [this.warm.under, this.warm.shine] : []; }
+
   // {all | add: [[id, kind, x, y, z, r, a, t, colour, whose, washed, ml], ...], del: [id, ...], now}
   on(m) {
     if (m.all) { this.clear(); this.base = Math.floor(m.now || 0); }

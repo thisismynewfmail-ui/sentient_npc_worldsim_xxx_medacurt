@@ -19,6 +19,7 @@ import threading
 import time
 import traceback
 
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..world import blocks as B, kit as KIT
 from ..items import items as I
@@ -91,6 +92,7 @@ MAX_ACTIVE = 48
 b = B.bid
 
 STATION_PROF = {k: prof for k, label, prof, store, col, motif in B.STATION_DEFS}
+NEW_AT_ONCE = 5            # people brought into the world in one step, at most: the others in the next ones (_let_in)
 PATH_BUDGET = 500          # path-search nodes expanded per game tick, shared by everyone planning a route
 SITU_BUDGET = 260          # ... and for looking over their surroundings (enclosure fills, see ai/situation.py)
 COLLAR_LEN = 4.2           # the NPC Collar's chain, collar ring to the player's hand (metres)
@@ -164,6 +166,7 @@ class NPCManager:
         self.alarms = []                 # (clock t, who cried out, the beast, where it was): see raise_alarm
         self.convos = {}
         self.timer = 0.0
+        self.coming = []             # those near enough to be there who are not yet, the nearest first (_let_in)
         self.bg_timer = 0.0
         self.bg_cursor = 0
         self.bg_pool = None
@@ -747,7 +750,9 @@ class NPCManager:
             return [x + self.rng.uniform(-3, 3) + 0.5, y + 0.02, z + self.rng.uniform(-3, 3) + 0.5]
         return None
 
-    def _activation_pass(self):
+    def _activation_pass(self, few=None):
+        """Who has come near enough to be there: into the world with them, the nearest first (few: that many now, the others in the steps
+        that follow - a street's worth of people at once was the longest step there was)."""
         p = self.s.player
         px, pz = p.pos[0], p.pos[2]
         cand = []
@@ -824,14 +829,20 @@ class NPCManager:
                     cand.append((1.0, nid))
         cand.sort()
         seen = set()
+        self.coming = [nid for _, nid in cand if not (nid in seen or seen.add(nid))]
+        self._let_in(few)
+
+    def _let_in(self, few=None):
         made = sum(1 for n in self.active.values() if n.d.get("android"))     # (the androids have a cap of their own)
-        for d, nid in cand:
+        while self.coming and (few is None or few > 0):
             if len(self.active) - made >= MAX_ACTIVE:
+                self.coming = []
                 break
-            if nid in seen:
-                continue
-            seen.add(nid)
-            self.activate(nid)
+            nid = self.coming.pop(0)
+            if few is None:
+                self.activate(nid)
+            elif (self.index.get(nid) or {}).get("alive") and self.activate(nid) is not None:
+                few -= 1
 
     def _in_fixture(self, d, pos):
         """Does an android stand in what it belongs in - its dock, a display pod, a cradle - rather than stuck in a wall?"""
@@ -1091,7 +1102,7 @@ class NPCManager:
         self.s.life.step(dt)
         if self.timer >= 1.0:
             self.timer = 0.0
-            self._activation_pass()
+            self._activation_pass(NEW_AT_ONCE if TURNS.few(dt) else None)
             p = s.player
             for nid in list(self.active):
                 n = self.active[nid]
@@ -1122,7 +1133,11 @@ class NPCManager:
                     self.release(nid)
             self.noises = [x for x in self.noises if now - x.t < 6.0]
             self.sync_t = getattr(self, "sync_t", 0) + 1
-            if self.sync_t >= 30:                 # every half minute the index follows the living (cheap)
+            if TURNS.few(dt):                     # every half minute the index follows the living (cheap): each at a second of their own
+                for n in list(self.active.values()):
+                    if n.alive and int((n.moment or 0.0) * 20.0) % 30 == self.sync_t % 30:
+                        self.sync_record(n)
+            elif self.sync_t >= 30:
                 self.sync_t = 0
                 for n in list(self.active.values()):
                     if n.alive:
@@ -1130,6 +1145,8 @@ class NPCManager:
             if now - self.light_t > 5:
                 self.light_cache = {}
                 self.light_t = now
+        elif self.coming:
+            self._let_in(NEW_AT_ONCE)
         try:
             self._minors_out(s.player)          # (audit C1(c): a young follower never stands in a hive - every tick)
         except Exception:
@@ -1247,6 +1264,13 @@ class NPCManager:
         if n.alive and n.d.get("paused"):
             self._hold_meters(n)
 
+    @staticmethod
+    def _moment(n):
+        """Somebody's own moment, 0 to 5 seconds, the same every time.  Those who come into the world together looked about them together ever
+        after, every one of them in the same tick, and the next six had nothing to do: a square full of people was a jolt three times a
+        second.  Their second look is this much of a third of a second later, once, and from then on each has a turn of their own."""
+        return (hash64(n.id, "moment") % 100) * 0.05 if TURNS.SPREAD else 0.0
+
     def _update_npc_inner(self, n, dt, gh, now):
         if not n.alive:
             if n.state != "dead":
@@ -1305,7 +1329,8 @@ class NPCManager:
             n.age += dt * self.s.clock.scale / YEAR
             if n.age >= 25.0 and not self.s.aging:
                 n.age = 25.0
-        if int(now) % 5 == 0 and int(now - dt) % 5 != 0:
+        at5 = now + (n.moment or 0.0)
+        if int(at5) % 5 == 0 and int(at5 - dt) % 5 != 0:
             if getattr(n.body, "marks", None):
                 WD.tick(n.body, now)              # bruises colour and fade, burns scab, cuts scar (life/wounds.py)
             if n.d.get("wfear"):
@@ -1361,6 +1386,9 @@ class NPCManager:
         # senses
         if now >= n.next_perceive:
             n.next_perceive = now + SIT.perceive_mod(n)[2]          # quicker looks while frantic
+            if n.moment is None:
+                n.moment = self._moment(n)
+                n.next_perceive += n.moment % 0.35
             self._perceive(n, now)
             if getattr(self.s, "hollow", None) is not None and self.s.hollow.hives:
                 HOLLOW.seen_by(self, n, now)        # what they saw of the Hollow (hollow/town_watch.py)
@@ -4600,24 +4628,44 @@ class NPCManager:
         best = None
         # the seats taken, gathered once (not a pass over everyone for every seat in town)
         taken = {o.sitting for o in self.active.values() if isinstance(o.sitting, tuple)}
+        pos = n.pos
+        px, pz, far = pos[0], pos[2], 6400.001            # (the square of how far off the next one may be: 80 m, or what the best so far is)
         for e in self.s.townreg.buildings.get(n.town, []):
             if kind == "tavern" and (e.get("store") != "tavern" or not self.s.life.is_open(e)):
                 continue
             if kind == "worship" and e.get("store") != "temple" and e.get("kind") not in ("cathedral",):
                 continue
-            for a in e["anchors"]:
-                if a["k"] != "seat":
-                    continue
+            seats, box = NPCManager._seats_in(e["anchors"])
+            if not seats:
+                continue
+            dx = box[0] - px if px < box[0] else px - box[1] if px > box[1] else 0.0
+            dz = box[2] - pz if pz < box[2] else pz - box[3] if pz > box[3] else 0.0
+            if dx * dx + dz * dz > far:                    # (not one of the seats in there can be nearer)
+                continue
+            for a in seats:
                 if kind == "worship" and not a.get("worship"):
                     continue
-                if tuple(a["p"]) in taken:
+                p = a["p"]
+                d = math.dist(p, pos)
+                if d > 80 or (best is not None and d >= best[0]) or tuple(p) in taken:
                     continue
-                d = math.dist(a["p"], n.pos)
-                if d > 80:
-                    continue
-                if best is None or d < best[0]:
-                    best = (d, e["key"], a)
+                best, far = (d, e["key"], a), d * d + 0.001
         return (best[1], best[2]) if best else None
+
+    _SEATS = {}
+
+    @classmethod
+    def _seats_in(cls, anchors):
+        """The seats among a building's anchors, and what ground they stand on: ([seat], (x0, x1, z0, z1)).  (A town has thousands of anchors,
+        and somebody looks for a seat several times a second.)"""
+        got = cls._SEATS.get(id(anchors))
+        if got is None or got[0] is not anchors or got[1] != len(anchors) or anchors and got[2] is not anchors[-1]:       # (furniture comes and goes at the end of the list)
+            if len(cls._SEATS) > 6000:
+                cls._SEATS.clear()
+            seats = [a for a in anchors if a["k"] == "seat"]
+            X, Z = [a["p"][0] for a in seats] or [0], [a["p"][2] for a in seats] or [0]
+            got = cls._SEATS[id(anchors)] = (anchors, len(anchors), anchors[-1] if anchors else None, (seats, (min(X), max(X), min(Z), max(Z))))
+        return got[3]
 
     def seat_height(self, p):
         """How high one sits on the seat in a cell."""
