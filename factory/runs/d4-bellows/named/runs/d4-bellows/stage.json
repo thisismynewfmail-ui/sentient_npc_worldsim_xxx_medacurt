@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-bellows",
- "run": "wf_94b0fb3a-bd1",
- "started": "2026-12-23T23:50:35.623Z",
+ "run": "wf_6e10d631-6cb",
+ "started": "2026-12-24T23:40:34.720Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a70d7f7dcf333e190",
+   "a8b2923adf4f1f6c0",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-bellows",
- "head": "693c46fa539cd3a49e6a7dbcd36fe9f992c5da9a",
- "uncommitted": 5,
- "as_of": "2026-12-23T23:59Z"
+ "head": "f80b1ba4a4337815d7c5d3a7b6bfdd31162922c7",
+ "uncommitted": 0,
+ "as_of": "2026-12-24T23:49Z"
 }

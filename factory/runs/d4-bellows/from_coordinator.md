@@ -41,3 +41,10 @@ A new preview of factory-next follows within the hour: merge it before the last 
    `factory-next` (`--no-ff`, signed, never rebased). Expect a conflict in kspec: keep the package's row, take the new block number from factory-next. (Already merged for drover and ways2.)
 4. `hollow.takeable` refuses whoever is not dressed: a stand-in in a test needs an outfit (make_npc gives one). Suites that copy web/js take the folders weapons and android along.
 5. The base now contains the owner's own files `sentient/sim/breeder*.py`, `web/js/breeder*.js`, `tests/breeder_mirror_probe.*`. Never edit, extend, import, illustrate or refer to them; nothing of them touches the Hollow.
+
+# Dec 24, 23:45 UTC (binding; newest wins)
+1. **One check, one repair, done** (`/tmp/claude-0/s/700943689241/scratchpad/factory/design/dark.md` section 4): nobody verifies after you. Prove each repair yourself (red before, green after) and read your own pictures; hand over nothing you have not seen working.
+2. First judge and commit what is good of the unfinished edits, then merge `factory-next` (3076f61c or newer; `--no-ff`, signed). Block number conflict in kspec: `python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/plan/tools/resolve_kind.py` during the merge (keeps the package's text, takes the new number).
+   The world is 192 blocks high now (chunk.H; never write 128). Suites that copy web/js take the folders weapons, android and kit along.
+3. In report.md name the final sheets by path, with the views that prove each boundary and look finding cured (1.50 / 1.67 / 1.92 m, slim and broad, short and long skirt, at rest and moving, empty and occupied): this machine's coordinator reads them before the package counts as done.
+4. Never touch, name or build on the owner's Breeder files.
