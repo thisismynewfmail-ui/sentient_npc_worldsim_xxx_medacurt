@@ -10,22 +10,22 @@
   }
  },
  "id": "wp31r",
- "run": "wf_f8653a98-87e",
- "started": "2026-12-23T23:48:49.781Z",
+ "run": "wf_b75c6948-9fb",
+ "started": "2026-12-24T23:39:57.912Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "ae1eba77b6659bf60",
+   "a243d33b392f90f1a",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp31r",
- "head": "470afafd2593d133766fee4b2a3483909bf5a9a3",
- "uncommitted": 2,
- "as_of": "2026-12-23T23:56Z"
+ "head": "70174e039795eaff48211b429deefc5aea1ff89f",
+ "uncommitted": 1,
+ "as_of": "2026-12-24T23:48Z"
 }
