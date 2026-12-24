@@ -1,6 +1,6 @@
 --- a/sentient/sim/interact.py
 +++ b/sentient/sim/interact.py
-@@ -777,10 +777,22 @@
+@@ -929,10 +929,22 @@
                      self.s._throw(left)
                  p.grid[i] = None
  
@@ -23,7 +23,7 @@
          if op == "xfer":
              self.xfer(msg.get("a"), msg.get("b"), msg.get("n"))
          elif op == "quick":
-@@ -803,6 +815,7 @@
+@@ -957,6 +969,7 @@
                      self._after_xfer(ra, ("i", None, 0), part)
                      self._npc_notice([(ra, part, "out")])
                      self.s._throw(part)
@@ -33,7 +33,7 @@
              self._send_container(conn)
 --- a/sentient/hollow/manager.py
 +++ b/sentient/hollow/manager.py
-@@ -1610,6 +1610,8 @@
+@@ -1616,6 +1616,8 @@
                  self._hive_beat(hive, dtc, now, near)
              except Exception:
                  errors.report("the Hollow: a hive's beat", who=hive.get("id"))
@@ -42,7 +42,7 @@
  
      def _hive_beat(self, hive, dtc, now, near):
          # 1. power: the dynamo's walkers and burnt lumen against what the devices draw
-@@ -2573,6 +2575,8 @@
+@@ -2589,6 +2591,8 @@
          if bid in B.DEVICE_KIND:
              self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
          hive = self.hive_at((x, y, z), pad=8.0)

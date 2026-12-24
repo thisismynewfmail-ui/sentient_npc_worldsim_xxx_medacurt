@@ -1,6 +1,6 @@
 # WP15R3 doc delta (plan 4.6) - for the phase closer; nothing here is applied by the builder
 
-Branch `fp/wp15r3`. Written against the docs of factory-next be88ae38, where WP-15's own delta is already in: every old
+Branch `fp/wp15r3`. Written against the docs of factory-next 3076f61c, where WP-15's own delta is already in: every old
 text below was checked to stand there once. `docs/hollow.md` (two edits), `docs/testing.md` (one edit).
 
 ## 1. `docs/hollow.md`, `### Logistics v2`, the bullet **Looting it.**
