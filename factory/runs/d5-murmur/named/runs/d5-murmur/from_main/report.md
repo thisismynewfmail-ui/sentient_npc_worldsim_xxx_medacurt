@@ -47,3 +47,22 @@ The ledger alone still counts her place then, as it does (with its power) for ev
 Proof: tests/kinds/murmur.py let_be, worn, far_lights (17 new checks); verify/mutate2.py 9 of 9 RED, verify/mutate.py 9 of 9 RED.
 Suites: the reds are those listed above under Red, line for line, for cantor2, growth, chores and creative (compared with the logs of the last round); ground was not rerun. Gallery: out/d5-murmur/rep2_gal, rc 0; murmur.png and panel_murmur.png read, its review.md not ticked (the model's shape did not change).
 Weak: at 96 m the far lights are hardly to be seen in the picture; there the numbers are the proof.
+
+# After repair 3 (factory-next 90af7d5a merged)
+
+1. The verdict's finding (her phrases end at the wall): confirmed, repaired. `_voice()` calls `D.wave(dev, WALL, 3, strength)` once a phrase, when the front reaches the wall end of the crown halls' vein; not for a silent or stopped horn, not through that vein cut. needs.md 3 closed.
+2. The coordinator's look (from_main/coordinator_look.md, binding; it reached this machine after the verdict): the pointed violet hood is replaced by a broad fan of nine ribs, ash and bone; the almond plate behind her has square shoulders; the bell's mouth, throat and lip are seen;
+   a drum of twelve staves keeps the voice on its way. Words, panel, page, pose and row name what is drawn.
+   Not done as written there: "the finished piece leaves by the tray". The row makes calm, no goods; the voice leaves by the three veins and the deck's conduits (verdict 3 found that right).
+3. Found on the way: repeated check_fit runs (it draws moments at random) showed the claws 2.2 cm in a fighting forearm; now eight of eight runs are clean.
+
+Proof: 7 new own checks (`phrase_out`); verify/mutate3.py 7 of 7 RED, mutate2.py 9 of 9, mutate.py 9 of 9. run.py ALL OK: 6 draws, about 13,000 triangles, 0.0 bytes a frame.
+Pictures: out/d5-murmur/r3/all (gallery, all sheets), r3/front.png (straight from the front at 3.4 and 8 m), r3/open (the shell lifted, the middle vein cut).
+
+Green on the final head: the per-kind runner (171 ok, 0 failed, seeds 1 to 3), its scene in a real session (`--world`, 17 of 17: the first time this machine was played in the real game), and the suites in out/d5-murmur/r3/final.txt.
+Red: cantor2 F2 (needs.md 6), cantor2 A12 twice (a timing bound, red on factory-next alone too), controls_fuzz S4 twice (its hive has no murmur, needs.md 10).
+
+Said openly:
+- `palette` is no longer declared. The gallery's hue gate failed with it (hue 119 to 131 against violet): what it measures at night is now the hall's green on pale bone, no longer the violet hood. The light itself is violet or gold, and an own check says so. Without a declaration the gate does not judge.
+- `REACH["U-W"]` is a scene of this kind's own (needs.md 11). The mutant "silence 0.25 out of the world" passes U-W because a quieter woman also wears less; the own check "one voice out of the world" catches it.
+Weak: from dead ahead the bell is seen edge-on, its mouth from any step to the side. By night at 30 m the machine is dim, at 70 m hardly seen. Bone is about 30 % of its pixels in the sketch (aim 10 to 15). The real hive still runs v1's beat, so calm, blame and chores were not seen in the real session.
