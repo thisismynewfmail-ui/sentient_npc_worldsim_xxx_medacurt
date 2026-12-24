@@ -214,6 +214,8 @@ def main():
         p.pos = at_angle(edge + 22.0, ang)
         hp = pack_at("rad_hound", at_angle(edge + 34.0, ang), 3)
         hp.hunt_cd = 0.0
+        for cid in hp.members:
+            cr.items[cid].hunger = 0.1                       # (fed: a deer near by is not what this is about)
         started = run(15, lambda: hp.mode == "hunt" and hp.quarry == p.id)
         n0 = len(hits)
         broke = [None]

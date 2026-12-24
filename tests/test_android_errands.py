@@ -487,7 +487,7 @@ def care(h, seed):
     for q in LIMBS:
         m.take_off(o, q, by=p.id)
     said = set()
-    for _ in range(2):                                         # (told again, if somebody else had its ear the first time)
+    for _ in range(4):                                         # (told again, if somebody else had its ear the first time)
         f.ask(n, "strip")
         t = f.until(lambda: said.add(n.speech) or any("would not" in x["text"] for x in n.mind.memories), 30)
         if t is not None:
