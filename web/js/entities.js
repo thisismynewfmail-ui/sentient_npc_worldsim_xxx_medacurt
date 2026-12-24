@@ -371,7 +371,7 @@ export class Entities {
       if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);
       e.obj.add(e.model.group);
     } else if (s.type === 'item') {
-      const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);
+      const m = makeItemMesh({ k: s.k, n: s.n, col: s.col, v: s.kv }, 0.38);
       e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
       e.obj.add(m);
     } else if (s.type === 'ufo') {
@@ -547,7 +547,7 @@ export class Entities {
         // (a weapon as it is, the way you held it)
         lie = this.game.arsenal.dropped(inst.w, inst.w.id); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw + Math.PI / 2), v);
       } else if (this.game.androids && this.game.androids.lookOf(inst)) { lie = this.game.androids.lying(this.game.androids.lookOf(inst), inst.body, inst.look || inst.k); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), v); }
-      else mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38);
+      else mesh = makeItemMesh({ k: inst.k, n, col: inst.col, v: inst.v }, 0.38);
     } catch (err) { return; }
     const g = { k: inst.k, n, born: now, created: now, mesh, lie, e: null, snaps: 0, sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], v, this.game.world) };
     this._addGhost(g, now);

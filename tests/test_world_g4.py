@@ -15,6 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 from sentient.ai import nav                                      # noqa: E402
 from sentient.build.city4 import TownPlanner4                    # noqa: E402
+from sentient.build.blueprint import rotate_xz
 from sentient.sim.towns import town_directory                    # noqa: E402
 from sentient.world import blocks as B, gen as G                 # noqa: E402
 from sentient.world.chunk import H                               # noqa: E402
@@ -122,9 +123,26 @@ def town_checks(tid):
                         continue                               # (a river going down a step, a fall into its pool)
                     runs.append((X, y, Z))
                     break
+    # nothing that ought to stand hangs in the air: under the foot of every pillar there is something solid, down to the street
+    PIL = {B.KIT_ID[k] for k in ("column", "post", "pilaster", "buttress", "downpipe")}
+    soft = ("none", "liquid", "cross", "layer", "carpet", "vine", "crop")
+    hang = []
+    for p in ctx.plan(t["id"])["plots"]:
+        s = p.get("spec")
+        if not s or s.get("ruined"):
+            continue
+        bp = ctx.blueprint(p["key"], p)
+        for (x, y, z), v in bp.blocks.items():
+            if v[0] in PIL and y >= 1:
+                a, c_ = rotate_xz(x, z, bp.w, bp.d, p["rot"])
+                X, Y, Z = p["x0"] + a, p["y"] + y, p["z0"] + c_
+                if w.get(X, Y, Z) == v[0]:
+                    u = w.get(X, Y - 1, Z)
+                    if u is not None and (not u or B.SHAPE[u] in soft):
+                        hang.append((s.get("arch") or s["kind"], B.BLOCKS[v[0]]["kit"], (X, Y, Z)))
     gates = [g for g in t.get("gates") or () if not any((int(g[0]) + dx, int(g[1]) + dz) in been for dx in (-2, -1, 0, 1, 2) for dz in (-2, -1, 0, 1, 2))]
     return {"name": t["name"], "type": t["type"], "culture": t["culture"], "plots": len(plan["plots"]), "doors": doors, "beds": beds, "steep": steep, "sunk": sunk, "off": off,
-            "shut": shut, "inside": inside, "runs": runs, "gates": gates, "ngates": len(t.get("gates") or ()), "streets": len(st), "traps": traps, "s": time.time() - t0}
+            "shut": shut, "inside": inside, "runs": runs, "gates": gates, "ngates": len(t.get("gates") or ()), "streets": len(st), "traps": traps, "hang": hang, "s": time.time() - t0}
 
 
 def pockets(w, ps, start):
@@ -221,6 +239,7 @@ def main():
     check(n("inside") <= beds * 0.01, "every bed can be walked to from the square (%d of %d not) %s" % (n("inside"), beds, show("inside")))
     held = sum(q[0] for r in res for q in r["traps"] if q[0] > 1)
     check(held <= 12, "there is a way back from wherever one can step down to (%d cells without) %s" % (held, [(r["name"], [q for q in r["traps"] if q[0] > 1][:3]) for r in res if any(q[0] > 1 for q in r["traps"])][:6]))
+    check(n("hang") == 0, "every pillar stands on something (%d hang in the air) %s" % (n("hang"), show("hang")))
     check(n("runs") == 0, "water lies still (%d cells open to the air) %s" % (n("runs"), show("runs")))
     check(n("gates") == 0, "the roads of the country run into the streets (%d ends do not) %s" % (n("gates"), show("gates")))
     print("---- %s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))

@@ -1721,6 +1721,7 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
     R = max(REACH3_TREES, max(FEAT3_R.values()))
     x1, z1 = x0 + CS - 1, z0 + CS - 1
     works = _works3(ctx, x0 - R - 14, z0 - R - 14, x1 + R + 14, z1 + R + 14)
+    laid = ctx.laid(x0 - R, z0 - R, x1 + R, z1 + R) if getattr(ctx, "laid", None) is not None else None
     # the landmark giants first (every chunk the same way), with room left round them
     giants = []
     span = R + GIANT_CLEAR + 1
@@ -1747,6 +1748,8 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
             h, biome, info = col(lx, lz)
             if _bad3(info) or h < WATER + 1:
                 continue
+            if laid is not None and (x, z) in laid:
+                continue                                           # (generation 4: a town has laid this ground - terrain4.laid_near)
             bname = BIOMES[biome]
             kind, lean = _tree3_at(ctx, x, z, lx, lz, h, bname, ht, col)
             if kind is not None:

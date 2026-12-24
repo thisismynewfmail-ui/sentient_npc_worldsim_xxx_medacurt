@@ -800,7 +800,7 @@ export class Player {
       this.wvm.update({ dt, moving: Math.hypot(this.vel[0], this.vel[2]) > 0.5 && this.onGround, sprint: this.sprint, crouch: this.crouch,
         ads: this.ads, drawn: this.drawn !== false, lookDX: ld[0], lookDY: ld[1], bobPhase: this.bobPhase, pitch: this.pitch });
     }
-    const key = held && !arsenal ? held.k + (held.col || '') + (held.look ? held.look + (held.body || '') + (held.rig || '') : '') : null;
+    const key = held && !arsenal ? held.k + (held.col || '') + (held.v || '') + (held.look ? held.look + (held.body || '') + (held.rig || '') : '') : null;
     if (key !== this.heldKey) {
       this.heldKey = key;
       if (this.heldOwn) { this.heldOwn.dispose(); this.heldOwn = null; }
@@ -810,7 +810,8 @@ export class Player {
       else if (held) {
         const m = makeItemMesh(held, 0.22);
         const d = this.game.reg.items[held.k];
-        if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
+        if (d && d.block && d.sprite && d.sprite.t === 'block' && m.userData.free) { m.scale.setScalar(0.95); m.rotation.set(0.22, Math.PI + 0.6, 0); m.position.set(0, 0.05, -0.05); }      // (a furnishing: its front to you)
+        else if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
         else { m.rotation.set(-0.1, -1.35, -0.55); m.position.set(0.0, 0.07, -0.06); }
         this.heldRoot.add(m);
       }

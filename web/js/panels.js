@@ -3,7 +3,7 @@
 import { h, clear, panel, clamp, fmtMoney, titleCase, timeAgo } from './util.js';
 import { itemIcon } from './sprites.js';
 import { icon } from './icons.js';
-import { itemName, slotContent, keyHint } from './ui.js';
+import { itemName, slotContent, keyHint, kitLabel, kitLooks } from './ui.js';
 import { Portrait } from './portrait.js';
 import { apiGet, apiPost } from './net.js';
 import { renderLoreBook, townLegend } from './lorebook.js';
@@ -40,12 +40,12 @@ function iconBox(game, it, size = 30) {
 let CREATIVE = null;
 // each group of creative mode's things, its icon
 const GROUP_ICON = { 'Building': 'bricks', 'Glass & light': 'lantern', 'Doors & furniture': 'door', 'Workstations': 'gears', 'Nature': 'sprout',
-  'Tools & gear': 'craft', 'Food & goods': 'food' };
+  'Tools & gear': 'craft', 'Food & goods': 'food', 'Furnishings': 'door', 'Table & decor': 'food', 'Street & shop': 'lantern', 'Carved work': 'bricks', 'Machines': 'gears', 'Strange': 'creative' };
 function creativeGroups(g) {
   if (CREATIVE) return CREATIVE;
   const R = g.reg, B = R.blocks;
   const groups = [['Building', []], ['Glass & light', []], ['Doors & furniture', []], ['Workstations', []], ['Nature', []],
-    ['Tools & gear', []], ['Food & goods', []]];
+    ['Tools & gear', []], ['Food & goods', []], ['Furnishings', []], ['Table & decor', []], ['Street & shop', []], ['Carved work', []], ['Machines', []], ['Strange', []]];
   const put = (i, k) => groups[i][1].push(k);
   const skip = new Set(['air', 'bedrock', 'water', 'lava']);
   for (const [k, d] of Object.entries(R.items)) {
@@ -54,6 +54,11 @@ function creativeGroups(g) {
     if (b) {
       if (skip.has(b.name) || b.hardness < 0) continue;
       const sh = b.shape, mat = b.mat;
+      if (sh === 'kit') {                               // the furnishings: by what they are for (the put-out half of a lamp is the same lamp)
+        const t = new Set(b.tags || []), n = b.kit || ''; if (n.endsWith('_off') || n === 'curtain_shut') continue;
+        put(t.has('horror') ? 12 : t.has('build') || t.has('trim') ? 10 : t.has('wild') || t.has('plant') || mat === 'plant' && !t.has('decor') ? 4 : t.has('industrial') || t.has('mechanical') && !t.has('street') || t.has('medical') ? 11
+          : t.has('street') || t.has('shop') || t.has('civic') || t.has('farm') || t.has('awning') || t.has('modern') || t.has('road') ? 9 : t.has('furniture') || b.furniture && b.furniture !== 'art' && b.furniture !== 'decor' ? 7 : 8, k); continue;
+      }
       if (sh === 'station') put(3, k);
       else if (mat === 'glass' || (b.light || 0) > 0 || ['torch', 'lantern', 'candle', 'lamp_post', 'brazier'].includes(sh)) put(1, k);
       else if (['door', 'fence', 'gate', 'pane', 'ladder', 'chain', 'sign', 'bed', 'chair', 'table', 'stool', 'bench', 'pew', 'sofa', 'chest',
@@ -143,14 +148,33 @@ export class InventoryWindow {
     // the grid element is kept across re-renders (this.cgrid) so a re-render from an inventory change keeps its scroll
     if (!this.cgrid) this.cgrid = h('div', { class: 'scroll creative-grid', style: { height: '330px', display: 'grid', gridTemplateColumns: 'repeat(5, 48px)', gap: '4px', alignContent: 'start' } });
     const grid = this.cgrid;
+    // whose furniture: a people and a class of house (each piece is made in every people's and every class's own way)
+    const K = g.reg.kit || { style_labels: [], classes: [] };
+    if (this.kpeople === undefined) { this.kpeople = 0; this.kclass = 2; this.klook = {}; }
+    const sel = (opts, val, on) => { const s = h('select', { style: { flex: '1', minWidth: '0' } }, opts.map(([v, l]) => h('option', { value: v }, l))); s.value = String(val); s.addEventListener('change', () => { on(+s.value); fill(); }); s.addEventListener('keydown', (e) => e.stopPropagation()); return s; };
+    const pick = h('div', { style: { display: 'none', gap: '4px', marginBottom: '6px' } }, sel([[-1, 'Plain'], ...K.style_labels.map((l, i) => [i, l])], this.kpeople, (v) => { this.kpeople = v; }), sel(K.classes.map((l, i) => [i, l]), this.kclass, (v) => { this.kclass = v; }));
     const fill = () => {
       const st = grid.scrollTop || keep || 0;
       clear(grid);
       const f = this.cfilter.trim().toLowerCase();
       const list = f ? groups.flatMap(([, items]) => items).filter((k) => itemName(g, { k }).toLowerCase().includes(f))
         : (groups.find(([n]) => n === this.cgroup) || groups[0])[1];
-      for (const k of list.slice(0, 300)) {
-        const d = g.reg.items[k];
+      const kitted = (k) => { const d = g.reg.items[k], b = d && d.block ? g.reg.blocks[d.block] : null; return b && b.shape === 'kit' ? b : null; };
+      pick.style.display = list.some((k) => { const b = kitted(k); return b && b.vt === 'style'; }) ? 'flex' : 'none';
+      for (const k of list.slice(0, 400)) {
+        const d = g.reg.items[k], bl = kitted(k);
+        if (bl) {                                       // a furnishing: in the look chosen above, or one of its own looks turned through with the arrows
+          const looks = kitLooks(g.reg, bl), cur = () => (bl.vt === 'style' ? (this.kpeople < 0 ? 0 : 1 + this.kpeople * g.reg.kit.classes.length + this.kclass) : (this.klook[k] || 0)), it = () => { const v = cur(); return { k, n: 1, v, name: v ? kitLabel(g.reg, bl, v) : bl.vt === 'style' ? undefined : kitLabel(g.reg, bl, 0) }; };
+          const pic = h('div', { style: { width: '40px', height: '40px', position: 'absolute', left: '2px', top: '2px' } }), draw = () => { clear(pic); pic.appendChild(iconBox(g, it(), 40)); };
+          const tile = h('div', { class: 'slot', style: { width: '46px', height: '46px', cursor: 'pointer', position: 'relative' }, title: '' }, pic); draw();
+          const tip = () => g.ui.showTip(it(), 'Click: a stack • Right-click: one' + (bl.vt !== 'style' && looks > 1 ? ` • Arrows: ${looks} looks` : ''), tile);
+          if (bl.vt !== 'style' && looks > 1) for (const [t, s, dir] of [['‹', 'left', -1], ['›', 'right', 1]]) {
+            const a = h('div', { style: { position: 'absolute', [s]: '0', bottom: '0', width: '14px', height: '16px', lineHeight: '14px', textAlign: 'center', fontWeight: 'bold', color: '#e8d8b0', background: 'rgba(0,0,0,0.45)', cursor: 'pointer' } }, t);
+            a.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); this.klook[k] = ((this.klook[k] || 0) + dir * (e.shiftKey ? 8 : 1) + looks * 8) % looks; draw(); tip(); }); tile.appendChild(a);
+          }
+          tile.addEventListener('mousedown', (e) => { e.preventDefault(); g.link.send({ t: 'creative_give', k, n: e.button === 2 ? 1 : (d && d.stack) || 1, v: cur() }); g.audio && g.audio.pickup && g.audio.pickup(); });
+          tile.addEventListener('mouseenter', tip); tile.addEventListener('mouseleave', () => g.ui.hideTip()); grid.appendChild(tile); continue;
+        }
         const tile = h('div', { class: 'slot', style: { width: '46px', height: '46px', cursor: 'pointer' }, title: '' }, iconBox(g, { k, n: 1 }, 34));
         tile.addEventListener('mousedown', (e) => {
           e.preventDefault();
@@ -174,6 +198,7 @@ export class InventoryWindow {
     search.addEventListener('input', () => { this.cfilter = search.value; fill(); });
     el.appendChild(search);
     el.appendChild(chips);
+    el.appendChild(pick);
     el.appendChild(grid);
     el.appendChild(h('div', { class: 'muted', style: { fontSize: '11px', marginTop: '4px' } }, 'Creative mode: take anything. Click for a stack, right-click for one.'));
     fill();
