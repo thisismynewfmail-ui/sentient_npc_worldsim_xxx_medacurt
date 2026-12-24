@@ -426,7 +426,8 @@ const KIND = {
   view: [1.4, 4.7, 0.14, 1.75, 2.6], detail: [0.4, 0.95, -0.75, 2.5, 1.95, 0.12], cam: [4.4, 1.9, -0.12],
   beacons: [[0, 1.4, -1.45, 1.6, 'glow', (d) => c01(d.sm.on) * d.pwK * d.glowK * (0.35 + 0.65 * c01(d.st.des))]],
   pick: [[-0.85, 0, -2.15, 0.85, 2.95, -1.1], [-0.55, 0, -0.6, 0.55, 1.6, 1.35], [0.7, 0, -0.9, 1.2, 1.4, -0.05]],
-  service: { apply: ['tap', [0, 1.5, -1.25], 'design_slate'], tools: ['lift', [SHELF[0], SHELF[1], SHELF[2] + BAY]], collect: ['lift', [0.55, 0.62, -1.17], 'design_slate'], restart: ['probe', [0.62, 1.1, -1.7], 'wand'] },
+  // (the unit stands behind her right shoulder, a step from the shelf's free bay: the slate is worked in there, and the root woken there)
+  service: { apply: ['tap', [SHELF[0], SHELF[1] + 0.05, SHELF[2] + BAY], 'design_slate'], tools: ['lift', [SHELF[0], SHELF[1], SHELF[2] + BAY]], collect: ['lift', [0.55, 0.62, -1.17], 'design_slate'], restart: ['probe', [SHELF[0], SHELF[1] + 0.05, SHELF[2] + BAY], 'wand'] },
   out: [0.56, 0.54, -1.18], in: [SHELF[0], SHELF[1] + 0.05, SHELF[2] + BAY],           // (for the loading arm: the finished slate where it lies, the shelf's free bay)
   sound: { r: 12, fn: 'mindseye' },
 

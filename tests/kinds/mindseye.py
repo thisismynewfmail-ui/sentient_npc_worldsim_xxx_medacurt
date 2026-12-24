@@ -349,6 +349,7 @@ const walk = (tray) => {                                                       /
 walk(0); out.tray = { none: box().size, set: walk(1), lift: walk(0), out: KIND.out, reads: KIND.reads.includes('tray') };
 const v2 = { grp: new THREE.Group(), att: new THREE.Group(), gdv: {} }; KIND.build(D, dev, v2); dev.st = Object.assign({}, dev.st, { tray: 1, tools: ['iron_pickaxe', 'iron_pickaxe', 'iron_shovel', 'iron_pickaxe'] }); KIND.frame(D, dev, v2, f); out.tray.first = v2.slate.at;
 const T = v2.rack.geo, TP = T.attributes.position, near = []; for (let i = 0; i < T.drawRange.count; i++) near.push(TP.getZ(T.index.getX(i))); out.bay = { tools: Math.max(...near), n: near.length, in: KIND.in };
+out.hands = Object.fromEntries(Object.entries(KIND.service).map(([j, r]) => [j, Math.hypot(r[1][0] - 1, r[1][2] - 1)]));      // (from where the unit stands: hive2/deck3.py puts it a cell to her right and a cell behind her)
 console.log(JSON.stringify(out));
 """
 
@@ -405,6 +406,7 @@ def _client(ctx):
     ctx.check(all(abs(a - b) < 0.06 for a, b in zip(t["set"]["mid"], t["out"])), "it lies where the rail's arm looks for it (%r, `out` %r)" % (t["set"]["mid"], t["out"]))
     ctx.check(t["set"]["n"] >= 40 and t["lift"]["n"] >= 25 and t["set"]["step"] < 0.03 and t["lift"]["step"] < 0.05 and t["lift"]["size"] < 1e-6,
               "it is set down and lifted off, never there or gone at once (%d and %d frames, %.1f and %.1f cm a frame)" % (t["set"]["n"], t["lift"]["n"], 100 * t["set"]["step"], 100 * t["lift"]["step"]))
+    ctx.check(all(o["hands"][j] < 1.3 for j in ("apply", "tools", "restart")), "the kind's own chores are done within a unit's reach of its stand, not watched (%r)" % o["hands"])
     ctx.check(bay["n"] > 0 and bay["in"][2] - bay["tools"] > 0.1, "a full shelf leaves the bay free where the next tool is laid (%.2f m from the nearest)" % (bay["in"][2] - bay["tools"]))
 
 

@@ -18,7 +18,7 @@ still be seen as thin dark strokes.
 
 A finished slate parts from the foot of the slab and settles in the dark bed at her right, two claws under its edge. It lies there, a small
 leaf of the same stone with a plan scored into it, until somebody lifts it off; an empty bed means there is none to take. Up to four stolen
-tools stand on the shelf; its near end is always kept free for the next one.
+tools stand on the shelf; its near end is always kept free for the next one, and there a Wright works a slate in, or wakes a dead root.
 
 ## Where and how
 
