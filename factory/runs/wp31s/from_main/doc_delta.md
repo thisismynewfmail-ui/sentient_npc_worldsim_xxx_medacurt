@@ -4,6 +4,8 @@
 is for pages that are not mine.  "Old text" is quoted as it stands on `fp/docz` (checked at dc0a4d6), which rewrites the same
 pages and had not landed when this was written.  Most of it is not on factory-next (edca05b) yet: apply this after fp/docz.
 
+(Section 0 is DONE at 836b6c3: fp/docz landed first, its corrections are applied.)
+
 ## 0. docs/hollow.md: my page and the docs closer's (for whoever merges second)
 
 `git merge` joins the two versions without a conflict (tried with `git merge-file` on base 3756b6c: 0 conflicts).  Six
@@ -131,3 +133,9 @@ spare the next reader the search:
   effects: heal_part, stop_bleeding, cure_poison, pain, ...), so the vial clears poisons for now.  The branch that is wanted there:
   `elif name == "cure_infection": for q in self.parts.values(): q["infect"] = 0.0`, then
   `("cure_infection", 1.0, 0)` beside `cure_poison` in `sentient/items/items.py`.
+
+## 5. After the first live kinds
+
+docs/hollow.md's tables were written anew at eba0b4b (tally, carillon live). Whoever closes a wave does the same with
+`tools/hollow_docs.py --check` / `--out`. after_docz.py tried again on fp/docz dc0a4d6f: no conflict, six corrected, R-9 green.
+docs/testing.md: test_hollow_framework2.py's geometry time and the registry's R-11 are judged in processor time beside a fixed work.
