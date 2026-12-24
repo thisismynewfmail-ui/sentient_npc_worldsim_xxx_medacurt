@@ -2,7 +2,7 @@
 
 Branch `fp/wp28` (local; its GitHub copy is `wip/wp28-b2` - `wip/wp28` there is somebody else's). `D` = `sentient.hollow.devices`, `KS` = `kindspec`,
 `DCR` = `dev_cradle`, `H.devices` = the live `Devices`. Clock seconds everywhere; 50 = a game hour (gh), 1200 = a game day.
-State Dec 23, 12:16 UTC: everything below is built, committed and proved by `tests/test_hollow_floor2.py`. Merged with factory-next at f5147f2.
+State Dec 23, 13:10 UTC: everything below is built, committed and proved by `tests/test_hollow_floor2.py`. Merged with factory-next at 90af7d5.
 
 ## 1. The `tended` record (audit D1(a)): the floor stays on a woman it let out
 
@@ -51,6 +51,7 @@ State Dec 23, 12:16 UTC: everything below is built, committed and proved by `tes
 * **titre**: a kind writes only `med["dose"] = {"n", "t", "peak", "press", "bar"}` (and may keep its dose times in `dose["ts"]`): see 3.1.
 * **hush, calls** (audit D7): of its two ways (a cap at 0.45, or -0.35 a day) the fade is the one built: even a full one is gone within three days of her release (1.0 / 0.35 a day), in a niche as well. No cap: the Carillon's walk and
   captive_mind read them as they stand (0.35, 0.5). `calls` = {pattern: 0..1}, raised by you, at most 1.0; one at nothing is struck out.
+  Who teaches the bells: the Calling Carillon alone (`dev_carillon._minds`, 0.04 a gh to whoever lies in a cradle, 0.02 beside a Consoler). The cradle only keeps them (no fade in its vapour): do not add a second teacher.
 * **draw_t** is stamped by the framework on every step in which a draw kind's (`KS.draw_kinds()`: a row whose `med` raises plasma, hb or plt) procedure raised one of the three - in the world and out of it. You write nothing. `put` and
   `put_record` refuse a draw kind within 24 gh of her last draw of any machine: refusal word `"drawn today"`; the allocator's `DRAW_RULE` is the same clause.
 * Deficits in the body, wherever she is (framework): energy at most 1 - 0.6 hb (hb counted to 0.25), her wounds bleed x (1 + plt) (plt to 0.35), never past the floor's clear mark.
@@ -70,6 +71,8 @@ body lived since `dose.t` (the same curve). Freed: `DCR.fade` reckons it, by `ts
     ... --full                nightly: every live kind, each body in every tier, and the self-test
 One line a failure, with what to run to see it again:
 `FAIL F-Z lung/anaemic in the world 200x: blood 0.412 past 0.400, held in the lung at 312 s  (again: --kind lung --only F-Z --seed 8812)`.
+Ladder rules with several conditions are read as a whole; a `med` stop may stand past its exit only at the row's own `cap` (the String's 0.6 and 0.7). `body.*` quantities are read as the rules read them (`body.head_pain`, `body.blood_loss` ...).
+All 31 device branches of Dec 23, 12:50 UTC pass it over this branch, on two seeds.
 Your row must say the truth: `stops`, `exit`, `med` (`in`, `cap`), `session`, `recovery`; F-L reads them. A deficit (plasma, hb, plt, strain) your code raises and your `med` does not name is a failure too.
 CPU time is what is measured: a busy machine fails nothing.
 
