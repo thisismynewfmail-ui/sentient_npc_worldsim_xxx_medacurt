@@ -27,7 +27,7 @@ export class Fixtures {
   constructor(game) {
     this.game = game; this.map = new Map(); this.shapes = new Map(); this.t = 0; this.look = 0; this._warned = new Set();
     this.kind = new Map(); this.at = {};
-    for (const b of game.reg.blocks) if (b && (b.furniture === 'amount' || STATIONS.includes(b.name))) this.kind.set(b.id, b.name);
+    for (const b of game.reg.blocks) if (b && !String(b.name).startsWith('plant_') && (b.furniture === 'amount' || STATIONS.includes(b.name))) this.kind.set(b.id, b.name);      // (a plant's own are drawn by plant/view.js)
     this.is = new Uint8Array(game.reg.blocks.length); for (const id of this.kind.keys()) this.is[id] = 1;             // (every block of a new chunk is looked up: a table)
     for (const m of (game.reg.androids || {}).machines || []) this.at[m.k] = m.at;
     this.group = new THREE.Group(); this.group.name = 'android-machines'; if (game.scene) game.scene.add(this.group);

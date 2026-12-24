@@ -401,7 +401,7 @@ class Kin:
         if self.t >= 1.0:
             self.t = 0.0
             for n in list(self.mgr.active.values()):
-                if is_android(n) and n.alive and not n.body.unconscious and not able(n) and not n.ad.get("dark"):
+                if is_android(n) and n.alive and not n.body.unconscious and not able(n) and not n.ad.get("dark") and not n.ad.get("pl"):
                     try:
                         self._calls(n, now)
                     except Exception:
@@ -422,8 +422,8 @@ class Kin:
         best = None
         for pc in n.percepts:
             o = self.mgr.active.get(pc.get("id")) if pc.get("android") and pc["dist"] < 8.0 else None
-            if o is None or o.body.unconscious or o.ad.get("dark") or self.talking(o) or o is n:
-                continue
+            if o is None or o.body.unconscious or o.ad.get("dark") or self.talking(o) or o is n or o.ad.get("pl") or o.ad.get("works"):
+                continue                                              # (what is said in a plant is plant/talk.py's)
             k = seen(n, o)
             if now - k["t"] < 300.0 + 500.0 * (1.0 - T.get("extraversion", .5)) - 200.0 * alone:
                 continue
@@ -1042,7 +1042,7 @@ def candidates(n, ctx, add, now, sch=None):
     best = None
     for pc in n.percepts:
         o = ctx.active.get(pc.get("id")) if pc.get("android") and pc["dist"] < 10.0 and not pc.get("held_by") else None
-        if o is None or o is n or kin.talking(o) or o.ad.get("carried") and not o.ad.get("rig"):
+        if o is None or o is n or kin.talking(o) or o.ad.get("carried") and not o.ad.get("rig") or o.ad.get("pl") or o.ad.get("works"):
             continue
         k = (n.d.get("kin") or {}).get(o.id)
         like = (n.mind.rel.get(o.id) or {}).get("like", 0.0)

@@ -13,7 +13,10 @@ import traceback
 
 from ..structures import GEN2_KINDS, GEN2_TOWER_KINDS, _gen2_checked, _build_mega3, archetype_of
 from ..structures import validate as V
+from ...world.blocks import PLANT_BLOCKS as _PLANT
 from . import props
+
+PLANT = frozenset(_PLANT)
 
 STATS = {"built": 0, "retried": 0, "fallback": 0, "errors": []}
 
@@ -78,7 +81,7 @@ def _grounded(bp):
 
 # what stands there where a great work (great.py) finds no room
 LESSER = {"great_tower": "skyscraper", "great_twins": "arcology", "great_spire": "observatory", "great_basilica": "great_temple", "great_cathedral": "great_temple", "great_station": "rail_station",
-          "great_ziggurat": "great_temple", "great_tree": "tavern", "great_gate": "noble_palace", "great_wreck": "tavern", "great_colossus": "grand_arch", "great_works": "android_factory"}
+          "great_ziggurat": "great_temple", "great_tree": "tavern", "great_gate": "noble_palace", "great_wreck": "tavern", "great_colossus": "grand_arch", "great_works": "android_factory", "great_reclaim": "android_recycler"}
 
 
 def _unhung(bp):
@@ -118,7 +121,7 @@ def _great(spec, arch):
             _note("%s %s: %r" % (arch.id, spec.get("culture"), e))
             continue
         for _ in range(3):                                         # (a rib, a branch, the end of a beam that rests on nothing after all)
-            loose = V.floating(bp) + _unhung(bp)
+            loose = {c for c in V.floating(bp) if bp.blocks[c][0] not in PLANT} | set(_unhung(bp))      # (a belt hangs from its rods: reclaim.py)
             if not loose:
                 break
             for c in loose:

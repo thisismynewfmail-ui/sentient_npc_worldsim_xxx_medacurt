@@ -622,6 +622,9 @@ _g("great_colossus", "Colossus", "museum", "great_colossus", (25, 25), ("aurelia
    least=(23, 23), labels={"neo": "Titan", "meridian": "Monument", "ashen": "Scrap God"})
 _g("great_works", "The Works", "factory", "great_works", (61, 49), ("meridian", "neo", "iron", "ashen"), store="android_factory", districts=("industrial",), tech=(0.45, 1.0), least=(53, 43),
    labels={"neo": "Android Foundry", "ashen": "The Body Mill", "iron": "Automaton Mills"})
+# where they end (arch4/reclaim.py; what goes on in it: androids/plant/).  Everywhere that has androids, whoever lives there
+_g("great_reclaim", "Reclamation Works", "factory", "great_reclaim", (57, 51), None, store="android_recycler", stations=["recycler_press"], districts=("industrial",), tech=(0.3, 1.0), least=(57, 51),
+   labels={"neo": "Android Reclamation Hall", "meridian": "Android Recycling Center", "iron": "Reclamation Works", "ashen": "The Pit", "elder": "House of Unmaking", "aurelian": "Foundry of the Used"})
 
 
 def catalogue_for(culture, tech=None, era=None, gen=3):

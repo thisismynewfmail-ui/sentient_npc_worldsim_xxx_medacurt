@@ -9,6 +9,7 @@ import './icons.js';
 import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
 import { Fixtures } from './fixtures.js';
+import { PlantView } from './plant/view.js';
 import { setSeen, lying, inHand, lookOf } from './held.js';
 import { setWornSeen, setWind, Aloft } from './worn.js';
 import { seeded } from './kit.js';
@@ -19,10 +20,25 @@ export class Androids {
     this.fixtures = game.reg && game.scene ? new Fixtures(game) : null;                    // the machines, the bins, the pods
     this.lamps = game.scene ? new Lamps(game) : null;                                      // lights that go about with somebody
     this.yard = new YardSound(game);                                                       // ... and what one hears of them coming
+    this.plants = new Map();                                                               // the reclamation plants near by, running (plant/view.js)
     const who = (id) => { const e = game.entities && game.entities.map.get(id); return e && e.last ? (game.entities.speech.has(id) ? { ...e.last, speech: 1 } : e.last) : null; }; setSeen(who); setWornSeen(who); this.who = who;
     setWind(() => { const v = game.env && game.env.target; return v ? [v.windDir[0], v.windDir[1], v.wind] : [1, 0, 0.3]; });
   }
-  update(dt) { this.t += dt; if (this.lamps) this.lamps.update(dt); this.yard.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
+  update(dt) { this._plants(dt); this.t += dt; if (this.lamps) this.lamps.update(dt); this.yard.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
+
+  // ---- the reclamation plants (sentient/androids/plant): what the server says of one goes to its view
+  onPlant(m) {
+    if (!this.game.scene) return; let p = this.plants.get(m.key);
+    if (m.a === 'full') { if (p) p.dispose(); try { this.plants.set(m.key, new PlantView(this.game, m)); } catch (e) { console.error('a plant:', e); this.plants.delete(m.key); } }
+    else if (!p) return; else if (m.a === 'ev') p.onEv(m.ev); else if (m.a === 'mv') p.onMv(m.l); else if (m.a === 'gone') { p.dispose(); this.plants.delete(m.key); }
+  }
+  _plants(dt) { let air = null; for (const p of this.plants.values()) { try { p.update(dt); } catch (e) { p.fail('a frame', e); } if (p.air.k > (air ? air.k : 0)) air = p.air; } this.air = air; }
+  // somebody on a hook, a belt, a shelf: [x, y, z, how tall, how wide, are they to be seen], from their snapshot's ad.pl
+  whereIn(pl, id) { const p = pl && this.plants.get(pl[0]); return p ? p.where(id) : null; }
+  // what takes whoever stands there with it: a running belt
+  carry(pos) { for (const p of this.plants.values()) { const v = p.far < 1 ? p.carry(pos) : null; if (v) return v; } return null; }
+  // the name of the machine a cell is part of
+  machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
 
   // your own kite, while it is up: the string goes from your hand
   _kite(dt) {

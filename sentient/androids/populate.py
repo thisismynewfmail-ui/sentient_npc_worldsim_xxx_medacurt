@@ -27,6 +27,7 @@ from . import machines as MC
 from . import maker as MK
 from . import parts as P
 from . import rounds as RD
+from .plant.manager import ARCH as PL_ARCH
 
 DAY = 1200.0
 SIZE = {"hamlet": 0, "camp": 0, "village": 1, "farm": 1, "fishing": 1, "mining": 1, "monastery": 0, "fortress": 2, "ruins": 0, "town": 2, "industrial": 3,
@@ -427,6 +428,8 @@ class Town:
                 self.racks(e, "sale", 0.7)
             elif e.get("store") == "android_recycler":
                 self.racks(e, "scrap", 0.86)
+                if e.get("arch") in PL_ARCH:
+                    self.m.plants.start(e)                       # (a whole works: everybody on its hooks, belts and shelves, and those who run it)
 
     def racks(self, e, role, p):
         rng = self.rng

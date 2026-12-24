@@ -1093,7 +1093,31 @@ for _m in ("asphalt_line_yellow", "asphalt_line_white", "asphalt_zebra"):
     _q = BLOCKS[BY_NAME[_m]["id"]]
     STEP_OF[_q["id"]] = _add("step_" + _m, _q["label"] + " Step", shape="slab", **{"pass": "opaque"}, tex=dict(_q["tex"]) if isinstance(_q["tex"], dict) else _q["tex"], hardness=_q["hardness"],
                              tool=_q["tool"], mat=_q["mat"], color=_q["color"], tags=["road", "slab", "step"])
-_kit(KIT.DEFS[KIT.THIRD:])
+_kit(KIT.DEFS[KIT.THIRD:KIT.FOURTH])
+# --------------------------------------------------------------------------
+# The reclamation plants (sentient/androids/plant, docs/recycling.md): what their machines are as far as a body is concerned.  The machine
+# itself, its belts and whatever is on them are drawn by web/js/android/plant/ from the plant's own layout, so none of these is drawn as a
+# block ("amount").  shape "hull": the boxes are given here and go to the browser with the registry; `walk`: people step over it
+PLANT_BLOCKS = []
+
+
+def _pl(name, label, boxes, **kw):
+    q = _add(name, label, shape="hull" if boxes else "none", solid=bool(boxes), opaque=False, **{"pass": "cutout" if boxes else "none"}, tex="metal_plate", mat="metal", tool="pickaxe",
+             furniture="amount", boxes=tuple(boxes), **dict({"hardness": 22.0, "color": (84, 72, 62), "value": 4, "drops": "scrap_metal", "tags": ["plant", "metal", "machine"]}, **kw))
+    PLANT_BLOCKS.append(q)
+    return q
+
+
+PLANT_HULL = _pl("plant_hull", "Machine", [(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)])
+PLANT_BELT = _pl("plant_belt", "Conveyor Belt", [(0.0, 0.0, 0.0, 1.0, 0.9, 1.0)], hardness=9.0, color=(60, 60, 64))
+PLANT_SILL = _pl("plant_sill", "Conveyor Bed", [(0.0, 0.0, 0.0, 1.0, 0.25, 1.0)], hardness=9.0, color=(60, 60, 64), walk=True)
+# a belt on trestles: how high its top is in its cell, in quarters
+PLANT_SLAT = tuple(_pl("plant_slat_%d" % _i, "Conveyor Belt", [(0.0, max(0.0, _i * 0.25 - 0.3), 0.0, 1.0, _i * 0.25, 1.0)], hardness=9.0, color=(60, 60, 64)) for _i in (1, 2, 3, 4))
+PLANT_CUBE = _pl("plant_cube", "Cube", [(0.03, 0.0, 0.03, 0.97, 0.96, 0.97)], hardness=16.0, color=(120, 112, 104))
+PLANT_STOP = _pl("plant_stop", "Emergency Stop", [(0.31, 0.0, 0.31, 0.69, 1.0, 0.69)], hardness=5.0, color=(214, 60, 40), light=3)
+PLANT_LIGHT = _pl("plant_light", "Glow", (), hardness=0.0, light=14, replaceable=True, color=(255, 170, 90), value=0)
+PLANT_BATH = _pl("plant_bath", "Molten Metal", (), hardness=0.0, light=15, replaceable=True, color=(255, 120, 30), value=0, damage=8)
+_kit(KIT.DEFS[KIT.FOURTH:])
 for _d in KIT.DEFS:
     if _d["pair"]:
         BLOCKS[KIT_ID[_d["kind"]]]["pair"] = KIT_ID[_d["pair"]]
@@ -1123,7 +1147,7 @@ COLOR = [b["color"] for b in BLOCKS]
 IS_KIT = [b["shape"] == "kit" for b in BLOCKS]
 TALL = [bool(b.get("tall")) for b in BLOCKS]                     # two cells high from its own: nothing goes in the cell above it
 # furniture nobody walks over, however low it is (a low table, a grate of embers): navigation goes round it (ai/nav.py)
-NO_STEP = [b["shape"] == "kit" and bool(b["boxes"]) and not b.get("walk") for b in BLOCKS]
+NO_STEP = [b["shape"] in ("kit", "hull") and bool(b["boxes"]) and not b.get("walk") for b in BLOCKS]
 FLAT = [b["shape"] == "kit" and bool(b.get("walk")) for b in BLOCKS]          # ... and what one does walk over: rugs, mats, cables, cushions
 SEAT = [b.get("seat") for b in BLOCKS]                           # how high one sits on it (kit seats; the older shapes: sim/interact.py SEAT_H)
 PAIR = [b.get("pair") or 0 for b in BLOCKS]                      # what it turns into when switched, 0: nothing
@@ -1212,6 +1236,8 @@ def collision_boxes(block_id, meta, neighbor=None):
         return ((0.0, 0.0, 0.0, 1.0, 1.0, 1.0),)
     if shape == "kit":
         return KIT.kit_boxes(BLOCKS[block_id], meta)
+    if shape == "hull":
+        return BLOCKS[block_id]["boxes"]
     if shape == "slab":
         if meta & 1:
             return ((0.0, 0.5, 0.0, 1.0, 1.0, 1.0),)
@@ -1352,6 +1378,8 @@ def client_registry():
             out[-1]["bare"] = 1
         if FINISHABLE[b["id"]]:
             out[-1]["fin"] = 2 if b["id"] == INNER_WALL else 1
+        if b["shape"] == "hull":
+            out[-1]["boxes"] = b["boxes"]
         if b["shape"] == "kit":
             out[-1].update({k: b[k] for k in ("kit", "vt", "boxes", "mount", "conn", "top") if b[k]})
             if b.get("tall"):

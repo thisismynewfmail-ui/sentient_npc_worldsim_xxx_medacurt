@@ -205,6 +205,9 @@ uniform vec3 uHivePw;
 uniform int uLive[8];
 uniform vec4 uLamps[4];          // lights that go about (android/lamps.js): x, y, z, how bright
 uniform int uLampN;
+uniform vec4 uFire[3];           // hot metal: where, how strong (android/plant/view.js) - and the hall it burns in: nothing past its walls is lit by it
+uniform vec3 uFireLo, uFireHi;
+uniform int uFireN;
 uniform vec4 uGlint[10];         // lamps and lit signs a wet street mirrors (glow.js): x, y, z, how bright; their colours, and half their height
 uniform vec4 uGlintC[10];
 uniform int uGlintN;
@@ -466,6 +469,11 @@ void main() {
 #endif
   vec3 bare = col;
   col *= light * dirShade * aoF;
+  if (uFireN > 0 && all(greaterThan(vWorld, uFireLo)) && all(lessThan(vWorld, uFireHi))) {
+    float fl = 0.0;
+    for (int i = 0; i < uFireN; i++) { vec3 to = uFire[i].xyz - vWorld; float q = dot(to, to), e = clamp(1.0 - q / 520.0, 0.0, 1.0); fl += uFire[i].w * e * e / (1.0 + q * 0.05) * clamp(dot(N, to * inversesqrt(q + 0.01)) * 0.74 + 0.26, 0.0, 1.0); }
+    fl /= 1.0 + 0.5 * fl; col += (bare * vec3(1.7, 0.62, 0.17) + vec3(0.02, 0.008, 0.002)) * fl * aoF;
+  }
 #ifdef KIT
   // polish and glaze: a highlight from the sun and one from the lamps' glow about it, stronger at a glancing look
   float gl = vExtra.w;
@@ -593,6 +601,7 @@ export function makeChunkMaterials(atlasTex) {
     uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 }, uHour: { value: 12 },
     // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
     uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
+    uFire: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uFireLo: { value: new THREE.Vector3() }, uFireHi: { value: new THREE.Vector3() }, uFireN: { value: 0 },
     uUnder: { value: new THREE.Vector2(-1e4, 0) },
     // the sky as env.js has it now, for what the water gives back of it (skyshade.js)
     uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uBottom: { value: new THREE.Color() }, uSunGlow: { value: new THREE.Color() }, uDuskCol: { value: new THREE.Color(1.0, 0.5, 0.24) },

@@ -410,7 +410,7 @@ class TownRegistry:
 
     # what of a town record shapes its plan's streets and plazas (see build/city_engine.py TownPlanner): a change in any
     # of these (a town grown, ruined, re-centred) plans it afresh
-    _PLAN_KEYS = ("id", "gen", "x", "z", "h", "type", "r", "culture", "tech", "wealth", "era", "destroyed", "capital", "coast")
+    _PLAN_KEYS = ("id", "gen", "rev", "x", "z", "h", "type", "r", "culture", "tech", "wealth", "era", "destroyed", "capital", "coast")
 
     def spawn_point(self, town):
         """Where to stand in a town: the street cell nearest its centre.  Planning a whole town takes tens of ms, so

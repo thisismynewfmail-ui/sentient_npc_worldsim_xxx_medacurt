@@ -217,7 +217,7 @@ export class Player {
         const out = nx * lk.ux + nz * lk.uz;
         if (out > 0) { nx -= lk.ux * out * lk.k; nz -= lk.uz * out * lk.k; this.vel[0] = nx; this.vel[2] = nz; }
       }
-      const belt = this.onGround ? beltUnder(world, this.pos) : null;      // (a conveyor carries whoever stands on it)
+      const belt = this.onGround ? beltUnder(world, this.pos) || (g.androids && g.androids.carry ? g.androids.carry(this.pos) : null) : null;      // (a conveyor carries whoever stands on it)
       if (belt) { nx += belt[0]; nz += belt[1]; }
       // sub-steps keep fast movement from tunnelling
       const steps = Math.max(1, Math.ceil(Math.hypot(nx, this.vel[1], nz) * dt / 0.3));

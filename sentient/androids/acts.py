@@ -536,6 +536,10 @@ def candidates(br, ctx, n, out, add, sch):
         d = dock_near(ctx, n)
         if d:
             add((0.6 - b.charge) * 2.6 + 0.4, Recharge, "My cell is low", p=list(d))
+    if ad.get("works"):
+        from .plant import staff as SF
+        if SF.candidates(br, ctx, n, add, now):                       # (it has a post at a plant, and would not be anywhere else)
+            return
     # --- a limb lying there, and a socket with nothing in it
     t = n.part("torso")
     if t is not None and b.hands() or t is not None and b.gait() in ("walk", "track", "hop"):

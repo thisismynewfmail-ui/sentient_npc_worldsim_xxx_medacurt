@@ -163,7 +163,7 @@ class Brain:
         courage = n.stats.get("courage", 0.5)
         protector = ctx.protector(n) if hasattr(ctx, "protector") else \
             (n.age >= 16 and b.health() > 0.4 and n.profession in ("guard", "soldier", "hunter"))
-        near_beast = ctx.beast_near(n) if hasattr(ctx, "beast_near") else None
+        near_beast = ctx.beast_near(n) if hasattr(ctx, "beast_near") and not ANDROIDS.at_its_post(n) else None
         # (once they are in a fight they bear more before they break: actions.py Fight has the same measure)
         infight = self.current is not None and self.current.name == "fight" and getattr(self.current, "target", None) == threat
         scared = fear > (courage + 0.3 if infight else courage * 0.9) or b.health() < (0.35 if infight else 0.4)

@@ -484,6 +484,8 @@ from .rig_lines import RIG as _RIG                                     # noqa: E
 L.update(_RIG)
 from .kin_lines import KIN as _KIN                                     # noqa: E402  (... and among themselves)
 L.update(_KIN)
+from .plant.talk import LINES as _PLANT                                # noqa: E402  (... and in a plant, on the way through)
+L.update(_PLANT)
 for _k, _v in _E.ERR.items():
     L.setdefault(_k, {})["err"] = _v
 for _k, _v in _E.ERR_THOUGHTS.items():
