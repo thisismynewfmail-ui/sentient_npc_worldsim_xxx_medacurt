@@ -346,10 +346,37 @@ def towns(ctx, ch, x0, z0, cols, surf_y, biome_n):
             if y is None:
                 y = lie.y((pl["x0"] + pl["x1"]) / 2.0, (pl["z0"] + pl["z1"]) / 2.0)
             T1._stamp(ch, bp, pl["x0"], y, pl["z0"], pl["rot"], x0, z0, pl.get("progress"), owner_key=pl["key"], subst=pl.get("subst"), order=pl.get("order"), top=H - 2)
+        _streets_clear(ch, x0, z0, plan)
         for f in plan["features"]:
             if f["x"] < x0 - 8 or f["x"] > x1 + 8 or f["z"] < z0 - 8 or f["z"] > z1 + 8:
                 continue
             _feature4(ch, x0, z0, f)
+
+
+RAILS = frozenset(KID[k] for k, _m in RAIL.values()) | {KID["iron_rail"]}
+
+
+def _streets_clear(ch, x0, z0, plan):
+    """A street is a street: what a house on a slope puts out over it at the height of a head - a band, a sill, the tub by a door that
+    is a storey higher - is not there, and the paving is whole under it.  (What reaches out higher up stays.)"""
+    streets, sy, bridge, kit = plan["streets"], plan["sy"], plan["bridge"], B.IS_KIT
+    for lx in range(CS):
+        for lz in range(CS):
+            c = (x0 + lx, z0 + lz)
+            mat = streets.get(c)
+            if mat is None or c in bridge or c not in sy or sy[c] is None:
+                continue
+            y, half = sy[c] >> 1, sy[c] & 1
+            if kit[ch.get(lx, y - 1, lz)]:
+                ch.set(lx, y - 1, lz, DIRT)
+            if kit[ch.get(lx, y, lz)]:
+                ch.set(lx, y, lz, mat)
+            if half and kit[ch.get(lx, y + 1, lz)]:
+                ch.set(lx, y + 1, lz, B.STEP_OF.get(mat, B.SLAB["stone"]))
+            for yy in range(y + 1 + half, y + 4 + half):
+                cur = ch.get(lx, yy, lz)
+                if kit[cur] and cur not in RAILS:
+                    ch.set(lx, yy, lz, AIR)
 
 
 def _ground4(ctx, ch, x0, z0, cols, surf_y, biome_n, t, plan, plots):
@@ -459,7 +486,8 @@ def _ground4(ctx, ch, x0, z0, cols, surf_y, biome_n, t, plan, plots):
                         ch.set(lx, yy, lz, hold)
                 if kind == 2:
                     ch.set(lx, y, lz, hold)
-                if y - low >= 3 and not half and ch.get(lx, y + 1, lz) == AIR and (kind == 2 or streets.get((c[0] - NEIGH[side][0], c[1] - NEIGH[side][1])) is not None):
+                # (a rail along the top; behind a house already where one would only just not get up again)
+                if y - low >= (2 if kind == 2 else 3) and not half and ch.get(lx, y + 1, lz) == AIR and (kind == 2 or streets.get((c[0] - NEIGH[side][0], c[1] - NEIGH[side][1])) is not None):
                     ch.set(lx, y + 1, lz, rail_id, K.meta((side + 2) & 3, rail_v))
             surf_y[lx][lz] = y
     _green(ctx, ch, x0, z0, cols, surf_y, lv)

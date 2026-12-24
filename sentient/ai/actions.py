@@ -880,6 +880,9 @@ class Sleep(AtAnchor):
                 ctx.change_outfit(npc, "sleep")    # a nap that has turned into the night's sleep (nothing, if already changed)
         if ctx.is_night() and b.energy < 0.98:
             return "run"
+        night = getattr(ctx, "bed_hours", None)
+        if night is not None and night(npc) and b.thirst < 0.82 and b.hunger < 0.86:
+            return "run"                           # (rested, but it is the middle of the night: they doze on till it is time to get up)
         if b.energy >= 0.95 or (not ctx.is_night() and self.t > 20):
             dress = getattr(ctx, "get_dressed", None)
             if dress is not None:
@@ -3499,7 +3502,7 @@ class Leashed(Action):
         if hit and og and (drag > 0.5 or want > 0.5 or tk > 0.5) and nav.ledge_ahead(world, np_, npc.vel[0], npc.vel[2]):
             # up and over a step - a ledge of up to a block, the same hop a walker makes - when pulled into it (a weaker
             # hop fell short of a full block: on uneven ground the chain could not get them up a single terrace)
-            nv[1] = nav.HOP_V
+            nv[1] = nav.hop_v(1.05, dt)
         moved = math.hypot(np_[0] - npc.pos[0], np_[2] - npc.pos[2])
         npc.pos, npc.vel, npc.on_ground = np_, nv, og
         if (drag > 0.3 or want > 0.3) and moved < (drag + max(0.0, want)) * dt * 0.3:

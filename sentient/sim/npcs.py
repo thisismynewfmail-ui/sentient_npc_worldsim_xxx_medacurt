@@ -582,6 +582,8 @@ class NPCManager:
         """Bring a living person's record and index entry in step with them: exact position, where they are, what
         they're doing, needs, wallet and relationships.  Done on every save, when they go to the background, and
         now and then during play - so nothing about them is ever older on disk than in the world."""
+        if n.d.get("android"):
+            n.d["android"]["seen"] = round(self.now(), 1)            # (when it was last where it is said to be: androids/manager.py)
         n.d["loc"] = self._loc_of(n)
         n.d["ctx"] = self._context(n)
         # (somebody whose place is partly inside something - an android in its dock, one leaning over a counter - stood there: activate)
@@ -1662,7 +1664,9 @@ class NPCManager:
                     fresh = ((nz.kind != "help" and n.profession not in ("guard", "soldier")) or self._fresh_call(n, nz)) \
                         and (nz.src is None or nz.src not in (foe, beat))
                     if fresh:
-                        n.mind.feel("fear", 0.18 * lvl * (1.2 - n.stats.get("courage", 0.5)), None,
+                        # (one voice, over and over from the same place and nothing coming of it, frightens less and less: a village
+                        # does not lie awake all night because somebody has locked themselves in)
+                        n.mind.feel("fear", 0.18 * lvl * (1.2 - n.stats.get("courage", 0.5)) / (1.0 + 0.7 * self._calls_of(n, nz)), None,
                                     "someone screamed" if nz.kind == "scream" else "someone was calling for help", nz.pos, now)
                     if nz.src and lvl > 0.2:
                         AF.voice(self, n, nz.src, now)
@@ -1732,6 +1736,20 @@ class NPCManager:
             for k in sorted(last, key=last.get)[:16]:
                 last.pop(k, None)
         return True
+
+    @staticmethod
+    def _calls_of(n, nz):
+        """How often this listener has heard this voice call lately (without this time)."""
+        was = getattr(n, "calls_n", None)
+        if was is None:
+            was = n.calls_n = {}
+        k, t = was.get(nz.src, (0, nz.t))
+        k = max(0.0, k - (nz.t - t) / (SOCIETY.GAME_HOUR * 1.5))              # (forgotten again within hours)
+        was[nz.src] = (k + 1.0, nz.t)
+        if len(was) > 32:
+            for q in sorted(was, key=lambda s: was[s][1])[:16]:
+                was.pop(q, None)
+        return k
 
     def _saw_collared(self, n, pc, holder, now):
         """Someone in view is wearing a collar on a chain: shock, fear or anger, and - once - it is a crime they saw
@@ -3212,6 +3230,11 @@ class NPCManager:
         sch = self._sched_now(n, sch)
         return bool(sch and sch.get("night") and sch.get("h", 0.0) >= self._sched_of(n)["bed"])
 
+    def bed_hours(self, n):
+        """Whether it is the middle of their own night (Sleep: who has slept enough by then stays in bed all the same)."""
+        sch = self._sched_now(n, None)
+        return bool(sch and sch.get("night"))
+
     def dress_time(self, n, sch=None):
         """Whether someone up and about should be in day clothes (get_dressed, outfit_mismatch): in their own day, or in
         the morning before their hour with the sun already up - not in the dark of their night, nor once their bedtime
@@ -4137,7 +4160,7 @@ class NPCManager:
             n.vel[2] = (p.pos[2] - n.pos[2]) * k / max(dt, 1e-3)
             np_, nv, og, hit = nav.move_entity(self.s.world, n.pos, n.vel, dt)
             if hit and og and nav.ledge_ahead(self.s.world, np_, n.vel[0], n.vel[2]):
-                nv[1] = nav.HOP_V                     # up a step of up to a block (as the Leashed action does)
+                nv[1] = nav.hop_v(1.05, dt)                   # up a step of up to a block (as the Leashed action does)
             n.pos, n.vel, n.on_ground = np_, [0.0, nv[1], 0.0], og
 
     # -- the NPC Display Stand: what the field's action and rescuers ask of the world (sim/display.py) ----------

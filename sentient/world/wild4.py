@@ -303,6 +303,7 @@ TITAN_CELL = 236                       # one to a square of this many blocks, wh
 TITAN_REACH = 34
 TITANS = {"giant_taiga": "redwood", "taiga": "redwood", "snowy_taiga": "redwood", "forest": "oak", "autumn_forest": "oak", "plains": "oak", "meadow": "oak", "birch_forest": "oak", "highlands": "oak",
           "dark_forest": "oak", "jungle": "kapok", "swamp": "kapok", "bamboo_forest": "kapok", "savanna": "baobab", "cherry_grove": "cherry"}
+TALL = {"redwood": 56, "oak": 32, "kapok": 46, "baobab": 24, "cherry": 26}      # (about how tall: what is seen of them over the others)
 NAMES = {"redwood": "a tree as tall as a tower", "oak": "an oak as broad as a village", "kapok": "a great tree on walls of root", "baobab": "a baobab with a door in it", "cherry": "a cherry tree like a cloud"}
 
 

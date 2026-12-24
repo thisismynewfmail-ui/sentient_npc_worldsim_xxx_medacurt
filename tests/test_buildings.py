@@ -134,11 +134,13 @@ def main():
             for e in building_errors(bp, spec, walk if int(spec.get("gen", 1) or 1) >= 4 else check):
                 fail(e.split(" at ")[0].split(" (")[0], "%s: %s" % (where, e))
             doors = [a for a in bp.anchors if a["kind"] == "door" and a.get("main")]
-            if doors and spec["kind"] not in DOOR_ANYWHERE:
+            if doors and spec["kind"] not in DOOR_ANYWHERE and not str(spec.get("arch") or "").startswith("great_"):          # (a great work has its forecourt and its stairs)
                 x, _, z = bp.meta["entry"] if "entry" in bp.meta else doors[0]["outside"]
                 rx, rz = rotate_xz(x, z, bp.w, bp.d, rot)
                 wx, wz = ox + rx, oz + rz
-                if not any((wx + dx, wz + dz) in streets for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))):
+                # (in the newest worlds with a forecourt, a stoop or a flight of steps between: that people get there is for test_world_g4.py)
+                near = [(dx, dz) for dx in range(-5, 6) for dz in range(-5, 6)] if g4 else ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))
+                if not any((wx + dx, wz + dz) in streets for dx, dz in near):
                     fail("main door away from the street", "%s door at %s" % (where, (wx, wz)))
     print("built %d plots of %d towns in %.1fs: %s" % (n_plots, len(towns), time.time() - t1,
                                                        ", ".join("%s %d" % kv for kv in built.most_common())))

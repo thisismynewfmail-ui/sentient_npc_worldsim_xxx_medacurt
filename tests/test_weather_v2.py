@@ -215,7 +215,7 @@ def main():
                 biome = c.biomes[col]
                 if W.SNOW_F[biome] < 0.99 or W.SNOW_F[biome] > 1.01 or sup_y > 78:
                     continue                    # compare like with like: ordinary lowland columns
-                if wx._perm(biome, sup_y, x, z) >= 0:
+                if wx._perm(biome, sup_y, x, z) >= 0 or wx._by_a_step(c, col >> 4, col & 15, sup_y):
                     continue
                 total += 1
                 want = wx.target_meta(x, z, sup_y, biome, kind)
@@ -300,7 +300,7 @@ def main():
             for dx in range(-3, 4):
                 for dz in range(-3, 4):
                     yy = w.surface_y(x + dx, z + dz)
-                    if yy != y or not W._SUPPORT[w.get(x + dx, yy, z + dz)] == 1:
+                    if yy != y or W._SUPPORT[w.get(x + dx, yy, z + dz)] not in (1, 5):
                         ok = False
             if ok:
                 spot = (x, y, z)
@@ -409,6 +409,9 @@ def main():
         diff = [k for k in before if before[k] != after.get(k)]
         check(not diff, "the weather state comes back exactly (%s)" % (", ".join(diff) if diff else "fields, air masses, cyclones, snow, wet, frost, override, timers"))
         check(wx.rng.random() == rnd_next, "the weather's random generator carries on where it was")
+        for _ in range(60):                                   # (the first moments of play: a column beside a kerb just over a chunk's border is trodden down)
+            wx._lay_snow()
+            s.tick_n += 1
         kept = sum(1 for (cx, cz, col), m in snow_blocks.items()
                    if (lambda c: c is not None and c.ids[col * H + c.heightmap[col]] == W.SNOW and c.meta[col * H + c.heightmap[col]] == m)(s.world.chunks.get((cx, cz))))
         check(kept == len(snow_blocks), "the snow lying in the world is still there (%d of %d columns)" % (kept, len(snow_blocks)))

@@ -245,9 +245,9 @@ def main():
             r = s.travel.plan(hidden["id"])
             check(not r["ok"] and "no such place" in (r["reason"] or ""), "survival: a hidden town nobody has found is unknown (%r)" % r["reason"])
         code, tr, _ = s.http_get("travel", {})
-        check(code == 200 and tr["creative"] is False and not any(q.get("hidden") for q in tr["places"])
-              and not any(q["kind"] == "site" and q["id"].split(":")[-1] not in s.explorers.sites_known() for q in tr["places"]) if hasattr(s, "explorers") and hasattr(s.explorers, "sites_known")
-              else not any(q["kind"] == "site" for q in tr["places"]), "survival: the map lists no unfound site and no hidden town %s" % [q for q in tr["places"] if q["kind"] == "site" or q.get("hidden")][:3])
+        # (one that somebody has found and told of may be on it)
+        check(code == 200 and tr["creative"] is False and not any(q.get("hidden") for q in tr["places"]) and not any(q["kind"] == "site" and not q.get("found") for q in tr["places"]),
+              "survival: the map lists no unfound site and no hidden town %s" % [q for q in tr["places"] if q["kind"] == "site" or q.get("hidden")][:3])
         # a site found by explorers is shown in survival too
         if site:
             g0 = next(iter(X.guilds.values()))

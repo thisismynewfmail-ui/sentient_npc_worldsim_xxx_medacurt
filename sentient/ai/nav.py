@@ -24,6 +24,15 @@ DUCK_H = 1.45
 STEP = 0.6
 GRAV = 26.0
 HOP_V = 8.1        # take-off speed of a hop onto a ledge of up to a block (apex ~1.25 blocks: a little margin)
+
+
+def hop_v(rise=1.0, dt=0.05):
+    """The take-off speed that carries a body up a ledge of this height, whatever the length of the steps it is moved in (of a long
+    step gravity takes its share before the body has risen: those far from the player, moved every other tick, bobbed at the foot of
+    a kerb and never got up it)."""
+    return math.sqrt(2.0 * GRAV * (max(0.3, rise) + 0.14)) + GRAV * min(dt, 0.25) * 0.5
+
+
 HOP_H = 1.14             # the highest ledge they hop onto: a block, with a carpet or a first fall of snow on it (their jump clears 1.25)
 
 _BOXCACHE = {}
@@ -931,7 +940,7 @@ class Mover:
             np_, nv, og, hit = move_entity(world, ent.pos, ent.vel, dt, h=DUCK_H if ent.crouch else STAND_H)
         ent.pos, ent.vel, ent.on_ground = np_, nv, og
         if hit and og and (ts - ent.pos[1]) > 0.6:
-            ent.vel[1] = HOP_V  # hop onto a ledge: apex ~1.25 blocks, a little margin over one block
+            ent.vel[1] = hop_v(ts - ent.pos[1], dt)          # hop onto the ledge, with a little to spare
         # waypoint reached?
         if dist < 0.35 and abs(ent.pos[1] - ts) < 0.7:
             self.i += 1
