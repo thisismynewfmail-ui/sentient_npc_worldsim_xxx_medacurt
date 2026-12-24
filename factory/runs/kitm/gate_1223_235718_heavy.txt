@@ -9,3 +9,6 @@ SKIP (not there yet) tests/test_hollow_factory_world.py
 [tests/test_hollow_creative.py] test_hollow_creative rc=0 87s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18328_test_hollow_creative.log
 [tests/test_hollow_holds.py] test_hollow_holds rc=0 115s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18324_test_hollow_holds.log
 [tests/smoke_server.py] smoke_server rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18479_smoke_server.log
+[tests/test_hollow_aliens.py] test_hollow_aliens rc=1 599s fails=12 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18326_test_hollow_aliens.log
+[tests/test_hollow_safety.py] test_hollow_safety rc=0 375s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18320_test_hollow_safety.log
+[tests/test_hollow_minds2.py] test_hollow_minds2 rc=0 39s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18415_test_hollow_minds2.log
