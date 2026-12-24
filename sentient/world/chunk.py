@@ -92,7 +92,7 @@ def hdev_tile(t):
 
 class Chunk:
     __slots__ = ("cx", "cz", "ids", "meta", "tiles", "heightmap", "version", "dirty", "generated", "spawns", "structures",
-                 "touched", "biomes")
+                 "touched", "biomes", "marks", "sited", "kept")
 
     def __init__(self, cx, cz):
         self.cx = cx
@@ -108,6 +108,9 @@ class Chunk:
         self.structures = []     # structure ids overlapping this chunk (towns plots, wild structures)
         self.touched = False     # modified by players/NPCs (must be saved)
         self.biomes = None       # bytes(256): biome id per column, index (lx << 4) | lz (None until known)
+        self.marks = None        # {building site: how far its crew had got} when this was made or saved (towns.mark_sites)
+        self.sited = False       # ... and whether what they have built since has been laid into it (towns.apply_constructions)
+        self.kept = None         # what its containers held when it was last on disk (held)
 
     # -- access ----------------------------------------------------------
     def get(self, lx, y, lz):
@@ -182,6 +185,15 @@ class Chunk:
             self.tiles[i] = data
         self.dirty = True
 
+    def held(self):
+        """What the containers of this chunk hold, as a number (None: there is none that has been opened).  Their slots are
+        changed where they lie - a stack moved, a count - which nothing notices by itself: World.save compares."""
+        L = [(i, t["inv"]) for i, t in list(self.tiles.items()) if t.get("inv")]
+        if not L:
+            return None
+        L.sort(key=lambda q: q[0])
+        return zlib.crc32(json.dumps(L, separators=(",", ":"), sort_keys=True, default=str).encode("utf-8"))
+
     # -- serialisation -----------------------------------------------------
     def _ids_bytes(self):
         if _LITTLE:
@@ -208,6 +220,8 @@ class Chunk:
     def to_save(self):
         tiles = {str(i): t for i, t in self.tiles.items()}
         extra = {"tiles": tiles, "touched": self.touched}
+        if self.marks:
+            extra["marks"] = self.marks
         if self.biomes is not None:
             extra["bio"] = bytes(self.biomes).hex()
         tj = json.dumps(extra, separators=(",", ":")).encode("utf-8")
@@ -255,6 +269,8 @@ class Chunk:
             c.meta = meta
             c.tiles = tiles
         c.touched = extra.get("touched", True)
+        c.marks = extra.get("marks")
+        c.kept = c.held()
         if extra.get("bio"):
             try:
                 c.biomes = bytes.fromhex(extra["bio"])

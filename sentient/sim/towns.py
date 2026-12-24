@@ -34,6 +34,7 @@ from ..ai import buildmind as BM
 from ..ai import buildmind3 as BM3
 from ..ai import buildmind4 as BM4
 from ..persist import writer
+from .world import players_box
 
 RES = ["food", "wood", "stone", "ore", "cloth", "goods", "luxury", "fuel"]
 # The largest worlds (sentient/world/options.py LAZY_SIZE) keep most towns dormant: planned and on the map from the start,
@@ -164,6 +165,9 @@ class TownRegistry:
         hooks = getattr(session, "chunk_hooks", None)
         if hooks is not None:
             hooks.append(self.apply_constructions)
+        saving = getattr(self.s.world, "before_save", None)
+        if saving is not None:
+            saving.append(self.mark_sites)
 
     # ------------------------------------------------------------------ genesis
     def genesis(self, progress, only=None):
@@ -2316,8 +2320,6 @@ class TownRegistry:
         is served the moment it is read) are told of every block, and path searches forget what they knew of it."""
         self._apply_later(chunk)
         waiting = (chunk.cx, chunk.cz) in self._replay_index()
-        if not chunk.touched and not waiting:
-            return
         key = [chunk.cx, chunk.cz]
         here = (getattr(self.s.world, "chunks", None) or {}).get((chunk.cx, chunk.cz)) is chunk
         changed = []
@@ -2335,10 +2337,9 @@ class TownRegistry:
                     if not rec["chunks"]:
                         replay.remove(rec)
                     self.__dict__.pop("_replay_at", None)
-            if not chunk.touched:
-                continue
-            for proj in st.get("projects", []):
+            for proj in st.get("projects", []):       # (one just generated has what was built until its generator was asked)
                 changed += self._replay(chunk, proj)
+        chunk.sited = True
         if changed:
             self._tell(chunk, changed)
 
@@ -2353,9 +2354,29 @@ class TownRegistry:
 
     _SNOW = B.bid("snow_layer")
 
+    @classmethod
+    def _site_id(cls, proj):
+        return "%s|%s|%s" % (proj.get("key"), proj.get("started"), cls.order_of(proj))
+
+    def mark_sites(self, chunk):
+        """A chunk is about to be saved: how far the crews at work in it have got goes into its save, so that only what they build
+        after that is laid into it when it is read again (_replay) - what anybody has set down in an unfinished house, or
+        taken out of it, stays as it was."""
+        if not chunk.sited:
+            return                                    # (just arrived: what was built meanwhile is not in it yet - it keeps the marks it came with)
+        x0, z0 = chunk.cx * CS, chunk.cz * CS
+        marks = {}                                    # site: [how far, the blocks laid ahead of that]
+        for st in self.state.values():
+            for proj in st.get("projects", ()):
+                plot = proj.get("plot")
+                if plot and plot["x1"] + 20 >= x0 and plot["x0"] - 20 <= x0 + 15 and plot["z1"] + 20 >= z0 and plot["z0"] - 20 <= z0 + 15:
+                    marks[self._site_id(proj)] = [int(proj.get("progress") or 0), [int(i) for i in proj.get("ahead") or ()]]
+        chunk.marks = marks or None
+
     def _replay(self, chunk, proj):
         """Lay the part of a project's progress that falls in this chunk straight into it, where it is not as built
-        already.  Returns the cells changed [(lx, y, lz)]."""
+        already: what was built since the chunk was saved (mark_sites; a save from before those marks: all of it).
+        Returns the cells changed [(lx, y, lz)]."""
         x0, z0 = chunk.cx * CS, chunk.cz * CS
         plot = proj.get("plot")
         if not plot or plot["x1"] + 20 < x0 or plot["x0"] - 20 > x0 + 15 or plot["z1"] + 20 < z0 or plot["z0"] - 20 > z0 + 15:
@@ -2366,12 +2387,18 @@ class TownRegistry:
         out = []
         order, bp = self.project_order(proj)          # (in the order its progress counts in)
         subst = proj.get("subst") or {}
-        for (x, yy, z, bid, meta) in order[:proj["progress"]]:
+        marks = chunk.marks or {}
+        since, had = marks.get(self._site_id(proj)) or marks.get("gen:%s" % proj.get("key")) or (0, ())
+        done, had = min(len(order), int(proj["progress"])), set(had)
+        for i in [i for i in range(since, done) if i not in had] + [i for i in proj.get("ahead") or () if done <= i < len(order) and i not in had]:
+            x, yy, z, bid, meta = order[i]
             rx, rz = rotate_xz(x, z, bp.w, bp.d, plot["rot"])
             wx, wz = plot["x0"] + rx, plot["z0"] + rz
             if x0 <= wx < x0 + CS and z0 <= wz < z0 + CS:
                 lx, wy, lz = wx - x0, y + yy, wz - z0
                 cur = chunk.get(lx, wy, lz)
+                if B.CONTAINER[cur] and players_box(chunk.tile(lx, wy, lz), self.s.player.id):
+                    continue                          # (somebody keeps their things in it)
                 want = bid
                 if bid:
                     if cur in self._accepted(bid, proj):

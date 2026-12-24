@@ -484,6 +484,7 @@ returns at once with the save on disk.
 
 ```bash
 python tests/test_persistence.py
+python tests/test_chest_save.py
 ```
 
 People keep their exact place and what they were doing through a save (asleep in bed, moved by a capsule,
