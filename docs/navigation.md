@@ -63,6 +63,18 @@ lookup per neighbouring column, and falls through to `node_ok` only on a miss (t
 the partial path to the closest reachable cell. If the person stands in a cell shared with a thin post
 (a fence by a balcony edge) the search starts beside it.
 
+## A long way across a town (`ai/streetwise.py`)
+
+`Action._seek` plans a walk. If the goal is `FAR` (46) blocks off or more and the walker is in a town of generation 4, it asks
+`NPCManager.corner` for the next corner on the way and plans only that far; before that leg is walked `move` plans the next. `Streets`
+is a net of knots, one to 4 blocks of street (`roadworks.streetwise`: the planned streets and the lanes laid since). A way over it is
+found once per place one goes to: a later walk to the same place joins the known way where it meets it. A house is reached by its door
+(`outside`). A corner has to be loaded; if there is no way to it, the whole way is planned as before (`straight`). Where the goal itself
+is not loaded, a search ends after 900 places: there is nothing to be found.
+
+Without this, one search for a home at the other end of a city looked at 9000 places and failed; five of them filled a tick's budget.
+`tests/test_streetwise.py` walks from door to door in towns of every size.
+
 ## Following a path (`Mover`)
 
 `Mover.step(entity, world, dt, on_door)` walks waypoint to waypoint with `move_entity` physics: it opens

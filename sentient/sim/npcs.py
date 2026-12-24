@@ -35,6 +35,7 @@ from ..ai import actions as A
 from ..ai.swarm import Swarm
 from ..ai import society as SOCIETY
 from ..ai import situation as SIT
+from ..ai import streetwise as STREETWISE    # a long way across a town: from corner to corner along its streets
 from ..ai import display_mind as DM          # the NPC Display Stand: the held person's mind (sim/display.py is the stand)
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
@@ -3718,6 +3719,23 @@ class NPCManager:
             e = self.s.townreg.building_at(cell[0], cell[2])
             return e is not None and (e["key"] == (n.d.get("home") or {}).get("key") or e["key"] == (n.d.get("job") or {}).get("key"))
         return True
+
+    def corner(self, n, start, goal):
+        """Somebody means to walk a long way across a town: the next corner to make for (ai/streetwise.py) - or None: near enough to see
+        their way there from here, or no town whose streets they know (they plan the whole way, as ever)."""
+        if (goal[0] - start[0]) ** 2 + (goal[2] - start[2]) ** 2 < STREETWISE.FAR ** 2:
+            return None
+        rw = getattr(self.s, "roadworks", None)
+        if rw is None or not rw.enabled:
+            return None
+        t = self.s.townreg.town_at(start[0], start[2])
+        st = rw.streetwise(t["id"]) if t is not None and not t.get("hidden") else None
+        if st is None:
+            return None
+        e = self.s.townreg.building_at(goal[0], goal[2])
+        o = e.get("outside") if e is not None else None                   # (a house is reached by its door)
+        get = self.s.world.get
+        return st.corner(start, o or goal, lambda x, y, z: get(x, y, z) is not None)
 
     def path_budget(self, n, want):
         """How many path-search nodes this person may expand now (shared per tick)."""

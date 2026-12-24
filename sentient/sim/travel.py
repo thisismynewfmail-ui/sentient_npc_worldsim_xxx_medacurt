@@ -1270,6 +1270,7 @@ class Travel:
             spot = self._fallback_spot(job)
             if spot:
                 s.player.pos = spot
+                s.jumped()
                 s.app.broadcast({"t": "correct", "pos": spot, "respawn": True})
         except Exception:
             errors.report("fast travel")
@@ -1626,6 +1627,7 @@ class Travel:
             p.hold_full()
         job["arrived"] = time.time()
         summary = self._summary(job, where)
+        s.jumped()
         s.app.broadcast({"t": "correct", "pos": p.pos, "respawn": True})
         s.app.broadcast({"t": "travel", "phase": "arrive", "to": dest["name"], "tid": dest["id"], "kind": dest["kind"], "pos": p.pos,
                          "yaw": round(p.yaw, 4), "summary": summary, "clock": s.clock.state(), "where": where})

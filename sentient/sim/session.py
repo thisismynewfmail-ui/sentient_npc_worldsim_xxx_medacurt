@@ -690,6 +690,12 @@ class Session:
         return {"id": p.id, "name": p.name, "pos": p.pos, "yaw": p.yaw, "pitch": p.pitch, "hud": p.hud(), "party": p.party,
                 "tags": p.tags, "home": p.home, "gamemode": p.gamemode}
 
+    def jumped(self):
+        """The player has been set down somewhere else at one stroke (a journey, the waypoint, an admin's jump).  What their browser has
+        sent of where they are before it heard of that is old news when it gets here (_m_input) - and with it (it flies through walls:
+        anything goes) they would be back where they came from."""
+        self.player.jump = time.monotonic()
+
     def _m_input(self, conn, msg):
         p = self.player
         pos = msg.get("p")
@@ -705,6 +711,10 @@ class Session:
         # basic validation: no teleporting (except admin noclip), not inside solid blocks
         dx, dy, dz = x - p.pos[0], y - p.pos[1], z - p.pos[2]
         dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if getattr(p, "jump", None) is not None:
+            if dist > 12 and time.monotonic() - p.jump < 4.0:
+                return                                   # (sent before it knew: jumped)
+            p.jump = None
         admin = bool(msg.get("noclip"))
         if dist > 12 and not admin and not msg.get("respawn"):
             self.send(conn, {"t": "correct", "pos": p.pos})
@@ -771,6 +781,7 @@ class Session:
             # (a NaN or an infinity here would go into every message about the player)
             if to and all(math.isfinite(v) for v in to):
                 self.player.pos = to
+                self.jumped()
                 self.send(conn, {"t": "correct", "pos": self.player.pos})
         elif cmd == "save":
             self.save()
@@ -1277,6 +1288,7 @@ class Session:
             return self.send(conn, {"t": "notify", "kind": "info", "text": "There's no room to stand at your waypoint."})
         p.pos = at
         p.vel = [0.0, 0.0, 0.0]
+        self.jumped()
         self.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
         self.send(conn, {"t": "fx", "kind": "waypoint_tp", "pos": p.pos})
 
@@ -1289,6 +1301,7 @@ class Session:
             p.pos = at                                  # back at the waypoint
         elif p.spawn:
             p.pos = list(p.spawn)
+        self.jumped()
         self.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
 
     # ------------------------------------------------------------------ snapshots
@@ -1538,7 +1551,7 @@ class Session:
         if not hasattr(self, "_map_png"):
             grid = self.wm.grid
             towns = [{"x": t["x"], "z": t["z"], "type": t["type"], "destroyed": t["destroyed"]} for t in self.known_towns()]
-            self._map_png = map_png_bytes(grid, towns) if grid else b""
+            self._map_png = map_png_bytes(grid, towns, soft=int(getattr(self.wm, "worldgen", 1) or 1) >= 4) if grid else b""
         return self._map_png
 
     def _map_town(self, t):

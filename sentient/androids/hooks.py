@@ -45,6 +45,10 @@ def summary(sm, d):
         sm["thing"] = bool(ad.get("at") or ad.get("carried") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
         sm["carrier"] = ad.get("carried")
         sm["acls"] = ad.get("cls")
+        if ad.get("own") and not str(ad["own"]).startswith("town:"):
+            sm["aown"] = ad["own"]                                    # (whose it is: somebody's, or the player's)
+        else:
+            sm.pop("aown", None)
         if ad.get("beat"):
             sm["beat"] = ad.get("round", "sweep")                    # (it has a round of its own: rounds.py)
         else:

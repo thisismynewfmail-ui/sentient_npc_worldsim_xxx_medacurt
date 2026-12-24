@@ -104,6 +104,17 @@ Cities get one or more by their people, size and wealth.
   (`sim/founding.py`). A camp becomes a hamlet, a village, a town, by what stands there and who lives there; there are no ages.
 * In the overlay (F10) a builder shows its plan: the next blocks, who is with it, and why they came ([building.md](building.md)).
 
+### Enough people for it, and people who know their way
+
+* A town has as many people as it takes (`sim/towns.TownRegistry.people_for`): somebody for its counters and benches, at least half the
+  beds of its homes slept in, never more people than nine in ten of the beds. About 25 to 35 in a village, 45 to 85 in a town, 105 to 130
+  in a city, 160 to 180 in a metropolis (generations 1 to 3 keep the table `history.SIM_NPCS`). Whoever is not near the player costs next
+  to nothing; at most `npcs.MAX_ACTIVE` are awake round them.
+* A long walk across a town is taken from corner to corner along its streets (`ai/streetwise.py`): [navigation.md](navigation.md).
+* The step from a new house to its lane crosses the front of its own lot (`roadworks.doorstep`, `_cell(own=)`): the ground there is cut to
+  the level of the door and a tree before it comes down, or nobody could get in on a hillside.
+* The New World screen's sketch is this generation's own land (`world/preview.py`, `WorldMap4`).
+
 ## The horizon
 
 The browser holds a few chunks round the player. Beyond them it draws the land itself (`web/js/far/`), out to 2600 blocks

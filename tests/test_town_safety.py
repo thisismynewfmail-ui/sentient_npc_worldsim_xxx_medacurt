@@ -209,6 +209,8 @@ def main():
         remove(hp)
 
         # ---- ... and break a hunt off when the quarry gets into the town --------------------------------------------------------
+        # (it is about the player: somebody else out there on their way home would be as good to them)
+        people_, cr.mind.people = cr.mind.people, lambda: [q for q in people_() if q[0] == p.id]
         p.pos = at_angle(edge + 22.0, ang)
         hp = pack_at("rad_hound", at_angle(edge + 34.0, ang), 3)
         hp.hunt_cd = 0.0
@@ -225,6 +227,7 @@ def main():
             if broke[0] is None and hp.mode != "hunt":
                 broke[0] = round(math.hypot(p.pos[0] - tx, p.pos[2] - tz) - edge, 1)
         run(20, walk_in)
+        del cr.mind.people
         in_bites = [h for h in hits[n0:] if h["target"] == p.id and h["in_town"]]
         check(started and broke[0] is not None and broke[0] <= CR.TOWN_EDGE + 0.5 and not in_bites,
               "a hunt is broken off at the town's edge (hunting: %s; broken off %s blocks from the edge; bitten in town: %d)"

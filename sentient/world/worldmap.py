@@ -626,8 +626,9 @@ class WorldMap:
         return temp, hum
 
 
-def map_png_bytes(grid, towns=None):
-    """Render the macro grid into a PNG (no third party libraries)."""
+def map_png_bytes(grid, towns=None, soft=False):
+    """Render the macro grid into a PNG (no third party libraries).  soft: the steepest slopes shaded no harder than a hill is (for land
+    with mountains a hundred blocks high, or drawn coarsely)."""
     import struct
     import zlib
     G = grid["G"]
@@ -644,6 +645,8 @@ def map_png_bytes(grid, towns=None):
             hw = hb[gz * G + max(0, gx - 1)]
             hn = hb[max(0, gz - 1) * G + gx]
             shade = 1.0 + (h - hw) * 0.05 + (h - hn) * 0.05
+            if soft:
+                shade = 1.0 + 0.42 * math.tanh((shade - 1.0) * 0.8)
             if b not in ("ocean", "deep_ocean", "river"):
                 shade *= 0.85 + min(0.3, (h - SEA) / 140.0)
             else:

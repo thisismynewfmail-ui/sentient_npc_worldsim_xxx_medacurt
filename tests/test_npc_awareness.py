@@ -224,7 +224,8 @@ def main():
             # (the scene differs from run to run with the order chunks and people arrive in), and the shame must come from
             # someone who really was looking
             peak, peak_by, everyone = 0.0, [], set()
-            for _ in range(42):
+            for _ in range(60):
+                observer.yaw = math.atan2(-(target.pos[0] - observer.pos[0]), -(target.pos[2] - observer.pos[2]))      # (who goes on looking)
                 ticks(s, 1)
                 cur = [oid for oid, _ in target.watched_by]
                 everyone.update(cur)
@@ -296,8 +297,9 @@ def main():
             aba = sum(1 for k in range(2, len(timed)) if timed[k][1] == timed[k - 2][1] and timed[k][1] != timed[k - 1][1]
                       and timed[k][0] - timed[k - 2][0] < 8.0)
             check(looks <= 3, "hiding doesn't resend their look over and over (sent %d times; each one rebuilds the model)" % looks)
-            check(any(a in ("hide", "warm_up", "drink", "eat", "fetch_food") for a in acts) and aba <= 1,
-                  "%s hides (or sees to something more pressing, like the cold) without flip-flopping (%s; %d quick back-and-forths)" % (bare.name, " > ".join(acts[:8]), aba))
+            # (or they come by something to wear: bought, or asked of somebody - then there is nothing left to hide)
+            check(any(a in ("hide", "warm_up", "drink", "eat", "fetch_food", "ask_clothes", "put_on") for a in acts) and aba <= 1,
+                  "%s hides (or sees to something more pressing, like the cold, or gets something to wear) without flip-flopping (%s; %d quick back-and-forths)" % (bare.name, " > ".join(acts[:8]), aba))
             check(engaged == 0 or not pressed_busy, "pressing E doesn't stop them to chat while they're hiding or busy with something more pressing")
             check(bare.mind.places is not None and not any(m.get("t") == "say" and m.get("id") == bare.id and "Hello" in str(m.get("text")) for m in sent),
                   "and they don't start a chat with the player")

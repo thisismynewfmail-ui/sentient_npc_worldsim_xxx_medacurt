@@ -170,6 +170,23 @@ class TownRegistry:
             saving.append(self.mark_sites)
 
     # ------------------------------------------------------------------ genesis
+    @staticmethod
+    def people_for(t, entries):
+        """Generation 4: how many live in a town as it stands - as many as it takes for somebody to be behind the counters of its shops
+        and at the benches of its workshops, and at least half the beds of its homes slept in (the rest is room to grow: for children,
+        settlers, whoever moves).  Never more than there are beds for."""
+        from .npcs import GENERIC_JOBS
+        jobs = places = beds = 0
+        for e in entries:
+            if e.get("status") != "built":
+                continue
+            k = sum(1 for a in e["anchors"] if a["k"] == "station") + len({GENERIC_JOBS.get(r["n"]) for r in e.get("rooms", ())} - {None}) + (e.get("kind") == "field")
+            jobs, places = jobs + k, places + (k > 0)
+            beds += sum(1 for a in e["anchors"] if a["k"] == "bed" and a.get("slot", 0) < 10)
+        old = int(t.get("sim_npcs", 0) or 0)
+        want = max((places + 0.5 * (jobs - places)) / 0.7, beds * 0.5)             # (seven in ten of a household are of an age to work)
+        return int(round(max(min(old, max(beds, 8)), min(want, beds * 0.9))))
+
     def genesis(self, progress, only=None):
         """Survey the towns (all of them; in the largest worlds only `only` - the rest stay dormant until woken)."""
         s = self.s
@@ -206,6 +223,8 @@ class TownRegistry:
                     progress("Surveying towns (%d/%d)" % (done, len(towns)), done / len(towns))
         for t in s.towns:
             self.buildings[t["id"]] = results.get(t["id"], [])
+            if self.buildings[t["id"]] and not t.get("destroyed") and int(t.get("gen", 1) or 1) >= 4:
+                t["sim_npcs"] = self.people_for(t, self.buildings[t["id"]])
             self.state[t["id"]] = self._new_state(t)
         self._index()
         self.save()
@@ -758,6 +777,9 @@ class TownRegistry:
         self.dormant.discard(tid)
         self._dormant_saved.discard(tid)
         self.buildings[tid] = ent
+        t = self.s.town_by_id.get(tid)
+        if t is not None and ent and int(t.get("gen", 1) or 1) >= 4:
+            t["sim_npcs"] = self.people_for(t, ent)
         for e in ent:
             self.by_key[e["key"]] = e
             for gx in range(e["x0"] // 32, e["x1"] // 32 + 1):
@@ -1069,6 +1091,8 @@ class TownRegistry:
                 kind = STORES[store]["kind"]
         info = STORES.get(store) if store else None
         # the lot: commercial streets for stores, residential ones for homes, nearest the centre first
+        if not lots:
+            return                                        # (no ground for it)
         pref = ("commercial", "civic") if store else ("residential", "poor", "rich")
         site = None
         if g4:

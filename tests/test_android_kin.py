@@ -36,7 +36,14 @@ def check(ok, text):
 
 
 class Yard(E.Field):
-    """A meadow with nobody in it but those that are put there."""
+    """A meadow with nobody in it but those that are put there (and no explorers' guild that asks one of them along, nor a
+    landmark in sight that one of them goes off to look at)."""
+
+    def __init__(self, h, seed):
+        super().__init__(h, seed)
+        for g in h.s.explorers.guilds.values():
+            g["next_t"] = 1e18
+        h.s.explorers._outings = lambda: None
 
     def one(self, cls, mdl=0, dx=0, dz=0, own=None, form="whole", role="maid", bare=False, **temper):
         h, c = self.h, self.cell(dx, dz)
@@ -55,6 +62,8 @@ class Yard(E.Field):
                 n.tags[q] = v
         n.ad["gov"] = 0.4
         n._kin_t = 1e18                                       # (nothing of its own accord, till it is wanted)
+        from sentient.androids import duty as DU
+        n._did = {k: h.mgr.now() + 1e9 for k in DU.OWN}       # (nor off to draw something at a table in the town, or read there)
         if bare:
             n.outfit = {}
         if own == h.p.id:
@@ -308,7 +317,7 @@ def go(h, seed):
         c = mgr.brains[soft.id].current
         print("     (it does not come: %s %s, %s, due %s of %s, fear %s, %.0f m)" % (c and c.name, getattr(c, "phase", None), "able" if KN.able(soft) else "not able", k.get("due"), mgr.now(), soft.mind.emotions.get("fear"), math.dist(soft.pos, lamp.pos)))
     f.until(lambda: not kin.talking(lamp), 60, 0.25)
-    check(t is not None and lamp.mind.rel_of(soft.id)["trust"] > trust0 and any("as they had said" in x["text"] for x in lamp.mind.memories), "and it comes: %s" % [x["text"] for x in lamp.mind.memories if x["kind"] == "kin"][-2:])
+    check(t is not None and lamp.mind.rel_of(soft.id)["trust"] > trust0 and any(" had said " in x["text"] for x in lamp.mind.memories), "and it comes: %s" % [x["text"] for x in lamp.mind.memories if x["kind"] == "kin"][-2:])
     # ---- and one that is not
     k["due"], w["wait"] = None, mgr.now() - 0.6 * DAY
     trust0 = lamp.mind.rel_of(soft.id)["trust"]

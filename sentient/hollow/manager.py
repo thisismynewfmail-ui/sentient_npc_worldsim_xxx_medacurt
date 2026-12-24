@@ -1222,6 +1222,8 @@ class HollowManager:
             hive = self.hive_at(n.pos, r=600.0) or (next(iter(self.hives.values())) if self.hives else None)
         if hive is None or not target_ok(n.sex, n.age, n.alive):
             return None
+        if not (n.d.get("taken") or n.d.get("ahold") or (mgr.index.get(n.id) or {}).get("ax")) and not takeable(n):
+            return None                                  # (at this moment as at every other: whoever is not to be taken is not)
         self._unparty(n.id)
         self.strip(n, by, why="take", hive=hive)
         tk = self.mark_taken(n.d, hive, by, how=how, stage="taken")
@@ -1262,6 +1264,8 @@ class HollowManager:
         rec = mgr.load_record(nid)
         if sm is None or rec is None or not sm.get("alive") or not target_ok(sm.get("sex"), sm.get("age")):
             return False
+        if not (rec.get("taken") or rec.get("ahold") or sm.get("ax")) and not (takeable(sm) and takeable(rec)):
+            return False                                 # (the index can be behind her record: both are asked)
         self._unparty(nid)
         items, money = U.strip_items(rec)
         self._stow(hive, items, money)

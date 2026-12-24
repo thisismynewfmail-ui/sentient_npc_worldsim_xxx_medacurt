@@ -74,6 +74,7 @@ def age_of(npc):
 
 class NPC:
     """In-memory NPC.  Light fields stay hot; body/mind are created lazily for latent NPCs."""
+    preg = 0.0                                    # how far along (0..1): kept by the manager's body step; never anything else for the made
 
     def __init__(self, d):
         self.d = d

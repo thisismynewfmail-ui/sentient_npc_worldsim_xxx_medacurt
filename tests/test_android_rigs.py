@@ -547,9 +547,9 @@ def folk(h, seed):
     f.hour(12.0)
     folk_ = lambda: [o for o in mgr.active.values() if not is_android(o) and o.alive and o.age >= 18 and not o.d.get("species") and o.id not in mine]
     f.until(lambda: len(folk_()) >= 45, 30, 1.0)
-    lot = {}
-    for o in folk_():
-        k = r.lot(o, 1.0)[0]
+    lot, lv = {}, float(f.t.get("androids") or 0.0) if f.t["id"] in m.towns else 0.0        # (where there are no androids, nobody has one)
+    for o in folk_() if lv > 0.0 else ():
+        k = r.lot(o, lv)[0]
         if k:
             lot[o.name] = (o.profession, k)
     print("     of %d about the middle of town: %s" % (len(folk_()), lot))
