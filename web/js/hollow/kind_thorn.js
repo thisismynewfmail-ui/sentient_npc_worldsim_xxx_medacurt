@@ -180,7 +180,9 @@ for (let i = 0; i < FRONDS; i++) {
 }
 const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
 const V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), M0 = new THREE.Matrix4();
-const WIDE = { r: 0.5 };                               // (a width that is worked out goes to _spanK in here, never as a number: it would be boxed)
+// (a width that is worked out goes to _spanK in here, never as a number: it would be boxed.  The first key is this file's own: a bare
+// { r } shares its hidden shape with every other { r } of the client, and one of those with no number in it boxes each write here)
+const WIDE = { thornWide: true, r: 0.5 };
 const TINT = new THREE.Color(), NONE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // the tile's fractions, bounded (junk is 0), taken over when a new state comes and looked at again four times a second: a fraction read
