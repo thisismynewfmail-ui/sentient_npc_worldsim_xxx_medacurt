@@ -129,19 +129,41 @@ class Pace:
     def bound(self, ms):
         return ms * self.slow()
 
+    def worst(self):
+        """... at the slowest tenth of its ticks: for a maximum, which a stray pause of a busy machine lifts as it does these."""
+        return max(1.0, sorted(self.ms)[-max(1, len(self.ms) // 10)] / PACE_MS) if self.ms else 1.0
+
 
 class SuiteClock:
     """A suite's own time: made as it starts, judged as it ends - the processor's seconds, as a quiet machine would have
-    spent them (children - Node - counted where asked, by the clock on the wall they shared)."""
+    spent them (its children's too - Node, a second interpreter - where asked)."""
 
     def __init__(self):
-        self.pace, self.t0, self.c0 = Pace(8), time.time(), time.process_time()
+        self.pace, self.t0, self.c0, self.k0 = Pace(8), time.time(), time.process_time(), self.kids()
 
-    def judge(self, check, limit, what="the suite", extra=0.0):
+    @staticmethod
+    def kids():
+        t = os.times()                                 # (the children that have ended and were waited for)
+        return t.children_user + t.children_system
+
+    def judge(self, check, limit, what="the suite", extra=0.0, children=False):
         dt, dc = time.time() - self.t0, time.process_time() - self.c0 - extra
+        if children:
+            dc += self.kids() - self.k0
         self.pace.tick(8)
         return check(dc < self.pace.bound(limit), "%s ran in %.2f s of the processor (< %g s on a quiet machine, this one %.2f times as "
                      "slow; %.2f s by the clock on the wall)" % (what, dc, limit, self.pace.slow(), dt))
+
+
+# the same for what a suite runs in Node: its script has /*NODE_PACE*/ where these belong; cpu() in milliseconds, slowOf([yard(), ...])
+NODE_PACE = r"""// the processor's milliseconds, not the wall's; and a fixed piece of arithmetic beside what is measured: a machine other
+// suites run on is slower at both, and a bound goes with it (as Pace does for the server's suites)
+const cpu = () => { const u = process.cpuUsage(); return (u.user + u.system) / 1000; };
+const YA = new Float64Array(64).map((_, i) => 0.1 + i / 64);
+const yard = () => { const t0 = cpu(); for (let r = 0; r < 12000; r++) YA[r & 63] = 0.5 + Math.sin(YA[(r * 7) & 63] + r) * 0.4; return cpu() - t0; };
+const slowOf = (yt) => { yt.sort((a, b) => a - b); return Math.max(1, +(yt[yt.length >> 1] / YARD_MS).toFixed(2)); };
+const YARD_MS = 0.25;                       // the middle of yard()'s times on a quiet machine
+"""
 
 
 # ====================================================================== the session
