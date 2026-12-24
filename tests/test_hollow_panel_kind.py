@@ -83,7 +83,18 @@ def world(fill=True, seed=7, pack=(), warm=0.0):
         W.advance(warm)
         if fill:
             seat(W)
+    crown(W)
     return W
+
+
+def crown(W):
+    """Who sits in a crowned machine in the world wears the hive's crown (the hive puts nobody in one without it): its
+    release takes the crown off her as a step of its own, which a bare head would never be offered."""
+    if KIND in KS.CROWNED:
+        for nid in W.dev["occ"]:
+            n = W.H.s.npcs.active.get(nid) if nid else None
+            if n is not None and not n.d.get("crown"):
+                n.d["crown"] = {"hive": W.hive["id"], "by": "a1", "t": W.H.now(), "grip": 0.85, "will": 0.0}
 
 
 def seat(W):
