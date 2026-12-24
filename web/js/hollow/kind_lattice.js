@@ -251,7 +251,7 @@ function throne(k, q, out) {
   if (!far) chitin.push(latheX([[0, 0.09], [0.035, 0.07], [0.055, 0.02], [0.06, -0.015], [0.03, -0.006], [0, -0.002]], { seg: 10 }).applyMatrix4(M4.makeTranslation(BUD[0], BUD[1], BUD[2])));
 }
 
-const HAIR = new THREE.Vector3(0, 8.4, 0.2);                // the crown of her hair in her head joint's frame (skin pixels)
+const HAIR = new THREE.Vector3(0, 8.85, 0.2);               // the crown of her hair in her head joint's frame (skin pixels)
 
 // 1: it runs; 0: hooded, or no power (pwK and glowK never fall under a quarter by themselves)
 function liveOf(dev) { return dev.st.on === false || dev.st.on === 0 ? 0 : dev.pw >= 0.2 ? 1 : dev.pw * 5; }
