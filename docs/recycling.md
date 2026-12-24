@@ -31,6 +31,7 @@ view of what is ahead; what the machines do to them is done to them.
 | `plant/rig.js`, `fx.js`, `sound.js` | what machines are built from: jointed arms, rams, chains, hoses; molten metal, sparks, steam; what it sounds like |
 | `plant/st_line.js`, `st_sort.js`, `st_unmake.js`, `st_drop.js`, `st_small.js`, `st_fire.js` | the machines, `{make, step, beat}` each |
 | `plant/cargo.js`, `act.js`, `doom.js` | an android as cargo: how it hangs, lies, stands; what it does with itself; what it does at the end |
+| `plant/hall.js` | what lights the hall: the lamps, a map of what they reach, the sun through the roof |
 
 ## How a machine works
 
@@ -61,7 +62,26 @@ it opens, and are shaken off. One in three loses something to the rim, and that 
 A works from before there was a Drop has the hatch cut in its deck when its chunk is next loaded, once, and only out of its own plates (`Plants.hatch`); whoever was
 on the old loop is put on the new rail when the save is read. What a player lays across the hatch goes down it with the next one.
 
+## The light in there
+
+The building has light in its air and nothing that gives it (`PLANT_LIGHT`); the browser hangs what gives it (`hall.js`): a dish on a cable over every machine that somebody
+is worked on at, a caged lamp under every deck. Some burn, some are dying, some are dead, and a few are heads, which turn to whoever walks under them. In the hall
+the light of the air counts for little and the day comes through glass nobody ever cleans (`DIRT`), so it is dark between one lamp and the next.
+
+- **The map.** Once the hall's chunks are there it is looked over from above, a few columns a frame and round and round, for what light stops at (a deck, a machine; not a
+  grating). From that comes a texture, two points to a block: how much falls on what is highest there, how high that is, what the caged lamps give below it. The blocks look
+  it up in their own shader (`world.js` `uHallMap`), so a deck throws a shadow, and so does a floor a player puts in. `Hall.at(x, y, z)` tells machines, cargo, people and the
+  player's own hand: whoever is carried out from under a lamp goes dark.
+- **Fire.** The three hottest things near the eye light blocks (`uFire`) and everything android (`uHot`), and hang in the dirty air between (`uMist`: the light of a point
+  scattered along the way from the eye to whatever it looks at), so what stands before the pot stands out black against it.
+- **Stopped.** The lamps go out one after the other, from the mains on; then every third comes back red, on blocks and bodies alike, until somebody starts it again. What metal
+  was on its way down comes down.
+
 ## What a player can do
+
+E, or the right button, on anything in there: a machine opens its window, a red button is pressed, a belt gives up what lies where one points (it has its name under the
+crosshair), somebody on a hook can be spoken to.
+
 
 Hand somebody in at the counter (whoever is awake is asked about twice), get a numbered stub, ask where they are now, pay to have them back while there is
 somebody to have back. Buy limbs, heads, metal, cubes, whole second-hand ones, and what was in people's pockets. Press a red button: everything stands,
@@ -70,13 +90,13 @@ becomes of the good, the poor and the heads, from the board in the control room.
 
 ## How they move
 
-`web/js/android/mimes.js` is a library of a hundred-odd movements, each a function `(P, t, q)` that says where a body's joints should be: 79 things androids are **made for**
+`web/js/android/mimes.js` is a library of a hundred-odd movements, each a function `(P, t, q)` that says where a body's joints should be: 82 things androids are **made for**
 (`JOBS`: to conduct traffic, to lay bricks, to fold, to sing, to salute), 28 one does **on a hook**, 9 **on one's back**. `OWN[class][model]` says of each of the 120
 models what it was made for, what it does more of than its class, and how quick it is. `Act` (act.js) chooses, by that, by how afraid they are, by how near the next machine
 is, who is watching, what was just heard; and moves the joints as springs do, each class with its own weight, stops and tremble (`BUILD`), a Basic
 from one stop to the next. A body swings from its hook as what carries it goes, and as its own weight shifts.
 
-- A head by itself (`Nod`, cargo.js) has what a neck can do of all that; it watches whoever is near, and what is ahead more. Some are strapped with their eyes bound:
+- A head by itself (`Nod`, `web/js/android/nod.js`) has what a neck can do of all that; it watches whoever is near, and what is ahead more. Some are strapped with their eyes bound:
   those listen. Some with their mouths.
 - In front of the pot, the teeth or the box there is `doom.js`: five stages - it is seen, it is near, it has them, there is half of them, there is a hand - and each class its own
   ways through them. Three in ten go on with what they were made for.
@@ -91,3 +111,4 @@ spend their time alike.
     node tools/plant_gallery.mjs --clips clips.json --k unmaker    a contact strip of one   (--eye x,y,z,x,y,z: from where, at what)
     python3 tests/test_plant_motion.py meter unmaker,drop          what jumps, by machine and run
     python3 tests/test_plant.py                                    the building, the line, the drop, the people
+    python3 tests/test_plant_hall.py                               its light, and what answers to a hand

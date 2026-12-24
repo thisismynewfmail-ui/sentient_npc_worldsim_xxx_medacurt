@@ -161,7 +161,7 @@ you have with you; the racks (each head has days left, `state(...)["doom"]`), th
 future city has a factory. Since generation 4 (town record `rev >= 1`) its androids end in the reclamation works, a building of its own kind:
 [recycling.md](recycling.md); smaller towns, and older worlds, have a breaker's yard.
 
-**No two alike** (`web/js/android/mimes.js`, `moves.js`). A library of a hundred and sixteen movements, and for each of the hundred and twenty models
+**No two alike** (`web/js/android/mimes.js`, `moves.js`). A library of a hundred and nineteen movements, and for each of the hundred and twenty models
 what it was made for, what it does more of than its class, how quick it is. Standing about with nobody asking anything of it, a Docent shows people round, a
 Welder looks for something to mend, a Stevedore hauls on a rope that is not there, an Isolde sings; each walks its own version of its class's
 walk (`STEP`: how the hips go, the arms, the head, how it bobs). On a hook, on a belt, on a shelf it is the same library, differently chosen ([recycling.md](recycling.md)).

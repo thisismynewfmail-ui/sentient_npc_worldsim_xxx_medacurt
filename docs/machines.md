@@ -15,6 +15,14 @@ Every button is an operation that takes as long as it takes (`sentient/androids/
 
 It is the same when somebody of the town uses one. With no browser connected there is no waiting.
 
+Whoever pressed the button wants to see that, and not the window they pressed it in: the window steps aside when the machine begins (`Androids.onOp`; not for a dial or a key, which
+are over before one has looked up), the world goes on, whoever stands by has something to say about it, and another E brings the window back.
+
+## As a thing
+
+In the pack, in the hand, on the ground a machine is itself, small (`web/js/android/pieces.js`): `posed(name)` stands it up with nobody in it, for its picture (`icons.js`);
+`piece(name, size)` is the same as one shape without what is too small to be seen, made once for as many as there are (`itemmesh.js` asks for it).
+
 ## A machine
 
 `web/js/android/dev/device.js`: a `Device` is a rig (`plant/rig.js`: joints, arms, rams, hoses, chains, lamps) with a head in it that is drawn by `entities.js` and moved by
