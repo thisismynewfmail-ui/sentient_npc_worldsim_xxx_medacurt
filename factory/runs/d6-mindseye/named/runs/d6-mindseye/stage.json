@@ -11,8 +11,8 @@
   }
  },
  "id": "d6-mindseye",
- "run": "wf_36402128-9ca",
- "started": "2026-12-23T23:50:21.070Z",
+ "run": "wf_c248e32f-dd2",
+ "started": "2026-12-24T23:41:48.913Z",
  "now": "repair 3",
  "have": {
   "build": true,
@@ -32,14 +32,14 @@
   [
    "repair3",
    null,
-   "a1a8f18c8d1771443",
+   "a1c0336346cc89b3c",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d6-mindseye",
- "head": "25a012115dcdf22c055850c205a692c89360a2d9",
+ "head": "738492da7b5cd32650b0a6e4129d410556bec51e",
  "uncommitted": 0,
- "as_of": "2026-12-24T00:11Z"
+ "as_of": "2026-12-24T23:50Z"
 }
