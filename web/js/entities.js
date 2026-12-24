@@ -294,6 +294,7 @@ export class Entities {
   onLook(m) { try { this._setApp(m.id, m.app); } catch (err) { this._fail('look', this.map.get(m.id) || { id: m.id }, err); } }
 
   say(id, text, name) {
+    if (!text || (this.game.player && this.game.player.focus === id)) return;      // (the one in the talk window: it is written there)
     this.speech.set(id, { text, until: performance.now() / 1000 + Math.min(9, 2.5 + text.length * 0.06), name });
   }
 

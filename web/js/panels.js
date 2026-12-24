@@ -661,7 +661,9 @@ export class NPCMenu {
     // everything said before (kept by the server with the person) comes back when the window opens again
     for (const [role, text] of msg.log || []) this.log.push([role === 'you' ? 'p' : role === 'npc' ? 'n' : 's', role === 'you' ? 'You: ' + text : role === 'npc' ? msg.name + ': ' + text : text]);
     if ((msg.log || []).length) this.log.push(['s', '— earlier —']);
-    this.el = panel(msg.name, { style: { width: '760px' }, icon: 'chat' });
+    this.el = panel(msg.name, { icon: 'chat' }); this.el.classList.add('talkwin');
+    // they stand there, over the window, and the player's eyes are on their face (player.js _camera) - unless they are at the other end of a telephone
+    const there = game.entities.map.get(msg.id); this.seen = !msg.call && !!(there && there.model && there.model.sight); if (this.seen) game.player.focus = msg.id;
     // a full-length live view of them: whatever they do (wave, hug, cry, dance, walk off to follow you) shows here
     this.pl = msg.parley || game.parley || null;
     this.canvas = h('canvas', { width: 150, height: 230, class: 'npc-live' });
@@ -673,7 +675,7 @@ export class NPCMenu {
     if (msg.thought && game.settings.gameplay.show_thoughts !== false) this.addLog('s', `(${msg.name} is thinking: "${msg.thought}")`);
     this.live = setInterval(() => this._mirror(), 100);
   }
-  dispose() { clearInterval(this.live); this.portrait.dispose(); }
+  dispose() { clearInterval(this.live); this.portrait.dispose(); if (this.game.player.focus === this.id) this.game.player.focus = null; }
   // the world holds its breath while this window is open (sentient/ai/parley.py): who has what against you, and how set they are on it
   parley(m) { this.pl = m; this.renderParley(); for (const t of m.news || []) this.addLog('s', '(' + t + ')'); }
   renderParley() {
@@ -731,7 +733,7 @@ export class NPCMenu {
     if (m.t === 'npc_rel') { this.msg.rel = m.rel; this.msg.emotions = m.emotions; this.renderMeters(); }
     if (m.t === 'npc_reply') {
       this.thinking = false;
-      this.addLog('n', `${this.msg.name}: ${m.text}`);
+      if (m.text) this.addLog('n', `${this.msg.name}: ${m.text}`);
       const did = { follow: 'falls in beside you', stop_following: 'stops following you', wait_here: 'waits here', leave: 'walks away', go_home: 'heads home',
         give_gift: 'hands you something', stand_down: 'lets it be', hug: 'hugs you', shake_hands: 'shakes your hand', wave: 'waves', nod: 'nods', laugh: 'laughs', cry: 'starts to cry',
         dance: 'starts dancing', sit_down: 'sits down', attack: 'attacks you!', flee: 'runs from you', trade: 'shows you their wares' }[m.action];
@@ -746,10 +748,11 @@ export class NPCMenu {
     const g = this.game, m = this.msg;
     const b = clear(this.el.body);
     this.meterBox = h('div', { class: 'col grow' });
-    b.appendChild(h('div', { class: 'npc-head' }, this.canvas, h('div', { class: 'col grow' },
-      h('div', { class: 'row' }, h('span', { class: 'npc-name' }, m.name), m.activity ? h('span', { class: 'muted' }, '— ' + m.activity) : null), this.meterBox)));
+    const L = h('div', { class: 'talk-l' }), D = h('div', { class: 'talk-r scroll' }); b.appendChild(h('div', { class: 'talk-cols' }, L, D));
+    D.appendChild(h('div', { class: 'npc-head' }, this.seen ? null : this.canvas, h('div', { class: 'col grow' },
+      m.activity ? h('div', { class: 'muted npc-doing' }, titleCase(m.activity)) : null, this.meterBox)));
     this.renderMeters();
-    this.plBox = h('div', { class: 'parley' }); b.appendChild(this.plBox); this.renderParley();
+    this.plBox = h('div', { class: 'parley' }); D.appendChild(this.plBox); this.renderParley();
     const acts = h('div', { class: 'npc-actions' });
     const label = { talk: 'Talk', trade: 'Trade', give: 'Give held item', compliment: 'Compliment', insult: 'Insult', flirt: 'Flirt', ask_follow: 'Ask to join', dismiss: 'Dismiss',
       hug: 'Hug', touch_arm: 'Touch arm', push: 'Push', attack: 'Attack', thoughts: 'Read thoughts', inventory: 'Inspect', favorite: 'Favourite',
@@ -767,18 +770,18 @@ export class NPCMenu {
       acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' || a === 'pl_threat' ? ' danger' : a.startsWith('pl_') ? ' primary' : (named && a !== 'their_rig') || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
         ic[a] ? icon(ic[a]) : null, text));
     }
-    b.appendChild(acts);
-    this.formBox = h('div', { class: 'workform' }); b.appendChild(this.formBox);
-    this.offerBox = h('div', {}); b.appendChild(this.offerBox); this.offers();
-    this.logEl = h('div', { class: 'talklog scroll', style: { marginTop: '10px' } });
-    b.appendChild(this.logEl);
+    D.appendChild(acts);
+    this.formBox = h('div', { class: 'workform' }); D.appendChild(this.formBox);
+    this.offerBox = h('div', {}); D.insertBefore(this.offerBox, acts); this.offers();
+    this.logEl = h('div', { class: 'talklog scroll' });
+    L.appendChild(this.logEl);
     this.renderLog();
     // one of the Hollow while you are in creative mode (F4): it does not perceive you - nothing to say to it
-    if (m.unaware) { b.appendChild(h('div', { class: 'muted', style: { marginTop: '8px' } }, m.name + " doesn't notice you.")); return; }
+    if (m.unaware) { L.appendChild(h('div', { class: 'muted', style: { marginTop: '8px' } }, m.name + " doesn't notice you.")); return; }
     const inp = h('input', { type: 'text', placeholder: 'Say something to ' + m.name + '...', style: { flex: 1 }, autofocus: true });
     const send = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; this.addLog('p', 'You: ' + v); this.thinking = true; this.renderLog(); g.link.send({ t: 'npc_talk', id: m.id, text: v }); };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); e.stopPropagation(); });
-    b.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } }, inp, h('button', { class: 'btn primary', onclick: send }, icon('chat'), 'Say')));
+    L.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } }, inp, h('button', { class: 'btn primary', onclick: send }, icon('chat'), 'Say')));
     setTimeout(() => { if (inp.isConnected) inp.focus(); }, 30);
   }
   renderMeters() {

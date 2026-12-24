@@ -844,6 +844,25 @@ table.grid tr:hover td { background: rgba(201, 161, 96, .07); }
   background: radial-gradient(ellipse at 50% 35%, #2c3a2a 0%, #0c0f0b 75%) padding-box, var(--frame) border-box; box-shadow: 0 0 0 1px var(--ink), inset 0 0 18px #000; }
 .npc-name { font: 600 22px var(--head); color: var(--brass2); text-shadow: 0 1px 0 #000; }
 .npc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+/* the talk window: along the lower edge, so that whoever is spoken to stands over it (player.js _camera keeps their face there) */
+.dimmer.talk { background: linear-gradient(180deg, rgba(4, 3, 2, .55) 0, rgba(4, 3, 2, 0) 9%, rgba(4, 3, 2, 0) 46%, rgba(4, 3, 2, .72) 78%); }
+.win.talkwin { top: auto; bottom: 14px; transform: translateX(-50%); width: min(1180px, 97vw); max-height: 47vh; animation: talk-in .34s cubic-bezier(.25, 1.2, .5, 1); }
+@keyframes talk-in { from { transform: translate(-50%, 46px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+.talkwin .pbody { overflow: hidden; display: flex; min-height: 0; }
+.talk-cols { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 16px; width: 100%; min-height: 0; }
+.talk-l, .talk-r { min-height: 0; max-height: calc(47vh - 84px); }
+.talk-l { display: flex; flex-direction: column; }
+.talk-l .talklog { flex: 1; height: auto; min-height: 96px; font-size: 14px; }
+.talk-r { overflow-y: auto; padding-right: 6px; }
+.talkwin .npc-head canvas.npc-live { width: 104px; height: 156px; }
+.talkwin .npc-actions { margin-top: 8px; gap: 5px; }
+.talkwin .npc-actions .btn.small { padding: 4px 10px; font-size: 11px; }
+.talkwin .npc-head .col > .col { display: grid; grid-template-columns: 1fr 1fr; gap: 1px 16px; }
+.talkwin .npc-head .col > .col > div:last-child { grid-column: 1 / -1; margin-top: 3px; }
+.talkwin .meter .ml { width: 58px; }
+.talkwin .parley:not(:empty) { margin-top: 7px; padding: 6px 10px; }
+.npc-doing { font-size: 12.5px; margin-bottom: 3px; }
+@media (max-width: 760px) { .talk-cols { grid-template-columns: 1fr; overflow-y: auto; } .talk-l, .talk-r { max-height: none; } .win.talkwin { max-height: 62vh; } }
 /* a word with somebody while the world holds its breath (panels.js NPCMenu.renderParley) */
 .parley:not(:empty) { margin-top: 10px; padding: 8px 10px; border: 1px solid rgba(214, 176, 74, 0.35); border-radius: 8px; background: rgba(20, 16, 10, 0.45); display: flex; flex-direction: column; gap: 6px; }
 .pl-still { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.4px; opacity: 0.9; }

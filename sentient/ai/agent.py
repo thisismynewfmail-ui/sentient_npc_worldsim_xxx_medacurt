@@ -718,24 +718,17 @@ class Minds:
             more = more or again
             if words:
                 back.append((name, a, words))
-        told = th.get("told")
-        if th["kind"] == "talk" and not told and (th["say"] or not more or th["k"] + 1 >= STEPS):
-            th["told"] = told = True
-            said = th.get("said") or {}
-            if th["say"]:
-                th["apply"](dict(said, say=" ".join(th["say"]), action=th.get("act") or "none", others=th.get("others") or []))
+        again = more and th["k"] + 1 < STEPS
+        if th["kind"] == "talk" and not th.get("told"):
+            if again:                                           # (they have found something out, or it cannot be done as they thought: that comes before what they say)
+                th["meant_to_say"], th["say"] = th["say"] or th.get("meant_to_say") or [], []
             else:
-                th["apply"](dict(said, say="...", action=th["act"], others=[]) if th.get("act") else None)
-            th["say"] = []
-        elif th["kind"] == "talk" and told and th["say"]:
-            line = " ".join(th["say"])                          # (a second thought, once they had seen what came of the first)
-            th["say"] = []
-            self.mgr._chat_log(n, "npc", line)
-            n.d.setdefault("chat_player", []).append(("assistant", line))
-            self.mgr.say(n, line)
-            self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": line, "action": "none", "emotion": None, "rel": self.mgr.rel_view(n)})
+                th["told"] = True
+                words, said = " ".join(th["say"] or th.get("meant_to_say") or []), th.get("said") or {}
+                th["apply"](dict(said, say=words or "...", action=th.get("act") or "none", others=th.get("others") or []) if words or th.get("act") else None)
+                th["say"] = []
         th["k"] += 1
-        if more and th["k"] < STEPS and n.alive:
+        if again and n.alive:
             did = "; ".join("%s(%s)" % (k, ", ".join("%s=%s" % (x, y) for x, y in a.items() if x != "others")[:160]) for k, a in calls)
             th["msgs"] = th["msgs"] + [{"role": "assistant", "content": did}, {"role": "user", "content": "What came of it:\n- %s\n\nGo on." % "\n- ".join("%s: %s" % (k, w) for k, _, w in back)}]
             self.open[n.id] = th

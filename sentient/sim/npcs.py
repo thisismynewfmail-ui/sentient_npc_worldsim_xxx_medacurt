@@ -7124,7 +7124,7 @@ class NPCManager:
                                "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"), "store": None,
                                "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-40:]})
             return True
-        if (side is not None or why) and not n.body.unconscious:
+        if (side is not None or why in ("flee", "hide")) and not n.body.unconscious:
             # coming for the player, running from them, hiding, in a bad way: caught in the middle of it, they answer - and may be
             # talked out of it
             line = pl.greeting(n, side, why)
@@ -7137,6 +7137,7 @@ class NPCManager:
         self.engaged[n.id] = self.now() + 15
         n.mind.adjust(p.id, familiarity=0.02)
         first = n.mind.rel_of(p.id)["n"] <= 1
+        line = None
         if n.d.get("display"):
             # held in a Display Stand's field: they answer from it, and only what reaches them through it is offered
             if not n.body.unconscious:
@@ -7153,6 +7154,8 @@ class NPCManager:
             menu = ["talk", "hire", "come", "thoughts", "favorite"]
         else:
             line = self.rng.choice(["Yes?", "Hello there.", "Can I help you?", "Hm?"]) if first else self.rng.choice(["Oh, hello again!", "What can I do for you?", "Good to see you."])
+            if why:
+                line = pl.greeting(n, side, why)
             if pl.scene(n)[1] and self.rng.random() < 0.5:
                 line = "%s %s" % (line, pl.scene_words(n))              # (they are in the middle of something, and not alone)
             self.say(n, line)
@@ -7173,6 +7176,7 @@ class NPCManager:
         if not n.d.get("species") and not n.d.get("display"):
             mm["parley"] = pl.view()
         mm["offers"] = self.s.hire.standing(n)
+        mm["line"] = line
         mm["call"] = bool(call)
         rig = ANDROIDS.rig_item(self, n)
         if rig:

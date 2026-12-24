@@ -296,7 +296,7 @@ export class Game extends Emitter {
     // (they have had enough, and end it themselves: a blow, a run, a turned back)
     on('parley_over', (m) => { this.parley = null; const w = this.ui.find('npc'); setTimeout(() => { if (w && w.obj && w.obj.id === m.id) this.ui.close(w); }, m.why === 'leave' ? 1100 : 450); });
     on('sheathe', () => { this.player.drawn = false; this.player.wTold = 0; });
-    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
+    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m), { veil: 'talk' }); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
       const w = this.ui.find('npc');
