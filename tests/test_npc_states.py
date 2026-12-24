@@ -237,6 +237,7 @@ def main():
         if bare2 is not None:
             s.clock.t = (s.clock.day + 10.0 / 24.0 - 0.25) * 1200.0            # (in the morning, and rested: nobody goes to bed over it)
             bare2.body.energy = 0.95
+            bare2.d["wardrobe"], bare2.wallet = {}, 0.0                         # (nothing at home, nothing to buy it with)
             c2 = nav.nearest_standable(w, int(bare2.pos[0]), int(bare2.pos[1]), int(bare2.pos[2]), 2)
             for slot in list(bare2.outfit):
                 if slot not in keep:                     # down to their underwear, as above: they need something on

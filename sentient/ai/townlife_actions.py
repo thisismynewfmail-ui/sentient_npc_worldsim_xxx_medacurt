@@ -421,7 +421,9 @@ def candidates(brain, ctx, n, add, sch, exposed):
     e = life.told_to_go(n)
     if e is not None:
         add(1.35, LeaveShop, "They're closing", building=e)
-    wish = life.keeper_wish(n) if n.profession and not sch["night"] else None
+    wish = life.keeper_wish(n) if n.profession and not n.sleeping else None
+    if wish is not None and sch["night"] and (wish[0] != "lock" or not life.just_shut(wish[1]) or math.dist(n.pos, _door(wish[1]) or n.pos) > 90.0):
+        wish = None                                       # (in bed by now - but whoever keeps a late house locks it before that)
     if wish is not None:
         what, e = wish
         if what == "lock":
