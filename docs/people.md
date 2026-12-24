@@ -77,7 +77,7 @@ blood and dirt are painted where they always were. The eyes sit where the genes 
 `life/anatomy.py` has for an eye and back, so whoever is shot in the eye that is seen is shot in the eye.
 
 **Always dressed underneath.** `smallclothes` puts a plain base layer on whoever has none of their own. No garment taken off, no switch and no skin file
-gets past it, at any age; and nobody under eighteen is looked at without their clothes (`suit.js worn`, `layered`).
+gets past it, at any age; and nobody under eighteen is looked at without their clothes (`suit.js worn`, `layered`). The one exception is the adult female form: `underskin` paints her body as herself (breasts, vulva, anus) and the plain layer steps back from those regions (`body.js femaleAnatomy`).
 
 ## Skin files
 
