@@ -11,8 +11,8 @@
   }
  },
  "id": "d3-lavage",
- "run": "wf_3d2daede-9f0",
- "started": "2026-12-23T23:48:56.818Z",
+ "run": "wf_b73124b6-70c",
+ "started": "2026-12-24T23:40:17.273Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a8d9675355ed68bf4",
+   "aea564dfd76cab2ab",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-lavage",
- "head": "dadee441bacc4c805c55fae9ef3650fea9594486",
+ "head": "cf8e477143e263b37277e5951fb8af5a9c74d7ce",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:57Z"
+ "as_of": "2026-12-24T23:49Z"
 }
