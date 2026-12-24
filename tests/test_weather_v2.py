@@ -479,6 +479,39 @@ def unload_all(s):
     writer.flush()
 
 
+def make_spots(s, want, size, apart, have):
+    """Hilly country has few level meadows: patches of it are levelled and laid with grass until there are as many as wanted."""
+    from sentient.sim import weather as W
+    from sentient.world import blocks as B
+    w, wx, p, reg = s.world, s.weather, s.player, s.townreg
+    grass, dirt, h, out = B.bid("grass"), B.bid("dirt"), size // 2, list(have)
+    px, pz = int(p.pos[0]), int(p.pos[2])
+    cand = sorted(((x, z) for x in range(px - 50, px + 51, 3) for z in range(pz - 50, pz + 51, 3) if max(abs(x - px), abs(z - pz)) > 7), key=lambda q: abs(q[0] - px) + abs(q[1] - pz))
+    for (x, z) in cand:
+        if len(out) >= want:
+            break
+        R = range(-h - 1, h + 2)
+        ys = [w.surface_y(x + a, z + b) for a in R for b in R]
+        if any(v is None or v == 255 or v > 78 or v < 49 for v in ys) or max(ys) - min(ys) > 5 or any(abs(x - q[0]) < apart + 2 * h and abs(z - q[2]) < apart + 2 * h for q in out):
+            continue
+        if any(reg.building_at(x + a, z + b) or B.IS_LIQUID[w.get(x + a, w.surface_y(x + a, z + b), z + b)] for a in R for b in R):
+            continue
+        cols = [s.wm.column(x + a, z + b) for a in (-h - 1, 0, h + 1) for b in (-h - 1, 0, h + 1)]
+        if any(W.ICE_F[c[1]] < 1.0 or abs(W.SNOW_F[c[1]] - 1.0) > 0.01 for c in cols) or wx._perm(cols[4][1], sorted(ys)[len(ys) // 2], x, z) >= 0:
+            continue
+        y = sorted(ys)[len(ys) // 2]
+        for a in R:
+            for b in R:
+                for yy in range(max(ys) + 6, y, -1):
+                    if w.get(x + a, yy, z + b):
+                        w.set(x + a, yy, z + b, 0)
+                for yy in range(min(ys), y):
+                    w.set(x + a, yy, z + b, dirt)
+                w.set(x + a, y, z + b, grass)
+        out.append((x, y, z))
+    return out
+
+
 def open_spots(s, want, size, apart, avoid=()):
     """Open flat grass in the loaded chunks round the player: centres (x, y, z) of size x size patches at one height with
     nothing on them, in a lowland biome where snow lies as usual (factor 1, none lasting), in no town's building."""
@@ -610,6 +643,7 @@ def fixes(app, conn, data):
     sync_all_now()
     p.pos = list(start)
     big = open_spots(s, 2, 3, 4)                         # 5 x 5: the pond, the roof (and a fence post beside it)
+    big = big if len(big) == 2 else make_spots(s, 2, 3, 6, big)
     flowers = open_spots(s, 6, 1, 3, avoid=[(q[0], q[1], q[2], 4) for q in big])
     check(len(big) == 2 and len(flowers) == 6, "found open grass near the start for the pond and the roof (%d) and six flowers (%d)"
           % (len(big), len(flowers)))
@@ -1154,10 +1188,10 @@ def node_check():
     try:
         import re
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+        clientjs.top(tmp)
         clientjs.folder(tmp)
-        for name, src in (("shapes.mjs", "shapes.js"), ("biomes.mjs", "biomes.js"), ("emitters.mjs", "emitters.js"), ("mesher.mjs", "mesher_worker.js"),
-                          ("particles.mjs", "particles.js"), ("util.mjs", "util.js"), ("world.mjs", "world.js"), ("net.mjs", "net.js"),
-                          ("cloudfield.mjs", "cloudfield.js")):
+        clientjs.folder(tmp, "far")
+        for name, src in (("mesher.mjs", "mesher_worker.js"),):
             with open(os.path.join(ROOT, "web", "js", src), "r", encoding="utf-8") as f:
                 txt = clientjs.mjs(f.read())
             txt = txt.replace("from 'three'", "from 'file://%s'" % three)

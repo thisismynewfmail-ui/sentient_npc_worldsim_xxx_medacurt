@@ -34,8 +34,9 @@ def table():
     ids = [B.BY_NAME["k_" + d["kind"]]["id"] for d in K.DEFS]
     first = list(range(ids[0], ids[0] + K.FIRST))
     second = list(range(B.INNER_WALL + 1, B.INNER_WALL + 1 + K.SECOND - K.FIRST))
-    after = len(B.BLOCKS) - (len(ids) - K.SECOND)
-    check(ids == first + second + list(range(after, len(B.BLOCKS))) and B.INNER_WALL == first[-1] + 1, "their ids run on in the table's order, the inner wall and the steps of paving between")
+    third = list(range(ids[K.SECOND], ids[K.SECOND] + K.THIRD - K.SECOND))
+    rest = list(range(len(B.BLOCKS) - (len(ids) - K.THIRD), len(B.BLOCKS)))
+    check(ids == first + second + third + rest and B.INNER_WALL == first[-1] + 1, "their ids run on in the table's order, the inner wall and the steps of paving between")
     check(all(K.BY_KIND[d["pair"]]["pair"] == d["kind"] for d in K.DEFS if d["pair"]), "a pair's halves name each other")
     check(all(B.PAIR[B.PAIR[i]] == i for i in ids if B.PAIR[i]), "and so do their blocks")
     gone(K, B)
