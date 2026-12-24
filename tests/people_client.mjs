@@ -40,13 +40,40 @@ const out = await p.evaluate(async (D) => {
   broken.length = 0; for (const s of HAIR_NAMES) for (const hat of [null, 'straw', 'helmet', 'hood', 'circlet']) { const m = build({ ...(s === 'receding' ? G : F), hairstyle: { style: s, facial: 'none' }, outfit: { ...F.outfit, ...(hat ? { hat: { k: 'cloth:x', slot: 'hat', q: 1, col: '#aa8844', col2: '#222222', pat: 'solid', seed: 3, shape: { kind: 'hat', style: hat } } } : { hat: undefined }) } }, s + ' under ' + hat); if (m) m.dispose(); }
   ok(!broken.length && HAIR_NAMES.length > 50, `every head of hair can be made, under every kind of hat (${HAIR_NAMES.length})` + (broken.length ? ': ' + broken.slice(0, 4).join('; ') : '')); void COVER;
 
-  // ---------------------------------------------------------------- what is under it: always something on
+  // ---------------------------------------------------------------- what is under it: the plain layer, and the female form
+  // Men and children are still in their smallclothes whatever their age. An adult woman painted as herself is the exception:
+  // her anatomy is the point, so the plain layer does not go over it. The sites are face-local texels (faceIter's fx/fy) on
+  // the trunk's front and back faces, read off the real atlas the real build painted.
   const skinless = []; for (const age of [6, 15, 30, 70]) for (const sex of ['f', 'm']) {
     const m = make({ ...(sex === 'f' ? F : G), age, outfit: {}, layers: null }), C = m.C, L = C.L.body, U = 2, d = m.skin.canvas.getContext('2d').getImageData(0, 0, 256, 256).data, tone = C.sk, AT = 256, far = (x, y) => { const i = ((L.base[1] + 4) * U + y) * AT * 4 + ((L.base[0] + 4) * U + x) * 4; return Math.abs(d[i] - tone[0]) + Math.abs(d[i + 1] - tone[1]) + Math.abs(d[i + 2] - tone[2]) > 40; };
     const leg = C.L.rleg, lf = (x, y) => { const i = ((leg.base[1] + 4) * U + y) * AT * 4 + ((leg.base[0] + 4) * U + x) * 4; return Math.abs(d[i] - tone[0]) + Math.abs(d[i + 1] - tone[1]) + Math.abs(d[i + 2] - tone[2]) > 40; };
-    let hip = 0, chest = 0; for (let x = 3; x < 13; x++) { hip += far(x, 21) && far(x, 22); chest += far(x, 7) && far(x, 8); } if (hip < 9 || ((sex === 'f' || age < 13) && chest < 9)) skinless.push(`${sex} ${age}: hips ${hip}, chest ${chest}`); void lf; m.dispose();
+    let hip = 0, chest = 0; for (let x = 3; x < 13; x++) { hip += far(x, 21) && far(x, 22); chest += far(x, 7) && far(x, 8); } if (!(sex === 'f' && age >= 18) && (hip < 9 || ((sex === 'f' || age < 13) && chest < 9))) skinless.push(`${sex} ${age}: hips ${hip}, chest ${chest}`); void lf; m.dispose();
   }
-  ok(!skinless.length, 'whoever has nothing on is still in their smallclothes, whatever their age' + (skinless.length ? ': ' + skinless.join('; ') : ''));
+  ok(!skinless.length, 'whoever has nothing on is still in their smallclothes, whatever their age (an adult woman painted as herself is the exception)' + (skinless.length ? ': ' + skinless.join('; ') : ''));
+  // the female form, on the real pipeline: one person, painted as a woman and as a man and as a child - the same seed, the
+  // same tone, the same genes, only the sex and age as the measure reads them. Sites are face-local texels (faceIter's
+  // fx/fy) on the trunk's front and back faces, read off the atlas the real build painted: front [u+4, v+4], back [u+16, v+4].
+  const pxOf = (m, face, x, y) => { const C = m.C, L = C.L.body, U = 2, F = face === 'front' ? [L.base[0] + 4, L.base[1] + 4] : [L.base[0] + 16, L.base[1] + 4], d = m.skin.canvas.getContext('2d').getImageData(0, 0, 256, 256).data, i = ((F[1] * U + y) * 256 + F[0] * U + x) * 4; return [d[i], d[i + 1], d[i + 2]]; };
+  const dsum = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+  const lumOf = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11;
+  const aF = make({ ...F, age: 30, outfit: {}, layers: null }), aM = make({ ...F, sex: 'm', age: 30, outfit: {}, layers: null }), aKid = make({ ...F, age: 9, outfit: {}, layers: null }), aKidM = make({ ...F, sex: 'm', age: 9, outfit: {}, layers: null });
+  const at = (m, face, x, y) => pxOf(m, face, x, y);
+  const sites = { nippleL: ['front', 4, 6], nippleR: ['front', 11, 6], moundL: ['front', 4, 4], moundR: ['front', 11, 4], sternum: ['front', 7, 7], vulva: ['front', 7, 21], mons: ['front', 7, 19], cheekL: ['back', 3, 17], cheekR: ['back', 12, 17], cleft: ['back', 7, 15], anus: ['back', 7, 22], plain: ['front', 1, 1] };
+  const nums = {}; for (const [nm, [f, x, y]] of Object.entries(sites)) nums[nm] = { f_vs_m: dsum(at(aF, f, x, y), at(aM, f, x, y)), child_vs_m: dsum(at(aKid, f, x, y), at(aKidM, f, x, y)), lum_f: lumOf(at(aF, f, x, y)), lum_m: lumOf(at(aM, f, x, y)) };
+  console.log('  anatomy sites: ' + JSON.stringify(nums));
+  const bad2 = [];
+  for (const nm of ['nippleL', 'nippleR']) if (nums[nm].f_vs_m < 25) bad2.push(`${nm}: not distinct from the man (${nums[nm].f_vs_m})`);
+  if (nums.sternum.f_vs_m > 6) bad2.push(`between the breasts: not plain (${nums.sternum.f_vs_m})`);
+  if (!(nums.moundL.lum_f > nums.moundL.lum_m) || !(nums.moundR.lum_f > nums.moundR.lum_m)) bad2.push('the mounds do not read as light');
+  if (nums.vulva.f_vs_m < 100) bad2.push(`the vulva does not show (${nums.vulva.f_vs_m})`);
+  if (nums.anus.f_vs_m < 100) bad2.push(`the anus does not show (${nums.anus.f_vs_m})`);
+  if (!(nums.anus.lum_f < nums.cleft.lum_f)) bad2.push('the anus is not darker than the cleft');
+  if (nums.cleft.f_vs_m < 1 || nums.cleft.f_vs_m > 20) bad2.push(`the cleft is not a whisper (${nums.cleft.f_vs_m})`);
+  for (const nm of ['cheekL', 'cheekR']) if (nums[nm].f_vs_m > 6) bad2.push(`${nm}: shaded (should be plain, ${nums[nm].f_vs_m})`);
+  if (nums.plain.f_vs_m > 6) bad2.push(`the plain corner is not plain (${nums.plain.f_vs_m})`);
+  for (const nm of ['nippleL', 'vulva', 'anus']) if (nums[nm].child_vs_m > 6) bad2.push(`a child is not the plain mannequin at the ${nm} (${nums[nm].child_vs_m})`);
+  for (const m of [aF, aM, aKid, aKidM]) m.dispose();
+  ok(!bad2.length, 'the adult woman is painted as herself: two nipples centred on their mounds, the vulva at the belly floor, the anus at the foot of a whisper of a cleft, the man and the child plain' + (bad2.length ? ': ' + bad2.join('; ') : ''));
 
   // ---------------------------------------------------------------- layer by layer; a skin file
   const hat = { k: 'cloth:x', slot: 'hat', q: 1, col: '#aa8844', col2: '#222222', pat: 'solid', seed: 3, shape: { kind: 'hat', style: 'beanie' } }, dressed = { ...F, hairstyle: { style: 'high_ponytail', facial: 'none' }, outfit: { ...F.outfit, hat } };
