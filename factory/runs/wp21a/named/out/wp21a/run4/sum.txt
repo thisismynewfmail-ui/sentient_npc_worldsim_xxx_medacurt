@@ -1,0 +1,15 @@
+wp21a test_hollow_panel rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234020_21486_test_hollow_panel.log
+wp21a test_hollow_safety rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234025_21588_test_hollow_safety.log
+wp21a test_hollow_registry rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234032_21771_test_hollow_registry.log
+wp21a test_hollow_background rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234020_21487_test_hollow_background.log
+wp21a test_hollow_words rc=0 33s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234037_21873_test_hollow_words.log
+wp21a test_hollow_panel_client rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234110_23393_test_hollow_panel_client.log
+wp21a test_hollow_devices rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234144_24493_test_hollow_devices.log
+wp21a test_hollow_panel_math rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234209_25109_test_hollow_panel_math.log
+wp21a test_hollow_cantor2 rc=1 25s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234215_25295_test_hollow_cantor2.log
+wp21a test_hollow_economy rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234240_25669_test_hollow_economy.log
+wp21a test_hollow_econz rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234252_25820_test_hollow_econz.log
+wp21a test_hollow_framework2 rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234307_25995_test_hollow_framework2.log
+wp21a test_hollow_logistics rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234313_26110_test_hollow_logistics.log
+wp21a test_hollow_saves rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234317_26177_test_hollow_saves.log
+wp21a test_hollow_controls_fuzz rc=0 299s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234020_21488_test_hollow_controls_fuzz.log

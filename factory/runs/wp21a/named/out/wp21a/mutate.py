@@ -23,7 +23,7 @@ MUTS = [
  ("F8 only an own bg wrapped", DV, '    rb = getattr(cls, "bg", None) ', '    rb = cls.__dict__.get("bg") ', P + ["sec_register"], {}),
  ("F9 no guard after the release hooks (the verifier's M6)", DV, '                put = hold_marks(b, m, hard=False)\n                if put:\n                    _guarded_note(getattr(k, "kind", "?"), "release", put, nid)', "                pass", P + ["sec_rx"], {}),
  ("F9b her condition not held", DV, '            for k, was in (m.get("cond") or {}).items():\n                if hasattr(b, k)', '            for k, was in ():\n                if hasattr(b, k)', P + ["sec_rx"], {}),
-("T1 a values pass at four times its cost", "tests/test_hollow_panel.py", "                P.values(r.H, r.hive, dev, 0, tab, r.D)\n            cpu, wall", "                [P.values(r.H, r.hive, dev, 0, tab, r.D) for _q in range(4)]\n            cpu, wall", P + ["sec_budget"], {}),
+("T1 a values pass at four times its cost", "tests/test_hollow_panel.py", "(pass_ms(lambda: P.values(r.H, r.hive, dev, 0, tab, r.D), lim), lim)", "(pass_ms(lambda: [P.values(r.H, r.hive, dev, 0, tab, r.D) for _q in range(4)], lim), lim)", P + ["sec_budget"], {}),
  ("T1 control", None, None, None, P + ["sec_budget"], {}),
 ]
 only = sys.argv[1:]

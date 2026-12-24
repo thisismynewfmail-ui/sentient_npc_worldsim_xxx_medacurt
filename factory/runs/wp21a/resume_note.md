@@ -1,7 +1,7 @@
 # wp21a: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-23T13:01Z).
-- Branch fp/wp21a: 80229a9f Hollow devices: release_record's docstring in the words factory-next has, so the merge is clean (WP-21a repair). Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 1** (state of 2026-12-24T00:09Z).
+- Branch fp/wp21a: dde84713 test_hollow_panel: at the bound her crown falls at her feet, not back into the hive's stock (WP-21a repair, finding 4). Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.
