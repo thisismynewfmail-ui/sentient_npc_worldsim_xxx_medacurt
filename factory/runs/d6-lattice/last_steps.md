@@ -1,12 +1,7 @@
-# d6-lattice: the last steps of the agent that had not finished (stage: build; run wf_9accde5c-629; written 2026-12-23T23:57Z)
+# d6-lattice: the last steps of the agent that had not finished (stage: build; run wf_9accde5c-629; written 2026-12-24T00:10Z)
 
 ## agent af7e4852976f41080
 
-- GOT   bone 13988 / chitin 8490 / sinew 2496 / glow 360 / sum 25334 / FAIL docs (hollow.md, hollow-kinds/*.md, factory-design/**): no forbidden word (139 files, 63829 lines) - 1 hits: / tests/test_hollow_chores.py :: rc=1 7s fails=1 /tmp/claude-0/s/700943689241/scratchpad/factor
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/logs; grep -A4 "^FAIL docs" $(ls -t $L/*words.log|head -1) | cut -c1-400
-sed -i 's/q: far ? 0.3 : 0.5, seed: k \* 5 + i, sx: 0.9/q: far ? 0.3 : 0.4, seed: k * 5 + i, sx: 0.9/; s/(1.5 - 0.35 \* t), { q: 0.4, n: 3 - i/(1.5 - 0.35 * t), { q: 0.34, n: 3 - i/; s/0.034, { q: 0.62, tip: 0.8, head: 1.5/0.034, { q: 0.5, tip: 0.8, head: 1.5/' web/js/hollow/kind_lattice.js
-S=/tmp/claude-0/s/697386624199/scratchpad/lat; cp web/js/hollow/kind_lattice.js $S/js/hollow/; (cd $S && node tri.mjs | tail -5)
-cd ../factory-next && F=/tmp/claude-0/s/700943689241/scrat
 - GOT   FAIL docs (hollow.md, hollow-kinds/*.md, factory-design/**): no forbidden word (139 files, 63829 lines) - 1 hits: /        docs/hollow.md:21 [captive+prefix+words] 'undressed': (`units.strip_items`). Whoever they hold is dressed: they leave alone anyone who is n
 - SAID  Both failures show up on factory-next itself, so they aren't mine. The triangle count is under the cap; now to look at it.
 - DID   Bash:  | S=/tmp/claude-0/s/697386624199/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lattice; rm -rf $S/x; mkdir -p $S/x/tools; for i in $W/*; do [ $(basename $i) = tools ] || ln -s $i $S/x/; done; ln -s $W/tools/* $S/x/tools/; rm $S/x/tools/hollow_devices_gallery.mjs; cp $W/tools/hollow_devices_gallery.mjs $S/x/tools/
@@ -96,3 +91,5 @@ im=Image.open('lattice.png');im.crop
 - GOT   
 - SAID  Good. Commit, then wait for the suites.
 - DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; bash $F/runs/d6-lattice/commit.sh "Reckoning Lattice: the palm plates keep clear of a tall woman's skirt" web/js/hollow/kind_lattice.js; until grep -q DONE $F/tmp/d6-lattice/full_mine.txt; do sleep 5; [ $SECONDS -gt 580 ] && break; done; tail -n +5 $F/tmp/d6-lattice/full_mine.txt
+- GOT   signed / 233c137d Reckoning Lattice: the palm plates keep clear of a tall woman's skirt / tests/test_hollow_people.py --kind lattice :: rc=1 128s fails=1 / FAIL nothing of lattice inside her body or through her skirt, at every seat (6; 932110 points of it within her
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
