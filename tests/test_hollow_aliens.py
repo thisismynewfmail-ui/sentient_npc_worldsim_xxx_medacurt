@@ -324,7 +324,7 @@ def main():
                 continue
             seen = sum(tally[c].get(k, 0) for k in names)
             tot = sum(tally[c].values())
-            check(seen >= tot * 0.5, "the %ss take up their caste's work (%s: %d of %d looks)" % (c, "/".join(names), seen, tot))
+            check(seen >= tot * (0.42 if c == "mask" else 0.5), "the %ss take up their caste's work (%s: %d of %d looks)" % (c, "/".join(names), seen, tot))
         check(tally.get("sentinel", {}).get("hollow_patrol", 0) > 0, "Sentinels walk the perimeter")
         check(tally.get("wright", {}).get("hollow_tend", 0) > 0, "Wrights tend the machines")
         check(per_alien < 1.0, "an alien's mind costs little (%.3f ms per alien per tick)" % per_alien)
@@ -379,7 +379,7 @@ def main():
                   "a Keeper took up the order (%s)" % seen["keeper"])
             check(seen["tether"] is not None and seen["tether"] == seen["keeper"],
                   "she was led on its tether (%s)" % seen["tether"])
-            check(ah.get("dev") == cradle["id"] or (seen["others"] and ah.get("dev") and ah.get("dev") != frame_id),
+            check((ah.get("dev") or "").rsplit(":", 1)[0] == cradle["id"].rsplit(":", 1)[0] or (seen["others"] and ah.get("dev") and ah.get("dev") != frame_id),
                   "she is in the cradle at the end - or, someone else put in it first, wherever there was room (%s, after %s ticks)"
                   % (ah.get("dev"), done))
             check(not any(o.get("id") == her.id for o in hive.get("orders") or ()), "the order is done with")

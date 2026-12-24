@@ -9,6 +9,11 @@ import './icons.js';
 import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
 import { Fixtures } from './fixtures.js';
+import { PlantView } from './plant/view.js';
+import { HOT } from './mat.js';
+import { DIRT } from './plant/hall.js';
+import { PlantPanel, IntakeWindow, StoreWindow } from './plant/windows.js';
+import { uiConfirm } from '../dialog.js';
 import { setSeen, lying, inHand, lookOf } from './held.js';
 import { setWornSeen, setWind, Aloft } from './worn.js';
 import { seeded } from './kit.js';
@@ -19,14 +24,59 @@ export class Androids {
     this.fixtures = game.reg && game.scene ? new Fixtures(game) : null;                    // the machines, the bins, the pods
     this.lamps = game.scene ? new Lamps(game) : null;                                      // lights that go about with somebody
     this.yard = new YardSound(game);                                                       // ... and what one hears of them coming
+    this.plants = new Map();                                                               // the reclamation plants near by, running (plant/view.js)
     const who = (id) => { const e = game.entities && game.entities.map.get(id); return e && e.last ? (game.entities.speech.has(id) ? { ...e.last, speech: 1 } : e.last) : null; }; setSeen(who); setWornSeen(who); this.who = who;
     setWind(() => { const v = game.env && game.env.target; return v ? [v.windDir[0], v.windDir[1], v.wind] : [1, 0, 0.3]; });
   }
-  update(dt) { this.t += dt; if (this.lamps) this.lamps.update(dt); this.yard.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
+  update(dt) { this._plants(dt); this.t += dt; if (this.lamps) this.lamps.update(dt); this.yard.update(dt); this._kite(dt); if (this.fixtures) this.fixtures.update(dt); if (this.weld) this._weld(dt); }
+
+  // ---- the reclamation plants (sentient/androids/plant): what the server says of one goes to its view
+  onPlant(m) {
+    if (!this.game.scene) return; let p = this.plants.get(m.key);
+    if (m.a === 'full') { if (p) p.dispose(); try { this.plants.set(m.key, new PlantView(this.game, m)); } catch (e) { console.error('a plant:', e); this.plants.delete(m.key); } }
+    else if (!p) return; else if (m.a === 'ev') p.onEv(m.ev); else if (m.a === 'mv') p.onMv(m.l, m.r); else if (m.a === 'gone') { p.dispose(); this.plants.delete(m.key); }
+  }
+  _plants(dt) { let air = null; for (const p of this.plants.values()) { try { p.update(dt); } catch (e) { p.fail('a frame', e); } if (p.air.k > (air ? air.k : 0)) air = p.air; } this.air = air; }
+  // somebody on a hook, a belt, a shelf: [x, y, z, how tall, how wide, are they to be seen], from their snapshot's ad.pl
+  // how light it is somewhere, s and b: of the day and of the building's own light.  In the hall of a works that is the lamps' doing, and the fire's (plant/hall.js).  -> [s, b]
+  glow(x, y, z, s, b) {
+    for (const p of this.plants.values()) { const h = p.hall; if (!h || p.far > 1 || !h.has(x, z)) continue; let f = 0; for (const q of HOT.uHot.value) if (q.w > 0.02) f += q.w / (1 + 0.09 * ((q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2)); return [s * DIRT, Math.min(1.1, h.left(b) + 0.66 * h.at(x, y, z) + 0.06 + 0.16 * f)]; }
+    return [s, b];
+  }
+  whereIn(pl, id) { const p = pl && this.plants.get(pl[0]); return p ? p.where(id) : null; }
+  // what takes whoever stands there with it: a running belt
+  carry(pos) { for (const p of this.plants.values()) { const v = p.far < 1 ? p.carry(pos) : null; if (v) return v; } return null; }
+  // the machines that are somebody (fixtures.js, dev/): one is told to do something; where one has hold of who is in it; somebody who is only being made
+  // a machine begins.  Whoever set it going wants to see that, and not the window it was set going from: the window steps aside (what comes of it is said, shown or handed
+  // over when the machine has got that far, and another E brings the window back).  A dial turned, a key pressed is over before one has looked up: for those it stays
+  onOp(m) {
+    const me = this.game.playerId || 'player';
+    if (!m.end && m.dur >= 4.4 && (!m.by || m.by === me)) { const a = this.window(), w = this.works(); if (a && a.id === m.id) this._aside('android'); else if (w && (m.k === 'recycler_press' || m.k === 'assembly_cradle')) this._aside('works'); }
+    if (this.fixtures) this.fixtures.onOp(m);
+  }
+  _aside(kind) { const ui = this.game.ui, w = ui.find(kind); if (!w || w.going) return; w.going = 1; if (w.el) w.el.classList.add('aside'); setTimeout(() => { if (ui.windows.includes(w)) ui.close(w); }, 230); }
+  poseOf(id) { return this.fixtures ? this.fixtures.pose(id) : null; }
+  hidden(id) { return !!this.fixtures && this.fixtures.hidden(id); }
+  // the name of the machine a cell is part of
+  // what one points at in a works: [its name, what a hand does there]
+  pointed(b, t) {
+    if (b.name === 'plant_stop') return ['Emergency Stop', 'press']; if (b.name === 'plant_cube') return ['Cube', 'look'];
+    if (/belt|slat|sill/.test(b.name)) { for (const p of this.plants.values()) { const q = p.far < 1 && t.point ? p.lies(t.point) : null; if (q && q.name) return [q.name, q.who ? 'take hold' : q.k === 'part' || q.k === 'ingot' ? 'take' : 'look']; } return [b.label, 'look']; }
+    return [this.machineAt(t.x, t.y, t.z) || b.label, 'look'];
+  }
+  machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
+
+  // its windows (plant/windows.js): a machine's own, the counter's, the shop's - and what is asked before somebody who is awake goes in
+  onPlantWindow(m) {
+    const ui = this.game.ui, K = { plant_panel: ['plant', PlantPanel], plant_intake: ['plant_intake', IntakeWindow], plant_store: ['plant_store', StoreWindow] }[m.t], shut = (k) => { const w = ui.find(k); if (w) { w.obj.gone = true; ui.close(w); } };
+    if (m.t === 'plant_close') { shut('plant_intake'); shut('plant_store'); return; } if (m.t === 'plant_sure') { const w = ui.find('plant_intake'); if (w && m.id === null) w.obj.sure(m); else this._feedSure(m); return; }
+    const w = ui.find(K[0]); if (w && (K[0] !== 'plant' || (w.obj.m.k === 'mains') === (m.k === 'mains'))) { w.obj.refresh(m); return; } if (w) shut(K[0]); if (!m.first) return; this.game.openWin(new K[1](this.game, m), { dim: K[0] === 'plant' && m.k !== 'mains' ? false : undefined });
+  }
+  async _feedSure(m) { if (await uiConfirm(`${m.name} is awake, and has seen where you are taking them.`, { title: m.label, ok: 'Put them in', cancel: 'Let them be', danger: true, icon: 'warn' })) this.game.link.send({ t: 'plant_op', key: m.key, id: m.id, op: 'feed', arg: m.arg, sure: true }); }
 
   // your own kite, while it is up: the string goes from your hand
   _kite(dt) {
-    const g = this.game, L = g.inv && g.inv.slots ? g.inv.slots : [], it = g.scene && g.camera ? L.slice(0, 9).find((q) => q && q.rig === 'kite' && q.rs && q.rs.up) : null;
+    const g = this.game, L = g.inv && g.inv.slots ? g.inv.slots : [], it = g.scene && g.camera ? [L[g.inv.hotbar]].find((q) => q && q.rig === 'kite' && q.rs && q.rs.up) : null;
     if (!it) { if (this.kite) { this.kite.dispose(); this.kite = null; } return; }
     if (this.kite && this.kite.look !== it.look) { this.kite.dispose(); this.kite = null; } if (!this.kite) { this.kite = new Aloft(it.look, g.scene); this.kite.look = it.look; }
     const c = g.camera.position, y = g.player.yaw || 0, q = this.who(it.aid) || {}; this.kite.step(dt, new THREE.Vector3(c.x + Math.cos(y) * 0.28 - Math.sin(y) * 0.45, c.y - 0.3, c.z - Math.sin(y) * 0.28 - Math.cos(y) * 0.45), Math.max(0.12, g.env ? g.env.daylight : 1), { expr: q.expr || ['scared', 0.6], speech: q.speech ? 1 : 0, uncon: !!q.uncon, yaw: 0, ad: { c: 1, f: 'head', car: 1 } });
@@ -91,6 +141,11 @@ export class Androids {
       case 'sever': au._burst(900, 0.16, 0.6 * v, 0.9); au._burst(3200, 0.12, 0.35 * v, 4, 'bandpass', 0.05); break;
       case 'spark': for (let i = 0; i < 4; i++) au._burst(3800 + i * 500, 0.03, 0.35 * v, 5, 'bandpass', i * 0.05); break;
       case 'weld': for (let i = 0; i < 6; i++) au._burst(4200, 0.05, 0.2 * v, 3, 'bandpass', i * 0.09); break;
+      // (at a reclamation works: the red button, the hook that lets go, a lever, a shove)
+      case 'estop': au._burst(300, 0.08, 0.9 * v, 1.2); au._tone(m.on ? 220 : 96, 0.5, 0.4 * v, 'square', m.on ? 0.3 : 1.8, 0.05); break;
+      case 'unhook': au._burst(1900, 0.04, 0.5 * v, 6); au._tone(620, 0.4, 0.2 * v, 'triangle', 0.7, 0.03); au._burst(300, 0.2, 0.5 * v, 0.9, 'lowpass', 0.32); break;
+      case 'lever': au._burst(900, 0.05, 0.5 * v, 3); au._tone(130, 0.12, 0.3 * v, 'square', 0.7, 0.06); au._burst(420, 0.1, 0.5 * v, 1.2, 'bandpass', 0.16); break;
+      case 'shoved': au._burst(260, 0.14, 0.8 * v, 0.9, 'lowpass'); { const P = this.game.player; if (P && Array.isArray(m.v) && !P.noclip) { P.vel[0] += m.v[0]; P.vel[1] += m.v[1] || 0; P.vel[2] += m.v[2] || 0; P.camKick = (P.camKick || 0) + 0.05; } } break;      // (somebody who works there has pushed you: always at a machine)
       case 'press': au._tone(70, 0.9, 0.5 * v, 'sawtooth', 0.5); au._burst(260, 0.6, 0.6 * v, 0.7, 'lowpass', 0.3); break;
       case 'tend': au._burst(1300, 0.08, 0.25 * v, 2); break;
       case 'sing': this._sing(m, v); break;
@@ -101,7 +156,7 @@ export class Androids {
       case 'bell': for (let i = 0; i < Math.min(12, m.count || 3); i++) { au._tone(392, 1.5, 0.16 * v, 'sine', 0.995, i * 1.1); au._tone(987, 0.8, 0.06 * v, 'sine', 0.99, i * 1.1); au._burst(2200, 0.03, 0.12 * v, 5, 'bandpass', i * 1.1); } break;
       case 'siren': for (let i = 0; i < 3; i++) { au._tone(380, 1.0, 0.24 * v, 'sawtooth', 2.1, i * 1.9); au._tone(800, 0.9, 0.24 * v, 'sawtooth', 0.48, i * 1.9 + 0.95); } break;
       case 'arcade': (m.win ? [523, 659, 784, 1047, 1319] : [440, 392, 330, 247]).forEach((f, i) => au._tone(f, 0.1, 0.09 * v, 'square', 1, i * 0.08)); break;
-      case 'strike': au._burst(180, 0.12, 0.8 * v, 1, 'lowpass'); au._tone(240, 0.5, 0.12 * v, 'triangle', 1 + 2.4 * (m.h || 0.5), 0.04); if (m.bell) { au._tone(1568, 1.6, 0.26 * v, 'sine', 0.995, 0.5); au._tone(2349, 0.9, 0.14 * v, 'sine', 0.99, 0.5); au._tone(3951, 0.4, 0.06 * v, 'sine', 0.98, 0.5); } au._burst(420, 0.08, 0.4 * v, 1.4, 'bandpass', 0.6 + Math.sqrt((m.h || 0.5) * 2.4 / 4.9)); break;
+      case 'strike': au._burst(180, 0.12, 0.8 * v, 1, 'lowpass'); au._tone(240, 0.5, 0.12 * v, 'triangle', 1 + 2.4 * (m.h || 0.5), 0.04); if (m.bell) { au._tone(1568, 1.6, 0.26 * v, 'sine', 0.995, 0.5); au._tone(2349, 0.9, 0.14 * v, 'sine', 0.99, 0.5); au._tone(3951, 0.4, 0.06 * v, 'sine', 0.98, 0.5); } au._burst(420, 0.08, 0.4 * v, 1.4, 'bandpass', 0.6 + Math.sqrt((m.h || 0.5) * 1.42 / 0.86 / 4.9)); break;
       case 'water': for (let i = 0; i < 5; i++) au._burst(900 + Math.random() * 900, 0.16, 0.16 * v, 1.2, 'bandpass', i * 0.13); for (let i = 0; i < 3; i++) au._tone(500 + i * 130, 0.07, 0.06 * v, 'sine', 1.7, 0.1 + i * 0.19); break;
       case 'fire': au._burst(320, 0.9, 0.34 * v, 0.6, 'lowpass'); for (let i = 0; i < 6; i++) au._burst(2400, 0.02, 0.2 * v, 4, 'bandpass', 0.1 + Math.random() * 0.8); break;
       case 'toast': au._burst(1800, 0.03, 0.22 * v, 4); au._tone(180, 0.05, 0.1 * v, 'square', 0.8); au._burst(2600, 0.04, 0.5 * v, 5, 'bandpass', 1.02); au._tone(320, 0.14, 0.2 * v, 'triangle', 2.2, 1.02); break;
@@ -151,7 +206,7 @@ export class Androids {
     else if (a === 'bite') A.debris([p[0], p[1] + 0.2, p[2]], { n: 5, color: 0x6a1a16, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.7 });
     else if (m.k && String(m.k).startsWith('head_')) {
       if (this.fixtures) this.fixtures.work(p);
-      if (a === 'strike') { const e = this.game.entities && this.game.entities.map.get(m.id); if (e && e.model) e.model.up = { t: 0, h: Math.min(2.42, (m.h || 0.5) / 0.86 * 2.42) }; if (m.bell) setTimeout(() => { if (this.game) A.sparks([p[0], p[1] + 2.9, p[2]], up, 0xffe08a, 16); }, 500); }
+      if (a === 'strike') { const e = this.game.entities && this.game.entities.map.get(m.id); if (e && e.model) e.model.up = { t: 0, h: Math.min(1.42, (m.h || 0.5) / 0.86 * 1.42) }; if (m.bell) setTimeout(() => { if (this.game) A.sparks([p[0], p[1] + 1.9, p[2]], up, 0xffe08a, 16); }, 500); }
       else if (a === 'water') A.debris([p[0], p[1] + 0.05, p[2]], { n: 10, color: 0x9fd8ea, size: 0.022, dir: up, push: 0.7, speed: 1.1, life: 0.7 });
       else if (a === 'fire') { A.sparks([p[0], p[1] - 0.1, p[2]], up, 0xffa040, 8); A.smoke([p[0], p[1] + 1.3, p[2]], { n: 3, size: 0.16, life: 1.6, grow: 2.2, color: 0x8a8a8a, rise: 0.6 }); }
       else if (a === 'toast') setTimeout(() => { if (this.game) A.debris([p[0], p[1] + 0.1, p[2]], { n: 6, color: 0x8a5a28, size: 0.02, dir: up, push: 1, speed: 1.1, life: 0.7 }); }, 1020);

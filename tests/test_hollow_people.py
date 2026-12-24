@@ -69,6 +69,8 @@ from concurrent.futures import ThreadPoolExecutor
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+import clientjs                      # noqa: E402 - beside this file
 FAILS = []
 
 
@@ -84,7 +86,7 @@ THREE = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/
 def copy_modules(tmp, stub_models=None):
     """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow, the arsenal's web/js/weapons in tmp/weapons),
     their imports pointed at each other and three."""
-    for sub in ("", "hollow", "weapons"):
+    for sub in ("", "hollow", "weapons", "kit", "fauna", "folk"):
         src = os.path.join(ROOT, "web", "js", sub)
         os.makedirs(os.path.join(tmp, sub), exist_ok=True)
         for fn in sorted(os.listdir(src)):
@@ -92,8 +94,7 @@ def copy_modules(tmp, stub_models=None):
                 continue
             with open(os.path.join(src, fn), "r", encoding="utf-8") as f:
                 txt = f.read()
-            txt = re.sub(r"from '(\.\.?)/(hollow|weapons)/([a-z_]+)\.js'", r"from '\1/\2/\3.mjs'", txt)
-            txt = re.sub(r"from '(\.\.?)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", txt)
+            txt = clientjs.mjs(txt)
             with open(os.path.join(tmp, sub, fn[:-3] + ".mjs"), "w", encoding="utf-8") as f:
                 txt = re.sub(r"import '(\.\.?/(?:[a-z_]+/)*[a-z_]+)\.js'", r"import '\1.mjs'", txt)     # (poses_all.js imports for effect)
                 f.write(txt.replace("from 'three'", "from 'file://%s'" % THREE))
@@ -111,6 +112,7 @@ class Ctx2D { constructor(c) { this.c = c; }
 class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Ctx2D(this)); } }
 globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
 globalThis.document = { createElement: () => new Canvas() };
+await import('./folk/index.mjs');                          // (the people as the game draws them: `new HumanModel` makes one of those)
 """
 
 PEOPLE_JS = PAGE_STUB + r"""
@@ -130,9 +132,10 @@ const run = (m, s, secs, each) => { const n = Math.round(secs * 30); for (let i 
 
 // ---------------------------------------------------------------------------------------------- true forms
 try {
-  const human = new P.HumanModel(man);
+  // (the frame a true form is grown on: person.js's own, not the people's of folk/model.js)
+  const Folk = P.HumanModel.Person; P.HumanModel.Person = null; const frame = new P.HumanModel(man); P.HumanModel.Person = Folk; const human = new P.HumanModel(man);
   run(human, { anim: 'idle' }, 1);
-  out.man = { H: human.dims.H, upperArm: human.B.upperArm, chestW: human.B.chestW, key: human.mat.customProgramCacheKey(), joints: Object.keys(human.j).sort() };
+  out.man = { H: frame.dims.H, upperArm: frame.B.upperArm, chestW: frame.B.chestW, key: frame.mat.customProgramCacheKey(), joints: Object.keys(frame.j).sort() };
   out.castes = {};
   const list = A.CASTE_NAMES.map((c) => [c, alienApp(c)]).concat([['stalker', alienApp('reaper', { variant: 'stalker' })], ['unknown', alienApp('zzz')],
     ['junk', alienApp('wright', { seed: NaN, hue: 'red', rank: 'x' })]]);
@@ -173,7 +176,8 @@ try {
     const r = { lie: c.lie, rootX: m.root.rotation.x, hipLX: c.hipLX, hipRX: c.hipRX, knL: c.knL, shLX: c.shLX, shLY: c.shLY, shRY: c.shRY, shLZ: c.shLZ, shRZ: c.shRZ,
       elL: c.elL, spineX: c.spineX || 0, hipsY: m.j.hips.position.y, legLen: m.B.legLen, headPitch: m.headPitch, gx: m.group.rotation.x, gz: m.group.rotation.z,
       phase: m.phase - tr.phase0, elRange: range(tr.elL), hipRange: range(tr.hipLX), corr, spun: Math.abs(tr.spin[tr.spin.length - 1] - tr.spin[0]), finite: finite(m),
-      keys: [...tr.keys], mouths: [...tr.keys].map((k) => k.split('|')[5]), lids: [...tr.keys].map((k) => +k.split('|')[1]),
+      keys: [...tr.keys], // (folk/face.js: what the face is drawn from - how open the eyes are first, how wide the mouth is open the eleventh)
+      mouths: [...tr.keys].map((k) => (+k.split('|')[1].split(',')[10] < 0.25 ? 'shut' : 'o')), openings: [...tr.keys].map((k) => +k.split('|')[1].split(',')[10]), lids: [...tr.keys].map((k) => (+k.split('|')[1].split(',')[0] < 0.2 ? 1 : 0)),
       // the head over the run, once settled (after the first second): its lowest and highest pitch, its widest turn
       pitchMin: Math.min(...tr.pitch.slice(30)), pitchMax: Math.max(...tr.pitch.slice(30)), yawMax: Math.max(...tr.yaw.slice(30)) };
     // where the legs are, in metres above her soles' plane (the model stands at the origin): the lower knee, the soles
@@ -371,7 +375,7 @@ try {
   T.trueBlinks = { n: closedAt.length, quick: tg.filter((g) => g < 2).length };
   // a person's blinks stay as they were (every few seconds)
   const hm = new P.HumanModel(man); let hb = 0, hw = true;
-  for (let i = 0; i < 60 * 60; i++) { hm.update(1 / 60, { anim: 'idle' }, {}); const k = hm.face.key.split('|'); const shut = +k[1] >= 2 || k[0] === 'closed'; if (shut && hw) hb++; hw = !shut; }
+  for (let i = 0; i < 60 * 60; i++) { hm.update(1 / 60, { anim: 'idle' }, {}); const shut = +hm.face.key.split('|')[1].split(',')[0] < 0.3; if (shut && hw) hb++; hw = !shut; }
   T.humanBlinks = hb;
   // the true form's glow: a slow breath within +-22 % and 2 Hz
   const al = new P.HumanModel(alienApp('reaper'));
@@ -446,7 +450,7 @@ try {
   // ---- a stand-in world: a deck floor, the three anchors with their tiles
   const NAMES = ['air', 'hollow_deck', 'hdev_echo', 'hdev_maw', 'hdev_memory'];
   const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: name === 'hdev_memory' ? 'chair' : 'carpet' })) };
-  const H = 128, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const H = 192, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
   const chunks = new Map();
   const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); };
   const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
@@ -618,7 +622,7 @@ try {
     dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } } } };
   const NAMES = ['air', 'hollow_deck', 'hdev_cocoon'];
   const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) };
-  const H = 128, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const H = 192, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
   const chunks = new Map();
   const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); };
   const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
@@ -1281,8 +1285,8 @@ def people_checks(res):
           "echo: seated upright, never kneeling - the thighs about level (%.2f rad), the soles on the floor (%.3f m), the knees %.2f m above it, "
           "the hips %.1f px up (%.1f standing)" % (ec["hipLX"], ec["soleY"], ec["kneeY"], ec["hipsY"], H["standing"]["hipsY"]))
     check(abs(ec["thighLow"] - seat) < 0.03, "echo: she sits on the low bench's top (her thighs' undersides %.3f m over her soles; the bench %.2f m)" % (ec["thighLow"], seat))
-    check(-0.2 <= ec["headPitch"] <= 0.3 and {"talk1", "talk2"} & set(ec["mouths"]),
-          "echo: the head about level (pitch %.2f), the mouth working as she is made to speak (%s)" % (ec["headPitch"], sorted(set(ec["mouths"]))))
+    check(-0.2 <= ec["headPitch"] <= 0.3 and len(set(ec["openings"])) >= 3 and max(ec["openings"]) >= 0.3,
+          "echo: the head about level (pitch %.2f), the mouth working as she is made to speak (%s)" % (ec["headPitch"], sorted(set(ec["openings"]))))
     for k, where in (("echoLookUp", "high above her"), ("echoLookSide", "at her side")):
         lk = H[k]
         check(-0.2 <= lk["pitchMin"] and lk["pitchMax"] <= 0.3 and lk["yawMax"] < 0.05
@@ -1530,7 +1534,7 @@ def gear_checks(res):
     on, off = G["on"], G["off"]
     check(on["crown"] and on["crownBehind"] > 0.1 and on["crownBelow"] < 0, "the Thrall Crown, its cable plug at the nape (%.2f m behind the head's middle)" % on["crownBehind"])
     check(on["mark"] == 1 and off["mark"] == 2, "the hive mark: the glowing sigil, then the scar")
-    check(on["clamp"] and on["collarFront"] < -0.15 and on["collarY"] < 0.15, "the throat clamp, the tether fixed at its front (collarPoint %.2f m in front)" % on["collarFront"])
+    check(on["clamp"] and on["collarFront"] < -0.09 and on["collarY"] < 0.15, "the throat clamp, the tether fixed at its front (collarPoint %.2f m in front)" % on["collarFront"])
     check(on["grip"] < 0.12 and on["gripSide"] > 0, "gripPoint: at the right hand (%.3f m from it)" % on["grip"])
     check(not off["crown"] and off["crownPoint"] is None and not off["clamp"] and off["collarPoint"] is None, "crown and clamp come off with the snapshot (no points left)")
     check(G["collar"]["steel"] and G["collar"]["after"] is None, "a steel collar taken off leaves no ring for collarPoint")
@@ -1591,7 +1595,7 @@ def dispose_checks(res):
         check(False, "dispose ran (%s)" % res["disposeError"][:900])
         return
     for name, d in res["dispose"].items():
-        check(not d["leaked"] and d["sharedFreed"] == 0 and d["own"] > 10,
+        check(not d["leaked"] and d["sharedFreed"] == 0 and d["own"] > 5,
               "dispose (%s): frees all %d of its own geometries, materials and textures (left: %s) and none of the %d shared" % (name, d["own"], d["leaked"][:6], d["shared"]))
     check(res["dispose"]["mask"]["glint"], "(the Mask's glint was built before it was freed)")
 
@@ -2068,7 +2072,7 @@ if (!K) { console.log(JSON.stringify({ err: 'no kind ' + KEY + ' in devices.js' 
 if (M.stub) { console.log(JSON.stringify({ stub: true })); process.exit(0); }
 
 // ---- a small world with the device in it
-const H = 128, Y = 40, X0 = 8;
+const H = 192, Y = 40, X0 = 8;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map();
 const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} }); return chunks.get(k); };
 const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));

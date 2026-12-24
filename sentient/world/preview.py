@@ -1,7 +1,7 @@
 """A quick low-resolution look at the world a seed and options would make (the New World screen's preview).
 
 The real world map takes seconds to tens of seconds to build (draining the land, rivers, town sites); the preview
-samples the same land on a coarse grid - heights and biomes straight from WorldMap2's fields (and the landforms of the
+samples the same land on a coarse grid - heights and biomes straight from WorldMap4's fields (and the landforms of the
 chosen terrain type), the largest rivers from a quick drainage of that grid - and draws it like the world map, in about
 a second for any size.  Towns, roads and the lost age's sites are not drawn: they come with the real thing.
 """
@@ -32,8 +32,9 @@ def seed_of(v):
 
 def preview_grid(seed, size, opts, n=N_PREVIEW):
     """{"G", "h", "b"} on an n x n grid over the world: heights and biomes as the world map would show them (coarsely)."""
-    from .worldmap2 import WorldMap2, drainage
-    wm = WorldMap2(seed, size, opts=opts)
+    from .worldmap2 import drainage
+    from .worldmap4 import WorldMap4
+    wm = WorldMap4(seed, size, opts=opts)
     step = size / float(n)
     hs = [0.0] * (n * n)
     fs = [None] * (n * n)
@@ -99,7 +100,7 @@ def preview_png(seed, size, opts):
         if png is not None:
             _cache.move_to_end(key)
             return png
-    png = map_png_bytes(preview_grid(seed, size, opts))
+    png = map_png_bytes(preview_grid(seed, size, opts), soft=True)
     with _lock:
         _cache[key] = png
         while len(_cache) > 24:
