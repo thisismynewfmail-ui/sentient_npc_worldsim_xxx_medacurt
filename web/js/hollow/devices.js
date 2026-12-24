@@ -35,11 +35,12 @@
 import * as THREE from 'three';
 import { UP, V3, setHex, rawCol, hexCol, seeded, hashKey,
   xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips,
-  sweep, FLAT, mergeX, ribTube, vertebralArch, rootFlare, boneKnot, boneClamp, tendonWrap, webbing, pathArc } from './biomech.js';
+  sweep, FLAT, mergeX, ribTube, vertebralArch, rootFlare, boneKnot, boneClamp, tendonWrap, webbing, pathArc, withAttr, hide, ribsUnder, HIDE, TISSUE } from './biomech.js';
 import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene, LAMPS } from './bmat.js';
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
   GLAND_C, GLAND_R, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
 import { ECHO_SEAT } from './poses.js';
+import { WORLD_H as H } from '../shapes.js';       // chunk height
 import { Figure, parseLook, lookString } from './standins.js';
 import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulseStep, glowStep } from './kinds_common.js';
 import * as FOLD from './kinds_fold.js';
@@ -47,7 +48,6 @@ import * as WORKS from './kinds_works.js';
 import * as ENGINE from './kinds_engine.js';
 import * as EVERY from './kinds_every.js';
 
-const H = 128;                 // chunk height (world.js)
 const HYST = 2;                // metres past a tier's edge before the tier changes (CLIENT 3.4)
 const BUILD_N = 6;             // builds a frame at most (CLIENT 3.8) ...
 const BUILD_MS = 3;            // ... and no more once this many ms went on builds (at least one a frame)
@@ -1378,16 +1378,18 @@ KIND.memory = {
 };
 
 // --- cradle: the Hush Cradle - an open cradle hung from the ceiling on three fleshy cords: a ribbed bone frame round a
-// padded bed, a canopy of ribs and a lavender-lit membrane over the head end, the sides open; she rests curled on her side
-// on the bed, her whole figure in view (audit A3: no person enclosed in a sac or pod). The bed is moulded to her: its top
-// follows the underside of every woman of 1.50-1.92 m in the cradle pose (poses.js) a centimetre below her, measured
-// from person.js's own figures (CRADLE_BED: millimetres off its level, rows along x from -1.3 m, columns along z from
-// -0.95 m, 0.1 m apart). The frame, the bed and the canopy rock with her (holdGroup's slow sway, about her middle), so she
-// never sinks into the bed or lifts off it; the vapour that sedates her is a faint dry haze under the canopy, and the
-// lavender light under it swells with st.pulse (0 empty, 0.15 off, 0.55 a sleeper, 0.95 deep).
+// bed of hide drawn over ribs of horn, a canopy of ribs and a lavender-lit membrane over the head end, the sides open;
+// she rests curled on her side on the bed, her whole figure in view (audit A3: no person enclosed in a sac or pod). The
+// bed is moulded to her: its top follows the underside of every woman of 1.50-1.92 m in the cradle pose (poses.js) a
+// centimetre below her, measured from person.js's own figures (CRADLE_BED: millimetres off its level, rows along x from
+// -1.3 m, columns along z from -0.95 m, 0.1 m apart). The frame, the bed and the canopy rock with her (holdGroup's slow
+// sway, about her middle), so she never sinks into the bed or lifts off it; the vapour that sedates her is a faint dry
+// haze under the canopy, and the lavender light under it swells with st.pulse (0 empty, 0.15 off, 0.55 a sleeper, 0.95
+// deep).
 const CRADLE_Y = -3.6;                         // her body_at: the anchor's floor - 3.6 (dev_basic.Cradle)
 const CRADLE_RZ = 1.45;                        // the cradle pose's lie about z (holdGroup): the frame rocks by what is beyond it
-const CRADLE_BED = { x0: -1.3, z0: -0.95, s: 0.1, top: -3.575, rows: [
+const BED_TOP = -3.575;                        // the bed's level where nobody presses on it
+const CRADLE_BED = { x0: -1.3, z0: -0.95, s: 0.1, top: BED_TOP, rows: [
   [104, 103, 102, 101, 100, 100, 102, 103, 103, 103, 103, 103, 104, 104, 104], [102, 101, 99, 97, 96, 96, 97, 98, 98, 98, 97, 97, 98, 99, 100],
   [94, 92, 90, 87, 85, 83, 82, 82, 81, 80, 77, 76, 78, 83, 86], [75, 74, 71, 68, 65, 59, 54, 50, 49, 42, 33, 27, 36, 49, 60],
   [43, 42, 41, 39, 37, 30, 6, 6, 6, -4, -45, -45, -45, 11, 27], [2, 2, 2, 2, 2, 2, -10, -27, -40, -56, -61, -64, -58, -20, -1],
@@ -1407,33 +1409,41 @@ export function cradleBedTop(x, z) {
   const mm = R[i][j] * (1 - u) * (1 - w) + R[i + 1][j] * u * (1 - w) + R[i][j + 1] * (1 - u) * w + R[i + 1][j + 1] * u * w;
   return B.top + mm / 1000;
 }
-// the padded bed: a cushion over the table's extent, its top moulded as cradleBedTop, its edges rolled down to a flat
-// underside 0.09 m below the deepest hollow; uv in metres
-const BED_X = [-1.24, 0.44], BED_Z = [-0.9, 0.4], BED_LOW = -3.81, BED_ROLL = 0.07;
+// the bed's extent; the cradle's own ribs, one every 0.2 m along it: from the keel out under the bed and up its two long
+// sides (s -1 or 1) to the rails, in nearly upright posts
+const BED_X = [-1.24, 0.44], BED_Z = [-0.9, 0.4], BED_RIBS = Array.from({ length: 9 }, (_, k) => -1.15 + k * 0.2);
+const cradleRib = (x, s) => {
+  const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, top = cradleBedTop(x, s < 0 ? BED_Z[0] + 0.05 : BED_Z[1] - 0.05) + 0.07;
+  return [[x, -3.86, -0.25], [x, -3.86, -0.25 + (zr + 0.25) * 0.55], [x, -3.78, zr * 0.98], [x, top, zr]];
+};
+// the bed: a hide drawn taut over ribs of horn laid across between those posts, moulded as cradleBedTop - it reaches that
+// height on each rib and nowhere rises over it, sinks a little between two (deeper where she does not lie) - with a tendon
+// strained along either side, outside her. Each rib is bound round its two posts by a loop of tendon, so the whole bed
+// slides down them and up again as she is laid on it (frame: v.pad)
 function cradleBedGeo(q = 1) {
-  const nx = Math.max(6, Math.round(34 * q)), nz = Math.max(5, Math.round(26 * q)), pos = [], uv = [], idx = [];
-  const at = (i, j) => {
-    const u = i / nx, w = j / nz;
-    const x = BED_X[0] + (BED_X[1] - BED_X[0]) * u, z = BED_Z[0] + (BED_Z[1] - BED_Z[0]) * w;
-    // the roll: within BED_ROLL of an edge the top curves down to the underside (a pillow's edge)
-    const e = Math.min(x - BED_X[0], BED_X[1] - x, z - BED_Z[0], BED_Z[1] - z) / BED_ROLL;
-    const top = cradleBedTop(x, z), y = e >= 1 ? top : BED_LOW + (top - BED_LOW) * Math.sin(Math.max(0, e) * Math.PI / 2);
-    // the edge drawn in a little as it rolls under (rounded corners seen from above)
-    const k = e >= 1 ? 1 : 0.985 + 0.015 * Math.max(0, e);
-    return [x * k + (1 - k) * -0.4, y, z * k + (1 - k) * -0.25];
-  };
-  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const p = at(i, j); pos.push(p[0], p[1], p[2]); uv.push(p[0] * 1.5, p[2] * 1.5); }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
-  // the underside: one flat sheet
-  const o = pos.length / 3;
-  for (const [x, z] of [[BED_X[0], BED_Z[0]], [BED_X[1], BED_Z[0]], [BED_X[0], BED_Z[1]], [BED_X[1], BED_Z[1]]]) { pos.push(x, BED_LOW, z); uv.push(x * 1.5, z * 1.5); }
-  idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+  // (it lies `lift` clear of its ribs: they go down steeply from one to the next where her weight has moulded it)
+  const near = q >= 1, r = 0.0125, lift = near ? 0.002 : 0.008, R = r + lift + HIDE, cover = 0.86, d = 0.02, posts = [], ribs = [], n = new THREE.Vector3();
+  for (const x of BED_RIBS) {
+    const line = [], ends = [-1, 1].map((s) => {                          // where each post passes the bed's height at its side
+      const c = new THREE.CatmullRomCurve3(cradleRib(x, s).map(V3), false, 'centripetal'), y = cradleBedTop(x, s < 0 ? BED_Z[0] : BED_Z[1]) - R;
+      let a = 0.6, b = 1;
+      for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (c.getPointAt(m).y < y) a = m; else b = m; }
+      return [c.getPointAt(a), c.getTangentAt(a), 0.024 - 0.01 * a];
+    });
+    for (let j = 0; j <= 13; j++) {
+      const z = BED_Z[0] + 0.02 + (BED_Z[1] - BED_Z[0] - 0.04) * j / 13;
+      n.set(cradleBedTop(x - d, z) - cradleBedTop(x + d, z), 2 * d, cradleBedTop(x, z - d) - cradleBedTop(x, z + d)).normalize();
+      line.push([x - n.x * R, cradleBedTop(x, z) - n.y * R, z - n.z * R]);
+    }
+    posts.push(...ends);
+    ribs.push([ends[0][0].toArray(), ...line, ends[1][0].toArray()]);
+  }
+  const across = Array.from({ length: near ? 14 : 7 }, (_, j) => -1 + 2 * j / (near ? 13 : 6));
+  const list = ribsUnder(ribs, { r, cover, across, tip: 0.6, twist: 1.6, horn: true, q });
+  list.push(hide(ribs, { r: r + lift, cover, across, scallop: 0.075, wrap: [true, true], straps: [-0.84, 0.84], seed: 23, q, under: cradleBedTop,
+    sag: (x, z) => 0.05 + 0.07 * cl(1 - (BED_TOP - cradleBedTop(x, z)) / 0.05, 0, 1) }));
+  if (near) for (const [p, t, pr] of posts) list.push(withAttr(sweep([-1, 0, 1].map((e) => p.clone().addScaledVector(t, e * 0.017).toArray()), (u) => pr + 0.008 * Math.sin(Math.PI * (0.12 + 0.76 * u)), { radial: 6, nseg: 2 }), 'aP', TISSUE.tendon + 0.6));
+  return list;
 }
 // the canopy over the head end: a cap of a sphere (centre CAN_C, radius CAN_R) from its crown down to CAN_T rad, over the
 // head-end half only, both sides open - its rim (-2.51 m) a little over 0.2 m above her highest point there (the shoulder
@@ -1483,13 +1493,7 @@ KIND.cradle = {
     const bone = [], pad = [];
     bone.push(tube([[-1.3, -3.66, -0.25], [-0.9, -3.83, -0.25], [-0.3, -3.87, -0.25], [0.2, -3.85, -0.25], [0.5, -3.7, -0.25]], 0.05, 0.04, { radial: 8, knot: 0.1 }));
     // ribs: from the keel out under the bed and up its two long sides to the rails - low, so her whole figure shows
-    for (let k = 0; k < 9; k++) {
-      const x = -1.15 + k * 0.2;
-      for (const s of [-1, 1]) {
-        const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, top = cradleBedTop(x, s < 0 ? BED_Z[0] + 0.05 : BED_Z[1] - 0.05) + 0.07;
-        bone.push(tube([[x, -3.86, -0.25], [x, -3.86, -0.25 + (zr + 0.25) * 0.55], [x, -3.78, zr * 0.98], [x, top, zr]], 0.024, 0.014, { radial: 6 }));
-      }
-    }
+    for (const x of BED_RIBS) for (const s of [-1, 1]) bone.push(tube(cradleRib(x, s), 0.024, 0.014, { radial: 6 }));
     // the rails along both sides and round the foot, a little over the bed's edge
     for (const s of [-1, 1]) {
       const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, pts = [];
@@ -1511,8 +1515,8 @@ KIND.cradle = {
       const zr = s < 0 ? BED_Z[1] + 0.06 : BED_Z[0] - 0.06;
       bone.push(tube([[P.x, P.y, P.z], [P.x + 0.04, (P.y + cradleBedTop(P.x, zr) + 0.075) / 2, (P.z + zr) / 2], [P.x + 0.08, cradleBedTop(P.x, zr) + 0.075, zr]], 0.02, 0.026, { radial: 6 }));
     }
-    // the padded bed (soft, moulded to her)
-    pad.push(cradleBedGeo(q));
+    // the bed: its hide, its ribs and their loops (their own tissue, in the flesh's draw near and the bone's far)
+    pad.push(...cradleBedGeo(q));
     return { base: { chitin: boss }, rock: far ? { bone: bone.concat(pad) } : { bone, flesh: pad } };
   },
   build(D, dev, v) {
@@ -1525,7 +1529,7 @@ KIND.cradle = {
     v.rockIn.position.set(0, -(CRADLE_Y + 0.29), 0);
     v.rock.add(v.rockIn);
     D._static(dev, v, 'rock', v.rockIn);
-    // (the padded bed: its own mesh near - it gives under her as she is laid onto it)
+    // (the bed: its own mesh near - it gives under her as she is laid onto it)
     v.pad = null;
     for (let i = 0; i < v.statics.length; i++) if (v.statics[i].part === 'rock' && v.statics[i].mat === 'flesh') v.pad = v.statics[i].mesh;
     const near = D._nearGroup(v, v.rockIn);
@@ -1567,8 +1571,9 @@ KIND.cradle = {
     const ea = 1 - Math.exp(-f.dt * (4 + 26 * w));
     v.rk.rx += (cl(rx, -0.12, 0.12) - v.rk.rx) * ea; v.rk.rz += (cl(rz, -0.15, 0.15) - v.rk.rz) * ea;
     v.rock.rotation.x = v.rk.rx; v.rock.rotation.z = v.rk.rz;
-    // the bed gives as she is laid onto it and fills again under her: while her turn passes 45-95 % of the lie (holdGroup's
-    // tip from upright onto her side), her curled body sweeps up to 3.3 cm lower than it rests - the pad sinks 4.5 cm then
+    // the bed gives as she is laid onto it and comes up again under her: while her turn passes 45-95 % of the lie
+    // (holdGroup's tip from upright onto her side), her curled body sweeps up to 3.3 cm lower than it rests - the bed
+    // slides 4.5 cm down its posts then
     if (v.pad) {
       const u = ht && Number.isFinite(ht.rz) ? ht.rz / CRADLE_RZ : 1;
       let a = (u - 0.45) / 0.15, b = (u - 0.85) / 0.1;

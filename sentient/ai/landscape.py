@@ -135,6 +135,12 @@ def landmarks(sess):
                     x, z = gx * c + c // 2, gz * c + c // 2
                     out.append({"key": "peak:%d,%d" % (x, z), "kind": "peak", "id": None, "name": "a high peak", "x": x, "z": z, "y": int(h),
                                 "top": int(h) + 1, "range": 560.0, "lit": False})
+    # the giant trees of a generation-4 world, over all the others
+    if int(getattr(wm, "worldgen", 0) or 0) >= 4:
+        from ..world import wild4 as W4
+        for (x, z, y, kind) in W4.titans_near(wm, sess.seed, sess.towns, wm.size / 2, wm.size / 2, wm.size):
+            out.append({"key": "tree:%d,%d" % (x, z), "kind": "tree", "id": "%d,%d" % (x, z), "name": W4.NAMES.get(kind, "a giant tree"), "x": x, "z": z, "y": int(y),
+                        "top": int(y) + W4.TALL.get(kind, 34), "range": 420.0, "lit": False, "tree": kind})
     G = getattr(wm, "G", 0) or 0
     gcell = getattr(wm, "grid_cell", 16)
     for lk in getattr(wm, "lakes2", None) or []:
@@ -274,13 +280,17 @@ def _sweep(radius):
     return s
 
 
-def scan_blocks(world, n, radius=16, columns=72, k=0):
+# what a cave is cut into: the ground itself - not a porch, an arcade, the eaves of a house
+EARTH = frozenset(b["id"] for b in B.BLOCKS if "natural" in b.get("tags", ()) and b["solid"] and b["shape"] == "cube" and not b["name"].startswith(("log_", "leaves_")))
+
+
+def scan_blocks(world, n, radius=16, columns=72, k=0, built=None):
     """Ores and gems showing in a cliff or cutting, cave mouths and water near a person, each in their line of sight:
     {"ore": [(x, y, z, name)], "cave": [(x, y, z)], "water": [(x, y, z, stand)]}.  Look number k takes the k-th slice of
     the columns around them."""
     out = {"ore": [], "cave": [], "water": []}
     px, py, pz = n.pos
-    eye = (px, py + (1.25 if n.crouch else 1.62), pz)
+    eye = (px, py + (n.eye_height() if hasattr(n, "eye_height") else 1.25 if n.crouch else 1.62), pz)
     sw = _sweep(radius)
     i0 = (k * columns) % len(sw)
     cols = sw[i0:i0 + columns]
@@ -330,8 +340,8 @@ def scan_blocks(world, n, radius=16, columns=72, k=0):
             for y in range(top - 7, top - 1):
                 if world.get(x, y, z) != 0 or world.get(x, y + 1, z) != 0:
                     continue
-                roof = any(world.get(x, yy, z) not in (0, None) and B.SOLID[world.get(x, yy, z)] for yy in range(y + 2, min(top + 1, y + 7)))
-                if not roof:
+                over = next((b for b in (world.get(x, yy, z) for yy in range(y + 2, min(top + 1, y + 7))) if b and B.SOLID[b]), 0)
+                if over not in EARTH or world.get(x, y - 1, z) not in EARTH or built is not None and built(x, z):
                     continue
                 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                     so = world.surface_y(x + dx, z + dz)
@@ -389,7 +399,8 @@ def observe(mgr, n, now, far=True, near=True):
         k = getattr(n, "land_k", 0)
         n.land_k = k + 1
         try:
-            got = scan_blocks(sess.world, n, k=k)
+            reg = getattr(sess, "townreg", None)
+            got = scan_blocks(sess.world, n, k=k, built=(lambda x, z: reg.building_at(x, z) is not None) if reg is not None else None)
         except Exception:
             got = {"ore": [], "cave": [], "water": []}
         for (x, y, z, name) in got["ore"][:2]:
@@ -399,7 +410,7 @@ def observe(mgr, n, now, far=True, near=True):
             noticed.append(("ore", (x, y, z), name))
             _remember_ore(mgr, n, (x, y, z), name, now)
         for (x, y, z) in got["cave"][:1]:
-            key = "cave:%d,%d" % (x >> 2, z >> 2)
+            key = "cave:%d,%d" % (x >> 4, z >> 4)
             if not _first_sight(n, key, now, again=7200.0):
                 continue
             noticed.append(("cave", (x, y, z)))
@@ -460,6 +471,12 @@ def _remember_landmark(mgr, n, m, d, word, now, curious):
                                   0.2, 0.3, tags=["landmark", "peak"], place=place)
             if tags_adventurous(n) > 0.5:
                 n.mind.intents.add("landmark", 0.2 + curious * 0.25, now, target=m["key"], about=mem["id"], data=data, ttl=1200.0)
+    elif k == "tree":
+        mem = n.mind.remember(now, "landmark", "I saw %s, %s" % (m["name"], far), None, [int(m["x"]), m["y"], int(m["z"])], 0.35, 0.5, tags=["landmark", "tree", str(m["id"])], place=place)
+        if curious > 0.3:
+            n.mind.feel("joy", 0.15 + curious * 0.15, None, m["name"], None, now)
+            if tags_adventurous(n) > 0.4:
+                n.mind.intents.add("landmark", 0.2 + curious * 0.3, now, target=m["key"], about=mem["id"], data=data, ttl=1200.0 * 2)
     elif k in ("lake", "river"):
         n.mind.remember(now, "landmark", "there's %s %s" % (m["name"], far), None, [int(m["x"]), m["y"], int(m["z"])], 0.1, 0.2,
                         tags=["landmark", k, "water"], place=place)

@@ -191,8 +191,9 @@ def grown(o):
 
 def cast(pool, parts):
     """People of the pool for the parts, in their order: "g" someone grown by their own data, "y" anyone (their age set
-    down for the part).  The grown are chosen first; None where there is nobody left."""
-    left, out = list(pool), [None] * len(parts)
+    down for the part).  The grown are chosen first; None where there is nobody left.  People only: an android has no age,
+    and does not go to see what a noise was."""
+    left, out = [o for o in pool if not o.d.get("android")], [None] * len(parts)
     for kind in "gy":
         for i, k in enumerate(parts):
             if k == kind:
@@ -463,7 +464,7 @@ def sec_minors():
     ticks(20)
     now = s.clock.t
     # people of the town in the world to act the parts (their ages set for the test)
-    folk = [o for o in mgr.active.values() if o.alive and o.town == tid and not o.d.get("species") and not o.d.get("taken")
+    folk = [o for o in mgr.active.values() if o.alive and o.town == tid and not o.d.get("species") and not o.d.get("android") and not o.d.get("taken")
             and not o.d.get("party") and o.age >= 12 and not o.sleeping]
     if not check(len(folk) >= 4, "four people of %s in the world (%d)" % (s.town_by_id[tid]["name"], len(folk))):
         return
@@ -849,7 +850,7 @@ def sec_minor_travel():
     p.vel = [0.0, 0.0, 0.0]
     set_hour(9.0)
     ticks(200)
-    folk = [o for o in mgr.active.values() if o.alive and o.town == tid and not o.d.get("species") and not o.d.get("taken")
+    folk = [o for o in mgr.active.values() if o.alive and o.town == tid and not o.d.get("species") and not o.d.get("android") and not o.d.get("taken")
             and not o.d.get("party") and o.age >= 12 and not o.sleeping and not o.d.get("collar") and not o.d.get("display")]
     if not check(len(folk) >= 4, "four people of %s in the world to travel with (%d)" % (t["name"], len(folk))):
         return
@@ -1105,8 +1106,8 @@ def young_folk(n, exclude=()):
             return ex is not None and ex.expedition_of(o.id) is not None
         except Exception:
             return False
-    return [o for o in mgr.active.values() if o.alive and not o.d.get("species") and not o.d.get("taken") and
-            not o.d.get("party") and not o.d.get("collar") and not o.d.get("display") and not o.d.get("ahold") and
+    return [o for o in mgr.active.values() if o.alive and not o.d.get("species") and not o.d.get("android") and
+            not o.d.get("taken") and not o.d.get("party") and not o.d.get("collar") and not o.d.get("display") and not o.d.get("ahold") and
             not (mgr.index.get(o.id) or {}).get("ax") and not theirs(o) and o.age >= 12 and o.id not in exclude][:n]
 
 
@@ -1164,7 +1165,7 @@ def away_one(tid=None, exclude=(), test=None):
                 continue
             if sm.get("party") or sm.get("exp") or sm.get("state") in ("capsule", "dead") or sm.get("travel"):
                 continue
-            if sm.get("pinned") or sm.get("resume") or sm.get("display") or sm.get("species"):
+            if sm.get("pinned") or sm.get("resume") or sm.get("display") or sm.get("species") or sm.get("andr"):
                 continue
             if (sm.get("loc") or {}).get("kind") == "travel" or mgr.load_record(nid) is None:
                 continue
