@@ -1,1 +1,4 @@
 kitp-rv2 test_hollow_panel_math rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/235200_7601_test_hollow_panel_math.log
+kitp-rv2 test_hollow_panel rc=0 424s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/235204_7864_test_hollow_panel.log
+kitp-rv2 test_hollow_controls_fuzz rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/235908_14887_test_hollow_controls_fuzz.log
+HEAVY DONE

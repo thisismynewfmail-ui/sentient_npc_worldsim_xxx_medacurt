@@ -6,7 +6,7 @@
    "id": "kitp",
    "title": "KITP The control panels' shared ground",
    "notes": true,
-   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/READY.md for every finished, green, signed commit."
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). The branch head is a merge of the newest factory-next (be88ae38), made by this machine's coordinator: check that it is clean. Judge item 25 with care: the budget was raised for kinds of more than four places as well as the engine made cheaper."
   }
  },
  "id": "kitp",
@@ -35,5 +35,5 @@
  "branch": "fp/kitp",
  "head": "ec97617b82109b3478273b0e8d4a64be83e51b6d",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:50Z"
+ "as_of": "2026-12-24T00:09Z"
 }

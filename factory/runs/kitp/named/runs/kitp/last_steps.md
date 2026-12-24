@@ -1,11 +1,7 @@
-# kitp: the last steps of the agent that had not finished (stage: re-verify 1; run wf_59a668b4-c19; written 2026-12-23T23:57Z)
+# kitp: the last steps of the agent that had not finished (stage: re-verify 1; run wf_59a668b4-c19; written 2026-12-24T00:09Z)
 
 ## agent acd860eaba8bdfedc
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show 5c65e614 --stat -p | head -150; git for-each-ref --format='%(refname:short) %(committerdate:iso)' 'refs/heads/fp/d*' | wc -l; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/patches/rows_missing.txt
-# merge cleanliness
-T=$(git merge-tree --write-tree 1871fc02 be88ae38); echo "$T $(git rev-parse ec97617b^{tree})" | head
-- GOT   <persisted-output> / Output too large (31.6KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tool-results/b3pzsyzr3.txt /  / Preview (first 2KB): / HEAD is now at ec97617b Merge factory
 - GOT   commit 5c65e614e9b1980ad864d4b8c9c5067b6674a080 / Author: Claude <<address>> / Date:   Wed Dec 23 12:33:15 2026 +0000 /  /     Hollow rows: who reads a kind's verbs and effects asks its table /      /     A kind's controls table no longer writes into its row (
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show 433af419 -- sentient web | cat
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show 433af419 --stat | tail -8;  git show 433af419 -- tests/test_hollow_panel_kind.py | cat
@@ -141,3 +137,5 @@ cd $R/rv2-kitp; grep -n 'U6\|REACH' tests/te
 - DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/kitp-rv2; cd $O/ovl; export FUZZ_SEED=468148516; for a in 1 2; do $F/plan/bin/hrun kitp-rv2 light 500 tests/test_hollow_kind.py --kind stepmill --only OWN | tail -1; done; L=$(ls -t $F/runs/kitp-rv2/logs/*hollow_kind*.log | head -1); grep -a '^FAIL\|climb for nothing\|slip' $L | cut -c1-300; cat $O/gate33.txt $O/heavy2.txt | tail -20
 - DID   Bash:  | sleep 1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/kitp-rv2; timeout 580 bash -c "until grep -q 'GATE33 DONE' $O/gate33.txt; do sleep 5; done"; cat $O/gate33.txt; cat $O/heavy2.txt
 - GOT   kitp-rv2 test_hollow_kind rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/logs/235408_10653_test_hollow_kind.log / kitp-rv2 test_hollow_kind rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp-rv2/log
+- GOT   carousel rc 0 / tally rc 0 / shelfward rc 0 / censer rc 0 / carillon rc 0 / lavage rc 0 / drover rc 0 / consoler rc 0 / mimic rc 0 / lexicon rc 0 / ignition rc 0 / lung rc 0 / orrery rc 0 / spinneret rc 0 / thorn rc 0 / bellows rc 0 / bloom rc 0 / orchard rc 0 / arbour rc 0 / inmost rc 0 / lattice r
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
