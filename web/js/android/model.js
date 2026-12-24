@@ -191,6 +191,15 @@ export class AndroidModel extends HumanModel {
     if (this.P.torso.S.q <= 3) K.wires(s * (T.sh[0] + 0.1), T.sh[1] - 0.1, T.sh[2], 3, 2.2, { spread: 0.5 });
     this._add(o, K, mat);
   }
+  // a hip with no leg in it
+  _stump(side) { const T = this.P.torso; if (!T || T.tracked) return; const x = (side === 'L' ? -1 : 1) * this.B.legX, r = this.cls === 'labor' ? 1.25 : 0.8, K = new Kit({ wear: 0.4, seed: 8 }); K.push(x, -0.1, T.hip[1], Math.PI, 0, 0); K.lathe([[0.3, r], [0.1, r * 0.9], [-0.4, r * 0.8]], fin('#8b9097', { k: KIND.chrome, gloss: 0.4 }), { seg: 12 }); K.lathe([[0.02, r * 0.78], [0, 0.02]], fin('#15161a', { k: KIND.rubber, gloss: 0.1 }), { seg: 12 }); K.pop(); K.wires(x, -0.5, T.hip[1], 4, 2.6, { spread: 0.6 }); this._add(this.j.hips, K); }
+  // one of its limbs is not there any more: nothing else about it changes, and it is where it was (plant/: taken off it, joint by joint)
+  lose(slot) {
+    const arm = slot.endsWith('arm'), X = slot[0] === 'l' ? 'L' : 'R', o = this.j[(arm ? 'shoulder' : 'hip') + X]; if (!o || !this.P[slot]) return false; o.visible = false; this.P[slot] = null; if (arm) { this.arm[X] = null; this._socket(this.j.chest, X, this.P.torso, this.mat); } else { this.legs[X] = false; this._stump(X); }
+    this.group.traverse((q) => { if (q.isMesh) { q.castShadow = false; q.receiveShadow = false; } }); return true;
+  }
+  // nobody on it: a collar, and what was pulled out of it
+  behead() { this.j.head.visible = false; this.power = 0; this.mat.userData.uPower.value = 0; const T = this.P.torso, K = new Kit({ wear: 0.5, seed: 4 }), r = T.neckR || 0.8; K.lathe([[0.7, r * 0.9], [0.5, r * 1.05], [0, r]], fin('#6d737a', { k: KIND.chrome, gloss: 0.3 }), { seg: 12 }); K.lathe([[0.55, r * 0.86], [0.5, 0.02]], fin('#15161a', { k: KIND.rubber, gloss: 0.1 }), { seg: 12 }); K.wires(0, 0.6, 0, 6, 2.4, { spread: 0.8 }); this._add(this.j.neck, K); }
   _strut(o, len, w, mat) {
     const K = new Kit({ wear: 0.4, seed: 3 }), b = fin('#7d828a', { k: KIND.chrome, gloss: 0.4 }), d = fin('#2f3136', { k: KIND.paint, gloss: 0.2 });
     K.rod([0, 0.1, 0], [0, -len - 0.4, 0], w * 0.2, b, { seg: 8 }); K.lathe([[-len * 0.2, w * 0.36], [-len * 0.2 - 0.4, w * 0.36]], d, { seg: 10, cap: true }); K.lathe([[-len + 0.2, w * 0.42], [-len - 0.3, w * 0.42]], d, { seg: 10, cap: true }); for (const s of [-1, 1]) K.rod([s * w * 0.32, 0, 0], [s * w * 0.32, -len - 0.2, 0], 0.09, b, { seg: 5 });

@@ -482,6 +482,7 @@ class Reclaim:
             for x in range(x0, x1 + 1):
                 for z in range(z0, z1 + 1):
                     deck.add((x, z))
+        deck -= {(x, z) for x, _, z in L.hatch}                                               # (the hole they are dropped through)
         for (x, z) in deck:
             if not self.at(x, 7, z):
                 self.put(x, 7, z, self.grate if (x + z) % 9 else self.plate)

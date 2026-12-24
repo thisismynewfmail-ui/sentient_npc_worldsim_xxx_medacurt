@@ -52,13 +52,13 @@ def build():
         for lvl, y, least in (("the pit", -5, 120), ("the floor", 1, 900), ("the decks", 8, 400)):
             check(sum(1 for c in seen if c[1] == y) >= least, "%s: %s can be walked (%d cells)" % (culture, lvl, sum(1 for c in seen if c[1] == y)))
     # every machine there is has something in this one, and every edge leads from somewhere to somewhere
-    check(len(L.st) >= 30 and set(q["k"] for q in L.st.values()) == set(S.KIND), "thirty-two machines, one of each kind (%d)" % len(L.st))
+    check(len(L.st) >= 30 and set(q["k"] for q in L.st.values()) == set(S.KIND), "thirty-three machines, one of each kind (%d)" % len(L.st))
     loose = [e for e, q in L.ed.items() if q.get("b") not in L.st and q.get("b") != "store" and not q.get("join")]
     check(not loose, "every belt, hook and chute goes to a machine, onto another, or to the shop %s" % loose)
     # what the browser draws and says: a shape, a step and a beat for every one of them, words for everything they are in the middle of
     js = """
 import fs from 'node:fs'; const D = %s, kinds = {}, words = fs.readFileSync(D + 'windows.js', 'utf8');
-for (const f of ['st_line', 'st_sort', 'st_small', 'st_fire']) { const s = fs.readFileSync(D + f + '.js', 'utf8'), m = s.slice(s.lastIndexOf('export default')); for (const k of m.match(/[a-z]+/g)) kinds[k] = 1; }
+for (const f of ['st_line', 'st_sort', 'st_small', 'st_fire', 'st_unmake', 'st_drop']) { const s = fs.readFileSync(D + f + '.js', 'utf8'), m = s.slice(s.lastIndexOf('export default')); for (const k of m.match(/[a-z]+/g)) kinds[k] = 1; }
 const i = words.indexOf('const BEAT = '), BEAT = Function('return ' + words.slice(i + 13, words.indexOf('};', i) + 1))(); console.log(JSON.stringify({ kinds: Object.keys(kinds), BEAT }));
 """ % json.dumps(os.path.join(ROOT, "web/js/android/plant/"))
     r = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True, timeout=60)

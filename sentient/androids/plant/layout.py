@@ -28,7 +28,7 @@ SIZE = {
     "scale": (6, 4, 5), "rigger": (6, 6, 6), "strapper": (3, 3, 4), "separator": (3, 3, 4), "turnout": (6, 4, 6), "burner": (2, 3, 6), "bleeder": (6, 3, 6), "assessor": (6, 3, 6),
     "peeler": (6, 4, 6), "tip": (4, 3, 11), "arbiter": (7, 7, 16), "unmaker": (7, 7, 7), "gutter": (5, 4, 5), "points": (2, 2, 2), "vault": (7, 7, 18), "oculist": (5, 3, 4), "reader": (5, 4, 5),
     "lattice": (5, 4, 5), "jaw": (5, 4, 12), "shredder": (5, 5, 7), "magnet": (4, 3, 3), "elevator": (2, 2, 13), "crucible": (7, 7, 7), "ladle": (3, 3, 4), "caster": (7, 7, 3), "quench": (5, 2, 2),
-    "hoist": (2, 2, 10), "forge": (4, 4, 6), "compactor": (5, 4, 5), "stacker": (9, 10, 6), "resurrector": (6, 4, 5), "mains": (2, 1, 3),
+    "hoist": (2, 2, 10), "forge": (4, 4, 6), "compactor": (5, 4, 5), "stacker": (9, 10, 6), "resurrector": (6, 4, 5), "mains": (2, 1, 3), "drop": (4, 2, 5),
 }
 
 
@@ -69,6 +69,7 @@ HULL = {
     "stacker": [(0, 0, 0, 0, 5, 0), (8, 0, 0, 8, 5, 0), (0, 0, 9, 0, 5, 9), (8, 0, 9, 8, 5, 9)],
     "resurrector": [(0, 0, 0, 5, 0, 0), (0, 0, 1, 0, 4, 3), (5, 0, 1, 5, 4, 3), (2, 0, 2, 3, 0, 3)],
     "mains": [(0, 0, 0, 1, 2, 0)],
+    "drop": [],
 }
 
 
@@ -89,6 +90,7 @@ class Layout:
         self.decks = []                    # [(x0, z0, x1, z1, h)]
         self.stairs = []                   # [(x, h, z, facing)]: a step on (x, z) whose top is at h + 1
         self.bays = {}                     # station -> [(x, h, z)]: where things are put down in it
+        self.hatch = []                    # [(x, h, z)]: cells of a deck that are not there, for what is let fall through it
 
     def s(self, sid, k, x, z, f=0, h=0, **kw):
         w, d, hi = SIZE[k]
@@ -100,6 +102,21 @@ class Layout:
         pts = [tuple(float(q) for q in p) for p in pts]
         ln = sum(math.dist(p, q) for p, q in zip(pts, pts[1:]))
         self.ed[eid] = dict({"id": eid, "k": k, "pts": pts, "a": a, "b": b, "port": port or eid, "join": join, "v": v or v0, "gap": gap or g0, "len": round(ln, 3)}, **kw)
+
+    def stands_off(self):
+        """How far short of its end whoever is next stands, on each edge that ends inside a machine: outside it, where they can see what it is
+        doing to the one before them - and not in the same place."""
+        for q in self.ed.values():
+            q["stop"] = 0.0
+            s = self.st.get(q["b"]) if q["b"] else None
+            if s is None:
+                continue
+            (x, h, z), d = self.at(q["id"], q["len"])
+            w, dp, _, _ = (s["w"], s["d"], 0, 0) if s["f"] % 2 == 0 else (s["d"], s["w"], 0, 0)
+            half = w / 2.0 if abs(d[0]) > abs(d[2]) else dp / 2.0
+            into = half - math.hypot(x - s["x"], z - s["z"])
+            if into > 0.4 and q["len"] > 2.4:
+                q["stop"] = round(min(q["len"] - 1.0, into + (0.5 if q["k"] == "rail" else 0.55)), 2)
 
     # ---- where on an edge
     def at(self, eid, s):
@@ -263,6 +280,7 @@ def big():
     s("shredder", "shredder", 42.5, 32.5)
     s("compactor", "compactor", 49.5, 34, f=2)
     s("stacker", "stacker", 50.5, 25, f=2)
+    s("drop", "drop", 47, 33, h=7)
     # ---- the pit
     s("magnet", "magnet", 34, 33.5, h=-6)
     s("elevator", "elevator", 28, 20, h=-6)
@@ -292,8 +310,10 @@ def big():
     # ---- what the arbiter says
     e("ru", "rail", [(27.2, HR, 43.5), (34.5, HR, 43.5)], "arbiter", "unmaker")
     e("rf", "rail", [(23.5, HR, 38.6), (23.5, HR, 36.5), (23.5, 5.9, 30.5), (23.5, 5.9, 24.5)], "arbiter", "crucible", port="hook")
-    e("w", "rail", [(20.6, HW, 38.6), (18.2, HW, 37.4), (17, HW, 35), (17, HW, 20.4), (18, HW, 18.4), (20.4, HW, 17.4), (35.8, HW, 17.4), (38, HW, 18.4), (39, HW, 20.4), (39, HW, 35), (37.8, HW, 37.4), (35.4, HW, 38.6),
-                    (26.4, HW, 38.6)], "arbiter", "arbiter", port="ward", v=0.55, gap=3.4)
+    # (whoever there is no bench for: across the hall under the roof, to a hatch in the deck with the Compactor under it.  What the yard has too much
+    # of comes in by the same way, out of a hole in the back wall)
+    e("x0", "rail", [(17, HW, 49.4), (17, HW, 39.6), (18.8, HW, 37.6), (24.6, HW, 37.6)], None, join="x", v=1.1)
+    e("x", "rail", [(24.6, HW, 37.6), (43.4, HW, 37.6), (45.2, HW, 36.2), (45.2, HW, 34.4), (45.9, HW, 33.3), (47, HW, 33)], "arbiter", "drop", port="hook", v=1.1)
     e("tr", "belt", [(27.5, 3.3, 39.6), (27.5, 3.3, 38.5), (42.4, 3.3, 38.5)], "arbiter", "points")
     e("g", "belt", [(26.5, 3.3, 38.8), (26.5, 3.3, 37.5), (38.5, 3.3, 37.5), (38.5, 3.3, 14.4), (38.5, 3.0, 12.4)], "arbiter", "store", port="bins", v=1.0)
     e("h", "belt", [(27.5, 0.9, 47.5), (46.8, 0.9, 47.5)], "arbiter", "vault", port="in")
@@ -340,6 +360,8 @@ def big():
         if q["join"]:
             q["js"] = round(L.near(q["join"], q["pts"][-1]), 2)
     L.ed["g2"]["fork"] = round(L.near("g", L.ed["g2"]["pts"][0]), 2)
+    L.stands_off()
+    L.hatch = [(x, 6, z) for x in (46, 47, 48) for z in (32, 33)]
 
     L.pit = (19, 19, 37, 36, -6)
     L.decks = [(46, 14, 54, 40, 7), (7, 14, 45, 15, 7), (2, 14, 6, 45, 7), (20, 16, 21, 16, 7)]
@@ -349,7 +371,7 @@ def big():
     # where somebody stands who works here: (station, x, h, z, faces)
     L.posts = [("scale", 14, 0, 11, 3), ("rigger", 14, 0, 18, 3), ("strapper", 6, 0, 21, 3), ("turnout", 13, 0, 26, 0), ("bleeder", 13, 0, 31, 0), ("assessor", 13, 0, 36, 0), ("peeler", 13, 0, 42, 0), ("arbiter", 18, 0, 41, 1),
                ("unmaker", 30, 0, 41, 1), ("gutter", 38, 0, 41, 1), ("vault", 52, 7, 39, 3), ("oculist", 52, 7, 33, 3), ("reader", 52, 7, 28, 3), ("lattice", 52, 7, 21, 3), ("jaw", 39, 0, 21, 1), ("shredder", 45, 0, 29, 3),
-               ("compactor", 52, 0, 30, 3), ("stacker", 45, 0, 25, 1), ("crucible", 17, 0, 25, 1), ("caster", 30, -6, 28, 1), ("magnet", 30, -6, 35, 1), ("forge", 32, 0, 17, 1), ("resurrector", 53, 0, 18, 3), ("mains", 23, 0, 14, 3)]
+               ("compactor", 52, 0, 30, 3), ("drop", 52, 7, 32, 3), ("stacker", 45, 0, 25, 1), ("crucible", 17, 0, 25, 1), ("caster", 30, -6, 28, 1), ("magnet", 30, -6, 35, 1), ("forge", 32, 0, 17, 1), ("resurrector", 53, 0, 18, 3), ("mains", 23, 0, 14, 3)]
     L.stops = [(13, 0, 21, 3), (13, 0, 37, 3), (17, 0, 31, 1), (29, 0, 39, 2), (39, 0, 22, 3), (45, 0, 36, 0), (54, 7, 30, 3), (45, 0, 19, 0), (27, 0, 17, 2)]
     L.docks = [(12, 0, 46), (17, 0, 46)]
     return L

@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { Rig, Baked, Cue, G, M, Kit, KIND, PAT, fin, withPat, clamp, lerp, smooth, seeded, TAU, U, hash1 } from './rig.js';
 import { Cargo } from './cargo.js';
+import { ik, joint, nape } from './act.js';
 import { HOT, HEAT, litBy } from '../mat.js';
 import * as FX from './fx.js';
 import { play, Hum } from './sound.js';
@@ -18,8 +19,10 @@ import line from './st_line.js';
 import sort from './st_sort.js';
 import small from './st_small.js';
 import fire from './st_fire.js';
+import unmake from './st_unmake.js';
+import drops from './st_drop.js';
 
-export const KINDS = { ...line, ...sort, ...small, ...fire };
+export const KINDS = { ...line, ...sort, ...small, ...fire, ...unmake, ...drops };
 const SEE = 74, NEAR = 30, NECK = 0.78, DOWN = new THREE.Vector3(0, -1, 0), FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
 const yawOf = (dx, dz) => Math.atan2(-dx, -dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V1 = new THREE.Vector3(), E1 = new THREE.Euler(0, 0, 0, 'YXZ'), SPH = new THREE.Sphere(), FR = new THREE.Frustum(), PM = new THREE.Matrix4();
@@ -47,25 +50,37 @@ export class Station {
 
   // ---- who is in it
   // (whoever has only just come into sight has no shape yet: a frame or two later)
-  tok(run) { const T = run && run.c ? this.view.tok.get(run.c) : null; this._cur = T || null; return T && T.obj ? T : null; }
+  tok(run) { const T = run && run.c ? this.view.tok.get(run.c) : null; this._cur = T || null; return T && T.obj && T.at[1] === this.id ? T : null; }
   toks(f) { const out = []; for (const T of this.view.tok.values()) if (T.obj && f(T)) out.push(T); return out; }
   near(ids, r) { for (const id of ids) { const e = this.view.ed.get(id); if (!e || !e.on.length) continue; for (const T of e.on) { const g = T.obj && T.obj.g.position; if (g && Math.hypot(g.x - this.p[0], g.z - this.p[2]) < r) return true; } } return false; }
   twin(T) { const c = new Cargo(T.d); c.setLight(...T.obj.light); c.pose('sit', 0.05, { on: false }); this.group.add(c.g); if (c.cr) c.cr.visible = false; if (c.st) c.st.visible = false; return c; }
+  // T is here: p, in the machine's own frame, is under its feet (or under its middle, lying down).  o: {mode, ry, rx, rz, k: how big, hide, fear, on, look, ctl(P, t): where its limbs are, if that is not up to it, ...}
   put(T, p, o = {}) {
-    const C = T.obj, g = C.g, v = this.view; T.held = v.frame; g.visible = !o.hide; if (o.hide) return; g.position.copy(this.world(p)); E1.set(o.rx || 0, this.yaw + (o.ry || 0), o.rz || 0); g.quaternion.setFromEuler(E1); if (o.k) g.scale.setScalar(o.k); else if (T.d.k !== 'ingot' && T.d.k !== 'metal') g.scale.setScalar(1);
-    const st = v.state(T, o); st.arms = o.arms; st.legs = o.legs; st.head = o.head; st.yaw = this.yaw + (o.ry || 0); C.pose(o.mode === 'raw' ? 'raw' : o.mode || 'box', v.dt, st); if (o.body && C.m && C.m.j) C.m.j.hips.rotation.y = -o.body;
+    const C = T.obj, g = C.g, v = this.view; T.held = v.frame; T.hid = !!o.hide; g.visible = !o.hide; if (o.hide) return; C.now = v.t; if (o.k) g.scale.setScalar(o.k); else if (T.d.k !== 'ingot' && T.d.k !== 'metal') g.scale.setScalar(1);
+    const w = this.world(p), yaw = this.yaw + (o.ry || 0), mode = o.mode || 'box', st = v.state(T, o, this); st.yaw = yaw; st.ctl = o.ctl || given(o); st.hold = o.hold; C.pose(mode, v.dt, st); T.ring = null; if (mode === 'lie' && (C.big || C.limb || C.torso)) return C.layOn(w, yaw, v.dt, o); E1.set(o.rx || 0, yaw, o.rz || 0); C.to(w, Q2.setFromEuler(E1), v.dt); if (o.body && C.m && C.m.j) C.m.j.hips.rotation.y = -o.body;
   }
-  // by the ring in its neck, p: where that is
+  // by the ring in its neck, p: where that is.  Over that is a hook, unless something else has hold of it (o.hook: false)
   hang(T, p, o = {}) {
-    const C = T.obj, g = C.g, v = this.view, w = this.world(p); T.held = v.frame; g.visible = true; const S = C.swing(v.dt, 0, 0), k = o.swing ?? 1; E1.set((o.rx || 0) + S[0] * k, this.yaw + (o.ry || 0), S[1] * k); g.quaternion.setFromEuler(E1); V1.set(0, -C.neck, 0).applyQuaternion(g.quaternion); if (T.d.k === 'part') V1.set(0, 0, 0); g.position.copy(w).add(V1); g.scale.setScalar(1); const st = v.state(T, o); st.arms = o.arms; st.legs = o.legs; st.head = o.head; st.yaw = this.yaw + (o.ry || 0); C.pose(o.mode || 'hang', v.dt, st);
+    const C = T.obj, g = C.g, v = this.view, w = this.world(p), yaw = this.yaw + (o.ry || 0); T.held = v.frame; T.hid = false; C.now = v.t; g.visible = true; g.scale.setScalar(1); const a = v.shove(T, w, yaw), st = v.state(T, o, this); st.yaw = yaw; st.ctl = o.ctl || given(o); C.pose(o.mode || 'hang', v.dt, st); C.hangAt(w, yaw, v.dt, a[0], a[1], o); (T.ring = T.ring || new THREE.Vector3()).copy(w); T.ryaw = yaw; if (o.hook !== false && v.lines) { V1.copy(w); V1.y += NECK; v.lines.trolley(V1, 0, yaw, 0, T.L || DIM); }
   }
+  // exactly there, and turned exactly so (both of the world): whatever is in a claw goes with the claw.  o: {hold: how a limb is bent, mode, st: what else there is to say of whoever it is}
+  carry(T, p, q, o = {}) { const C = T.obj, v = this.view; T.held = v.frame; T.hid = false; T.ring = null; C.now = v.t; C.g.visible = true; C.g.scale.setScalar(1); const st = v.state(T, o, this); st.yaw = o.yaw || 0; st.hold = o.hold; st.ctl = o.ctl || given(o); C.pose(o.mode || 'raw', v.dt, st); C.to(p, q, v.dt, 7, 12); }
+  // off a belt and up, or down on to one, by the ring: k 0 lying at lie ({p, ry: which way it goes}), 1 hanging from p.  -> where the ring is
+  sling(T, p, k, lie, o = {}) {
+    const C = T.obj, body = C.big || C.torso; o = { ...o, ry: lie.ry + wrap((o.ry || 0) - lie.ry) }; if (!body) { const s = smooth(clamp(k * 1.5)), q = [0, 1, 2].map((i) => lerp(lie.p[i], p[i] - (i === 1 ? C.h * 0.8 / U : 0), s)); if (C.limb) { const e = C.lieAt(this.world(lie.p), this.yaw + lie.ry), g = C.limb.grip(0.4, V1).clone().applyQuaternion(e.q), w = this.world(lie.p).lerp(this.world(p), s); if (k < 0.02) this.carry(T, e.p, e.q, o); else { const at = Q2.copy(e.q).slerp(Q1.setFromEuler(E1.set(0, this.yaw + (o.ry || 0), 0)), s).clone(); g.copy(C.limb.grip(0.4, V1)).applyQuaternion(at); this.carry(T, w.clone().sub(g), at, o); } return this.local(w); } this.put(T, q, { ...o, ry: lerp(lie.ry, o.ry || 0, s), mode: C.m && C.d.k === 'unit' ? 'sit' : 'box' }); return [q[0], q[1] + C.h * 0.8 / U, q[2]]; }
+    if (k >= 0.999) { this.hang(T, p, { hook: false, ...o }); return p; } const e = C.lieAt(this.world(lie.p), this.yaw + lie.ry), ep = e.p.clone(), eq = e.q.clone(), s = smooth(k), q = eq.clone().slerp(Q1.setFromEuler(E1.set(0, this.yaw + (o.ry || 0), 0)), s), N = C.m && C.big ? nape(C.m, new THREE.Vector3()) : new THREE.Vector3(0, C.neck, 0), r0 = N.clone().applyQuaternion(eq).add(ep), r = r0.lerp(this.world(p), smooth(clamp(k * 1.35))); this.carry(T, r.clone().sub(N.applyQuaternion(q)), q, { ...o, mode: k < 0.45 ? 'lie' : 'hang', yaw: this.yaw + (o.ry || 0) }); T.ring = null; return this.local(r);
+  }
+  // a joint of whoever it is, in the machine's own frame ('handL', 'kneeR', 'neck' ...)
+  at(T, name, off) { const m = T.obj.m; if (!m || !m.j[name]) return null; return this.local(joint(m, name, this._v(), off)); }
+  // the hand (or the foot) of whoever it is, to a point of the machine's frame: by the claw that has hold of it
+  pull(T, which, p, k = 1, pole = null, twist = 0) { const m = T.obj.m; return m ? ik(m, which, this.world(p), k, pole, twist) : 0; }
 
   // ---- what flies, smokes, glows and is heard
   add(o) { this.group.add(o); this.fxs.push(o); return o; }
   addAt(o, p) { o.position.copy(this.world(p)); return this.add(o); }
   fire(p, n = 10, k = 1) { const a = this.view.game.arsenal; if (!a || this.d > NEAR) return; const w = this.world(p); a.sparks([w.x, w.y, w.z], [(Math.random() - 0.5) * k, 0.5 * k, (Math.random() - 0.5) * k], 0xffc070, Math.min(16, n)); }
   puff(p, n = 5) { const a = this.view.game.arsenal; if (!a || this.d > NEAR) return; const w = this.world(p); a.smoke([w.x, w.y, w.z], { n: Math.min(5, n), size: 0.7, color: 0x6a5a4a, rise: 0.9, life: 1.2 }); }
-  sound(name, v = 1, dur) { if (this.quiet) return; const k = v / (1 + this.d * 0.12); if (this.d < 46) play(this.view.game.audio, name, k * 0.9, dur); }
+  sound(name, v = 1, dur) { if (v >= 0.65 && this.near_ && LOUD.has(name)) this.view.loud(this.p, Math.min(1, v), this); if (this.quiet) return; const k = v / (1 + this.d * 0.12); if (this.d < 46) play(this.view.game.audio, name, k * 0.9, dur); }
   hot(p, k) { if (k > 0.03) this.view.hot(this.world(p), k * this.on); }
   hotW(v, k) { if (k > 0.03) this.view.hot(v, k * this.on); }
   shakeCam(k) { this.view.shake = Math.max(this.view.shake, k * clamp(1.15 - this.d / 16)); }
@@ -82,13 +97,15 @@ export class Station {
   // every frame.  seen: is any of it before the camera?
   step(dt, seen) {
     const go = this.view.run && this.data.on !== 0 && !this.data.broken ? 1 : 0; this.on += (go - this.on) * (1 - Math.exp(-dt * (go ? 1.6 : 2.6))); if (this.on < 0.002) this.on = 0; this.t += dt * this.on;
-    for (const r of this.runs) { r.t = Math.min(r.dur + 0.3, r.t + dt * go); while (r.i < r.b.length && r.b[r.i][0] <= r.t) { const [, w, a] = r.b[r.i++]; if (seen || this.d < NEAR) { this.tok(r); try { this.def.beat(this, r, w, a); } catch (e) { this.view.fail(this.k + ' ' + w, e); } } } }
+    for (const r of this.runs) { let h = dt * go; if (r.off) { const q = clamp(r.off, -h * 0.5, Math.max(h * 0.8, r.off * dt * 3)); r.off -= q; h += q; if (Math.abs(r.off) < 0.004) r.off = 0; } r.t = Math.min(r.dur + 0.3, r.t + h); while (r.i < r.b.length && r.b[r.i][0] <= r.t) { const [, w, a] = r.b[r.i++]; if (seen || this.d < NEAR) { this.tok(r); try { this.def.beat(this, r, w, a); } catch (e) { this.view.fail(this.k + ' ' + w, e); } } } }
     if (!this.ready) return; this.group.visible = seen; if (!seen) return;
     const L = this.Lc, k = 1 - Math.exp(-dt * 3); L[0] += (this.L[0] - L[0]) * k; L[1] += (this.L[1] - L[1]) * k; this.R.setLight(L[0], L[1]); try { this.def.step(this, dt, this.runs[0] || null); } catch (e) { this.view.fail(this.k, e); } if (this.on > 0.02 || this.d < 14) for (const A of this.R.arms) A.step(dt * Math.max(0.02, this.on)); this.R.step(dt); this.R.sync();
   }
   dispose() { for (const f of this.fxs) if (f.free) f.free(); for (const s of this.signs) s.free(); this.R.dispose(); if (this.group && this.group.parent) this.group.parent.remove(this.group); if (this.two) { this.two.free(); this.two = null; } }
 }
-const NOTHING = { make() {}, step() {}, beat() {} }, DIM = [0.5, 0.6];
+const NOTHING = { make() {}, step() {}, beat() {} }, DIM = [0.5, 0.6], LOUD = new Set(['snap', 'crunch', 'shred', 'thud', 'clamp', 'zap', 'anvil', 'saw', 'rip', 'steam', 'horn', 'clank', 'hydraulic', 'door', 'stab']);
+// [left arm forward, out, elbow, right ...], [left thigh, knee, right ...], [head down, round], as a ctl
+const given = (o) => (o.arms || o.legs || o.head ? (P) => { const a = o.arms, l = o.legs, h = o.head; if (a) { P.L[0] = a[0]; P.L[1] = 0; P.L[2] = a[1]; P.L[3] = a[2]; P.R[0] = a[3]; P.R[1] = 0; P.R[2] = a[4]; P.R[3] = a[5]; } if (l) { P.l[0] = l[0]; P.l[2] = -l[1]; P.r[0] = l[2]; P.r[2] = -l[3]; } if (h) { P.n[0] = h[0]; P.n[1] = h[1]; } P.up = 0; return 0.9; } : undefined);
 
 // ================================================================================================ what they are carried by
 class Edge {
@@ -169,24 +186,32 @@ export class PlantView {
   unlit() { if (this.lit_) { this.lit_.uFireN.value = 0; this.lit_ = null; } }
   hot(v, k) { this.heat.push([v.x, v.y, v.z, k]); }
   fail(w, e) { const k = w + (e && e.message); if (this.warned.has(k)) return; this.warned.add(k); console.error('plant: ' + w, e); }
-  // how somebody is: what the server's snapshots say, if they are in this browser's world
-  state(T, o = {}) {
-    const s = T.s || (T.s = {}), e = T.d.aid && this.game.entities && this.game.entities.map.get(T.d.aid), L = e && e.last; s.on = o.on ?? (L ? !L.uncon : T.d.on !== 0 && !!T.d.on); s.expr = L && L.expr ? L.expr : s.on ? [T.d.nerve > 0.6 ? 'worried' : 'scared', 0.5 + 0.4 * (o.fear ?? 0.5)] : ['neutral', 0]; if ((o.fear ?? 0) >= 1 && s.on) s.expr = [(this.frame >> 6) % 3 ? 'scream' : 'scared', 1]; s.talk = o.talk || !!(e && this.game.entities.speech && this.game.entities.speech.has(T.d.aid)); s.fear = o.fear ?? 0.5; s.look = null; s.glitch = L && L.ad ? L.ad.g : 0;
-    if (o.look) s.look = [o.look.x, o.look.y, o.look.z]; else if (s.on) { const c = this.cam, g = T.obj.g.position; if (L && Array.isArray(L.look) && typeof L.look[0] === 'number') s.look = L.look; else if (c && Math.hypot(c.x - g.x, c.y - g.y, c.z - g.z) < 9 && (hash1(T.d.id) + (this.t >> 2)) % 5 < 3) s.look = [c.x, c.y - 0.2, c.z]; } s.far = T.dist > 26; return s;
+  // how somebody is: what the server's snapshots say, if they are in this browser's world; who is watching them, what is ahead of them, who is behind
+  state(T, o = {}, s = null) {
+    const st = T.s || (T.s = {}), e = T.d.aid && this.game.entities && this.game.entities.map.get(T.d.aid), L = e && e.last, c = this.cam, g = T.obj.g.position; st.on = o.on ?? (L ? !L.uncon : T.d.on !== 0 && !!T.d.on); st.expr = o.expr || (L && L.expr ? L.expr : st.on ? [T.d.nerve > 0.6 ? 'worried' : 'scared', 0.5 + 0.4 * (o.fear ?? 0.5)] : ['neutral', 0]); if (!o.expr && (o.fear ?? 0) >= 1 && st.on) st.expr = [(this.frame >> 6) % 3 ? 'scream' : 'scared', 1]; st.talk = o.talk || !!(e && this.game.entities.speech && this.game.entities.speech.has(T.d.aid)); st.fear = o.fear ?? 0.5; st.glitch = L && L.ad ? L.ad.g : 0; st.weak = o.weak ?? 1; st.anim = o.anim;
+    st.look = o.look ? [o.look.x ?? o.look[0], o.look.y ?? o.look[1], o.look.z ?? o.look[2]] : null; st.still = !this.run; if (c) { const q = st.cam_ || (st.cam_ = [0, 0, 0]); q[0] = c.x; q[1] = c.y - 0.12; q[2] = c.z; st.cam = q; st.camd = Math.hypot(c.x - g.x, c.y - g.y, c.z - g.z); } else { st.cam = null; st.camd = 99; }
+    if (s) { st.near = o.near ?? 1; st.next = o.next || (st.nx = [s.p[0], s.p[1] + 1.8, s.p[2]]); st.prev = o.prev || null; } else { st.near = o.near || 0; st.next = o.next || null; st.prev = o.prev || null; } st.far = T.dist > 28; return st;
   }
+  // how whatever carries it speeds up, from where the ring was: [ahead, to its right]
+  shove(T, w, yaw) { const dt = Math.max(this.dt, 1e-3), R = T.rv || (T.rv = { p: w.clone(), v: new THREE.Vector3(), a: [0, 0], f: -9 }), out = R.a; if (this.frame - R.f > 6 || R.p.distanceTo(w) > 0.6) { R.p.copy(w); R.v.set(0, 0, 0); R.f = this.frame; out[0] = out[1] = 0; return out; } R.f = this.frame; const vx = (w.x - R.p.x) / dt, vz = (w.z - R.p.z) / dt, k = Math.min(1, dt * 18), nx = R.v.x + (vx - R.v.x) * k, nz = R.v.z + (vz - R.v.z) * k, ax = clamp((nx - R.v.x) / dt, -9, 9), az = clamp((nz - R.v.z) / dt, -9, 9), s = Math.sin(yaw), c = Math.cos(yaw); R.v.set(nx, 0, nz); R.p.copy(w); out[0] = -ax * s - az * c; out[1] = ax * c - az * s; return out; }
+  // something is heard, by everybody it is near enough to
+  loud(p, k, by) { if (this.t - (this.ld || -9) < 0.12) return; this.ld = this.t; const P = [p[0], p[1] + 1.4, p[2]]; for (const T of this.tok.values()) { if (!T.obj || !T.obj.g.visible) continue; const g = T.obj.g.position, d = Math.hypot(g.x - P[0], g.y - P[1], g.z - P[2]); if (d > 11 || by && T.at[0] === 's' && T.at[1] === by.id && d < 2.4) continue; T.obj.startle(P, k * (1 - d / 12)); } }
 
   // ---- what the server says
-  _add(d, at) { let T = this.tok.get(d.id); if (!T) { T = { d, at, s0: 0, x: 0, sv: 0, vv: 1, age: 0, born: this.t, obj: null, dist: 99, by: null, yaw: null }; this.tok.set(d.id, T); } else T.d = d; if (d.aid) this.byAid.set(d.aid, T); this._at(T, at); }
-  _at(T, at) { const was = T.at; for (const e of this.ed.values()) { const i = e.on.indexOf(T); if (i >= 0) { e.on.splice(i, 1); T.by = e.id; } } T.at = at; T.since = this.t; if (at && at[0] === 'e') { const e = this.ed.get(at[1]); if (e) { e.on.push(T); T.sv = at[2]; if (!was || was[0] !== 'e' || was[1] !== at[1] || Math.abs(T.x - at[2]) > 2) T.x = at[2]; T.vv = 1; } } else if (at && at[0] === 's') T.obj && T.obj.fx && (T.obj.fx.uScan.value.set(0, 0, 0, 0)); if (at && at[0] !== 's' && T.obj) T.obj.clearFx(); }
+  _add(d, at) { let T = this.tok.get(d.id); if (!T) { T = { d, at, s0: 0, x: 0, sv: 0, vv: 1, age: 0, born: this.t, obj: null, dist: 99, by: null, yaw: null }; this.tok.set(d.id, T); } else T.d = d; if (d.aid) this.byAid.set(d.aid, T); this._at(T, at);
+    // (what a machine has just taken off somebody is there at once, or for a moment it would be nowhere)
+    const s = at && at[0] === 's' && at[2] === 'held' && this.sta.get(at[1]); if (s && s.ready && s.near_ && !T.obj) try { T.obj = new Cargo(d); T.obj.g.visible = false; this.group.add(T.obj.g); T.lt = 0; const by = s.runs[0] && this.tok.get(s.runs[0].c); if (by && by.L) { T.L = [...by.L]; T.obj.setLight(...T.L); } } catch (e) { this.fail('cargo ' + d.k, e); T.obj = null; } }
+  _at(T, at) { const was = T.at; for (const e of this.ed.values()) { const i = e.on.indexOf(T); if (i >= 0) { e.on.splice(i, 1); T.by = e.id; } } T.at = at; T.since = this.t; if (at && at[0] === 'e') { const e = this.ed.get(at[1]); if (e) { e.on.push(T); T.sv = at[2]; if (!was || was[0] !== 'e' || was[1] !== at[1] || Math.abs(T.x - at[2]) > 2) T.x = at[2]; T.vv = 1; } } else if (at && at[0] === 's') T.obj && T.obj.fx && (T.obj.fx.uScan.value.set(0, 0, 0, 0)); if (at && at[0] !== 's' && T.obj) T.obj.clearFx(); T.hid = false; }
   onEv(list) {
     for (const ev of list) {
       const [k, a, b] = ev; try {
-        if (k === 'add') this._add(a, b); else if (k === 'del') { const T = this.tok.get(a); if (T) { this._drop(T, b); } } else if (k === 'at') { const T = this.tok.get(a); if (T) this._at(T, b); } else if (k === 'ch') { const T = this.tok.get(a.id); if (T) { T.d = a; if (a.aid) this.byAid.set(a.aid, T); if (T.obj && T.obj.set(a)) { T.obj.setLight(...(T.L || [1, 0])); } } else this._add(a, ['x']); }
-        else if (k === 'run') { const s = this.sta.get(a); if (s) s.begin({ ...b }); } else if (k === 'end') { const s = this.sta.get(a); if (s) s.end(b); } else if (k === 'st') { const s = this.sta.get(a); if (s) s.state(b); } else if (k === 'pw') { this.run = a ? 1 : 0; play(this.game.audio, a ? 'startall' : 'stopall', clamp(1.1 - this.far / 60)); if (!a) this.shake = 0.5; } else if (k === 'cut') this.cutAt = a || {}; else if (k === 'jolt') { const T = this.tok.get(a); if (T && T.obj) T.obj.jolt(b || 1); }
+        if (k === 'add') this._add(a, b); else if (k === 'del') { const T = this.tok.get(a); if (T) { this._drop(T, b); } } else if (k === 'at') { const T = this.tok.get(a); if (T) this._at(T, b); } else if (k === 'ch') { const T = this.tok.get(a.id); if (T) { T.d = a; if (a.aid) this.byAid.set(a.aid, T); if (T.obj && T.obj.set(a)) { T.obj.setLight(...(T.L || [1, 0])); T.obj.o.at = -9; } } else this._add(a, ['x']); }
+        else if (k === 'run') { const s = this.sta.get(a); if (s) s.begin({ ...b }); } else if (k === 'end') { const s = this.sta.get(a); if (s) s.end(b); } else if (k === 'st') { const s = this.sta.get(a); if (s) s.state(b); } else if (k === 'pw') { this.run = a ? 1 : 0; play(this.game.audio, a ? 'startall' : 'stopall', clamp(1.1 - this.far / 60)); if (!a) this.shake = 0.5; } else if (k === 'cut') this.cutAt = a || {}; else if (k === 'jolt') { const T = this.tok.get(a); if (T && T.obj) T.obj.jolt(b || 1); } if (k === 'pw') for (const T of this.tok.values()) if (T.obj && T.obj.act) { T.obj.act.a.len = Math.min(T.obj.act.a.len, T.obj.act.a.t + 0.3 + Math.random() * 1.4); T.obj.jolt(a ? 0.35 : 0.15); }
       } catch (e) { this.fail('event ' + k, e); }
     }
   }
-  onMv(l) { for (const [id, s] of l) { const T = this.tok.get(id); if (!T || T.at[0] !== 'e') continue; T.vv = s > T.sv + 0.004 ? 1 : 0; T.sv = s; T.svt = 0; } }
+  // (r: how far each run is, as the works has it: ours is brought to that, a little at a time)
+  onMv(l, runs) { for (const [k, c, t] of runs || []) { const s = this.sta.get(k), r = s && s.runs.find((q) => q.c === c); if (r) { const d = t + 0.06 - r.t; r.off = Math.abs(d) > 1.5 ? 0 : d; if (Math.abs(d) > 1.5) r.t = t; } } for (const [id, s] of l) { const T = this.tok.get(id); if (!T || T.at[0] !== 'e') continue; T.vv = s > T.sv + 0.004 ? 1 : 0; T.sv = s; T.svt = 0; } }
   _drop(T, how) { this.tok.delete(T.d.id); if (T.d.aid && this.byAid.get(T.d.aid) === T) this.byAid.delete(T.d.aid); for (const e of this.ed.values()) { const i = e.on.indexOf(T); if (i >= 0) e.on.splice(i, 1); } if (T.obj) { T.obj.free(); T.obj = null; } void how; }
 
   // where somebody is: [x, y, z (their feet), how tall, how wide], or null
@@ -207,8 +232,9 @@ export class PlantView {
     if (!this.queue || this.queue.length) { if (!this.queue || this.frame % 30 === 0) { this.queue = [...this.sta.values(), ...this.ed.values()].filter((q) => !q.ready); for (const q of this.queue) { const p = q.sph ? q.sph.center : V1.set(...q.p); q._d = p.distanceTo(c); } this.queue.sort((a, b) => a._d - b._d); } while (this.queue.length && performance.now() - t0 < (inHall ? 14 : 7)) { const q = this.queue.shift(); if (!q.ready) { try { q.build(); } catch (e) { this.fail('building ' + q.id, e); q.ready = true; } } } }
     // light, a few of them at a time
     this.lt += dt; if (this.lt > 0.25) { this.lt = 0; this.li = ((this.li || 0) + 1) % 8; let i = 0; for (const s of this.sta.values()) if (s.ready && i++ % 8 === this.li) s.light(); i = 0; for (const e of this.ed.values()) if (e.ready && i++ % 8 === this.li) e.light(); }
+    if (!this.lines && this.queue && !this.queue.length) this.lines = new Lines(this); if (this.lines) this.lines.begin();
     // the machines
-    for (const s of this.sta.values()) { if (!s.ready) { s.step(dt, false); continue; } s.d = Math.max(0, s.sph.center.distanceTo(c) - s.sph.radius * 0.6); s.near_ = s.d < NEAR; const seen = FR.intersectsSphere(s.sph) && (this.far < 1 || s.d < 46); if (seen && s.d > 34) { s.skip += dt; if (s.skip < 0.05) { s.keep = true; for (const r of s.runs) { const T = s.tok(r); if (T) T.held = this.frame; } for (const T of this.tok.values()) if (T.at[0] !== 'e' && T.at[1] === s.id && T.held === this.frame - 1) T.held = this.frame; continue; } const d2 = s.skip; s.skip = 0; this.dt = d2; s.step(d2, true); this.dt = dt; } else s.step(dt, seen); s.seen = seen; if (s.fxs.length && this.frame % 12 === 0) for (const f of s.fxs) if (f.material && f.material.uniforms && f.material.uniforms.uPx) f.material.uniforms.uPx.value = px; }
+    for (const s of this.sta.values()) { if (!s.ready) { s.step(dt, false); continue; } s.d = Math.max(0, s.sph.center.distanceTo(c) - s.sph.radius * 0.6); s.near_ = s.d < NEAR; const seen = FR.intersectsSphere(s.sph) && (this.far < 1 || s.d < 46); if (seen && s.d > 34) { s.skip += dt; if (s.skip < 0.05) { s.keep = true; for (const r of s.runs) { const T = s.tok(r); if (T) T.held = this.frame; } for (const T of this.tok.values()) if (T.at[0] !== 'e' && T.at[1] === s.id && T.held === this.frame - 1) { T.held = this.frame; if (T.ring && this.lines && T.obj && T.obj.g.visible) { V1.copy(T.ring); V1.y += NECK; this.lines.trolley(V1, 0, T.ryaw, 0, T.L || DIM); } } continue; } const d2 = s.skip; s.skip = 0; this.dt = d2; s.step(d2, true); this.dt = dt; } else s.step(dt, seen); s.seen = seen; if (s.fxs.length && this.frame % 12 === 0) for (const f of s.fxs) if (f.material && f.material.uniforms && f.material.uniforms.uPx) f.material.uniforms.uPx.value = px; }
     this.emb.material.uniforms.uPx.value = px; for (const e of this.ed.values()) { e.seen = e.ready && FR.intersectsSphere(e.sph); e.step(dt, e.seen); }
     this._cargo(dt, c); if (this.btn.length) { for (const b of this.btn) b.scale.y = this.run ? 1 : 0.5; this.post.lit('red', this.run ? 0.75 : 0.4 + 0.6 * Math.abs(Math.sin(this.t * 5))); this.post.step(dt); this.post.sync(); }
     // the heat of it, on everybody
@@ -220,21 +246,30 @@ export class PlantView {
   }
   // everything on the belts, hooks and shelves, and whatever no machine has hold of
   _cargo(dt, c) {
-    let made = 0; const O = this._o || (this._o = {}); if (!this.lines && this.queue && !this.queue.length) this.lines = new Lines(this); const N = this.lines; if (N) N.begin();
+    let made = 0; const O = this._o || (this._o = {}), N = this.lines;
     for (const T of this.tok.values()) {
-      const at = T.at || ['x'], e = at[0] === 'e' ? this.ed.get(at[1]) : null; T.age += dt; let vis = true;
-      if (e) { const go = this.speed * (this.cutAt[e.id] !== undefined && T.x > this.cutAt[e.id] ? 0 : 1); T.svt = (T.svt || 0) + dt; const est = Math.min(e.len, T.sv + (T.vv ? e.v * Math.min(T.svt, 0.4) * go : 0)); T.x += (T.vv ? e.v * dt * go : 0); T.x += (est - T.x) * Math.min(1, dt * 4); T.x = clamp(T.x, 0, e.len); e.at(T.x, O); T.pos = T.pos || new THREE.Vector3(); T.pos.copy(O.p); } else if (at[0] === 's' || at[0] === 'b') { const s = this.sta.get(at[1]); T.pos = T.pos || new THREE.Vector3(); if (s) T.pos.set(s.p[0], s.p[1] + 1.5, s.p[2]); vis = T.held >= this.frame - 1; } else vis = at[0] === 's' || T.held === this.frame;
+      const at = T.at || ['x'], e = at[0] === 'e' ? this.ed.get(at[1]) : null; T.age += dt;
+      if (e) { const go = this.speed * (this.cutAt[e.id] !== undefined && T.x > this.cutAt[e.id] ? 0 : 1); T.svt = (T.svt || 0) + dt; const est = Math.min(e.len, T.sv + (T.vv ? e.v * Math.min(T.svt, 0.4) * go : 0)); T.x += (T.vv ? e.v * dt * go : 0); T.x += (est - T.x) * Math.min(1, dt * 4); T.x = clamp(T.x, 0, e.len); e.at(T.x, O); T.pos = T.pos || new THREE.Vector3(); T.pos.copy(O.p); } else if (at[0] === 's' || at[0] === 'b') { const s = this.sta.get(at[1]); T.pos = T.pos || new THREE.Vector3(); if (s) T.pos.set(s.p[0], s.p[1] + 1.5, s.p[2]); }
       T.dist = T.pos ? T.pos.distanceTo(c) : 99; const want = T.dist < 52 && at[0] !== 'h' && at[0] !== 'x';
-      if (!T.obj) { if (!want || !e && !(this.sta.get(at[1]) || {}).ready || made > 0 && performance.now() % 1 > 0.5 || made > 1) continue; try { T.obj = new Cargo(T.d); } catch (err) { this.fail('cargo ' + T.d.k, err); T.obj = null; T.at = ['x']; continue; } made++; this.group.add(T.obj.g); T.L = null; T.lt = 0; } else if (!want && T.dist > 60) { T.obj.free(); T.obj = null; continue; }
-      const C = T.obj, g = C.g; if (at[0] === 'h' || at[0] === 'x') { g.visible = false; continue; }
+      if (!T.obj) { if (!want || !e && !(this.sta.get(at[1]) || {}).ready || made > 0 && performance.now() % 1 > 0.5 || made > 1) continue; try { T.obj = new Cargo(T.d); } catch (err) { this.fail('cargo ' + T.d.k, err); T.obj = null; T.at = ['x']; continue; } made++; T.obj.g.visible = false; this.group.add(T.obj.g); T.L = null; T.lt = 0; } else if (!want && T.dist > 60) { T.obj.free(); T.obj = null; continue; }
+      const C = T.obj, g = C.g; if (at[0] === 'h' || at[0] === 'x') { g.visible = false; continue; } C.now = this.t;
       if ((T.lt = (T.lt || 0) - dt) <= 0) { T.lt = 0.5 + Math.random() * 0.3; const w = this.game.world; if (w) { const p = g.visible && T.L ? g.position : T.pos; const L = w.lightAt(p.x, p.y + C.h * 0.6, p.z); let s = L[0], b = L[1]; if (s + b < 3) { const L2 = w.lightAt(p.x, p.y + 1.6, p.z); s = Math.max(s, L2[0]); b = Math.max(b, L2[1], 5); } T.L = this.lit(s, b); C.setLight(...T.L); } }
-      if (!e) { if (!vis) g.visible = false; continue; }
-      SPH.center.copy(O.p); SPH.radius = 2.2; if (!FR.intersectsSphere(SPH)) { g.visible = false; continue; } g.visible = true; g.scale.setScalar(1);
-      const yaw = Math.abs(O.d.x) + Math.abs(O.d.z) > 0.05 ? yawOf(O.d.x, O.d.z) : T.yaw ?? 0; T.yaw = T.yaw === null ? yaw : T.yaw + wrap(yaw - T.yaw) * Math.min(1, dt * 3.4); const st = this.state(T, { fear: 0.45 + (T.d.nerve < 0.5 ? 0.25 : 0) }); st.yaw = T.yaw; st.arms = undefined;
+      // (in a machine, and no machine has said this frame where it is: it is where it was, and goes on hanging there)
+      if (!e) { if (T.held >= this.frame - 1) continue; if (at[0] !== 's' || T.hid || C.o.at < 0 || !g.visible) { g.visible = false; continue; } C.pose(C.mode || 'box', dt, Object.assign(this.state(T, { fear: 0.6 }), { yaw: T.ryaw || 0 })); if (T.ring) { C.hangAt(T.ring, T.ryaw, dt, 0, 0); if (N) { V1.copy(T.ring); V1.y += NECK; N.trolley(V1, 0, T.ryaw, 0, T.L || DIM); } } continue; }
+      T.hid = false; SPH.center.copy(O.p); SPH.radius = 2.2; const seen = FR.intersectsSphere(SPH); if (!seen) { g.visible = false; continue; } g.visible = true; g.scale.setScalar(1);
+      const flat = Math.abs(O.d.x) + Math.abs(O.d.z) > 0.05, yaw = flat ? yawOf(O.d.x, O.d.z) : T.yaw ?? 0, y0 = T.yaw; T.yaw = T.yaw === null || T.by !== e.id && T.x < 0.3 && this.t - T.since < 0.1 ? yaw : T.yaw + wrap(yaw - T.yaw) * Math.min(1, dt * 3.4);
+      // what is ahead of them, and how close; and who is behind
+      let next = null, prev = null, dn = 1e9, dp = 1e9; if (C.act || C.nod) { for (const q of e.on) { if (q === T || !q.obj) continue; const d = q.x - T.x; if (d > 0 && d < dn) { dn = d; next = q; } else if (d < 0 && -d < dp) { dp = -d; prev = q; } } } const left = e.len - T.x, s1 = e.b && this.sta.get(e.b), near = s1 ? clamp(1.15 - left / 5.5) : 0; let nx = null; if (next) { const q = next.obj.g.position; nx = [q.x, q.y + next.obj.h * 0.7, q.z]; } else if (s1 && left < 9) { const r = s1.runs[0], q = r && this.tok.get(r.c); nx = q && q.obj && q.obj.g.visible ? [q.obj.g.position.x, q.obj.g.position.y + q.obj.h * 0.6, q.obj.g.position.z] : [s1.p[0], s1.p[1] + 1.8, s1.p[2]]; }
+      const pv = prev && prev.obj.g.position, st = this.state(T, { fear: 0.4 + near * 0.55 + (T.d.nerve < 0.5 ? 0.15 : 0), near, next: nx, prev: pv ? [pv.x, pv.y + prev.obj.h * 0.8, pv.z] : null }); st.yaw = T.yaw; st.ctl = undefined; st.hold = undefined;
       if (e.k === 'rail') {
-        const v = T.vv * this.speed * e.v, ac = (v - (T.v0 ?? v)) / Math.max(dt, 0.008); T.v0 = (T.v0 ?? v) + (v - (T.v0 ?? v)) * Math.min(1, dt * 9); const S = C.swing(dt, ac * 0.5, wrap(yaw - T.yaw) * 1.4); E1.set(S[0], T.yaw, S[1]); g.quaternion.setFromEuler(E1); V1.set(0, -NECK - (T.d.k === 'part' ? 0 : C.neck), 0).applyQuaternion(g.quaternion); g.position.copy(O.p).add(V1); C.pose('hang', dt, st); if (N) N.trolley(O.p, S[0] * 0.5, T.yaw, S[1] * 0.5, T.L || DIM);
-      } else if (e.k === 'tube') { E1.set(0, T.yaw, 0); g.quaternion.setFromEuler(E1); g.position.copy(O.p); g.position.y -= C.h * 0.5; g.scale.setScalar(C.m ? 0.9 : 0.62); C.pose('sit', dt, st); if (N) N.capsule(O.p, O.d, T.L || DIM); } else if (e.id === 'k2' || e.k === 'lift' && e.a !== 'hoist') g.visible = false;
-      else { const pit = Math.asin(clamp(O.d.y, -1, 1)); E1.set(e.k === 'chute' && !C.m ? T.x * 2 : pit, T.yaw + (C.big && e.id !== 'in' ? 0 : 0), e.k === 'chute' && C.m ? Math.sin(T.x * 2.2) * 0.5 : 0); g.quaternion.setFromEuler(E1); g.position.copy(O.p); g.position.y += T.d.k === 'cube' || T.d.k === 'flat' ? 0.01 : 0.03; if (T.d.k === 'shred' || T.d.k === 'metal') g.scale.setScalar(0.8); C.pose(e.id === 'in' ? 'stand' : C.m && !C.big ? 'sit' : C.big ? 'lie' : T.d.k === 'cube' ? 'box' : 'lie', dt, st); if (C.big && C.m && e.id !== 'in') { E1.set(-Math.PI / 2, T.yaw, 0); g.quaternion.setFromEuler(E1); g.position.y += 0.18; } }
+        // (the hook swings a little with whoever is on it: the ring is where the end of it is)
+        const v = T.vv * this.speed * e.v, ac = clamp((v - (T.v0 ?? v)) / Math.max(dt, 0.008), -8, 8), S = C.sw; T.v0 = (T.v0 ?? v) + (v - (T.v0 ?? v)) * Math.min(1, dt * 9); const turn = y0 === null ? 0 : wrap(T.yaw - y0) / Math.max(dt, 0.008); E1.set(S[0] * 0.32, T.yaw, S[1] * 0.32); V1.set(0, -NECK, 0).applyQuaternion(Q1.setFromEuler(E1)).add(O.p); C.pose('hang', dt, st); C.hangAt(V1, T.yaw, dt, ac * 0.8, -turn * v * 1.3); (T.ring = T.ring || new THREE.Vector3()).copy(V1); T.ryaw = T.yaw; if (N) N.trolley(O.p, S[0] * 0.32, T.yaw, S[1] * 0.32, T.L || DIM); continue;
+      }
+      T.ring = null; if (e.k === 'tube') { E1.set(0, T.yaw, 0); g.scale.setScalar(C.m ? 0.9 : 0.62); C.pose(C.limb ? 'raw' : 'sit', dt, st); V1.copy(O.p); V1.y -= C.limb ? 0 : C.h * 0.5; C.to(V1, Q2.setFromEuler(E1), dt, e.v); if (N) N.capsule(O.p, O.d, T.L || DIM); continue; } if (e.id === 'k2' || e.k === 'lift' && e.a !== 'hoist') { g.visible = false; continue; }
+      const pit = Math.asin(clamp(O.d.y, -1, 1)), slide = e.k === 'chute', box = T.d.k === 'cube' || T.d.k === 'flat'; V1.copy(O.p); V1.y += box ? 0.01 : 0.03; if (T.d.k === 'shred' || T.d.k === 'metal') g.scale.setScalar(0.8);
+      if (e.id === 'in') { C.pose('stand', dt, st); E1.set(0, T.yaw, 0); C.to(V1, Q2.setFromEuler(E1), dt); continue; }
+      if (C.big || C.limb || C.torso) { C.pose(slide && C.big ? 'fall' : 'lie', dt, st); C.layOn(V1, T.yaw, dt, slide && C.limb ? { pitch: pit, turn: T.x * 1.9, v: e.v } : { pitch: pit, v: e.v }); continue; }
+      C.pose(C.m ? 'sit' : box ? 'box' : 'lie', dt, st); E1.set(slide && !C.m ? T.x * 2 : pit, T.yaw, slide && C.m ? Math.sin(T.x * 2.2) * 0.5 : 0); C.to(V1, Q2.setFromEuler(E1), dt, e.v, slide ? e.v * 2 : 0);
     }
     if (N) N.end();
   }

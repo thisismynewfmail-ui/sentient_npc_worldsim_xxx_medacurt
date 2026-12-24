@@ -51,6 +51,7 @@ class Plant:
         self.rng = random.Random(hash64(m.s.seed, "plant", key))
         self.said = []                           # events since the last send
         self.wait = 8.0
+        self.over = 20.0
         self.order = self._order()
         self.dirty = True
         self.alarm, self.gap = {}, {}            # what the staff have noticed; which of them are missing (staff.py)
@@ -189,7 +190,7 @@ class Plant:
         if not q:
             return True
         last = self.c[q[-1]]
-        return last["at"][2] >= max(self.span(last, self.lay.ed[eid]["k"] == "rail") + 0.75, self.lay.ed[eid]["gap"] if eid == "w" else 0.0)
+        return last["at"][2] >= self.span(last, self.lay.ed[eid]["k"] == "rail") + 0.75
 
     def put_on(self, c, eid, s=0.0):
         q = self.e[eid]
@@ -220,8 +221,8 @@ class Plant:
                 continue
             s = c["at"][2]
             lim = ed["len"] if ahead is None else ahead[0] - ahead[1] - self.span(c, rail) - 0.1
-            if eid == "w" and ahead is not None:
-                lim = min(lim, ahead[0] - ed["gap"])
+            if ahead is None and ed.get("stop") and s <= ed["len"] - ed["stop"] + 0.02 and not self.lets_in(c, ed):
+                lim = ed["len"] - ed["stop"]                                                     # (outside it, until there is nobody in it)
             ns = max(s, min(s + v, lim))
             if cut is not None and s <= cut < ns + 0.3:
                 self.spill(c, "the belt stops there")
@@ -237,6 +238,11 @@ class Plant:
             if ahead is None and ns >= ed["len"] - 1e-3 and self._arrive(c, ed):
                 continue
             ahead = (ns, self.span(c, rail))
+
+    def lets_in(self, c, ed):
+        """Would the machine at the end of an edge have this one now?"""
+        s = self.st.get(ed["b"])
+        return s is not None and s["on"] and not s.get("jam") and not s.get("broken") and S.WORK[s["k"]].takes(self, s, c, ed["port"])
 
     def _arrive(self, c, ed):
         """At the end of it.  True: it has gone on."""
@@ -260,7 +266,7 @@ class Plant:
         if s is None:
             self.gone(c)
             return True
-        if not s["on"] or s.get("jam") or s.get("broken") or not S.WORK[s["k"]].takes(self, s, c, ed["port"]):
+        if not self.lets_in(c, ed):
             return False
         self.e[ed["id"]].remove(c["id"])
         self.enter(c, b, ed["port"])
@@ -346,8 +352,12 @@ class Plant:
         if self.near:
             self.wait -= dt
             if self.wait <= 0:
-                self.wait = self.rng.uniform(34.0, 80.0)
+                self.wait = self.rng.uniform(17.0, 34.0)
                 self.arrivals()
+            self.over -= dt
+            if self.over <= 0:
+                self.over = self.rng.uniform(24.0, 50.0)
+                self.overflow()
         self.again -= dt
         if self.again <= 0:
             self.again = self.rng.uniform(70.0, 140.0) if self.near else 500.0
@@ -700,9 +710,30 @@ class Plant:
     def arrivals(self):
         """More of them, out of the back room: as many as keep the hooks from hanging empty."""
         busy = sum(1 for c in self.units() if c["at"][0] == "e" or c["at"][0] == "s")
-        if busy > 7 or len(self.c) > 120:
+        if busy > 9 or len(self.c) > 120:
             return
         self.newcomer("whole" if self.rng.random() < 0.72 else "head", at="in" if self.rng.random() < 0.72 else None)
+
+    def overflow(self):
+        """There are more of them than there are benches, and the yard at the back is full: out of a hole in the wall under the roof, along the
+        hooks up there, and down the Drop.  Some have nobody on them."""
+        if "x0" not in self.e or len(self.e["x0"]) + len(self.e["x"]) > 3 or len(self.c) > 120 or not self.room_on("x0") or not self.st["drop"]["on"]:
+            return None
+        c = self.overflow_of(self.rng.random() < 0.55)
+        self.put_on(c, "x0")
+        return c
+
+    def overflow_of(self, somebody):
+        if somebody:
+            c = self.newcomer("whole")
+            self._lift(c)
+            self.strip(c, 99)
+            c["grade"] = C.grade(self.who(c))[0]
+        else:
+            c = self.make("part", part=self.whole_body(self.rng.choice((4, 4, 4, 3, 2))), nm="a body")
+            c["grade"] = C.of_part(c["part"])
+        c["hung"] = 1
+        return c
 
     def town(self):
         """(the maker of a town's androids, the town's record): populate.Town, once for all of them."""
@@ -761,21 +792,12 @@ class Plant:
                     self.strip(c, 99)
                     c["grade"] = C.grade(self.who(c))[0]
                 self.put_on(c, eid, self.lay.ed[eid]["len"] * f)
-        if "w" in self.e:                                                              # (round and round overhead: bodies, and now and then one with somebody on it)
-            L, s = self.lay.ed["w"]["len"], self.lay.ed["w"]["len"] - 2.0
-            while s > 5.0:
-                if rng.random() < 0.3:
-                    c = self.newcomer("whole")
-                    self._lift(c)
-                    self.strip(c, 99)
-                    c["grade"] = C.grade(self.who(c))[0]
-                else:
-                    c = self.make("part", part=self.whole_body(), nm="a body")
-                    c["grade"] = C.of_part(c["part"])
-                c["hung"] = 1
-                self.put_on(c, "w", s)
-                s -= rng.uniform(4.6, 8.0)
-            assert L
+        for eid in ("x", "x0"):                                                        # (under the roof, on the way to the Drop: bodies, and somebody now and then)
+            s = self.lay.ed[eid]["len"] - rng.uniform(4.0, 7.0) if eid in self.e else 0.0
+            while s > 2.0:
+                c = self.overflow_of(rng.random() < 0.5)
+                self.put_on(c, eid, s)
+                s -= rng.uniform(4.6, 9.0)
         for eid in ("b1", "b2", "g", "tr", "h"):
             if eid not in self.e:
                 continue
@@ -855,7 +877,7 @@ class Plant:
                 r = next((r for r in self.st["scale"]["runs"] if r["c"] == c["id"]), None)
                 if r is None or r["t"] < 1.0:
                     return tuple(c["from"]), 0.0
-            up = {"rigger": 1.6, "scale": 0.3, "arbiter": 5.0, "unmaker": 1.4, "vault": 2.0, "crucible": 6.5, "shredder": 3.2, "jaw": 1.1, "compactor": 1.0, "stacker": 2.0}.get(q["k"], 2.0 if c.get("hung") else 0.95)
+            up = {"rigger": 1.6, "scale": 0.3, "arbiter": 5.0, "unmaker": 1.4, "vault": 2.0, "crucible": 6.5, "shredder": 3.2, "jaw": 1.1, "compactor": 1.0, "stacker": 2.0, "drop": 2.2}.get(q["k"], 2.0 if c.get("hung") else 0.95)
             return self.pl.p(q["x"], q["h"] + up, q["z"]), 0.0
         return self.pl.p(self.lay.w / 2.0, 1.0, 14.5), 0.0
 
@@ -866,8 +888,8 @@ class Plant:
             ed = self.lay.ed[at[1]]
             a, b = ed.get("a"), ed.get("b") or (self.lay.ed[ed["join"]].get("b") if ed.get("join") else None)
             nm = lambda q: "the shop" if q == "store" else S.KIND[self.lay.st[q]["k"]]["label"] if q in self.lay.st else "the floor"          # noqa: E731
-            if at[1] == "w":
-                return "on a hook going round under the roof"
+            if at[1] in ("x", "x0"):
+                return "on a hook under the roof, on the way to the Drop"
             return "%s from %s to %s" % ("on a hook" if ed["k"] == "rail" else "in the tube" if ed["k"] == "tube" else "on the belt", nm(a), nm(b))
         if at[0] == "b":
             return "on shelf %d of the Vault" % (int(at[2]) + 1) if at[1] == "vault" else "in the Stack, %s" % ("at the bottom" if self.lay.bays["stacker"][int(at[2])][1] == 0 else "%d up" % (self.lay.bays["stacker"][int(at[2])][1] + 1))
@@ -961,7 +983,7 @@ class Plant:
 
     def to_json(self):
         return {"name": self.name, "lay": self.lay.name, "c": self.c, "n": self.n, "e": self.e, "st": self.st, "run": self.run, "off": [self.off_by, self.off_t], "policy": self.policy, "stock": self.stock, "lost": self.lost, "spare": self.spare,
-                "tick": self.tick, "tags": self.tags, "cut": self.cut, "holes": self.holes, "count": self.count_, "wait": round(self.wait, 1)}
+                "tick": self.tick, "tags": self.tags, "cut": self.cut, "holes": self.holes, "count": self.count_, "wait": round(self.wait, 1), "over": round(self.over, 1)}
 
     def load(self, d):
         self.c, self.n = d.get("c") or {}, int(d.get("n") or 0)
@@ -976,6 +998,21 @@ class Plant:
         self.tick, self.tags, self.cut, self.holes = d.get("tick") or {}, int(d.get("tags") or 0), d.get("cut") or {}, d.get("holes") or []
         self.count_.update(d.get("count") or {})
         self.wait = float(d.get("wait") or 20.0)
+        self.over = float(d.get("over") or 20.0)
+        if self.policy.get("good") == "hang":
+            self.policy["good"] = "unmake"
+        # (whoever was going round under the roof when that was how it was done: the same hooks go to the Drop now)
+        stray = [c for c in self.c.values() if c["at"][0] == "e" and c["at"][1] not in self.e]
+        for eid in ("x", "x0"):
+            s = self.lay.ed[eid]["len"] - 3.0 if eid in self.e else 0.0
+            while stray and s > 1.0:
+                c = stray.pop(0)
+                self.e[eid].append(c["id"])
+                c["at"] = ["e", eid, round(s, 3)]
+                s -= 1.9
+        for c in stray:
+            if "arbiter" in self.st and "x0" in self.e and c["k"] in ("unit", "part"):
+                self.out(c, self.st["arbiter"], "x0")
 
     def sound(self):
         """Is every piece of cargo in exactly one place, and that one where it says it is?  [what is wrong]  (tests, and once after a load)"""

@@ -14,7 +14,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, "tests"))
-ALSO = {"ladle": ("crucible", "caster"), "caster": ("ladle",)}                   # what else one has to see to make sense of it
+ALSO = {"ladle": ("crucible", "caster"), "caster": ("ladle",), "drop": ("compactor",), "compactor": ("drop",)}                   # what else one has to see to make sense of it
 
 
 def main(out, secs=2400.0, seed=7):
@@ -76,6 +76,7 @@ def main(out, secs=2400.0, seed=7):
         for m in h.sent:
             if m.get("t") != "plant":
                 continue
+            m = json.loads(json.dumps(m))                        # (as it is now: where something is goes on being written to)
             for c in live:
                 if m["a"] == "ev":
                     c["ev"].append([round(t - c["t0"], 2), m["ev"]])

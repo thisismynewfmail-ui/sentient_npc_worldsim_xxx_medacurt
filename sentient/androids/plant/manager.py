@@ -12,7 +12,7 @@ import math
 
 from ...core import errors
 from ...items import items as I
-from ...world import blocks as B
+from ...world import blocks as B, kit as KM
 from .. import HEAD, PART, is_android
 from .. import parts as P
 from .. import persona as AP
@@ -212,7 +212,8 @@ class Plants:
                 ev, p.said = p.said, []
                 self.s.app.broadcast({"t": "plant", "a": "ev", "key": k, "ev": ev})
             if mv:
-                self.s.app.broadcast({"t": "plant", "a": "mv", "key": k, "l": [[c["id"], c["at"][2]] for c in p.c.values() if c["at"][0] == "e"]})
+                self.s.app.broadcast({"t": "plant", "a": "mv", "key": k, "l": [[c["id"], c["at"][2]] for c in p.c.values() if c["at"][0] == "e"],
+                                          "r": [[sid, r["c"], round(r["t"], 2)] for sid, q in p.st.items() for r in q["runs"]]})
         if mv:
             self.t_mv = 0.0
         self.staff.step(dt)
@@ -272,10 +273,29 @@ class Plants:
             for n in self.staff.here(p):
                 self.staff.jeer(p, n, k)
 
+    def hatch(self, p, x0, z0):
+        """The hole in the deck over the Compactor: a works that was built before there was one has it cut, and a rail put round it."""
+        w = self.s.world
+        cells = {(x, z) for x, _, z in p.lay.hatch}
+        for x, h, z in p.lay.hatch:
+            c = p.pl.cell(x, h, z)
+            if x0 <= c[0] < x0 + 16 and z0 <= c[2] < z0 + 16 and w.get(*c):
+                w.set(c[0], c[1], c[2], 0, 0, ("works", p.key))
+        for x, z in cells:
+            for f, (dx, dz) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
+                q = (x + dx, z + dz)
+                if q in cells or q[0] < 46:
+                    continue
+                c = p.pl.cell(q[0], 7, q[1])
+                if x0 <= c[0] < x0 + 16 and z0 <= c[2] < z0 + 16 and w.get(*c) == 0 and w.get(c[0], c[1] - 1, c[2]):
+                    w.set(c[0], c[1], c[2], B.KIT_ID["iron_rail"], KM.meta(p.pl.face(f), KM.MAT_ID["cast_iron"]), ("works", p.key))
+
     def on_chunk(self, ch):
         """The stack stands again where it stood."""
         x0, z0 = ch.cx * 16, ch.cz * 16
         for p in self.all.values():
+            if p.lay.hatch:
+                self.hatch(p, x0, z0)
             s = p.st.get("stacker")
             for k in list((s or {}).get("bays") or ()):
                 b = p.lay.bays["stacker"][int(k)]
@@ -393,7 +413,7 @@ class Plants:
                 o.next_word = now + rng.uniform(2.6, 4.2)
                 n.look = ("ent", o.id)
                 return rng.uniform(14.0, 34.0) / nerve
-        key = "p_cube" if n.form() == "cube" else "p_shelf" if at[0] == "b" else "p_line" if c.get("hung") else "p_belt" if c.get("strap") else None
+        key = "p_cube" if n.form() == "cube" else "p_shelf" if at[0] == "b" else "p_over" if c.get("hung") and at[1] in ("x", "x0") else "p_line" if c.get("hung") else "p_belt" if c.get("strap") else None
         if key and rng.random() < 0.6:
             self.speak(p, n, key, count=int(at[2]) + 1 if at[0] == "b" else None)
         return rng.uniform(11.0, 38.0) / nerve
@@ -850,7 +870,7 @@ class Plants:
             self.eject(conn, p, sid)
         elif op == "policy" and p.st.get("arbiter"):
             k, v = str(msg.get("k")), str(msg.get("v"))
-            if k in ("good", "poor", "heads") and v in ("unmake", "hang", "mix", "melt", "press", "shred", "keep", "crush", "awake"):
+            if k in ("good", "poor", "heads") and v in ("unmake", "drop", "mix", "melt", "press", "shred", "keep", "crush", "awake"):
                 p.policy[k] = v
                 self.staff.saw(p, "meddled", pl.id, "arbiter")
         elif op == "fetch":

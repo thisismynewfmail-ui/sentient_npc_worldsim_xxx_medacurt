@@ -51,6 +51,7 @@ KIND = {
     "hoist": dict(label="The Cage", words="a hoist out of the pit", feel="Up."),
     "forge": dict(label="The Drop Hammer", words="a hammer that makes new arms out of old ones", feel="Four blows, and there is an elbow.", harm=(1.0, 0.3, 2.2, 45.0)),
     "compactor": dict(label="The Compactor", words="a steel box with three walls that move: whatever goes in comes out a cube", feel="First your knees come up to your chin. That is all right. You have sat like that. Then it is the other wall.", harm=(1.6, 0.3, 3.6, 60.0)),
+    "drop": dict(label="The Drop", words="a hook under the roof that opens over a hole in the deck; under the hole is the Compactor, with its lid up", feel="You can see all the way down. It is a box. There is somebody's glove in it. The hook has a hinge you had not noticed."),
     "stacker": dict(label="The Stack", words="a gantry over a yard of cubes", feel="There is one on top of you, and one under you, and the one behind is humming."),
     "resurrector": dict(label="The Second-Hand Bench", words="a bench where a head from the vault is put on what is left of four other people, to be sold again at the front", feel="They ask you to raise your arm. An arm goes up."),
     "mains": dict(label="The Mains", words="the switch", feel=""),
@@ -122,6 +123,8 @@ class Scale(Work):
 
 
 class Rigger(Work):
+    room = 0                                        # (whoever is next stands on the belt outside, and watches)
+
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
         fight = bool(w) and w.awake() and w.nerve() + rng.random() * 0.5 > 0.95
@@ -152,6 +155,8 @@ class Rigger(Work):
 
 
 class Strapper(Work):
+    room = 0
+
     def begin(self, p, s, c, port, rng):
         if c["k"] != "unit":
             return "tote", 2.6, [(1.4, "tag", None)]
@@ -172,6 +177,7 @@ class Strapper(Work):
 # ================================================================================================ the line
 class Turnout(Work):
     """Everything they have, one thing at a time: what will sell goes one way, what will not the other."""
+    room = 0
 
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
@@ -222,6 +228,8 @@ class Burner(Work):
 
 
 class Bleeder(Work):
+    room = 0
+
     def begin(self, p, s, c, port, rng):
         return _pick(rng, "bleed", "bleed_high", "bleed_two"), 9.2, [(1.4, "spike", None), (2.4, "run", None), (7.4, "dry", None), (8.3, "seal", None)]
 
@@ -243,6 +251,8 @@ class Bleeder(Work):
 
 
 class Separator(Work):
+    room = 0
+
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
         if c["k"] == "unit" and w and w.torso is not None:
@@ -267,6 +277,8 @@ class Separator(Work):
 
 
 class Assessor(Work):
+    room = 0
+
     def begin(self, p, s, c, port, rng):
         return _pick(rng, "scan", "scan_slow", "scan_twice"), 6.4, [(0.8, "down", None), (3.0, "read", None), (4.6, "letter", None)]
 
@@ -287,6 +299,8 @@ class Assessor(Work):
 
 
 class Peeler(Work):
+    room = 0
+
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
         if c.get("grade") in ("D", "E") and w and w.torso is not None and rng.random() < 0.7:
@@ -340,7 +354,8 @@ class Tip(Work):
 
 # ================================================================================================ what is to become of it
 class Arbiter(Work):
-    """Three things at once: one off the line, one off the belt, one that has been round overhead long enough."""
+    """Two things at once: one off the line, one off the belt.  Whoever there is no bench free for does not wait for one: they are handed up to
+    the hooks under the roof, and those go to the Drop."""
     cap, room = 3, 0
 
     def takes(self, p, s, c, port):
@@ -349,49 +364,54 @@ class Arbiter(Work):
     def begin(self, p, s, c, port, rng):
         to, why = self.judge(p, c, port, rng)
         c["to"], c["why"] = to, why
-        arm = {"rail": 0, "belt": 1, "ward": 2}.get(port, 3)
+        arm = {"rail": 0, "belt": 1}.get(port, 3)
         nm = _pick(rng, "turn", "turn_long", "turn_drop", "turn_shake")
-        return "%s_%d" % (nm, arm), 7.2 if nm != "turn_long" else 8.8, [(1.0, "take", None), (2.4, "up", None), (3.4, "look", None), (4.8, "say", to), (6.2, "place", to)]
+        k = 1.6 if nm == "turn_long" else 0.0
+        b = [(1.0, "take", None), (2.4, "up", None), (3.4, "look", None), (4.8 + k, "say", to)]
+        if to == "x":                                                                              # (from hand to hand, and up)
+            return "%s_%d" % (nm, arm), 9.6 + k, b + [(5.8 + k, "pass", None), (8.4 + k, "place", to)]
+        return "%s_%d" % (nm, arm), 7.4 + k, b + [(6.4 + k, "place", to)]
 
     @staticmethod
     def judge(p, c, port, rng):
         """(the edge it goes out by, why)."""
         pol = p.policy
+        free = not (p.e["ru"] or p.st["unmaker"]["runs"] or p.st["unmaker"]["hold"] or p.st["unmaker"]["out"])          # (is there a bench?)
+        over = "x" in p.e and p.room_on("x") and p.st["drop"]["on"] and p.st["compactor"]["on"]
         if c["k"] == "cube" or c["k"] == "flat":
             return "tr", "a cube is a cube"
         if c["k"] == "part":
             q = c["part"]
             if q["s"] == "torso" and any((q.get("on") or {}).values()):
-                if port != "ward" and p.room_on("w") and rng.random() < 0.6:
-                    return "w", "sound: hung up until there is a bench free"
+                if not free and over:
+                    return "x", "one too many: into the box"
                 return "ru", "to be taken down to its pieces"
             return ("g", "sound: to the shop") if q["q"] >= 3 else ("tr", "worn: scrap")
         w = p.who(c)
         if not w:
             return "tr", "nobody in it"
         if c.get("keep"):
-            return ("h", "somebody has asked for it") if w.torso is None else ("w", "somebody has asked for it")
+            return ("h", "somebody has asked for it") if w.torso is None else ("g", "somebody has asked for it: to the shop")
         if w.torso is None:
             if w.head["q"] <= 0 or w.head["q"] <= 1 and rng.random() < 0.5 or pol["heads"] == "crush":
                 return "tr", "a head nobody would pay for"
             return "h", "to the vault"
         g = c.get("grade") or C.grade(w)[0]
         c["grade"] = g
-        if port == "ward":
-            c["laps"] = c.get("laps", 0) + 1
         want = pol["good"] if g in "ABC" else pol["poor"]
-        if want == "hang" and c.get("laps", 0) < 6 or g in "ABC" and len(p.e["ru"]) + len(p.st["unmaker"]["runs"]) + len(p.st["unmaker"]["hold"]) >= 2 and c.get("laps", 0) < 3:
-            if p.room_on("w"):
-                return "w", "sound: hung up until there is a bench free"
-        if g in "ABC":
-            return "ru", "sound: to be unmade with care"
         if want == "mix":
-            want = rng.choice(("melt", "melt", "press", "shred", "unmake"))
+            want = rng.choice(("melt", "melt", "press", "drop", "shred", "unmake"))
+        if want == "unmake":
+            if free:
+                return "ru", "sound: to be unmade with care" if g in "ABC" else "to be unmade quickly"
+            if over:
+                return "x", "sound, and one too many: there is no bench free"
+            want = "melt"
+        if want in ("drop", "hang", "press") and over and (want != "press" or rng.random() < 0.5):
+            return "x", "whole, into the box"
         if want == "melt" and p.room_on("rf"):
             return "rf", "whole, into the pot"
-        if want == "unmake":
-            return "ru", "to be unmade quickly"
-        c["fate"] = "compactor" if want in ("press", "melt") else "shredder"
+        c["fate"] = "compactor" if want in ("press", "melt", "drop", "hang") else "shredder"
         return "tr", "whole, into the %s" % ("box" if c["fate"] == "compactor" else "teeth")
 
     def beat(self, p, s, r, c, what, arg):
@@ -402,19 +422,20 @@ class Arbiter(Work):
             s["shows"] = [c.get("grade") or "", arg]
             if w:
                 w.hist("sorted: %s" % c.get("why"))
-                w.say({"ru": "p_told_unmade", "rf": "p_told_pot", "tr": "p_told_scrap", "h": "p_told_vault", "w": "p_told_wait"}.get(arg, "p_arbiter"), 0.85)
-                w.feel("fear", {"rf": 1.0, "tr": 0.95, "ru": 0.7, "h": 0.4, "w": 0.45}.get(arg, 0.5), c.get("why") or "")
+                w.say({"ru": "p_told_unmade", "rf": "p_told_pot", "tr": "p_told_scrap", "h": "p_told_vault", "x": "p_told_over", "g": "p_told_vault"}.get(arg, "p_arbiter"), 0.85)
+                w.feel("fear", {"rf": 1.0, "tr": 0.95, "ru": 0.7, "h": 0.4, "x": 0.9, "g": 0.2}.get(arg, 0.5), c.get("why") or "")
 
     def done(self, p, s, r, c):
         to = c.get("to") or "tr"
-        c["hung"] = 1 if to in ("ru", "rf", "w") else 0
+        c["hung"] = 1 if to in ("ru", "rf", "x") else 0
         if to in ("h",):
             c["strap"] = 1
         p.out(c, s, to)
 
 
 class Unmaker(Work):
-    """Joint by joint, each piece laid where it goes."""
+    """Joint by joint, each piece laid where it goes: a claw on the wrist, the arm drawn out straight, a tool in the joint, and off."""
+    room = 0
 
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
@@ -431,23 +452,28 @@ class Unmaker(Work):
         else:
             rng.shuffle(order)
         quick = c.get("grade") in ("D", "E")
-        step = 2.5 if quick else 4.4
-        t, beats = 1.8, [(1.0, "seize", None)]
+        t, beats = 1.7, [(1.0, "seize", None)]
         for q in order:
-            beats += [(t + step * 0.45, "off", q), (t + step * 0.95, "lay", q)]
-            t += step
+            k = (0.62 if quick else 1.0) * rng.uniform(0.92, 1.1)                                    # (no two joints give at the same moment)
+            hold, cut, off, lay = t + 0.95 * k, t + 1.75 * k, t + (3.1 if not quick else 2.7) * k, t + (5.1 if not quick else 4.7) * k
+            beats += [(hold, "hold", q), (cut, "cut", q), (off, "off", q), (lay, "lay", q)]
+            t = lay + 0.25
         if w:
-            beats += [(t + 1.4, "head", None), (t + 3.0, "lay_head", None)]
-            t += 3.0
-        beats += [(t + 1.2, "body", None)]
-        return ("quick_" if quick else "care_") + style, t + 2.4, beats
+            beats += [(t + 1.1, "crown", None), (t + 2.6, "head", None), (t + 4.7, "lay_head", None)]
+            t += 4.9
+        beats += [(t + 1.7, "body", None)]
+        return ("quick_" if quick else "care_") + style, t + 2.5, beats
 
     def beat(self, p, s, r, c, what, arg):
         w = p.who(c)
         rough = r["name"].startswith("quick")
         if what == "seize" and w:
             w.say("p_unmaker")
-            w.feel("fear", 0.95, "it has me by the wrists and the ankles")
+            w.feel("fear", 0.95, "it has me by the chest, and it is looking at my hands")
+        elif what == "hold" and w:
+            w.feel("fear", 1.0, "it has me by the %s" % ("wrist" if arg.endswith("arm") else "ankle"))
+        elif what == "crown" and w:
+            w.say("p_unmaker_crown", 0.7)
         elif what == "off":
             q = w.off(arg, rough) if w else P.detach(c["part"], arg)
             if q is not None:
@@ -486,7 +512,7 @@ class Unmaker(Work):
 
 
 class Gutter(Work):
-    voice = 0
+    voice, room = 0, 0
 
     def begin(self, p, s, c, port, rng):
         if c["k"] != "part" or c.get("gut"):
@@ -514,7 +540,7 @@ class Gutter(Work):
 
 
 class Points(Work):
-    voice = 0.4
+    voice, room = 0.4, 0
 
     def begin(self, p, s, c, port, rng):
         fate = c.get("fate")
@@ -543,7 +569,7 @@ class Vault(Work):
     room = 2
 
     def takes(self, p, s, c, port):
-        return c["k"] == "unit" and len(s.setdefault("shelf", {})) + len(s["hold"]) + len(s["runs"]) < SHELVES and len(s["hold"]) < 3
+        return c["k"] == "unit" and len(s.setdefault("shelf", {})) < SHELVES and not s["hold"] and not s["runs"]
 
     def begin(self, p, s, c, port, rng):
         free = [i for i in range(SHELVES) if str(i) not in s["shelf"]]
@@ -620,6 +646,8 @@ class Vault(Work):
 
 
 class Oculist(Work):
+    room = 0
+
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
         if not w or c.get("blind"):
@@ -647,6 +675,8 @@ class Oculist(Work):
 
 
 class Reader(Work):
+    room = 0
+
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
         if not w or not w.awake():
@@ -677,6 +707,7 @@ class Reader(Work):
 
 class Lattice(Work):
     """The end of them, if they are lucky."""
+    room = 0
 
     def begin(self, p, s, c, port, rng):
         w = p.who(c)
@@ -705,7 +736,7 @@ class Lattice(Work):
 
 # ================================================================================================ small
 class Jaw(Work):
-    room = 2
+    room = 0
     voice = 1
 
     def begin(self, p, s, c, port, rng):
@@ -733,7 +764,7 @@ class Jaw(Work):
 
 
 class Shredder(Work):
-    cap, room = 2, 2
+    cap, room = 2, 0
     voice = 1
 
     def begin(self, p, s, c, port, rng):
@@ -816,6 +847,7 @@ class Crucible(Work):
             w.say("p_crucible_stop")
         elif what == "feet" and w:
             w.say("p_crucible_feet")
+        elif what == "waist" and w:                                                                 # (they are under by then: nobody sees them go)
             for q in ("l_leg", "r_leg"):
                 w.off(q, 1)
             p.ch(c)
@@ -924,14 +956,26 @@ class Compactor(Work):
     room = 6
     voice = 1
 
-    def ready(self, p, s, dt):
-        """Somebody goes in alone, at once.  Arms and legs it saves up until there is a boxful."""
+    def takes(self, p, s, c, port):
+        """Nothing gets in while the walls are moving, or while there is somebody on the way down."""
+        if port == "drop":
+            return True
+        if s["runs"] or len(s["hold"]) >= 5 or (p.st.get("drop") or {}).get("runs"):
+            return False
         L = [p.c.get(h[0]) for h in s["hold"]]
+        return not L if c["k"] == "cube" else not any(q is None or q["k"] in ("unit", "cube") for q in L)
+
+    def ready(self, p, s, dt):
+        """Somebody goes in at once, with whatever is lying in it.  Arms and legs by themselves it saves up until there is a boxful."""
+        s["hold"].sort(key=lambda h: (p.c.get(h[0]) or {}).get("k") != "unit")
+        L = [p.c.get(h[0]) for h in s["hold"]]
+        if (p.st.get("drop") or {}).get("runs"):
+            return False
         if not L or any(q is None or q["k"] in ("unit", "cube") for q in L[:1]) or len(L) >= 5:
             s["since"] = 0.0
             return True
         s["since"] = s.get("since", 0.0) + dt
-        if s["since"] > 40.0:
+        if s["since"] > 18.0:
             s["since"] = 0.0
             return True
         return False
@@ -940,12 +984,11 @@ class Compactor(Work):
         if c["k"] == "cube":
             return "pass", 1.0, []
         with_ = []
-        if c["k"] != "unit":                                                                     # (loose things go in several at a time)
-            for h in list(s["hold"]):
-                q = p.c.get(h[0])
-                if q and q["k"] in ("part", "flat") and len(with_) < 4:
-                    s["hold"].remove(h)
-                    with_.append(q["id"])
+        for h in list(s["hold"]):                                                                # (loose things go in several at a time, or with whoever is in there)
+            q = p.c.get(h[0])
+            if q and q["k"] in ("part", "flat") and len(with_) < 4:
+                s["hold"].remove(h)
+                with_.append(q["id"])
         s["with"] = with_
         o = _pick(rng, "xzy", "zxy", "yxz")
         parts = p.parts_in(c)
@@ -960,7 +1003,7 @@ class Compactor(Work):
         elif what == "one" and w:
             w.say("p_compactor_one")
             w.feel("fear", 1.0, "the wall is moving")
-        elif what == "three":
+        elif what == "hold":                                                                        # (all three of them are as far in as they go)
             p.cube(c, [p.c[k] for k in s.pop("with", None) or () if k in p.c])
         elif what == "door":
             w = p.who(c)
@@ -974,12 +1017,60 @@ class Compactor(Work):
         p.out(c, s, "q1")
 
 
+class Drop(Work):
+    """A hook that opens.  It is over a hole in the deck, and under the hole is the Compactor, with its lid up."""
+    room, voice = 0, 1
+
+    def ready(self, p, s, dt):
+        """Not before the box is empty: until then whoever is on the hook hangs over it, and can see in."""
+        k = p.st["compactor"]
+        return k["on"] and not k.get("broken") and not k["runs"] and not any((p.c.get(h[0]) or {}).get("k") in ("unit", "cube") for h in k["hold"]) and len(k["hold"]) < 4
+
+    def begin(self, p, s, c, port, rng):
+        w = p.who(c)
+        t = w.torso if w else c.get("part")
+        hands = bool(t) and any((t.get("on") or {}).get(q) for q in ("l_arm", "r_arm"))
+        if w and w.awake() and hands and rng.random() < 0.42:                                        # (some of them have hold of it when it opens)
+            return "cling", 10.4, [(0.8, "over", None), (2.0, "open", None), (2.1, "cling", None), (4.4, "shake", None), (6.0, "shake", None), (7.0, "slip", None), (8.1, "edge", None), (9.3, "in", None)]
+        if rng.random() < 0.3:
+            return "tease", 8.0, [(0.8, "over", None), (1.6, "click", None), (3.2, "click", None), (4.6, "open", None), (5.7, "edge", None), (6.9, "in", None)]
+        return _pick(rng, "drop", "drop_spin", "drop_late"), 5.6, [(0.8, "over", None), (2.1, "open", None), (3.2, "edge", None), (4.5, "in", None)]
+
+    def beat(self, p, s, r, c, what, arg):
+        w = p.who(c)
+        if what == "over" and w:
+            w.say("p_drop")
+            w.feel("fear", 1.0, "there is a box under me, and it is open")
+        elif what == "cling" and w:
+            w.say("p_drop_cling")
+        elif what == "open":
+            c["hung"] = 0
+            if w:
+                w.say("p_drop_fall")
+                w.remember("dropped", "the hook opened, and I went down through a hole in the floor into a box", imp=1.0)
+        elif what == "edge":
+            t = w.torso if w else c.get("part")
+            on = [q for q in LIMBS if t and (t.get("on") or {}).get(q)]
+            if on and p.rng.random() < 0.34:                                                        # (the rim of the hatch takes something off some of them.  It goes in too)
+                slot = p.rng.choice(on)
+                q = w.off(slot, 1) if w else P.detach(t, slot)
+                if q is not None:
+                    k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None, at=["s", "compactor", "in"])
+                    k["grade"] = C.of_part(q)
+                    p.st["compactor"]["hold"].append([k["id"], "drop"])
+                    p.ch(c)
+
+    def done(self, p, s, r, c):
+        c["hung"] = 0
+        p.enter(c, "compactor", "drop")
+
+
 class Stacker(Work):
-    room = 2
+    room = 0
     voice = 0.6
 
     def takes(self, p, s, c, port):
-        return len(s["hold"]) + len(s["runs"]) < 3 and len(s.setdefault("bays", {})) < len(p.lay.bays["stacker"]) - 2
+        return not s["hold"] and not s["runs"] and len(s.setdefault("bays", {})) < len(p.lay.bays["stacker"]) - 2
 
     def begin(self, p, s, c, port, rng):
         n = self.free(p, s)
@@ -1094,7 +1185,7 @@ class Resurrector(Work):
 
 WORK = {"scale": Scale(), "rigger": Rigger(), "strapper": Strapper(), "turnout": Turnout(), "burner": Burner(), "bleeder": Bleeder(), "separator": Separator(), "assessor": Assessor(), "peeler": Peeler(), "tip": Tip(),
         "arbiter": Arbiter(), "unmaker": Unmaker(), "gutter": Gutter(), "points": Points(), "vault": Vault(), "oculist": Oculist(), "reader": Reader(), "lattice": Lattice(), "jaw": Jaw(), "shredder": Shredder(),
-        "magnet": Magnet(), "elevator": Elevator(), "crucible": Crucible(), "ladle": Ladle(), "caster": Caster(), "quench": Quench(), "hoist": Hoist(), "forge": Forge(), "compactor": Compactor(), "stacker": Stacker(),
+        "magnet": Magnet(), "elevator": Elevator(), "crucible": Crucible(), "ladle": Ladle(), "caster": Caster(), "quench": Quench(), "hoist": Hoist(), "forge": Forge(), "compactor": Compactor(), "drop": Drop(), "stacker": Stacker(),
         "resurrector": Resurrector(), "mains": Work()}
 
 
