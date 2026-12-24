@@ -1,8 +1,9 @@
 """The Ichor Bellows (Uloura-Seth, "the breathing sleeves"; docs/hollow-kinds/bellows.md): block 500, deck 2.
 
-An open ribbed bed.  Four sleeves of dark membrane on bone hoops, two for her arms and two for her lower legs, press in
-slow waves over her clothes; where long cloth lies over her calves the leg sleeves hang slack over the rails.  One fine line in the inner elbow draws her blood through a membrane; the clear fraction it
-keeps is the hive's ichor, and the rest goes back.
+An open ribbed bed.  Four sleeves of dark membrane on bone hoops, one round each arm and two round both her lower
+legs together (at the ankles, below the knees), press in slow waves over her clothes; where long cloth lies over her calves
+the leg sleeves hang slack over the rails.  One fine line in the inner elbow draws her blood through a membrane; the clear
+fraction it keeps is the hive's ichor, and the rest goes back.
 
 One rule moves her body, the ledger and the panel: Bellows.ahead(), in closed form, so a second, a background beat and the
 panel's own promise (exposure) agree.  Rates are a game hour's (GH = 50 clock seconds).
@@ -65,7 +66,7 @@ VIALS = 2                          # a player's hands are quick, not that quick
 MEND_H = 6.0                       # an unseen Wright patches a holed tank and a burst crown by then
 FRESH = {"who": None, "ichor_ml": 0.0, "bladder_ml": 0.0, "valve": False, "out": False, "short": False, "why": None,
          "snug": 0.0, "bare": None}          # bare: no cloth over her calves (None: nobody has looked yet)
-LIMBS = (("l_arm", "Left arm"), ("r_arm", "Right arm"), ("l_leg", "Left lower leg"), ("r_leg", "Right lower leg"))
+LIMBS = (("l_arm", "Left arm"), ("r_arm", "Right arm"), ("l_leg", "Both ankles"), ("r_leg", "Below both knees"))
 WHY_WORDS = {"full": "the session's three hundred is drawn", "thirst": "she is too dry", "plasma": "her plasma is low",
              "pressure": "her blood pressure is low"}
 # an event word: at most once in so many clock seconds AND so many real ones (at 60x a clock minute is one second: a word

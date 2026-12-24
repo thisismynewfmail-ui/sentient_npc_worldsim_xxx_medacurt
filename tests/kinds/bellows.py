@@ -440,7 +440,7 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DAT
     const m = her.model, tag = [h, broad ? 'broad' : 'slim', HAIR[hair], mode].join(' ');
     m.group.updateWorldMatrix(true, true); v.grp.updateWorldMatrix(true, true);
     for (const R of [v.rings, v.memb]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); if (!(Math.abs(m4.determinant()) > 1e-7)) out.flat++; }
-    for (let n = 0; n < 24; n++) { v.memb.getMatrixAt(n, m4); const r = Math.hypot(...m4.elements.slice(0, 3)); inv.copy(m4).invert(); for (const s of hard) { if (s.y < 0.5) continue; q.copy(s).applyMatrix4(inv); const rr = Math.hypot(q.x, q.z); if (Math.abs(q.y) < 0.4 && rr < 1.02) out.sleeve = Math.max(out.sleeve, Math.round((1.02 - rr) * r * 1000)); } }
+    for (let n = 0; n < 24; n++) { v.memb.getMatrixAt(n, m4); const r = Math.hypot(...m4.elements.slice(0, 3)); inv.copy(m4).invert(); for (const s of hard) { if (s.y < 0.5) continue; q.copy(s).applyMatrix4(inv); const rr = Math.hypot(q.x, q.z); if (Math.abs(q.y) < 0.4 && rr < 1.02 && (1.02 - rr) * r * 1000 > out.sleeve) { out.sleeve = Math.round((1.02 - rr) * r * 1000); out.sleeveAt = tag + " " + n + " at " + s.toArray().map((x) => x.toFixed(2)).join(" "); } } }
     { const rl = []; for (let n = 41; n < 46; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) rl.push(x.applyMatrix4(m4)); } out.rollTop = Math.max(...rl.map((x) => x.y)); her.model.j.kneeL.localToWorld(q.set(0, -0.8, her.model.B.legD / 2)); D._toLocal(dev, q, q); out.knee = Math.max(out.knee || 0, Math.abs(q.y - out.rollTop)); }
     const pump = []; for (let n = 46; n < v.rings.count; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) pump.push(x.applyMatrix4(m4)); }
     for (let k = 0; k < per; k++) out.lineX = Math.max(out.lineX, Math.round(TH.array[k * 3] * 1000));
@@ -528,7 +528,7 @@ def model(ctx):
         return
     ctx.check(not r["errs"], "the model runs through every state without an error (%s)" % r["errs"])
     ctx.check(not r["bone"], "no bone and no glass goes into her, at three heights, slim and broad, calm and fighting (%s)" % r["bone"])
-    ctx.check(r["sleeve"] == 0, "... nor into her sleeves (%d mm)" % r["sleeve"])
+    ctx.check(r["sleeve"] == 0, "... nor into her sleeves (%d mm %s)" % (r["sleeve"], r.get("sleeveAt", "")))
     soft = {k: x for k, x in r["hide"].items() if x[0] > (75 if k == "head" else 45)}
     ctx.check(not soft, "the hide yields under her by a hand's breadth at most, and ends short of her head (%s)" % (soft or r["hide"]))
     ctx.check(r["line"] == 0 and r["lineX"] < -150, "her line goes through no part of her and stays at her left side (%d mm %s; x up to %d mm)" % (r["line"], r.get("lineAt", "clear"), r["lineX"]))

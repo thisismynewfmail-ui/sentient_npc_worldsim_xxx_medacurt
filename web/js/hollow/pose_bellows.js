@@ -13,9 +13,9 @@ registerPose('bellows', {
     p.hipLX = 0.25; p.hipRX = 0.25; p.knL = -0.45; p.knR = -0.45; p.hipLZ = 0.01; p.hipRZ = -0.01;       // over the bolster, together
     // the press climbs one arm, then the other: each lifts a little as its sleeve fills
     const a = 0.018 * pr * Math.sin(wp), b = 0.018 * pr * Math.sin(wp - 1.571);
-    const pull = 0.09 * sg * Math.sin(C.t * 2.6 + C.ph), pull2 = 0.09 * sg * Math.sin(C.t * 2.1 + C.ph + 2.0);
+    const pull = 0.055 * sg * Math.sin(C.t * 2.6 + C.ph), pull2 = 0.055 * sg * Math.sin(C.t * 2.1 + C.ph + 2.0);
     p.shLX = 0.05 + a + 0.06 * sg; p.shRX = 0.05 + b + 0.06 * sg;
-    p.shLZ = -0.2 + pull; p.shRZ = 0.2 + pull2;
+    p.shLZ = -0.41 + pull; p.shRZ = 0.41 + pull2;                 // (room for a sleeve between arm and side)
     p.elL = 0.1 + a + 0.1 * sg; p.elR = 0.1 + b + 0.1 * sg;
     p.chestY = 0.08 * sg * Math.sin(C.t * 2.6 + C.ph);
     flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7)); flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));

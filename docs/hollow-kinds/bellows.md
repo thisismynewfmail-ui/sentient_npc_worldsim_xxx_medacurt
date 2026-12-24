@@ -100,7 +100,8 @@ bone lids, hung on one beam that rocks across the crest. As the one is pressed f
 from each along the floor into the bladder that feeds the sleeves. Every stroke is one wave through the sleeves and one large
 drop on its way. When the pump stops, both sink level and everything stands with them.
 
-The four sleeves are veined skin over bone hoops, bent with her elbow; each is fed by a black hose that comes from the bladder
+The four sleeves are veined skin over bone hoops: one round each arm, bent with her elbow, and two wide ones round both her
+lower legs together, at the ankles and below the knees; each is fed by a black hose that comes from the bladder
 under the bed and over the rail. The wave is a squeeze that climbs each limb a quarter behind the last. With nobody in them the
 sleeves lie slack on the hide. Nothing ever goes under a hem or round it: where cloth hides her calves the two leg sleeves hang
 over the rails by their hoses like shed skins, the roll sinks away under the cloth, and the sleeves on her arms begin where the
