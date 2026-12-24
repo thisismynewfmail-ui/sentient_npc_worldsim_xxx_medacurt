@@ -10,22 +10,22 @@
   }
  },
  "id": "wp29",
- "run": "wf_b6cf966b-546",
- "started": "2026-12-23T23:48:34.389Z",
+ "run": "wf_15d462be-fe6",
+ "started": "2026-12-24T23:39:54.425Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a6f59d6242a01fb03",
+   "ad4d3167d28edb94e",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp29",
- "head": "d3b6bb3fc45e4aa769f999eba261a9e63ac3cc89",
- "uncommitted": 0,
- "as_of": "2026-12-23T23:56Z"
+ "head": "ffce689aa24c4ae2e76907d7e7eaab0ea1049b91",
+ "uncommitted": 2,
+ "as_of": "2026-12-24T23:48Z"
 }

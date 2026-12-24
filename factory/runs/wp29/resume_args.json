@@ -5,6 +5,7 @@
    "id": "wp29",
    "title": "WP-29 The balance harness (ECON, I-E)",
    "notes": true,
+   "extra": "FIRST: git fetch origin claude/bold-tesla-5qkxg2-wip/factory-next && git merge --no-edit FETCH_HEAD into fp/wp29 (signed, never a rebase). Block numbers moved: first machines 472-485, the factory's 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files. Test runs cut off by the pause (the 30-day matrix, the large labor 30-day run) are no results: run them again. The machine is shared with wp30: split long runs into independent parts and run them side by side through hrun.",
    "have": {},
    "resume": true
   }

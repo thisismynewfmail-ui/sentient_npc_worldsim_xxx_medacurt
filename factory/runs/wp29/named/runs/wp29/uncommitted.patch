@@ -1,0 +1,259 @@
+diff --git a/tests/test_hollow_balance.py b/tests/test_hollow_balance.py
+index b892b4aa..f7d3b90a 100644
+--- a/tests/test_hollow_balance.py
++++ b/tests/test_hollow_balance.py
+@@ -26,7 +26,7 @@ T0 = time.process_time()
+ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ sys.path[:0] = [ROOT, os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests")]
+ import hollow_economy as E                                                                                     # noqa: E402
+-from sentient.hollow import alloc as AL, background as BG, economy as ECO, growth as GR, kindspec as KS         # noqa: E402
++from sentient.hollow import alloc as AL, background as BG, cantor as CT, economy as ECO, growth as GR, kindspec as KS  # noqa: E402
+ 
+ SEED = 3
+ WIDE = 3                            # (what more movers would have been sent to do: asked every third time they ran out)
+@@ -70,20 +70,32 @@ def movers_cap():
+ def known(e, r):
+     """A check short today because of a fault of the game that is written down (WP-29's findings) - read from the run's
+     own measurements, and only while its repair is not here; and sec_known runs a cell without the faults, where nothing
+-    may be short.  "" when nothing excuses it.  Two so far, both of the hive nobody looks at, and both repaired by WP-30
+-    (background.land_between and background.catch: with them here nothing is excused, and this can go):
++    may be short.  "" when nothing excuses it.  Four so far.  Two of the hive nobody looks at, repaired by WP-30
++    (background.land_between and background.catch: with them here neither is excused):
+ 
+     * background.io_moves counts every move under way as a record waiting to be written, so that at most 8 are under way in
+       a hive far away, at some 3 game hours a trip: the movers run out, and a woman due out in a rush waits longer than two;
+     * a woman whose session is long over and for whom no mover came is set down beside her machine (audit F3) and stands
+-      loose: in the world a Keeper takes her up again, out of it nobody does."""
+-    m, lo = r["moves"], r["loose"]
++      loose: in the world a Keeper takes her up again, out of it nobody does;
++
++    and two of the balance (findings 5 and 8 of the same list, a decision of the economy's closer):
++
++    * the Yoke takes two women tied by alloc.PAIR_TIE, and women taken one by one off the roads come nowhere near it: no
++      beam is ever worked after the founding, the cisterns run dry, the vines and the drinking with them;
++    * the Heart takes no woman whose nerve nobody knows, and before the Grading Carousel nobody reads it."""
++    m, lo, dry, why = r["moves"], r["loose"], (r["empty"].get("yoke") or {}), str(e.get("why"))
+     if e["id"] == "H9" and not hasattr(BG, "land_between") and m["most"] >= movers_cap() and m["ran out"]:
+         return "%d moves under way are all the background allows, a trip takes %.1f gh: %d of %d decisions ran out of movers" % (
+             movers_cap(), m["trip_gh"][0], m["ran out"], m["decisions"])
+     if e["key"] == "H12.loose" and not hasattr(BG, "catch"):
+         return "nobody takes a loose woman up out of the world: %d let go in %g days, %d taken up, %d loose now" % (
+             lo["let go"], r["days"], lo["met"], lo["now"])
++    if "tie" in dry and (e["key"] in ("H6.water", "H6.drink") or "water" in e["what"] + why and e["key"] in (
++            "H1.debt", "H1.fed", "H12")):
++        return "the Yoke stood empty %.0f gh: no two women tied by %s, the closest %s" % (dry["gh"], E._f(dry["tie"][1]), E._f(
++            dry["tie"][0]))
++    if e["key"] in ("S.heart", "S.back.chosen", "S.back.heart") and "nobody has graded her nerve" in why and not KS.live("carousel"):
++        return "nobody grades a woman's nerve before the Grading Carousel is live, and the Heart takes no other"
+     return ""
+ 
+ 
+@@ -91,8 +103,19 @@ def known(e, r):
+ def without_the_faults():
+     """The game with the known faults taken away and nothing else: a decision may post what the beats until the next one can
+     land (ECONOMY 5.10, 9.3) - the records queued and the moves that land by then counted, not those still on their way -
+-    and whoever stands loose is led to a pen within the beat, as the Keepers do in the world."""
+-    beat = E.Meter.beat
++    whoever stands loose is led to a pen within the beat, as the Keepers do in the world; two rested strangers may work a
++    beam, no woman is founded alone at one, and the cisterns are founded as full as economy.LINE0 has them, however many."""
++    beat, found = E.Meter.beat, E.World.__init__
++
++    def world(self, *a, **kw):
++        found(self, *a, **kw)
++        H, hive = self.H, self.hive
++        for dev in H.devices.devices_of(hive, "yoke"):
++            alone = [x for x in dev.get("occ") or () if x]
++            if len(alone) == 1:
++                H.devices.release_record(alone[0], "moved")
++                H.pen_put_record(hive, H.pen_for(hive), alone[0])
++        hive["eco"]["water_u"] = ECO.LINE0["water"] * ECO.cap_of(hive, "water")
+ 
+     def io_moves(H, hive):
+         t = BG.tier(H, hive)
+@@ -108,6 +131,8 @@ def without_the_faults():
+     with E.Patch() as p:
+         p.set(BG, "io_moves", io_moves)
+         p.set(E.Meter, "beat", met)
++        p.set(E.World, "__init__", world)
++        p.set(AL, "PAIR_TIE", 0.0)
+         yield
+ 
+ 
+@@ -159,17 +184,21 @@ def sec_known():
+         print("-- nothing was excused by a known fault")
+         return
+     print("-- the faults the excuses name are the causes: the same hive, women and dice without them")
+-    r = max((r for r, _ in excused), key=lambda r: (len({k.split(".")[0] for x, k in excused if x is r}), -r["women0"]))
+-    with without_the_faults():
+-        q = E.run_cell(r["size"], r["doctrine"], SEED, r["days"], r["scenario"], rule="short", wide=WIDE)
+-    if PAGES:
+-        print(E.page(q))
+-    was = [k for x, k in excused if x is r]
+-    by = {e["key"]: e for e in q["checks"]}
+-    check(not shorts(q), "%s %s, short of %s as the game is: without the faults %s, every deck lit (%s dark), nothing short%s" % (
+-        r["size"], r["doctrine"], " and ".join(was), ", ".join("%s %s" % (k, E._f(by[k]["value"])) for k in was), E._f(
+-            by["H5.dark"]["value"]), "".join("\n     short: %s %s (%s): %s" % (e["key"], E._f(e["value"]), e["bound"], e.get(
+-                "why")) for e in shorts(q))))
++    groups = {}                                         # (a steady cell for the balance, a cut heart's own run for the nerve)
++    for r, k in excused:
++        groups.setdefault(r["scenario"] == "no_heart", []).append((r, k))
++    for heart, mine in sorted(groups.items()):
++        r = max((r for r, _ in mine), key=lambda r: (len({k.split(".")[0] for x, k in mine if x is r}), -r["women0"]))
++        with without_the_faults(), graded("inmost") if heart else contextlib.nullcontext():
++            q = E.run_cell(r["size"], r["doctrine"], SEED, r["days"], r["scenario"], rule="short", wide=WIDE)
++        if PAGES:
++            print(E.page(q))
++        was = [k for x, k in mine if x is r]
++        by = {e["key"]: e for e in q["checks"]}
++        check(not shorts(q), "%s %s %s, short of %s as the game is: without the faults %s, nothing short%s" % (
++            r["size"], r["doctrine"], r["scenario"], " and ".join(was), ", ".join("%s %s" % (k, E._f(
++                by[k]["value"])) for k in was if k in by), "".join("\n     short: %s %s (%s): %s" % (
++                    e["key"], E._f(e["value"]), e["bound"], e.get("why")) for e in shorts(q))))
+ 
+ 
+ SHORT = {"decline": 3.0, "no_heart": 0.75, "sabotage:stepmill:jam:5": 0.75, "wounds": 0.5}      # (days; the others: the tool's)
+@@ -195,8 +224,11 @@ def sec_scenarios():
+             r = E.run_cell("small", "labor", SEED, SHORT[text], text, rule="short")
+             told(r, "%s, %g days, %s" % (text, r["days"], r["lever"]["what"]))
+             e12 = next(e for e in r["checks"] if e["key"] == "H12")
+-            check(e12["pass"], "%s: no deadlock - every line runs or its fallback does, no care owed for a day, nobody left in "
+-                               "a dormant hive (%s)" % (text, E._f(e12["value"])))
++            why = "" if e12["pass"] else known(e12, r)
++            check(e12["pass"] or why, "%s: no deadlock - every line runs or its fallback does, no care owed for a day, nobody left "
++                                      "in a dormant hive (%s%s)" % (text, E._f(e12["value"]), ", known: " + why if why else ""))
++            if why:
++                excused.append((r, "H12"))
+             if text == "decline":
+                 gone = int(round(r["women0"] * E.GONE_SHARE))
+                 check(r["women0"] - r["women"] == gone > 0 and r["missions"]["taken"] == 0,
+@@ -250,6 +282,15 @@ def sec_why():
+         for k, (_, no, sent, _) in self.gate.items():
+             if k in D.plan.hearts or k in self.short:
+                 continue
++            if k in D.plan.pairs:
++                ok = [c for c in D.women if CT._ready(D, c) and c["nid"] not in gone and c.get(
++                    "kind") != k and AL._work_ok(D, D.plan.kinds[k], c, D.ctx(c))]
++                two, beam = len(ok) > 1, any(q[3] > 1 for q in D.free[k])
++                pair = two and max(AL.tie(a, b) for i, a in enumerate(ok) for b in ok[i + 1:]) >= AL.PAIR_TIE
++                seen["pairs"] = seen.get("pairs", 0) + 1
++                if (W[8] in no) != (beam and two and not pair) or (W[9] in no) == beam:
++                    wrong.append("%.0f gh %s: %s (%d may, a beam free %s, a pair %s)" % (now / E.GH, k, no, len(ok), beam, pair))
++                continue
+             best = max([AL.fit(c, k, snap, now) for c in snap["cands"] if c["nid"] not in gone] or [0.0])
+             why, v, few = max(no, key=no.get), want[k] * best, AL.THRESHOLD / 0.75     # (her way there: up to a quarter)
+             t = why if why in W else "a gate's clause"
+@@ -614,8 +655,8 @@ def sec_hash_slow():
+ 
+ def main():
+     cells = sec_cells() or {}
+-    sec_known()
+     sec_scenarios()
++    sec_known()
+     sec_cascades()
+     sec_ahead()
+     sec_why()
+diff --git a/tools/hollow_economy.py b/tools/hollow_economy.py
+index b6ce4845..fbea921f 100644
+--- a/tools/hollow_economy.py
++++ b/tools/hollow_economy.py
+@@ -736,7 +736,8 @@ class Meter:
+     # rosters: whoever fits at all, as far as there are places free when the shift begins)
+     WORDS = ("nobody free to go", "no mover left", "a poor fit for those who may", "barred, or together no one passes",
+              "enough sent for one decision", "draws kept back: few recovery places free", "one may, not sent yet",
+-             "no place free as the shift began", "no pair among those who may")
++             "no place free as the shift began", "no two of those who may are tied",
++             "a woman alone at each beam")
+ 
+     def __init__(self, w, dt):
+         from sentient.hollow import economy as ECO
+@@ -759,6 +760,7 @@ class Meter:
+         self.heirs = []                                     # (the gh the Heart stood empty with a free woman who may be it)
+         # kind -> [gh wanted with places left, women x gh asked, {why}, by a roster, [gh, want, fit] when that was poor, sent]
+         self.empty, self.gate, self.t_dec = {}, {}, None
++        self.near = {}                                      # a kind worked by two -> the closest tie of those who might
+         self.short = {}                                     # what this shift's roster could not fill: kind -> refusals' answer
+         self.tag, self.hand, self.still = (), {}, 0.0       # the tags of the last decision; tag -> gh; gh nobody was sent for them
+         self.blind = None                                   # why the gates could not be read, if they could not
+@@ -855,11 +857,14 @@ class Meter:
+         if not isinstance(want, dict):
+             needs = snap.get("needs")
+             want = AL.wants(needs if isinstance(needs, dict) else AL.need_vector(D.levels), snap)
+-        want = {k: w for k, w in want.items() if w >= AL.THRESHOLD and D.plan.kinds[k].greedy and any(
+-            q[3] > 0 for q in D.free.get(k, ()))}
++        want = {k: w for k, w in want.items() if w >= AL.THRESHOLD and any(q[3] > 0 for q in D.free.get(k, ()))}
++        gone, sent = {x.nid for x in moves}, {}
++        for k in D.plan.pairs if not D.rosters else ():
++            if k in want:
++                self.lack(k, self.unpaired(D, D.plan.kinds[k], gone, left), h)
++        want = {k: w for k, w in want.items() if D.plan.kinds[k].greedy}
+         if not want:
+             return
+-        gone, sent = {x.nid for x in moves}, {}
+         for x in moves:
+             sent[x.kind] = sent.get(x.kind, 0) + 1
+         N = AL._Need(D, [c for c in AL.top_candidates(D) if c.get("nid") not in gone])
+@@ -867,6 +872,27 @@ class Meter:
+         for k in want:
+             self.lack(k, self.refusals(D, N, D.plan.kinds[k], left, want[k], sent.get(k, 0), back), h)
+ 
++    def unpaired(self, D, kd, gone, left):
++        """refusals' answer for a kind worked by two (cantor._plan_pairs: the beams with both ends free take the best tied
++        pair of those its gate passes, never one woman): the gate's clauses for those it turns away, and for the others
++        that no two of them care for each other enough (alloc.PAIR_TIE; the closest tie there was is kept)."""
++        from sentient.hollow import alloc as AL, cantor as CT
++        if not any(q[3] >= 2 for q in D.free.get(kd.key, ())):
++            return 0, {self.WORDS[9]: 1.0}, 0, None
++        may = [c for c in D.women if c.get("nid") not in gone and CT._ready(D, c) and c.get("kind") not in D.plan.pairs]
++        ok = [c for c in may if AL._work_ok(D, kd, c, D.ctx(c))]
++        if len(ok) < 2 or AL.pairs(ok, n=1):            # (the last of a gate's women, or a pair the movers could not take)
++            if len(ok) >= 2:
++                return len(may), {self.WORDS[1 if left < 2 else 6]: 1.0}, 0, None
++            return self.refusals(D, AL._Need(D, [c for c in may if c not in ok]), kd, left)
++        near = max(AL.tie(a, b) for i, a in enumerate(ok) for b in ok[i + 1:])
++        self.near[kd.key] = max(near, self.near.get(kd.key, 0.0))
++        who, no, _, _ = self.refusals(D, AL._Need(D, [c for c in may if c not in ok]), kd, left)
++        share = len(ok) / float(len(may))
++        no = {t: v * (1.0 - share) for t, v in no.items()} if who else {}
++        no[self.WORDS[8]] = share
++        return len(may), no, 0, None
++
+     @staticmethod
+     def kept_back(D, moves, gone):
+         """The recovery reserve (alloc._needs): one more short draw would leave a woman out of hers with no place to rest."""
+@@ -1544,7 +1570,7 @@ def report(res, run, side=None):
+     """The run read against the targets: res["checks"] - each with its value, its bound, pass or short, whether it decides
+     under the rule, on what basis (live, or a line on its fallback), the first moment it went wrong and why - and what
+     was made, used, moved and taken."""
+-    from sentient.hollow import economy as ECO, kindspec as KS
++    from sentient.hollow import alloc as AL, economy as ECO, kindspec as KS
+     m, w = run.m, run.w
+     hive, eco = w.hive, w.hive["eco"]
+     rule, T = res["rule"], max(m.T, 1e-9)
+@@ -1742,6 +1768,8 @@ def report(res, run, side=None):
+             t: round(v / h, 3) for t, v in sorted(e[2].items(), key=lambda x: -x[1])}}
+         if e[4][0] > 0.0:
+             res["empty"][k].update(want=round(e[4][1] / e[4][0], 3), fit=round(e[4][2] / e[4][0], 3))
++        if k in m.near:
++            res["empty"][k]["tie"] = [round(m.near[k], 3), AL.PAIR_TIE]
+     res["end"] = ECO.view(hive)
+     res["events"] = [e["text"] for e in w.H.events][-30:]
+     if run.sc.note:
+@@ -2087,12 +2115,16 @@ def page(res, width=118, plain=False):
+                  "under way; why: %s" % (_f((mv["made"] + mv["short"]) / H), _f(mv["offered"] / H), _f(mv["landed"] / H), _f(
+                      mv["trip_gh"][0]), _f(mv["trip_gh"][1]), mv["most"], ", ".join("%s %d" % (k, v) for k, v in sorted(
+                          mv["why"].items(), key=lambda x: -x[1])[:7]) or "-"), width, 2, 6)
+-    for k, e in list(res["empty"].items())[:4]:
++    # (the makers of what a check is short of first: they are why)
++    tell = " ".join(str(c.get("why")) for c in res["checks"] if not c["pass"])
++    for k, e in sorted(res["empty"].items(), key=lambda x: (" " + x[0] + " ") not in tell.replace("(", " "))[:5]:
+         if e["gh"] >= 0.1 * H:
+             out += _wrap("%s wanted%s with places free %s gh, %s women asked: %s" % (
+                 k, " by the shift" if e.get("shift") else "", _f(e["gh"]), _f(e["asked"]), ", ".join(
+                     "%s %d %%%s" % (t, round(100 * v), " (want %s x %s at best)" % (_f(e["want"]), _f(e["fit"])) if (
+-                        t == Meter.WORDS[2] and "want" in e) else "") for t, v in list(e["why"].items())[:3])), width, 2, 6)
++                        t == Meter.WORDS[2] and "want" in e) else " (the closest tie %s, a pair takes %s)" % tuple(
++                            _f(x) for x in e["tie"]) if t == Meter.WORDS[8] and "tie" in e else "") for t, v in list(
++                                e["why"].items())[:3])), width, 2, 6)
+     if res["hand"]:
+         out += _wrap("the player's hand on it, nobody sent to work for %s gh: %s" % (_f(res["hand"]["still"]), ", ".join(
+             "%s %s gh" % (k, _f(v)) for k, v in res["hand"].items() if k != "still")), width, 2, 6)
