@@ -39,6 +39,16 @@ export function collides(world, x, y, z, w = W_HALF, h = STAND_H) {
   return overlaps(world, x - w, y, z - w, x + w, y + h, z + w).length > 0;
 }
 
+// the way the running conveyor underfoot carries whoever stands at pos, [dx, dz] in blocks a second, or null (the same table
+// as sentient/sim/entities.py: along the piece's own +x, turned with it)
+const BELT_V = 0.5, BELT_WAY = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+export function beltUnder(world, pos) {
+  const x = Math.floor(pos[0]), y = Math.floor(pos[1] - 0.02), z = Math.floor(pos[2]), id = world.get(x, y, z);
+  if (!(id > 0) || T.kit[id] !== 'belt') return null;
+  const w = BELT_WAY[world.getMeta(x, y, z) & 3];
+  return [w[0] * BELT_V, w[1] * BELT_V];
+}
+
 // pos, vel: arrays (mutated copies returned)
 export function moveEntity(world, pos, vel, dt, w = W_HALF, h = STAND_H, step = STEP, gravity = true, gmul = 1) {
   let [x, y, z] = pos;

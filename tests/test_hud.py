@@ -46,6 +46,8 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
+import clientjs                      # noqa: E402 - beside this file
+
 FAILS = []
 
 
@@ -148,9 +150,10 @@ console.log(JSON.stringify(out));
 def node_modules(tmp):
     """The browser's own modules as .mjs files in tmp, their imports pointed at each other and at three.js."""
     three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+    clientjs.folder(tmp)
     for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js")) if f.endswith(".js")):
         with open(os.path.join(ROOT, "web", "js", name + ".js"), "r", encoding="utf-8") as f:
-            txt = re.sub(r"from '\./([a-z_]+)\.js'", r"from './\1.mjs'", f.read())
+            txt = clientjs.mjs(f.read())
         with open(os.path.join(tmp, name + ".mjs"), "w", encoding="utf-8") as f:
             f.write(txt.replace("from 'three'", "from 'file://%s'" % three))
 

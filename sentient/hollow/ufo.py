@@ -140,9 +140,12 @@ class Ships:
                 g = max(g, self._ground(x + ux * k, z + uz * k))
         y = g + ALT
         if live:
-            top = self._top(x, z)
-            if top is not None:
-                y = max(y, top + 10.0)
+            # (towers, great works and giant trees stand far over the land: seen in time to climb over them - _fly holds back till then)
+            for k in (0.0, 7.0, 14.0, 24.0, 36.0, 50.0) if ux or uz else (0.0,):
+                for s in (0.0, -4.0, 4.0) if k else (0.0,):
+                    top = self._top(x + ux * k - uz * s, z + uz * k + ux * s)
+                    if top is not None:
+                        y = max(y, top + 10.0)
         return y
 
     def _dock(self, hive, slot=0):
@@ -552,6 +555,8 @@ class Ships:
         top = self._top(n.pos[0], n.pos[2])
         if top is not None:
             y = max(y, top + 7.0)
+            if top > head + 19.0:
+                return y                            # (she is under a tower's roof, or a giant tree's: it hangs over that)
         return min(y, head + 26.0)
 
     # ------------------------------------------------------------------ the states
