@@ -107,7 +107,7 @@ ${show(b)}
 - Re-run the acceptance suites yourself through hrun (as ${p.id}-v), plus the suites of anything the change touches; when one fails, run it on the base (${bs(p)}) too to tell a regression from a pre-existing failure.
 - Probe the edges the section and the audit name; write your own probes under ${F}/runs/${p.id}/verify/.
 - ${BOUNDS}
-Write ${at(p, lens ? 'verdict_' + lens + '.md' : 'verdict.md')}, and before you return also write your structured verdict as JSON (exactly the object you return) to ${at(p, lens ? 'verdict_' + lens + '.json' : 'verdict.json')}. Return FAIL only if there is a finding of kind bug or boundary (dark.md 4 says what is a bug; at most the ten that matter most), each with evidence and the fix; with minors alone return PASS, list them as minor and append them to ${at(p, 'later.md')}, one line each.`, { label: 'verify ' + p.id + (lens ? ' ' + lens : ''), phase: 'Verify', schema: VERDICT })
+Write ${at(p, lens ? 'verdict_' + lens + '.md' : 'verdict.md')}, and before you return also write your structured verdict as JSON (exactly the object you return) to ${at(p, lens ? 'verdict_' + lens + '.json' : 'verdict.json')}. Return FAIL only if there is a finding of kind bug or boundary (dark.md 4 says what is a bug; at most the ten that matter most), each with evidence and the fix; with minors alone return PASS, list them as minor and append them to ${at(p, 'later.md')}, one line each.`, { label: 'verify ' + p.id + (lens ? ' ' + lens : ''), phase: 'Verify', effort: 'high', schema: VERDICT })
 
 async function verify(p, b, h) {
   const lenses = p.lenses || (p.device ? ['server', 'client'] : null)
@@ -130,7 +130,7 @@ ${rules(p)}
 ${show(b)}
 ${hist.map((h) => `## ${h.what}\n${show(h.obj)}`).join('\n')}
 Before you return, also write your structured report as JSON (exactly the object you return) to ${at(p, n === 1 ? 'repair_report.json' : 'repair' + n + '_report.json')}.
-Return the structured report (commits are your new ones; in notes: each finding and what you did).`, { label: 'repair' + (n > 1 ? n : '') + ' ' + p.id, phase: 'Repair', schema: REPORT })
+Return the structured report (commits are your new ones; in notes: each finding and what you did).`, { label: 'repair' + (n > 1 ? n : '') + ' ' + p.id, phase: 'Repair', effort: 'high', schema: REPORT })
 
 const reverify = (p, b, hist, n) => agent(`You are a fresh adversarial verifier (round ${n}) of one work package of the Hollow factory: it was built, verified and repaired (the verdicts and repair reports below). You are none of those agents. Establish, with evidence, whether EVERY finding of the newest verdict is now fixed at the root - not papered over, not fixed only in a test, not moved elsewhere - and whether the repair itself broke anything, weakened a content boundary, left its file list, or made a test weaker. Do not fix anything.
 ${rules(p).replace(/Worktree: [^\n]*\n/, `Your own worktree: create a fresh detached one: git -C ${REPO} worktree add --detach ${REPO}/.claude/worktrees/rv${n}-${p.id} ${br(p)} (remove it when done: git -C ${REPO} worktree remove --force ${REPO}/.claude/worktrees/rv${n}-${p.id}). The package's branch is ${br(p)}; never commit to it.\n`)}
@@ -140,7 +140,7 @@ ${hist.map((h) => `## ${h.what}\n${show(h.obj)}`).join('\n')}
 - Read every repair commit in full (git show). Signatures (git cat-file -p <sha> | grep -c '^gpgsig'), attribution, owncheck against allow.txt.
 - Re-run the acceptance suites through hrun (as ${p.id}-rv${n}); a failing suite also on the base (${bs(p)}); an intermittent failure: at least three runs, and find the condition that fails.${p.device ? '\n- Device package: render its sheets again and READ the pictures; the definition of done (plan 2.0) still holds line by line.' : ''}
 - ${BOUNDS}
-Write ${at(p, n === 2 ? 'reverdict.md' : 'verdict' + n + '.md')} and, before you return, the structured verdict as JSON (exactly the object you return) to ${at(p, n === 2 ? 'reverdict.json' : 'verdict' + n + '.json')}. FAIL only if a bug or boundary finding is left or new (dark.md 4), each with evidence and the fix; minors alone are a PASS: list them as minor and append them to ${at(p, 'later.md')}, one line each.`, { label: 're-verify' + (n > 2 ? n : '') + ' ' + p.id, phase: 'Re-verify', schema: VERDICT })
+Write ${at(p, n === 2 ? 'reverdict.md' : 'verdict' + n + '.md')} and, before you return, the structured verdict as JSON (exactly the object you return) to ${at(p, n === 2 ? 'reverdict.json' : 'verdict' + n + '.json')}. FAIL only if a bug or boundary finding is left or new (dark.md 4), each with evidence and the fix; minors alone are a PASS: list them as minor and append them to ${at(p, 'later.md')}, one line each.`, { label: 're-verify' + (n > 2 ? n : '') + ' ' + p.id, phase: 'Re-verify', effort: 'high', schema: VERDICT })
 
 const bad = (v) => v && v.verdict === 'FAIL' && (v.findings || []).some((f) => f.kind !== 'minor')      // (dark.md 4: minors never cause a round)
 async function run(p) {
@@ -162,6 +162,9 @@ async function run(p) {
       const r = d.repair ? disk(n === 1 ? 'repair_report.json' : 'repair' + n + '_report.json') : must(await repair(p, b, hist, n), 'repair ' + n)
       rec.stages.push('repair ' + n)
       hist.push({ what: 'Repair report ' + n, obj: r })
+      // Dec 24 (the owner: "be efficient", a weekly limit): one check, one repair, done. What a repair missed shows in the coordinator's gates and in the wave's check of the assembled factory.
+      // `recheck: true` in a package's arguments asks for a fresh verifier after its repair all the same.
+      if (!d.verdict && !p.recheck) { v = { verdict: 'REPAIRED', findings: [], notes: 'repaired after round ' + n + '; not verified again (see dark.md 4)' }; rec.stages.push('done'); break }
       v = d.verdict ? disk(n === 1 ? 'reverdict.json' : 'verdict' + (n + 1) + '.json', d.verdict) : must(await reverify(p, b, hist, n + 1), 're-verify ' + n)
       rec.stages.push('verify ' + v.verdict)
       hist.push({ what: 'Verdict after repair ' + n, obj: v })

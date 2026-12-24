@@ -121,12 +121,12 @@ def have_of(evs, before):
         return h, "verify"
     if stage == "repair":
         k = max(1, n); h = {"build": True, "verdict": "FAIL", "rounds": full(k - 1)}
-        if done: h["rounds"].append({"repair": True}); return h, f"re-verify {k}"
+        if done: h["rounds"].append({"repair": True}); return h, "finished"                  # (Dec 24: one check, one repair, done: dark.md 4)
         return h, f"repair {k}"
     k = max(2, n) - 1                                                                   # re-verify = after repair 1, re-verify3 = after repair 2
     h = {"build": True, "verdict": "FAIL", "rounds": full(k - 1) + [{"repair": True}]}
     if done: h["rounds"][-1]["verdict"] = v; return h, ("finished" if v == "PASS" else f"repair {k + 1}")
-    return h, f"re-verify {k}"
+    return h, "finished"                                                                    # (a second check that was cut off is not made up for)
 def table():
     t = {}
     for when, run, st, post, d in runs():

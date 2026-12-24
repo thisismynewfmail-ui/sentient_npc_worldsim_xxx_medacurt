@@ -1,5 +1,22 @@
 {
  "kitw": "merged into the preview; its last finding (panel_text.py) was repaired there in 3e7bfb4: nothing left to do",
  "wp02": "in the trunk (merged as factory-gen)",
- "econz": "in the trunk"
+ "econz": "in the trunk",
+ "d1-inmost": "done: merged into the preview (f19c4ce0)",
+ "d2-yoke": "done: only a minor was open; merged into the preview (fa3cf7a0)",
+ "d5-censer": "done: merged into the preview (b3359ad1)",
+ "d5-murmur": "done: only a minor was open; the coordinator merges it",
+ "d3-carillon": "done: in the preview",
+ "d3-tally": "done: in the preview",
+ "pads": "done: merged into the preview (810b634a)",
+ "wp16": "done at d999e643; the coordinator merges it",
+ "wp25": "done: PASS; the coordinator merges it",
+ "v1txt": "done: in the preview",
+ "docz": "done: in the preview",
+ "kitd": "repaired and merged into the preview (fa722ae4); what is still wrong shows in the gates",
+ "kitp": "repaired and merged into the preview (12dd4c04)",
+ "d6-lexicon": "repaired once: the coordinator merges it, the wave's gate checks it",
+ "d5-ganglion": "repaired once (88a24f24): the coordinator merges it",
+ "d3-drover": "repaired once (58281557): the coordinator merges it",
+ "ways2": "repaired once (2b4c76d5): the coordinator merges it behind ways0"
 }

@@ -43,11 +43,16 @@ Harrow. That is why the farm is frightening: everybody in it knows where the lin
   captives who say what they really think. Do not rebuild a machine for it: every hall and device gets a dark pass of its own once all are in.
 - Old text of plan.md, decisions.md (4, 7), audits and briefs that says "no gore", "no lasting harm", "no human skulls" is void.
 
-## 4. Speed (binding for every machine)
+## 4. Speed (binding for every machine; Dec 24, after the weekly limit stopped everything within minutes)
 
-- **A package is done when nothing of kind `bug` or `boundary` is left.** `minor` findings never cause another round: they go into runs/<id>/later.md, one line each, and are done in the closing passes.
-- A `bug` is something a player or the running world would meet (wrong behaviour, a crash, a look clearly short of the brief). Style, wording, a missing comment, a test that could be stronger, a budget missed by under 20 percent on a busy machine: `minor`.
-- A verifier brings the ten findings that matter most, not everything it can think of, and stops when it has looked at each line of its lens once. A repairer fixes those and nothing else.
-- Suites that take minutes run once per stage, not once per finding; use the kind's own suite and the shared quick ones in between.
-- When a package passes: push at once and tell the coordinator in one line (id, commit). Do not wait for the others.
+There is one allowance for the whole build, and it has to reach the finish. So:
+
+- **One check, one repair, done.** A package is built, checked once (a device by two lenses), repaired once, pushed, merged. No second verifier. What a repair missed shows in the coordinator's gates and in the check of the assembled
+  factory, which looks at everything together. The scripts do this by themselves.
+- A repairer therefore proves its own repair (a check that was red and is green) and reads its own pictures; it does not hand over anything it has not seen working.
+- **Findings:** a `bug` is something a player or the running world would meet (wrong behaviour, a crash, a look clearly short of the brief); `boundary` is a breach of section 2. Everything else is `minor` and goes into runs/<id>/later.md, one line each.
+  A verifier brings the ten findings that matter most and stops.
+- Suites that take minutes run once per stage. The kind's own suite and the shared quick ones in between.
+- Write little: a report of thirty lines, notes only for what the next one needs. Do not re-read what you have read; do not explore what the brief already tells you.
+- When a package is done: push at once and tell the coordinator in one line (id, commit). Do not wait for the others.
 - Everything stays resumable: the save loop runs as before.

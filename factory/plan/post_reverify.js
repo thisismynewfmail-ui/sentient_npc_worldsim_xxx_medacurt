@@ -73,7 +73,7 @@ Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx
 Commit each working step at once. No model names anywhere.
 ## The re-verifier's verdict (your work list)
 ${JSON.stringify(rv || {}, null, 1)}
-Append a section 'Post-merge fix' to ${F}/runs/${it.id}/report.md. Before you return, write your structured report as JSON (exactly the object you return) to ${F}/runs/${it.id}/postfix_report.json. Leave the worktree clean.`, { label: 'fix ' + it.id, phase: 'Fix', schema: REPORT })
+Append a section 'Post-merge fix' to ${F}/runs/${it.id}/report.md. Before you return, write your structured report as JSON (exactly the object you return) to ${F}/runs/${it.id}/postfix_report.json. Leave the worktree clean.`, { label: 'fix ' + it.id, phase: 'Fix', effort: 'high', schema: REPORT })
 
 const checkfix = (it, rv, fx) => agent(`You CHECK a follow-up fix to one work package of the Hollow factory: an independent re-verifier found the problems below in the merged package, and a fixer worked on branch ${it.branch}-r2 (from the trunk '${BASE}'). You are none of them. Establish whether every re-verifier finding is now fixed at the root on ${it.branch}-r2, and whether the fix broke anything or weakened a test or a content boundary. Do not fix anything.
 ${common(it)}
@@ -93,7 +93,7 @@ async function one(it) {
   const rec = { id: it.id, rv }
   if (rv && rv.verdict === 'FAIL' && (rv.findings || []).length) {
     rec.fx = h.fx ? { commits: ['on disk'], notes: 'its report: ' + onDisk(it, 'postfix_report.json') } : await fix(it, rv).catch((e) => ({ error: String(e) }))
-    if (rec.fx && !rec.fx.error && (rec.fx.commits || []).length) {
+    if (it.recheck && rec.fx && !rec.fx.error && (rec.fx.commits || []).length) {      // Dec 24: one fix, done; the gates check it (recheck: true asks for a fresh verifier all the same)
       rec.cf = await checkfix(it, rv, rec.fx).catch((e) => ({ verdict: 'ERROR', notes: String(e) }))
     }
   }
