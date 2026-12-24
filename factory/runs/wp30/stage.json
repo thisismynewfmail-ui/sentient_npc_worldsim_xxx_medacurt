@@ -6,7 +6,7 @@
    "id": "wp30",
    "title": "WP-30 Wiring and world tests (FRAME, I-E)",
    "notes": true,
-   "extra": "Your allow.txt is already written (runs/wp30/allow.txt): keep to it; anything else goes through needs.md."
+   "extra": "Your allow.txt is already written (runs/wp30/allow.txt): keep to it; anything else goes through needs.md. FIRST, once the unfinished edits in the worktree are read hunk by hunk and committed or dropped: git fetch origin claude/bold-tesla-5qkxg2-wip/factory-next && git merge --no-edit FETCH_HEAD into fp/wp30 (signed, never a rebase). Block numbers moved: first machines 472-485, the factory's 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files. Test runs cut off by the pause (out/wp30/beq.py) are no results: run them again. The machine is shared with wp29: split long suites into independent parts and run them side by side through hrun."
   }
  },
  "id": "wp30",
@@ -27,5 +27,5 @@
  "branch": "fp/wp30",
  "head": "f7049438bfabbd220a0fc230ee535874da362541",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:56Z"
+ "as_of": "2026-12-24T00:08Z"
 }

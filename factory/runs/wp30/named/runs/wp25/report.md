@@ -1,6 +1,6 @@
 # WP-25 Decks, the plan message, conduits, levels, tanks, buds, the map (CLIENT, I-D) - builder's report
 
-**Repaired after the verifier's FAIL (runs/wp25/verdict.md): see section 8.** Sections 1-7 are the builder's report;
+**Repaired after the verifier's FAIL (runs/wp25/verdict.md): see section 8.** **Repaired again after the re-verification (reverdict.md): see section 9, which replaces what section 8 says of the swell.** Sections 1-7 are the builder's report;
 where the repair changed what they describe (the buds, the trachea's width and the car, the stair hysteresis, the wells,
 the plan's bounds, the build steps, the stair labels), the text below says so and section 8 has the detail.
 
@@ -25,6 +25,11 @@ touched. Every commit signed (checked with `git cat-file -p <c> | grep gpgsig` f
 | b2248b6 | (repair) test_hollow_shaders.py: each deck's own power, the surface band and the lamps' breath |
 | 526f82c | (repair) The trachea's swell lit as the tube it swells out of, not by the camera's light |
 | 8b7ae75 | (repair) conduits.js: the sparks' comments say "set off", not "spawned" |
+| ce5b75e | (repair 2) map.js: a stair's label keeps out of the deck's title and moves before it is dropped |
+| 474e44d | (repair 2) decks.js: only a well whose top is at the surface is open to it |
+| 53ca950 | (repair 2) conduits.js: the tube's own rings swallow the car; what grips the tube opens with it |
+| e192bfe | (repair 2) conduits.js: a collar holds the seam where a run passes from deck to deck |
+| 8150797 | (repair 2) conduits.js: an unused name gone |
 
 ## 2. What was built
 
@@ -329,3 +334,48 @@ the missing API, a tank side effect, the walker, the tower label, junk x2, the h
 * For the coordinator: player.js's pickDevice call (section 5) still stands; WP-30 should send an empty moves list when
   moves end; D1.6 has the car at its one size and the trachea per the ruling; a held woman in a device of a kind that spans
   a well is seen by the same reach as a person (4.5 m of its footprint).
+
+## 9. Repair 2 (after the re-verification's FAIL, reverdict.md)
+
+All five findings were confirmed (the new suite on the code before, 8b7ae75: 20 FAILED, log 125938_4442) and fixed.
+
+1. **The swell (F8), bug - fixed at the root (53ca950).** The stiff sleeve is gone. `swallowRows` takes the sheath's own
+   rings as drawn (`skinOf`) along the trip's bends; `_swallow` pushes them out round the car and draws them in again
+   behind it, both ends at 0.82 of the wall's radius. `_giving` works out, every 0.05 m of the trip and a little ahead of
+   the car, how far the wall must give to clear every ring of the car (at most 1.12 m); its envelope changes by 0.25 m a
+   metre at most, so nothing jumps where a bend begins or the tube's radius changes. At a corner or a tube's end that
+   cannot hold the stiff car whole its mesh is not drawn (the opaque tube hides it either way). What grips the tube -
+   collars, clamps, tendons, knots, flares - opens with it and closes to the bit. A branch the plan lays along another
+   run's last metres ends where it comes to it (`ownWay`), so no trip doubles back (hub to hub 28.8 m, was 79.3).
+   A turn is taken from the chord of the car's own length: 4.8 degrees a frame at most.
+   Before -> after on the suite's fixture, up the Spine: the car shows at 72 of 108 places -> 0; rim points out 279 -> 0.
+   27 real plans (repair2/allplans.py, log 125937_4411): the server's goods trips 8,172 places and half the ordered
+   station pairs 25,463 places: the car shows at 0, rim points out 0, no error; the car's mesh drawn at 94 % and 93 %.
+   Cost, best of six: a trip set off <= 1.9 ms, its first frame <= 1.1 ms, a frame <= 0.09 ms; nothing allocated a frame.
+2. **The map (F5) - fixed (ce5b75e).** The title's box first in `taken`; a stair's label over it, under it, right, left.
+   27 plans x 3 decks x 11 scales (repair2/mapcourt.py, 891 drawings, 6 px a letter): overlaps 12 -> 0, unnamed runs
+   62-82 at scales 0.9-1.1 -> 0 at every scale.
+3. **The Vital Column - fixed (474e44d).** `WELL_OPEN` 1 m. Cells of the surface (every 2 m) from which the column counts
+   as seen: 127-179 a hive -> 0; the light-shaft's 83 cells the same before and after.
+4. **Leftovers (F10) - fixed.** Comments and docstring corrected, `shardGeo` gone, the five missed cases added.
+   repair2/mutate4.py, 24 guards broken one at a time (log 130007_4551): 22 noticed, among them all eight the verifier
+   named. The two not noticed (a smaller SW_R, a shorter SW_FULL) change nothing that can be seen: `_giving` widens the
+   wall by what the car then needs.
+5. **Clock checks - fixed.** Each trip's least of three, each build step's least of five builds. Green beside 14 busy
+   loops on the 4 cores, where the suite took 89 s instead of 10 (log 130544_7547: median 0.42, p90 1.3 ms at worst).
+
+Found by the pictures: where a run passes from one deck's mesh to the next's there was no collar on the seam, so the tube
+showed a ragged step and its corners stood through the passing swell. Fixed (e192bfe), with a check that is red without it.
+
+**Pictures read** (repair2/shots.mjs: the real hub in Chromium, plan medium 285, bare tubes, no rock; repair2/sheet0.png and
+sheet1.png: the code before, now, at rest): no black lines, no cut cylinders; ribs swell along the bend, the collars open.
+
+**Suites** at 8150797 or one commit before it (an unused name): test_hollow_decks ALL OK (130942_8777);
+test_hollow_shaders in Chromium ALL OK (130518_7309); factory_client, standins, devices, ufo_client, biomech, panel_client,
+hud --no-browser, people --no-browser rc 0 (130453-130510). Merged with factory 3756b6c and with factory-next 90af7d5:
+clean, and words, decks, factory_client and devices rc 0 on both (130724-130821). owncheck CLEAN (8 files).
+
+**Known limits.** On small hives neighbouring mains run so close to the Spine that the swell covers parts of their collars as
+it passes (578-647 of about 22,000 points looked at, none of them the trachea's own): the generator's routes, which the
+re-verification also noted. The earlier rep2 probes and pictures of this repair were lost with the machine; the ones in
+repair2/ were written anew. The first half of allplans.py's run read the code before e192bfe (it adds collars only).

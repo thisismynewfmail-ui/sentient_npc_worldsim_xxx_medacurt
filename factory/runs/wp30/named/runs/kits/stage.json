@@ -6,26 +6,27 @@
    "id": "kits",
    "title": "KITS The devices' shared ground, server side",
    "notes": true,
-   "extra": "Commit and list each finished item in runs/kits/READY.md as soon as it is green: the coordinator merges item by item. The packages integ (machine 14) and wp30 (machine 13) work beside you: read runs/kits/from_integ.md and runs/kits/needs_routed.md where they exist."
+   "extra": "Commit and list each finished item in runs/kits/READY.md as soon as it is green: the coordinator merges item by item. The packages integ (machine 14) and wp30 (machine 13) work beside you: read runs/kits/from_integ.md and runs/kits/needs_routed.md where they exist. FIRST read runs/kits/from_coordinator_dec24.md (newer than every other note): the new base, the content rules v2 and the speed rules.",
+   "rounds": 2
   }
  },
  "id": "kits",
- "run": "wf_1974a3c5-11c",
- "started": "2026-12-23T12:53:26.173Z",
+ "run": "wf_a976ea58-98c",
+ "started": "2026-12-23T23:49:48.538Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a14336f2a71ac8eb8",
+   "aba95535b0299c25c",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/kits",
- "head": "182db327d47e5cfe59b181377c77968e081cf0a8",
- "uncommitted": 3,
- "as_of": "2026-12-23T13:20Z"
+ "head": "87b7ad689f323d2dc83762675d8c2b68c63e8daa",
+ "uncommitted": 0,
+ "as_of": "2026-12-24T00:05Z"
 }

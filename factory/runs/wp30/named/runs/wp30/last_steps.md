@@ -1,10 +1,7 @@
-# wp30: the last steps of the agent that had not finished (stage: build; run wf_e2b609e8-91e; written 2026-12-23T23:56Z)
+# wp30: the last steps of the agent that had not finished (stage: build; run wf_e2b609e8-91e; written 2026-12-24T00:08Z)
 
 ## agent afa529a11c647a38f
 
-- GOT   wp30 test_hollow_factory_world rc=0 149s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234924_1658_test_hollow_factory_world.log / # hrun wp30 light 1500 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp30/batch.sh test_hollo
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp30
-cut -c1-900 $F/runs/wp30/logs/234924_1658_test_hollow_factory_world.log; sed -n 22,75p $O/b_test_hollow_factory_world.txt; ls sentient/hollow/chores.py sentient/hollow/floor.py; git log --oneline -3 -- sentient/hollow/chores.py
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; grep -n "def u12\|def unit_12\|U12" tests/test_hollow_factory_world.py; git diff HEAD~1 HEAD -- web/js/player.js | head -150; grep -n "admin.key" -r sentient | head
 - GOT   # hrun wp30 heavy 900 :: python3 -B tests/test_hollow_factory_world.py --world / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30  queued 2026-12-23T23:49:
 - GOT   21:  U12 the browser's use key (player.js in Node): a machine's body answers where no block does, at its anchor / 1134:def u12_use_key(): / 1154:        check(asked == [(5, 60, 5), (5, 60, 5)], "U12 the server: a machine whose anchor is past a hand's reach is left
@@ -88,3 +85,5 @@ def main():
     seed,days,live=int(sys.argv[1]),int(sys.argv[2]),sys.argv[3]
     T.only_live(live); data=tempfile.mkdtemp(prefix="away_"); run=T.Run(data).new(seed); s=run.s; H=run.H
     run.around(s.player.pos[0],s.pl
+- GOT   1262:def only_live(want): / 1263-    """The kinds the hives of this run build: v1's fourteen ("v1", the suite's own measure), every row that is live / 1264-    ("all": with the factory's own packages merged), or v1's and those named ("lung,galley").""" / 1265-    fr
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
