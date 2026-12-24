@@ -7,7 +7,7 @@
    "title": "WP-D3.6 `drover` - Drover's Ring",
    "device": "drover",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "READ the last part (After the pause) of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/from_coordinator.md first. EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d3-drover",
@@ -36,5 +36,5 @@
  "branch": "fp/d3-drover",
  "head": "5828155717b055eb7ab53bbd9d836c2461058865",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:59Z"
+ "as_of": "2026-12-24T00:12Z"
 }
