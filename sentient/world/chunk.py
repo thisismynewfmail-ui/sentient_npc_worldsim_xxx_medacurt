@@ -18,6 +18,8 @@ import zlib
 from array import array
 import sys
 
+from . import blocks as B
+
 CS = 16
 H = 192                 # the height of the world in blocks (web/js/shapes.js WORLD_H: the same)
 OLD_H = 128             # ... and what it was for generations 1 to 3: their generators never build above it
@@ -235,6 +237,12 @@ class Chunk:
         off += vol
         extra = json.loads(raw[off:off + tl].decode("utf-8"))
         tiles = {int(k): v for k, v in extra.get("tiles", {}).items()}
+        for g in B.GONE:                                      # (pieces there are none of any more: air where one stood)
+            if g in ids:
+                for i, v in enumerate(ids):
+                    if v == g:
+                        ids[i] = meta[i] = 0
+                        tiles.pop(i, None)
         if sh != H:
             # saved in a world of another height: every column's blocks at their own heights, air above
             n = min(sh, H)

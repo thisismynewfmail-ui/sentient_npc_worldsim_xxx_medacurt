@@ -38,8 +38,8 @@ const USE_WORDS = {
   mirror: ['look at yourself'], switch: ['switch'], cook: ['cook'], wash_hands: ['wash'], brew: ['make tea'], brew_coffee: ['make coffee'], chop: ['cook'], tea: ['pour a cup'], pour: ['take a bottle'], relieve: ['use'],
   bathe: ['wash'], dry: ['dry off'], drink_water: ['drink'], play_music: ['play'], play_game: ['play a round'], throw_darts: ['throw'], paint: ['paint'], stargaze: ['look through it'], globe: ['turn it'],
   watch_fish: ['watch'], watch_bird: ['listen'], read: ['read'], news: ['read'], phone: ['ring somebody'], time: ['what time is it?'], smell: ['smell'], bin: ['look through it (crouch: throw away what you hold)', 'throw away what you hold'],
-  mend: ['sew'], spin: ['spin'], toys: ['play'], pray: ['pray'], train: ['practise'], buy: ['buy'], weigh: ['weigh what you carry'], vend: ['buy something'], post: ['post a letter'], notices: ['read'], signpost: ['read'],
-  car: ['try the door'], grave: ['read'], warm: ['warm yourself'], forage: ['gather', 'look'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
+  mend: ['sew'], spin: ['spin'], toys: ['play'], pray: ['pray'], train: ['practise'], buy: ['buy'], weigh: ['weigh what you carry'], vend: ['buy something'], post: ['post a letter'], notices: ['read'], signpost: ['read'], travel: ['choose a journey'],
+  grave: ['read'], warm: ['warm yourself'], forage: ['gather', 'look'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
 };
 function kitName(reg, b, meta) {
   const v = (meta || 0) >> 2, K = reg.kit || {}, L = b.vt === 'drink' ? K.drinks : b.vt === 'food' ? K.foods : null;

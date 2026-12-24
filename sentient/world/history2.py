@@ -136,6 +136,8 @@ ERA_INVENTIONS = {
                ("longevity therapy", "longevity"), ("holographic light", "holo"), ("weather control", "weather"), ("arcologies", "arcology"),
                ("the neural link", "neural"), ("antimatter cells", "antimatter")],
 }
+# (generation 4 tells of nothing the world has none of: in place of the motor car, what stands in its kitchens)
+NOT_THERE = {"car": ("the refrigerator", "cold")}
 # when a kind of settlement is left out of a world, the nearest kind allowed takes its place
 KIND_FALLBACK = {"metropolis": ["city", "town"], "city": ["town", "metropolis", "village"], "town": ["village", "city", "farm"],
                  "industrial": ["town", "city", "mining"], "village": ["town", "hamlet", "farm", "fishing"], "hamlet": ["village", "camp", "farm"],
@@ -187,6 +189,8 @@ class History2(History):
         self.opts = hist_opts(opts) if opts else {}       # world options the history depends on (none: as before options)
         self.era = self.opts.get("era", "mixed")
         self.inventions = ERA_INVENTIONS.get(self.era, N.INVENTIONS)
+        if int(getattr(worldmap, "worldgen", 2) or 2) >= 4:
+            self.inventions = [NOT_THERE.get(q[1], q) for q in self.inventions]
         self.precursors = []
         self.trade_routes = []
         self.version = 2

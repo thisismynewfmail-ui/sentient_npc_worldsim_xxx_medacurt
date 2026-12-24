@@ -10,6 +10,7 @@
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -28,33 +29,51 @@ def check(ok, what):
 
 def table():
     from sentient.world import blocks as B, kit as K
-    check(len(K.DEFS) == len({d["kind"] for d in K.DEFS}) == len(B.KIT_ID), "%d kinds, each one block" % len(K.DEFS))
-    ids = [B.KIT_ID[d["kind"]] for d in K.DEFS]
+    here = [d for d in K.DEFS if not d.get("gone")]
+    check(len(here) == len({d["kind"] for d in here}) == len(B.KIT_ID), "%d kinds, each one block" % len(here))
+    ids = [B.BY_NAME["k_" + d["kind"]]["id"] for d in K.DEFS]
     first = list(range(ids[0], ids[0] + K.FIRST))
     second = list(range(B.INNER_WALL + 1, B.INNER_WALL + 1 + K.SECOND - K.FIRST))
     after = len(B.BLOCKS) - (len(ids) - K.SECOND)
     check(ids == first + second + list(range(after, len(B.BLOCKS))) and B.INNER_WALL == first[-1] + 1, "their ids run on in the table's order, the inner wall and the steps of paving between")
     check(all(K.BY_KIND[d["pair"]]["pair"] == d["kind"] for d in K.DEFS if d["pair"]), "a pair's halves name each other")
     check(all(B.PAIR[B.PAIR[i]] == i for i in ids if B.PAIR[i]), "and so do their blocks")
-    check(all(K.kit_boxes(d, 0) == d["boxes"] for d in K.DEFS), "facing north the boxes are the table's")
+    gone(K, B)
+    check(all(K.kit_boxes(d, 0) == d["boxes"] for d in here), "facing north the boxes are the table's")
     ok = True
-    for d in K.DEFS:
+    for d in here:
         for f in range(4):
             for b in K.kit_boxes(d, K.meta(f, 3)):
                 ok &= 0 <= b[0] < b[3] <= 1 and 0 <= b[2] < b[5] <= 1 and 0 <= b[1] < b[4] <= 2
         ok &= not d["boxes"] or max(b[4] for b in d["boxes"]) <= (2 if d["tall"] else 1.126)
     check(ok, "every box lies in the piece's own cell - two high where it is tall")
     check(all(0 < K.VARIANTS[v] <= 64 for v in K.VARIANTS), "every variant fits its six bits")
-    check(all(K.label_of(d["kind"], v) for d in K.DEFS for v in range(K.VARIANTS[d["vt"]])), "every variant has a name")
+    check(all(K.label_of(d["kind"], v) for d in here for v in range(K.VARIANTS[d["vt"]])), "every variant has a name")
     seen = {K.style_of(K.variant(s, c)) for s in K.STYLES for c in range(5)}
     check(len(seen) == 60 and K.style_of(0) == (None, 1), "twelve peoples by five classes, and the plain one")
     # the owner's measure: a hundred furnishings and more for each people and each class
-    furn = [d["kind"] for d in K.DEFS if not d["kind"].endswith("_off") and "build" not in d["tags"] and "trim" not in d["tags"]]
+    furn = [d["kind"] for d in here if not d["kind"].endswith("_off") and "build" not in d["tags"] and "trim" not in d["tags"]]
     own = [k for k in furn if K.BY_KIND[k]["vt"] == "style"]
     check(len(own) >= 100, "%d furnishings made in every people's and every class's own way (%d with what they hold and show)" % (len(own), len(furn)))
     idle = [k for k in furn if not K.BY_KIND[k]["use"] and not K.BY_KIND[k]["container"] and not K.BY_KIND[k]["seat"]]
     print("       without a use of their own: " + ", ".join(idle))
     return K, B
+
+
+def gone(K, B):
+    """What was taken out stays out: its number is kept, and is air - in the world, in a chunk saved with one, among the items."""
+    from sentient.items import items as I
+    from sentient.world.chunk import Chunk
+    out = [d for d in K.DEFS if d.get("gone")]
+    check(len(out) == len(B.GONE) and all(not B.SOLID[g] and B.SHAPE[g] == "none" and "b:" + B.BLOCKS[g]["name"] not in I.ITEMS for g in B.GONE), "%d kind taken out: no piece, no item, its number kept" % len(out))
+    car = re.compile(r"\b(motor ?car|car|automobile|truck|lorry|van|taxi|sedan)s?\b", re.I)
+    check(not [b["name"] for b in B.BLOCKS if car.search((b["label"] or "") + " " + b["name"].replace("_", " "))], "there is no car among the blocks")
+    c = Chunk(0, 0)
+    c.set(3, 60, 4, B.BY_NAME["stone"]["id"])
+    for g in B.GONE:
+        c.set(3, 61, 4, g, 7)
+    q = Chunk.from_save(c.to_save())
+    check(q.get(3, 60, 4) == B.BY_NAME["stone"]["id"] and q.get(3, 61, 4) == 0 and q.get_meta(3, 61, 4) == 0, "a chunk saved with one in it is read without it")
 
 
 def benches(B):
@@ -67,7 +86,7 @@ def models(K, B):
     if not node:
         print("  skipped: Node.js is not installed")
         return
-    defs = [{k: d[k] for k in ("kind", "vt", "conn", "pair", "mount", "tall")} for d in K.DEFS] + benches(B)
+    defs = [{k: d[k] for k in ("kind", "vt", "conn", "pair", "mount", "tall")} for d in K.DEFS if not d.get("gone")] + benches(B)
     p = subprocess.run([node, os.path.join(HERE, "kit_check.mjs")], input=json.dumps({"defs": defs, "tables": K.client_tables()}), capture_output=True, text=True)
     if p.returncode:
         print(p.stderr[-2000:])

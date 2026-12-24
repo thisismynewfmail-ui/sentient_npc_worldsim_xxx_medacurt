@@ -10,7 +10,7 @@ lies is new:
     and between them quarters split again and again into blocks of many sizes (peoples who build by rule keep their grid);
   * in the denser quarters houses stand wall to wall along the street, each told which of its walls it shares ("party"), with a
     passage here and there into the courts behind them; in the garden quarters and the villages they stand in their own ground;
-  * pavements and kerbs, lamps of the people's own make, trees, benches, letter boxes, notice boards, parked cars and handcarts,
+  * pavements and kerbs, lamps of the people's own make, trees, benches, letter boxes, notice boards and handcarts,
     tables before the cafes, wells and fountains; washing, trees and garden beds in the courts;
   * the country roads are led in from where they reach the town to the nearest street.
 
@@ -1786,23 +1786,6 @@ class TownPlanner4(TownPlanner3):
                     kind = "bench"
                 vv = {"flower_tub": lambda: rng.randrange(8), "bicycle": lambda: rng.randrange(16), "handcart": lambda: rng.choice((1, 2, 14, 26)), "goods_bin": lambda: rng.randrange(6)}.get(kind)
                 add(self._kit(kind, c[0], c[1], face, vv() if vv else v))
-        # cars at the kerb
-        if self.tech > 0.72 and self.culture not in ("elder", "ashen", "verdant"):
-            for (c, out, face) in edges:
-                if wide.get(c, 0) < 3 or rng.random() > 0.3:
-                    continue
-                ax, az = -out[0], -out[1]
-                sx, sz = abs(out[1]), abs(out[0])
-                cells = [(c[0] + ax * i + sx * j, c[1] + az * i + sz * j) for i in (1, 2) for j in (0, 1, 2)]
-                if any(q in taken or q in doors or lvl.get(q, -1) < 1 or self.streets.get(q) == b("asphalt_zebra") for q in cells) or len({sy.get(q) for q in cells}) != 1 or sy[cells[0]] & 1:
-                    continue
-                if near(c, 7) and rng.random() < 0.6:
-                    continue
-                col = rng.randrange(16)
-                f = 0 if sz else 1                               # (it stands along the kerb)
-                add({"type": "set", "x": cells[0][0], "z": cells[0][1], "k": "motor_car",
-                     "b": [(q[0] - cells[0][0], 1, q[1] - cells[0][1], KID["motor_car"], K.meta(f, col)) for q in cells]})
-                taken.update(cells)
         # tables before the places one sits down in
         for pl in self.plots:
             sp = pl.get("spec") or {}

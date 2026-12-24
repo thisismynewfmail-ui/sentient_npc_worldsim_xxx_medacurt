@@ -68,6 +68,64 @@ def _seal_shores(ch, cols, surf_y):
                         ch.set(lx, y, lz, STONE)
 
 
+def ground(ctx, x, z, h, bname, wl, drop):
+    """What the land is made of at a column that stands `drop` above its lowest neighbour: (surface, under it, how deep, whether
+    its walls show coloured bands, the rock, and the two patch noises).  The distant land (farview.py) asks the same."""
+    seed, P = ctx.seed, ctx.P
+    surf, sub, depth = SURF.get(bname, (GRASS, DIRT, 3))
+    g = ctx.geo.noise2(x / 96.0, z / 96.0)
+    rock = GRANITE if g > 0.45 else (LIMESTONE if g < -0.5 else STONE)
+    if bname in ("volcanic", "wasteland") and g > 0.15:
+        rock = BASALT
+    banded = False
+    # surface variety, in patches (two noise fields with a little grain at the edges): never salt-and-pepper
+    pa = ctx.n_patch.noise2(x / 11.0, z / 11.0) + (hash01(seed, x, z, "srf") - 0.5) * 0.12
+    pb = ctx.n_patch2.noise2(x / 7.0 + 40.0, z / 7.0 - 70.0) + (hash01(seed, x, z, "srf2") - 0.5) * 0.12
+    if bname in ("dark_forest", "autumn_forest", "bamboo_forest") and pa > patch_thr(0.3):
+        surf = PODZOL
+    elif bname == "taiga" and pa > patch_thr(0.45):
+        surf = GRASS
+    elif bname == "giant_taiga":
+        surf = COARSE if pa > patch_thr(0.2) else (MOSS if pb > patch_thr(0.15) else PODZOL)
+    elif bname == "savanna":
+        surf = DRY_GRASS if pa > patch_thr(0.45) else (COARSE if pb > patch_thr(0.12) else GRASS)
+    elif bname == "highlands" and pa > patch_thr(0.15):
+        surf = COARSE
+    elif bname == "alpine_meadow" and pb > patch_thr(0.08):
+        surf = STONE
+    elif bname == "swamp" and pa > patch_thr(0.25):
+        surf = MUD
+    elif bname == "wasteland" and pa > patch_thr(0.4):
+        surf = CRACKED
+    elif bname == "volcanic":
+        surf = ASH if pa > patch_thr(0.35) else (OBSIDIAN if pb > patch_thr(0.06) else BASALT)
+    elif bname == "badlands":
+        surf = COARSE if pa > patch_thr(0.15) else (DRY_GRASS if pb > patch_thr(0.15) else RED_SAND)
+        banded = True
+    elif bname == "mountains":
+        if h > 112:
+            surf = GRAVEL if pb > patch_thr(0.24) else STONE
+        elif h < 92 or pa > patch_thr(0.45 - (h - 92) * 0.02):
+            surf, sub, depth = GRASS if pb < patch_thr(0.2) else COARSE, DIRT, 2       # (green climbs the lower faces in patches)
+    elif bname == "forest" and pa > patch_thr(0.12) and pb > patch_thr(0.5):
+        surf = PODZOL
+    elif bname == "plains" and pb > patch_thr(0.05):
+        surf = COARSE
+    if bname == "wasteland":
+        surf, sub, depth = _blight(ctx, x, z, h, pa, pb, drop)
+    if P is not None and P["strata"] and wl is None and bname in ("desert", "savanna", "highlands") and h > SEA + 3:
+        banded = True                        # the canyon country: every wall shows its coloured layers
+    # steep ground: the soil slips off and rock shows (grass stays on the rim of gentler drops)
+    if drop >= 3 and wl is None and not banded:
+        if bname in ("beach", "tropical_beach", "desert"):
+            sub, depth = SANDSTONE, 1
+        else:
+            sub, depth = rock, 1
+            if drop >= 5 or bname in ("mountains", "snowy_peaks", "alpine_meadow"):
+                surf = rock if bname != "snowy_peaks" or drop >= 4 else SNOW_BLOCK
+    return surf, sub, depth, banded, rock, pa, pb
+
+
 def generate(ctx, cx, cz):
     """One chunk (terrain2.generate, with this generation's ground, its blight and its towns)."""
     wm = ctx.wm
@@ -98,7 +156,6 @@ def generate(ctx, cx, cz):
             bname = BIOMES[biome]
             biome_n[lx][lz] = bname
             biomes[(lx << 4) | lz] = biome
-            surf, sub, depth = SURF.get(bname, (GRASS, DIRT, 3))
             wl = None
             if info and info.get("water") is not None:
                 wl = int(info["water"])
@@ -109,56 +166,7 @@ def generate(ctx, cx, cz):
             # how far this column stands above its lowest neighbour: the height of its exposed side
             low = min(cols[(lx + 1, lz)][0], cols[(lx - 1, lz)][0], cols[(lx, lz + 1)][0], cols[(lx, lz - 1)][0])
             drop = h - low
-            g = ctx.geo.noise2(x / 96.0, z / 96.0)
-            rock = GRANITE if g > 0.45 else (LIMESTONE if g < -0.5 else STONE)
-            if bname in ("volcanic", "wasteland") and g > 0.15:
-                rock = BASALT
-            banded = False
-            # surface variety, in patches (two noise fields with a little grain at the edges): never salt-and-pepper
-            pa = ctx.n_patch.noise2(x / 11.0, z / 11.0) + (hash01(seed, x, z, "srf") - 0.5) * 0.12
-            pb = ctx.n_patch2.noise2(x / 7.0 + 40.0, z / 7.0 - 70.0) + (hash01(seed, x, z, "srf2") - 0.5) * 0.12
-            if bname in ("dark_forest", "autumn_forest", "bamboo_forest") and pa > patch_thr(0.3):
-                surf = PODZOL
-            elif bname == "taiga" and pa > patch_thr(0.45):
-                surf = GRASS
-            elif bname == "giant_taiga":
-                surf = COARSE if pa > patch_thr(0.2) else (MOSS if pb > patch_thr(0.15) else PODZOL)
-            elif bname == "savanna":
-                surf = DRY_GRASS if pa > patch_thr(0.45) else (COARSE if pb > patch_thr(0.12) else GRASS)
-            elif bname == "highlands" and pa > patch_thr(0.15):
-                surf = COARSE
-            elif bname == "alpine_meadow" and pb > patch_thr(0.08):
-                surf = STONE
-            elif bname == "swamp" and pa > patch_thr(0.25):
-                surf = MUD
-            elif bname == "wasteland" and pa > patch_thr(0.4):
-                surf = CRACKED
-            elif bname == "volcanic":
-                surf = ASH if pa > patch_thr(0.35) else (OBSIDIAN if pb > patch_thr(0.06) else BASALT)
-            elif bname == "badlands":
-                surf = COARSE if pa > patch_thr(0.15) else (DRY_GRASS if pb > patch_thr(0.15) else RED_SAND)
-                banded = True
-            elif bname == "mountains":
-                if h > 112:
-                    surf = GRAVEL if pb > patch_thr(0.24) else STONE
-                elif h < 92 or pa > patch_thr(0.45 - (h - 92) * 0.02):
-                    surf, sub, depth = GRASS if pb < patch_thr(0.2) else COARSE, DIRT, 2       # (green climbs the lower faces in patches)
-            elif bname == "forest" and pa > patch_thr(0.12) and pb > patch_thr(0.5):
-                surf = PODZOL
-            elif bname == "plains" and pb > patch_thr(0.05):
-                surf = COARSE
-            if bname == "wasteland":
-                surf, sub, depth = _blight(ctx, x, z, h, pa, pb, drop)
-            if P is not None and P["strata"] and wl is None and bname in ("desert", "savanna", "highlands") and h > SEA + 3:
-                banded = True                        # the canyon country: every wall shows its coloured layers
-            # steep ground: the soil slips off and rock shows (grass stays on the rim of gentler drops)
-            if drop >= 3 and wl is None and not banded:
-                if bname in ("beach", "tropical_beach", "desert"):
-                    sub, depth = SANDSTONE, 1
-                else:
-                    sub, depth = rock, 1
-                    if drop >= 5 or bname in ("mountains", "snowy_peaks", "alpine_meadow"):
-                        surf = rock if bname != "snowy_peaks" or drop >= 4 else SNOW_BLOCK
+            surf, sub, depth, banded, rock, pa, pb = ground(ctx, x, z, h, bname, wl, drop)
             if wl is not None and h < wl:
                 if bname == "deep_ocean":
                     surf, sub = GRAVEL, GRAVEL

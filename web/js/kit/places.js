@@ -230,6 +230,15 @@ def('ore_tub', (k) => {
   k.box(2.2, 4.2, 2, 13.8, 10.4, 14, t('m_rough', shade(c, 0.8))); for (let i = 0; i < 12; i++) { const x = 3 + r() * 8.4, z = 2.6 + r() * 9, w = 1.4 + r() * 1.7; k.turned('y', r() * 80, [x, 10, z], () => k.box(x, 10.2, z, x + w, 11.2 + r() * 1.8, z + w, t('m_rough', shade(c, 0.85 + r() * 0.4)), { ghost: 1 })); }
   if (k.s === 'ashen' || k.s === 'works') k.turned('z', 64, [9, 11, 8], () => arm(k, 6, 11, 8, 8, '#c8bca8'));
 });
+def('departure_board', (k) => {                               // a board of leaves that turn over: a line for every place one can go to
+  const s = sty(k), led = s === 'neo' || s === 'meridian' || s === 'elder', m = s === 'ashen' ? 'rust' : led ? enam('#23252c', 0.4) : s === 'hearth' || s === 'verdant' || s === 'frost' ? 'wood' : 'cast', r = rngOf(k.v * 131 + (k.L ? 7 : 0) + (k.R ? 13 : 0) + 5);
+  const L = k.L ? 0 : 0.6, R = k.R ? 16 : 15.4, ink = led ? t('d_leaves', s === 'neo' ? '#ffb43c' : s === 'elder' ? '#8af0ff' : '#ffd27a', { e: 0.95 }) : t('d_leaves', '#f4ecd4', { e: 0.3 });
+  if (!k.L) { k.box(0.6, 0, 6.8, 2, 13, 9.2, m); k.box(0, 0, 6, 2.6, 1, 10, m); } if (!k.R) { k.box(14, 0, 6.8, 15.4, 13, 9.2, m); k.box(13.4, 0, 6, 16, 1, 10, m); }
+  k.box(L, 12, 6.6, R, 31, 9.6, m); k.box(L - (k.L ? 0 : 0.5), 30.4, 6, R + (k.R ? 0 : 0.5), 31.8, 10, k.c >= 2 ? 'trim' : m);
+  for (const z of [6.5, 9.66]) { const face = z < 8 ? 'front' : 'back'; k[face](L + (k.L ? 0 : 1), 13, R - (k.R ? 0 : 1), 30, z, 'black', [0, 0, 4, 4]); }
+  for (let i = 0; i < 6; i++) { const y = 27.4 - i * 2.7; for (let j = 0; j < 7; j++) { const x = 1.7 + j * 1.86; if (r() < 0.12) continue; const u = Math.floor(r() * 4) * 4, v = Math.floor(r() * 4) * 4, q = () => { k.box(x, y, 6.1, x + 1.6, y + 2.2, 6.5, t('m_enamel', '#16171b', { g: 0.4 }), { ghost: 1 }); k.front(x, y, x + 1.6, y + 2.2, 6.05, ink, [u, v, u + 4, v + 4]); }; if (!led && r() < 0.16) k.alive('flap', [x, y + 2, 6.3], q); else q(); } }
+  k.box(L + (k.L ? 0 : 1), 11.2, 6.2, R - (k.R ? 0 : 1), 12, 6.8, lit(led ? '#ff4a3a' : '#ffcf8a', 0.7));
+});
 def('camp_tripod', (k) => {
   for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU; k.rod([8 + S(a) * 7, 0, 8 + C(a) * 7], [8 - S(a) * 0.6, 25, 8 - C(a) * 0.6], 0.8, 'wood2'); } k.prism(8, 22.4, 8, 0.9, 0.9, 1.6, 'cord', { n: 6 });
   for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; k.prism(8 + S(a) * 4.6, 0, 8 + C(a) * 4.6, 1.2, 0.8, 1.2, t('m_rough', '#77746e'), { n: 5 }); } for (const a of [0, 60, 120]) k.turned('y', a, [8, 0, 8], () => k.roll('x', 4, 12, 0.9, 8, 0.7, t('m_bark', '#4a3424'), { n: 6 }));

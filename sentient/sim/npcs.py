@@ -142,7 +142,7 @@ def _sched_for(rng, prof, tags):
     return {"wake": round(wake, 2), "bed": round(min(bed, 24.5), 2), "work": work}
 
 
-ROADWAY = ['asphalt' in b["name"] for b in B.BLOCKS]            # (where the cars go)
+ROADWAY = ['asphalt' in b["name"] for b in B.BLOCKS]            # (the roadway: carts, sweepers)
 
 
 class NPCManager:

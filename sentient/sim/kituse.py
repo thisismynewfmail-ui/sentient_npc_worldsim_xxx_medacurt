@@ -729,6 +729,13 @@ class KitUse:
         ts = sorted(self.s.known_towns(), key=lambda q: math.hypot(q["x"] - c.x, q["z"] - c.z))[:6]
         self.read(c, "Signpost", "\n".join("%s  %d m  %s%s" % (q["name"], math.hypot(q["x"] - c.x, q["z"] - c.z), _way(q["x"] - c.x, q["z"] - c.z), "  (struck out)" if q["destroyed"] else "") for q in ts))
 
+    def v_travel(self, c):
+        """The departures: what is called next, and the map to choose a journey on."""
+        ts = sorted((q for q in self.s.known_towns() if not q["destroyed"] and math.hypot(q["x"] - c.x, q["z"] - c.z) > q["r"] * 1.3), key=lambda q: math.hypot(q["x"] - c.x, q["z"] - c.z))[:3]
+        self.noise(c, 0.25, "machine")
+        self.say(c, "The leaves clatter over: %s." % ", ".join("%s, %d m %s" % (q["name"], math.hypot(q["x"] - c.x, q["z"] - c.z), _way(q["x"] - c.x, q["z"] - c.z)) for q in ts) if ts else "The leaves clatter over. Every line of it is blank.")
+        self.i._send(c.conn, {"t": "travel_open"})
+
     def v_vend(self, c):
         price = 2.0
         if c.p.wallet < price:
@@ -802,22 +809,6 @@ class KitUse:
         n.mind.feel("joy", 0.1, p.id, "%s rang" % p.name, None, self.s.clock.t)
         self.s.npcs.say(n, "%s? It's you. I'm at %s." % (p.name, n.d.get("activity") or "home"))
         self.say(c, "%s answers: %s." % (n.name, n.d.get("activity") or "nothing much, at home"))
-
-    def v_car(self, c):
-        o, e = self.owner(c)
-        t = self.tile(c)
-        if t.get("own") == c.p.id or o is None and e is not None and self.i._allowed(self.i._building_owner(e)):
-            return self.i._send(c.conn, {"t": "travel_open"})
-        if self.s.clock.t - t.get("t", -1e9) > DAY and self.rng.random() < 0.3:
-            self.keep(c, t=round(self.s.clock.t, 1))
-            k = self.rng.choice(("map_scroll", "paper", "coffee", "candle", "lockpick"))
-            if I.get(k):
-                c.p.inv.add(I.make(k, 1))
-                self.s.push_inventory(c.conn)
-                self.s.npcs.witness((c.x + 0.5, c.y, c.z + 0.5), "theft", c.p.id, o or "town")
-                return self.say(c, "It was not locked. On the seat: a %s." % I.get(k)["name"].lower(), "item")
-        self.noise(c, 0.9, "alarm")
-        self.say(c, "Locked. It starts to howl.")
 
 
 def _way(dx, dz):

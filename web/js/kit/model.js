@@ -26,6 +26,7 @@ export const ANIM = {
   beam: 60,                         // ... and the light that goes round with it, by night only (world.js)
   rideX: 61, rideZ: 62,             // a swing
   hourHand: 64, minHand: 68, secHand: 72,   // a clock's hands show the world's own hour (each code + the side its face is on)
+  flap: 76,                         // the leaf of a departures board: now and then it turns over (76..79: whichever way it faces)
 };
 const TURN_ANIM = (() => {
   const t = new Uint8Array(64);

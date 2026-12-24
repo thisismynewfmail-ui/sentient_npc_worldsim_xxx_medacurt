@@ -79,5 +79,9 @@ void kitMove(inout vec3 p, inout vec3 n, vec4 a, float t, float ph, float wind, 
     int ax = f == 1 || f == 3 ? 0 : 2;
     d = kRot(d, ax, w); n = kRot(n, ax, w);
   }
+  else if (k >= 76 && k <= 79) {
+    float c = floor(t * 0.4 + piv.x * 0.7 + piv.z * 0.7), f = fract(t * 0.4 + piv.x * 0.7 + piv.z * 0.7) * 5.0;
+    if (f < 1.0 && fract(sin(c * 12.9898 + piv.x * 78.233 + piv.y * 37.719 + piv.z * 45.164) * 43758.5453) < 0.3) d.y *= 0.05 + 0.95 * abs(cos(f * 9.42478));
+  }
   p = piv + d;
 }`;
