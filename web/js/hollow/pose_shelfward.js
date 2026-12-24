@@ -7,7 +7,8 @@ import { registerPose, stand, arms, walkLegs, lieBack, floorSit } from './poses.
 export const BARS = Object.freeze({ z: -0.92, x: Object.freeze([-0.365, -0.12, 0.12, 0.365]) });     // the four bars of her grille (upright: any height)
 const INNER = 0.12, OUTER = 0.365;                                       // m: the bar a hand closes on, and the one beside it
 const GRIP = 0.041;                                                      // m: the bar lies in her fingers, that far before the middle of her hand
-const FREE = 0.36, LONG = 0.13;                                          // m: how far behind the bars she stands; a tall one's knees, and the skirt over them, need more
+const FREE = 0.36, LONG = 0.18;                                          // m: how far behind the bars she stands; a tall one's knees, and the skirt over them, need more
+const NEAR = 0.345, FAR = 0.065;                                         // m: the same for the people of folk/model.js (measure.js: longer legs, shorter arms, no crown over their height)
 const CEIL = 1.905;                                                      // m over the treadle: the stone over her head
 const TWO_PI = Math.PI * 2;
 
@@ -24,6 +25,7 @@ function way(m, slot) {
 }
 // how tall she is, 0 at a metre and a half .. 1 at 1.92 m: the niche is 1.86 m deep, so a tall woman lies with her knees up
 const tall = (m) => { const h = m && m.dims && Number.isFinite(m.dims.H) ? m.dims.H : 1.67; return h < 1.5 ? 0 : h > 1.92 ? 1 : (h - 1.5) / 0.42; };
+const folk = (B) => !!B && B.grip > 0;                                   // whose measures these are: folk/measure.js's, else person.js's (the crowd's figure)
 const slotOf = (h) => (Number.isFinite(h.s) ? h.s | 0 : 0);
 
 // Her arm solved for her own bones: the grip of one hand at Q[0..2] (skin px from her shoulder, in her chest's frame: x right,
@@ -31,7 +33,7 @@ const slotOf = (h) => (Number.isFinite(h.s) ? h.s | 0 : 0);
 // and stays under her shoulder; what is to the side is the forearm's turn, and only what that cannot reach the whole arm's.
 const Q = new Float64Array(3);
 function reach(p, B, left) {
-  const U = B.upperArm - 1.5, l = B.lowerArm - 1.3, L = Math.sqrt(l * l + 0.09), off = Math.atan2(0.3, l);
+  const U = B.upperArm - 1.5, l = B.lowerArm - (B.grip > 0 ? B.grip : 1.3), L = Math.sqrt(l * l + 0.09), off = Math.atan2(0.3, l);
   const flat = Math.sqrt(Q[0] * Q[0] + Q[1] * Q[1]), D = Math.max(Math.abs(U - L) + 0.3, Math.min(U + L - 0.05, Math.sqrt(flat * flat + Q[2] * Q[2])));
   const E = Math.PI - Math.acos((U * U + L * L - D * D) / (2 * U * L)), n = L * Math.sin(E), most = Math.min(0.96 * n, flat);
   const c = Q[0] > most ? most : Q[0] < -most ? -most : Q[0], y = -c / n, d = Math.sqrt(flat * flat - c * c);
@@ -47,16 +49,16 @@ registerPose('shelfward', {
   group(m, h, out) {
     const w = way(h.m, slotOf(h));
     out.rx = 0; out.rz = 0; out.pivot = 0; out.ox = 0; out.oy = 0; out.oz = 0;
-    if (w === BAR) out.oz = BARS.z + FREE + LONG * tall(m);
+    if (w === BAR) out.oz = folk(m.B) ? BARS.z + NEAR + FAR * tall(m) : BARS.z + FREE + LONG * tall(m);
     if (w === SIT) { out.oz = 0.3; out.oy = 0.055; }
     if (w === LIE) {
       const k = tall(m);
-      out.oz = 0.3 + 0.32 * k; out.oy = 0.055 + 0.01 * k;
+      out.oz = folk(m.B) ? 0.3 + 0.19 * k : 0.3 + 0.32 * k; out.oy = 0.055 + 0.01 * k;
       if (h.m === 'despair') { out.rz = 1.4; out.pivot = 0.13; out.oy = 0.31 + 0.08 * k; out.ox = 0.18 + 0.115 * k; }
     }
   },
   pose(p, o, C) {
-    const h = C.hold, m = C.m && h.m ? h.m : 'endure', t = C.t, ph = C.ph, w = way(h.m || m, C.slot | 0), k = tall(C.m), B = C.B, S = C.S;
+    const h = C.hold, m = C.m && h.m ? h.m : 'endure', t = C.t, ph = C.ph, w = way(h.m || m, C.slot | 0), k = tall(C.m), B = C.B, S = C.S, F = folk(B);
     // a broad woman keeps her arms to herself: the niche is a metre wide
     const wide = Math.max(0, Math.min(1, ((B.chestW * 0.5 + B.armW) * S - 0.38) / 0.1));
     if (w === LIE) {
@@ -84,7 +86,7 @@ registerPose('shelfward', {
     stand(p);
     o.follow = true;
     // the tallest stand with their knees a little bent: their heads stay under the stone
-    const over = C.m.dims ? C.m.dims.H * 1.043 - CEIL : 0, leg = B.legLen * S, sole = B.shinD * 0.36 * S;
+    const over = C.m.dims ? C.m.dims.H * (F ? 1.026 : 1.043) - CEIL : 0, leg = B.legLen * S, sole = B.shinD * 0.36 * S;
     const give = over > 0 ? Math.min(0.75, Math.acos(Math.min(1, (leg - over) / Math.sqrt(leg * leg + sole * sole))) + Math.atan2(sole, leg)) : 0;
     o.hipsY = B.legLen + (sole * Math.sin(give) + 0.01 * Math.min(1, give * 4)) / S;                      // (her soles' edges stay on the treadle)
     if (w === WALK) {                                                    // two paces, and two paces: in place, the length of the niche
@@ -95,16 +97,18 @@ registerPose('shelfward', {
       return;
     }
     // at the grille: her hands round two bars at breast-bone height; talking, the near one goes out between them to her neighbour
-    p.hipLX = give; p.hipRX = give; p.knL = -2 * give - 0.03; p.knR = p.knL; p.anL = give; p.anR = give; p.spineX = -0.03; p.chestX = -0.02;
+    // (a tall one of long legs leans in to them with her feet a little back: bent straight down, her knees would push her skirt out between the bars)
+    const hip = F ? 0.62 * give : give, foot = F ? 1.25 * give : give;
+    p.hipLX = hip; p.hipRX = hip; p.knL = -hip - foot - 0.03; p.knR = p.knL; p.anL = foot; p.anR = foot; p.spineX = -0.03; p.chestX = -0.02;
     // the way from her shoulder to a bar, in skin px in her chest's frame (her back leans 0.05 rad toward it)
-    const near = (FREE - GRIP + LONG * k - 0.015 * wide - (B.waistH * 0.03 + (B.chestH - 1.5) * 0.05) * S) / S, sx = B.chestW * 0.5 + B.armW * 0.5;
-    const pull = 0.5 * C.sg * Math.sin(t * 2.6 + ph), dy = -3.4 + 0.05 * near + pull, dz = -near - 0.05 * 3.4;      // (she pulls at them: her hands go up and down the bar)
+    const near = ((F ? NEAR + FAR * k : FREE + LONG * k) - GRIP - 0.015 * wide - (B.waistH * 0.03 + (B.chestH - 1.5) * 0.05) * S) / S, sx = B.chestW * 0.5 + B.armW * 0.5;
+    const pull = 0.5 * C.sg * Math.sin(t * 2.6 + ph), dy = (F ? -2.4 : -3.4) + 0.05 * near + pull, dz = -near - 0.05 * 3.4;      // (she pulls at them: her hands go up and down the bar)
     const bar = (sx * S > 0.27 ? OUTER : INNER) / S;                    // (a tall or broad woman's shoulders are as wide as the outer two)
     Q[0] = sx - bar; Q[1] = dy; Q[2] = dz; reach(p, B, true);
     Q[0] = bar - sx; Q[1] = dy; Q[2] = dz; reach(p, B, false);
     const left = C.side < 0;
     if (m === 'call') {                                                 // she knocks on the outer bar beside her: three, and a rest
-      const u = (t * 0.55 + ph) % 1, b = u < 0.6 ? Math.sin(u / 0.6 * 3 * Math.PI) : 0, side = OUTER / S - sx;
+      const u = (t * 0.55 + ph) % 1, b = u < 0.6 ? Math.sin(u / 0.6 * 3 * Math.PI) : 0, side = F && k < 0.6 ? bar - sx : OUTER / S - sx;    // (a short arm knocks on the bar it holds)
       Q[0] = left ? -side : side; Q[1] = dy + 1.2; Q[2] = dz + 0.4 + (b > 0 ? 1.1 * b : 0); reach(p, B, left);
       p.headY = (p.headY || 0) + 0.12 * Math.sin((t * 0.13 + ph) % TWO_PI);
     } else if (C.md && C.md.talk) {                                     // (an arm as broad as the gap stays inside: she only turns to her)

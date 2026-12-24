@@ -40,6 +40,7 @@ globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width 
 globalThis.document = { createElement: () => new Canvas() };
 const P = await import('./js/person.js'), PO = await import('./js/hollow/poses.js'), SW = await import('./js/hollow/pose_shelfward.js');
 (await import('./js/reg.js')).setReg({ clothes: DATA.clothes });
+if (DATA.folk) await import('./js/folk/index.js');                          // (the bodies the game draws; without them those of before)
 const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }, x);
 const LOOKS = { slim: {}, broad: { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
   skirt: { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
@@ -47,6 +48,12 @@ const LOOKS = { slim: {}, broad: { fat: 0.6, form: 'classic', face: { hips: 1.8,
 const out = { bars: SW.BARS, room: [], grip: [], bare: [], errors: PO.POSE_ERRORS.slice() };
 const partOf = (m, o) => { if (m.skirts.some((s) => s.mesh === o)) return 'skirt'; let q = o; while (q && !m.j[q.name]) q = q.parent; const n = q ? q.name : '?';
   return n === 'head' || n === 'neck' ? (o === m.meshes.head ? 'head' : 'hair') : /shoulder/.test(n) ? 'arm' : /elbow|wrist|grip/.test(n) ? 'hand' : /hip[LR]/.test(n) ? 'thigh' : /knee|ankle/.test(n) ? 'foot' : 'torso'; };
+// whose each corner of the one skin is: the bone that carries it most (on the head: her head's own block, or the hair round it)
+const boneOf = (n) => /^(shoulder)/.test(n) ? 'arm' : /^(elbow|hand|fing|tips|thumb)/.test(n) ? 'hand' : /^hip[LR]/.test(n) ? 'thigh' : /^(knee|ankle|toe)/.test(n) ? 'foot' : /^(hips|spine|chest|neck)$/.test(n) ? 'torso' : 'hair';
+const skinParts = (o) => { const P = o.geometry.attributes.position, I = o.geometry.attributes.skinIndex, W = o.geometry.attributes.skinWeight, B = o.skeleton.bones, inv = o.skeleton.boneInverses, out = [];
+  for (let k = 0; k < P.count; k++) { let b = 0, w = -1; for (let c = 0; c < I.itemSize; c++) if (W.getComponent(k, c) > w) { w = W.getComponent(k, c); b = I.getComponent(k, c); }
+    const n = B[b].name; if (n === 'head') { V.fromBufferAttribute(P, k).applyMatrix4(inv[b]); out.push(Math.abs(V.x) < 4.2 && Math.abs(V.z) < 4.2 && V.y > -0.2 && V.y < 8.2 ? 'head' : 'hair'); } else out.push(boneOf(n)); }
+  return out; };
 let V = null;
 for (const h of DATA.heights) for (const look in LOOKS) for (const [mode, slot] of DATA.modes) {
   const m = new P.HumanModel(woman(h, LOOKS[look])), hold = { k: 'shelfward', m: mode, sg: 0, sa: 0, s: slot, f: 0 }, box = {};
@@ -57,22 +64,36 @@ for (const h of DATA.heights) for (const look in LOOKS) for (const [mode, slot] 
     m.update(1 / 12, { anim: 'idle', pose: 'hold', hold }, {}); m.holdPlace(hold, 1 / 12);
     if (i < 40 || i % 3) continue;
     m.group.updateMatrixWorld(true);
+    const put = (n, v) => { const b = box[n] || (box[n] = [9, 9, 9, -9, -9, -9]);
+      b[0] = Math.min(b[0], v.x); b[1] = Math.min(b[1], v.y); b[2] = Math.min(b[2], v.z); b[3] = Math.max(b[3], v.x); b[4] = Math.max(b[4], v.y); b[5] = Math.max(b[5], v.z); };
     m.group.traverse((o) => {
       if (!o.isMesh || !o.geometry.attributes.position) return;
       for (let q = o; q; q = q.parent) if (q.visible === false) return;
-      const a = o.geometry.attributes.position, n = partOf(m, o), b = box[n] || (box[n] = [9, 9, 9, -9, -9, -9]);
-      for (let k = 0; k < a.count; k++) { V.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld);
-        b[0] = Math.min(b[0], V.x); b[1] = Math.min(b[1], V.y); b[2] = Math.min(b[2], V.z); b[3] = Math.max(b[3], V.x); b[4] = Math.max(b[4], V.y); b[5] = Math.max(b[5], V.z); }
+      const a = o.geometry.attributes.position;
+      if (o.isSkinnedMesh) { const who = o.userData.who || (o.userData.who = skinParts(o));      // (one skin on its bones: each corner where its bones carry it)
+        for (let k = 0; k < a.count; k++) put(who[k], o.getVertexPosition(k, V).applyMatrix4(o.matrixWorld)); return; }
+      const n = partOf(m, o);
+      for (let k = 0; k < a.count; k++) put(n, V.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld));
     });
     ['L', 'R'].forEach((sd, j) => { m.j['grip' + sd].getWorldPosition(V); let d = 9; for (const x of SW.BARS.x) d = Math.min(d, Math.hypot(V.x - x, V.z - SW.BARS.z)); far[j] = Math.max(far[j], d); });
   }
   // her legs beside her skirt: the front and the back of its cloth at every height, and what of her thighs and shins is outside
   let bare = 0;
+  const legs = [];                                                        // the corners of her thighs and shins, in the world
+  if (m.body && m.body.isSkinnedMesh) { const who = skinParts(m.body); for (let k = 0; k < who.length; k++) if (who[k] === 'thigh' || who[k] === 'foot') legs.push(m.body.getVertexPosition(k, V).applyMatrix4(m.body.matrixWorld).clone()); }
+  else for (const n of ['hipL', 'hipR', 'kneeL', 'kneeR']) { const o = m.meshes[n], a = o && o.geometry.attributes.position; if (a) for (let k = 0; k < a.count; k++) legs.push(V.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld).clone()); }
   for (const sk of m.skirts) {
-    const P = sk.mesh.geometry.attributes.position.array, edge = (side, y) => { for (let s = 0; s < sk.segs; s++) { const o = (s * 8 + side) * 12, y0 = P[o + 1], z0 = P[o + 2], y1 = P[o + 7], z1 = P[o + 8]; if (y <= y0 && y >= y1) return z0 + (z1 - z0) * (y0 - y) / (y0 - y1 || 1); } return NaN; };
-    for (const n of ['hipL', 'hipR', 'kneeL', 'kneeR']) { const o = m.meshes[n], a = o && o.geometry.attributes.position; if (!a) continue;
-      for (let k = 0; k < a.count; k++) { V.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld); sk.mesh.worldToLocal(V);
-        const f = edge(2, V.y), b = edge(6, V.y); if (f === f) bare = Math.max(bare, (f - V.z) * m.s); if (b === b) bare = Math.max(bare, (V.z - b) * m.s); } }
+    const Q = sk.mesh.geometry.attributes.position.array, W = sk.N + 1;
+    // (the front and the back of the cloth at a height: of the folds' columns there, or of the flat sides of before)
+    const all = sk.P ? 2 * (sk.p.strip[0] + sk.p.strip[1]) : 0, front = [], back = [];
+    if (sk.P) for (let c = 0; c < W; c++) { const e = (sk.u[c] % 1) * all, [a, b] = sk.p.strip; if (e >= a && e <= a + b) front.push(c); else if (e >= 2 * a + b) back.push(c); }
+    const cut = (y, z, far, y0, z0, y1, z1) => { if (!(y <= y0 && y >= y1)) return z; const n = z0 + (z1 - z0) * (y0 - y) / (y0 - y1 || 1); return z !== z || far * n > far * z ? n : z; };
+    const at = (y, side, far) => { let z = NaN;
+      if (sk.P) for (const c of side) for (let r = 0; r < sk.M; r++) { const i = (r * W + c) * 3, j = i + W * 3; z = cut(y, z, far, sk.P[i + 1], sk.P[i + 2], sk.P[j + 1], sk.P[j + 2]); }
+      else for (let s = 0; s < sk.segs; s++) { const o = (s * 8 + (far < 0 ? 2 : 6)) * 12; z = cut(y, z, far, Q[o + 1], Q[o + 2], Q[o + 7], Q[o + 8]); }
+      return z; };
+    const edge = (y) => [at(y, front, -1), at(y, back, 1)];
+    for (const q of legs) { sk.mesh.worldToLocal(V.copy(q)); const [f, b] = edge(V.y); if (f === f) bare = Math.max(bare, (f - V.z) * m.s); if (b === b) bare = Math.max(bare, (V.z - b) * m.s); }
   }
   out.bare.push([h, look, mode, slot, bare]);
   out.room.push([h, look, mode, slot, box]);
@@ -128,25 +149,27 @@ def _room(ctx):
     """She fits her niche, her hands close on its bars and her legs stay in her skirt: three heights, four builds and outfits, every way she is there."""
     from sentient.items import clothing
     modes = [["doze", 0], ["endure", 0], ["despair", 0], ["hum", 0], ["watch", 1], ["walk", 0], ["call", 0], ["talk", 0], ["talk", 1], ["struggle", 0]]
-    R = ctx.node(ROOM_JS, {"clothes": clothing.client_templates(), "heights": [1.5, 1.67, 1.92], "modes": modes})
-    if R is None:
-        return ctx.check(True, "no Node here: her room in the niche is not measured")
-    ctx.check(not R["errors"], "the pose is registered (%s)" % R["errors"])
-    # the niche in her frame: a metre wide, its back wall 1.1 m behind its middle, the stone 1.92 m over the treadle, the bars at -0.92.
-    # A broad woman of 1.92 m is 1.03 m across the shoulders: the walls' hide gives 6 cm and a half; a gown's hem lies 2 cm up the back wall and touches the bars
-    out, need = [], {"side": 0.565, "back": 1.12, "top": 1.92, "floor": 0.06, "front": 0.93}
-    for h, look, mode, slot, box in R["room"]:
-        for part, b in box.items():
-            if part == "hair":                                             # (it hangs and gives; the pose does not lay it)
-                continue
-            got = {"side": max(-b[0], b[3]), "back": b[5], "top": b[4], "floor": -b[1], "front": -b[2] if part not in ("arm", "hand") else 0}
-            out += ["%.2f %s %s: %s %s %.3f" % (h, look, mode, part, k, got[k]) for k in need if got[k] > need[k]]
-    ctx.check(not out, "nobody of %d stands or lies through her niche's walls, ceiling, floor or bars %s" % (len(R["room"]), out[:6]))
-    off = [(h, look, mode, slot, [round(x, 3) for x in far]) for h, look, mode, slot, far in R["grip"]
-           if mode in ("watch", "struggle") and max(far) > 0.06 or mode in ("call", "talk") and min(far) > 0.06]
-    ctx.check(not off, "at the grille a bar lies in her fingers, less than 6 cm before the middle of her hand (its box is 16 to 20 cm thick) - of both, or the one that does not knock or reach out %s" % off[:4])
-    bare = [(h, look, mode, round(d, 3)) for h, look, mode, slot, d in R["bare"] if mode in ("doze", "endure", "despair") and d > 0.1]
-    ctx.check(not bare, "lying, her legs stay inside a long skirt and a gown %s" % bare[:4])
+    for folk, who in ((True, "as the game draws her"), (False, "by person.js's measures (the crowd's figure)")):
+        R = ctx.node(ROOM_JS, {"folk": folk, "clothes": clothing.client_templates(), "heights": [1.5, 1.67, 1.92], "modes": modes})
+        if R is None:
+            return ctx.check(True, "no Node here: her room in the niche is not measured")
+        ctx.check(not R["errors"], "the pose is registered (%s)" % R["errors"])
+        # the niche in her frame: a metre wide, its back wall 1.1 m behind its middle, the stone 1.92 m over the treadle, the bars at -0.92 (up to 3.3 cm to either side of it).
+        # A broad woman of 1.92 m is 1.03 m across the shoulders: the walls' hide gives 6 cm and a half; a gown's hem lies 2 cm up the back wall and stays clear of
+        # the bars, and its cloth, spread as she sits, lies up to 3 cm against the side walls
+        out, need = [], {"side": 0.565, "back": 1.12, "top": 1.92, "floor": 0.06, "front": 0.89}
+        for h, look, mode, slot, box in R["room"]:
+            for part, b in box.items():
+                if part == "hair":                                             # (it hangs and gives; the pose does not lay it)
+                    continue
+                got = {"side": max(-b[0], b[3]), "back": b[5], "top": b[4], "floor": -b[1], "front": -b[2] if part not in ("arm", "hand") else 0}
+                out += ["%.2f %s %s: %s %s %.3f" % (h, look, mode, part, k, got[k]) for k in need if got[k] > need[k] + (0.03 if (part, k) == ("skirt", "side") else 0)]
+        ctx.check(not out, "%s: nobody of %d stands or lies through her niche's walls, ceiling, floor or bars %s" % (who, len(R["room"]), out[:6]))
+        off = [(h, look, mode, slot, [round(x, 3) for x in far]) for h, look, mode, slot, far in R["grip"]
+               if mode in ("watch", "struggle") and max(far) > 0.06 or mode in ("call", "talk") and min(far) > 0.06]
+        ctx.check(not off, "%s: at the grille a bar lies in her fingers, less than 6 cm before the middle of her hand (its box is 16 to 20 cm thick) - of both, or the one that does not knock or reach out %s" % (who, off[:4]))
+        bare = [(h, look, mode, round(d, 3)) for h, look, mode, slot, d in R["bare"] if mode in ("doze", "endure", "despair") and d > 0.1]
+        ctx.check(not bare, "%s: lying, her legs stay inside a long skirt and a gown %s" % (who, bare[:4]))
 
 
 def _model(ctx):
