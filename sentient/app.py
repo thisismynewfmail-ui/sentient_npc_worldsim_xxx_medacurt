@@ -417,6 +417,10 @@ class App:
 
     def on_message(self, conn, msg):
         t = msg.get("t")
+        if t == "ack":                             # (it has been through a list of messages: net/websocket.py)
+            return conn["ws"].ack()
+        if t == "hi":
+            return conn["ws"].bundles(bool(msg.get("bundle")))
         if t == "ping":
             conn["ws"].send_json({"t": "pong", "c": msg.get("c"), "s": time.time()})
             return

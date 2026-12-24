@@ -751,9 +751,17 @@ export class Game extends Emitter {
   }
 
   // ------------------------------------------------------------------ loop
+  // the next picture.  Where there is time to spare, as soon as the screen wants one.  On a machine that has none, a picture that begins the moment the last one is
+  // done leaves nothing else a turn: what the server says is taken in at a message or two a picture, and the world one sees falls a second, and then a minute, behind the
+  // one that is there.  So there it waits a breath first, in which everything that has come is read (tests/test_link.py; net.js)
+  _next(t) {
+    const gap = t - (this._cb || t); this._cb = t; this._slow = (this._slow || 0) * 0.9 + (gap > 22 ? 0.1 : 0);
+    if (this._slow > 0.25) setTimeout(() => requestAnimationFrame(this._frame), 2); else requestAnimationFrame(this._frame);
+  }
+
   _frame(t) {
     if (!this.running) return;
-    requestAnimationFrame(this._frame);
+    this._next(t);
     const maxFps = this.settings.graphics.max_fps || 0;
     if (maxFps && t - this.last < 1000 / maxFps - 1) return;
     const dt = Math.min(0.1, (t - this.last) / 1000);
