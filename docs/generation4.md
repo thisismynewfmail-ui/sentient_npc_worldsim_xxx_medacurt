@@ -93,8 +93,9 @@ builder cannot do a lot justice, another seed is tried, then the older builder (
 
 **Great works** (`great.py`, `great_builders.py`): towers of thirty storeys, twin towers with a bridge in the sky, a turning spire, a
 basilica, a cathedral, a terminus (its departures board opens the map to choose a journey on), a ziggurat of gardens, a tree with a
-town in it, a gate cut for giants, a wrecked landship, a colossus with a stair inside, and the Works, where the androids come from.
-Cities get one or more by their people, size and wealth.
+town in it, a gate cut for giants, a wrecked landship, a colossus with a stair inside, the Works, where the androids come from, and the Reclamation Works, where they end ([recycling.md](recycling.md):
+`reclaim.py`, 57 by 51, laid out by `sentient/androids/plant/layout.py`). Cities get one or more by their people, size and wealth; every city, metropolis and
+industrial town that has androids gets the last, if it was planned since there was one (`rev >= 1`).
 
 ## A world that goes on
 

@@ -940,7 +940,7 @@ export class HumanModel {
     m.scale.setScalar(1 / this.s);
     m.rotation.set(-Math.PI / 2 + 0.3, 0, 0);
     this.j.gripR.add(m);
-    this.heldMesh = m;
+    this.heldMesh = m; if (m.userData.light) m.userData.light(this.lightF ?? 1, this.torchF || 0);
   }
 
   setLight(f, torch = 0) {
@@ -954,6 +954,7 @@ export class HumanModel {
       m.userData.uLight.value = this.lightF + (this.flickF || 0);
       if (m.userData.uTorch) m.userData.uTorch.value = this.torchF || 0;
     }
+    if (this.heldMesh && this.heldMesh.userData.light) this.heldMesh.userData.light(this.lightF, this.torchF || 0);
   }
 
   // pregnancy 0..1: the belly shows from about the third month and grows to term

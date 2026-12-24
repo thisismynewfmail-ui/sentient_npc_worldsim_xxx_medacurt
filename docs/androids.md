@@ -43,14 +43,16 @@ Server, `sentient/androids/`:
 | `rigs.py`, `rig_folk.py`, `rig_table.py` | what one carries with a head in it: yours, and other people's |
 | `errand.py` | the small robots, each with its trade |
 | `works.py`, `menu.py` | the factory and the recycler, the android window |
+| `ops.py` | a machine's button takes its time, and is seen done ([machines.md](machines.md)) |
+| `plant/` | the reclamation works ([recycling.md](recycling.md)) |
 | `populate.py` | who is where in a town, and in what state, by its wealth and technology |
 | `hooks.py` | every place where the rest of the game calls in here |
 
 Browser, `web/js/android/`: `designs.js` (the hundred looks), `kit.js` (modelling in flat planes, half-pixel texels), `mat.js`
 (the one material: paint, wear, light), `heads.js`, `face.js`, `hair.js`, `torso.js`, `limbs.js`, `nandroid.js`, `fembot.js`,
 `livery.js` (makers' marks and stencils), `clothes.js`, `model.js` (`AndroidModel`, a `HumanModel`; `loose()` a part by itself),
-`moves.js` (how they move), `errands.js` (the small ones: what each goes about on, and how), `held.js` (in hands, on the ground),
-`machines.js`, `devices.js`, `dark.js` and `fixtures.js` (what they are fastened into), `rigs.js`, `worn.js` and `lamps.js` (what one
+`moves.js` (how they move), `mimes.js` (what they do with themselves, model by model), `errands.js` (the small ones: what each goes about on, and how), `held.js` (in hands, on the ground),
+`dev/` ([machines.md](machines.md)), `machines.js` and `fixtures.js` (what they are fastened into), `plant/` ([recycling.md](recycling.md)), `rigs.js`, `worn.js` and `lamps.js` (what one
 carries with a head in it: the thing, on people, and the light it gives),
 `panel.js` (the window and its sockets), `works.js` (the factory's and the recycler's windows), `icons.js`, `index.js` (the hub
 `game.androids`). `node tools/android_gallery.mjs --sheet nandroid,quality,errand,machines,rigs,walk,work ...` draws all of it without a
@@ -156,7 +158,13 @@ for it back, it says what it would like itself, and its window has a button; or 
 
 **The factory and the recycler.** `works.py`: units in pods and crates, one made to order, parts, the bench that finds every part
 you have with you; the racks (each head has days left, `state(...)["doom"]`), the bins, selling by weight, the press. Every modern or
-future city has both.
+future city has a factory. Since generation 4 (town record `rev >= 1`) its androids end in the reclamation works, a building of its own kind:
+[recycling.md](recycling.md); smaller towns, and older worlds, have a breaker's yard.
+
+**No two alike** (`web/js/android/mimes.js`, `moves.js`). A library of a hundred and nineteen movements, and for each of the hundred and twenty models
+what it was made for, what it does more of than its class, how quick it is. Standing about with nobody asking anything of it, a Docent shows people round, a
+Welder looks for something to mend, a Stevedore hauls on a rope that is not there, an Isolde sings; each walks its own version of its class's
+walk (`STEP`: how the hips go, the arms, the head, how it bobs). On a hook, on a belt, on a shelf it is the same library, differently chosen ([recycling.md](recycling.md)).
 
 **In a fight.** `body.hit`: a shock leaves glitch (a nandroid drops, a labor robot shakes it off), limbs are struck off and fly,
 coolant runs. Struck, they are struck as machines: `sim/stains.py COOLANT`, `AndroidModel.pelt`.

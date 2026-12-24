@@ -71,6 +71,16 @@ class Ops:
         if self.x is not None:
             self.x.update(kw)
 
+    def held(self, by):
+        """What whoever is at the machine has in their hand: its kind, for the browser to put there."""
+        s = self.dv.s
+        if by is None or by == s.player.id:
+            it = s.player.held()
+        else:                                                           # (somebody of the town, or another android: they have the name of it in their hand)
+            n = self.dv.mgr.active.get(by)
+            it = getattr(n, "held", None)
+        return it.get("k") if isinstance(it, dict) else it if isinstance(it, str) else None
+
     def busy(self, n):
         at = n.ad.get("at")
         q = self.on.get(tuple(at["p"])) if at else None
@@ -95,6 +105,7 @@ class Ops:
         dv = self.dv
         dur, due, ways = times(kind, fn)
         outs, queue0 = [], len(dv.queue)
+        had = self.held(by)                                             # (what was in the hand that pressed it: it may be gone the moment after)
         self.no, self.x = False, {}
         try:
             with _Held(dv, outs, self.x):
@@ -108,6 +119,8 @@ class Ops:
         now = dv.mgr.now()
         for q in dv.queue[queue0:]:                                     # (a line that was to come a little after)
             q[0] += due
+        if had:
+            x.setdefault("h", had)
         L, said = [], 0
         for k, f in outs:
             t = due if k in ("fx", "note") else due + 0.5 if k == "give" else due + 2.8 * said if k == "say" else dur

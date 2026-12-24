@@ -208,6 +208,10 @@ uniform int uLampN;
 uniform vec4 uFire[3];           // hot metal: where, how strong (android/plant/view.js) - and the hall it burns in: nothing past its walls is lit by it
 uniform vec3 uFireLo, uFireHi;
 uniform int uFireN;
+uniform float uMist;              // how much of its light hangs in the air there
+uniform sampler2D uHallMap;      // the lamps of that hall, seen from above (android/plant/hall.js): how much falls on what is highest, how high that is, is it in there, what falls below it
+uniform vec4 uHallBox, uHallK;   // where the map lies (x, z, one over how wide, how deep); how much of all this there is, its lowest point, how tall it is
+uniform vec3 uHallC;             // the lamps' colour
 uniform vec4 uGlint[10];         // lamps and lit signs a wet street mirrors (glow.js): x, y, z, how bright; their colours, and half their height
 uniform vec4 uGlintC[10];
 uniform int uGlintN;
@@ -445,6 +449,12 @@ void main() {
     float d = length(to), near = clamp(1.0 - d / 10.0, 0.0, 1.0);
     if (near > 0.0) blkF = max(blkF, uLamps[i].w * near * near * (0.34 + 0.66 * clamp(dot(N, to / max(d, 0.01)) * 1.4, 0.0, 1.0)));
   }
+  float hallP = 0.0;
+  if (uHallK.x > 0.001 && all(greaterThan(vWorld, uFireLo)) && all(lessThan(vWorld, uFireHi))) {
+    vec4 hm = textureLod(uHallMap, (vWorld.xz + N.xz * 0.4 - uHallBox.xy) * uHallBox.zw, 0.0);
+    float in_ = smoothstep(0.4, 0.6, hm.b) * uHallK.x, over = smoothstep(-0.6, -0.15, vWorld.y + N.y * 0.1 - (uHallK.y + hm.g * uHallK.z));
+    blkF = mix(blkF, blkF * (0.07 + 0.55 * blkF), in_); skyF *= 1.0 - 0.72 * in_; hallP = 2.0 * mix(hm.a, hm.r, over) * (N.y > 0.5 ? 1.0 : N.y < -0.5 ? 0.06 : 0.46) * in_;
+  }
   // outdoors: cool light from the whole sky (strongest on upward faces) plus warm direct sun (or moon) on the
   // faces turned toward it - shadowed sides go cool and soft, sunlit ones warm, like real daylight; drifting
   // clouds take the direct light away as their shadows pass
@@ -454,7 +464,7 @@ void main() {
   float hemi = 0.7 + 0.3 * N.y;
   vec3 outdoor = uAmbColor * hemi + uSunColor * sunF;
   vec3 light = outdoor * skyF * uDaylight + uTorchColor * blkF * (1.0 - 0.45 * skyF * uDaylight);
-  light += vec3(uMinLight) * (0.35 + 0.65 * sky);
+  light += vec3(uMinLight) * (0.35 + 0.65 * sky) + uHallC * hallP;
   light += vec3(0.85, 0.9, 1.0) * uFlash * sky;
   // indoors and at night (little direct light) the faces keep a gentle fixed shading so shapes stay readable
   float fixedShade = N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.6 : (abs(N.x) > 0.5 ? 0.8 : 0.9));
@@ -581,9 +591,12 @@ void main() {
   float fog = uFarOn > 0.5 ? haze : max(haze, smoothstep(uFogNear, uFogFar, vDist));
   vec3 fogC = uFogColor + uFogSun * pow(max(0.0, dot(vdir, uHazeDir)), 5.0);
   col = mix(col, fogC, fog);
+  // what burns in there lights the dirty air between it and the eye (the same as on whoever hangs in it: android/mat.js)
+  if (uMist > 0.0) { float m = 0.0; for (int i = 0; i < uFireN; i++) { vec3 q = cameraPosition - uFire[i].xyz; float b = dot(vdir, q), d = sqrt(max(dot(q, q) - b * b, 0.0) + 0.7); m += uFire[i].w * (atan((vDist + b) / d) - atan(b / d)) / d; } col += vec3(1.0, 0.4, 0.09) * m * uMist; }
   fragColor = vec4(col, alpha);
 }`;
 
+const NIGHT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NIGHT.needsUpdate = true;
 export function makeChunkMaterials(atlasTex) {
   const shared = {
     uAtlas: { value: atlasTex }, uDaylight: { value: 1 }, uSkyColor: { value: new THREE.Color(1, 1, 1) },
@@ -601,7 +614,8 @@ export function makeChunkMaterials(atlasTex) {
     uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 }, uHour: { value: 12 },
     // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
     uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
-    uFire: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uFireLo: { value: new THREE.Vector3() }, uFireHi: { value: new THREE.Vector3() }, uFireN: { value: 0 },
+    uFire: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uFireLo: { value: new THREE.Vector3() }, uFireHi: { value: new THREE.Vector3() }, uFireN: { value: 0 }, uMist: { value: 0 },
+    uHallMap: { value: NIGHT }, uHallBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uHallK: { value: new THREE.Vector4(0, 0, 32, 0) }, uHallC: { value: new THREE.Color(1, 0.74, 0.4) },
     uUnder: { value: new THREE.Vector2(-1e4, 0) },
     // the sky as env.js has it now, for what the water gives back of it (skyshade.js)
     uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uBottom: { value: new THREE.Color() }, uSunGlow: { value: new THREE.Color() }, uDuskCol: { value: new THREE.Color(1.0, 0.5, 0.24) },

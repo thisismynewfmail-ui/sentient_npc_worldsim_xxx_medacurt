@@ -147,7 +147,7 @@ export class AndroidWindow {
     this.dev = h('div', { class: 'and-dev' }); this.el.body.appendChild(this.acts); this.el.body.appendChild(this.dev); this.el.body.appendChild(this.ask); this.el.body.appendChild(this.tabs); this.el.body.appendChild(this.low);
     this.refresh(st);
     this.live = setInterval(() => this._mirror(), 100);
-    setTimeout(() => { if (this.input.isConnected && !st.dark) this.input.focus(); }, 40);
+    setTimeout(() => { if (this.input.isConnected && !st.dark) this.input.focus({ preventScroll: true }); }, 40);
   }
 
   dispose() { clearInterval(this.live); this.portrait.dispose(); if (!this.gone) this.game.link.send({ t: 'android_close' }); }

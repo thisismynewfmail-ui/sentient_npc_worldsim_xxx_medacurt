@@ -6,7 +6,7 @@
   * pressed, it is announced - and what comes of it (a word, a thing, a noise) comes at its moment and not before; settled it is at once;
   * what it will not do, it says at once, and does nothing; while it is doing something it does not begin on something else;
   * taken out in the middle, the thing one has paid for is still handed over;
-  * somebody of the town at one stands there until it has done;
+  * somebody of the town at one stands there until it has done - at every kind the town uses, with something in their hand and with nothing;
   * with nobody watching it all happens at once, as ever.
 """
 import collections
@@ -137,6 +137,54 @@ def main():
     h.sent.clear()
     m.menu.use(None, n, "snack", {}, mgr.now())
     check(not [q for q in h.sent if q.get("t") == "andop" and q["fn"] == "snack"] and sum(1 for q in pl.inv.slots if q) >= 2, "with nobody watching it is all there at once")
+    # ---- somebody of the town at one: every kind they go to, by the very thing they do there
+    from sentient.ai import actions as A
+    m.unmount(n)
+    from sentient.androids import is_android
+    grown = lambda q: q is not None and q.alive and not is_android(q) and not q.d.get("species") and q.age >= 18            # noqa: E731
+    v = next((q for q in mgr.active.values() if grown(q)), None)
+    for i in list(mgr.index):                                       # (nobody about up here: somebody who lives in the town, then)
+        if v is not None:
+            break
+        q = mgr.activate(i, at=[cell[0] + 0.5, y + 1.0, cell[2] - 1.5]) if mgr.index[i].get("alive") else None
+        v = q if grown(q) else None
+    dv.ops.force, ctx = True, mgr
+    wrong, short, hands, went = [], [], set(), []
+    for i, kind in enumerate(sorted(OP.SERVES)):
+        if kind not in MC.BLOCK:
+            continue
+        w.set(*cell, MC.BLOCK[kind], 0, None, tile=MC.tile(kind, 0, pl.id))
+        if m.mount(n, cell, by=pl.id, willing=True):
+            continue
+        n.body.unconscious = False
+        v.pos, v.held = [cell[0] + 0.5, y + 1.0, cell[2] - 1.5], ("bread" if i % 2 else None)
+        h.sent.clear()
+        try:
+            act = A.GROUP["android_use"](target=n.id, cell=list(cell))
+            act.tid, act.cell, act.k, act.label, act.said, act.served, act.phase, act.t, act.secs = n.id, cell, kind, "at it", True, False, "do", 0.0, 0.0
+            t, r = 0.0, "run"
+            while r == "run" and t < 45.0:
+                s.clock.t += 0.1
+                t += 0.1
+                r = act.step(v, ctx, 0.1)
+                dv.step(0.1, mgr.now())
+        except Exception as e:                                      # noqa: BLE001
+            wrong.append("%s: %r" % (kind, e))
+            dv.ops.on.clear()
+            m.unmount(n)
+            continue
+        op = next((q for q in h.sent if q.get("t") == "andop" and not q.get("end") and q.get("by") == v.id), None)
+        went.append(kind)
+        if op is not None:
+            hands.add(op["x"].get("h"))
+            if r != "done" or t < op["dur"] or dv.ops.on:
+                short.append("%s: %s after %.1f of %.1f" % (kind, r, t, op["dur"]))
+        dv.ops.on.clear()
+        m.unmount(n)
+    check(len(went) > 25 and not wrong, "somebody of the town uses %d kinds of machine %s" % (len(went), wrong[:4]))
+    check(not short, "and stands there until it has done %s" % short[:4])
+    check({"bread", None} <= hands, "and what they have in their hand is what the machine is given to see %s" % sorted(map(str, hands)))
+    dv.ops.force = False
     er = errors.counts() if callable(getattr(errors, "counts", None)) else getattr(errors, "counts", {})
     check(not er, "nothing went wrong quietly %s" % (er,))
     assert P

@@ -96,12 +96,15 @@ def check(bp, stations=()):
     return errs
 
 
+PLANT = {B.PLANT_LIGHT, B.PLANT_HULL}
+
+
 def floating(bp):
     """Solid blocks of the blueprint (above the ground) that touch nothing at all - a sign of a broken design."""
     out = []
     bl = bp.blocks
     for (x, y, z), v in bl.items():
-        if not v[0] or y <= 0:
+        if not v[0] or y <= 0 or v[0] in PLANT:                                             # (what a machine of the works is, or its light: the machine stands there)
             continue
         ok = False
         for (dx, dy, dz) in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):

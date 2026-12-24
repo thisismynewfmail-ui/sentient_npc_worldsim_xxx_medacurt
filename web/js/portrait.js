@@ -44,13 +44,16 @@ function sharedRenderer(w, h) {
 }
 
 // the world's light swapped for the studio's while a portrait renders (and back)
+// (and whatever else lights anybody out there - a fire near by, the lamps of a hall: said by whoever has it, [put it away, bring it back])
+const ALSO = [];
+export function notInStudio(away, back) { ALSO.push([away, back]); }
 function studioOn() {
-  const L = PERSON_LIGHT;
+  const L = PERSON_LIGHT; for (const q of ALSO) q[0]();
   SAVED.dir.copy(L.uSunDir.value); SAVED.sun.copy(L.uSunColor.value); SAVED.amb.copy(L.uAmbColor.value); SAVED.direct = L.uDirect.value;
   L.uSunDir.value.copy(STUDIO.dir); L.uSunColor.value.copy(STUDIO.sun); L.uAmbColor.value.copy(STUDIO.amb); L.uDirect.value = STUDIO.direct;
 }
 function studioOff() {
-  const L = PERSON_LIGHT;
+  const L = PERSON_LIGHT; for (const q of ALSO) q[1]();
   L.uSunDir.value.copy(SAVED.dir); L.uSunColor.value.copy(SAVED.sun); L.uAmbColor.value.copy(SAVED.amb); L.uDirect.value = SAVED.direct;
 }
 

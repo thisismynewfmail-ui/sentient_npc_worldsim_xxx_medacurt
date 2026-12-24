@@ -11,10 +11,15 @@ weaponArt({ weaponIcon, weaponIconCanvas, ammoSpec });
 kitArt({ has: hasPicture, picture: kitPicture });
 
 const itemTexCache = new Map();
+// a machine somebody is put into: itself, small (android/pieces.js, handed in from there)
+let PIECES = null;
+export function setPieces(fn) { PIECES = fn; }
 export function makeItemMesh(inst, size = 0.4) {
   if (ammoSpec(inst.k)) { try { return ammoMesh(inst.k, size * 0.62); } catch (e) { console.warn('ammunition model', inst.k, e); } }
   // a furnishing: the piece itself, small
   const bl = REG && REG.items[inst.k] && REG.items[inst.k].block;
+  const at = bl && REG.blocks[bl];
+  if (at && PIECES && (at.furniture === 'amount' || at.station)) { try { const m = PIECES(at.name, size); if (m) return m; } catch (e) { console.warn('the model of', inst.k, e.message); } }
   if (bl && hasPicture(bl)) { try { const m = kitMesh(bl, inst.v | 0, size); if (m) return m; } catch (e) { console.warn('the model of', inst.k, e.message); } }
   const key = inst.k + ':' + (inst.col || '') + ':' + (inst.hue ?? '');
   let tex = itemTexCache.get(key);

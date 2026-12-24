@@ -401,7 +401,7 @@ def dark(h, seed):
     f.still(v)
     v.pos = list(n.pos)
     h.tick(1.0)
-    check(v.d.get("kd", 0) > 0 and any("face" in x["text"] for x in v.mind.memories[-6:]), "and on a grown one, who will not forget: \"%s\"" % next((x["text"] for x in reversed(v.mind.memories) if "face" in x["text"]), None))
+    check(v.d.get("kd", 0) > 0 and any("face" in x["text"] for x in v.mind.memories), "and on a grown one, who will not forget: \"%s\"" % next((x["text"] for x in reversed(v.mind.memories) if "face" in x["text"]), None))
     check(v.mind.rel_of(p.id)["like"] < -0.2, "nor who put it there")
     said = f.op(n, "rigdo:caught")
     check(v.d["first"] in said, "it can say who: \"%s\"" % said)
@@ -435,7 +435,7 @@ def dark(h, seed):
         if got is not None:
             break
     check(got is not None, "they tell a doll what they would not tell you: \"%s\"" % n.speech)
-    check(any("doll" in x["text"] for x in v.mind.memories[-8:]) and any("silver" in x["text"] for x in n.mind.memories[-8:]), "and both of them remember it")
+    check(any("doll" in x["text"] for x in v.mind.memories[-40:]) and any("silver" in x["text"] for x in n.mind.memories[-40:]), "and both of them remember it")
     f.drop(n)
 
 

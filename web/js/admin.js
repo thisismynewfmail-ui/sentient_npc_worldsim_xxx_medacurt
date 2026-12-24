@@ -81,6 +81,8 @@ export class Admin {
       this.pitch = 0.95;
       this.cutLevel = Math.floor(p[1]) + 3;
       this.cutNow = this.cutLevel + CUT_SKY;
+      // (in your eyes from the first moment, whoever asks before the next picture where one is looking from: viewCamera)
+      this.camera.position.copy(from.pos); this.camera.quaternion.copy(from.q); this.camera.fov = from.fov; this.camera.updateProjectionMatrix();
     }
     this.fly = { dir: 1, t: 0, dur: FLY_IN, from };
     document.body.classList.add('admin');

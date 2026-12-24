@@ -10,6 +10,8 @@ import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
 import { Fixtures } from './fixtures.js';
 import { PlantView } from './plant/view.js';
+import { HOT } from './mat.js';
+import { DIRT } from './plant/hall.js';
 import { PlantPanel, IntakeWindow, StoreWindow } from './plant/windows.js';
 import { uiConfirm } from '../dialog.js';
 import { setSeen, lying, inHand, lookOf } from './held.js';
@@ -36,14 +38,32 @@ export class Androids {
   }
   _plants(dt) { let air = null; for (const p of this.plants.values()) { try { p.update(dt); } catch (e) { p.fail('a frame', e); } if (p.air.k > (air ? air.k : 0)) air = p.air; } this.air = air; }
   // somebody on a hook, a belt, a shelf: [x, y, z, how tall, how wide, are they to be seen], from their snapshot's ad.pl
+  // how light it is somewhere, s and b: of the day and of the building's own light.  In the hall of a works that is the lamps' doing, and the fire's (plant/hall.js).  -> [s, b]
+  glow(x, y, z, s, b) {
+    for (const p of this.plants.values()) { const h = p.hall; if (!h || p.far > 1 || !h.has(x, z)) continue; let f = 0; for (const q of HOT.uHot.value) if (q.w > 0.02) f += q.w / (1 + 0.09 * ((q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2)); return [s * DIRT, Math.min(1.1, h.left(b) + 0.66 * h.at(x, y, z) + 0.06 + 0.16 * f)]; }
+    return [s, b];
+  }
   whereIn(pl, id) { const p = pl && this.plants.get(pl[0]); return p ? p.where(id) : null; }
   // what takes whoever stands there with it: a running belt
   carry(pos) { for (const p of this.plants.values()) { const v = p.far < 1 ? p.carry(pos) : null; if (v) return v; } return null; }
   // the machines that are somebody (fixtures.js, dev/): one is told to do something; where one has hold of who is in it; somebody who is only being made
-  onOp(m) { if (this.fixtures) this.fixtures.onOp(m); }
+  // a machine begins.  Whoever set it going wants to see that, and not the window it was set going from: the window steps aside (what comes of it is said, shown or handed
+  // over when the machine has got that far, and another E brings the window back).  A dial turned, a key pressed is over before one has looked up: for those it stays
+  onOp(m) {
+    const me = this.game.playerId || 'player';
+    if (!m.end && m.dur >= 4.4 && (!m.by || m.by === me)) { const a = this.window(), w = this.works(); if (a && a.id === m.id) this._aside('android'); else if (w && (m.k === 'recycler_press' || m.k === 'assembly_cradle')) this._aside('works'); }
+    if (this.fixtures) this.fixtures.onOp(m);
+  }
+  _aside(kind) { const ui = this.game.ui, w = ui.find(kind); if (!w || w.going) return; w.going = 1; if (w.el) w.el.classList.add('aside'); setTimeout(() => { if (ui.windows.includes(w)) ui.close(w); }, 230); }
   poseOf(id) { return this.fixtures ? this.fixtures.pose(id) : null; }
   hidden(id) { return !!this.fixtures && this.fixtures.hidden(id); }
   // the name of the machine a cell is part of
+  // what one points at in a works: [its name, what a hand does there]
+  pointed(b, t) {
+    if (b.name === 'plant_stop') return ['Emergency Stop', 'press']; if (b.name === 'plant_cube') return ['Cube', 'look'];
+    if (/belt|slat|sill/.test(b.name)) { for (const p of this.plants.values()) { const q = p.far < 1 && t.point ? p.lies(t.point) : null; if (q && q.name) return [q.name, q.who ? 'take hold' : q.k === 'part' || q.k === 'ingot' ? 'take' : 'look']; } return [b.label, 'look']; }
+    return [this.machineAt(t.x, t.y, t.z) || b.label, 'look'];
+  }
   machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
 
   // its windows (plant/windows.js): a machine's own, the counter's, the shop's - and what is asked before somebody who is awake goes in

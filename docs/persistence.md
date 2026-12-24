@@ -83,7 +83,8 @@ they may change only that chunk (straight through `Chunk.set`) and must copy any
 Two rules keep the game thread (which holds `session.lock` while it ticks) from ever wedging:
 
 * WebSocket sends never block it - each connection has a sender thread and a queue (`net/websocket.py`);
-  a client that stops reading is dropped once 64 MB are waiting. (Before, a blocked `sendall` while the
+  a client that stops reading is dropped once 64 MB are waiting, one that reads slowly gets what is waiting as
+  one list (client.md, "A slow browser does not fall behind"). (Before, a blocked `sendall` while the
   lock was held made "Save & quit" hang.)
 * `World.request` hands work to the generator pool without holding the world lock (the pool's own thread
   needs that lock to deliver chunks).

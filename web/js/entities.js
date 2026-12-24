@@ -436,7 +436,7 @@ export class Entities {
       e.obj.add(e.model.group);
     } else if (s.type === 'item') {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col, v: s.kv }, 0.38);
-      e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
+      e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f, t) => { if (m.userData.light) return m.userData.light(f, t); m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
       e.obj.add(m);
     } else if (s.type === 'ufo') {
       // a harrow-ship: the Hollow hub makes its model (hollow/index.js ufoModel - not imported here, so the Node harnesses
@@ -887,7 +887,7 @@ export class Entities {
     const daylight = this.game.env ? this.game.env.daylight : 1;
     const bright = this.game.env && this.game.env.clock && this.game.env.clock.bright_night;
     const L = world.lightAt(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
-    const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.max(Math.pow(L[1] / 15, 1.5), this.game.androids && this.game.androids.lamps ? this.game.androids.lamps.at(st.pos[0], st.pos[1] + 1.0, st.pos[2]) : 0);
+    const ga = this.game.androids, sb = [Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), Math.pow(L[1] / 15, 1.5)], [sky, blk0] = ga && ga.glow ? ga.glow(st.pos[0], st.pos[1] + 1.0, st.pos[2], ...sb) : sb, blk = Math.max(blk0, ga && ga.lamps ? ga.lamps.at(st.pos[0], st.pos[1] + 1.0, st.pos[2]) : 0);
     const torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0;     // share of the light from lamps and fires
     // (on fire, they light themselves)
     const fire = st.s && st.s.fi && this.game.arsenal ? this.game.arsenal.ablaze.glow(st.s.fi) : 0;

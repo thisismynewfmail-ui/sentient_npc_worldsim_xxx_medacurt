@@ -26,7 +26,11 @@ import { PERSON_LIGHT } from '../person.js';
 //   uCut, uEdge   a plane (n, d) past which there is nothing yet, or any more - and the colour (and width) of its edge: how one is built up
 //   uScan   a plane that is a line of light on whatever it goes through
 // uHot: up to three fires near by (where, how strong), the same for everybody: hot metal lights whoever hangs over it.
-export const HOT = { uHot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } };
+// uMist: how much of their light hangs in the air between (in the hall of a works);  uAbove: how far the light in there comes from over one's head;  uLampC: the lamps' colour, against what it is as a rule
+export const HOT = { uHot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] }, uMist: { value: 0 }, uAbove: { value: 0 }, uLampC: { value: new THREE.Color(1, 1, 1) } };
+// what a fire gives the dirty air in front of something: along the way from the eye to it, the light that is scattered into one's eyes.  (world.js has the same)
+const MIST = `
+  if (uMist > 0.0) { vec3 dv = vWP - cameraPosition; float s = length(dv), m = 0.0; dv /= max(s, 0.001); for (int i = 0; i < 3; i++) if (uHot[i].w > 0.002) { vec3 q = cameraPosition - uHot[i].xyz; float b = dot(dv, q), d = sqrt(max(dot(q, q) - b * b, 0.0) + 0.7); m += uHot[i].w * (atan((s + b) / d) - atan(b / d)) / d; } gl_FragColor.rgb += vec3(1.0, 0.4, 0.09) * m * uMist; }`;
 // what the machines that are somebody have burning just now ([x, y, z, how strong], filled afresh every frame: fixtures.js), and the three of a list that count most from here
 export const HEAT = [];
 export function litBy(list, c, dt) {
@@ -91,6 +95,8 @@ uniform float uDirect;
 uniform sampler2D uFace;
 uniform vec4 uHeat, uCut, uEdge, uScan;
 uniform vec4 uHot[3];
+uniform float uMist, uAbove;
+uniform vec3 uLampC;
 #ifdef NODES
 varying vec3 vOwn;
 #define uTread vOwn.y
@@ -305,7 +311,7 @@ const FRAG_BODY = /* glsl */`
   float wrap = clamp((dot(n, uSunDir) + 0.35) / 1.35, 0.0, 1.0);
   float form = 0.9 + 0.1 * max(dot(n, normalize(v + vec3(0.0, 0.6, 0.0))), 0.0);
   vec3 lit = (uAmbColor * hemi * (1.0 - 0.45 * uDirect) + uSunColor * wrap * wrap * uDirect * 0.85) * form;
-  lit = mix(lit, vec3(1.08, 0.86, 0.6) * (0.8 + 0.2 * hemi) * form, uTorch);
+  lit = mix(lit, vec3(1.08, 0.86, 0.6) * (0.8 + 0.2 * hemi) * form, uTorch) * mix(vec3(1.0), uLampC * (0.36 + 0.86 * smoothstep(-0.55, 0.95, n.y)), uAbove);
   float rim = pow(1.0 - nv, 3.0);
   vec3 r = reflect(-v, n);
   vec3 warm = mix(uSunColor, vec3(1.1, 0.8, 0.5), uTorch);
@@ -375,8 +381,8 @@ if (uCrush.x > 0.001) {
   vWP = mix(vWP, clamp(w, uBoxA + rr, max(uBoxA + rr, uBoxB - rr)), uCrush.x); transformed = ( inverse( modelMatrix ) * vec4( vWP, 1.0 ) ).xyz;
 }
 vLP = position; vTx = uv; vPat = aPat;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <map_fragment>', FRAG_BODY);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <map_fragment>', FRAG_BODY).replace('#include <fog_fragment>', '#include <fog_fragment>' + MIST);
   };
-  m.customProgramCacheKey = () => 'android-v6';
+  m.customProgramCacheKey = () => 'android-v9';
   return m;
 }
