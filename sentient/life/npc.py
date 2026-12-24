@@ -18,6 +18,7 @@ from .genome import Genome, human_phenotype
 from .persona import derive_tags, derive_values, derive_stats, derive_interests, skills_for
 from .body import Body
 from .mind import Mind
+from . import culture as CULTURE
 
 YEAR = 1200.0 * 36  # seconds per in-game year (20 min days, 36 days a year)
 
@@ -65,7 +66,7 @@ def choose_hair(rng, sex, tags, culture, age, phen):
         style = "bald"
     elif phen.get("bald", 0) > 0.35 and sex == "m":
         style = "receding"
-    return {"style": style, "length": length, "facial": facial}
+    return CULTURE.hair_of({"style": style, "length": length, "facial": facial}, sex, culture, tags, age, phen)       # (as it is worn among their people)
 
 
 def age_of(npc):
@@ -332,8 +333,7 @@ def make_npc(rng, nid, town, hist, sex=None, age=None, last=None, profession=Non
     wardrobe = C.wardrobe_for(rng, sex, tags, profession, culture, wt, age=age)
     d["wardrobe"] = wardrobe
     d["outfit"] = wardrobe["casual"]
-    if culture in C.OWN_DRESS:
-        d["dress_v"] = C.DRESS_V
+    d["dress_v"] = C.DRESS_V
     inv = Inventory(24)
     _starting_items(rng, inv, d, wt, town)
     d["inv"] = inv.to_json()

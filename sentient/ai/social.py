@@ -15,6 +15,7 @@ from . import display_mind as DM          # a person held in an NPC Display Stan
 from . import trauma as TR                # ... and someone who was held in one carries it (ai/trauma.py)
 from . import shocked as SK               # ... or has had its current through them (ai/shocked.py)
 from . import rating as RATING            # the 18+ helpers (mature language for the stand's people only)
+from ..life import culture as CULTURE     # what their people is like: how it greets, what is not done among them
 from . import agent as AGENT              # True LLM Mode: what somebody decided and kept stays with them when it is off again
 
 TOPICS = ["greeting", "weather", "work", "gossip", "compliment", "complaint", "joke", "news", "flirt", "philosophy", "faith",
@@ -258,7 +259,7 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
     if other_id and player is not None and other_id == player.id:
         from .society import outfit_words
         seen = " They are wearing %s." % outfit_words(player.outfit)     # people notice what you wear
-    people = lore_line(npc, ctx)
+    people = (CULTURE.words(npc) + " " + lore_line(npc, ctx)).strip()
     out = ("You are %s, a %d-year-old %s %s living in %s. %s\n%sPersonality: %s.\nValues: %s.\nCurrently: %s; feeling %s.\n"
             "You are wearing: %s. You know what you look like and what you are wearing.\nYou are talking to %s. %s %s\n"
             "Stay in character, speak naturally in 1-3 short sentences, never mention being an AI or a game. "

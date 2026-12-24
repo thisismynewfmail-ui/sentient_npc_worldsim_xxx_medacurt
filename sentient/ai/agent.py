@@ -34,6 +34,7 @@ from ..core import errors
 from ..core.rng import clamp
 from ..econ import hire as HIRE
 from ..items import items as I
+from ..life import culture as CULTURE
 from ..life import memory as MEM
 from . import actions as A
 from . import society as SOCIETY
@@ -440,11 +441,11 @@ class Minds:
         from . import trauma as TR
         ctx = self.mgr
         t = ", ".join(k.replace("profession:", "works as ") for k, v in sorted(n.tags.items(), key=lambda kv: -kv[1])[:10] if not k.startswith("_"))
-        lore = SOC.lore_line(n, ctx)
+        lore = CULTURE.words(n) + " " + SOC.lore_line(n, ctx)
         phone = SOCIETY.has_phone(n)
         out = ("You are %s, %d years old, %s, %s in %s. %s\n%sWhat you are like: %s. What matters to you: %s. You speak %s.\n"
                % (n.name, int(n.age), "a woman" if n.sex == "f" and n.age >= 18 else "a man" if n.age >= 18 else "a girl" if n.sex == "f" else "a boy", (n.profession or "townsperson").replace("_", " "), ctx.town_name(n), n.d.get("backstory", ""),
-                  ("Your people: %s\n" % lore) if lore else "", t, ", ".join(k for k, _ in sorted(n.values.items(), key=lambda kv: -kv[1])[:4]), self.voice(n)))
+                  lore.strip() + "\n", t, ", ".join(k for k, _ in sorted(n.values.items(), key=lambda kv: -kv[1])[:4]), self.voice(n)))
         out += ("This is your life, not a story: you have a body, a purse, belongings, people you love and people you cannot stand, and a will of your own. Nobody gives you orders you must follow: do what somebody like you would do - "
                 "help, haggle, refuse, lie, run, change your mind. You act only through the tools, and what you do with them really happens; do not describe actions in words. "
                 "If you cannot or will not do a thing yourself, find another way, as people do: ask somebody, buy it, sell something to pay for it, or hire somebody - to their face%s, or by a notice on the board. "

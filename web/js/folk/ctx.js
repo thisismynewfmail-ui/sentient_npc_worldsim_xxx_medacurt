@@ -42,6 +42,7 @@ export class Ctx {
   // n bones in a row from a place on a joint, each `len` further along dir (its rest direction, in the joint's frame).
   // o: stiff 0..1 (how much it holds its shape), drag, weight, keep: what it may not go through ('back', 'head', ...), sway
   chain(name, parent, at, segs, o = {}) {
+    while (this.bones.has(name + 0)) name += '_';                      // (two of a kind on one body: each has bones of its own)
     const b = []; let p = parent, x = at[0], y = at[1], z = at[2], d = o.dir || [0, -1, 0];
     for (let i = 0; i < segs.length; i++) { const nm = name + i; this.bone(nm, p, x, y, z); b.push(nm); p = nm; const dd = o.dirs ? o.dirs[i] : d; x = dd[0] * segs[i]; y = dd[1] * segs[i]; z = dd[2] * segs[i]; }
     const c = { name, parent, at, segs, bones: b.map((n) => this.bones.get(n).o), o: Object.assign({ stiff: 0.2, drag: 0.1, weight: 1 }, o), names: b }; this.chains.push(c); return b;

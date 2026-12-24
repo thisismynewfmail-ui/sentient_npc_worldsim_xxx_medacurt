@@ -40,6 +40,7 @@ from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..ai import shocked as SK                # ... a current through somebody: the stammer it leaves, the sound of it
 from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
+from ..life import culture as CULTURE
 from ..ai import gunpoint as GP              # ... and seen from the other end: held on them, on someone else, heard, carried
 from ..ai import law as LAW                  # what a guard does about it: told to stop, covered, fined, run after - or shot at
 from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
@@ -5246,7 +5247,8 @@ class NPCManager:
 
     def begin_conversation(self, a, bid_):
         if bid_ == self.s.player.id:
-            self.say(a, self.rng.choice(["Hello there!", "Hi! Got a minute?", "Oh, it's you!"]))
+            self.say(a, CULTURE.greet(self.rng, a, self.s.player.name if a.mind.rel_of(bid_)["n"] > 1 else None))
+            GP.overlay(a, CULTURE.of(a)["hands"], 2.0, 0.0, self.now())
             return True
         bb = self.active.get(bid_)
         if bb is None or not bb.alive or bb.sleeping or bb.body.unconscious:
@@ -5264,6 +5266,12 @@ class NPCManager:
             return False                          # hiding, scared, freezing...: in no state for small talk
         self.convos[a.id] = {"with": bid_, "turn": 0}
         bb.look = ("ent", a.id)
+        if a.mind.rel_of(bid_).get("met", 0) < self.now() - 900.0:
+            # (they have not met today: each greets as their own people do)
+            a.mind.rel_of(bid_)["met"] = round(self.now(), 1)
+            for x, y in ((a, bb), (bb, a)):
+                if not x.d.get("android") and not x.d.get("species"):
+                    GP.overlay(x, CULTURE.of(x)["hands"], 1.8, 0.0, self.now())
         return True
 
     def conversation_turn(self, a, bid_):
@@ -7153,7 +7161,9 @@ class NPCManager:
             self.say(n, line)
             menu = ["talk", "hire", "come", "thoughts", "favorite"]
         else:
-            line = self.rng.choice(["Yes?", "Hello there.", "Can I help you?", "Hm?"]) if first else self.rng.choice(["Oh, hello again!", "What can I do for you?", "Good to see you."])
+            r = n.mind.rel_of(p.id)
+            line = CULTURE.greet(self.rng, n, None if first or r["like"] < -0.2 else p.name)          # (as their people do: life/culture.py)
+            GP.overlay(n, CULTURE.of(n)["hands"], 2.0, 0.0, self.now())
             if why:
                 line = pl.greeting(n, side, why)
             if pl.scene(n)[1] and self.rng.random() < 0.5:

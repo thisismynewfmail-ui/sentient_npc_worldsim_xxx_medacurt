@@ -99,6 +99,7 @@ def main():
         ws.send({"t": "npc_talk", "id": nid, "text": "Hello there, how are you?"})
         rep = ws.wait(lambda m: m.get("t") == "npc_reply" and m.get("id") == nid, timeout=30)
         check(bool(rep.get("text")), "reply: %s" % rep.get("text"))
+        ws.send({"t": "npc_bye"})                           # (the window shut again: the world goes on)
         ws.send({"t": "npc_admin", "id": nid, "op": "set_age", "age": 44})
         insp = ws.wait(lambda m: m.get("t") == "npc_inspect", timeout=5)["data"]
         check(abs(insp["age"] - 44) < 0.01, "admin set age to 44 and the NPC noticed: %s" % (insp["thoughts"][-1:] or insp["emotions"]))
