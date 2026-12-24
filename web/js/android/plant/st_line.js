@@ -6,10 +6,12 @@
 // S (view.js): S.R the rig, S.n its joints by name, S.t seconds, S.on 0..1 whether it runs, S.tok(run) who is in it, S.put / S.hang to hold them somewhere,
 // S.fire / S.puff / S.sound at a point of its own frame.  Sixteenths of a block; the front is -z.
 import { Arm, Cue, G, M, HOTC, keys, lerp, clamp, smooth, seeded, TAU, PAT, KIND, fin, withPat, U } from './rig.js';
+import * as THREE from 'three';
 import * as FX from './fx.js';
+import { nape } from './act.js';
 
 const m = (v) => v * 16;                                          // metres
-const RAIL = m(3.7), NECK = m(2.92);
+const RAIL = m(3.7), NECK = m(2.92), mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 // ================================================================================================ the weighbridge
 const scale = {
@@ -39,9 +41,9 @@ const scale = {
       if (reach) {
         // out of the wall for them: one arm first, then the other; they come up on their toes, and across
         const k = c.k(t, a + 0.25, b), lift = Math.sin(k * Math.PI) * 7, p = [lerp(P0[0], 0, k), lerp(P0[1], 2.4, k) + lift, lerp(P0[2], 0, k)], sh = T.obj.neck / U * 0.86, held = t > a - 0.05 && t < c.t('down') + 0.4;
-        S.put(T, p, { ry: lerp(0, Math.PI, 1 - k * 0), mode: t < a ? 'stand' : 'held', fear: 1, arms: [0.9 + Math.sin(t * 9) * 0.3, 1.0, 0.4, 0.9 - Math.sin(t * 8) * 0.3, 1.0, 0.4], legs: [0.2 + Math.sin(t * 10) * 0.3, -0.4, 0.2 - Math.sin(t * 10) * 0.3, -0.4] });
+        p[1] += 1.6 * c.k(t, c.t('open'), c.t('in')); S.put(T, p, { ry: lerp(0, Math.PI, 1 - k * 0), mode: t < a ? 'stand' : 'held', fear: 1, arms: [0.9 + Math.sin(t * 9) * 0.3, 1.0, 0.4, 0.9 - Math.sin(t * 8) * 0.3, 1.0, 0.4], legs: [0.2 + Math.sin(t * 10) * 0.3, -0.4, 0.2 - Math.sin(t * 10) * 0.3, -0.4] });
         S.arms.forEach((A, i) => { const q = i ? 1 : -1, first = q === s, go = t > (first ? 0 : 0.35), y = p[1] + sh; if (go && (held || t < a)) A.to(p[0] + q * 6.4, y, p[2] + (t < a ? -2 : 0), t < a ? (first ? 7 : 5) : 16).aim(-q * 0.75, -0.55, t < a ? -0.5 : 0.1).grip(t > a - 0.06 ? 0.86 : 0); else A.to(q * 34, 26 + Math.sin(S.t + q) * 1.5, 2, 4).aim(0, -1, -0.2).grip(0.2); });
-      } else { S.put(T, [0, 2.4, lerp(big ? -30 : -22, 0, smooth(t / 0.9))], { ry: Math.PI, mode: big ? 'stand' : 'sit', fear: 0.7 }); S.arms.forEach((A, i) => { const q = i ? 1 : -1; if (!big && c.has('down') && t > 0.3 && t < c.t('down') + 0.8 && q === (run.seed % 2 ? 1 : -1)) A.to(q * 3, T.obj.h / U + 5, 0, 8).aim(0, -1, 0).grip(0.4); else A.to(q * 30, 30 + Math.sin(S.t * 0.8 + q * 2) * 2, 4 + Math.sin(S.t * 0.5 + i) * 2, 3).aim(q * 0.2, -1, -0.2).grip(0.15 + 0.1 * Math.sin(S.t + i)); }); }
+      } else { S.put(T, [0, 2.4 + 1.6 * c.k(t, c.t('open'), c.t('in')), lerp(big ? -30 : -22, 0, smooth(t / 0.9))], { ry: Math.PI, mode: big ? 'stand' : 'sit', fear: 0.7 }); S.arms.forEach((A, i) => { const q = i ? 1 : -1; if (!big && c.has('down') && t > 0.3 && t < c.t('down') + 0.8 && q === (run.seed % 2 ? 1 : -1)) A.to(q * 3, T.obj.h / U + 5, 0, 8).aim(0, -1, 0).grip(0.4); else A.to(q * 30, 30 + Math.sin(S.t * 0.8 + q * 2) * 2, 4 + Math.sin(S.t * 0.5 + i) * 2, 3).aim(q * 0.2, -1, -0.2).grip(0.15 + 0.1 * Math.sin(S.t + i)); }); }
       cal = c.bump(t, c.t('down'), c.t('stamp') + 0.2, 0.5) * (big ? 1 : 0.55); want = t > c.t('read') - 0.5 ? T.d.kg || S.data.shows || 40 : 0; const u = c.t('stamp'); st = t > u - 0.35 && t < u + 0.5 ? 1 - Math.abs(clamp((t - u) / 0.35, -1, 1.4)) * 0.9 : 0; open = Math.max(open, c.k(t, c.t('open'), c.t('in'))); S.topH = T.obj.h / U;
     } else S.arms.forEach((A, i) => { const q = i ? 1 : -1; A.to(q * 33, 30 + Math.sin(S.t * 0.7 + q * 2) * 2.5, 6 + Math.sin(S.t * 0.43 + i) * 3, 2.4).aim(q * 0.15, -1, -0.3 + 0.2 * Math.sin(S.t * 0.6)).grip(0.18 + 0.14 * Math.sin(S.t * 1.1 + i)); });
     S.kg += (want - S.kg) * (1 - Math.exp(-dt * 5)); n.needle.rotation.z = 2.4 - clamp(S.kg / 160) * 4.8 + Math.sin(S.t * 21) * 0.02 * Math.min(1, Math.abs(want - S.kg)); n.plate.position.y = 1.1 - clamp(S.kg / 100) * 0.5;
@@ -60,19 +62,30 @@ const rigger = {
     });
     R.lamp('eyes', 'base', [0, 0, 0], (L) => { for (const q of [-1, 1]) L.ball(q * 3.4, 80, -53, 1.2, M.glow(HOTC.red)); });
     S.arms = [-1, 1].map((s) => new Arm(R, 'a' + s, '', [s * 24, 82, 0], { hang: true, L1: 34, L2: 36, T: 14, h: 7, r: 3.8, tool: 'claw3', seed: 5 + s, rest: [s * 22, 46, -6], dir: [0, -1, 0], bend: 1 }));
-    R.node('trol', '', [0, RAIL, m(0.6)], (K) => { K.box(0, 2, 0, 6, 3, 8, M.iron, { ch: 0.4 }); }); R.node('hk', 'trol', [0, 0, 0], (K) => { K.tube([[0, 4, 0], [0, -4, 0], [0, -8, 1.6], [0, -11.4, 0.6], [0, -12, -1.6], [0, -10.4, -2.6]], 0.8, M.steel, { seg: 5 }); }); R.link('trol', [0, 0, 0], 'hk', [0, 2, 0], { kind: 'chain', r: 0.9, n: 22 }); S.zap = 0;
+    // the hook comes down on its chain, round behind them, and feels for the ring
+    R.node('trol', '', [0, RAIL, m(0.6)], (K) => { K.box(0, 2, 0, 6, 3, 8, M.iron, { ch: 0.4 }); K.push(0, 1.4, 0, 0, 0, Math.PI / 2); K.lathe([[2.4, 2.2], [-2.4, 2.2]], M.steel, { cap: true }); K.pop(); }); R.node('hk', '', [0, RAIL - 6, m(0.6)], (K) => { K.ball(0, 4.2, 0, 0.9, M.iron); K.tube([[0, 4, 0], [0, 2.6, 1.4], [0, 0.6, 1.8], [0, -0.6, 0.6], [0, -0.4, -1.2]], 0.62, M.steel, { seg: 5 }); }); R.link('trol', [0, 0, 0], 'hk', [0, 5, 0], { kind: 'chain', r: 0.7, n: 40 }); S.gl = S.add(FX.sparks(50, { color: 0x9fd4ff, speed: 2.6, spread: 2.4, life: 0.25 }));
   },
   step(S, dt, run) {
-    const { n } = S, T = run && S.tok(run), c = run && run.cue, t = run ? run.t : 0; let hook = 0;
+    const { n } = S, T = run && S.tok(run), c = run && run.cue, t = run ? run.t : 0; let hk = [0, RAIL - 6, m(0.6)], zap = 0, own = 1;
     if (T) {
-      const neck = T.obj.neck / U, stand = 4, z0 = -m(1), hung = NECK - neck, a = c.t('clamp', c.n('clamp') - 1), l = c.t('lift'), h = c.t('hook'), k = c.k(t, l, h - 0.5), fight = c.has('loose'), f = fight && t > c.t('loose') && t < c.t('stun') + 0.3;
-      const y = lerp(stand, hung + 1.5, k) - 1.5 * c.k(t, h, c.t('let')), z = lerp(z0, m(0.6), c.k(t, l + 0.4, h - 0.3)), spin = run.name === 'hook_turn' ? Math.PI * 2 * c.k(t, l, h - 0.4) : 0, jerk = f ? Math.sin(t * 24) * 2.2 : 0; hook = c.k(t, h - 1.4, h - 0.2);
-      if (t < c.t('let')) S.put(T, [jerk, y, z], { ry: Math.PI + spin, mode: t < c.t('clamp') ? 'stand' : 'held', fear: 1, arms: f ? [2.2 + Math.sin(t * 17) * 0.7, 0.8, 0.6, 1.9 + Math.sin(t * 14) * 0.8, 0.9, 0.5] : [1.05, 1.15, 0.7, 1.05, 1.15, 0.7], legs: [0.3 + Math.sin(t * 7) * 0.4 * k, -0.5 * k, 0.3 - Math.sin(t * 7) * 0.4 * k, -0.5 * k] }); else S.hang(T, [0, NECK, m(0.6)], { ry: Math.PI });
-      S.arms.forEach((A, i) => { const q = i ? 1 : -1, one = run.name === 'hook_one' && q === -1 && t > l + 0.8, go = t > 0.25 && t < c.t('let') - 0.1 && !one, up = y + neck * 0.8, off = f && q === 1; if (off) A.to(q * 26, up + 16, -8, 9).aim(q * 0.5, -0.7, 0.3).grip(0); else if (go) A.to(jerk + q * (t < a ? 9 : 5.2), up, z + 1, t < a ? 7 : 18).aim(-q * 0.86, -0.4, 0.12).grip(t > a - 0.05 || fight && t > c.t('clamp') - 0.05 && t < c.t('loose') ? 0.9 : 0.05); else A.to(q * 24, 48 + Math.sin(S.t + q) * 2, -4, 4).aim(q * 0.1, -1, 0).grip(0.2); });
+      const C = T.obj, neck = C.neck / U, z0 = -m(1), last = c.n('clamp') - 1, a = c.t('clamp', last), l = c.t('lift'), h = c.t('hook'), le = c.t('let'), fight = c.has('loose'), lo = fight ? c.t('loose') : 1e9, st = fight ? c.t('stun') : 1e9, f = fight && t > lo && t < st, out = fight && t >= st && t < a ? 1 : 0, first = c.t('clamp'), held = t > first && !(t > lo && t < a), one = run.name === 'hook_one' && t > l + 0.8 && t < h - 0.9 ? 1 : 0, ry0 = S.railYaw('in'), end = [0, NECK, m(0.6)], k = c.k(t, l, h - 0.4), spin = run.name === 'hook_turn' ? TAU * c.k(t, l + 0.2, h - 0.5) : 0, ry = ry0 + spin;
+      S.one = (S.one || 0) + (one - (S.one || 0)) * Math.min(1, dt * 5);
+      // under the arms.  (They go stiff; or they do not: then there is a current for it)
+      const arms = (P) => { const w = C.act ? C.act.t : t; for (const [q, l2, s2] of [[P.L, P.l, -1], [P.R, P.r, 1]]) { if (f) { if (s2 > 0) { q[0] = 1.5 + 1.0 * Math.sin(w * 9); q[2] = 0.7; q[3] = 0.7 + 0.6 * Math.cos(w * 9); q[4] = 1.6; } else { q[0] = 0.9; q[2] = 1.0; q[3] = 1.2; } l2[0] = 0.3 + 0.5 * Math.sin(w * 7 + s2); l2[2] = 0.4 + 0.3 * Math.cos(w * 7 + s2); } else if (held) { const free = S.one * (s2 > 0 ? 0 : 1); q[0] = lerp(0.55, 1.4 + Math.sin(w * 6), free); q[1] = 0; q[2] = lerp(1.05, 0.5, free); q[3] = lerp(0.9, 0.5, free) + 0.15 * Math.sin(w * 4 + s2); q[4] = 0.4 + 0.5 * Math.max(0, Math.sin(w * 5 + s2)); } } if (f) { P.c[1] = 0.5 * Math.sin(w * 9); P.n[1] = 0.5; } P.spin = 0; P.up = 0; return out ? 0.05 : undefined; };
+      const o = { fear: 1, near: 1, weak: out ? 0.08 : 1, ctl: t > first - 0.02 ? arms : undefined, expr: T.d.k === 'unit' ? [out ? 'seized' : f ? 'gritted' : t < first ? 'worried' : 'scared', 1] : undefined };
+      if (t < first) S.put(T, [0, 4, z0], { ry, mode: 'stand', ...o }); else if (t < l) { const lean = f ? 0.1 * Math.sin(t * 9) : 0; S.put(T, [f ? Math.sin(t * 9) * 1.4 : 0, 4, z0], { ry: ry + (f ? 0.3 * Math.sin(t * 9) : 0), rz: lean, rx: out ? -0.12 : 0, mode: 'held', ...o }); } else { const p = mix3(T.at0 && T.at0.r === run ? T.at0.p : [0, 4 + neck * 0.98, z0], [0, NECK + 2 * (1 - c.k(t, h - 0.1, h + 0.25)), m(0.6)], k); S.hang(T, p, { ry, rz: S.one * 0.26, swing: t < le ? 0.45 : 1, hook: t > h, ...o, ctl: t < le ? arms : undefined }); }
+      if (t < l) T.at0 = { r: run, p: S.local(C.m && C.big ? nape(C.m, new THREE.Vector3()).applyQuaternion(C.g.quaternion).add(C.g.position) : S.world([0, 4 + neck, z0])) };
+      // the claws: on the upper arms, wherever those are
+      S.arms.forEach((A, i) => {
+        const q = i ? 1 : -1, flip = Math.cos(ry0) < 0 ? -1 : 1, X = q * flip < 0 ? 'L' : 'R', u = q, sh = C.m ? (C.m.arm[X] ? S.at(T, 'shoulder' + X, [0, -2.0, 0]) : S.at(T, 'chest', [q * flip * (C.m.B.chestW * 0.5), C.m.B.chestH * 0.5, 0])) : [q * 4, 4 + neck * 0.86, z0], P = sh, rt = X === 'R', away = f && rt || !rt && S.one > 0.05 && one; if (away) { A.to(u * 27, sh[1] + 15 + Math.sin(t * 5) * 3, -10, 8).aim(-u * 0.4, -0.8, 0.2).grip(0.1); return; }
+        const t1 = t < first ? first : fight && rt && t > st && t < a ? a : !rt && one === 0 && run.name === 'hook_one' && t > h - 0.9 && t < h - 0.35 ? h - 0.35 : null; if (t1 !== null) A.by(P[0] + u * 0.8, P[1] + 0.4, P[2], t1 - t, 'c' + t1 + i, 5).aim(-u * 0.8, -0.5, 0.15).grip(0); else if (t < le) A.to(P[0] + u * 0.4, P[1] + 0.2, P[2], 70).aim(-u * 0.8, -0.5, 0.15).grip(0.9); else A.to(u * 25, 50 + Math.sin(S.t + q) * 2, -2, 4).aim(-u * 0.1, -1, 0).grip(0.1);
+      });
+      // the hook: down behind them, in under the hair, and up
+      own = t < h ? 1 : 0; const ringN = C.m && C.big ? S.local(nape(C.m, new THREE.Vector3()).applyQuaternion(C.g.quaternion).add(C.g.position)) : end, bk = Math.cos(ry0) < 0 ? -1 : 1, k1 = c.k(t, h - 1.7, h - 0.7), k2 = c.k(t, h - 0.62, h - 0.04); hk = mix3([0, RAIL - 6, m(0.6)], [ringN[0], ringN[1] - 1.2, ringN[2] + bk * 6], k1); hk = mix3(hk, [ringN[0], ringN[1], ringN[2] + bk * 0.4], k2); zap = t > st - 0.02 && t < st + 0.5 ? 1 : 0; if (zap) C.jolt(dt * 9);
     } else S.arms.forEach((A, i) => { const q = i ? 1 : -1; A.to(q * (22 + Math.sin(S.t * 0.6 + i) * 3), 42 + Math.sin(S.t * 0.9 + q) * 4, -14 + Math.cos(S.t * 0.5 + i) * 4, 2).aim(q * 0.12, -1, -0.1).grip(0.3 + 0.3 * Math.sin(S.t * 1.3 + i * 2)); });
-    n.hk.position.y = lerp(16, 0, hook); n.trol.position.z = m(0.6);
+    n.hk.visible = own > 0; n.hk.position.set(hk[0], hk[1], hk[2]); S.gl.k = zap; if (zap) S.gl.at(S.world([0, 24, -16]), S.dir([0, 0.3, -1]));
   },
-  beat(S, run, what) { const T = S.tok(run); if (what === 'clamp') { S.sound('clamp', 1); if (T) T.obj.jolt(0.7); } else if (what === 'loose') { S.sound('wrench', 1); S.fire([14, 44, -14], 12, 1); } else if (what === 'stun') { S.sound('zap', 1); if (T) T.obj.jolt(1.5); S.fire([0, 40, -12], 16, 1); } else if (what === 'lift') S.sound('winch', 0.9); else if (what === 'hook') { S.sound('clank', 1); if (T) T.obj.jolt(0.6); } else if (what === 'let') S.sound('hydraulic', 0.5); },
+  beat(S, run, what) { const T = S.tok(run); if (what === 'clamp') { S.sound('clamp', 1); if (T) T.obj.jolt(0.7); } else if (what === 'loose') { S.sound('wrench', 1); S.fire([14, 44, -14], 12, 1); } else if (what === 'stun') { S.sound('zap', 1); if (T) T.obj.jolt(0.8); S.fire([0, 40, -12], 16, 1); } else if (what === 'lift') S.sound('winch', 0.9); else if (what === 'hook') { S.sound('clank', 1); S.sound('snap', 0.7); if (T) T.obj.jolt(1); } else if (what === 'let') S.sound('hydraulic', 0.5); },
 };
 
 // ================================================================================================ the strap table

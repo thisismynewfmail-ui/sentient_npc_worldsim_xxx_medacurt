@@ -478,7 +478,8 @@ class Unmaker(Work):
             q = w.off(arg, rough) if w else P.detach(c["part"], arg)
             if q is not None:
                 k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None, at=["s", s["id"], "held", arg])
-                k["grade"] = C.of_part(q)
+                k["grade"], k["to"] = C.of_part(q), "u1" if q["q"] >= 3 else "u2"
+                p.ch(k)
                 s.setdefault("held", {})[arg] = k["id"]
                 if w:
                     w.say("p_unmaker_limb", 0.8, part=SLOT_NAMES[arg])
@@ -487,7 +488,7 @@ class Unmaker(Work):
         elif what == "lay":
             k = p.c.get((s.get("held") or {}).pop(arg, ""))
             if k:
-                p.out(k, s, "u1" if k["part"]["q"] >= 3 else "u2")
+                p.out(k, s, k.pop("to", "u2"))
         elif what == "head" and w:
             q = w.off("torso", rough)
             if q is not None:
@@ -638,7 +639,7 @@ class Vault(Work):
 
     @staticmethod
     def fetch(p, s, cid, n, to):
-        r = p.start(s, cid, "in", _pick(p.rng, "fetch", "fetch_long"), 6.4, [(1.0, "find", n), (3.2, "out", n), (5.6, "door", None)])
+        r = p.start(s, cid, "in", _pick(p.rng, "fetch", "fetch_long"), 6.4, [(1.0, "find", n), (3.2, "out", n), (5.6, "door", to)])
         r["to"] = to
         w = p.who(p.c[cid])
         if w:
@@ -1162,12 +1163,14 @@ class Resurrector(Work):
                 w.ad["parts"]["torso"] = q
                 w.save()
                 p.ch(c)
+                p.tell("st", s["id"], p.view_st(s))
         elif what == "limb" and w.torso is not None:
             q = next((x for x in B if x["s"] == arg), None)
             if q is not None and not P.attach(w.torso, arg, q):
                 B.remove(q)
                 w.save()
                 p.ch(c)
+                p.tell("st", s["id"], p.view_st(s))
         elif what == "light":
             w.ad.update({"off": False, "blind": None})
             w.body(unconscious=False, coolant=1.0, charge=1.0, glitch=0.0)
@@ -1179,7 +1182,8 @@ class Resurrector(Work):
 
     def done(self, p, s, r, c):
         if c["k"] == "part":
-            return p.gone(c)
+            p.gone(c)
+            return p.tell("st", s["id"], p.view_st(s))
         p.for_sale(c)
 
 

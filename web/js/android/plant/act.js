@@ -34,6 +34,8 @@ export class Act {
     this.m = m; this.r = dice; const h = m.looks && m.looks.head, b = m.looks && m.looks.body; this.cls = h ? h.c : 'basic'; this.own = own(this.cls, h ? h.key : ''); this.bcls = b ? b.c : this.cls; this.build = BUILD[this.bcls] || BUILD.basic; this.bown = b && (b.c === 'tracked' || b.c === 'errand') ? own(b.c, b.key) : this.own; this.chassis = !!(m.P && m.P.torso && m.P.torso.tracked);
     this.P = fresh(); this.T = new Float32Array(N); this.X = new Float32Array(N); this.V = new Float32Array(N); this.Hd = new Float32Array(N); this.t = dice() * 30; this.a = { k: '', t: 0, len: 0, q: null, sp: 1 }; this.up = this.upv = 0; this.tw = (dice() - 0.5) * 0.3; this.twv = 0; this.roll = 0; this.face = null; this.talk = 0; this.look = null; this.gz = { k: null, t: 0 }; this.boo = null; this.jt = 0; this.hx = this.hz = 0; this.run = { v: 0, t: 0, i: 0 }; this.first = true; this.fear = 0.5; this.mood = 0.85 + dice() * 0.3;
   }
+  // somebody whose model has been made anew (they have a coat less): they go on with what they were doing
+  take(o) { for (const k of ['X', 'V', 'Hd']) this[k].set(o[k]); for (const k of ['a', 't', 'up', 'upv', 'tw', 'twv', 'roll', 'fear', 'run', 'mood', 'gz', 'mode', 'was', 'heard', 'stood', 'sb']) this[k] = o[k]; this.first = o.first; return this; }
   arm(s) { return !!this.m.arm[s > 0 ? 'R' : 'L']; }
   leg(s) { return !!this.m.legs[s > 0 ? 'R' : 'L']; }
   can(k) { const two = this.arm(1) && this.arm(-1), one = this.arm(1) || this.arm(-1), legs = this.leg(1) || this.leg(-1); if (LEGGED.has(k) && !legs) return false; if (BOTH.has(k)) return two; return BARE.has(k) || one; }
