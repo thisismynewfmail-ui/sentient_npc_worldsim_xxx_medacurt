@@ -67,7 +67,7 @@ export function part(p) {
 export class AndroidModel extends HumanModel {
   // (called by HumanModel's constructor: nothing of this class's own is set before it)
   _parts(app) {
-    const head = parseLook(app.head) || parseLook('b.0.h.3.777777700000'), body = parseLook(app.body);
+    const head = parseLook(app.head) || parseLook('b.0.h.3.777777700000'), body = app.cube ? null : parseLook(app.body);
     const P = this.P = { head: part(head), torso: body ? part(body) : null }; this.looks = { head, body };
     for (const s of ['l_arm', 'r_arm', 'l_leg', 'r_leg']) { const q = body && body.on[s]; P[s] = q && !(P.torso.tracked && s.endsWith('leg')) ? part(q) : null; }
     for (const k in P) if (P[k]) P[k].used = 1;
@@ -98,7 +98,7 @@ export class AndroidModel extends HumanModel {
     { const T = P.torso; if (T && T.errand) { const D = this.dims, F = T.frame; D.eye = (B.total - H.h * 0.45) * s; D.H = Math.max(D.H, T.high * s); if (F) D.frame = [F[0] * s, Math.max(F[1], B.total + 1) * s]; } }
     this.skin = { pieces: [], canvas: null, texture: null };
     this.cls = H.S.c;
-    const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c);
+    const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c); if (app.blind) { face.blind = true; face.draw(); }
     this.face = { tex: face.tex, hl: face.hl, update: (st) => { face.update(st, this._fdt || 0.033); this.face.hl = face.hl; }, dispose: () => face.dispose() };
     const mat = this.mat = this.faceMat = androidMaterial({ face: face.tex });
     mat.userData.uDirt.value = Math.max(clamp(app.dirt || 0) * 0.9, P.torso && P.torso.errand ? 0.34 : 0);
@@ -173,6 +173,14 @@ export class AndroidModel extends HumanModel {
     this.ball = { c: H.h * 0.49, e: [H.w + 0.35, H.h * 0.5 + 0.1, H.w * 0.96 + 0.3] };
     // (and how far it reaches each way, hair and hat and all: [left, right], [down, up], [front, back] of its middle - it lies on that)
     const bb = H.geos.head && H.geos.head.boundingBox, c0 = this.ball.c, E = this.ball.e; this.ball.r = bb ? [[-bb.min.x, bb.max.x], [c0 - bb.min.y, bb.max.y - c0], [-bb.min.z, bb.max.z]].map((v, i) => v.map((x) => clamp(x, E[i] * 0.9, E[i] * 1.7))) : E.map((x) => [x, x]);
+    this.cubeM = null; if (app.cube) this._cubed(app.cube);
+  }
+
+  // through the compactor of a reclamation works (sentient/androids/plant): all of them, in a box - their own plates, their own hair, and on one side of it their
+  // own face, that still moves.  c: {sz: how long an edge, of: the looks of what went in}   (AndroidModel.pressed: plant/cargo.js)
+  _cubed(c) {
+    const f = AndroidModel.pressed; if (!f) return; const s = c.sz || 0.5; let geo = null; try { this.power = this.power ?? 1; geo = f(c.of || [], [s, s, s], (this.app.seed || 7) % 9973, this); } catch (e) { console.error('a cube:', e); } if (!geo) return;
+    this.own.push(geo); this.cubeM = new THREE.Mesh(geo, this.mat); this.cubeM.frustumCulled = true; this.group.add(this.cubeM); this.root.visible = false; this.dims.H = s; this.dims.eye = s * 0.55; this.dims.view = 1.5 * s + 0.35; const h = s / 2 / this.s; this.ball.c = h; this.ball.e = [h, h, h]; this.ball.r = [[h, h], [h, h], [h, h]];
   }
 
   // an arm socket with nothing in it: a dark cup, a contact ring, what was pulled out of it
@@ -224,6 +232,7 @@ export class AndroidModel extends HumanModel {
     u.uPower.value = this.power * stut; u.uTime.value = this.t2;
     this.aface.power = this.power; this.aface.glitch = gl; this.aface.off = this.power < 0.05;
     if (!s.breath) s.breath = this.cls === 'nandroid' ? [1.2, 0.008] : [1, 0];
+    if (this.cubeM) { this._thing(dt, s, { ...ad, f: 'head', m: 'android_rack' }, ctx); this._drawn = true; const tr = this.power > 0.1 && (s.expr && s.expr[0] === 'scared') ? Math.sin(this.t2 * 47) * 0.004 : 0; this.cubeM.rotation.set(tr, 0, tr); return; }
     if (this.kind !== 'whole' || ad.f === 'head' || ad.f === 'bust' || ad.m || ad.car) { this._thing(dt, s, ad, ctx); this._drawn = true; return; }
     this.andr.shape(this.P.torso.tracked ? 'track' : ad.l || (this.legs.L && this.legs.R ? 'walk' : this.legs.L || this.legs.R ? 'hop' : 'crawl'), true);
     if (this.P.torso.tracked && s.sit) s.sit = false;
@@ -416,10 +425,10 @@ export function loose(look, body, o = {}) {
   const p = parseLook(look); if (!p) return null;
   const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(LOOK_PX * (o.k || 1)); g.add(inner);
   if (p.s === 'head') {
-    const m = new AndroidModel({ android: 1, head: look, body: body || null, rig: o.rig || null, outfit: o.outfit || {}, seed: 3, dirt: 0, sex: 'f' }); m.power = o.on ? 1 : 0;
+    const m = new AndroidModel({ android: 1, head: look, body: body || null, rig: o.rig || null, outfit: o.outfit || {}, seed: o.seed || 3, dirt: 0, sex: 'f', cube: o.cube || null }); m.power = o.on ? 1 : 0;
     g.remove(inner); g.add(m.group); const st = o.state || { ad: { f: body ? 'bust' : 'head', m: 'android_rack', c: o.on ? 1 : 0 }, uncon: !o.on };
     const up = (dt, q, ctx) => m.update(dt, { ...st, ...(q || {}) }, ctx || {}); up(0.05);
-    return { group: g, mat: m.mat, model: m, size: [m.head.w * 2 * m.s, m.dims.H, m.head.w * 2 * m.s], mid: m.head.h * 0.5 * m.s, update: up, dispose: () => m.dispose() };
+    return { group: g, mat: m.mat, model: m, size: o.cube ? [m.dims.H, m.dims.H, m.dims.H] : [m.head.w * 2 * m.s, m.dims.H, m.head.w * 2 * m.s], mid: o.cube ? m.dims.H * 0.5 : m.head.h * 0.5 * m.s, update: up, dispose: () => m.dispose() };
   }
   const e = part(p), mat = androidMaterial(), at = (par, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Object3D(); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); par.add(q); return q; }, put = (q, k, d = e) => { if (d.geos[k]) q.add(new THREE.Mesh(d.geos[k], mat)); };
   e.used = 1; mat.userData.uPower.value = o.on ? 1 : 0.0;

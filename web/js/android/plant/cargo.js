@@ -10,7 +10,8 @@ import * as THREE from 'three';
 import { AndroidModel, loose } from '../model.js';
 import { bake } from '../machines.js';
 import { androidMaterial } from '../mat.js';
-import { LOOK_PX } from '../kit.js';
+import { LOOK_PX, shadeHex } from '../kit.js';
+import { parseLook } from '../designs.js';
 import { U, M, G, Kit, KIND, PAT, fin, withPat, clamp, lerp, smooth, seeded, TAU, hash1 } from './rig.js';
 
 const geos = new Map(), KEEP = 90;
@@ -22,23 +23,34 @@ export function kitGeo(key, fn, k = U) { return kept('k:' + key, () => { const K
 // ------------------------------------------------------------------------------------------------- pressed
 const V = new THREE.Vector3(), N = new THREE.Vector3();
 export function pressed(looks, dim, seed = 1, head = null) {
-  const r = seeded(seed * 7 + 3), [w, h, d] = dim, hw = w / 2, hd = d / 2, L = [], own = [];
-  // what fills it: plates and wire, to the edges
-  const K = new Kit({ wear: 0.72, seed: seed % 90 }), s = 1 / U; K.box(0, h * s / 2, 0, w * s * 0.93, h * s * 0.93, d * s * 0.93, withPat(M.rust2, [PAT.rivet, 2.6, 0, 0]), { ch: 0.7 });
-  const col = [M.old, M.rust, M.iron, M.dull, M.cream, M.green, M.yellow]; for (let i = 0; i < 26; i++) { const a = Math.floor(r() * 6), u = (r() - 0.5) * 0.9, v = (r() - 0.5) * 0.9, q = 2 + r() * 3.6, f = col[Math.floor(r() * col.length)], p = [u * w * s, h * s * (0.5 + v), v * d * s]; if (a < 2) p[0] = (a ? 1 : -1) * w * s * 0.475; else if (a < 4) p[1] = h * s * (a === 2 ? 0.02 : 0.98); else p[2] = (a === 4 ? 1 : -1) * d * s * 0.475; K.box(...p, q * (0.5 + r()), q * (0.4 + r()), q * (0.5 + r()), f, { ch: 0.3, r: [r() * 0.5, r() * 0.5, r() * 0.5] }); }
-  for (let i = 0; i < 5; i++) { const q = () => [(r() - 0.5) * w * s * 0.98, r() * h * s, (r() < 0.5 ? -1 : 1) * d * s * 0.49]; K.tube([q(), q(), q()], 0.42, r() < 0.5 ? M.sinew : fin(['#b83a2e', '#2f5fae', '#d9b43a', '#d8d4c8'][Math.floor(r() * 4)], { k: KIND.rubber, gloss: 0.3 }), { seg: 4 }); }
-  const kg = K.build(); kg.scale(U, U, U); const km = new THREE.Mesh(kg, null); km.updateMatrixWorld(true); L.push(km); own.push(kg);
-  let n = 0;
-  for (const look of looks) {
-    if (/\.h\./.test(look.split('+')[0])) { if (head || n++) { if (!head) continue; } if (!head) { const l = loose(look); if (!l) continue; own.push(l); l.group.position.set((r() - 0.5) * w * 0.3, h * 0.5 - l.mid, -hd * 0.72); l.group.rotation.set((r() - 0.5) * 0.4, (r() - 0.5) * 0.5, (r() - 0.5) * 0.8); L.push(l.group); } continue; }
-    const l = loose(look); if (!l) continue; own.push(l); const torso = /\.t\./.test(look.split('+')[0]) || look.includes('+'), g = new THREE.Group(); g.add(l.group); l.group.position.y = -l.mid; g.position.set((r() - 0.5) * w * 0.4, h * (0.4 + r() * 0.3), (r() - 0.5) * d * 0.4); g.rotation.set((Math.floor(r() * 4)) * Math.PI / 2 + (r() - 0.5) * 0.5, r() * TAU, (r() - 0.5) * 0.9); g.scale.setScalar(torso ? 1 : 1.05); L.push(g);
+  const r = seeded(seed * 7 + 3), [w, h, d] = dim, hw = w / 2, hd = d / 2, L = [], own = [], flat = h < 0.3, s = 1 / U, all = looks.flatMap((q) => String(q).split('+')), front = head || all.some((q) => /\.h\./.test(q));
+  // what fills it, to the edges: shell in the colours they were, plates, wire
+  const hue = []; for (const q of all) { const p = parseLook(q), c = p && (p.col && p.col.s || p.d && p.d.pal && p.d.pal.s); if (c) hue.push(c); } const own_ = hue.length ? hue.map((c) => fin(shadeHex(c, 0.62 + r() * 0.3), { k: KIND.paint, gloss: 0.25 })) : [M.rust, M.old, M.cream, M.iron], col = [...own_, ...own_, M.dull, M.iron, M.rust];
+  const K = new Kit({ wear: 0.62, seed: seed % 90 }); K.box(0, h * s / 2, 0, w * s * 0.86, h * s * 0.9, d * s * 0.86, withPat(fin(hue[0] ? shadeHex(hue[0], 0.34) : '#3a2a20', { k: KIND.paint, gloss: 0.15 }), [PAT.rivet, 2.6, 0, 0]), { ch: 0.7 });
+  for (let i = 0; i < (flat ? 22 : 34); i++) {
+    const a = Math.floor(r() * 6), u = (r() - 0.5) * 0.92, v = (r() - 0.5) * 0.92, q = 2 + r() * 3.4, p = [u * w * s, h * s * (0.5 + v), v * d * s], t = [q * (0.6 + r()), q * (0.5 + r()), q * (0.6 + r())]; if (a < 2) { p[0] = (a ? 1 : -1) * w * s * 0.47; p[1] = h * s * (0.5 + v); p[2] = u * d * s; t[0] = 1.2; } else if (a < 4) { p[1] = h * s * (a === 2 ? 0.03 : 0.97); t[1] = 1.2; } else { p[2] = (a === 4 ? 1 : -1) * d * s * 0.47; t[2] = 1.2; if (a === 5 && front && !flat && Math.abs(u) < 0.34 && v > -0.3) continue; }
+    K.box(...p, ...t, col[Math.floor(r() * col.length)], { ch: 0.2, r: [r() * 0.3 - 0.15, r() * 0.3 - 0.15, r() * 0.5 - 0.25] });
   }
-  if (head) { const g = head.group, hh = head.head.h * head.s, k = Math.min(1, (h * 0.98) / hh); g.position.set((w - 0.34 > 0.12 ? (r() - 0.5) * (w - 0.34) : 0), Math.max(0, (h - hh * k) * (0.35 + r() * 0.4)), -hd + head.head.w * head.s * k * 0.62); g.rotation.set((r() - 0.5) * 0.24, (r() - 0.5) * 0.3, (r() - 0.5) * 0.7); g.scale.setScalar(k); L.push(g); }
+  for (let i = 0; i < 6; i++) { const z = i < 2 && front ? 1 : r() < 0.5 ? -1 : 1, q = () => [(r() - 0.5) * w * s * 0.98, r() * h * s, z * d * s * 0.5]; K.tube([q(), q(), q()], 0.42, r() < 0.4 ? M.sinew : fin(['#b83a2e', '#2f5fae', '#d9b43a', '#d8d4c8'][Math.floor(r() * 4)], { k: KIND.rubber, gloss: 0.3 }), { seg: 4 }); }
+  // (two bands of steel round it, or it would come open again)
+  if (!flat) for (const e of [-1, 1]) { const x = e * w * s * (0.37 + r() * 0.05), y = h * s / 2, f = M.steel, W = 1.5; for (const [py, pz, sy, sz] of [[h * s - 0.1, 0, 0.5, d * s], [0.1, 0, 0.5, d * s], [y, d * s / 2 - 0.1, h * s, 0.5], [y, -d * s / 2 + 0.1, h * s, 0.5]]) K.box(x, py, pz, W, sy, sz, f, { ch: 0 }); K.box(x, h * s * 0.5, -d * s / 2, 2.4, 1.6, 0.9, M.iron, { ch: 0.2 }); }
+  const kg = K.build(); kg.scale(U, U, U); const km = new THREE.Mesh(kg, null); km.updateMatrixWorld(true); L.push(km); own.push(kg);
+  // each piece of them, by itself: folded, and pushed out through one of the sides - what stands out past it is pressed flat on it below
+  const BX = new THREE.Box3(), put = (l, rot, at, k) => { const g = new THREE.Group(), q = new THREE.Group(); q.add(l.group); g.add(q); q.rotation.set(...rot, 'YXZ'); q.scale.set(...(Array.isArray(k) ? k : [k, k, k])); g.updateMatrixWorld(true); BX.setFromObject(g); BX.getCenter(V); g.position.set(at[0] - V.x, at[1] - V.y, at[2] - V.z); L.push(g); };
+  const limbs = all.filter((q) => /\.(la|ra|ll|rl)\./.test(q)), sides = [0, 1, 2, 3, 4, 0, 1, 3]; let heads = 0, n = 0; for (let i = sides.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [sides[i], sides[k]] = [sides[k], sides[i]]; }
+  for (const look of all) {
+    if (/\.h\./.test(look)) { if (heads++ === 0 && !head) { const l = loose(look); if (l) { own.push(l); put(l, [(r() - 0.5) * 0.3, (r() - 0.5) * 0.4, (r() - 0.5) * 0.6], [(r() - 0.5) * w * 0.12, h * 0.56, -hd * 0.8], flat ? 1 : 1.25); } } continue; }
+    if (/\.t\./.test(look)) { const l = loose(look); if (l) { own.push(l); put(l, flat ? [-Math.PI / 2, r() * TAU, 0] : [(r() - 0.5) * 0.9, r() * TAU, (r() - 0.5) * 1.2], [(r() - 0.5) * w * 0.2, h * 0.46, d * 0.14], flat ? 1 : [1.25, 1.1, 1.3]); } continue; }
+    if (!limbs.includes(look)) continue; const l = loose(look, null, { bend: flat ? 0.6 + r() : 2.0 + r() * 0.7 }); if (!l) continue; own.push(l); const f = flat ? 2 : sides[n % sides.length], turn = r() * TAU, off = () => (r() - 0.5) * 0.24; n++;
+    if (f === 0 || f === 1) { const e = f ? 1 : -1; put(l, [turn, 0, 0], [e * hw * 0.93, h * (0.5 + off()), d * off()], [0.9, 1.12, 1.12]); } else if (f === 2) put(l, [turn, 0, Math.PI / 2], [w * off() * (flat ? 2.4 : 1), h * (flat ? 0.5 : 0.95), d * off() * (flat ? 2 : 1)], [0.9, 1.12, 1.12]); else if (f === 3) put(l, [turn, Math.PI / 2, 0], [w * off(), h * (0.5 + off()), hd * 0.93], [0.9, 1.12, 1.12]); else put(l, [turn, Math.PI / 2, 0], [w * off(), h * 0.14, -hd * 0.93], [0.8, 1.0, 1.0]);
+  }
+  // their face: on the front of it, spread by what pressed it there
+  if (head) { const g = head.group, hh = head.head.h * head.s, kw = head.head.w * 2 * head.s, k = clamp(Math.min(h * 0.74 / hh, w * 0.7 / kw), 0.7, 1.65), kz = Math.min(k, 0.8); g.position.set((r() - 0.5) * w * 0.08, clamp(h * 0.55 - hh * k * 0.5, 0, Math.max(0, h - hh * k)), -hd + head.head.w * head.s * kz * 0.66); g.rotation.set((r() - 0.5) * 0.05, (r() - 0.5) * 0.05, (r() - 0.5) * 0.42); g.scale.set(k, k, kz); L.push(g); }
   const geo = bake(L); for (const o of own) (o.dispose || (() => 0)).call(o); if (head) { head.group.position.set(0, 0, 0); head.group.rotation.set(0, 0, 0); head.group.scale.setScalar(1); }
-  // (every corner of it that is outside the box is on the box's face, a little rumpled)
-  const P = geo.attributes.position, Q = geo.attributes.normal;
+  // (whatever is outside the box is pressed onto its side, a finger deep - and what stood out furthest is still on top; the box itself is a little rumpled)
+  const P = geo.attributes.position, Q = geo.attributes.normal, q = flat ? 0.02 : 0.034, sq = (v, lo, hi) => (v < lo + q ? lo + q * Math.exp((v - lo - q) / 0.11) : v > hi - q ? hi - q * Math.exp((hi - q - v) / 0.11) : v);
   for (let i = 0; i < P.count; i++) {
-    V.fromBufferAttribute(P, i); N.fromBufferAttribute(Q, i); const e = Math.sin(V.x * 91.7 + V.y * 47.3) * 0.5 + 0.5, q = 0.004 + e * 0.03; let hit = false; const x = clamp(V.x, -hw + q, hw - q), y = clamp(V.y, q * 0.6, h - q), z = clamp(V.z, -hd + q, hd - q); if (x !== V.x) { N.x += Math.sign(V.x) * 1.4; hit = true; } if (y !== V.y) { N.y += (V.y > h / 2 ? 1 : -1) * 1.4; hit = true; } if (z !== V.z) { N.z += Math.sign(V.z) * 1.4; hit = true; }
+    V.fromBufferAttribute(P, i); N.fromBufferAttribute(Q, i); const e = (Math.sin(V.x * 9.7 + V.y * 13.3 + seed) + Math.sin(V.z * 11.1 - V.y * 7.3)) * 0.004, x = sq(V.x, -hw - e, hw + e), y = sq(V.y, 0, h - Math.abs(e)), z = sq(V.z, -hd - e, hd + e); let hit = false; if (Math.abs(x - V.x) > 1e-4) { N.x += Math.sign(V.x) * 1.4; hit = true; } if (Math.abs(y - V.y) > 1e-4) { N.y += (V.y > h / 2 ? 1 : -1) * 1.4; hit = true; } if (Math.abs(z - V.z) > 1e-4) { N.z += Math.sign(V.z) * 1.4; hit = true; }
     if (hit) { N.normalize(); P.setXYZ(i, x, y, z); Q.setXYZ(i, N.x, N.y, N.z); }
   }
   // (what is inside it nobody will ever see, and what was pressed to nothing is nothing: a stack of these is a great many faces)
@@ -71,17 +83,17 @@ const thing = (k, seed = 0) => kitGeo(k + ':' + seed, (K) => THINGS[k](K, seeded
 // ------------------------------------------------------------------------------------------------- one piece of it
 export class Cargo {
   constructor(d) { this.g = new THREE.Group(); this.id = d.id; this.seed = hash1(d.aid || d.id); this.r = seeded(this.seed + 5); this.light = [1, 0]; this.t = this.r() * 20; this.mat = null; this.act = { k: 'limp', t: 0, next: 1 + this.r() * 4, w: 0 }; this.vx = this.vz = 0; this.kick = 0; this.d = null; this.key = ''; this.set(d); }
-  _want(d) { return d.k === 'unit' || d.k === 'cube' ? [d.k, d.head, d.body, d.k === 'unit' ? JSON.stringify(d.outfit || {}) : d.sz].join('|') : [d.k, (d.of || []).join('~'), d.gut || 0, Array.isArray(d.it) ? d.it.length : d.it].join('|'); }
+  _want(d) { return d.k === 'unit' || d.k === 'cube' ? [d.k, d.head, d.body, d.k === 'unit' ? JSON.stringify(d.outfit || {}) : d.sz, d.blind || 0].join('|') : [d.k, (d.of || []).join('~'), d.gut || 0, Array.isArray(d.it) ? d.it.length : d.it].join('|'); }
   set(d) { this.d = d; const k = this._want(d); if (k === this.key) { this._flags(d); return false; } this.key = k; this._clear(); this._build(d); this._flags(d); this._lit(); return true; }
   _clear() { if (this.m) { this.m.dispose(); this.m = null; } if (this.mat && this.matOwn) this.mat.dispose(); this.mat = null; this.matOwn = false; for (const e of this.used || []) e.refs--; this.used = []; if (this.own) for (const g of this.own) g.dispose(); this.own = []; for (const c of [...this.g.children]) this.g.remove(c); this.cr = this.st = null; }
   _mesh(e, mat, par = this.g) { if (!e) return null; e.refs++; this.used.push(e); const m = new THREE.Mesh(e.geo, mat); par.add(m); return m; }
   _build(d) {
     this.big = false; this.h = 0.3; this.neck = 0;
     if (d.k === 'unit' && d.head) {
-      const m = this.m = new AndroidModel({ android: 1, head: d.head, body: d.body || null, outfit: d.outfit || {}, seed: this.seed, dirt: 0.35, sex: d.sex || 'f' }); this.g.add(m.group); this.mat = m.mat; this.big = !!d.body; m.power = d.on ? 1 : 0; this.h = m.dims.H; this.neck = m.dims.H - m.head.h * m.s;
+      const m = this.m = new AndroidModel({ android: 1, head: d.head, body: d.body || null, outfit: d.outfit || {}, seed: this.seed, dirt: 0.35, sex: d.sex || 'f', blind: d.blind || 0 }); this.g.add(m.group); this.mat = m.mat; this.big = !!d.body; m.power = d.on ? 1 : 0; this.h = m.dims.H; this.neck = m.dims.H - m.head.h * m.s;
       if (!d.body) { this.cr = this._mesh(thing('cradle'), this.cm = this._own(androidMaterial())); this.cr.position.y = 0; this.st = this._mesh(thing('strap'), this.cm); m.group.position.y = 2.4 * U; this.h += 0.15; }
     } else if (d.k === 'cube' && (d.of || []).length) {
-      const s = d.sz || 0.5; let m = null; if (d.head) m = this.m = new AndroidModel({ android: 1, head: d.head, body: null, outfit: {}, seed: this.seed, dirt: 0.5, sex: 'f' }); if (m) { m.power = d.on ? 1 : 0; m.update(0.05, { ad: { f: 'head', m: 'android_rack', c: d.on ? 1 : 0 }, uncon: !d.on }, {}); }
+      const s = d.sz || 0.5; let m = null; if (d.head) m = this.m = new AndroidModel({ android: 1, head: d.head, body: null, outfit: {}, seed: this.seed, dirt: 0.5, sex: 'f', blind: d.blind || 0 }); if (m) { m.power = d.on ? 1 : 0; m.update(0.05, { ad: { f: 'head', m: 'android_rack', c: d.on ? 1 : 0 }, uncon: !d.on }, {}); }
       const geo = pressed(d.of, [s, s, s], this.seed, m); this.own.push(geo); this.mat = m ? m.mat : this._own(androidMaterial()); if (!m) this.mat.userData.uPower.value = 0; const q = new THREE.Mesh(geo, this.mat); this.g.add(q); this.h = s;
     } else if (d.k === 'cube') { const s = d.sz || 0.5, geo = pressed([], [s, s, s], this.seed, null); this.own.push(geo); this.mat = this._own(androidMaterial()); this.g.add(new THREE.Mesh(geo, this.mat)); this.h = s; }
     else if (d.k === 'flat') { const geo = pressed((d.of || []).slice(0, 3), [1.12, 0.13, 0.84], this.seed, null); this.own.push(geo); this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.g.add(new THREE.Mesh(geo, this.mat)); this.h = 0.13; }
@@ -138,4 +150,5 @@ export class Cargo {
   free() { this._clear(); for (const m of this.mats || []) m.dispose(); this.mats = null; if (this.g.parent) this.g.parent.remove(this.g); }
 }
 export function drop() { for (const [k, v] of geos) if (v.refs <= 0) { geos.delete(k); if (v.geo) v.geo.dispose(); } }
+AndroidModel.pressed = pressed;             // (model.js: whoever came out of the compactor, anywhere else)
 export { LOOK_PX };

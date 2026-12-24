@@ -31,6 +31,16 @@ MAX_AWAKE = 15                            # of those on the line or shelved, how
 FRONT = {"counter", "till", "scales", "price_board", "tally_board", "eye_tray", "recycler_press", "android_pod", "limb_rail"}
 
 
+def short(text, n=200):
+    """As much of it as goes on a card: whole words, whole sentences where they fit."""
+    t = str(text or "")
+    if len(t) <= n:
+        return t
+    t = t[:n]
+    i = max(t.rfind(". "), t.rfind("! "), t.rfind("? "))
+    return t[:i + 1] if i > n * 0.55 else t[:max(1, t.rfind(" "))].rstrip(" ,;:-") + "\u2026"
+
+
 class Plants:
     MAX_AWAKE = MAX_AWAKE
 
@@ -635,7 +645,7 @@ class Plants:
             out.update({"aid": c["aid"], "nm": sm.get("first") or c.get("nm"), "mine": c.get("by") == self.s.player.id})
             w = C.Who(self.m, c["aid"])
             if w:
-                out.update({"on": w.awake(), "look": P.look(w.head) if w.head else None, "cls": w.ad["cls"], "story": (w.d.get("backstory") or "")[:180]})
+                out.update({"on": w.awake(), "look": P.look(w.head) if w.head else None, "cls": w.ad["cls"], "story": short(w.d.get("backstory"))})
         elif c["k"] == "part":
             out["look"] = P.look(c["part"])
         return out
@@ -818,6 +828,9 @@ class Plants:
             return True
         pl = self.s.player
         near = sid in p.lay.st and self.reach(p, sid, pl.pos)
+        board = next((k for k, s in p.st.items() if s["k"] == "mains"), None)                     # (from the board one can stop any of them)
+        board = board if board and self.open_ == [p.key, board] and op in ("switch", "policy", "power") and self.reach(p, board, pl.pos) else None
+        near = near or bool(board)
         if op == "look":
             if sid in p.st:
                 self.panel(conn, p, sid, first=False)
@@ -848,8 +861,8 @@ class Plants:
                 n = self.m.person(c["aid"]) or self.m.bring(c["aid"])
                 if n is not None:
                     self.rescue(conn, n)
-        if self.open_ == [p.key, sid]:
-            self.panel(conn, p, sid, first=False)
+        if self.open_ == [p.key, sid] or board:
+            self.panel(conn, p, board or sid, first=False)
         return True
 
     @staticmethod

@@ -412,7 +412,7 @@ export function itemIcon(inst) {
   if (!inst) return null;
   const k = inst.k;
   if (inst.look || k.startsWith('rig_')) {
-    const key = 'l:' + (inst.look || k) + '|' + (inst.body || '') + '|' + (inst.rig || '');
+    const key = 'l:' + (inst.look || k) + '|' + (inst.body || '') + '|' + (inst.rig || '') + (inst.cube ? '|cube' + (inst.aid || '') : '');
     if (cache.has(key)) return cache.get(key);
     const c = lookCanvas(inst);
     if (c) { const u = c.toDataURL(); cache.set(key, u); return u; }

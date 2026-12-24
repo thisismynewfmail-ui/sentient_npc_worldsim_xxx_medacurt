@@ -1002,6 +1002,10 @@ class Plant:
                 bad.append("%s is in %d places" % (cid, k))
         inside = {q for s in self.st.values() for q in list((s.get("held") or {}).values()) + [s.get("trunk"), s.get("body"), s.get("got")] + list(s.get("lets") or ()) + list(s.get("with") or ())}
         for cid in self.c:
+            if self.c[cid]["at"][0] == "h":                                   # (in the hands of one of those who work here: staff.py)
+                n = self.m.mgr.active.get(self.c[cid]["at"][1])
+                if n is not None and n.held == "android_part":
+                    continue
             if cid not in seen and cid not in inside:
                 bad.append("%s is nowhere: %s %s" % (cid, self.c[cid]["k"], self.c[cid]["at"]))
         return bad
