@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
+body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
+img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>
+<h1>The devices gallery</h1><p>2026-12-24T23:44:08.588Z - ? - SwiftShader (software): every ms is an upper bound for a GPU</p>
+<h2 id="somnarium">somnarium - Somnarium</h2><table>
+<tr><td class="bad">FAIL</td><td>near (L0, occupied): 9 draws &lt;= 7, 7950 tris &lt;= 8000 (alone: 9 draws, 7950 tris)</td></tr>
+<tr><td class="bad">FAIL</td><td>far (L1, tier 1): 5 draws &lt;= 2</td></tr>
+<tr><td class="ok">PASS</td><td>far triangles 2794 &lt;= 40 % of near 7950</td></tr>
+<tr><td class="ok">PASS</td><td>static vertices 4375 &lt;= 20000, far 1660 &lt;= 6000</td></tr>
+<tr><td class="ok">PASS</td><td>drawn: 4.24 % of its night cell changes (&gt; 0.5 %)</td></tr>
+<tr><td class="bad">FAIL</td><td>glow hue 146 within 25 degrees of its declared palette #a8c8ff (off by 72)</td></tr>
+<tr><td class="ok">PASS</td><td>the light rule: the largest glow step over 180 frames of power and state flips 0.2 &lt;= 0.25</td></tr>
+<tr><td class="ok">PASS</td><td>stand-ins: 3 crowd figures for 3 occupied places</td></tr>
+<tr><td class="ok">PASS</td><td>occupants posed by their kind's hold (somnarium/doze, somnarium/doze, somnarium/doze)</td></tr>
+<tr><td class="ok">PASS</td><td>no device errors (none)</td></tr>
+<tr><td class="ok">PASS</td><td>first build 150.4 ms (with its geometry merge); merges 136.9 ms</td></tr>
+</table>
+<img src="somnarium.png" loading="lazy">
+<h2>every kind together</h2><img src="together.png" loading="lazy">
+</body></html>

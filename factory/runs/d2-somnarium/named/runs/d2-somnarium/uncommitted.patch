@@ -1,79 +1,71 @@
+diff --git a/docs/hollow-kinds/somnarium.md b/docs/hollow-kinds/somnarium.md
+index 4287b01e..ec8f76ba 100644
+--- a/docs/hollow-kinds/somnarium.md
++++ b/docs/hollow-kinds/somnarium.md
+@@ -61,7 +61,7 @@ until a Wright mends it.
+ 
+ | tab | what is on it |
+ |---|---|
+-| Held | her stage and its history, her night, this cycle, breath, energy, strain, her shift; ease her bands, a hand on the rail, speak, tap; free her: wake, wait, lift the bands |
++| Held | her stage and its history, her night, this cycle, breath, energy, strain, her shift; ease her bands, a hand on the rail, speak, tap; free her: wake, wait, lift the bands; or lift every band in the row; or stop the row and open it all |
+ | Machine | the canopy's strength, depth of sleep bed by bed, dials `dim` (toward darker) and `warm` (up to 36.9), what an hour gives back |
+ | Hive | the clock and its bell, the rosters, beds free, how many are due to be called; cut the shift clock |
+ | Looks | the threads' colour and sway, the breath of the ward |
 diff --git a/sentient/hollow/dev_somnarium.py b/sentient/hollow/dev_somnarium.py
-index c35d732e..c03ed947 100644
+index c03ed947..8c6ab9fd 100644
 --- a/sentient/hollow/dev_somnarium.py
 +++ b/sentient/hollow/dev_somnarium.py
-@@ -182,6 +182,33 @@ def first_name(H, nid):
-     return str(H.name_of(nid) or "someone").split()[0]
- 
- 
-+class Reads(dict):
-+    """A place's values: what the chips of the row show at once, the rest worked out when one of it is asked for (three of
-+    the four places a pass looks at are asked for their chip alone)."""
-+    __slots__ = ("rest",)
-+
-+    def __init__(self, chip, rest):
-+        super().__init__(chip)
-+        self.rest = rest
-+
-+    def fill(self):
-+        rest, self.rest = self.rest, None
-+        if rest is not None:
-+            self.update(rest())
-+
-+    def __contains__(self, k):
-+        return dict.__contains__(self, k) or (self.fill() or dict.__contains__(self, k))
-+
-+    def __missing__(self, k):
-+        if self.rest is None:
-+            raise KeyError(k)
-+        self.fill()
-+        return self[k]
-+
-+    def get(self, k, d=None):
-+        return self[k] if k in self else d
-+
-+
- @register
- @from_spec
- class Somnarium(Kind):
-@@ -585,16 +612,23 @@ class Somnarium(Kind):
-         return {"slp": bed_stage(r, H.now())}
- 
-     def vals(self, H, hive, dev, slot, n, sm):
--        now, st, occ = H.now(), dev.get("st") or {}, dev.get("occ") or [None] * ROW["slots"]
-+        now, occ = H.now(), dev.get("occ") or [None] * ROW["slots"]
-         nid = occ[slot] if slot is not None and slot < len(occ) else None
-         r = self.look(dev, slot) if nid else dict(FRESH)
-         stg = bed_stage(r, now) if nid else 0
-+        return Reads({"stage_word": STAGES[stg] if nid else "empty",
-+                      "nrg": "" if n is None else "energy %d%%" % round(100.0 * clamp(n.body.energy))},
-+                     lambda: self.board(hive, dev, slot, n, nid, r, stg, occ, now))
-+
-+    def board(self, hive, dev, slot, n, nid, r, stg, occ, now):
-+        """The rest of vals(): one place's instruments, the clock and the row."""
-+        st = dev.get("st") or {}
-         cyc = int(r["sl"] // CYCLE_S)
-         sh, sn = shift_of(hive), A.shift_n(now)
-         cut = bool(sh.get("cut"))
-         to_bell = max(0.0, A.shift_start(sn + 1) - now)
-         line, grp = line_of(hive, nid) if nid else (None, None)
--        beds = []                                                # (this runs once a place, four times a pass: nothing twice)
-+        beds = []                                                # (a panel's every pass comes through here: nothing twice)
-         for i in range(ROW["slots"]):
-             o = occ[i] if i < len(occ) else None
-             q = r if i == slot else self.look(dev, i) if o else None
-@@ -605,12 +639,12 @@ class Somnarium(Kind):
-         eff = effort(hive, dev)
-         hz = (0.25, 0.23, 0.17, 0.21)[stg]
-         return {
--            "stage": stg, "stage_word": STAGES[stg] if nid else "empty",
-+            "stage": stg,
-             "asleep": "empty" if not nid else T.held_words(r["sl"]) if r["sl"] > 0 else "not yet", "cycle": cyc + 1 if r["sl"] > 0 else 0,
-             "waking": r["wk"] is not None, "awake": bool(nid) and stg == 0,
-             "up": bool(nid) and stg == 0 and r["wk"] is not None, "here": n is not None, "prog": round(prog, 2),
-             "wake_word": "waking" if 0.0 < prog < 1.0 else "awake" if nid and stg == 0 else "asleep" if nid else "empty",
--            "eased": bool(r["eased"]), "nrg": "" if n is None else "energy %d%%" % round(100.0 * clamp(n.body.energy)),
-+            "eased": bool(r["eased"]),
-             "breath": {"hz": hz if nid else 0.0, "amp": (0.35, 0.5, 0.8, 0.55)[stg] if nid else 0.0, "ph0": slot or 0},
-             "cycle_c": {"pts": [], "now": 0.0} if not nid else {"pts": [[round(x0, 2), 1], [round(x0 + 1.5 * light, 2), 1], [round(x0 + 1.5 * light, 2), 2],
-                                 [round(x0 + 1.5 * (light + deep), 2), 2], [round(x0 + 1.5 * (light + deep), 2), 3],
+@@ -748,7 +748,7 @@ class Somnarium(Kind):
+             Step(None, done=lambda v: v["up"], run=lambda v: v["waking"] and not v["awake"], prog=lambda v: v["prog"],
+                  label="She is waking"),
+             Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["up"], why="Wake her first.")])],
+-        override="Open every band", hive_verbs=("restart", "retune"),
++        override="Stop the row, open it all", hive_verbs=("restart", "retune"),
+         slotmap={"layout": "row4", "fields": [("stage", "Sleep", "", "fn:stage_word"), ("energy", "Energy", "", "fn:nrg")],
+                  "names": ["by the aisle", "second", "third", "by the root"]},
+         vit=("hr", "stress", "energy", "temp", "con"), states={"resting": ("Resting", 0)},
+diff --git a/sentient/hollow/klines/somnarium.py b/sentient/hollow/klines/somnarium.py
+index dc56ed17..1ecb1e65 100644
+--- a/sentient/hollow/klines/somnarium.py
++++ b/sentient/hollow/klines/somnarium.py
+@@ -15,6 +15,7 @@ LINES = {
+         ("The threads are brighter over her. She's a good sleeper.", "Look at it shine over her. She'd sleep through hell, that one."),
+         ("Nothing hurts. I'd forgotten what that was like.", "Nothing hurts. Gods, I'd forgotten that was allowed."),
+         ("I could smell bread. There's no bread here, is there?", "I could smell bread, I swear it. There's no damned bread, is there?"),
++        ("They let me sleep so I'll last. You rest a horse the same way.", "They let me sleep so I'll last. You'd rest a damned horse the same way."),
+     ],
+     "somnarium.drift": [
+         ("Like rain, that light. Rain on the pond in {town}.", "Like rain on the pond in {town}, damn it, just like that."),
+@@ -28,6 +29,7 @@ LINES = {
+         ("I hear every one of them breathing. Every one.", "I can hear every one of them breathing and I could scream, damn it."),
+         ("{kin} used to say, think of nothing. How do you think of nothing?", "Think of nothing, {kin} said. How the hell do you think of nothing?"),
+         ("Something walks past at the end of the row. There. Again.", "There it goes again, past the end of the row. Bastard."),
++        ("I count who gets up at the bell, and I count who comes back.", "I count who gets up at the bell and who comes back. The bloody numbers don't match."),
+     ],
+     "somnarium.whisper": [
+         ("Are you asleep? No? Me neither.", "You asleep? No? Me bloody neither."),
+@@ -35,6 +37,7 @@ LINES = {
+         ("What do they have you do, out there? My arms still think they're at it.", "What have the bastards got you doing? Gods, my shoulders."),
+         ("When the bell goes, get up slow. They don't mind slow.", "When that bloody bell goes, get up slow. They don't mind slow."),
+         ("Tell me something from outside. Anything. What did you cook?", "Tell me something from outside. Any damned thing. What did you cook?"),
++        ("Where do they put you when sleep doesn't mend you any more? Don't answer.", "Where do the bastards put you when sleep doesn't mend you? No. Don't answer."),
+     ],
+     "somnarium.dream": [
+         ("...shut the gate, the hens are out...", "...shut the damned gate, the hens are out..."),
+@@ -53,6 +56,7 @@ LINES = {
+         ("Already? I only just lay down.", "Already? I only just lay down, damn you."),
+         ("That one means me. I know it by the sound now. I hate that.", "That one means me. I know the damned thing by ear now. Hate that."),
+         ("That bell again. I'll hear it when I'm ninety.", "That bell. Gods, I'll hear it when I'm ninety."),
++        ("Ache all gone. Good as new. That's what frightens me.", "Good as new, damn them. Like a blade they've put an edge back on."),
+     ],
+     "somnarium.nightmare": [
+         ("Where - no - oh. Oh. It's only the threads.", "Where the - what room - oh. Hell. It's only the threads."),
+@@ -84,7 +88,7 @@ THOUGHTS = {
+     "somnarium.enter": ["It's soft. Don't trust soft.", "Someone lay here before me. It's still warm.", "The bands aren't tight. Why aren't they tight?"],
+     "somnarium.wake": ["For a moment I didn't know I was here.", "How many hours until the bell?", "My shoulders have come down from my ears."],
+     "somnarium.drift": ["The threads go up. The threads come down.", "I could stay. That's the awful part.", "Heavy arms. Whose arms?"],
+-    "somnarium.lie_awake": ["So much breathing, and some of it is mine.", "Tomorrow I'll be slow, and they'll see.", "Who is lying in my bed at home?"],
++    "somnarium.lie_awake": ["So much breathing, and some of it is mine.", "Tomorrow I'll be slow, and they'll see.", "Whose dent is this in the pad? It isn't mine.", "Who is lying in my bed at home?"],
+     "somnarium.whisper": ["She has a kind voice when she's tired.", "Keep it low. Lower than the threads.", "Somebody knows my name in here now."],
+     "somnarium.dream": ["The road, the gate, the dog coming out.", "The kitchen. The lamp. Nobody missing.", "I can fly if I don't think about it."],
+     "somnarium.sleep": ["...", "Down, down, like a stone in a well.", "Quiet."],

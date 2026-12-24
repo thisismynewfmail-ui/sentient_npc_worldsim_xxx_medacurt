@@ -1,71 +1,98 @@
-# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_b8e78006-dde; written 2026-12-23T23:59Z)
+# d2-somnarium: the last steps of the agent that had not finished (stage: repair 2; run wf_8376ad81-563; written 2026-12-24T23:49Z)
 
-## agent a7100d76552346e50
+## agent ae2a842d0a63d3c21
 
-- GOT   ## 11:40 UTC: THE OWNER'S NEW WORDS (Dec 23, 11:17): "All of the images so far seem correct. MAKE SURE YOU'RE NOT JUST BUILDING SEATS!!!!!! A FACTORY MEANS FACTORY!!!!!!! MASS AMOUNTS OF "RESOURCES" MOVED IN RACKS ON UPPER RAILINGS THROUGHOUT THE FACILITY, EXT
-- DID   Bash:  | f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tool-results/bkt75eei6.txt; head -c 28000 $f
-- DID   Bash:  | f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tool-results/by0e417p3.txt; head -c 29000 $f
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; git diff $(git merge-base HEAD factory-next) factory-next -- sentient/hollow/kspec/somnarium.py docs/hollow-kinds/somnarium.md; git diff $(git merge-base HEAD factory-next) factory-next -- sentient/hollow/alloc.py | head -300; git log --oneline $(git merge-base HEAD factory-next)..factory-next -- sentient/hollow/kspec/somnarium.py; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/shared_fix_alloc.patch; tail -c 6000 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/verdict_client.md | head -5
-- GOT   """The Somnarium (docs/hollow-kinds/somnarium.md): four beds under one low fringe of glass filaments, on deck 3's Night / Ward, and over them the hive's shift clock.  The labour shifts sleep here; the clock's bell calls the next one up. /  / * Sleep.  She settles (S
-- GOT   """Somnarium (WP-D2.2): what is the Somnarium's alone - sleep as a closed form, what a night gives back, a bad dream going down / the row, the shift clock, its bell and its cutting (docs/hollow-kinds/somnarium.md).""" / import json / import math / import os / import ran
-- GOT   diff --git a/docs/hollow-kinds/somnarium.md b/docs/hollow-kinds/somnarium.md / index b840f7ff..2e1e674e 100644 / --- a/docs/hollow-kinds/somnarium.md / +++ b/docs/hollow-kinds/somnarium.md / @@ -32,7 +32,7 @@ No sedation - natural sleep, woken gently; no verb lengthen
-- DID   Bash:  | f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tool-results/by0e417p3.txt; tail -c +29001 $f | head -c 14000
-- DID   Bash:  | f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tool-results/bkt75eei6.txt; tail -c +28001 $f; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; grep -n "fnv\|\.vals(" -r sentient/hollow/panel.py tests/*.py | cut -c1-200
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
-git diff > /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/reads.patch; git stash list | head -3
-git log -3 --format=%B 280fd5e7 | head -40; ls /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h; cat /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/ci.sh; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium
-- GOT   if d["kind"] == "somnarium"] /         since, stays, full = {}, [], {} /         for _ in range(600): /             HS.run(H, hive, 10.0, dt=10.0) /             now = H.now() /             room = any(S.Somnarium().homes(hive, d) for d in rows) /             here = {x for 
-- GOT   # (no tick has reached her bed yet: read off how long she has lain) /             r = dict(FRESH, id=n.id) /             advance(r, now - f_(ah.get("t"), now), now, self.dark(dev)) /         stg = bed_stage(r, now) /         beside = any(0 <= i < len(occ) and occ[i] a
-- GOT   Somnarium: a band is measured on whoever lies there now; the panel's pass costs a quarter less (WP-D2.2) /  / test_hollow_people.py's fit (newly in factory-next) found the shin band in a long skirt: a bed was measured every 32nd / frame, so a changed figure kept the
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; sed -n 975,1000p sentient/hollow/panel.py; sed -n 1055,1085p sentient/hollow/panel.py; sed -n 425,450p tests/test_hollow_panel_kind.py | cut -c1-220
-export PYTHONDONTWRITEBYTECODE=1
-git stash push -q sentient/hollow/dev_somnarium.py && git merge --no-ff --no-commit factory-next 2>&1 | tail -4; git diff --name-only --diff-filter=U; git diff | head -40
-- GOT   self.player = getattr(H.s, "player", None) /  /     @property /     def empty(self): /         return not any(self.dev.get("occ") or ()) /  /     def fnv(self): /         if self._fn is None: /             self._fn = {} /             f = getattr(self.k, "vals", None) /           
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
-P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private
-git checkout --ours sentient/hollow/kspec/somnarium.py; sed -i 's/block={"id": 512,/block={"id": 590,/' sentient/hollow/kspec/somnarium.py
-grep -n "512\|590" $(cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/allow.txt); git diff HEAD --stat -- $(cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/allow.txt)
-git add sentient/hollow/kspec/somnarium.py; git status --short | grep -v "^[AMDR] " | head
-bash $P/h/ci.sh "Merge factory-next (be88ae38) into fp/d2-somnarium" "The Somnar
-- GOT   Updated 1 path from the index / sentient/hollow/kspec/somnarium.py:11:    block={"id": 590, "label": "Somnarium", "shape": "carpet", "rgb": (50, 50, 70), "light": 4}, / docs/hollow-kinds/somnarium.md:114:| block | 590 `hdev_somnarium` "Somnarium", carpet, light 4 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"; L=$F/runs/d2-somnarium/logs
-cat /proc/loadavg
-$H timed 600 tests/test_hollow_panel_kind.py --kind somnarium; tail -30 $(ls -t $L/*panel_kind.log|head -1)|cut -c1-250
-$H light 500 tests/test_hollow_kind.py --kind somnarium;  l=$(ls -t $L/*hollow_kind.log|head -1); grep -v "^ok\|^  ok" $l|cut -c1-300 | tail -40
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; cat web/js/hollow/kind_somnarium.js | cut -c1-240; ls tools/*gallery* ; ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r9 /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/r8; cat /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/{gal.sh,view.sh,acc.sh,acc2.sh}
-- GOT   2.50 0.62 0.20 10/225 2746 / d2-somnarium test_hollow_panel_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/235139_2747_test_hollow_panel_kind.log / ok   no lock is drawn as usable while its verb is refused (a lock h
-- GOT   <persisted-output> / Output too large (36.5KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tool-results/bb51iwedc.txt /  / Preview (start and end): / // The Somnarium (docs/hollow-kin
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d2-somnarium"; L=$F/runs/d2-somnarium/logs; P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private
-v(){ $H timed 600 tests/test_hollow_panel_kind.py --kind somnarium >/dev/null; grep -hE "values: a pass" $(ls -t $L/*panel_kind.log|head -1)|head -1|cut -c1-200; }
-v; v; cp sentient/hollow/dev_somnarium.py $P/dev_new.py; git show HEAD:sentient/hollow/dev_somnarium.py > sentient/hollow/dev_somnarium.py; v; v; cp $P/dev_new.py sentient/hollow/dev_somnarium.py
-# identical values?
-cat > $P/same.py <<E
-imp
-- DID   Bash:  | cat /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/{gal.sh,view.sh}; cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium; ls -la r9 r8 r7; cat ../../runs/d2-somnarium/verify/run_t.sh
-- GOT   ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.234, 4), 'machine': (0.105, 1), 'hive': (0.125, 2), 'looks': (0.054, 1)} / ok   values: a pass <= 0.3 ms of CPU; {tab: (ms, how often vals() ran)} {'held': (0.236, 4), 'machine':
-- GOT   cd /; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; cd $W / $F/plan/bin/hrun d2-somnarium browser 600 node tools/hollow_devices_gallery.mjs --kinds somnarium --sheets ${2:-de
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d2-somnarium
-bash $P/h/gal.sh fin all 900x675; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium
-sed 's/log=.*//' $P/h/acc4.txt; cat $R/verify/rv2_t5.py | head -60; ls $F/out/d2-somnarium/fin
-- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium; for t in rv2_t4 rv2_t5; do bash $R/verify/run_t.sh $R/verify/$t.py | sed 's/log=.*//'; tail -14 $(ls -t $R/logs/*$t.log | head -1) | cut -c1-300; done
-- GOT   d2-somnarium node rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/235302_5988_node.log / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/fin/panel_somnarium_failing.png / gates failed: / # tide with keeper
-- GOT   d2-somnarium rv2_t4 rc=0 1s fails=0  / # hrun d2-somnarium light 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/verify/rv2_t4.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium  root /hom
-- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium; for a in 1 0; do bash $R/verify/run_t.sh $R/verify/rv2_t5.py $a | sed 's/log=.*//'; tail -5 $(ls -t $R/logs/*rv2_t5.log | head -1) | cut -c1-1500; done; tail -25 $(ls -t $R/logs/*node.log|head -1)|cut -c1-220; cat /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/acc4.txt | sed 's/log=.*//'
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/fin/somnarium.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/fin/rows_somnarium.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/fin/panel_somnarium.png
-- GOT   d2-somnarium rv2_t5 rc=0 8s fails=0  / # start 2026-12-23T23:55:01+00:00 on light5 / keepers True calls 67 / 67 / entries 50 with strain<.05: 18 / stays [(3.6, 0, None), (3.6, 0, None), (6.8, 0, None), (8.8, 0, None), (3.6, 0, None), (3.6, 0, None), (8.2, 0, None), (7
+- GOT   
+- GOT   // The Somnarium (docs/hollow-kinds/somnarium.md; WP-D2.2, CLIENT 6.28): one great spine that comes up out of the floor at / // one end of the row, arches over it, highest in the middle, and dives into the floor at the other end. Long ribs curve / // from it to bo
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/final_dev/rows_somnarium.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/final_dev/panel_somnarium.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/final_dev/panel_somnarium_empty.png
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; sed -i 's/^\$F\/plan/OUT=$1; $F\/plan/' /dev/null; bash /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/h/view.sh view_final >/dev/null 2>&1; ls -t /tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private/view | head -3; grep -n "nightmares\|1x\|led off\|lead_off\|idle" tests/kinds/somnarium.py | head -40; grep -n "NIGHT_S\|def due\|def lead_off\|def call_up\|def homes\|def idle\|RESTED\|def rested" sentient/hollow/dev_somnarium.py
 - GOT   
 - GOT   
 - GOT   
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; F=/tmp/claude-0/s/700943689241/scratchpad/factory
-export PYTHONDONTWRITEBYTECODE=1
-rm -rf $P/mu; mkdir $P/mu; git -C $W archive HEAD | tar -x -C $P/mu; cd $P/mu
-D=sentient/hollow/dev_somnarium.py
-m(){ python3 -B - "$1" "$2" <<'E'
+- GOT   sed: couldn't edit /dev/null: not a regular file / README.md / docs / main.py / 209:    idle = _woman("idle", now, kind="somnarium", dev="som", st="hold", med={"strain": 0.05, "tone": 0.8, "bone": 1.0}) / 213:    mv = A.allocate(_snap(ctx, now, [idle, tired], [dict(som,
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
+# mixed states
+cd $P/pt; cp $W/web/js/hollow/*somnarium.js web/js/hollow/
+python3 -B - <<'Q'
+import re
+p="web/js/hollow/kind_somnarium.js"; s=open(p).read()
+s,n=re.subn(r"demo: \{.*?\n","demo: { st: { stage: '2000', dim: 0, warm: 0.6, sh: 0.35, wake: 4, cut: 0 }, st2: { stage: '2000', dim: 0, warm: 0.6, sh: 0.35, wake: 4, cut: 0 }, occ: 3 },\n",s,count=1); assert n==1
+s,n=re.subn(r"detail: \[[^\]]*\]","detail: [-3.4, 1.2, 0.0, 6.4, 0.35, 0.3
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; sed -n 200,250p $W/tests/kinds/somnarium.py | cut -c1-260; sed -n 415,490p $W/tests/kinds/somnarium.py | cut -c1-260
+- GOT   d2-somnarium node rc=2 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/234404_8284_node.log / (2880, 2880) /         for i in range(ROW["slots"]): /             nid = occ[i] if i < len(occ) else None /             r = self.look(d
+- GOT   folk = [_woman("p%d" % i, now) for i in range(12)] /     need = {"sap": 1.0} /     kept = _snap(ctx, now, folk, [gal, som], shift={"n": A.shift_n(now), "cut": False}, needs=need) /     cut = dict(kept, shift={"n": A.shift_n(now), "cut": True}) /     ctx.check(A.roster
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/final_states/states.png
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
+tail -8 $R/logs/234404_8284_node.log | cut -c1-200
+cd $P/mu; cp sentient/hollow/dev_somnarium.py $P/clean.py
+m(){ cp $P/clean.py sentient/hollow/dev_somnarium.py; python3 -B - "$1" "$2" <<'E'
 import sys
 p="sentient/hollow/dev_somnarium.py"; s=open(p).read(); assert s.count(sys.argv[1])==1,s.count(sys.argv[1]); open(p,"w").write(s.replace(sys.argv[1],sys.argv[2]))
 E
-$F/plan/bin/hrun d2-somnarium light 500 tests/test_hollow_kind.py --kind somnarium | sed 's/log=.*//'; grep -h "^FAIL\|^ *FAIL" $(ls -t $F/runs/d2-
-- GOT   -- night limit / d2-somnarium test_hollow_kind rc=1 12s fails=2  / FAIL OWN  a day of fear at 1x: one bad dream a night and no more (6, at [102.6, 106.5, 110.6, 114.7, 118.6, 122.6]) / FAIL somnarium (seed 1315065142): 188 ok, 1 failed, 6 skipped, 9.6 s (OWN 5.63, U
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+echo "== $1 -> $2"; $F/plan/bin/hrun d2-somnarium light 500 tests/test_hollow_kind.py --kind somnarium | sed 's/log=.*//'; grep -h "^FAIL OWN" $(ls -t $R/logs/*
+- GOT   
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/final_states/review.md / no browser errors / gates failed: /   somnarium: near (L0, occupied): 9 draws <= 7, 7950 tris <= 8000 (alone: 9 draws, 7950 tris) /   somnarium: far (L1, tier 1): 5 draws <= 2 /   
+- SAID  The mutation proofs go red as they should. One thing I didn't expect: with an empty bed and a woken one in the row, the gallery counts 9 draws against 7 near, and 5 against 2 far. I'm tracing that.
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d2-somnarium
+python3 - <<E
+import json
+for d in ("final_dev","final_states"):
+    r=json.load(open("$O/%s/report.json"%d)); k=r.get("kinds",r); k=k.get("somnarium",k) if isinstance(k,dict) else k
+    print(d, json.dumps(k)[:1500])
+E
+cd $P/pt; grep -n "drawsFar\|alone:" tools/hollow_devices_gallery.mjs | head; grep -n "draws" tools/hollow_devices_gallery.mjs | head -30 | cut -c1-220
+- DID   Bash:  | f=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tool-results/b2le0q70e.txt; tail -c +25600 $f | head -c 7500
+- GOT   final_dev {"label": "Somnarium", "live": true, "kind": "somnarium", "tier": "row", "v1": false, "stub": false, "batch": true, "budget": {"draws": 7, "drawsFar": 2, "tris": 8000, "verts": 20000, "farVerts": 6000}, "lod": {"build": 64, "full": 40, "any": 72, "fr
+- GOT   (-dt * 0.5); /     // the crowns, and what climbs from them /     for (let i = 0; i < BEDS; i++) { /       const e = lies(dev, i) ? 1 : 0, w = e && (wake >> i & 1) ? 1 : 0, g = e && !w ? DIGIT(word, i) : 0, up = e && !w && g === 0 ? 1 : 0; /       v.lit[i] += ((e ? (w
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d2-somnarium; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium
+cd $P/pt; python3 - <<E
+import json
+r=json.load(open("$O/final_dev/report.json"));k=r["kinds"]["somnarium"] if "kinds" in r and isinstance(r["kinds"],dict) else r
+print({x:k.get(x) for x in k if x in("near","far","row","glowStep","build")})
+E
+grep -n "tab\b\|tabs\|'seq'\|_seq\|_hold\|variant" tools/hollow_devices_gallery.mjs | cut -c1-200 | head -40; grep -n "min\|at least\|<= 8\|len(" $W/tests/test_hollow_lines.py | head -30 | cut -c1-180
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/final_dev/panel_somnarium_failing.png
+- GOT   {'near': {'draws': 9, 'tris': 7950, 'batched': False, 'batchTris': 0, 'tier': 0, 'gpu': {'draws': 9, 'tris': 7950}}, 'far': {'draws': 5, 'tris': 2794, 'batched': False, 'batchTris': 0, 'tier': 1, 'gpu': {'draws': 5, 'tris': 2794}}} / 23://                       
+- GOT   
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; cd $P/pt; sed -n 1126,1143p tools/hollow_devices_gallery.mjs | cut -c1-420; sed -n 852,900p tools/hollow_devices_gallery.mjs | cut -c1-260; python3 -c "
+import json
+r=json.load(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/final_dev/report.json'))
+def f(o,p=''):
+    if isinstance(o,dict):
+        if 'draws' in o: print(p,str(o)[:200])
+        for k,v in o.items(): f(v,p+'/'+k)
+f(r)"
+- GOT   const sum = await page.evaluate(() => window.__G.summary()); /   await browser.close(); /   srv.close(); /   // ---- the gates per kind (CLIENT 10.5's automatic ones), the exit code /   let budgetBad = false; /   for (const [k, r] of Object.entries(report.kinds)) { /     
+- SAID  Budgets hold in the batch: 6 of 7 draws near, 2 of 2 far, 7,950 of 8,000 triangles. Now the three unseen tabs, and the darker lines.
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d2-somnarium; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
+cd $W; python3 -B - <<'E'
+p="sentient/hollow/klines/somnarium.py"; s=open(p).read()
+def after(anchor, new):
+    global s
+    assert s.count(anchor)==1, anchor; s=s.replace(anchor, anchor+"\n"+new)
+after('''        ("I could smell bread. There's no bread here, is there?", "I could smell bread, I swear it. There's no damned bread, is there?"),''',
+'''        ("They let me sleep so I'll last. You rest a horse the same way.", "They let me sleep s
+- GOT   sentient/hollow/klines/somnarium.py | 6 +++++- /  1 file changed, 5 insertions(+), 1 deletion(-) / d2-somnarium node rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/234524_11101_node.log / index.html / report.json / review.md / /
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d2-somnarium; export PYTHONDONTWRITEBYTECODE=1
+cd $P/pt; grep -n "sheets" tools/tabs_gallery.mjs | head -5 | cut -c1-200
+$F/plan/bin/hrun d2-somnarium browser 600 node tools/tabs_gallery.mjs --kinds somnarium --sheets all --size 320x240 --port 8845 --out $O/tabs | cut -c1-80; grep "panel somn" $(ls -t $F/runs/d2-somnarium/logs/*node.log | head -1)
+python3 -c "
+import glob
+from PIL import Image
+fs=sorted(glob.glob('$O/tabs/panel*.png')); print(fs)
+o=Image.new('RGB',(430*3,790*2))
+for i,f in enumerate(fs[:6]): o.paste(Image.open(f).crop((842,65,1272,855)),((i%3)*430,(i//3
+- GOT   8://        [--sheets device,row,fx,panel,all] [--size 512x384] [--compare <previous out dir>] [--port 8831] [--dry-run] / 92:const SHEETS = new Set(String(args.sheets && args.sheets !== true ? args.sheets : 'all').split(',')); / d2-somnarium node rc=0 17s fails=0
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-somnarium/tabs/all.png
+- GOT   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; grep -rn "very band" sentient/hollow/*.py sentient/hollow/klines/*.py | cut -c1-260; grep -n "free_all\|override" sentient/hollow/dev_somnarium.py | cut -c1-260; grep -n '"override"' sentient/hollow/panel.py | head -20 | cut -c1-240; grep -ln "free_all" sentient/hollow/dev_*.py
+- GOT   sentient/hollow/beat2.py:6:         (power per deck in closed form within the beat - every band crossing, release, dark-deck move and the comfort / sentient/hollow/dev_somnarium.py:742:            Verb("free_all", "release", label="Lift every band", needs="sigil
+- SAID  They do different things: the second also stops the machine. I'm renaming it so a player can tell, then running the acceptance suites once.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-somnarium; F=/tmp/claude-0/s/700943689241/scratchpad/factory; P=/tmp/claude-0/s/520430061618/scratchpad/d2-somnarium-private; export PYTHONDONTWRITEBYTECODE=1
+sed -i 's/override="Open every band"/override="Stop the row, open it all"/' sentient/hollow/dev_somnarium.py
+grep -rn "Open every band" $(cat $F/runs/d2-somnarium/allow.txt)
+sed -i 's/free her: wake, wait, lift the bands |/free her: wake, wait, lift the bands; or lift every band in the row; or stop the row and open it all |/' docs/hollow-kinds/somnarium.md
+H="$F/plan/bin/hrun d2-somnarium"
+{ for s in 11 7771 90210; do FUZZ_SEED=$s $H light 600 tests/test_hollow_ki

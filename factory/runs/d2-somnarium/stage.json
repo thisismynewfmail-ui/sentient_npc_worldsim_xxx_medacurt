@@ -11,8 +11,8 @@
   }
  },
  "id": "d2-somnarium",
- "run": "wf_b8e78006-dde",
- "started": "2026-12-23T23:50:44.685Z",
+ "run": "wf_8376ad81-563",
+ "started": "2026-12-24T23:41:05.836Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a7100d76552346e50",
+   "ae2a842d0a63d3c21",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-somnarium",
- "head": "a0cf0c1c4ab35a642bd1f17421e28ad86e63b57d",
- "uncommitted": 0,
- "as_of": "2026-12-23T23:59Z"
+ "head": "a5d3d723f2caf6c0620681796f01eae9772b3de1",
+ "uncommitted": 3,
+ "as_of": "2026-12-24T23:49Z"
 }
