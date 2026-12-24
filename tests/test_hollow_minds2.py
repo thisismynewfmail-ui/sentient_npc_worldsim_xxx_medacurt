@@ -2250,10 +2250,11 @@ class Crowded(Doing):
 def choosing(H, hive, ctx, ns, secs, round_s=5.0, each=None, dt=0.05):
     """Each does what her own mind offers her most of all - her run, or keeping with the one who went first -, asked once a
     second, and the hive's own round shuts and locks what they leave open with nobody by it (manager._doors_warden: every
-    round_s).  Until they have both tried the gate.  {nid: [what she began, in turn]}."""
+    round_s; 0: at once - and each door once behind the first of ns with the next one beside its leaf, not in it, too
+    late).  Until they have both tried the gate.  {nid: [what she began, in turn]}."""
     door = B.bid("hollow_door")
     w = H.s.world
-    did, cur, t, last = {n.id: [] for n in ns}, {}, 0.0, 0.0
+    did, cur, t, last, behind = {n.id: [] for n in ns}, {}, 0.0, 0.0, set()
     while t < secs:
         t += dt
         H.s.clock.t += dt
@@ -2261,10 +2262,13 @@ def choosing(H, hive, ctx, ns, secs, round_s=5.0, each=None, dt=0.05):
         if t - last >= round_s:
             last = t
             for d in hive["a"]["doors"]:
+                late = 1.1 if round_s or d["id"] in behind else 0.8
                 for c in d["cells"]:
                     if d["role"] == "pen" or w.get(*c) != door or w.get_meta(*c) & B.DOOR_LOCKED and not w.get_meta(*c) & 4 \
-                            or any(abs(n.pos[1] - c[1]) < 2.0 and math.dist((n.pos[0], n.pos[2]), (c[0] + 0.5, c[2] + 0.5)) < 1.1 for n in ns):
+                            or any(abs(n.pos[1] - c[1]) < 2.0 and math.dist((n.pos[0], n.pos[2]), (c[0] + 0.5, c[2] + 0.5))
+                                   < (1.1 if n is ns[0] else late) for n in ns):
                         continue
+                    behind.add(d["id"])
                     for y in (c[1], c[1] + 1):
                         w.set(c[0], y, c[2], door, (w.get_meta(c[0], y, c[2]) & ~4) | B.DOOR_LOCKED)
         for i, n in enumerate(ns):
@@ -2375,9 +2379,11 @@ def sec_decks(seed):
                     "knows": sorted(sum(1 for i in SOC.soc_of(H, n.id)["know"] if SOC.ensure(hive)["rum"][i]["k"] == "door") for n in ns)}
     one = ran["in its rounds"]
     check(one["did"] == {"xa": [("hollow_escape", 3)], "xb": [("hollow_stay_with", 3)]} and one["decks"] == [0, 0] and not one["tele"]
-          and one["hop"] < 0.6 and one["walked"][1] < one["walked"][0] + math.dist(p, q) + 8.0 and one["far"] < math.dist(p, q) + 4.0,
+          and one["hop"] < 0.6 and one["walked"][1] < one["walked"][0] + math.dist(p, q) + 8.0 and one["far"] < math.dist(p, q) + 4.0
+          and min(one["knows"]) >= 2,
           "as their own minds have it, a plan and the sap run out: one goes, the other keeps with her in one go, from deck 3 to the gate - "
-          "no way round, nothing walked twice, the stairs between them or not (%s)" % one)
+          "no way round, nothing walked twice, the stairs between them or not; a door that gave to both of them, both know for one that "
+          "does (%s)" % one)
     two = ran["at once"]
     check(two["decks"] == [0, 0] and not two["tele"] and two["hop"] < 0.6 and two["did"]["xb"][0] == ("hollow_stay_with", 3)
           and all(x[0] == "hollow_stay_with" or x[1] < 3 for x in two["did"]["xb"]) and min(two["knows"]) >= 2

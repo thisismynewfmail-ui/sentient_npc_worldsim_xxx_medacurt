@@ -4736,7 +4736,9 @@ class HollowStayWith(AtDoor, A.Action):
         _halt(self)
         H = _H(ctx)
         if way_open(ctx.world, door_leaves(_hive(H, npc) if H is not None else None, ctx.world, *was)):
-            return None                                       # (it gave: on with her)
+            if self.pushed:
+                self._saw_door(npc, ctx, was)                 # (it gave to the two of them: she knows it for one that does)
+            return None                                       # (on with her)
         saw = ctx.now() - float(o.d.get("hollow_gate", -1e9) or -1e9) < 3.0
         if self.ct < 1.5 and not saw:
             return None                                       # (she had hardly laid a hand on it, and something else drew the
