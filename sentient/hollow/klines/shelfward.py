@@ -15,6 +15,7 @@ LINES = {
         ("The floor's warm where the lamp is. Small mercies.", "The floor's warm by the lamp. That's all the bloody mercy there is."),
         ("I had a bed under a window once. East side.", "I had a bed under a window once. Gods, I had a window."),
         ("Just my eyes. I'm only resting my eyes.", "Just my eyes. They can bloody well wait while I rest my eyes."),
+        ("They're saving me. That's what a larder is, isn't it?", "They're saving me. A larder, that's what this is. A damned larder."),
     ],
     "shelfward.pace": [
         ("Two paces, turn. That's the mill bridge. Two paces, turn.", "Two paces, turn. That's the mill bridge, and damn these walls."),
@@ -62,6 +63,7 @@ LINES = {
         ("Nobody even hates us here. We're only kept.", "They don't even hate us. We're bloody kept, that's all."),
         ("Leave me be. Please. Talk to the one on the other side.", "Leave me be, damn it. Talk to the other side."),
         ("I can't remember the colour of my own door.", "Gods. I can't remember the colour of my own door."),
+        ("They keep what still gives. I've counted what I have left to give.", "They keep what still gives. I've bloody counted what's left of me."),
     ],
     # ---- what the tier does
     "shelfward.grille": [
@@ -69,6 +71,7 @@ LINES = {
         ("Someone's going out. Or someone's coming in.", "Someone's going. Or some other poor soul's coming in, damn them."),
         ("Call your numbers. Quick, call your numbers.", "Call your numbers. Quick, damn it, who's missing?"),
         ("It hisses first. Remember that. Hiss, then it lifts.", "It hisses, then the bloody thing lifts. Remember that."),
+        ("Say her name while she can still hear it. Nobody knocks back from where that goes.", "Say her name, damn it, while she can hear. Nobody knocks back from there."),
     ],
     "shelfward.bowl": [
         ("It tastes of nothing. I never knew nothing had a taste.", "It tastes of nothing. Bloody nothing, warm."),
@@ -124,7 +127,7 @@ THOUGHTS = {
     "shelfward.sing": ["The one at the end has the low part.", "It fills the whole shelf when we all do it.", "Second verse. It had a river in it."],
     "shelfward.comfort": ["Say it steady, even if it isn't.", "It's easier when it's somebody else's fear.", "Her fingers are so cold."],
     "shelfward.still": ["Not a toe. Not a toe till they put the lamps out.", "Heavy. Heavier.", "They'll think we're ill. Let them."],
-    "shelfward.despair": ["The wall doesn't want anything from me.", "Somebody was humming. It's stopped.", "What day do I tell myself it is?"],
+    "shelfward.despair": ["The wall doesn't want anything from me.", "Somebody was humming. It's stopped.", "What day do I tell myself it is?", "I worked it out. We're not resting. We're keeping."],
     "shelfward.grille": ["Not mine. Not mine this time.", "Nine of us now. Or ten again.", "It sounded close to the end."],
     "shelfward.bowl": ["Swallow. You'll want your legs.", "Same taste as yesterday. So there was a yesterday.", "She always gives a little back to the floor."],
     "shelfward.call": ["Hold on to the bars.", "It sounds like being fetched home. It isn't.", "Bite your tongue and count."],
