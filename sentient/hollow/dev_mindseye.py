@@ -62,7 +62,6 @@ SHELF_KEYS = ("iron_axe", "iron_pickaxe", "iron_shovel", "iron_hoe", "fishing_ro
               "pocket_watch")
 FRESH = {"nid": None, "ache": 0.0, "wh_t": 0.0, "craft": 0.0, "drawn": 0.0, "worn": 0, "free_t": None, "till": None}
 WORN, RESTED = ROW["stops"][0][0][2], 0.3   # her strength: under the one nothing is asked of her, until the other
-ASKS = 1e-9                               # a tool an hour the ledger is asked for: only so that it says whether the hoard has any (sat)
 WHAT_S = 5.0                              # clock seconds between two looks at what the hive wants drawn
 
 
@@ -160,7 +159,7 @@ class Mindseye(Kind):
     def _works(self, H, hive, dev):
         """Is she being drawn from now?  proc.works: the flag the panel's monitor holds every act of the player's to."""
         now, p = H.now(), self.look(dev)
-        w = bool((dev.get("occ") or [None])[0]) and ECO.running(dev) and ECO.rate(hive, dev) > 0 and not p["worn"] and \
+        w = bool((dev.get("occ") or [None])[0]) and ECO.running(dev) and self.pace(hive, dev) > 0 and not p["worn"] and \
             self.quiet_left(dev, now) <= 0 and not self.spent(H, dev, now) and not self.blocked(hive, dev)
         dev.setdefault("proc", {})["works"] = w
         return w
@@ -189,7 +188,7 @@ class Mindseye(Kind):
 
     def effort(self, hive, dev):
         """The share of the hive's pace the slab really runs at, 0..1."""
-        return clamp(ECO.rate(hive, dev) / max(0.6, f_(dev.get("mx"), 1.0))) if ECO.running(dev) else 0.0
+        return clamp(self.pace(hive, dev) / max(0.6, f_(dev.get("mx"), 1.0))) if ECO.running(dev) else 0.0
 
     def false_share(self, H, nid):
         """How much of what she draws now is wrong on purpose, 0..1."""
@@ -209,7 +208,6 @@ class Mindseye(Kind):
         for k in ("s", "spent"):
             dev.setdefault("proc", {}).pop(k, None)
         self._craft(self.place(dev), n)
-        self._pend(dev)
         ah.update(seen=self._counts(dev))
 
     def _craft(self, p, n):
@@ -270,7 +268,7 @@ class Mindseye(Kind):
         lst = occ.get(dev["id"]) or [] if isinstance(occ, dict) else occ
         nid = (dev.get("occ") or [None])[0]
         p = self.place(dev)
-        worn, wits, hive_x = self._worn(H, p, nid), self.wits(dev, lst), ECO.rate(hive, dev)
+        worn, wits, hive_x = self._worn(H, p, nid), self.wits(dev, lst), self.pace(hive, dev)
         rate = RATE * wits * hive_x if on and not worn else 0.0                        # (a design's share an hour of drawing)
         stop = min(h, max(0.0, self.quiet_left(dev, now - dtc) / GH))
         if num(pr.get("g")) is not None and abs(pr["g"] - self.glare(dev)) > 1e-9:
@@ -313,10 +311,11 @@ class Mindseye(Kind):
         """How much of a tool there is to draw from: the shelf's, and what the hoard can spare."""
         return clamp(f_(pr.get("ref"))) + max(0.0, ECO.stock_of(hive, "tools") - ECO.reserve_of(hive, "tools"))
 
-    def _pend(self, dev):
-        """The ledger's settle takes no tools for the Lathe: it charges whole beats, and she may have been drawn from for a part of one
-        (an end, a rest).  _draw pays for exactly what was drawn; the settle only says whether the hoard has any."""
-        dev["pend"] = {"tools": 0.0 if f_((dev.get("proc") or {}).get("ref")) > 0 else ASKS}
+    def pace(self, hive, dev):
+        """The hive's pace for it: 0 with nothing on the shelf and nothing to spare in the hoard.  THE reading: the drawing, the panel,
+        the exposure and the monitor's flag all go by it.  (The row eats 0.0, so the ledger's own word, sat, is always 1: its settle
+        charges whole beats, and she may have been drawn from for a part of one; _draw pays for exactly what was drawn.)"""
+        return ECO.rate(hive, dev) if self._tools(hive, dev.get("proc") or {}) > 1e-9 else 0.0
 
     def _draw(self, H, hive, dev, pr, nid, q, room, now):
         """q of a design drawn: the false share summed, the tool worn (the shelf's first, then the hoard's, by the belts), a slate
@@ -415,7 +414,6 @@ class Mindseye(Kind):
             due = pr["bare_t"] + UNSEEN_H["tools"] * GH
             if now >= due and unseen(H, dev) and has_caste(H, hive, "drone") and LG.take(hive, "tools", 1, "lathe") >= 1:
                 self.stock_shelf(H, hive, dev, "hive")
-        self._pend(dev)
 
     def _log(self, H, dev, key, **params):
         D = getattr(H, "devices", None)
@@ -453,7 +451,6 @@ class Mindseye(Kind):
             pr["ref"] = 1.0
             pr["shelf"] = (words(pr.get("shelf")) + [SHELF_KEYS[hash64(str(dev.get("id")), k) % len(SHELF_KEYS)]])[-SHELF_MAX:]
             dev.setdefault("st", {})["tools"] = list(pr["shelf"])
-            self._pend(dev)
             H.devices.touch(dev)
             return True
         return self._hand(H, hive, dev, by, go)
@@ -542,7 +539,7 @@ class Mindseye(Kind):
         des = ECO.study(hive, "designs_p") if v2 else 0.0
         left = self.quiet_left(dev, now)
         lst = [{"med": (n.d.get("med") if n is not None else (sm or {}).get("med")) or {}, "failing": False}] if nid else []
-        speed = ECO.rate(hive, dev) if v2 and on else 0.0
+        speed = self.pace(hive, dev) if v2 and on else 0.0
         eff = clamp(speed / max(0.6, f_(dev.get("mx"), 1.0)))
         full, worn, spent = v2 and self.blocked(hive, dev), bool(nid and p["worn"]), self.spent(H, dev, now)
         pace = RATE * self.wits(dev, lst) * speed if v2 and on and left <= 0 and not full and not worn and not spent else 0.0
@@ -664,7 +661,6 @@ class Mindseye(Kind):
         self._spare(H, hive, dev)
         key = shelf.pop()
         pr["shelf"], pr["ref"] = shelf, 0.0
-        self._pend(dev)
         dev.setdefault("st", {})["tools"] = shelf or 0
         H.devices.touch(dev, now=True)
         return P.Done("You take back the %s." % tool_word(key), items=[{"k": key, "n": 1}])

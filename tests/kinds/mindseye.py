@@ -164,6 +164,25 @@ def _event(ctx):
     ctx.check(pace["shed"] < 1e-9, "on a SHED deck nothing is drawn (%r)" % pace["shed"])
 
 
+def _bare(ctx):
+    """Nothing on the shelf and nothing to spare in the hoard: nothing is asked of her, and the panel, the exposure and the monitor's flag
+    say so from the first reading on, before the hive's ledger has settled a beat."""
+    bed = ctx.bed(mind=False, nominal=False)
+    bed.eco["stock"]["tools"] = 0.0
+    her = bed.put("rested")
+    for when in ("as she is laid in", "a beat later", "an hour later"):
+        ahead = P.exposure(bed.H, bed.hive, bed.dev, 0)["head"]
+        v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+        ctx.check(ahead == 0.0 and not bed.dev["proc"]["works"] and v["pace"] == 0 and v["rate"] == 0 and "nothing on the shelf" in v["doing"],
+                  "a bare shelf and an empty hoard, %s: nothing is asked of her, and every reading says it (%r, %r)" % (when, ahead, v["doing"]))
+        bed.run(1 if when.startswith("as") else ctx.GH)
+    ctx.check(des_of(bed) == 0.0 and _head(her) == 0.0, "... and nothing was drawn")
+    bed.eco["stock"]["tools"] = 1.0
+    bed.run(2)
+    v = bed.k.vals(bed.H, bed.hive, bed.dev, 0, her.n, None)
+    ctx.check(des_of(bed) > 0 and bed.dev["proc"]["works"] and v["pace"] > 0, "a tool in the hoard: she is drawn from again, and the panel says that too")
+
+
 def des_of(bed):
     return bed.eco["study"]["designs_p"]
 
@@ -503,6 +522,7 @@ def checks(ctx):
     _never_more(ctx)
     _end(ctx)
     _event(ctx)
+    _bare(ctx)
     _tray(ctx)
     _client(ctx)
     return ctx.results
