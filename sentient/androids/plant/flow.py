@@ -974,6 +974,8 @@ class Plant:
             out["bath"] = round(s.get("bath", 30.0))
         if s["k"] == "compactor" and s.get("with"):
             out["with"] = s["with"]
+        if s["k"] == "resurrector":                                                    # (what hangs behind the bench, waiting to be somebody's)
+            out["bench"] = [P.look(q) for q in (s.get("bench") or ())[:12]]
         return out
 
     def full(self):
