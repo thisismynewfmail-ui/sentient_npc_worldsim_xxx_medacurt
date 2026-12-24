@@ -748,7 +748,7 @@ class Somnarium(Kind):
             Step(None, done=lambda v: v["up"], run=lambda v: v["waking"] and not v["awake"], prog=lambda v: v["prog"],
                  label="She is waking"),
             Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["up"], why="Wake her first.")])],
-        override="Open every band", hive_verbs=("restart", "retune"),
+        override="Stop the row, open it all", hive_verbs=("restart", "retune"),
         slotmap={"layout": "row4", "fields": [("stage", "Sleep", "", "fn:stage_word"), ("energy", "Energy", "", "fn:nrg")],
                  "names": ["by the aisle", "second", "third", "by the root"]},
         vit=("hr", "stress", "energy", "temp", "con"), states={"resting": ("Resting", 0)},

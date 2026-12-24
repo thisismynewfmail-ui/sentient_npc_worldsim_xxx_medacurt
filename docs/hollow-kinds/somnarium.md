@@ -61,7 +61,7 @@ until a Wright mends it.
 
 | tab | what is on it |
 |---|---|
-| Held | her stage and its history, her night, this cycle, breath, energy, strain, her shift; ease her bands, a hand on the rail, speak, tap; free her: wake, wait, lift the bands |
+| Held | her stage and its history, her night, this cycle, breath, energy, strain, her shift; ease her bands, a hand on the rail, speak, tap; free her: wake, wait, lift the bands; or lift every band in the row; or stop the row and open it all |
 | Machine | the canopy's strength, depth of sleep bed by bed, dials `dim` (toward darker) and `warm` (up to 36.9), what an hour gives back |
 | Hive | the clock and its bell, the rosters, beds free, how many are due to be called; cut the shift clock |
 | Looks | the threads' colour and sway, the breath of the ward |
