@@ -2819,10 +2819,7 @@ def w_draw_clock():
     C._carry_out(H, hive, cs, C.snapshot(H, hive, H.now(), cs),
                  [A.Move(nid, fr["id"], "frame", "need:frame", 1, ("frame",), "bg", None)], H.now())
     t_move = (cs.get("draw") or {}).get(nid)
-    for _ in range(20):                                  # (looked at as she lands: 800 ml on, her session there is over)
-        if (sm.get("taken") or {}).get("dev") == fr["id"]:
-            break
-        land(20.0)
+    land(400.0)
     at_frame = (sm.get("taken") or {}).get("dev") == fr["id"]
     t_look = round(H.now(), 1)
     offered()                                            # (a decision sees her in the frame: her draw is now)
