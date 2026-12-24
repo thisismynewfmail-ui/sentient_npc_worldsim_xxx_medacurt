@@ -1,0 +1,1 @@
+integ bigfound rc=1 482s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234940_2142_bigfound.log
