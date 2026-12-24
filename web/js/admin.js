@@ -44,6 +44,7 @@ export class Admin {
     this.cutNow = 9999;          // the cutaway as drawn this frame (sinking in from the sky, rising out again)
     this.els = null;
     this.inspectData = null;
+    this.eye = null;
     this.fly = null;             // the camera's flight: {dir: 1 out of your eyes / -1 back into them, t, dur, from: {pos, q, fov}}
     this._m = new THREE.Matrix4();
     this._up = new THREE.Vector3(0, 1, 0);
@@ -51,12 +52,14 @@ export class Admin {
   }
 
   // the admin camera is the one drawn: in the view, or flying to or from it
-  get camOn() { return this.active || !!this.fly; }
+  // (eye: somebody else's: the lens of the desk in a works, plant/desk.js - {frame(camera, dt)})
+  get camOn() { return this.active || !!this.fly || !!this.eye; }
   viewCamera() { return this.camOn ? this.camera : this.game.camera; }
   // the cutaway as it is this frame (Infinity: none) - people and labels above it are hidden
-  cutAt() { return this.cut && this.camOn ? this.cutNow : Infinity; }
+  cutAt() { return this.cut && (this.active || this.fly) ? this.cutNow : Infinity; }
   // how far the arm in your hand has dropped out of sight (0: in view, 1: gone)
   armDrop() {
+    if (this.eye && !this.active) return 1;
     if (!this.fly) return this.active ? 1 : 0;
     const k = clamp(this.fly.t / this.fly.dur);
     return this.fly.dir > 0 ? clamp(k / 0.4) : 1 - clamp((k - 0.55) / 0.45);
@@ -515,6 +518,7 @@ export class Admin {
   // ------------------------------------------------------------------ per frame (while the admin camera is drawn)
   update(dt) {
     const g = this.game, input = g.input;
+    if (this.eye && !this.active && !this.fly && this.eye.frame(this.camera, dt)) return;
     if (this.active) {
       const sp = this.dist * 0.9 * dt;
       const fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);

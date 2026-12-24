@@ -1065,7 +1065,7 @@ def _kit(defs):
             continue
         KIT_ID[d["kind"]] = _add("k_" + d["kind"], d["label"], shape="kit", solid=bool(d["boxes"]), opaque=False, **{"pass": "opaque"},
                                  tex=d["tex"], hardness=d["hardness"], tool=d["tool"], mat=d["mat"], light=d["light"], color=d["color"],
-                                 furniture=d["furniture"], container=d["container"], value=d["value"], climb=False,
+                                 furniture=d["furniture"], container=d["container"], value=d["value"], climb=d["climb"],
                                  tags=list(d["tags"]) + ["kit"], kit=d["kind"], vt=d["vt"], boxes=d["boxes"], use=d["use"],
                                  mount=d["mount"], seat=d["seat"], tall=d["tall"], top=d["top"], conn=d["conn"], walk=d["walk"], **({"wet": True} if d["wet"] else {}))
 

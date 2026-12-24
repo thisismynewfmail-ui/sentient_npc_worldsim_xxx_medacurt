@@ -15,6 +15,7 @@ import { DIRT } from './plant/hall.js';
 import { Words } from './plant/words.js';
 import { play as noise } from './plant/sound.js';
 import { PlantPanel, IntakeWindow, StoreWindow } from './plant/windows.js';
+import { DeskWindow } from './plant/desk.js';
 import { uiConfirm } from '../dialog.js';
 import { setSeen, lying, inHand, lookOf } from './held.js';
 import { setWornSeen, setWind, Aloft } from './worn.js';
@@ -69,6 +70,11 @@ export class Androids {
   }
   machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
 
+  // the room over the Well (plant/desk.js): somebody has sat down at the desk
+  onDesk(m) {
+    const ui = this.game.ui, w = ui.find('desk'); if (m.a === 'close') { if (w) { w.obj.ended = true; ui.close(w); } return; } if (w && w.obj.key === m.key) { w.obj.refresh(m); return; }
+    if (m.a !== 'open' || !this.plants.get(m.key)) return; if (w) { w.obj.ended = true; ui.close(w); } this.game.openWin(new DeskWindow(this.game, m), { dim: false, sticky: true });
+  }
   // its windows (plant/windows.js): a machine's own, the counter's, the shop's - and what is asked before somebody who is awake goes in
   onPlantWindow(m) {
     const ui = this.game.ui, K = { plant_panel: ['plant', PlantPanel], plant_intake: ['plant_intake', IntakeWindow], plant_store: ['plant_store', StoreWindow] }[m.t], shut = (k) => { const w = ui.find(k); if (w) { w.obj.gone = true; ui.close(w); } };

@@ -157,8 +157,10 @@ class Ways:
             return False
         p._called = now
         from . import talk as TK
-        c = next((q for q in p.c.values() if q.get("tag") and q.get("aid")), None)
-        line = TK.staff(random, "s_tannoy", self.n.ad.get("manner") or "clerk", _said=self.st.said, n=c["tag"] if c else 0, who=c.get("nm") if c else "nobody", tag=p.count_.get("ended", 0))
+        L = [q for q in p.c.values() if q.get("aid") and q["k"] == "unit"]
+        c = random.choice(L) if L else None
+        nm = ((self.st.s.npcs.index.get(c["aid"]) or {}).get("first") or c.get("nm")) if c else "whoever is left"
+        line = TK.staff(random, "s_tannoy", self.n.ad.get("manner") or "clerk", _said=self.st.said, n=(c.get("tag") or p.count_.get("in", 0)) if c else 0, who=nm or "whoever that is", tag=p.count_.get("ended", 0))
         yield from self.act("reach", 1.0, at=mid)
         if line:
             p.call(line, self.n.id)

@@ -130,7 +130,7 @@ def K(kind, label, boxes=(), **kw):
     value, weight."""
     d = {"kind": kind, "label": label, "boxes": tuple(tuple(v / 16.0 for v in b) for b in boxes), "vt": "style", "furniture": None, "use": None,
          "mount": "floor", "light": 0, "pair": None, "seat": None, "container": 0, "tall": 0, "conn": "", "walk": False, "tags": (),
-         "mat": "wood", "tex": "planks:oak", "color": (141, 107, 66), "hardness": 1.2, "tool": "axe", "value": 6.0, "weight": 2.0, "top": None, "wet": False}
+         "mat": "wood", "tex": "planks:oak", "color": (141, 107, 66), "hardness": 1.2, "tool": "axe", "value": 6.0, "weight": 2.0, "top": None, "wet": False, "climb": False}
     d.update(kw)
     if d["top"] is None and boxes:
         d["top"] = max(b[4] for b in boxes)
@@ -538,8 +538,20 @@ K("great_clock", "Great Clock", (), mount="wall", light=9, furniture="clock", us
 K("camp_tripod", "Pot on its Tripod", [(4, 0, 4, 12, 12, 12)], tall=1, light=9, furniture="stove", use="cook", value=12, tags=("street", "warmth", "cook"), **_MET)
 K("curtain_shut", "Drawn Curtain", mount="wall", vt="color", conn="xy", value=5, use="draw", pair="curtain", tags=("decor", "cloth"), **_CLOTH)
 K("departure_board", "Departures", [(0, 0, 6, 16, 32, 10)], tall=1, conn="x", light=6, furniture="reading", use="travel", value=60, tags=("street", "text", "civic", "mechanical"), **_MET)
+
 THIRD = len(DEFS)               # (... then these, then blocks.py's painted steps of the road, then what follows)
 FOURTH = len(DEFS)              # (... then these, then blocks.py's hulls and belts of the plants, then what follows)
+
+# ================================================================================================ what the great works of a metropolis make of people
+# (androids/plant/stations2.py WARES: how each is made, out of whom;  sim/made.py: what it does where it is put;  js/kit/made.js: how it looks)
+MADE = ("throat_organ", "quorum", "grasp_rail", "sinew_hoist", "gait_engine", "gait_engine_off", "relief")
+_MADE = dict(tags=("horror", "mechanical", "made"))
+K("throat_organ", "Throat Organ", [(1, 0, 2, 15, 26, 16)], tall=1, furniture="music", use="organ", value=190, **_MADE, **_MET)
+K("quorum", "Quorum", [(2, 0, 2, 14, 21, 14)], tall=1, light=8, furniture="machine", use="quorum", value=260, **_MADE, **_GLASS)
+K("grasp_rail", "Grasping Rail", [(0, 0, 6, 16, 16, 10)], conn="x", furniture="machine", use="rail", value=15, **_MADE, **_MET)
+K("sinew_hoist", "Sinew Hoist", (), mount="ceiling", conn="y", climb=True, value=7, tags=("horror", "climb", "made"), mat="cloth", tex="hollow_flesh", color=(122, 47, 42), tool="axe", hardness=0.6)
+pair("gait_engine", "Gait Engine", [(1, 0, 1, 15, 28, 15)], 5, tall=1, furniture="machine", use="gait", value=170, **_MADE, **_MET)
+K("relief", "Relief", mount="wall", vt="pose", furniture="art", use="relief", value=52, tags=("horror", "beauty", "decor", "made"), mat="stone", tex="obsidian", color=(24, 22, 28), tool="pickaxe", hardness=2.4)
 
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a
@@ -579,7 +591,7 @@ def kit_boxes(d, meta_):
 
 
 VARIANTS = {"mat": len(MATS), "color": len(DYES), "food": len(FOODS), "drink": len(DRINKS), "goods": len(GOODS), "pic": len(PICS), "trade": len(TRADES),
-            "book": len(BOOKS), "load": len(LOADS), "cargo": len(CARGO), "letter": len(LETTERS), "style": 1 + len(STYLES) * 5, "form": FORMS}
+            "book": len(BOOKS), "load": len(LOADS), "cargo": len(CARGO), "letter": len(LETTERS), "style": 1 + len(STYLES) * 5, "form": FORMS, "pose": 12}
 
 
 def _t(s):
