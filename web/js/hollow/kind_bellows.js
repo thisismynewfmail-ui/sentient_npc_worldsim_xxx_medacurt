@@ -24,6 +24,7 @@ import { c01, rawCol, setHex, mergeX, sweep, latheX, FLAT, rootFlare, tendonWrap
 import { FLUIDS } from './bmat.js';
 import { TAU } from './anchors.js';
 import { seat, glowStep, pulseStep } from './kinds_common.js';
+import { Figure, parseLook, JOINTS as FIGURE } from './standins.js';
 
 // ---- the plan, metres: x to her right, y up, z toward her head (she lies with her head at +z, her feet at -z; her LEFT is
 // -x). The anchor cell is the head's; the bed runs from z 0.7 to -1.5. Where she can be, at 1.50 to 1.92 m in any build and
@@ -52,10 +53,6 @@ const PUMP = Float64Array.of(0.54, 0.665, 0.17), FOOTING = 0.07, STAND = 0.4, ST
 const REST = [                                               // the sleeves slack on the empty bed: [from, to, radius], wrist to shoulder, then the two wide ones, ankle to knee
   [[-0.35, 0.675, -0.62], [-0.32, 0.67, -0.14], 0.1], [[0.34, 0.675, -0.68], [0.36, 0.67, -0.19], 0.1],
   [[-0.02, 0.665, -1.38], [0.01, 0.68, -1.22], 0.25], [[0.015, 0.7, -1.19], [0, 0.77, -1.05], 0.26]].map((r) => [new THREE.Vector3(...r[0]), new THREE.Vector3(...r[1]), r[2]]);
-// ... and where they lie round a stand-in (a woman of 1.70 m drawn as one of the crowd, whose joints nobody can read)
-const HELD = [[[-0.378, 0.802, -0.581], [-0.297, 0.742, -0.186]], [[0.378, 0.813, -0.579], [0.297, 0.744, -0.185]],
-  [[0, 0.772, -1.236], [0, 0.794, -1.13]], [[0, 0.796, -1.12], [0, 0.816, -1.02]]].map((r) => r.map((p) => new THREE.Vector3(...p)));
-const HELD_R = Float64Array.from([0.155, 0.155, 0.27, 0.27]);
 // ... and where the leg sleeves hang while cloth lies over her calves: over the rail by their hoses, down its outer side
 const HANG = [[[-0.7, 0.55, -1.17], [-0.71, 0.2, -1.2]], [[0.69, 0.55, -1.225], [0.71, 0.2, -1.24]]].map((r) => r.map((p) => new THREE.Vector3(...p)));
 const HANG_R = 0.08;
@@ -318,7 +315,7 @@ const KIND = {
     v.pts = Array.from({ length: SEG + 1 }, () => new THREE.Vector3());
     v.fit = new Float64Array(3); v.of = null; v.lk = null; v.shroud = false; v.up = new Float64Array(2);
     v.at = new Float64Array(3); v.rx = new Float64Array(SEG + 1); v.ry = new Float64Array(SEG + 1); v.e = new THREE.Vector3();
-    v.into = REST.map(() => new THREE.Vector3());
+    v.into = REST.map(() => new THREE.Vector3()); v.doll = null;
     v.s = { wv: 0.01, pr: 0.01, fl: 0.01, crack: 0.01, bl: 0.01, on: 0.01, lit: 0.9, kick: 0.01, spill: 0.01, t: 0.01, wide: 0.0022, bead: 0.4, dt: 0.01, go: 0.01, tilt: 0.01, fall: 0.01, run: 0.01 };
     if (dev.st.back) v.s.spill = 0;
     v.soot = rawCol(0.085, 0.07, 0.08); v.pale = rawCol(0.8, 0.8, 0.78); v.cfg = null; v.was = !!dev.st.back; v.st = null; v.n = 0;
@@ -335,7 +332,7 @@ const KIND = {
     v.glass.geometry = v.crown[v.is.back ? 2 : v.is.punct ? 1 : 0];
     holed(v);
     const m = D._model(f.occ[0]);
-    clothed(dev, v, m); sleeves(D, dev, v, m); hoses(v); bladder(dev, v); roll(D, dev, v, m); strokes(dev, v);
+    clothed(dev, v, m); const w = m || (dev.occ && dev.occ[0] ? standin(D, dev, v) : null); sleeves(D, dev, v, w); hoses(v); bladder(dev, v); roll(D, dev, v, w); strokes(dev, v);
     v.rings.instanceMatrix.needsUpdate = true; v.memb.instanceMatrix.needsUpdate = true;
     threads(D, dev, v, m, ho); flow(dev, v);
   },
@@ -415,6 +412,23 @@ function clothed(dev, v, m) {
   }
 }
 
+// a woman of the crowd lies here (a figure of standins.js, no model of her own): the same figure, posed once as the crowd poses her,
+// lends the sleeves and the roll her joints, by the names a model has. Laid again when she is another or lies elsewhere
+const DOLL_HOLD = { k: 'bellows', m: 'endure', sg: 0, sa: 0, ey: NaN, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 };
+const JOINT_AT = Object.fromEntries(FIGURE.map((n, i) => [n, i]));
+let FIG = null;
+class Joint { constructor() { this.m = new THREE.Matrix4(); } localToWorld(q) { return q.applyMatrix4(this.m); } }
+function standin(D, dev, v) {
+  const S = v.doll || (v.doll = { j: { shoulderL: new Joint(), shoulderR: new Joint(), elbowL: new Joint(), elbowR: new Joint(), kneeL: new Joint(), kneeR: new Joint() }, B: null, s: 1, lk: null, g: null });
+  if (S.B && S.lk === dev.lk && S.g === dev.g) return S;
+  const F = FIG || (FIG = new Figure()), w = dev.lk && dev.lk[0], yaw = D.seatOf(dev, 0, v.q);
+  F.reset(parseLook(typeof w === 'string' ? w : null, dev.key + '#0'), 0);
+  F.world.makeRotationY(yaw).setPosition(v.q); F.pose(DOLL_HOLD, 0);
+  for (const k in S.j) S.j[k].m.copy(F.J[JOINT_AT[k]]);
+  S.B = F.M.B; S.s = F.M.s; S.lk = dev.lk; S.g = dev.g;
+  return S;
+}
+
 // where her arm's way stands at v.at metres of her own size from the elbow (less: down the forearm; more: up the upper arm), round the
 // bend by halves; into v.q
 function along(D, dev, v, jl, ju, up) {
@@ -437,13 +451,12 @@ function shins(D, dev, v, m) {
 // goes between them), the one at her ankles, the other below her knees
 function sleeves(D, dev, v, m) {
   const s = v.s, M = v.rings.instanceMatrix.array, W = v.memb.instanceMatrix.array, P = v.pts, sh = s.kick * s.kick * 0.012 * Math.sin(s.t * 47);
-  const doll = !m && !!dev.occ && !!dev.occ[0], lie = doll ? HELD : REST;
-  const F = v.fit, A = v.at, X = v.rx, Y = v.ry, some = !!m || doll;
+  const F = v.fit, A = v.at, X = v.rx, Y = v.ry, some = !!m;
   let n = 0, k = 0, wz = 1e3;
   if (m && F[1] > -1e3) { v.q.x = 0; v.q.y = F[1]; v.q.z = 0; m.j.hips.localToWorld(v.q); D._toLocal(dev, v.q, v.q); wz = v.q.z; }       // (the cloth's upper edge, along the bed)
   for (let l = 0; l < LIMBS; l++) {
-    const arm = l < 2, off = !arm && some && v.shroud, way = off ? HANG[l - 2] : lie[l], fit = !!m && !off, B = fit ? m.B : null;
-    let r = off ? HANG_R : doll ? HELD_R[l] : RADII[l], jl = null, ju = null, from = 0, to = 0;
+    const arm = l < 2, off = !arm && some && v.shroud, way = off ? HANG[l - 2] : REST[l], fit = !!m && !off, B = fit ? m.B : null;
+    let r = off ? HANG_R : RADII[l], jl = null, ju = null, from = 0, to = 0;
     if (fit && arm) {
       jl = m.j[JOINTS[l]]; ju = m.j[UPPER[l]]; r = (Math.max(B.armW, B.armD) / 2 * 1.22 + 0.3) * m.s;
       from = -0.8 * B.lowerArm; to = 0.47 * B.upperArm;
@@ -460,7 +473,7 @@ function sleeves(D, dev, v, m) {
     }
     for (let i = 0; i <= SEG; i++) {
       const u = i / SEG, p = P[i];
-      if (!fit) { const a = way[0], b = way[1]; p.x = a.x + (b.x - a.x) * u + (off ? (l & 1 ? 0.1 : -0.1) * u * (1 - u) : 0); p.y = a.y + (b.y - a.y) * u; p.z = a.z + (b.z - a.z) * u; X[i] = r; Y[i] = off ? 0.44 : arm ? (doll ? 1 : 0.44) : doll ? 0.58 : 0.36; }
+      if (!fit) { const a = way[0], b = way[1]; p.x = a.x + (b.x - a.x) * u + (off ? (l & 1 ? 0.1 : -0.1) * u * (1 - u) : 0); p.y = a.y + (b.y - a.y) * u; p.z = a.z + (b.z - a.z) * u; X[i] = r; Y[i] = off || arm ? 0.44 : 0.36; }
       else {
         A[0] = from + (to - from) * u;
         if (arm) { along(D, dev, v, jl, ju, B.upperArm); X[i] = r * (wz < 1e3 ? 0.98 : 0.88); Y[i] = wz < 1e3 ? 1.42 : 1.24; v.q.x += (l & 1 ? 1 : -1) * (wz < 1e3 ? 0.021 : 0.012 * u); }       // (narrow toward her side, and a little out from it)

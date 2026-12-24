@@ -503,7 +503,14 @@ const tip = () => [0, 1, 2].map((k) => (TH.array[k] + TH.array[k + 3] + TH.array
 run('endure', 0, 60); out.tipIn = tip(); W0.ln0 = 1; run('endure', 0, 2); out.tipOut1 = tip(); run('endure', 0, 200); out.tipOut = tip(); W0.ln0 = 0;
 dev.st = { ...dev.st, back: 0, wv: 1, pr: 1 }; tile.pw = 0; dev.pw = 0; run('endure', 0, 200); { const p = dev.ph; run('endure', 0, 40); out.unpowered = Math.abs(dev.ph - p); } dev.pw = tile.pw = 0.9; run('endure', 0, 100); { const p = dev.ph; run('endure', 0, 40); out.powered = Math.abs(dev.ph - p); }
 game.entities.map.clear(); game.scene.remove(her.obj); dev.occ = [null]; tile.occ = [null]; run('', 0, 20);
-dev.occ = [1]; run('', 0, 2); v.memb.getMatrixAt(2, m4); { const e = m4.elements; out.doll = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]), e[13]]; } dev.occ = [null]; run('', 0, 2);
+// a woman of the crowd (standins.js's figure, posed as the crowd poses her): the sleeves are round HER arms and shins, whoever she is
+const SI = await import('./js/hollow/standins.js'); out.doll = []; const BONE = [['elbowL', 'lowerArm', 0], ['elbowR', 'lowerArm', 1], ['kneeL', 'shinLen', 2], ['kneeR', 'shinLen', 2]];
+for (const h of DATA.heights) for (const fat of [0.05, 0.5]) { const look = SI.lookOfApp({ h, fat, seed: 77 }, null), F = new SI.Figure(); dev.occ = [1]; dev.lk = [look.str]; run('', 0, 3);
+  F.reset(look, 0); const yaw = D.seatOf(dev, 0, q); F.world.makeRotationY(yaw).setPosition(q); F.pose({ k: 'bellows', m: 'endure', sg: 0, sa: 0, ey: NaN, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 }, 0);
+  for (const [j, len, l] of BONE) for (const u of [0.3, 0.45, 0.6]) { F.point(j, 0, -F.M.B[len] * u, 0, q); D._toLocal(dev, q, q); let near = 9;       // how far from a sleeve's middle that point of the bone lies, in the sleeve's own radii
+    for (let n = l * 6; n < (l === 2 ? 24 : l * 6 + 6); n++) { v.memb.getMatrixAt(n, m4); inv.copy(m4).invert(); const p = q.clone().applyMatrix4(inv); if (Math.abs(p.y) < 0.75) near = Math.min(near, Math.hypot(p.x, p.z)); }
+    out.doll.push([h, fat, j, u, +near.toFixed(2)]); } }
+dev.occ = [null]; dev.lk = null; run('', 0, 2);
 v.memb.getMatrixAt(2, m4); const e = m4.elements; out.slack = [Math.hypot(e[0], e[1], e[2]), Math.hypot(e[8], e[9], e[10]), e[13]];
 out.top = Math.max(...hard.map((s) => s.y)); out.errs = [...D._errs.keys()];
 console.log(JSON.stringify(out));
@@ -555,7 +562,8 @@ def model(ctx):
     ctx.check(math.dist(r["tipIn"], r["tipOut1"]) < 0.2 and math.dist(r["tipIn"], r["tipOut"]) > 0.3 and r["tipOut"][0] < -0.55, "the line drawn out goes back to the port and hangs there (%s %s %s)" % (r["tipIn"], r["tipOut1"], r["tipOut"]))
     ctx.check(r["unpowered"] == 0 and r["powered"] > 0.5, "without power the wave stands still (%.3f; with it %.2f)" % (r["unpowered"], r["powered"]))
     ctx.check(r["slack"][1] < 0.6 * r["slack"][0] and r["slack"][2] < 0.75, "nobody in it: the sleeves lie slack on the hide (%s)" % r["slack"])
-    ctx.check(r["doll"][1] > 0.9 * r["doll"][0] and r["doll"][2] > 0.72, "a stand-in in it: they are filled, and lie where her arms are (%s)" % r["doll"])
+    loose = [x for x in r["doll"] if x[4] > 0.75]
+    ctx.check(len(r["doll"]) == 72 and not loose, "a woman of the crowd in it, short or tall, slight or broad: the sleeves go round her arms and her lower legs (%s)" % (loose[:6] or "all"))
 
 
 def checks(ctx):
