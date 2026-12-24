@@ -239,10 +239,11 @@ const KIND = {
     // the troughs under her forearms, on struts out of the couch's flanks, a loose cuff over each wrist
     for (const s of [-1, 1]) {
       // (her forearm comes down to it at a slant: the board faces up along the arm; the cuff is a wide hook laid over it from outside)
-      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.108], [0.05, 0.088], [0, 0.066], [0, -0.066], [0.05, -0.088], [0.045, -0.108], [-0.018, -0.08], [-0.018, 0.08]];
-      bone.push(sweep([[g[0], g[1] - 0.153, g[2] + 0.13], [g[0], g[1] - 0.133, g[2]], [g[0], g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.2 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
-      bone.push(rod([s * 0.52, 0.5, 0.47], [g[0] + s * 0.03, g[1] - 0.145, g[2] + 0.06], 0.03));     // (out past the widest skirt)
-      if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.225; return [g[0] + s * Math.cos(a) * 0.225, g[1] + 0.05 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
+      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.04, 0.054], [0.045, 0.042], [0, 0.028], [0, -0.028], [0.045, -0.042], [0.04, -0.054], [-0.018, -0.04], [-0.018, 0.04]];
+      const bx = g[0] + s * 0.064;     // (a little out from under her hand: a wide skirt hangs between)
+      bone.push(sweep([[bx, g[1] - 0.153, g[2] + 0.13], [bx, g[1] - 0.133, g[2]], [bx, g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.12 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
+      bone.push(rod([s * 0.52, 0.5, 0.47], [bx + s * 0.012, g[1] - 0.145, g[2] + 0.06], 0.03));     // (out past the widest skirt)
+      if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.195; return [g[0] + s * (0.045 + Math.cos(a) * 0.195), g[1] + 0.045 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
     }
 
     // her left: the hopper, a square mouth of black plates with a rim of bone, and the pipe into the gut

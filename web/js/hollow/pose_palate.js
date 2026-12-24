@@ -7,11 +7,13 @@ import { SEATS, c01, recline, face, gaze, flinch, kickEnv, registerPose } from '
 export const LEAN = 0.35;                                   // how far the fold's chair leans back (rad)
 // where her closed hands lie, in HER SEAT'S FRAME (x to her right, y up from the seat, z behind her): the ends of the
 // troughs. kind_palate.js grows its troughs through these same points
-export const TROUGH = Object.freeze({ x: 0.42, y: 0.335, z: -0.12 });
+export const TROUGH = Object.freeze({ x: 0.4, y: 0.335, z: -0.055 });
 export const STEP = Object.freeze({ y: -0.17, z: -0.62 });  // under her soles
 
 // ---- a hand on a point: person.js's arm (the shoulder turned Z, X, Y; the elbow bends about X) solved in closed form after
 // the torso is set. HAND[0..2]: the point in her LEANED frame, metres; [3]: how far the elbow stands out; [4]: the miss (m).
+// (Two bodies come here: the people as folk/model.js draws them, whose measures carry `grip`, and the crowd's figure on
+// person.js's older ones; their shoulders and grips stand a little apart.)
 // (A typed array in and out: a number handed to a helper is boxed, and a pose makes nothing per frame.)
 const HAND = new Float64Array(5);
 const CL = Math.cos(LEAN), SL = Math.sin(LEAN);
@@ -20,8 +22,8 @@ function reach(p, o, C, side) {
   const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
   const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
   const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
+  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * ((B.chestW + B.armW) / 2 - (B.grip ? 0.05 : 0)), ty = y1 - B.chestH + (B.grip ? 1.62 : 1.5), tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+  const A = B.upperArm - 1.5, L = B.lowerArm - (B.grip || 1.3), b = Math.sqrt(L * L + 0.09);
   const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
   let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
   if (e < 0.02) e = 0.02;
