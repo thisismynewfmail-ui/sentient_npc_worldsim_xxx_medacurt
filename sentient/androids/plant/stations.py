@@ -164,13 +164,14 @@ class Strapper(Work):
 
     def beat(self, p, s, r, c, what, arg):
         w = p.who(c)
-        if what == "tight" and w:
-            c["strap"] = 1
+        if what == "tight" and w:                                                          # (some have their eyes bound as well: they turn round to look.  Some their mouths)
+            c["strap"] = {"strap_blind": 2, "strap_jaw": 3}.get(r.get("name"), 1)
+            p.ch(c)
             w.say("p_strapper")
 
     def done(self, p, s, r, c):
         if c["k"] == "unit":
-            c["strap"] = 1
+            c["strap"] = c.get("strap") or 1
         p.out(c, s, "b1")
 
 
@@ -429,7 +430,7 @@ class Arbiter(Work):
         to = c.get("to") or "tr"
         c["hung"] = 1 if to in ("ru", "rf", "x") else 0
         if to in ("h",):
-            c["strap"] = 1
+            c["strap"] = c.get("strap") or 1
         p.out(c, s, to)
 
 
@@ -601,7 +602,7 @@ class Vault(Work):
             c["at"] = ["b", "vault", c.get("bay", 0)]
             p.moved(c)
         else:
-            c["strap"] = 1
+            c["strap"] = c.get("strap") or 1
             p.out(c, s, r["to"])
 
     def idle(self, p, s, dt):

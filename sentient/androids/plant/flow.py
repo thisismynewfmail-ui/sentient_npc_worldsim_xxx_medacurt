@@ -807,7 +807,7 @@ class Plant:
                     if eid in ("b1", "h") and rng.random() < 0.5:
                         c = self.newcomer("head")
                         self._lift(c)
-                        c["strap"] = 1
+                        c["strap"] = rng.choice((1, 1, 1, 2, 3))
                     else:
                         q = MK.loose_part(rng, wealth=0.5, year=self.m.year())
                         c = self.make("part", part=q, nm=P.name(q))
