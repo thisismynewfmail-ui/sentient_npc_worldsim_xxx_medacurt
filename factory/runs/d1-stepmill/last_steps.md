@@ -1,9 +1,7 @@
-# d1-stepmill: the last steps of the agent that had not finished (stage: repair 1; run wf_7f3b742b-c68; written 2026-12-23T23:57Z)
+# d1-stepmill: the last steps of the agent that had not finished (stage: repair 1; run wf_7f3b742b-c68; written 2026-12-24T00:09Z)
 
 ## agent a9eca7f03f0b0fa24
 
-- GOT   diff --cc sentient/hollow/kspec/stepmill.py / index f5914be0,1c064269..00000000 / --- a/sentient/hollow/kspec/stepmill.py / +++ b/sentient/hollow/kspec/stepmill.py / @@@ -4,62 -4,18 +4,73 @@@ belts of every deck.  Plain data."" /    /   ROW = dict( /       key="stepmill", n
-- SAID  Only the block number differs (508 becomes 586). I'll take our row with the new number.
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-stepmill; git checkout --ours sentient/hollow/kspec/stepmill.py && sed -i 's/"id": 508, "label": "Endless Stair"/"id": 586, "label": "Endless Stair"/' sentient/hollow/kspec/stepmill.py; grep -rn "508" sentient/hollow/dev_stepmill.py tests/kinds/stepmill.py web/js/hollow/*stepmill.js docs/hollow-kinds/stepmill.md; grep -c '<<<<\|>>>>' sentient/hollow/kspec/stepmill.py; git add sentient/hollow/kspec/stepmill.py; git commit -q -F - <<'E'
 Merge factory-next (be88ae38) into the Endless Stair's branch: block 586, the shared suites and kits of the last eleven hours
 
@@ -63,3 +61,5 @@ r("ring(1.2, 0.004)","ring(1.12, 0.004)")
 # the cord that crossed the gill goes over it
 r("[[0.2, 0.16], [0.42, 0.4], [0.62, 0.63], [0.82, 0.84]]","[[0.2, 0.16], [0.4, 0.38], [0.7, 0.7], [0.84, 0.86]]")
 open(p,"w").write
+- GOT   247:  // ---- a tiny world (chunks as world.js keeps them; the anchors' tiles; stand-in meshes for the blocks themselves) / 309:  const boxAt = (x, y, z, w, h, d, mat) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); s
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
