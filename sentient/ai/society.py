@@ -117,6 +117,7 @@ def separate(mgr, dt):
     grid = {}
     for n in people:
         grid.setdefault((int(n.pos[0] // 2), int(n.pos[2] // 2)), []).append(n)
+    round_ = {}                                    # who stands in or beside each of those squares (worked out once a square)
     p = mgr.s.player
     world = mgr.s.world
     for n in people:
@@ -128,36 +129,44 @@ def separate(mgr, dt):
             continue                              # held in one of the Hollow's devices: it says where she is, to the centimetre
         if getattr(n, "clinging", False) or (not n.on_ground and nav.holding_on(world, n.pos)):
             continue                              # holding on up a ladder or scaffolding: nobody is shoved off it
-        gx, gz = int(n.pos[0] // 2), int(n.pos[2] // 2)
+        cell = (int(n.pos[0] // 2), int(n.pos[2] // 2))
+        near = round_.get(cell)
+        if near is None:
+            gx, gz = cell
+            near = round_[cell] = [o for dx in (-1, 0, 1) for dz in (-1, 0, 1) for o in grid.get((gx + dx, gz + dz), ())]
         px = pz = 0.0
-        partner = (mgr.convos.get(n.id) or {}).get("with")
-        # people on their way somewhere mostly keep going; people standing about step aside for them
-        yield_ = 0.3 if abs(n.vel[0]) + abs(n.vel[2]) > 0.3 else 1.0
-        for dx in (-1, 0, 1):
-            for dz in (-1, 0, 1):
-                for o in grid.get((gx + dx, gz + dz), ()):
-                    if o is n or abs(o.pos[1] - n.pos[1]) > 1.3:
-                        continue
-                    if yield_ < 1.0 and abs(o.vel[0]) + abs(o.vel[2]) > 0.3:
-                        continue                  # two people on the move squeeze past (stairs, doorways, lanes)
-                    want = TALKING if (o.id == partner or (mgr.convos.get(o.id) or {}).get("with") == n.id) else PERSONAL
-                    ddx, ddz = n.pos[0] - o.pos[0], n.pos[2] - o.pos[2]
-                    d = math.hypot(ddx, ddz)
-                    if d >= want:
-                        continue
-                    if d < 1e-3:
-                        a = (hash(n.id) % 628) / 100.0
-                        ddx, ddz, d = math.cos(a), math.sin(a), 1.0
-                    f = (want - d) / want
-                    w = 1.0 if (o.sitting or o.sleeping) else 0.6 * yield_
-                    px += ddx / d * f * w
-                    pz += ddz / d * f * w
+        if len(near) > 1:
+            partner = (mgr.convos.get(n.id) or {}).get("with")
+            # people on their way somewhere mostly keep going; people standing about step aside for them
+            yield_ = 0.3 if abs(n.vel[0]) + abs(n.vel[2]) > 0.3 else 1.0
+            for o in near:
+                if o is n or abs(o.pos[1] - n.pos[1]) > 1.3:
+                    continue
+                ddx, ddz = n.pos[0] - o.pos[0], n.pos[2] - o.pos[2]
+                d = math.hypot(ddx, ddz)
+                if d >= TALKING:
+                    continue
+                if yield_ < 1.0 and abs(o.vel[0]) + abs(o.vel[2]) > 0.3:
+                    continue                      # two people on the move squeeze past (stairs, doorways, lanes)
+                want = TALKING if (o.id == partner or (mgr.convos.get(o.id) or {}).get("with") == n.id) else PERSONAL
+                if d >= want:
+                    continue
+                if d < 1e-3:
+                    a = (hash(n.id) % 628) / 100.0
+                    ddx, ddz, d = math.cos(a), math.sin(a), 1.0
+                f = (want - d) / want
+                w = 1.0 if (o.sitting or o.sleeping) else 0.6 * yield_
+                px += ddx / d * f * w
+                pz += ddz / d * f * w
         # and the player's body (never for one of the Hollow in creative mode: nobody is there for it to step aside from)
-        if p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6 and not player_hidden(mgr.s, n):
+        if p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6:
             ddx, ddz = n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]
             d = math.hypot(ddx, ddz)
-            want = TALKING if mgr.engaged.get(n.id, 0) > mgr.now() else PERSONAL
-            if 1e-3 < d < want:
+            if d >= TALKING:
+                want = 0.0                        # (out of arm's reach, whatever they are doing)
+            else:
+                want = TALKING if mgr.engaged.get(n.id, 0) > mgr.now() else PERSONAL
+            if 1e-3 < d < want and not player_hidden(mgr.s, n):
                 f = (want - d) / want
                 px += ddx / d * f
                 pz += ddz / d * f
@@ -214,11 +223,14 @@ def landmarks(mgr, tid):
                 out.append(("company", seat, e["key"]))
     # the town's wells stand in the street (plan features, not buildings): everyone knows where to draw water - in towns
     # of generation 2 (a version-1 hamlet has a well too, but its people never drew from it: old worlds stay as they were)
-    from ..build.city_engine import plan_town, town_gen
+    from ..build.city_engine import kept_plan, town_gen
     t = mgr.s.town_by_id.get(tid) if hasattr(mgr.s, "town_by_id") else None
     if t is not None and not t.get("destroyed") and town_gen(t) >= 2:
+        ready = getattr(mgr.s.townreg, "planned", None)
+        if ready is not None and not ready(t):
+            return hit[1] if hit else out        # (the plan of the town is being drawn up: the wells come to mind a moment later)
         try:
-            plan = plan_town(t, mgr.s.seed)
+            plan = kept_plan(t, mgr.s.seed)
             for f in plan.get("features", []):
                 if f.get("type") in ("well", "fountain"):
                     x, z = f["x"], f["z"]

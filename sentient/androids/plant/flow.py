@@ -36,6 +36,7 @@ class Plant:
         self.lay, self.pl = layout, placed
         self.c, self.n = {}, 0
         self.e = {k: [] for k in layout.ed}
+        self._big = {}               # aid -> ((how often its record was written, alive, what it is), is it big) (big)
         self.st = {k: self._new(k) for k in layout.st}
         self.run, self.off_by, self.off_t = True, None, 0.0
         self.policy = dict(POLICY)
@@ -94,6 +95,19 @@ class Plant:
 
     def big(self, c):
         """A body with limbs on it: it hangs, and it is long."""
+        aid, mgr = c.get("aid"), self.m.mgr
+        if not aid or aid in mgr.active or c["k"] == "part":
+            return self._is_big(c)
+        # (only in the books: what they say of its shape is read once, not from the disk every tick it lies on a belt)
+        v = (mgr.rec_v.get(aid, 0), bool((mgr.index.get(aid) or {}).get("alive")))
+        got = self._big.get(aid)
+        if got is None or got[0] != v:
+            if len(self._big) > 400:
+                self._big.clear()
+            got = self._big[aid] = (v, self._is_big(c))
+        return got[1]
+
+    def _is_big(self, c):
         w = self.who(c)
         t = w.torso if w else c.get("part") if c["k"] == "part" and c["part"]["s"] == "torso" else None
         return bool(t) and (bool((t.get("on") or {})) or not P.has_legs(t))

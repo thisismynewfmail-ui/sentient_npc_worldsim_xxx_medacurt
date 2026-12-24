@@ -20,6 +20,8 @@ Layout outline
 """
 import math
 import random
+import threading
+from collections import OrderedDict
 
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
@@ -1447,6 +1449,45 @@ def plan_town(town, seed):
         from .city3 import TownPlanner3
         return TownPlanner3(town, seed).plan()
     return TownPlanner(town, seed).plan()
+
+
+# ---- a plan, once made.  A metropolis takes a second or two to plan, and in play it is asked for again and again: whoever looks round
+# for the wells, every lot whose site is looked over, every town of the world that puts a lamp up somewhere.  The plan is the same each
+# time for the same town (all that shapes it is read from these entries of its record), so the last few are kept.
+_PLAN_READS = ("androids", "as_made", "born", "capital", "civ", "coast", "culture", "destroyed", "era", "faith", "families", "gates", "gen", "h", "id",
+               "lie", "name", "notables", "r", "rev", "tech", "type", "wealth", "x", "z")
+_PLANS, _PLANS_MAX, _PLANS_LOCK = OrderedDict(), 20, threading.Lock()
+
+
+def plan_key(town, seed):
+    """What the plan of a town is made of."""
+    return (seed,) + tuple([repr(town.get(k)) for k in _PLAN_READS])
+
+
+def kept_plan(town, seed, key=None):
+    """plan_town, made once and kept.  The same plan is given to everybody: to be read, never changed (plan_town makes one's own)."""
+    key = key or plan_key(town, seed)
+    with _PLANS_LOCK:
+        p = _PLANS.get(key)
+        if p is not None:
+            _PLANS.move_to_end(key)
+            return p
+    return keep_plan(key, plan_town(town, seed))
+
+
+def keep_plan(key, plan):
+    """Put a plan by (one that a worker process has made: sim/towns.py planned)."""
+    with _PLANS_LOCK:
+        _PLANS[key] = plan
+        _PLANS.move_to_end(key)
+        while len(_PLANS) > _PLANS_MAX:
+            _PLANS.popitem(last=False)
+    return plan
+
+
+def has_plan(key):
+    with _PLANS_LOCK:
+        return key in _PLANS
 
 
 def plot_blueprint(plot):

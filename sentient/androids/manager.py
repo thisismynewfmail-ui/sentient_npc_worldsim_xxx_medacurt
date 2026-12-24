@@ -1080,16 +1080,15 @@ class AndroidManager:
                     things += 1
                 else:
                     whole += 1
+        px, pz, index, active = p.pos[0], p.pos[2], mgr.index, mgr.active
         for aid in self.ids:
-            if aid in mgr.active:
+            sm = index.get(aid)
+            pos = sm.get("pos") if sm is not None else None
+            if not pos or not -WAKE_R < pos[0] - px < WAKE_R:         # (thousands of them in the world, a few dozen of them here)
                 continue
-            sm = mgr.index.get(aid)
-            if sm is None or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
+            if aid in active or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
                 continue
-            pos = sm.get("pos")
-            if not pos:
-                continue
-            d = math.hypot(pos[0] - p.pos[0], pos[2] - p.pos[2])
+            d = math.hypot(pos[0] - px, pos[2] - pz)
             if d < WAKE_R:
                 near.append((d, aid, bool(sm.get("thing"))))
         near.sort()

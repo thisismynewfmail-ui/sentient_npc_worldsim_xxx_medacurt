@@ -176,6 +176,7 @@ class NPCManager:
         self.player_chat = {}
         self.events = []
         self.light_cache = {}
+        self.rec_v = {}               # npc id -> how often their record has been written: what was read from it holds until it is again
         self.light_t = 0.0
         self.birth_q = []
         self._failing = {}          # npc id -> updates that raised in a row (a bug must not freeze someone for good)
@@ -511,6 +512,7 @@ class NPCManager:
     def _write(self, d):
         dd = dict(d)
         dd.pop("phen", None)  # recomputed from genome and age on load
+        self.rec_v[d["id"]] = self.rec_v.get(d["id"], 0) + 1
         writer.write_json(self._path(d["id"]), dd)
 
     def load_record(self, nid):
@@ -1561,10 +1563,18 @@ class NPCManager:
             HOLLOW.forget_player(self, n)               # (and lets go of whatever it still held about them: hollow/hooks.py)
         # the player
         # (a head on a shelf, in a lamp, on the ground is no figure in the street: it is noticed from close by, not from across it)
-        targets = ([] if hide_p else [(p.id, p.pos, "player")]) + \
-            [(o.id, o.pos, "npc") for o in self.active.values() if o is not n and not (o.d.get("android") and o.thing and (math.dist(o.pos, n.pos) > 13.0 or ANDROIDS.stowed(o)))]
-        for c in self.s.creatures.near(n.pos, 64):
-            targets.append((c.id, c.pos, "creature"))
+        npos, dist_to = n.pos, math.dist
+        targets = [] if hide_p else [(p.id, p.pos, "player", dist_to(p.pos, npos))]
+        reach = SIGHT_NEAR + 6
+        for o in self.active.values():
+            if o is n:
+                continue
+            dd = dist_to(o.pos, npos)
+            if dd > reach or (o.d.get("android") and o.thing and (dd > 13.0 or ANDROIDS.stowed(o))):
+                continue
+            targets.append((o.id, o.pos, "npc", dd))
+        for c in self.s.creatures.near(npos, 64):
+            targets.append((c.id, c.pos, "creature", dist_to(c.pos, npos)))
         old_aware = n.d.get("aware") or {}
         aware = {}                     # rebuilt each look: who I'm aware of right now (people out of range fade out)
         lkp = n.d.setdefault("lkp", {})             # where I last saw (or heard) each one, and when (saved with them)
@@ -1582,14 +1592,25 @@ class NPCManager:
             up = min(n.eye_height(False), (n.headroom or 9.0) - 0.15) if n.duck else 0.0 if n.crouch else min(eye[1] - n.pos[1] + 0.27, 1.63)
             if up > eye[1] - n.pos[1] + 0.02:
                 tall = (eye[0], n.pos[1] + up, eye[2])
-        for tid, tpos, kind in targets:
-            dd = math.dist(tpos, n.pos)
+        # what lies off to the side of where they look, or behind them, is told by the angle alone: no line of sight to walk for it (the
+        # hair's breadth of slack leaves the very edge of the field to view_check)
+        fx, fz, edge = -math.sin(view_yaw), -math.cos(view_yaw), math.cos(math.radians(fov / 2)) - 1e-9
+        ex, ez, fields = eye[0], eye[2], self.displayed
+        for tid, tpos, kind, dd in targets:
             if dd < 2.2 and kind != "creature":
                 sl[tid] = now                     # right beside them: felt and glimpsed, whichever way they face
             # long, clear sightlines across open ground (the player and animals up to ~90 m in full daylight, other
             # people to 48 m) - always with an unbroken line of sight: never through a wall
             far = SIGHT_FAR if kind != "npc" else SIGHT_NEAR
             if dd > far + 6:
+                continue
+            tx, tz = tpos[0] - ex, tpos[2] - ez
+            hd = math.hypot(tx, tz)
+            if hd >= 1e-6 and (tx * fx + tz * fz) / hd < edge and not fields:
+                P.light_later(tpos, daylight, self.light_cache)
+                cur = max(0.0, old_aware.get(tid, 0.0) - 0.08)
+                if cur > 0.0:
+                    aware[tid] = round(cur, 3)
                 continue
             tl = P.light_at(w, tpos, daylight, self.light_cache)
             k_field = 1.0
@@ -1676,6 +1697,8 @@ class NPCManager:
             if nz.src == n.id or now - nz.t > 3.0 or (hide_p and (nz.src == p.id or (nz.data or {}).get("by") == p.id)):
                 continue                            # (its own, stale - or, creative mode, the player's, a door they moved
                                                     # among them (on_door): not for the Hollow)
+            if P.faint(eye, nz, sens):
+                continue                            # (too far off to be heard, with a wall between or without)
             lvl, yaw, d = P.hear(w, eye, nz, sens)
             if lvl > 0.08:
                 heard.append((nz.pos, lvl, nz.kind, nz.src, yaw))
@@ -1817,11 +1840,11 @@ class NPCManager:
         or a partner) and n.watched_by [(id, weight)]."""
         rest = rest_str = 1.0
         by = []
+        nid = n.id
         for o in self.active.values():
-            if o is n or not o.alive or o.sleeping or o.body.unconscious:
-                continue
-            a = (o.d.get("aware") or {}).get(n.id, 0.0)
-            if a < 0.15:
+            a = o.d.get("aware")
+            a = a.get(nid, 0.0) if a else 0.0             # (most of a town has no eyes for them: asked first)
+            if a < 0.15 or o is n or not o.alive or o.sleeping or o.body.unconscious:
                 continue
             d = math.dist(o.pos, n.pos)
             if d > 32:
@@ -6678,12 +6701,17 @@ class NPCManager:
         tick = self.s.tick_n
         prev = getattr(self, "_snap_last", None) or {}
         seen = {}
+        S = self.s
+        pl, talk = S.player, S.parley if S.parley.on else None
         for n in self.active.values():
-            d = math.dist(n.pos, ppos)
-            if d > 72 or n.d.get("android") and ANDROIDS.stowed(n):       # (a head in a bag is nowhere to be seen)
+            pos, nd = n.pos, n.d
+            d = math.dist(pos, ppos)
+            made = nd.get("android")
+            if d > 72 or made and ANDROIDS.stowed(n):       # (a head in a bag is nowhere to be seen)
                 continue
-            shown = self._shown_anim(n, prev.get(n.id), tick)
-            seen[n.id] = (tick, n.pos[0], n.pos[2])
+            nid = n.id
+            shown = self._shown_anim(n, prev.get(nid), tick)
+            seen[nid] = (tick, pos[0], pos[2])
             look = None
             if n.look:
                 kind, val = n.look
@@ -6691,80 +6719,83 @@ class NPCManager:
                     tp = self.known_pos(n, val, 6.0)
                     if tp:
                         lo = self.active.get(val)
-                        look = [round(tp[0], 2), round(tp[1] + (ANDROIDS.eye_of(lo, lo.crouch) if lo is not None else 1.25 if val == self.s.player.id and self.s.player.crouch else 1.55), 2), round(tp[2], 2)]
+                        look = [round(tp[0], 2), round(tp[1] + (ANDROIDS.eye_of(lo, lo.crouch) if lo is not None else 1.25 if val == pl.id and pl.crouch else 1.55), 2), round(tp[2], 2)]
                 elif kind == "pos":
                     look = [round(val[0], 2), round(val[1], 2), round(val[2], 2)]
                 elif kind == "yaw":
                     look = ["yaw", round(val, 3)]
-            br = self.brains.get(n.id)
-            out.append({"id": n.id, "type": "npc", "p": [round(n.pos[0], 3), round(n.pos[1], 3), round(n.pos[2], 3)], "yaw": round(n.yaw, 3),
-                        "anim": shown, "pose": n.pose, "expr": [n.expression[0], round(n.expression[1], 2)], "look": look,
-                        "held": n.held, "crouch": n.crouch, "duck": n.duck, "sit": bool(n.sitting), "sleep": n.sleeping,
-                        "dead": not n.alive, "speech": n.speech, "name": n.name, "hp": round(n.body.health(), 2),
-                        "v": n.d.get("app_v", 0), "act": br.current.label if br and br.current and n.alive else None,
-                        "uncon": n.body.unconscious, "party": bool(n.d.get("party")), "fav": bool(n.d.get("favorite")),
-                        "god": n.is_god(), "age": round(n.age, 1), "sex": n.sex})
-            if self.s.parley.on and self.s.parley.awake(n.id):
-                out[-1]["lv"] = 1                                # (everything stands still, but this one has just heard something: ai/parley.py)
-            if n.alive and not n.sitting and not n.sleeping and not n.d.get("android"):
-                self._snap_way(n, out[-1])
-            if n.d.get("collar"):
-                out[-1]["collar"] = 1
-                if self.s.player.leash == n.id:
-                    out[-1]["leash"] = round(getattr(n, "leash_res", 0.3), 2)     # how hard they pull against it
-                hk = n.d["collar"].get("hook")
+            br = self.brains.get(nid)
+            body, alive, sitting, sleeping = n.body, n.alive, n.sitting, n.sleeping
+            o = {"id": nid, "type": "npc", "p": [round(pos[0], 3), round(pos[1], 3), round(pos[2], 3)], "yaw": round(n.yaw, 3),
+                 "anim": shown, "pose": n.pose, "expr": [n.expression[0], round(n.expression[1], 2)], "look": look,
+                 "held": n.held, "crouch": n.crouch, "duck": n.duck, "sit": bool(sitting), "sleep": sleeping,
+                 "dead": not alive, "speech": n.speech, "name": n.name, "hp": round(body.health(), 2),
+                 "v": nd.get("app_v", 0), "act": br.current.label if br and br.current and alive else None,
+                 "uncon": body.unconscious, "party": bool(nd.get("party")), "fav": bool(nd.get("favorite")),
+                 "god": n.is_god(), "age": round(n.age, 1), "sex": n.sex}
+            out.append(o)
+            if talk is not None and talk.awake(nid):
+                o["lv"] = 1                                # (everything stands still, but this one has just heard something: ai/parley.py)
+            if alive and not sitting and not sleeping and not made:
+                self._snap_way(n, o)
+            col = nd.get("collar")
+            if col:
+                o["collar"] = 1
+                if pl.leash == nid:
+                    o["leash"] = round(getattr(n, "leash_res", 0.3), 2)     # how hard they pull against it
+                hk = col.get("hook")
                 if hk:
-                    out[-1]["hook"] = list(hk["at"]) + [hk["face"]] + list(hk["block"])   # the chain runs from here, not a hand
-                    if getattr(n, "tugging", False) and not out[-1]["pose"] and n.anim in ("walk", "idle"):
-                        out[-1]["pose"] = "dragged"                              # straining at the end of the chain
+                    o["hook"] = list(hk["at"]) + [hk["face"]] + list(hk["block"])   # the chain runs from here, not a hand
+                    if getattr(n, "tugging", False) and not o["pose"] and n.anim in ("walk", "idle"):
+                        o["pose"] = "dragged"                              # straining at the end of the chain
             try:
-                self._snap_arms(n, out[-1], now, tick)
+                self._snap_arms(n, o, now, tick)
             except Exception:
-                errors.report("the arsenal: a snapshot", who=n.id)
+                errors.report("the arsenal: a snapshot", who=nid)
             if getattr(n, "preg", 0.0) > 0.0 and n.alive:
-                out[-1]["preg"] = round(n.preg, 3)
-                if n.preg > 0.55 and not out[-1]["pose"] and out[-1]["anim"] in ("idle", "talk") and not n.sitting:
-                    out[-1]["pose"] = "hand_on_belly"            # late on: a hand resting on the belly
+                o["preg"] = round(n.preg, 3)
+                if n.preg > 0.55 and not o["pose"] and o["anim"] in ("idle", "talk") and not n.sitting:
+                    o["pose"] = "hand_on_belly"            # late on: a hand resting on the belly
             if not n.alive:
-                out[-1]["rot"] = round(getattr(n, "rot", 0.0), 3)
-                out[-1]["held"] = out[-1]["pose"] = out[-1]["look"] = None
+                o["rot"] = round(getattr(n, "rot", 0.0), 3)
+                o["held"] = o["pose"] = o["look"] = None
             # body language: the strongest feeling (raw, not mapped to a face), and cold / pain the body shows
-            em = n.mind.dominant(1)
-            if em and em[0][1] > 0.12:
-                out[-1]["em"] = [em[0][0], round(em[0][1], 2)]
-            if getattr(n.body, "cold_stress", 0) > 0.45 or getattr(n.body, "shiver", 0) > 0.15:
-                out[-1]["cold"] = round(max(n.body.cold_stress, n.body.shiver), 2)
-            if n.body.pain > 0.3:
-                out[-1]["pain"] = round(n.body.pain, 2)
+            em, k = n.mind.strongest()
+            if em is not None and k > 0.12:
+                o["em"] = [em, round(k, 2)]
+            if getattr(body, "cold_stress", 0) > 0.45 or getattr(body, "shiver", 0) > 0.15:
+                o["cold"] = round(max(body.cold_stress, body.shiver), 2)
+            if body.pain > 0.3:
+                o["pain"] = round(body.pain, 2)
             # held in a Display Stand's field (sim/display.py): where, how they are in it, how fast it turns them
-            if n.alive and n.d.get("display"):
-                dsp = self.s.displays.snap(n)
-                out[-1]["disp"] = dsp
-                out[-1]["pose"] = "display"
+            if n.alive and nd.get("display"):
+                dsp = S.displays.snap(n)
+                o["disp"] = dsp
+                o["pose"] = "display"
                 if dsp["st"] > 0.3:
-                    out[-1]["pain"] = max(out[-1].get("pain", 0.0), dsp["st"])
+                    o["pain"] = max(o.get("pain", 0.0), dsp["st"])
             # held in the Breeder machine (sim/breeder.py): the woman in the frame rides the same pose pipeline (the
             # frame's fixed pose: legs spread and bent, hips forward, leaning back so her crotch faces out).  The man
             # in the canister just stands (no pose block).
-            if n.alive and n.d.get("breeder") and n.d["breeder"].get("role") == "female" and getattr(self.s, "breeders", None) is not None:
-                out[-1]["disp"] = self.s.breeders.snap(n)
-                out[-1]["breed"] = True
-                out[-1]["pose"] = "display"
-            if n.d.get("species") or n.d.get("ahold") or n.d.get("tether") or n.d.get("crown") or n.d.get("beam") or n.d.get("med"):
+            if n.alive and nd.get("breeder") and nd["breeder"].get("role") == "female" and getattr(S, "breeders", None) is not None:
+                o["disp"] = S.breeders.snap(n)
+                o["breed"] = True
+                o["pose"] = "display"
+            if nd.get("species") or nd.get("ahold") or nd.get("tether") or nd.get("crown") or nd.get("beam") or nd.get("med"):
                 try:
-                    HOLLOW.snapshot(self, n, out[-1])      # the Hollow: true forms, holds, tethers, crowns, the hive's mark
+                    HOLLOW.snapshot(self, n, o)      # the Hollow: true forms, holds, tethers, crowns, the hive's mark
                 except Exception:
-                    errors.report("the Hollow: a snapshot", who=n.id)
+                    errors.report("the Hollow: a snapshot", who=nid)
             try:
-                if n.d.get("android"):
-                    ANDROIDS.snapshot(self, n, out[-1])        # its shape, charge, machine, how it lies (androids/hooks.py)
+                if made:
+                    ANDROIDS.snapshot(self, n, o)        # its shape, charge, machine, how it lies (androids/hooks.py)
                 if n.held in ("android_head", "android_part"):
-                    ANDROIDS.held_look(self, n, out[-1])
-                ANDROIDS.worn_rig(self, n, out[-1])            # (a lantern with somebody in it, on somebody's arm)
+                    ANDROIDS.held_look(self, n, o)
+                ANDROIDS.worn_rig(self, n, o)            # (a lantern with somebody in it, on somebody's arm)
             except Exception:
-                errors.report("the androids: a snapshot", who=n.id)
+                errors.report("the androids: a snapshot", who=nid)
             if self.debug_all and d < 48:
-                out[-1]["dbg"] = self._debug_view(n, br)
+                o["dbg"] = self._debug_view(n, br)
         self._snap_last = seen
         return out
 
