@@ -39,6 +39,10 @@ export class Androids {
   whereIn(pl, id) { const p = pl && this.plants.get(pl[0]); return p ? p.where(id) : null; }
   // what takes whoever stands there with it: a running belt
   carry(pos) { for (const p of this.plants.values()) { const v = p.far < 1 ? p.carry(pos) : null; if (v) return v; } return null; }
+  // the machines that are somebody (fixtures.js, dev/): one is told to do something; where one has hold of who is in it; somebody who is only being made
+  onOp(m) { if (this.fixtures) this.fixtures.onOp(m); }
+  poseOf(id) { return this.fixtures ? this.fixtures.pose(id) : null; }
+  hidden(id) { return !!this.fixtures && this.fixtures.hidden(id); }
   // the name of the machine a cell is part of
   machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
 
@@ -132,7 +136,7 @@ export class Androids {
       case 'bell': for (let i = 0; i < Math.min(12, m.count || 3); i++) { au._tone(392, 1.5, 0.16 * v, 'sine', 0.995, i * 1.1); au._tone(987, 0.8, 0.06 * v, 'sine', 0.99, i * 1.1); au._burst(2200, 0.03, 0.12 * v, 5, 'bandpass', i * 1.1); } break;
       case 'siren': for (let i = 0; i < 3; i++) { au._tone(380, 1.0, 0.24 * v, 'sawtooth', 2.1, i * 1.9); au._tone(800, 0.9, 0.24 * v, 'sawtooth', 0.48, i * 1.9 + 0.95); } break;
       case 'arcade': (m.win ? [523, 659, 784, 1047, 1319] : [440, 392, 330, 247]).forEach((f, i) => au._tone(f, 0.1, 0.09 * v, 'square', 1, i * 0.08)); break;
-      case 'strike': au._burst(180, 0.12, 0.8 * v, 1, 'lowpass'); au._tone(240, 0.5, 0.12 * v, 'triangle', 1 + 2.4 * (m.h || 0.5), 0.04); if (m.bell) { au._tone(1568, 1.6, 0.26 * v, 'sine', 0.995, 0.5); au._tone(2349, 0.9, 0.14 * v, 'sine', 0.99, 0.5); au._tone(3951, 0.4, 0.06 * v, 'sine', 0.98, 0.5); } au._burst(420, 0.08, 0.4 * v, 1.4, 'bandpass', 0.6 + Math.sqrt((m.h || 0.5) * 2.4 / 4.9)); break;
+      case 'strike': au._burst(180, 0.12, 0.8 * v, 1, 'lowpass'); au._tone(240, 0.5, 0.12 * v, 'triangle', 1 + 2.4 * (m.h || 0.5), 0.04); if (m.bell) { au._tone(1568, 1.6, 0.26 * v, 'sine', 0.995, 0.5); au._tone(2349, 0.9, 0.14 * v, 'sine', 0.99, 0.5); au._tone(3951, 0.4, 0.06 * v, 'sine', 0.98, 0.5); } au._burst(420, 0.08, 0.4 * v, 1.4, 'bandpass', 0.6 + Math.sqrt((m.h || 0.5) * 1.42 / 0.86 / 4.9)); break;
       case 'water': for (let i = 0; i < 5; i++) au._burst(900 + Math.random() * 900, 0.16, 0.16 * v, 1.2, 'bandpass', i * 0.13); for (let i = 0; i < 3; i++) au._tone(500 + i * 130, 0.07, 0.06 * v, 'sine', 1.7, 0.1 + i * 0.19); break;
       case 'fire': au._burst(320, 0.9, 0.34 * v, 0.6, 'lowpass'); for (let i = 0; i < 6; i++) au._burst(2400, 0.02, 0.2 * v, 4, 'bandpass', 0.1 + Math.random() * 0.8); break;
       case 'toast': au._burst(1800, 0.03, 0.22 * v, 4); au._tone(180, 0.05, 0.1 * v, 'square', 0.8); au._burst(2600, 0.04, 0.5 * v, 5, 'bandpass', 1.02); au._tone(320, 0.14, 0.2 * v, 'triangle', 2.2, 1.02); break;
@@ -182,7 +186,7 @@ export class Androids {
     else if (a === 'bite') A.debris([p[0], p[1] + 0.2, p[2]], { n: 5, color: 0x6a1a16, size: 0.022, dir: up, push: 0.6, speed: 0.8, life: 0.7 });
     else if (m.k && String(m.k).startsWith('head_')) {
       if (this.fixtures) this.fixtures.work(p);
-      if (a === 'strike') { const e = this.game.entities && this.game.entities.map.get(m.id); if (e && e.model) e.model.up = { t: 0, h: Math.min(2.42, (m.h || 0.5) / 0.86 * 2.42) }; if (m.bell) setTimeout(() => { if (this.game) A.sparks([p[0], p[1] + 2.9, p[2]], up, 0xffe08a, 16); }, 500); }
+      if (a === 'strike') { const e = this.game.entities && this.game.entities.map.get(m.id); if (e && e.model) e.model.up = { t: 0, h: Math.min(1.42, (m.h || 0.5) / 0.86 * 1.42) }; if (m.bell) setTimeout(() => { if (this.game) A.sparks([p[0], p[1] + 1.9, p[2]], up, 0xffe08a, 16); }, 500); }
       else if (a === 'water') A.debris([p[0], p[1] + 0.05, p[2]], { n: 10, color: 0x9fd8ea, size: 0.022, dir: up, push: 0.7, speed: 1.1, life: 0.7 });
       else if (a === 'fire') { A.sparks([p[0], p[1] - 0.1, p[2]], up, 0xffa040, 8); A.smoke([p[0], p[1] + 1.3, p[2]], { n: 3, size: 0.16, life: 1.6, grow: 2.2, color: 0x8a8a8a, rise: 0.6 }); }
       else if (a === 'toast') setTimeout(() => { if (this.game) A.debris([p[0], p[1] + 0.1, p[2]], { n: 6, color: 0x8a5a28, size: 0.02, dir: up, push: 1, speed: 1.1, life: 0.7 }); }, 1020);

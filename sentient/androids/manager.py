@@ -344,6 +344,7 @@ class AndroidManager:
             self.wits.kin(n, by, now, "strapping %s into that" % n.d["first"])
         self.mgr.hear_noise(n.pos, 0.35, "work", by)
         self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "mount", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": k})
+        self.devices.ops.tell(c, k, "mount", n.id, by)
         self.counts["mounted"] += 1
         n.ad["was_role"] = n.ad.get("role") if n.ad.get("role") in BD.X_ROLES else n.ad.get("was_role")
         self._sync(n)
@@ -355,6 +356,7 @@ class AndroidManager:
         if not at:
             return
         c = tuple(at["p"])
+        self.devices.ops.stop(c)
         n.ad["at"] = None
         n.ad["wired"] = False
         n.ad["work_heat"] = 0.0
@@ -572,6 +574,9 @@ class AndroidManager:
             self.notify(conn, "Too far away.")
             return False
         if n.ad.get("pl") and not self.plants.may_take(conn, n):
+            return False
+        if n.ad.get("at") and self.devices.ops.busy(n):
+            self.notify(conn, "Not while it is running.")
             return False
         inst = self.item_of(n)
         slot = p.hotbar

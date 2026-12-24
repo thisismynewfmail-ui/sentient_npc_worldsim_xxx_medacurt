@@ -95,6 +95,12 @@ export const G = {
 // ------------------------------------------------------------------------------------------------- many shapes, one draw
 export const NODES = 120;
 // parts: [{geo, hose: is it a round of a hose (its corner's place along it and round it by its number)}] -> one geometry, its attributes as small as they go
+// (graded: the big faces first, so that from far off only so many of them need be drawn: userData.lod, how many corners at each step away)
+export const GRADES = [0.9, 0.24, 0.05];
+function grade(I, P, k = 1) {
+  const C = [[], [], [], []]; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, s = Math.sqrt(x * x + y * y + z * z) * 0.5 * k; C[s > GRADES[0] ? 0 : s > GRADES[1] ? 1 : s > GRADES[2] ? 2 : 3].push(I[i], I[i + 1], I[i + 2]); }
+  let q = 0; const lod = []; for (const L of C) { I.set(L, q); q += L.length; lod.push(q); } return lod;
+}
 function bakeGeo(parts) {
   let nv = 0, ni = 0; for (const p of parts) { nv += p.geo.attributes.position.count; ni += p.geo.index.count; }
   const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Float32Array(nv * 2), C = new Uint8Array(nv * 4), F = new Uint16Array(nv * 4), T = new Float32Array(nv * 4), B = new Int16Array(nv * 4), D = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, k = 0;
@@ -107,36 +113,43 @@ function bakeGeo(parts) {
     }
     for (let i = 0; i < idx.length; i++) I[k++] = idx[i] + v; v += n;
   });
-  const g = new THREE.BufferGeometry(), S = (name, a, s, norm = false) => g.setAttribute(name, new THREE.BufferAttribute(a, s, norm)); S('position', P, 3); S('normal', N, 4, true); S('uv', U, 2); S('aCol', C, 4, true); S('aFx', F, 4); S('aPat', T, 4); S('aPt', B, 4); S('aNode', D, 4); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
+  const hosed = parts.some((p) => p.hose), lod = hosed ? null : grade(I, P); const g = new THREE.BufferGeometry(), S = (name, a, s, norm = false) => g.setAttribute(name, new THREE.BufferAttribute(a, s, norm)); S('position', P, 3); S('normal', N, 4, true); S('uv', U, 2); S('aCol', C, 4, true); S('aFx', F, 4); S('aPat', T, 4); S('aPt', B, 4); S('aNode', D, 4); g.setIndex(new THREE.BufferAttribute(I, 1)); g.userData.lod = lod; return g;
 }
 // parts as above; o.lit: each has a light of its own.   put(i, matrix, power | light, how far its belt has run, cut | torch)   hose(i, 16 numbers)
 export class Baked {
+  // (geos: made before, for another just like it - then nobody frees them here)
   constructor(parts, o = {}) {
-    this.meshes = []; for (let i = 0; i < parts.length; i += NODES) { const m = new THREE.Mesh(bakeGeo(parts.slice(i, i + NODES)), androidMaterial({ nodes: NODES, lit: o.lit })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = o.order || 0; this.meshes.push(m); } this.o = new THREE.Vector3(...(o.at || [0, 0, 0])); for (const m of this.meshes) { m.position.copy(this.o); m.updateMatrix(); }
+    this.meshes = []; this.kept = !!o.keep; const G = o.geos || []; if (!o.geos) for (let i = 0; i < parts.length; i += NODES) G.push(bakeGeo(parts.slice(i, i + NODES))); this.geos = G;
+    this.step = 0; for (const g0 of G) { let g = g0; if (this.kept) { g = new THREE.BufferGeometry(); for (const k in g0.attributes) g.setAttribute(k, g0.attributes[k]); g.setIndex(g0.index); g.userData.lod = g0.userData.lod; } const m = new THREE.Mesh(g, androidMaterial({ nodes: NODES, lit: o.lit })); m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = o.order || 0; this.meshes.push(m); } this.o = new THREE.Vector3(...(o.at || [0, 0, 0])); for (const m of this.meshes) { m.position.copy(this.o); m.updateMatrix(); }
   }
   add(g) { for (const m of this.meshes) g.add(m); return this; }
   put(i, M, a = 1, b = 0, c = 1e9) { const D = this.meshes[Math.floor(i / NODES)].material.userData.uN.value, k = (i % NODES) * 16, e = M.elements, o = this.o; D[k] = e[0]; D[k + 1] = e[4]; D[k + 2] = e[8]; D[k + 3] = e[12] - o.x; D[k + 4] = e[1]; D[k + 5] = e[5]; D[k + 6] = e[9]; D[k + 7] = e[13] - o.y; D[k + 8] = e[2]; D[k + 9] = e[6]; D[k + 10] = e[10]; D[k + 11] = e[14] - o.z; D[k + 12] = a; D[k + 13] = b; D[k + 14] = c; }
   none(i) { const D = this.meshes[Math.floor(i / NODES)].material.userData.uN.value, k = (i % NODES) * 16; for (let q = 0; q < 12; q++) D[k + q] = 0; }
   curve(i, a, b, c, d, r) { const D = this.meshes[Math.floor(i / NODES)].material.userData.uN.value, k = (i % NODES) * 16, o = this.o; [a, b, c, d].forEach((p, j) => { D[k + j * 4] = p.x - o.x; D[k + j * 4 + 1] = p.y - o.y; D[k + j * 4 + 2] = p.z - o.z; }); D[k + 3] = r; D[k + 7] = 1e9; }
   setLight(l, t) { for (const m of this.meshes) { m.material.userData.uLight.value = l; m.material.userData.uTorch.value = t; } }
+  // how far off it is seen from, 0 .. 3: only its bigger faces
+  grade(s) { if (s === this.step) return; this.step = s; for (const m of this.meshes) { const L = m.geometry.userData.lod; if (L) m.geometry.setDrawRange(0, s ? Math.max(3, L[3 - s]) : Infinity); } }
   u(name, v) { for (const m of this.meshes) m.material.userData[name].value = v; }
-  dispose() { for (const m of this.meshes) { m.geometry.dispose(); m.material.dispose(); if (m.parent) m.parent.remove(m); } this.meshes = []; }
+  dispose() { for (const m of this.meshes) { if (!this.kept) m.geometry.dispose(); m.material.dispose(); if (m.parent) m.parent.remove(m); } this.meshes = []; }
 }
 
 // ------------------------------------------------------------------------------------------------- the frame
 const Va = new THREE.Vector3(), Vb = new THREE.Vector3(), Vc = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), Vd = new THREE.Vector3(), NIL = new THREE.BufferGeometry(), UP = new THREE.Vector3(0, 1, 0), DOWN = new THREE.Vector3(0, -1, 0), Mi = new THREE.Matrix4();
 
 export class Rig {
-  // o: {wear 0..1, seed}
+  // o: {wear 0..1, seed, like: {rec, geos} - one that was made before exactly as this is going to be: its shapes are taken over, and none of them is made again}
   constructor(o = {}) {
+    this.like = o.like || null; this.rec = this.like ? this.like.rec : []; this.ri = 0;
     this.root = new THREE.Group(); this.in = new THREE.Object3D(); this.in.scale.setScalar(o.k || U); this.root.add(this.in); this.wear = o.wear ?? 0.5; this.seed = o.seed || 7; this.mat = androidMaterial(); this.mats = [this.mat]; this.n = { '': this.in }; this.own = []; this.links = []; this.hoses = []; this.lamps = {}; this.arms = []; this.light = 1; this.torch = 0;
   }
   kit(o = {}) { return new Kit({ wear: o.wear ?? this.wear, seed: o.seed ?? this.seed }); }
   material() { const m = androidMaterial(); this.mats.push(m); m.userData.uLight.value = this.light; m.userData.uTorch.value = this.torch; return m; }
   mesh(K, mat = this.mat) { const g = K.isBufferGeometry ? K : K.build(); if (!g) return null; if (!g.userData.shared) this.own.push(g); const m = new THREE.Mesh(g, mat); return m; }
+  // a shape: made - or, when one like this has been made already, only its place among the others
+  shape(fn, o, mat = this.mat) { if (this.like) return this.rec[this.ri++] ? new THREE.Mesh(NIL, mat) : null; const K = this.kit(o); fn(K); const m = this.mesh(K, mat); this.rec.push(m ? 1 : 0); return m; }
   node(name, on, at, fn, o = {}) {
     const q = new THREE.Object3D(); q.name = name || ''; q.position.set(...at); if (o.r) q.rotation.set(...o.r); if (o.order) q.rotation.order = o.order; (typeof on === 'string' ? this.n[on] || this.in : on || this.in).add(q);
-    if (fn) { let m; if (fn.isBufferGeometry) m = this.mesh(fn, o.mat); else { const K = this.kit(o); fn(K); m = this.mesh(K, o.mat); } if (m) { q.add(m); q.userData.mesh = m; } } if (name) this.n[name] = q; return q;
+    if (fn) { const m = fn.isBufferGeometry ? this.mesh(fn, o.mat) : this.shape(fn, o, o.mat || this.mat); if (m) { q.add(m); q.userData.mesh = m; } } if (name) this.n[name] = q; return q;
   }
   // a shape with a light of its own: lit(name, 0..1)
   lamp(name, on, at, fn, o = {}) { const m = this.lamps[name] ? this.lamps[name].m : this.material(); if (!this.lamps[name]) this.lamps[name] = { m, k: o.k ?? 1, want: o.k ?? 1 }; m.userData.uPower.value = this.lamps[name].k; return this.node(o.node || null, on, at, fn, { ...o, wear: 0, mat: m }); }
@@ -154,9 +167,9 @@ export class Rig {
   // something stretched between two joints.  o: {kind: 'ram' | 'rod' | 'chain' | 'cable', r, len: how long its barrel is, f}
   link(a, pa, b, pb, o = {}) {
     const r = o.r || 1.6, kind = o.kind || 'ram', L = { a, pa, b, pb, kind, r }, q = L.q = new THREE.Object3D(); this.in.add(q);
-    if (kind === 'ram') { L.len = o.len || 20; const K = this.kit(o); K.rod([0, 0, 0], [0, L.len, 0], r, o.f || M.old); K.rod([0, L.len - r * 1.2, 0], [0, L.len, 0], r * 1.25, M.iron); K.rod([0, 0, 0], [0, r * 1.2, 0], r * 1.25, M.iron); K.ball(0, 0, 0, r * 1.1, M.iron); q.add(this.mesh(K)); const s = L.s = new THREE.Object3D(), J = this.kit({ wear: 0.1 }); J.rod([0, 0, 0], [0, -1, 0], r * 0.5, M.chrome); s.add(this.mesh(J)); q.add(s); }
-    else if (kind === 'chain') { L.unit = r * 2.6; L.n = o.n || 40; const K = this.kit(o); for (let i = 0; i < L.n; i++) { const y = -(i + 0.5) * L.unit; K.push(0, y, 0, 0, i % 2 ? Math.PI / 2 : 0, 0); K.ring(0, 0, 0, r * 0.62, r * 0.26, o.f || M.dull, { Rz: r * 1.5, r: [Math.PI / 2, 0, 0], seg: 4 }); K.pop(); } L.mat = this.material(); q.add(this.mesh(K, L.mat)); }
-    else { const K = this.kit(o); K.rod([0, 0, 0], [0, 1, 0], r, o.f || (kind === 'cable' ? M.black : M.steel)); q.add(this.mesh(K)); }
+    if (kind === 'ram') { L.len = o.len || 20; q.add(this.shape((K) => { K.rod([0, 0, 0], [0, L.len, 0], r, o.f || M.old); K.rod([0, L.len - r * 1.2, 0], [0, L.len, 0], r * 1.25, M.iron); K.rod([0, 0, 0], [0, r * 1.2, 0], r * 1.25, M.iron); K.ball(0, 0, 0, r * 1.1, M.iron); }, o)); const s = L.s = new THREE.Object3D(); s.add(this.shape((J) => { J.rod([0, 0, 0], [0, -1, 0], r * 0.5, M.chrome); }, { wear: 0.1 })); q.add(s); }
+    else if (kind === 'chain') { L.unit = r * 2.6; L.n = o.n || 40; L.mat = this.material(); q.add(this.shape((K) => { for (let i = 0; i < L.n; i++) { const y = -(i + 0.5) * L.unit; K.push(0, y, 0, 0, i % 2 ? Math.PI / 2 : 0, 0); K.ring(0, 0, 0, r * 0.62, r * 0.26, o.f || M.dull, { Rz: r * 1.5, r: [Math.PI / 2, 0, 0], seg: 4 }); K.pop(); } }, o, L.mat)); }
+    else q.add(this.shape((K) => { K.rod([0, 0, 0], [0, 1, 0], r, o.f || (kind === 'cable' ? M.black : M.steel)); }, o));
     this.links.push(L); return L;
   }
   hose(a, pa, b, pb, o = {}) { const H = new Hose(this, a, pa, b, pb, o); this.hoses.push(H); return H; }
@@ -173,9 +186,9 @@ export class Rig {
     for (const h of this.hoses) h.step(dt);
   }
   // everything it is made of (that is made of what androids are) in one draw.  Its joints stay what they are; only nobody draws them one by one
-  bake(group) {
+  bake(group, keep = false) {
     const L = []; this.root.updateMatrixWorld(true); const lamp = new Map(Object.values(this.lamps).map((l) => [l.m, l])), of = new Map(this.hoses.map((h) => [h.mesh, h])); this.root.traverse((o) => { if (o.isMesh && this.mats.includes(o.material)) L.push(o); }); if (!L.length) return this;
-    this.baked = new Baked(L.map((o) => ({ geo: o.geometry, hose: of.get(o) || null })), { at: this.root.position.toArray() }).add(group || this.root.parent || this.root); this.parts = L.map((o) => ({ o, lamp: lamp.get(o.material) || null, hose: of.get(o) || null, cut: o.material.userData.uCut.value }));
+    this.baked = new Baked(this.like ? null : L.map((o) => ({ geo: o.geometry, hose: of.get(o) || null })), { at: this.root.position.toArray(), geos: this.like ? this.like.geos : null, keep: this.like || keep }); if (!this.like && keep) this.made = { rec: this.rec, geos: this.baked.geos }; this.baked.add(group || this.root.parent || this.root); this.parts = L.map((o) => ({ o, lamp: lamp.get(o.material) || null, hose: of.get(o) || null, cut: o.material.userData.uCut.value }));
     for (const o of L) { o.layers.mask = 0; o.geometry = NIL; } for (const g of this.own) g.dispose(); this.own = []; for (const h of this.hoses) { h.geo.dispose(); h.baked = 1; } this.root.updateMatrixWorld = () => {}; this.baked.setLight(this.light, this.torch); this.sync(); return this;
   }
   // (every frame it is seen: where its joints are now)
@@ -190,11 +203,11 @@ export class Rig {
 // ------------------------------------------------------------------------------------------------- a hose: a tube of a few rings that hangs between two points and swings a little
 class Hose {
   constructor(rig, a, pa, b, pb, o) {
-    Object.assign(this, { rig, a, pa, b, pb, sag: o.sag ?? 6, r: o.r || 1, n: o.n || 7, w: new THREE.Vector3(), v: new THREE.Vector3(), lx: 0, da: o.da || null, db: o.db || null }); const seg = this.seg = 5, K = rig.kit({ wear: o.wear }), f = o.f || M.hose, pts = []; for (let i = 0; i < this.n; i++) pts.push([0, i, 0]);
+    Object.assign(this, { rig, a, pa, b, pb, sag: o.sag ?? 6, r: o.r || 1, n: o.n || 7, w: new THREE.Vector3(), v: new THREE.Vector3(), lx: 0, da: o.da || null, db: o.db || null }); const seg = this.seg = 5, ghost = !!rig.like, K = rig.kit({ wear: o.wear }), f = o.f || M.hose; if (!ghost) rig.rec.push(1); else rig.ri++;
     // (a tube of its own, so its rings can be moved: seg + 1 points to a ring)
-    const base = []; for (let j = 0; j < this.n; j++) for (let k = 0; k <= seg; k++) { const an = k / seg * TAU; base.push(K.vert(Math.cos(an), j, Math.sin(an), Math.cos(an), 0, Math.sin(an), f, k / seg * TAU * this.r, j * (o.step || 6), 0, 0)); }
-    for (let j = 0; j < this.n - 1; j++) for (let k = 0; k < seg; k++) { const p = j * (seg + 1) + k, q = p + 1, s = p + seg + 1, t = s + 1; K.I.push(p, s, q, q, s, t); }
-    this.geo = K.build(); this.mesh = new THREE.Mesh(this.geo, o.mat || rig.mat); this.mesh.frustumCulled = false; rig.in.add(this.mesh); this.A = new THREE.Vector3(); this.B = new THREE.Vector3(); this.C = new THREE.Vector3(); this.P = Array.from({ length: this.n }, () => new THREE.Vector3()); this.still = 0; this.p1 = new THREE.Vector3(); this.p2 = new THREE.Vector3();
+    const base = []; if (!ghost) for (let j = 0; j < this.n; j++) for (let k = 0; k <= seg; k++) { const an = k / seg * TAU; base.push(K.vert(Math.cos(an), j, Math.sin(an), Math.cos(an), 0, Math.sin(an), f, k / seg * TAU * this.r, j * (o.step || 6), 0, 0)); }
+    if (!ghost) for (let j = 0; j < this.n - 1; j++) for (let k = 0; k < seg; k++) { const p = j * (seg + 1) + k, q = p + 1, s = p + seg + 1, t = s + 1; K.I.push(p, s, q, q, s, t); }
+    this.geo = ghost ? NIL : K.build(); this.mesh = new THREE.Mesh(this.geo, o.mat || rig.mat); this.mesh.frustumCulled = false; rig.in.add(this.mesh); this.A = new THREE.Vector3(); this.B = new THREE.Vector3(); this.C = new THREE.Vector3(); this.P = Array.from({ length: this.n }, () => new THREE.Vector3()); this.still = 0; this.p1 = new THREE.Vector3(); this.p2 = new THREE.Vector3();
   }
   step(dt) {
     const { rig, A, B, C, P, n, seg } = this; const ax = A.x, ay = A.y, az = A.z, bx = B.x, by = B.y, bz = B.z; rig.at(this.a, this.pa, A); rig.at(this.b, this.pb, B);

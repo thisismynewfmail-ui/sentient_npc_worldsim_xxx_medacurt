@@ -283,6 +283,7 @@ export class Game extends Emitter {
     on('hotbar', (m) => { if (Number.isInteger(m.i)) this.selectHotbar(m.i); });
     // the factory and the recycler (android/works.js)
     on('plant', (m) => { if (this.androids) this.androids.onPlant(m); });
+    on('andop', (m) => { if (this.androids) this.androids.onOp(m); });
     for (const t of ['plant_panel', 'plant_intake', 'plant_store', 'plant_sure', 'plant_close']) on(t, (m) => { if (this.androids) this.androids.onPlantWindow(m); });
     on('andw', (m) => { if (this.androids) this.androids.onWorks(m); });
     on('andw_close', () => { if (this.androids) this.androids.onWorksClose(); });

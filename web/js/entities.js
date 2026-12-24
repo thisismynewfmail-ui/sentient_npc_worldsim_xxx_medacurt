@@ -768,6 +768,10 @@ export class Entities {
     e.pos = st.pos;
     e.obj.position.set(st.pos[0], st.pos[1], st.pos[2]);
     e.obj.rotation.y = st.yaw;
+    // a head in a machine: the machine has hold of it (android/dev); and one that is just being made is not to be seen yet
+    const kept = st.s && st.s.ad && this.game.androids ? this.game.androids : null, mach = kept && st.s.ad.m ? kept.poseOf(e.id) : null;
+    if (kept && kept.hidden(e.id)) { e.obj.visible = false; e._made = 1; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return null; } if (e._made) { e._made = 0; e.obj.visible = true; }
+    if (mach) { e.obj.rotation.order = 'YXZ'; e.obj.position.x += mach.d[0]; e.obj.position.y += mach.d[1]; e.obj.position.z += mach.d[2]; e.obj.rotation.set(mach.r[0], st.yaw + mach.r[1], mach.r[2], 'YXZ'); e._held3 = 1; } else if (e._held3) { e._held3 = 0; e.obj.rotation.set(0, st.yaw, 0); }
     const dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z);
     e.dist = dist;
     // on a deck of a Hollow hive the camera does not see (hollow/decks.js through the hub: CLIENT 3.7), or a captive riding
@@ -864,9 +868,9 @@ export class Entities {
     // poses the composed hold; at work at a device, an alien gets its service target)
     const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
     const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
-    e._posed = true;
+    e._posed = true; if (mach) mach.dev.dress(e.model);
     e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, mv: wheel === null ? e.mv : null, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
-      s.fl ? { flinch: 1 } : null,
+      s.fl ? { flinch: 1 } : null, mach && mach.x && (mach.op || !s.expr || s.expr[0] === 'neutral') ? { expr: mach.x.expr || s.expr, look: mach.x.look ? [mach.x.look.x, mach.x.look.y, mach.x.look.z] : s.look, uncon: s.uncon || !!mach.x.dark, speech: mach.x.say || this.speech.has(e.id) ? 1 : 0 } : null,
       hold ? { hold } : null, tendT ? { tendT } : null), ctx);
     if (hold && !e._crowd) { e._shown = true; if (e.model.group) e.model.group.visible = true; }
     if (s.fi && s.type === 'npc' && this.game.arsenal) this.game.arsenal.ablaze.burn(e.id, e.model, s.fi, dist);

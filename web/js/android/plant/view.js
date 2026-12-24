@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { Rig, Baked, Cue, G, M, Kit, KIND, PAT, fin, withPat, clamp, lerp, smooth, seeded, TAU, U, hash1 } from './rig.js';
 import { Cargo } from './cargo.js';
-import { HOT } from '../mat.js';
+import { HOT, HEAT, litBy } from '../mat.js';
 import * as FX from './fx.js';
 import { play, Hum } from './sound.js';
 import line from './st_line.js';
@@ -212,7 +212,7 @@ export class PlantView {
     this.emb.material.uniforms.uPx.value = px; for (const e of this.ed.values()) { e.seen = e.ready && FR.intersectsSphere(e.sph); e.step(dt, e.seen); }
     this._cargo(dt, c); if (this.btn.length) { for (const b of this.btn) b.scale.y = this.run ? 1 : 0.5; this.post.lit('red', this.run ? 0.75 : 0.4 + 0.6 * Math.abs(Math.sin(this.t * 5))); this.post.step(dt); this.post.sync(); }
     // the heat of it, on everybody
-    this.heat.sort((a, b) => b[3] / (1 + 0.02 * ((b[0] - c.x) ** 2 + (b[1] - c.y) ** 2 + (b[2] - c.z) ** 2)) - a[3] / (1 + 0.02 * ((a[0] - c.x) ** 2 + (a[1] - c.y) ** 2 + (a[2] - c.z) ** 2))); const H = HOT.uHot.value, kh = 1 - Math.exp(-dt * 8); for (let i = 0; i < 3; i++) { const h = this.heat[i], q = H[i]; if (h) { if (q.w < 0.05) q.set(h[0], h[1], h[2], q.w); q.x += (h[0] - q.x) * kh; q.y += (h[1] - q.y) * kh; q.z += (h[2] - q.z) * kh; q.w += (h[3] - q.w) * kh; } else q.w *= 1 - kh; }
+    for (const h of HEAT) this.heat.push(h); const H = litBy(this.heat, c, dt);
     const sh = g.world && g.world.materials && g.world.materials.shared; if (sh && sh.uFire && this.far < 24) { let n = 0; for (let i = 0; i < 3; i++) if (H[i].w > 0.03) sh.uFire.value[n++].copy(H[i]); sh.uFireN.value = n; sh.uFireLo.value.copy(this.box.min).addScalar(0.6); sh.uFireHi.value.copy(this.box.max).addScalar(-0.6); this.lit_ = sh; } else this.unlit();
     // its air: brown, and thick, and lit from below
     const ak = work ? 1 : 0; this.air.k += (ak - this.air.k) * (1 - Math.exp(-dt * 1.4)); if (this.air.k < 0.004) this.air.k = 0; const glow = Math.min(1, (H[0].w + H[1].w) * 0.12); this.air.col = this.air.col || new THREE.Color(); this.air.col.setRGB(0.24 + glow * 0.16, 0.135 + glow * 0.06, 0.062 + glow * 0.012); this.air.haze = 0.026; this.air.near = 7; this.air.far = 62; this.emb.material.uniforms.uK.value = 0.25 + this.air.k * 0.75; for (const k of this.cones) k.visible = this.far < 6;

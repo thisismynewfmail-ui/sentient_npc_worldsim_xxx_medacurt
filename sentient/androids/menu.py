@@ -841,6 +841,13 @@ class Menu:
             return                                            # (the second lot of machines: devices.py)
         if fn not in [a for a, _ in MC.FUNCTIONS.get(at["m"], ())]:
             return
+        ops = self.m.devices.ops
+        if ops.busy(n):
+            return self.m.notify(conn, "It is in the middle of something.")
+        ops.run(n, fn, lambda: self._use(conn, n, fn, msg, now), arg=str(msg.get("text") or "")[:80] or None, by=self.s.player.id)
+
+    def _use(self, conn, n, fn, msg, now):
+        at = n.ad["at"]
         mgr, p, rng = self.mgr, self.s.player, self.mgr.rng
         k = at["m"]
         sk = MC.skill(k, n)
@@ -898,10 +905,8 @@ class Menu:
             key = rng.choice(["bottled_tea", "coffee", "hot_cocoa"] if fn == "drink" else ["onigiri", "instant_noodles", "muffin", "apple"])
             if p.gamemode != "creative":
                 p.wallet = round(p.wallet - price, 2)
-            left = p.inv.add(I.make(key, 1))
-            if left:
-                self.s._throw(left)
             self.s.push_inventory(conn)
+            self.m.devices.give(conn, I.make(key, 1))
             self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "vend", "id": n.id, "pos": [round(v, 2) for v in n.pos], "k": key})
             return AP.say(mgr, n, "vendor", force=True, place=self.place(n))
         if fn == "sing":

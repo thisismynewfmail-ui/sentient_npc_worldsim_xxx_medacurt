@@ -27,6 +27,12 @@ import { PERSON_LIGHT } from '../person.js';
 //   uScan   a plane that is a line of light on whatever it goes through
 // uHot: up to three fires near by (where, how strong), the same for everybody: hot metal lights whoever hangs over it.
 export const HOT = { uHot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } };
+// what the machines that are somebody have burning just now ([x, y, z, how strong], filled afresh every frame: fixtures.js), and the three of a list that count most from here
+export const HEAT = [];
+export function litBy(list, c, dt) {
+  const far = (h) => 1 + 0.02 * ((h[0] - c.x) ** 2 + (h[1] - c.y) ** 2 + (h[2] - c.z) ** 2); list.sort((a, b) => b[3] / far(b) - a[3] / far(a)); const H = HOT.uHot.value, k = 1 - Math.exp(-dt * 8);
+  for (let i = 0; i < 3; i++) { const h = list[i], q = H[i]; if (h) { if (q.w < 0.05) q.set(h[0], h[1], h[2], q.w); q.x += (h[0] - q.x) * k; q.y += (h[1] - q.y) * k; q.z += (h[2] - q.z) * k; q.w += (h[3] - q.w) * k; } else q.w *= 1 - k; } return H;
+}
 
 let blank = null;
 function noFace() {

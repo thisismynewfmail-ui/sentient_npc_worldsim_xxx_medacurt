@@ -239,6 +239,8 @@ def say(mgr, n, key, /, chance=1.0, force=False, **kw):
     """A line for the moment (garbled by whatever is in the lattice), spoken aloud."""
     if n.body.unconscious or (mgr.rng.random() > chance):
         return ""
+    if not force and mgr.s.androids is not None and mgr.s.androids.devices.ops.on and mgr.s.androids.devices.ops.busy(n):
+        return ""                                             # (in the middle of something: ops.py)
     if not force and (n.speech and mgr.now() - n.speech_t < 2.5 or mgr.s.androids is not None and mgr.s.androids.kin.talking(n)):
         return ""                                             # (in the middle of a word with one of its own: kin.py)
     left, at = float(n.ad.get("left", 1.0)), (n.ad.get("at") or {}).get("m")
