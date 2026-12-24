@@ -63,7 +63,7 @@ const reg = { blocks: DATA.blocks };
 const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 const out = {};
 const G = (fn) => { try { return fn(); } catch (e) { return { err: String(e.stack || e).slice(0, 1500) }; } };
-const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+const H = 192, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 // ---- a stand-in world (chunks by 'cx,cz': ids, meta, tiles, light), with the chunk materials' shared uniforms
 function makeWorld() {
   const chunks = new Map();
@@ -702,7 +702,7 @@ def main():
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         target = "file://" + os.path.join(tmp, "three_plain.mjs").replace("\\", "/")
-        for sub in ("", "hollow", "weapons", "android"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):

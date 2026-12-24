@@ -740,7 +740,7 @@ _warn(JSON.stringify(out));
 def write_modules(tmp):
     """The browser's modules (web/js and web/js/hollow) in tmp/js, three.js imported from its file; the old chain beside them."""
     three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-    for sub in ("", "hollow", "weapons"):
+    for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
         src = os.path.join(ROOT, "web", "js", sub)
         dst = os.path.join(tmp, "js", sub)
         os.makedirs(dst, exist_ok=True)

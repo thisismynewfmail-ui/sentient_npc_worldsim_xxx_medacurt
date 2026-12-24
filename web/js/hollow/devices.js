@@ -40,6 +40,7 @@ import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
   GLAND_C, GLAND_R, LOOM_BASES, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
 import { ECHO_SEAT } from './poses.js';
+import { WORLD_H as H } from '../shapes.js';       // chunk height
 import { Figure, parseLook, lookString } from './standins.js';
 import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulseStep, glowStep } from './kinds_common.js';
 import * as FOLD from './kinds_fold.js';
@@ -47,7 +48,6 @@ import * as WORKS from './kinds_works.js';
 import * as ENGINE from './kinds_engine.js';
 import * as EVERY from './kinds_every.js';
 
-const H = 128;                 // chunk height (world.js)
 const HYST = 2;                // metres past a tier's edge before the tier changes (CLIENT 3.4)
 const BUILD_N = 6;             // builds a frame at most (CLIENT 3.8) ...
 const BUILD_MS = 3;            // ... and no more once this many ms went on builds (at least one a frame)

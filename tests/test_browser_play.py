@@ -64,14 +64,20 @@ try {
     glow: false, ambient_particles: false, weather_particles: false, ground_fx: false, npc_detail: 'low' } });
   // low ground away from the towns with open sky (no people to paint, nothing overhead, earth that breaks quickly)
   const info = await api('worldmap.json');
-  let spot = null;
-  for (let r = 150; r < 900 && !spot; r += 40) for (let a = 0; a < 16 && !spot; a++) {
-    const x = Math.round(info.spawn[0] + Math.cos(a * 0.39) * r), z = Math.round(info.spawn[2] + Math.sin(a * 0.39) * r);
-    if (x < 40 || z < 40 || x > info.size - 40 || z > info.size - 40) continue;
-    if (info.towns.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + 120)) continue;
+  let spot = null, least = 1e9;                            // (the most level place there is: this is hill country)
+  for (let r = 150; r < 1500; r += 26) for (let a = 0; a < 24; a++) {
+    const x = Math.round(info.spawn[0] + Math.cos(a * 0.262) * r), z = Math.round(info.spawn[2] + Math.sin(a * 0.262) * r);
+    if (x < 60 || z < 60 || x > info.size - 60 || z > info.size - 60) continue;
+    if (info.towns.some((t) => Math.hypot(t.x - x, t.z - z) < t.r + 100)) continue;
     const col = await api('debug/column?x=' + x + '&z=' + z);
-    if (col.h === undefined || col.water || col.h < 52 || col.h > 80) continue;
-    spot = [x + 0.5, col.h + 1.5, z + 0.5];
+    if (col.h === undefined || col.water || col.h < 52 || col.h > 92) continue;
+    let bad = /forest|taiga|jungle|grove|swamp|waste/.test(col.biome) ? 3 : 0;
+    for (const [dx, dz] of [[5, 0], [-5, 0], [0, 5], [0, -5], [10, 10], [-10, 10], [10, -10], [-10, -10]]) {
+      const c = await api('debug/column?x=' + (x + dx) + '&z=' + (z + dz));
+      bad += c.h === undefined || c.water ? 9 : Math.abs(c.h - col.h);
+      if (bad >= least) break;
+    }
+    if (bad < least) { least = bad; spot = [x + 0.5, col.h + 1.5, z + 0.5]; }
   }
   if (!spot) throw new Error('no open spot found');
   out.spot = spot;
@@ -116,36 +122,50 @@ async function open(at) {
   await page.evaluate(() => { window.__boot.startGame(); });
   await page.waitForFunction(() => window.__boot.game && window.__boot.game.player && window.__boot.game.player.ready, null, { timeout: 180000 });
   if (DRAW !== '1') await page.evaluate(() => { const g = window.__boot.game; g.renderer.render = () => {}; g.player.renderViewmodel = () => {}; });
-  // over the spot, flying (no fall), until its chunks are in; then onto the real surface there - the world map's height
-  // is the land before rivers, boulders and the rest are carved in, so it can be inside a hill
-  await page.evaluate((s) => { const g = window.__boot.game; g.player.fly = true; g.link.send({ t: 'chat', text: '/tp ' + s[0] + ' 120 ' + s[2] }); }, at);
-  await page.waitForFunction((s) => Math.hypot(window.__boot.game.player.pos[0] - s[0], window.__boot.game.player.pos[2] - s[2]) < 2, at, { timeout: 60000 });
-  await page.waitForFunction(() => {
-    const g = window.__boot.game, w = g.world, [cx, cz] = [Math.floor(g.player.pos[0]) >> 4, Math.floor(g.player.pos[2]) >> 4];
-    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const c = w.chunk(cx + dx, cz + dz); if (!c || !c.ids) return false; }
-    return true;
-  }, null, { timeout: 240000, polling: 500 });
-  const ground = await page.evaluate(() => {
-    // the nearest column whose top is earth, sand or rock (not a tree or water), with level ground round it
-    const g = window.__boot.game, w = g.world, p = g.player, B = g.reg.blocks;
-    const top = (x, z) => { for (let y = 126; y > 1; y--) { const id = w.get(x, y, z); if (id > 0) return [y, id]; } return [0, 0]; };
-    const x0 = Math.floor(p.pos[0]), z0 = Math.floor(p.pos[2]);
-    for (let r = 0; r <= 8; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
-      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-      const [y, id] = top(x0 + dx, z0 + dz);
-      const b = B[id];
-      if (!b || !b.solid || /leaves|log|water|lava|ice/.test(b.name)) continue;
-      let flat = true;
-      for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (Math.abs(top(x0 + dx + ex, z0 + dz + ez)[0] - y) > 1) flat = false;
-      if (flat) return [x0 + dx + 0.5, y + 1.02, z0 + dz + 0.5];
-    }
-    return null;
-  });
-  if (!ground) throw new Error('no ground to stand on near ' + at);
-  await page.evaluate((s) => { const g = window.__boot.game; g.link.send({ t: 'chat', text: '/tp ' + s.join(' ') }); }, ground);
-  await page.waitForFunction((s) => Math.abs(window.__boot.game.player.pos[1] - s[1]) < 0.5, ground, { timeout: 60000 });
-  await page.evaluate(() => { window.__boot.game.player.fly = false; });
-  await page.waitForFunction(() => window.__boot.game.player.onGround, null, { timeout: 60000, polling: 300 });
+  // (where an animal stands about, it gets the blows meant for the ground - and there are bears: then a little way off)
+  const at0 = at;
+  for (let turn = 0; ; turn++) {
+    at = turn ? [at0[0] + 34 * Math.cos(turn * 1.9), at0[1], at0[2] + 34 * Math.sin(turn * 1.9)] : at0;
+    // over the spot, flying (no fall), until its chunks are in; then onto the real surface there - the world map's height
+    // is the land before rivers, boulders and the rest are carved in, so it can be inside a hill
+    await page.evaluate((s) => { const g = window.__boot.game; g.player.fly = true; g.link.send({ t: 'chat', text: '/tp ' + s[0] + ' 120 ' + s[2] }); }, at);
+    await page.waitForFunction((s) => Math.hypot(window.__boot.game.player.pos[0] - s[0], window.__boot.game.player.pos[2] - s[2]) < 2, at, { timeout: 60000 });
+    await page.waitForFunction(() => {
+      const g = window.__boot.game, w = g.world, [cx, cz] = [Math.floor(g.player.pos[0]) >> 4, Math.floor(g.player.pos[2]) >> 4];
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const c = w.chunk(cx + dx, cz + dz); if (!c || !c.ids) return false; }
+      return true;
+    }, null, { timeout: 240000, polling: 500 });
+    const ground = await page.evaluate(() => {
+      // the most level, barest patch of earth, sand or rock about (what is dropped on a slope rolls off; a plant takes the blow)
+      const g = window.__boot.game, w = g.world, p = g.player, B = g.reg.blocks, R = 22, S = 2 * R + 1;
+      const x0 = Math.floor(p.pos[0]), z0 = Math.floor(p.pos[2]), T = new Array(S * S);
+      for (let i = 0; i < S; i++) for (let j = 0; j < S; j++) {
+        let y = 150, over = 0, id = 0;
+        for (; y > 1; y--) { id = w.get(x0 + i - R, y, z0 + j - R); if (id > 0) { if (B[id].solid || /water|lava/.test(B[id].name)) break; over = 1; } }
+        T[i * S + j] = [y, over, id > 0 && B[id].solid && !/leaves|log|water|lava|ice/.test(B[id].name)];
+      }
+      let best = null;
+      for (let i = 4; i < S - 4; i++) for (let j = 4; j < S - 4; j++) {
+        const [y, over, ok] = T[i * S + j];
+        if (!ok || over) continue;
+        let bad = Math.hypot(i - R, j - R) * 0.05;
+        for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const t = T[(i + a) * S + j + b], near = Math.max(Math.abs(a), Math.abs(b)) < 3; bad += (t[2] ? Math.min(6, Math.abs(t[0] - y)) : 4) * (near ? 3 : 1) + t[1] * (near ? 1.5 : 0.2); }
+        if (!best || bad < best[0]) best = [bad, x0 + i - R + 0.5, y + 1.02, z0 + j - R + 0.5];
+      }
+      return best && best[0] < 160 ? best.slice(1) : null;
+    });
+    if (!ground) { if (turn < 6) continue; throw new Error('no ground to stand on near ' + at); }
+    await page.evaluate((s) => { const g = window.__boot.game; g.link.send({ t: 'chat', text: '/tp ' + s.join(' ') }); }, ground);
+    await page.waitForFunction((s) => { const q = window.__boot.game.player.pos; return Math.hypot(q[0] - s[0], q[2] - s[2]) < 0.8 && Math.abs(q[1] - s[1]) < 0.6; }, ground, { timeout: 60000 });
+    await page.evaluate(() => { window.__boot.game.player.fly = false; });
+    await page.waitForFunction(() => window.__boot.game.player.onGround, null, { timeout: 60000, polling: 300 });
+    await page.waitForFunction(() => { const g = window.__boot.game, p = g.player.pos; return [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => g.world.get(Math.floor(p[0]) + dx, Math.floor(p[1]) - 1, Math.floor(p[2]) + dz) >= 0)
+      && [[0, 0], [1, 0], [0, 1]].some(([dx, dz]) => g.world.get(Math.floor(p[0]) + dx, Math.floor(p[1] - 0.05) , Math.floor(p[2]) + dz) > 0 || g.world.get(Math.floor(p[0]) + dx, Math.floor(p[1]) - 1, Math.floor(p[2]) + dz) > 0); }, null, { timeout: 60000, polling: 300 });
+    await sleep(1200);
+    const beasts = await page.evaluate(() => { const g = window.__boot.game, p = g.player.pos; return [...g.entities.map.values()].filter((e) => e.pos && e.last && e.last.type === 'creature' && Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) < ((e.last.h || 0.5) * (e.last.size || 1) > 0.8 ? 18 : 4)).length; });
+    if (!beasts || turn >= 6) break;
+    log('an animal is about: somewhere else');
+  }
   await page.evaluate(() => {
     const g = window.__boot.game;
     window.__t = {
@@ -155,7 +175,8 @@ async function open(at) {
       // an entity in the map (anything else would be drawn with nothing behind it)
       drawn() {
         const E = g.entities, ids = [], objs = new Set();
-        for (const e of E.map.values()) { objs.add(e.obj); if (e.last && e.last.type === 'item') ids.push(e.id); }
+        const at = g.player.pos;
+        for (const e of E.map.values()) { objs.add(e.obj); if (e.last && e.last.type === 'item' && e.pos && Math.hypot(e.pos[0] - at[0], e.pos[2] - at[2]) < 24) ids.push(e.id); }
         return { ids: ids.sort(), stray: E.group.children.filter((o) => !objs.has(o)).length };
       },
     };
@@ -163,7 +184,8 @@ async function open(at) {
   return page;
 }
 
-async function serverItems() { return (await api('debug/probe')).items.map((i) => i.id).sort(); }
+// (what lies within the short view of this page: an animal's kill two hills off is none of its business)
+async function serverItems() { const r = await api('debug/probe'); return r.items.filter((i) => Math.hypot(i.p[0] - r.player[0], i.p[2] - r.player[2]) < 24).map((i) => i.id).sort(); }
 
 // after every step: what is drawn is what the server holds. A page that is behind (a busy machine) shows the world as
 // it was a moment ago - so wait for it to catch up (up to 45 s); anything still drawn after that is a ghost
@@ -233,7 +255,11 @@ async function items(page) {
     while (Date.now() - t0 < 12000) {
       const left = await page.evaluate((id) => {
         const g = window.__boot.game, p = g.player, e = g.entities.map.get(id);
-        if (!e || !e.pos) return false;
+        if (!e || !e.pos) { window.__t.up('Space'); return false; }
+        // (out of one of the holes just dug, or over the edge of the next: a jump)
+        const at = window.__at, held = at && Math.hypot(p.pos[0] - at[0], p.pos[2] - at[2]) < 0.05;
+        window.__at = p.pos.slice();
+        if (held) window.__t.down('Space'); else window.__t.up('Space');
         p.yaw = Math.atan2(-(e.pos[0] - p.pos[0]), -(e.pos[2] - p.pos[2]));      // keep heading for it
         return true;
       }, target);
@@ -241,6 +267,7 @@ async function items(page) {
       await sleep(150);
     }
     await page.keyboard.up('KeyW');
+    await page.evaluate(() => window.__t.up('Space'));
     if (k % 2) await page.keyboard.up('ShiftLeft');
     await compare(page, 'walked onto ' + target);
   }
