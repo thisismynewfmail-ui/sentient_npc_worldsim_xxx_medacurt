@@ -317,7 +317,7 @@ def _world(seed):
     generator keeping its banks full, the drawer with two women in the world, 22 women out of it."""
     from sentient.hollow import economy as ECO
     H = HS.stand_h()
-    hive = HS.v2_hive(H)
+    hive = HS.v2_hive(H, kinds=HS.first_kinds())                 # (of the fourteen: what is caught here is the harness's own)
     hive["doctrine"] = "harvest"
     hive["lumen"] = 30                                           # (above the care reserve: the battery is the hive's)
     gs = HS.device(H, hive, "twin_genset", deck=3, i=901)

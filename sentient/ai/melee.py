@@ -256,7 +256,7 @@ def _go(n, ctx, vx, vz, climb=False):
         rise = ok[0] - n.pos[1]
         if -1.05 < rise < 0.62 or (climb and -3.0 < rise < 1.05):
             if rise >= 0.62 and n.on_ground:
-                n.vel[1] = nav.HOP_V
+                n.vel[1] = nav.hop_v(1.05)
             n.vel[0], n.vel[2] = vx * 2.0, vz * 2.0
             return True
     n.vel[0] = n.vel[2] = 0.0

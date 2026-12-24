@@ -87,10 +87,11 @@ HumanModel.hands = (m, s, dt) => {
 // ------------------------------------------------------------------------------------------------- in yours
 // {group, step(dt, light), dispose}: put on the hand of the first-person arm (player.js); a head by its neck on the palm, looking at you
 export function inHand(it, talking) {
-  const look = lookOf(it), l = slotOf(look), head = l === 'h', o = loose(look, it.body || null, { on: 1, bend: 0.35, rig: it.rig || null }); if (!o) return null;
+  const look = lookOf(it), l = slotOf(look), head = l === 'h', o = loose(look, it.body || null, { on: 1, bend: 0.35, rig: it.rig || null, cube: it.cube || null, seed: it.cube ? strSeed(it.aid || 'x') % 9973 : 0 }); if (!o) return null;
   const g = new THREE.Group(), k = head ? 0.47 : l === 't' ? 0.42 : 0.62, sz = Math.max(0.3, o.size[1]); g.add(o.group); g.scale.setScalar(k);
   const rg = o.rig || o.model && o.model.rg && o.model.rg.d;
   if (rg) { const h = rg.hold; g.scale.setScalar(h.k); g.position.set(...h.at); g.rotation.set(...h.turn); }
+  else if (it.cube) { g.scale.setScalar(Math.min(0.5, 0.26 / o.size[0])); g.position.set(-0.06, 0.0, -0.06); g.rotation.set(-0.08, Math.PI - 0.42, 0.02); }      // (a cube, on the palm of it, its one side to you)
   else if (head) { g.position.set(-0.005, -0.012, 0.085); g.rotation.set(-0.1, Math.PI - 0.32, 0.03); }
   else if (l === 't') { o.group.position.y = -o.mid; g.position.set(-0.08, 0.1 + sz * 0.2, -0.16); g.rotation.set(0.1, Math.PI - 0.7, 0.16); }
   else { o.group.position.y = -o.mid * 1.5; g.rotation.set(Math.PI - 0.5, 0.3, 0.12); g.position.set(0, 0.07, -0.05); }

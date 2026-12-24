@@ -13,9 +13,9 @@
 import * as THREE from 'three';
 import { clamp, angleDiff } from './util.js';
 import * as DP from './display_pose.js';
+import { WORLD_H as H } from './shapes.js';       // chunk height
 import * as BP from './breeder_pose.js';
 
-const H = 128;                 // chunk height (world.js)
 const BUILD_R = 64;            // a machine's visuals are built within this many metres of the camera ...
 const FREE_R = 80;             // ... and freed after 3 s farther than this
 const TAU = Math.PI * 2;

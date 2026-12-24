@@ -75,7 +75,12 @@ def main():
         check(got == 25, "25 chunks streamed")
         npcs = {}
         end = time.time() + 20
-        while time.time() < end and len(npcs) < 3:
+        from sentient.androids import is_android
+
+        def human(k):                                       # (the androids of a modern town answer with a menu of their own)
+            q = app.session.npcs.active.get(k)
+            return q is not None and not is_android(q)
+        while time.time() < end and (len(npcs) < 3 or not any(human(k) for k in npcs)):
             ws.send({"t": "input", "p": pos, "yaw": 0, "pitch": 0, "ground": True})
             try:
                 m = ws.wait(lambda m: m.get("t") == "ents", timeout=1.0)
@@ -85,7 +90,7 @@ def main():
                 if e["type"] == "npc":
                     npcs[e["id"]] = e
         check(len(npcs) >= 1, "%d people woke up near the player" % len(npcs))
-        nid, n = min(npcs.items(), key=lambda kv: (kv[1]["p"][0] - pos[0]) ** 2 + (kv[1]["p"][2] - pos[2]) ** 2)
+        nid, n = min([kv for kv in npcs.items() if human(kv[0])] or npcs.items(), key=lambda kv: (kv[1]["p"][0] - pos[0]) ** 2 + (kv[1]["p"][2] - pos[2]) ** 2)
         ws.send({"t": "input", "p": [n["p"][0] + 1.5, n["p"][1], n["p"][2]], "yaw": 0, "pitch": 0, "noclip": True})
         time.sleep(0.3)
         ws.send({"t": "npc_interact", "id": nid})
@@ -94,6 +99,7 @@ def main():
         ws.send({"t": "npc_talk", "id": nid, "text": "Hello there, how are you?"})
         rep = ws.wait(lambda m: m.get("t") == "npc_reply" and m.get("id") == nid, timeout=30)
         check(bool(rep.get("text")), "reply: %s" % rep.get("text"))
+        ws.send({"t": "npc_bye"})                           # (the window shut again: the world goes on)
         ws.send({"t": "npc_admin", "id": nid, "op": "set_age", "age": 44})
         insp = ws.wait(lambda m: m.get("t") == "npc_inspect", timeout=5)["data"]
         check(abs(insp["age"] - 44) < 0.01, "admin set age to 44 and the NPC noticed: %s" % (insp["thoughts"][-1:] or insp["emotions"]))

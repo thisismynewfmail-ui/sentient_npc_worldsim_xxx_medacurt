@@ -23,6 +23,7 @@ function cloth(inst, hex, o = {}) {
   return { ...fin(hex || inst.col || '#777777', { k: o.k ?? KIND.cloth, gloss: o.gloss ?? 0.1, pat }), wear: wearOf(inst) };
 }
 
+const V = new THREE.Vector3(), M1 = new THREE.Matrix4();
 // ------------------------------------------------------------------------------------------------- the skirt
 // p: {top (its waist's height in the hips' frame), r0 [x, z] the waist, len, R [x, z] the hem, bell (how full it is), fin, lace, apron: {fin, w, len, lace},
 // gap (an open front: a coat), folds, under (a petticoat's finish)}
@@ -32,12 +33,12 @@ export class Bell {
     // (the corners of the panels are where the bevels of a body are not: a flat one lies square in front)
     const g = p.gap || 0, N = p.seg || 16, G = (nu, nv, fn, f, o = {}) => this.grids.push({ nu, nv, fn, f, ...o }), A = (u) => (g ? lerp(g, TAU - g, u) : -Math.PI + (u * N - 0.5) * TAU / N), pl = (i) => (g ? 0 : i % 2 ? 1 : -1);
     G(N, 5, (u, v, i) => [A(u), v, 0, 0, pl(i)], p.fin, { tone: (i, v) => (i % 2 ? 0.07 : -0.05) + 0.12 * v - (v < 0.12 ? 0.22 : 0) });
-    if (p.under) G(N, 2, (u, v, i) => [A(u), lerp(0.55, 0.985, v), -0.26, 0, pl(i)], p.under, { tone: () => -0.2 });
+    if (p.under) G(N, 2, (u, v, i) => [A(u), v < 0.3 ? 0.6 : v < 0.7 ? 0.8 : 0.985, -0.26, 0, pl(i)], p.under, { tone: () => -0.2 });
     if (p.lace) G(N, 1, (u, v, i) => [A(u), 0.955 + v * 0.03, 0.09, -v * (p.laceD || 0.95), pl(i)], { ...p.lace, pat: [PAT.lace, 5, 2, 0] }, { fine: 64, scallop: 5, tone: (i) => (i % 2 ? 0.08 : -0.02) });
     const a = p.apron;
     if (a) {
-      const n = Math.min(N - 2, Math.max(3, Math.round((a.w ?? 1.2) * 2 / (TAU / N)) | 1)), a0 = (N - n) / 2 / N + 0.5 / N, L = a.len ?? 0.93, F = (u) => A(a0 + u * n / N), po = Math.round(a0 * N);
-      G(n, 5, (u, v, i) => [F(u) * lerp(a.top ?? 0.86, 1, Math.min(1, v * 2.2)), v * L, 0.16, 0, pl(i + po)], { ...a.fin, pat: [PAT.round, 6, 2, 0] }, { one: 1, tone: (i, v) => (i % 2 ? 0.05 : -0.03) + 0.1 * v - (v < 0.12 ? 0.2 : 0) });
+      const n = Math.min(N - 2, Math.max(3, Math.round((a.w ?? 1.2) * 2 / (TAU / N)) | 1)), a0 = (N - n) / 2 / N + 0.5 / N, L = a.len ?? 0.93, F = (u) => A(a0 + u * n / N), po = Math.round(a0 * N), rows = [0, 0.2, 0.4, 0.6, 0.8].filter((t) => t < L - 0.05); rows.push(L);
+      G(n, rows.length - 1, (u, v, i) => { const t = rows[Math.round(v * (rows.length - 1))]; return [F(u) * lerp(a.top ?? 0.86, 1, Math.min(1, t / L * 2.2)), t, 0.16, 0, pl(i + po)]; }, { ...a.fin, pat: [PAT.round, 6, 2, 0] }, { one: 1, tone: (i, v) => (i % 2 ? 0.05 : -0.03) + 0.1 * v - (v < 0.12 ? 0.2 : 0) });
       if (a.lace) G(n, 1, (u, v, i) => [F(u), L - 0.012, 0.2, -v * 0.8, pl(i + po)], { ...a.lace, pat: [PAT.lace, 5, 2, 0] }, { fine: 64, scallop: 5, tone: () => 0.02 });
     }
     let nq = 0; for (const q of this.grids) { q.base = nq; nq += q.nu * q.nv; q.at = []; q.pt = []; for (let j = 0; j <= q.nv; j++) for (let i = 0; i <= q.nu; i++) { q.at.push(q.fn(i / q.nu, j / q.nv, i)); q.pt.push([0, 0, 0]); } }
@@ -67,6 +68,14 @@ export class Bell {
     return y < 0.7 ? [w + 0.42, d + 0.34] : [q[1] + 0.42, (q[2] ?? q[1]) + Math.abs(q[4] || 0) + 0.34];
   }
 
+  // cut close: [to the side, in front, behind] at a height, over her hips as they are - and from where they end drawn in to the legs, u of the way
+  hug(y, side, fore, aft) {
+    const T = this.m.P.torso, h = T && T.prof && T.prof.hips; if (!h) return [side, fore, aft]; let a = h[h.length - 1], b = a, t = 0; if (y >= h[0][0]) a = b = h[0]; else for (let i = 1; i < h.length; i++) if (y >= h[i][0]) { a = h[i - 1]; b = h[i]; t = clamp((a[0] - y) / Math.max(1e-6, a[0] - b[0])); break; }
+    const w = lerp(a[1], b[1], t), d = lerp(a[2] ?? a[1], b[2] ?? b[1], t), o = lerp(a[4] || 0, b[4] || 0, t), wide = Math.max(...h.map((r) => r[1])), deep = Math.max(...h.map((r) => (r[2] ?? r[1]) + (r[4] || 0))), u = smooth(-y / 5), e = 0.24;
+    // (once out over the widest of her it hangs from there, and does not go in again under it)
+    const at = h.reduce((p, r) => ((r[2] ?? r[1]) + (r[4] || 0) >= deep - 0.01 ? r[0] : p), 0); return [lerp(Math.max(w, y < 1.5 ? wide * 0.98 : 0) + e, side, u), lerp(d - o + e, fore, u), lerp(Math.max(d + o, y < at ? deep * 0.98 : 0) + e, aft, u)];
+  }
+
   // where the cloth is at an angle round her (0 in front), t down it, standing off it by `out`; pl: a pleat's corner, in or out
   at(a, t, out, dy, pl, o) {
     const n = 20, x = clamp(t, 0, 1) * n, i = Math.min(n - 1, Math.floor(x)), u = x - i, F = this.F, K = this.K, k = (1 + Math.cos(a)) / 2, s = Math.sin(a), e = 1 / Math.max(0.78, Math.max(Math.abs(s), Math.abs(Math.cos(a))));
@@ -79,15 +88,77 @@ export class Bell {
     o[0] = X; o[1] = y + dy; o[2] = z; return o;
   }
 
+  // Her legs just now, in the hips' frame, as a string of balls from the hip to the ankle: [x, y, z, radius].  How much of them the cloth has to mind
+  _legs(k) {
+    const m = this.m, j = m.j, B = m.B, L = this.L || (this.L = []); this.k = k; if (k < 0.02 || !j || !j.hipL || !j.kneeL) return false;
+    let n = 0; const put = (o, y, z, r) => { const q = L[n] || (L[n] = [0, 0, 0, 0]); V.set(0, y, z).applyMatrix4(o); q[0] = V.x; q[1] = V.y; q[2] = V.z; q[3] = r; n++; };
+    for (const X of ['L', 'R']) {
+      const l = m.P[X === 'L' ? 'l_leg' : 'r_leg']; if (!l) continue; const pr = l.prof, w = (l.w || B.legD) / 2, wide = (t, y) => { if (!t) return [w * 1.1, 0]; let i = 1; while (i < t.length - 1 && t[i][0] > y) i++; const a = t[i - 1], b = t[i], u = clamp((a[0] - y) / Math.max(1e-6, a[0] - b[0])); return [Math.max(lerp(a[1], b[1], u), lerp(a[2] ?? a[1], b[2] ?? b[1], u)), lerp(a[4] || 0, b[4] || 0, u)]; };
+      const h = j['hip' + X], kn = j['knee' + X]; h.updateMatrix(); kn.updateMatrix(); M1.multiplyMatrices(h.matrix, kn.matrix);
+      for (let i = 1; i <= 8; i++) { const [r, z] = wide(pr && pr.u, -(l.A || B.thighLen) * i / 8); put(h.matrix, -B.thighLen * i / 8, z, r); }
+      for (let i = 0; i <= 7; i++) { const [r, z] = wide(pr && pr.f, -(l.B || B.shinLen) * i / 8); put(M1, -B.shinLen * i / 8, z, r); }
+      // (and the foot, that comes up behind her at a run and lies under her when she kneels: heel, instep, toe)
+      const an = j['ankle' + X]; if (!an) continue; an.updateMatrix(); M1.multiply(an.matrix); const F = this.ft || (this.ft = {}); if (F[X] === undefined) { F[X] = null; const b = new THREE.Box3(), c = new THREE.Box3(); for (const o of an.children) if (o.isMesh && o.geometry.attributes.position) { o.updateMatrix(); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.union(c.copy(o.geometry.boundingBox).applyMatrix4(o.matrix)); } if (!b.isEmpty()) F[X] = [b.min, b.max]; }
+      const f = F[X]; if (f) { const y = (f[0].y + f[1].y) / 2, r = Math.max((f[1].x - f[0].x) / 2, Math.min(1.6, (f[1].y - f[0].y) / 2)), z0 = f[0].z + r * 0.8, z1 = f[1].z - r * 0.8, k = Math.max(2, Math.ceil((z1 - z0) / 1.1)); for (let i = 0; i <= k; i++) put(M1, y, lerp(z0, z1, i / k), r); }
+    }
+    L.length = n; return n > 0;
+  }
+  // ... and of the hips, that do not move under it: how far out they are, by which way (thirty-two of them) and how high (half a pixel at a time)
+  _hipAt(x, z, y) {
+    let H = this.hp; if (!H) {
+      H = this.hp = {}; const m = this.m, T = m.P.torso, h = T && T.prof && T.prof.hips, far = h ? Math.max(...h.map((r) => Math.max(r[1], (r[2] ?? r[1]) + Math.abs(r[4] || 0)))) + 0.9 : 9;
+      for (const o of m.j.hips.children) if (o.isMesh && o.geometry.attributes.position && !(m.skirts || []).some((q) => q.mesh === o) && o !== this.mesh) { o.updateMatrix(); const Q = o.geometry.attributes.position; for (let i = 0; i < Q.count; i++) { V.fromBufferAttribute(Q, i).applyMatrix4(o.matrix); const r = Math.hypot(V.x, V.z); if (r > far || r < 0.5) continue; const a = Math.round((Math.atan2(V.x, -V.z) / TAU + 1) * 32) % 32, b = Math.round(V.y * 2); for (const e of [-1, 0, 1]) { const k = (b + e) * 32 + a; H[k] = Math.max(H[k] || 0, r); } } }
+    }
+    const a = Math.round((Math.atan2(x, -z) / TAU + 1) * 32), b = Math.round(y * 2) * 32; return Math.max(H[b + a % 32] || 0, (H[b + (a + 1) % 32] || 0) * 0.98, (H[b + (a + 31) % 32] || 0) * 0.98);
+  }
+
+  // The cloth goes round them: each corner of a panel out along its own line from the middle of her till no leg is through it (the panels are flat,
+  // so what is wanted of one corner is wanted of the next one a little less), and a little above and below as well as where it is
+  _clear(q) {
+    if (!this.mv) this.mv = [];
+    const W = q.nu + 1, L = this.L, need = this.nd || (this.nd = []), g = this.p.gap, step = this.p.len / 11, tight = this.p.tight ? 0.2 : 0.3, side = Math.tan(TAU / (this.p.seg || 16));
+    for (let r = 0; r <= q.nv; r++) {
+      for (let i = 0; i < W; i++) {
+        const v = q.pt[r * W + i], R = Math.hypot(v[0], v[2]) || 1e-6, dx = v[0] / R, dz = v[2] / R; let far = 0;
+        for (const b of L) {
+          const e = b[3] + tight, dy = Math.max(0, Math.abs(v[1] - b[1]) - step); if (dy >= e) continue; const along = b[0] * dx + b[2] * dz; if (along < 0) continue;
+          const off = b[0] * dz - b[2] * dx, h = e * e - dy * dy, c = h - off * off; if (c > 0) far = Math.max(far, along + Math.sqrt(c));
+          // (a heel is narrow enough to go out between two corners: the two on either side of it both mind it)
+          if (Math.abs(off) < along * side) far = Math.max(far, Math.hypot(along, off) + Math.sqrt(h) * 0.9);
+        }
+        const hip = r > 0 ? this._hipAt(v[0], v[2], v[1]) : 0; if (hip > 0) far = Math.max(far, hip + 0.06);
+        need[i] = [R, far > 0 ? far + (q.at[r * W + i][2] || 0) * 0.6 + 0.12 : 0];
+      }
+      // (round her it closes: the first corner is the last)
+      if (!g && q.nu === (this.p.seg || 16)) { const a = Math.max(need[0][1], need[W - 1][1]); need[0][1] = need[W - 1][1] = a; }
+      const round = !g && q.nu === (this.p.seg || 16), go = this.go || (this.go = []);
+      // (and it is cloth: what is drawn out in one place draws out what is beside it, twice over)
+      for (let n = this.p.tight ? 1 : 0; n < 3; n++) { for (let i = 0; i < W; i++) go[i] = Math.max(need[i][1], Math.max(need[i > 0 ? i - 1 : round ? W - 2 : 0][1], need[i < W - 1 ? i + 1 : round ? 1 : W - 1][1]) * 0.93); for (let i = 0; i < W; i++) need[i][1] = go[i]; }
+      for (let i = 0; i < W; i++) {
+        const v = q.pt[r * W + i], m = this.mv[r * W + i] || (this.mv[r * W + i] = [0, 0]), k = need[i][1] > need[i][0] ? (need[i][1] / need[i][0] - 1) * this.k : 0; m[0] = v[0] * k; m[1] = v[2] * k; v[0] += m[0]; v[2] += m[1];
+      }
+    }
+  }
+  // what lies on the skirt, or under it, goes where the skirt has gone
+  _with(q) {
+    const G0 = this.grids[0], W = G0.nu + 1, a0 = G0.at[0][0], da = (G0.at[G0.nu][0] - a0) / G0.nu;
+    for (let i = 0; i < q.at.length; i++) {
+      const r = q.at[i], v = q.pt[i], fi = clamp((r[0] - a0) / da, 0, G0.nu - 1e-6), fj = clamp(r[1] * G0.nv, 0, G0.nv - 1e-6), x = fi | 0, y = fj | 0, u = fi - x, w = fj - y, A = this.mv[y * W + x], B = this.mv[y * W + x + 1], C = this.mv[(y + 1) * W + x], E = this.mv[(y + 1) * W + x + 1];
+      if (!A || !E) continue; for (const [n, c] of [[0, 0], [1, 2]]) v[c] += lerp(lerp(A[n], B[n], u), lerp(C[n], E[n], u), w);
+    }
+  }
+
   // a: person.js's {fwd, back, spread, shin, lie, floor, lap}: the legs, the floor
   update(a) {
     const p = this.p, m = this.m, B = m.B, dt = clamp(m._fdt || 0.016, 0.001, 0.1), n = 20, F = this.F, K = this.K;
     const fwd = clamp(a.fwd || 0, 0, 2.2), back = clamp(a.back || 0, 0, 1.2), sp = clamp(a.spread || 0, 0, 0.8), lie = clamp(a.lie || 0), rl = B.legD * 0.5 + 0.3, Lt = B.thighLen;
     this.pull = m.andr && m.andr.act === 'curtsey' ? m.andr.skirt || 0 : 0;
+    // (a lap wants both knees up: with one of them forward she is stepping, and the cloth goes over that leg and down)
+    const j = m.j, both = j && j.hipL ? Math.min(fwd, Math.max(0, Math.min(j.hipL.rotation.x, j.hipR.rotation.x)) + 0.5) : fwd;
     // it swings: after a step, a turn, a stop
     const yv = m.yawV || 0, spd = m._ad && m.gait ? 0 : 0; void spd; const w = m.gait ? Math.sin((m.phase || 0)) * Math.min(1, (m.gait.w || 0)) : 0, ax = -w * 0.5 * (p.full ?? 1) - yv * 0.12, az = 0.0 + (m._spd || 0) * 0.24;
     this.vx += ((ax - this.sx) * 60 - this.vx * 7) * dt; this.vz += ((az - this.sz) * 60 - this.vz * 7) * dt; this.sx += this.vx * dt; this.sz += this.vz * dt; this.sx = clamp(this.sx, -1.6, 1.6); this.sz = clamp(this.sz, -1.4, 1.6); this.fl += (clamp(Math.abs(yv) * 0.05, 0, 0.5) - this.fl) * Math.min(1, dt * 5);
-    const lap = a.lap === false ? 0 : smooth((fwd - 0.72) / 0.45) * (1 - lie), bell = p.bell ?? 1, flare = 1 + this.fl;
+    const lap = a.lap === false ? 0 : smooth((both - 0.72) / 0.45) * (1 - lie), bell = p.bell ?? 1, flare = 1 + this.fl;
     // standing: the bell, pushed by a leg that goes forward, by one that goes back
     const prof = (t) => { const e = Math.pow(Math.sin(Math.min(1, t * 1.02) * Math.PI / 2), lerp(1.25, 0.72, clamp(bell - 0.5))); const h = this.hips(p.top - t * p.len); return [Math.max(h[0], lerp(p.r0[0], p.R[0], e) * lerp(1, flare, t * t)), Math.max(h[1], lerp(p.r0[1], p.R[1], e) * lerp(1, flare, t * t))]; };
     // sitting: over the thighs, round the knees, down
@@ -101,14 +172,14 @@ export class Bell {
       const depth = Math.min(under, Lt) , leg = depth * Math.tan(Math.min(fwd, 1.1)) * 0.9 + rl * smooth(under / 2), legB = depth * Math.tan(Math.min(back, 1.0)) * 0.9 + rl * smooth(under / 2);
       let fy = y + (leg > rz ? (leg - rz) * 0.18 : 0), fz = -Math.max(lerp(rz, Math.min(rz, rl + 0.3), lie), leg + 0.15) + (p.z || 0) * (1 - t), by = y, bz = Math.max(lerp(rz, Math.min(rz, rl + 0.2), lie), legB + 0.15) + (p.z || 0);
       let w = rx + sp * under * 0.4;
-      if (p.tight) { w = Math.max(p.r0[0] * 0.98, B.legX + rl + 0.08) * lerp(1, 0.96, t); fz = -Math.max(rl + 0.12 + (p.r0[1] - rl) * (1 - smooth(t * 3)), leg + 0.12); bz = Math.max(rl + 0.12 + (p.r0[1] - rl) * (1 - smooth(t * 2)), legB + 0.12) + (p.z || 0) * (1 - t); }
+      if (p.tight) { const q = this.hug(y, Math.max(B.legX + rl + 0.1, w * 0.7), rl + 0.2, rl + 0.2); w = q[0] + sp * under * 0.4; fz = -Math.max(q[1], under > 0.5 ? leg + 0.12 : 0); bz = Math.max(q[2], under > 0.5 ? legB + 0.12 : 0); }
       if (lap > 0) { const q = along(s); fy = lerp(fy, q[0], lap); fz = lerp(fz, q[1], lap); if (by < seat) { bz = lerp(bz, bz + (seat - by) * 0.3, lap); by = lerp(by, seat, lap); } w = lerp(w, Math.max(rx * 0.86, B.legX + rl + 0.5), lap); }
       if (fy < fl) { fz -= (fl - fy) * 0.5; fy = fl; } if (by < fl) { bz += (fl - by) * 0.5; by = fl; }
       f[0] = fy; f[1] = fz; f[2] = w; b[0] = by; b[1] = bz;
     }
-    const P = this.pos, N = this.nor;
+    const P = this.pos, N = this.nor, clear = this._legs(1 - lap);
     for (const q of this.grids) {
-      const W = q.nu + 1; for (let i = 0; i < q.at.length; i++) { const r = q.at[i]; this.at(r[0], r[1], r[2], r[3], r[4], q.pt[i]); }
+      const W = q.nu + 1; for (let i = 0; i < q.at.length; i++) { const r = q.at[i]; this.at(r[0], r[1], r[2], r[3], r[4], q.pt[i]); } if (clear) { if (q === this.grids[0]) this._clear(q); else this._with(q); }
       for (let j = 0; j < q.nv; j++) for (let i = 0; i < q.nu; i++) {
         // (angles grow to her right: from outside, the next corner round is on the left)
         const a1 = q.pt[j * W + i + 1], b1 = q.pt[j * W + i], c1 = q.pt[(j + 1) * W + i], d1 = q.pt[(j + 1) * W + i + 1], k = (q.base + j * q.nu + i) * 12, ux = b1[0] - d1[0], uy = b1[1] - d1[1], uz = b1[2] - d1[2], vx = a1[0] - c1[0], vy = a1[1] - c1[1], vz = a1[2] - c1[2];
@@ -131,29 +202,47 @@ export function dress(m, outfit) {
   if (!T || T.tracked || !T.prof || T.S.c === 'labor') { done(); return; }
   const pr = T.prof, sq = pr.sq || 0, cc = pr.c, disp = T.disp || null, D = { J, m, T, P, pr, sq, B };
   if (T.S.c === 'nandroid') J('chest').shade = bodice();
+  // What stands out from the shell - a row of studs, a vent, a badge - is under the cloth as well: how much more room it wants at a height (up to a third
+  // of a pixel; what stands out further than that is meant to be seen).  Looked for in front, behind and at the sides, where a square body is its own width
+  const stand = {}, ex = (n, y) => {
+    let t = stand[n]; if (!t) {
+      t = stand[n] = {}; const rows = dense(pr[n], 24); for (const o of j[n].children) if (o.isMesh && o.geometry.attributes.position && !(m.skirts || []).some((q) => q.mesh === o)) {
+        o.updateMatrix(); const Q = o.geometry.attributes.position, step = Q.count > 9000 ? 3 : 1; for (let i = 0; i < Q.count; i += step) {
+          V.fromBufferAttribute(Q, i).applyMatrix4(o.matrix); const a = Math.abs(V.x), b = Math.abs(V.z); if (a > b * 0.4 && b > a * 0.4) continue; const r = rows.reduce((u, v) => (Math.abs(v[0] - V.y) < Math.abs(u[0] - V.y) ? v : u)); if (Math.abs(r[0] - V.y) > 0.6) continue;
+          const k = n === 'chest' && disp && V.z < 0 ? disp(0, 0, r[0]) : 1, over = a > b ? a - r[1] : V.z < 0 ? -V.z - ((r[2] ?? r[1]) * k - (r[4] || 0)) : V.z - ((r[2] ?? r[1]) + (r[4] || 0)); if (over > 0.02 && over < 0.4) { const g = Math.round(V.y / 0.4); for (const h of [g - 1, g, g + 1]) t[h] = Math.max(t[h] || 0, over); }
+        }
+      }
+    } return t[Math.round(y / 0.4)] || 0;
+  };
+  // The cloth over a joint: as wide and as deep as the works of it are (and a knee's plate stands out in front only), not a ball round the furthest of them
+  const knob = (n, up, least, mat, o = {}) => {
+    const b = [-least, least, -least, least, least]; for (const [o0, dy] of [[j[n], 0], ...(up ? [[j[up], j[n].position.y]] : [])]) for (const q of o0.children) if (q.isMesh && q.geometry.attributes.position) { q.updateMatrix(); const Q = q.geometry.attributes.position; for (let i = 0; i < Q.count; i++) { V.fromBufferAttribute(Q, i).applyMatrix4(q.matrix); V.y -= dy; if (V.y < -0.7 || V.y > (o.top ? 3 : 0.7)) continue; b[0] = Math.min(b[0], V.x); b[1] = Math.max(b[1], V.x); b[2] = Math.min(b[2], V.z); b[3] = Math.max(b[3], V.z); b[4] = Math.max(b[4], V.y); } }
+    const lim = (v) => clamp(Math.abs(v), least, least + 0.7) + 0.05 + (o.e || 0), x0 = lim(b[0]), x1 = lim(b[1]), z0 = lim(b[2]), z1 = lim(b[3]); J(n).ball((x1 - x0) / 2, o.y || 0, (z1 - z0) / 2, [(x0 + x1) / 2, o.top ? lim(b[4]) : least * 0.95, (z0 + z1) / 2], mat, { seg: 12, n: 6, sq: 0.35, ...(o.p1 ? { p1: o.p1 } : {}) });
+  };
   // a layer over the torso from one height to another (heights counted from the hips' floor up), e wide of it
   D.over = (y1, y0, e, f, o = {}) => {
     const lay = [['hips', 0, T.hipsH, pr.hips], ['spine', T.hipsH, T.waistH, pr.spine], ['chest', T.hipsH + T.waistH, T.chestH, pr.chest]];
-    for (const [n, base, h, r] of lay) { const hi = Math.min(y1 - base, h + 0.02), lo = Math.max(y0 - base, n === 'hips' ? -0.6 : -0.04); if (hi - lo < 0.05) continue; let s = dense(r, 14).filter((q) => q[0] <= hi && q[0] >= lo); const cut = (y) => { const q = dense(r, 60).reduce((a, b) => (Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a)); return [y, ...q.slice(1)]; }; s = [cut(hi), ...s.filter((q) => q[0] < hi - 0.03 && q[0] > lo + 0.03), cut(lo)]; const e2 = (y) => (typeof e === 'function' ? e(base + y) : e); J(n).lathe(s.map((q) => [q[0], q[1] + e2(q[0]), (q[2] ?? q[1]) + e2(q[0]), q[3] || 0, q[4] || 0]), f, { seg: 22, sq, c: cc, disp: n === 'chest' ? disp : null, ...o }); }
+    for (const [n, base, h, r] of lay) { const hi = Math.min(y1 - base, h + 0.02), lo = Math.max(y0 - base, n === 'hips' ? -0.6 : -0.04); if (hi - lo < 0.05) continue; let s = dense(r, 14).filter((q) => q[0] <= hi && q[0] >= lo); const cut = (y) => { const q = dense(r, 60).reduce((a, b) => (Math.abs(b[0] - y) < Math.abs(a[0] - y) ? b : a)); return [y, ...q.slice(1)]; }; s = [cut(hi), ...s.filter((q) => q[0] < hi - 0.03 && q[0] > lo + 0.03), cut(lo)]; const e2 = (y) => (typeof e === 'function' ? e(base + y) : e) + ex(n, y); J(n).lathe(s.map((q) => [q[0], q[1] + e2(q[0]), (q[2] ?? q[1]) + e2(q[0]), q[3] || 0, q[4] || 0]), f, { seg: 22, sq, c: cc, disp: n === 'chest' ? disp : null, ...o }); }
   };
   // a band round the body: a sash, a belt
   D.band = (y, h, e, f) => D.over(y + h / 2, y - h / 2, e, f, { cap: true });
   D.top = T.hipsH + T.waistH + T.chestH;
   // how far out the front of the body is at a height
-  D.front = (y, e = 0) => { const c = y - T.hipsH - T.waistH, n = c >= 0 ? 'chest' : y >= T.hipsH ? 'spine' : 'hips', yy = c >= 0 ? c : y >= T.hipsH ? y - T.hipsH : y, q = dense(pr[n], 40).reduce((a, b) => (Math.abs(b[0] - yy) < Math.abs(a[0] - yy) ? b : a)), k = n === 'chest' && disp ? disp(0, 0, q[0]) : 1; return { n, y: yy, z: -((q[2] ?? q[1]) + e) * k + (q[4] || 0), w: q[1] + e }; };
+  D.front = (y, e = 0) => { const c = y - T.hipsH - T.waistH, n = c >= 0 ? 'chest' : y >= T.hipsH ? 'spine' : 'hips', yy = c >= 0 ? c : y >= T.hipsH ? y - T.hipsH : y, q = dense(pr[n], 40).reduce((a, b) => (Math.abs(b[0] - yy) < Math.abs(a[0] - yy) ? b : a)), k = n === 'chest' && disp ? disp(0, 0, q[0]) : 1; e += ex(n, yy); return { n, y: yy, z: -((q[2] ?? q[1]) + e) * k + (q[4] || 0), w: q[1] + e }; };
   D.tie = (e, y, z, s, f) => {
     const K = new Kit({ seed: 5 }), piv = new THREE.Object3D(), P2 = [[0, 0, 0], [0.16, -1.15, 0.92], [0.42, -2.6, 1.62], [0.72, -4.1, 1.98], [0.9, -5.3, 2.12]].map(([a, b, c]) => [a * e * s, b * s, c * s]), g = (t) => lit(f, 0.06 - 0.16 * t);
     K.chain(P2, (t) => [(1.05 + 0.2 * t) * s, 0.17], f, { n: 4, up: [0, 0.35, 1], lap: 0.6, f: g }); const [a, b] = [P2[3], P2[4]]; K.push(b[0], b[1], b[2], -Math.atan2(b[2] - a[2], a[1] - b[1]), 0, Math.atan2(b[0] - a[0], a[1] - b[1])); for (const q of [-1, 1]) K.box(q * 0.32 * s, -0.22 * s, 0, 0.56 * s, 0.56 * s, 0.16, g(1), { ch: 0, t: [1, 1], b: [0.35, 1] }); K.pop();
     piv.name = 'tie'; piv.position.set(e * 0.22 * s, y, z); j.spine.add(piv); m._add(piv, K); m.ties.push({ piv, e, x: 0, z: 0, vx: 0, vz: 0 });
   };
   // sleeves: down to f of the arm (1 the elbow, 2 the wrist), e wide of it
-  D.sleeve = (f, e, mat, o = {}) => { for (const [s, n] of [['l_arm', 'L'], ['r_arm', 'R']]) { const a = P[s]; if (!a || a.S.c === 'labor' || a.S.c === 'tracked') continue; const q = a.prof, g = (o.grow || 0), U = q.u.filter((r) => r[0] > -a.U * Math.min(1, f) - 0.01).map((r, i, l) => [r[0], r[1] + e + g * (i / l.length), (r[2] ?? r[1]) + e + g * (i / l.length), r[3] || 0, r[4] || 0]); if (o.from) U.splice(0, U.length, ...U.filter((r) => r[0] < -o.from)); if (f < 1) U.push([-a.U * f, at(q.u, -a.U * f) + e + g]); else U.push([-a.U, at(q.u, -a.U + 0.3) + e + g]); if (U.length > 1) J('shoulder' + n).lathe(U, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); if (!o.bare) J('shoulder' + n).ball(0, 0.1, 0, (a.w / 2) * 0.98 + e, mat, { seg: 12, n: 6, p1: 1.9 }); if (f > 1) { const k = f - 1, F = q.f.filter((r) => r[0] > -a.L * k).map((r) => [r[0], r[1] + e + g, (r[2] ?? r[1]) + e + g, r[3] || 0, r[4] || 0]); F.unshift([0.3, at(q.f, -0.5) + e + g]); F.push([-a.L * k, at(q.f, -a.L * k) + e + g + (o.wide || 0)]); J('elbow' + n).lathe(F, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); } } };
-  D.trouser = (f, e, mat, o = {}) => { for (const [s, n] of [['l_leg', 'L'], ['r_leg', 'R']]) { const l = P[s]; if (!l || l.S.c === 'labor') continue; const q = l.prof, U = q.u.filter((r) => r[0] > -l.A * Math.min(1, f)).map((r) => [r[0], r[1] + e, (r[2] ?? r[1]) + e, r[3] || 0, r[4] || 0]); U.push([-l.A * Math.min(1, f), at(q.u, -l.A * Math.min(1, f) + 0.3) + e + (f < 1 ? o.flare || 0 : 0)]); J('hip' + n).lathe(U, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); if (f > 1) { const k = f - 1, bot = Math.max(-l.B + 1.0, q.f[q.f.length - 1][0] - 0.2), F = [[0.3, at(q.f, -0.6) + e]]; for (const r of q.f) if (r[0] < 0.1 && r[0] > bot * k) F.push([r[0], Math.max(r[1] + e, o.loose ? at(q.f, -1.2) + e * 0.9 : 0) + (o.flare || 0) * smooth(-r[0] / l.B * 1.2 - 0.3), Math.max((r[2] ?? r[1]) + e, o.loose ? at(q.f, -1.2) + e * 0.9 : 0) + (o.flare || 0) * smooth(-r[0] / l.B * 1.2 - 0.3), r[3] || 0, (r[4] || 0) * (o.loose ? 0.4 : 1)]); F.push([bot * k, Math.max(at(q.f, bot * k) + e, o.loose ? at(q.f, -1.2) + e * 0.8 : 0) + (o.flare || 0)]); J('knee' + n).lathe(F, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); if (o.cuff) J('knee' + n).ring(0, bot * k + 0.1, 0, Math.max(at(q.f, bot * k) + e, o.loose ? at(q.f, -1.2) + e * 0.8 : 0) + (o.flare || 0), 0.12, mat); } } };
+  D.sleeve = (f, e, mat, o = {}) => { for (const [s, n] of [['l_arm', 'L'], ['r_arm', 'R']]) { const a = P[s]; if (!a || a.S.c === 'labor' || a.S.c === 'tracked') continue; const q = a.prof, g = (o.grow || 0), U = q.u.filter((r) => r[0] > -a.U * Math.min(1, f) - 0.01).map((r, i, l) => [r[0], r[1] + e + g * (i / l.length), (r[2] ?? r[1]) + e + g * (i / l.length), r[3] || 0, r[4] || 0]); if (o.from) U.splice(0, U.length, ...U.filter((r) => r[0] < -o.from)); if (f < 1) U.push([-a.U * f, at(q.u, -a.U * f) + e + g]); else U.push([-a.U, at(q.u, -a.U + 0.3) + e + g]); if (U.length > 1) J('shoulder' + n).lathe(U, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); if (!o.bare) knob('shoulder' + n, null, (a.w / 2) * 0.98 + e, mat, { top: 1, y: 0.05, p1: 2.1, e: e > 0.2 ? e * 0.5 : 0 }); if (f > 1) { const k = f - 1, F = q.f.filter((r) => r[0] > -a.L * k).map((r) => [r[0], r[1] + e + g, (r[2] ?? r[1]) + e + g, r[3] || 0, r[4] || 0]); F.unshift([0.3, at(q.f, -0.5) + e + g]); F.push([-a.L * k, at(q.f, -a.L * k) + e + g + (o.wide || 0)]); J('elbow' + n).lathe(F, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); if (!o.bare) knob('elbow' + n, 'shoulder' + n, at(q.f, -0.5) + e + g, mat); } } };
+  D.trouser = (f, e, mat, o = {}) => { for (const [s, n] of [['l_leg', 'L'], ['r_leg', 'R']]) { const l = P[s]; if (!l || l.S.c === 'labor') continue; const q = l.prof, U = q.u.filter((r) => r[0] > -l.A * Math.min(1, f)).map((r) => [r[0], r[1] + e, (r[2] ?? r[1]) + e, r[3] || 0, r[4] || 0]); U.push([-l.A * Math.min(1, f), at(q.u, -l.A * Math.min(1, f) + 0.3) + e + (f < 1 ? o.flare || 0 : 0)]); J('hip' + n).lathe(U, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); if (f > 1) { const k = f - 1, bot = Math.max(-l.B + 1.0, q.f[q.f.length - 1][0] - 0.2), F = [[0.3, at(q.f, -0.6) + e]]; for (const r of q.f) if (r[0] < 0.1 && r[0] > bot * k) F.push([r[0], Math.max(r[1] + e, o.loose ? at(q.f, -1.2) + e * 0.9 : 0) + (o.flare || 0) * smooth(-r[0] / l.B * 1.2 - 0.3), Math.max((r[2] ?? r[1]) + e, o.loose ? at(q.f, -1.2) + e * 0.9 : 0) + (o.flare || 0) * smooth(-r[0] / l.B * 1.2 - 0.3), r[3] || 0, (r[4] || 0) * (o.loose ? 0.4 : 1)]); F.push([bot * k, Math.max(at(q.f, bot * k) + e, o.loose ? at(q.f, -1.2) + e * 0.8 : 0) + (o.flare || 0)]); J('knee' + n).lathe(F, mat, { seg: 14, sq: q.sq || 0, c: q.c, cap: o.cap }); knob('knee' + n, 'hip' + n, at(q.f, -0.5) + e, mat); if (o.cuff) J('knee' + n).ring(0, bot * k + 0.1, 0, Math.max(at(q.f, bot * k) + e, o.loose ? at(q.f, -1.2) + e * 0.8 : 0) + (o.flare || 0), 0.12, mat); } } };
   D.skirt = (o) => { const b = new Bell(m, o); j.hips.add(b.mesh); m.skirts.push(b); m.wide = Math.max(m.wide || 0, o.tight ? 0 : lerp(o.r0[0], o.R[0], 0.72)); return b; };
   D.waist = (e = 0.12) => { const q = dense(pr.spine, 30).reduce((a, b) => (b[1] < a[1] ? b : a)); return { y: T.hipsH + q[0], r: [q[1] + e, (q[2] ?? q[1]) + e] }; };
   const ot = inst('outer_top'), ob = inst('outer_bottom'), jk = inst('jacket'), it = inst('inner_top'), ft = inst('feet_outer'), fi = inst('feet_inner');
   if (fi) hose(D, fi, sh(fi)); if (ft) shoes(D, ft, sh(ft));
   const bib = ob && sh(ob).kind === 'overalls';
+  const ib = inst('inner_bottom'); if (ib && !ob && !(ot && covers(sh(ot)))) small(D, ib, sh(ib)); if (it && !ot && ['bra', 'sportsbra', 'wrap'].includes(sh(it).kind)) band(D, it, sh(it));
   if (it && !ot && ['tank', 'tee'].includes(sh(it).kind)) { const f = cloth(it); D.over(D.top - 0.5, T.hipsH * 0.7, 0.07, f); if (sh(it).sleeve) D.sleeve(sh(it).sleeve === 'long' ? 1.95 : 0.5, 0.1, f); }
   if (ob && !bib) bottom(D, ob, sh(ob));
   if (ot) { const s = sh(ot); if (s.nan && NAN[s.nan]) NAN[s.nan](D, ot); else top(D, ot, s, !!ob); }
@@ -228,6 +317,18 @@ function top(D, i, s, tucked) {
   if (s.neck === 'hood' || s.hood) { const K = D.J('chest'); K.push(0, T.chestH + 0.1, 0.9, 0.5, 0, 0); K.ring(0, 0, 0, 1.6, 0.6, f, { Rz: 1.3, n: 18 }); K.pop(); }
   if (s.buttons) buttons(D, D.top - 0.8, 5, 0.9, { ...fin(i.col2 || '#e8e0d0', { k: KIND.poly }), wear: 0 }, loose + 0.06, 0.12); if (s.belt || s.sash || s.obi) D.band(w.y, (s.obi ? 1.6 : 0.7), loose + 0.05, s.belt ? { ...fin('#4a3424', { k: KIND.cloth, gloss: 0.4, pat: [PAT.leather, 0, 0, 0] }), wear: f.wear } : { ...fin(i.col2 || '#8a2a3a', { k: KIND.cloth }), wear: f.wear });
   if (s.tie) { const c = D.front(D.top - 0.6, loose + 0.1); D.J(c.n).box(0, c.y - 1.0, c.z - 0.06, 0.5, 2.2, 0.1, { ...fin(i.col2 || '#8a2a3a', { k: KIND.cloth }), wear: f.wear }, { ch: 0.03, t: [0.5, 1] }); }
+}
+// what goes on first, when there is nothing over it: a plain band round the chest, plain shorts.  (Under a dress, under trousers: nobody sees it, and it is not drawn)
+const covers = (s) => !!(s.nan && s.nan !== 'tabard' && s.nan !== 'porter' || ['knee', 'shin', 'ankle', 'floor', 'thigh'].includes(s.length) || ['dress', 'robe'].includes(s.kind));
+function band(D, i, s) {
+  const f = cloth(i, i.col, { gloss: 0.08 }), T = D.T, y1 = D.top - (s.kind === 'sportsbra' ? 1.1 : 1.7), y0 = Math.max(T.hipsH + T.waistH * 0.9, D.top - T.chestH * (s.kind === 'wrap' ? 0.98 : 0.86)), e = 0.1, hem = lit(f, -0.16);
+  D.over(y1, y0, e, f, { top: true }); D.over(y0 + 0.42, y0, e + 0.05, hem); if (s.kind === 'wrap') { for (let k = 1; k < 4; k++) { const y = lerp(y0, y1, k / 4); D.over(y + 0.1, y - 0.1, e + 0.04, hem); } return; }
+  for (const a of [-0.62, 0.62, Math.PI - 0.62, Math.PI + 0.62]) D.over(D.top - 0.2, y1 - 0.1, e + 0.02, hem, { a0: a - 0.13, a1: a + 0.13, seg: 2 });
+}
+function small(D, i, s) {
+  const f = cloth(i, i.col, { gloss: 0.08 }), T = D.T, e = 0.1, y1 = T.hipsH * (s.kind === 'boxers' ? 0.86 : 0.7), hem = lit(f, -0.16);
+  D.over(y1, -0.6, e, f); D.over(y1 + 0.02, y1 - 0.5, e + 0.05, hem); if (s.kind === 'boxers') D.trouser(s.long ? 0.62 : 0.36, 0.2, f, { loose: 1, cap: true }); else D.trouser(0.1, 0.12, f, {});
+  if (s.kind === 'loincloth') for (const a of [0, Math.PI]) { const c = D.front(y1 - 0.4, 0.28), z = a ? -c.z : c.z; D.J('hips').box(0, y1 - 2.4, z, 2.4, 4.0, 0.14, f, { ch: 0.03, t: [1, 1], b: [0.86, 1] }); }
 }
 function bottom(D, i, s) {
   const f = cloth(i, i.col, { pat: s.seams ? [PAT.denim, 0, 0, 0] : undefined, gloss: s.mat === 'leather' ? 0.5 : 0.08 }), T = D.T, y1 = T.hipsH * 0.94, e = { skin: 0.07, slim: 0.12, tight: 0.09, regular: 0.18, loose: 0.3, wide: 0.42, full: 0.4 }[s.fit] ?? 0.18, c = D.front(y1, 0.12);

@@ -165,7 +165,7 @@ def offline():
         for k in range(rng.randint(0, 20)):
             st = rng.choice(seats + [None, None, {"pos": [1, 2, 3]}]) if seats else None
             active["n%d" % k] = NS(sitting=st)
-        mgr = NS(s=NS(townreg=NS(buildings={"t1": blds})), active=active)
+        mgr = NS(s=NS(townreg=NS(buildings={"t1": blds}), life=NS(is_open=lambda e: True)), active=active)      # (every tavern open: life/hours)
         who = NS(town="t1", pos=[rng.uniform(0, 60), 56, rng.uniform(0, 60)])
         kind = rng.choice([None, "tavern", "worship"])
         same += NPCManager.find_seat(mgr, who, kind) == old_find_seat(mgr, who, kind)

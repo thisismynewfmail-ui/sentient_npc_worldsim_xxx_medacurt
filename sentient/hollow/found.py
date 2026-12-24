@@ -25,6 +25,7 @@ import threading
 import time
 
 from ..core import errors
+from ..core.pools import watch_parent
 from ..core.rng import hash64
 from . import DOCTRINES
 from . import site as SITE
@@ -52,7 +53,7 @@ def pool_of(H):
         return pool
     try:
         import multiprocessing
-        pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"))
+        pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"), initializer=watch_parent)
     except Exception:
         errors.report("the Hollow: a worker process for founding")
         pool = None
@@ -190,6 +191,8 @@ def geom_of(hive):
     g = {k: hive[k] for k in ("id", "x", "y", "z", "rot")}
     g["devices"] = {k: None for k in hive.get("devices") or {}}
     g["tanks"] = list(hive.get("tanks") or ())
+    if hive.get("apron"):
+        g["apron"] = 1
     return g
 
 
