@@ -279,14 +279,24 @@ class Plants:
             for n in self.staff.here(p):
                 self.staff.jeer(p, n, k)
 
+    DECK = {B.bid("metal_grate"), B.bid("metal_plate")}         # (what a works' deck is laid with: build/arch4/reclaim.py)
+
     def hatch(self, p, x0, z0):
-        """The hole in the deck over the Compactor: a works that was built before there was one has it cut, and a rail put round it."""
+        """The hole in the deck over the Compactor: a works that was built before there was one has it cut, once, and a rail put round it.  Only
+        its own plates are taken up: what somebody has put there since stays - until something is dropped on it (stations.py: Drop)."""
         w = self.s.world
         cells = {(x, z) for x, _, z in p.lay.hatch}
-        for x, h, z in p.lay.hatch:
+        new = False
+        for i, (x, h, z) in enumerate(p.lay.hatch):
             c = p.pl.cell(x, h, z)
-            if x0 <= c[0] < x0 + 16 and z0 <= c[2] < z0 + 16 and w.get(*c):
+            if i in p.hatched or not (x0 <= c[0] < x0 + 16 and z0 <= c[2] < z0 + 16):
+                continue
+            p.hatched.append(i)
+            if w.get(*c) in self.DECK:
                 w.set(c[0], c[1], c[2], 0, 0, ("works", p.key))
+                new = True
+        if not new:
+            return
         for x, z in cells:
             for f, (dx, dz) in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
                 q = (x + dx, z + dz)

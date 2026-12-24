@@ -57,7 +57,7 @@ const STEP = {
   foreman: { a: 1.3, u: 0.06, l: -0.03 }, driller: { r: 1.2, a: 0.6, l: 0.05, h: [0.1, 0] }, welder: { a: 0.8, h: [0.1, 0] }, fireline: { a: 1.2, l: 0.06 }, harvester: { r: 1.3, a: 1.0, l: 0.02 }, dockhand: { r: 1.3, a: 1.5, e: -0.2, l: 0.08 }, wrecker: { r: 1.5, a: 1.0, o: 0.14, l: 0.05 }, paladin: { r: 0.6, a: 0.9, u: 0.07, l: -0.04 }, quarry: { r: 1.2, a: 0.8, l: 0.12, h: [0.12, 0] }, goliath: { r: 0.7, a: 0.5, e: 0.3, l: 0.1, h: [0.1, 0], b: 0.2 },
 };
 // (standing on a floor there are things one does not do)
-const AFOOT = new Set([...IS.job].filter((k) => !['swim', 'skate', 'swingup', 'moonwalk', 'bars', 'tuck', 'lift', 'bend', 'drill', 'exits'].includes(k)));
+const AFOOT = new Set([...IS.job].filter((k) => !['swim', 'skate', 'swingup', 'moonwalk', 'bars', 'tuck', 'lift', 'bend', 'exits'].includes(k)));
 const WHO = { nandroid: ['clasped', 'behind', 'offer', 'chin', 'cuffs', 'apron', 'tiptoe'], fembot: ['crossed', 'behind', 'chin', 'clasped'] };
 
 export class Moves {
@@ -68,7 +68,7 @@ export class Moves {
     this.rest = 3 + (m.app && m.app.seed || 1) % 7; this.att = null; this.step = {}; this.prop = null; this.o = { lean: 0, dy: 0, lie: 0, spin: 0 }; this.P = fresh(); this.key = null; this.know();
   }
   // which model it is: whose head it has
-  know() { const h = this.m.looks && this.m.looks.head, k = h ? h.key : ''; if (k === this.key) return; this.key = k; this.own = own(this.cls, k); this.jobs = this.own.m.filter((q) => AFOOT.has(q)); const g = GAIT[this.cls], s = STEP[k] || {}; if (g) this.g = { ...g, roll: g.roll * (s.r ?? 1), turn: g.turn * (s.t ?? 1), arm: g.arm * (s.a ?? 1), out: g.out + (s.o || 0), el: Math.max(0.05, g.el + (s.e || 0)), lean: g.lean + (s.l || 0), up: g.up + (s.u || 0), h: s.h || null, bob: s.b || 0 }; else this.g = null; }
+  know() { const h = this.m.looks && this.m.looks.head, k = h ? h.key : ''; if (k === this.key) return; this.key = k; this.own = own(this.cls, k); this.jobs = (this.own.foot ? this.own.foot.split(' ') : this.own.m).filter((q) => AFOOT.has(q)); const g = GAIT[this.cls], s = STEP[k] || {}; if (g) this.g = { ...g, roll: g.roll * (s.r ?? 1), turn: g.turn * (s.t ?? 1), arm: g.arm * (s.a ?? 1), out: g.out + (s.o || 0), el: Math.max(0.05, g.el + (s.e || 0)), lean: g.lean + (s.l || 0), up: g.up + (s.u || 0), h: s.h || null, bob: s.b || 0 }; else this.g = null; }
 
   // what is its own about the stride (gait.js)
   style(o) { const q = GAIT[this.cls]; o.narrow = q ? q.narrow : this.cls === 'labor' ? -0.12 : 0; o.kick = q ? q.kick : 0; o.hips = q ? q.hips : this.cls === 'labor' ? 1.7 : 0.4; }
