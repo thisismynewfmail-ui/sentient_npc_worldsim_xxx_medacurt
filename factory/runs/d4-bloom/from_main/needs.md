@@ -1,8 +1,6 @@
 # d4-bloom: found outside the seven files
 
-1. **A button cannot carry an argument chosen live.** `sentient/hollow/panel.py` `verbw` + `web/js/hollow/widgets.js` `mkButton`: a verb with `ArgSpec.pick(...)` on a plain button
-   sends no argument, so the server answers "not an argument". `phrases` takes only panel_text keys, `tray` only loot. The plan's `wither` (a flask index) is therefore an argless
-   "Wither the fullest flask"; `flask` is a tray and carries its index. Proposed fix: a `chips` widget type (or `tray` for any class).
+1. (closed: `chips` is in the panel; `wither` takes the flask that is chosen.)
 2. **CLIENT 6.17's body yaw (PI, feet at -z) disagrees with layout's blocks** (foot bar at -f of the anchor, stand at +f). Built by the blocks: head over the anchor, feet to model +z, the separator past her feet.
 3. The branch once called `fp/wp28` held unrelated work (LESSONS 09:50); nothing of it was used here.
 4. **`tests/test_hollow_kind.py` cannot say which woman a kind's first hour is about** (your list, item 2). A rested woman's visit to the Bloom is a 0.2 h tonic, so U2 (plasma), U-E (ichor) and U-W (tense)
@@ -29,3 +27,13 @@
 18. `tests/test_hollow_creative.py`: its creative pass needs a held woman whose panel offers a sabotage; with the Bloom live the seeded hive has nobody in a frame then. Fix: put one in itself.
 19. `tests/test_hollow_growth.py` U6 "a non-live kind is never grown" counts the Bloom among the non-live kinds.
 20. `check_fit.py` measures soles as if she stood: on a vertical bar it always reads -0.05 m. For a lying kind it should measure along her legs.
+
+## From repair 2 (Dec 23)
+
+14 is still open and is the runner's only red line for this kind: `runner_sex.patch` (one line). With it G4 is 8 of 8 green, a pregnant woman refused by both doors. 15 is closed without a patch (`REACH["U-E"]`).
+8, 18: still red. 9, 10, 12, 13, 16, 19: check the table in report.md; most are repaired in factory-next.
+21. **`devkit/demo/look/check_fit.py` puts a woman of every height at the client's one seat**, not where the server's `body_at` puts her. For a kind that shifts her by height (the Bloom) it reports a shin 6.4 cm in the foot
+    bar at 1.92 m that no game shows. `proof/fit/` is the tool with the shift (and, since main was merged, with the folders weapons and android copied: the devkit copy stops with ERR_MODULE_NOT_FOUND), and with the head's and the soles' support measured along a lying body. Fix: let a kind file or a flag give the shift.
+22. **Economy, for the owner of the hive's rules**: glass the player empties is filled from the next woman, as glass a Wright cuts is. The Bloom bounds what any act costs the woman in it; it does not bound what the hive asks of
+    others to make up for a theft (true of every stock that can be looted).
+23. **`devkit/demo/look/_mods.py`** copies web/js and hollow only: with the owner's main merged, person.js needs `weapons/` and `android/` too. Fixed copy: `proof/fit/_mods.py` (three lines).
