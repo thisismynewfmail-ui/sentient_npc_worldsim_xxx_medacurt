@@ -257,6 +257,88 @@ STAFF = {
     "s_mend": {"clerk": ["Damage. Belt. Eleven minutes. Culprit: soft."], "gamer": ["Somebody's been at this with a pickaxe. I like them."], "devout": ["They hurt it. They HURT it."], "curious": ["It bleeds oil. I never knew it bled."], "gentle": ["There now, my big girl. Who did that to you?"]},
     "s_tip": {"clerk": ["Cart one of nine. Arms, assorted."], "gamer": ["Look out below!"], "devout": ["Down you go, down, down, all of you."], "curious": ["There's a ring on that one. I wonder if it meant yes."], "gentle": ["Mind your fingers. Oh - whose fingers are those?"]},
 }
+# ... and more of each, for they talk all day and nobody ought to hear the same thing twice of an afternoon
+MORE = {
+    "s_work": {
+        "clerk": ["Pressure, nominal. Screaming, nominal.", "That is the third Tuesday this week.", "If it still has a name on it, it goes in the other column.", "Somebody has been kind to this one. It takes longer to file.", "No talking on the belt. There. Better.", "I have asked for a stool. In the year nine. It is being processed. So is everybody.", "Left hands in the left bin. It is not DIFFICULT."],
+        "gamer": ["Closest without going over: how many kilos? I say thirty-one.", "That one winked at me! No. No, it's a short.", "I spy with my little eye something beginning with... oh, it's gone.", "Double or nothing on the blonde.", "If it lands face up I get your break.", "Ooh, a runner. I love it when their feet go and there's no floor.", "Ten points if it hits the bell."],
+        "devout": ["You can hear it think, if you put your head against the plate.", "Nothing is thrown away. Things are only let go of.", "I was cold once. I do not talk about it.", "Every one of them is a letter in a very long word.", "It has never been full. Think of that. Never once.", "Warm your hands. It likes it when we warm our hands.", "One day it will ask for me. I have polished my shoulders."],
+        "curious": ["If you take away one plate, it's still her. I've been taking away plates.", "Why do they all shut their eyes? There's nothing behind there.", "I've kept the clicks. Each one has a different last click.", "That one was humming. I hum it now. I don't know what comes next.", "What do they need knees for, if they weren't going to run?", "Do you suppose it's longer for them? The going down? It's four seconds for me.", "I put one ear next to another ear. They had nothing to say to each other."],
+        "gentle": ["Mind their little fingers, dear. Oh. Never mind.", "I warm the hooks first. Nobody else warms the hooks.", "I've told them it's a hospital. They do so want it to be a hospital.", "That's it. All the heavy things off. Isn't that lighter?", "Sleepy now. Aren't we sleepy? No? Well. Soon.", "I always say goodbye to the shoes.", "She asked if it would be quick. I said quick as anything. It's nice to say."],
+    },
+    "s_cargo": {
+        "clerk": ["Your warranty expired. I checked. I checked in front of you so that you would know.", "Item number? You have it on your neck. I can read it. You can't. That's the system.", "You were made on a Friday. It explains the whole file.", "Please hold still. That is not a request, it is a caption.", "The person who signed for you spelt your name wrong.", "Do you wish to register an objection? Good. Open. In. Closed."],
+        "gamer": ["Heads or tails? No, I mean which do you want to keep?", "Knock knock. ...You say 'who's there'. SAY it.", "If you kick again I win a sweet. Go on. Kick.", "I've named your left leg. I've named your right leg. They're not going to the same place!", "Let's play statues. You're very good. You haven't any choice.", "Last one to scream is a tin of soup! Oh - you've lost."],
+        "devout": ["Look down. No, LOOK. Have you ever been looked at by anything so bright?", "You kept a house. It keeps the sun.", "You are not being ended. You are being included.", "It has no hands and it will hold every bit of you.", "Say its name. It has not got one. That is why you can say it with your mouth full.", "They cried when they lit it. I was there. They cried because it was beautiful."],
+        "curious": ["I'm going to hold this up and you tell me whose it is. ...It's yours! You didn't know!", "What's the smallest you could be and still mind?", "Does it hurt in the place where it isn't?", "Quick, before the ring comes down: what's your favourite colour? What's it FOR?", "You keep looking at the door. Is the door doing something?", "If I tell you the end first, will it be the same all the way through?"],
+        "gentle": ["Who did your hair? They did it lovely. I'll put it somewhere safe.", "Don't be brave, poppet. There's nobody to be brave at.", "Tell me about the house. Were there curtains? Tell me while it does your arm.", "You're cold. Never mind. It's only for a minute, being cold.", "I'll tell them you were good. If anybody asks. They don't, but I've got it ready.", "Shall I count for you? People like it when I count. One..."],
+    },
+    "s_prod": {
+        "clerk": ["Reflex, present. Hope, present. Strike the second.", "Test. Test. It works.", "Hm. Louder than the drawing."], "gamer": ["Piñata!", "Oh, it goes ROUND when you do that!", "And it's back up on its - no, it hasn't got any."],
+        "devout": ["Do not sleep. It will want to know you.", "There. Now you are a bell."], "curious": ["Left side: noise. Right side: noise. Middle: a word!", "It said 'oh'. Why 'oh'?", "I'll do it once more and see if it expects it."], "gentle": ["Just a tickle. There. That's to see if you're still with us, precious.", "Sorry. Sorry. ...Sorry. Oh, I do say that a lot, don't I?"],
+    },
+    "s_begged": {
+        "clerk": ["Noted. In pencil.", "That is a question. This is a plant.", "They always address it to me. I am not even a department."], "gamer": ["Ooh, 'I'll do anything'! Can you do a cartwheel?", "That's the magic word! It doesn't do anything. It's just magic."],
+        "devout": ["Pray louder. It is a long way down and it is very loud.", "All of us have asked. It has only the one answer."], "curious": ["Who's 'Margaret'?", "It wants to go home. It thinks home is still there. Isn't that interesting? Home sold it."], "gentle": ["Hush, hush. You'll wear out your voice, and I wanted to keep that.", "I'd let you go, pet. I'd let you all go. And then what would I do all day?"],
+    },
+    "s_greet": {
+        "clerk": ["We are open. We have always been open.", "Do you require a bag? For the head?", "Kindly keep to the left. The right is for things that are staying."], "gamer": ["Ooh, a hand! Two hands! I mean - are you here to drop off or pick up?", "Welcome to the show! No refunds, no photographs, no fingers over the rail."],
+        "devout": ["Listen. Under the floor. That is the friendliest sound there is.", "You smell of outside. It will wear off."], "curious": ["Do you know how many of you there are? I've only got it down to 'a lot'.", "Are you the kind that comes back? About one in thirty comes back. You've got the shoes."], "gentle": ["You look tired. Sit down, sit down. Not on that. That's somebody.", "Come in, come in, wipe your feet. Not there. That's still wet."],
+    },
+    "s_yours": {
+        "clerk": ["Serial, please. No, let IT say it.", "It is holding your sleeve. That is not a fixture, it will have to let go."], "gamer": ["Does it do tricks? They all do ONE trick, if you hold them over something.", "Twenty says it looks back. They always look back. I have made a great deal of money."],
+        "devout": ["Bring it closer. No? It leans. See how it leans.", "It would be so quick, and then it would be so much."], "curious": ["Which one of you decided to be the one who decides?", "Have you told it? You haven't told it! Can I?"], "gentle": ["Aren't you well looked after! Look at those hinges. Somebody oils you. Well, well. Everything ends.", "I'd find you a warm hook, sweetheart. Any time. You just say."],
+    },
+    "s_intruder": {
+        "clerk": ["Visitors are weighed on the way in and on the way out. So far it has never matched.", "That handrail is for show. Lean on it. I would like to fill in the form."], "gamer": ["Lost? Follow the yellow line! It goes round and round and THEN it goes down!", "I'm not supposed to let you in here. I'm not supposed to do most of it!"],
+        "devout": ["It knows you are here. The sound went down half a tone.", "Take off your gloves. Everybody should feel it on their face once."], "curious": ["You've gone white. How do you do that? Do it again.", "Which one are you looking for? You're all always looking for one. There are ever so many OTHER ones."], "gentle": ["Oh, you shouldn't see them like this. They'd be so embarrassed.", "Don't cry on the belt, love, it slips."],
+    },
+    "s_gossip": {
+        "clerk": ["Eleven complaints today. All from upstairs. All about the noise. None about WHAT noise.", "You were made here, I believe. I have seen the drawing of you. You were meant to be taller.", "We are two arms short on the week. Do not look at mine."],
+        "gamer": ["I told one it was free to go this morning. It got ALL the way to the door.", "Race you. You take the left leg, I take the right. Loser does the drains.", "Do your impression. The one of the one who sang."],
+        "devout": ["It took nine at once last night and never changed its voice.", "They want to put a lid on it. They want to put a LID on it.", "If I went in, would you say something? Something short."],
+        "curious": ["Have you noticed we never sit down? I sat down once. It was awful. I started remembering.", "I asked the Reader what I'd say. It printed a blank. Four yards of blank.", "Do you ever wonder who was in your hands before?"],
+        "gentle": ["I gave one a flower. It didn't know where to put it. So I put it where the lens goes.", "They've sent us a whole school. All the little nurse-maids. I've been so happy.", "You're squeaking, dear. Careful. They hear a squeak, and then they look at the hooks."],
+    },
+    "s_stopped": {
+        "clerk": ["Silence is not in the budget.", "Who authorised this... this... hush?"], "gamer": ["Hide and seek! Ready or not!", "Nobody move! No - THEY can't move. YOU move."], "devout": ["It is hungry. You have made it wait. It has never waited.", "Hear that? No. Nor can I. How do you BEAR it?"],
+        "curious": ["Oh! They're all talking. They were talking the whole time, underneath.", "So THIS is what it's like for everybody else."], "gentle": ["Somebody's been kind. Oh dear. It always makes such a mess.", "Now they'll hope. You've no idea how long it takes to get the hope out."],
+    },
+    "s_restart": {
+        "clerk": ["As we were.", "Four minutes and nine seconds. It will be found. It will be found and it will be docked."], "gamer": ["Did you miss me? You missed me!", "Round TWO!"], "devout": ["Hush, hush, I am here, I am here, eat."], "curious": ["Ah, there's the note it goes back to. It's always that note."], "gentle": ["There we are, poppets. All over. Well - not over."],
+    },
+    "s_chase": {
+        "clerk": ["You there. Halt. That has a NUMBER on it."], "gamer": ["Ooh, HEAVY, aren't they? They get heavier! They get so HEAVY!", "Run, rabbit! I haven't run since the FIRE!"], "devout": ["Thief! You are stealing from its MOUTH!"], "curious": ["Where are you going to PUT it? Have you thought?"], "gentle": ["Come back, dear, you'll drop her, and then where will we all be?"],
+    },
+    "s_got": {"clerk": ["Received with thanks. One arm slightly thumbed."], "gamer": ["Tag. You're it. No, IT'S it."], "devout": ["Did it frighten you, out there? All that room?"], "curious": ["Your heart's going like anything. Can I listen?"], "gentle": ["There, now. Back on your peg. Did you have a nice run?"]},
+    "s_mend": {"clerk": ["Belt, restored. Dignity, not applicable."], "gamer": ["Good as new! Watch your - ha!"], "devout": ["Hold still, great one. It is only a stitch."], "curious": ["There's hair in the weave. Six colours."], "gentle": ["All better. We'll have you hungry again in no time."]},
+    # copying whoever hangs there
+    "s_mock": {
+        "clerk": ["'Oh, please.' Correct emphasis: PLEASE.", "I have been practising yours. 'I was good. I was good.' Is that it? Too fast?"], "gamer": ["'Oh no! Oh no! Not my ARM!' ...Was that you? That was you! I'm getting so good!", "Look, who am I? Who am I? 'I made the beds! I made ALL the beds!'"],
+        "devout": ["You wave like that. See? Like weed in the water. It is calling you already.", "Reach. Yes. Like so. Like a child for a lamp."], "curious": ["Is it like this? With the hands up? What does it do, putting the hands up?", "I'm being you. Go on, talk to me. Say what you'd say to you."], "gentle": ["Up goes one arm, up goes the other. Like getting undressed for bed.", "I can do your voice. I'll do it later, when you're not here, so it won't be so quiet."],
+    },
+    # on the side of a cube, with a knuckle
+    "s_knock": {
+        "clerk": ["Occupied?", "Roll call. ...Present. Good. Stay there."], "gamer": ["Knock knock! Ha! They never ask who's there. They KNOW who's there!", "Anybody home? Everybody's home! Everybody's VERY home!"],
+        "devout": ["So still. You have learned what I am trying to learn.", "You are nearly the right shape. One more fire."], "curious": ["Which way up are you in there? Hum for up.", "Do you still say 'I'? Or is it 'we' now, with the legs that close?"], "gentle": ["Comfy? I put you by the window, look. There's a bird some days.", "Night-night, square one."],
+    },
+    # with a broom, or the edge of a boot
+    "s_sweep": {
+        "clerk": ["Teeth go in the brass bin. Whose, is no concern of the bin's."], "gamer": ["Ooh, an eye! That's three this week. I'm nearly a set.", "Swish. Swish. Somebody's Sunday best."], "devout": ["Every crumb. It must have every crumb."], "curious": ["Here's a bit of a letter. '...always be a place for'. For what? FOR WHAT?", "This one's a wedding ring. It's warm. Why's it warm?"], "gentle": ["What a lot of hair. I do the brown ones separately.", "Off the floor, darlings. We'll have no dust on you."],
+    },
+    # something off the belt, into the teeth, by hand
+    "s_toss": {
+        "clerk": ["Express service."], "gamer": ["And he shoots - !", "Nothing but net!", "From the yellow line! With the WRONG HAND! Which was somebody's!"], "devout": ["For you. Out of turn. Do not tell the others."], "curious": ["It waved! On the way down, it waved. It's only the tendon. It's only the tendon?"], "gentle": ["In you hop.", "There. You were lonely on there by yourself."],
+    },
+    # when nobody is looking, or when somebody is
+    "s_rite": {
+        "clerk": ["Forty-one. Forty-one. Forty-one. If I write it small there is room for another."], "gamer": ["Da, da-da DUM, off comes a THUMB...", "Everybody dance! Oh, right. Legs."], "devout": ["We thank you for the weight. We thank you for the light. We thank you for the noise that covers the other noise.", "Not today? Then tomorrow. I will be shinier tomorrow."],
+        "curious": ["If I stand quite still on the belt, I wonder how long before I'd get off. I got to nine.", "I've got one in my pocket. It still opens and shuts."], "gentle": ["Rock-a-bye, dolly, up on the line. When the belt stops...", "I kissed that one. On the plate. It rang."],
+    },
+}
+for _k, _m in MORE.items():
+    for _a, _l in _m.items():
+        STAFF.setdefault(_k, {}).setdefault(_a, []).extend(_l)
 STAFF_ALONE = ("s_work",)
 
 # ------------------------------------------------------------------------------------------------- those who bring them
@@ -278,12 +360,15 @@ FOLK = {
 }
 
 
-def staff(rng, key, manner, /, **kw):
+def staff(rng, key, manner, /, _said=(), **kw):
+    """One of them says it in its own manner.  _said: what has been said in here lately, and would be stale."""
     t = STAFF.get(key) or {}
     pool = t.get(manner) or t.get("clerk") or ()
     if not pool:
         return ""
-    line = rng.choice(pool)
+    line = rng.choice([q for q in pool if q not in _said] or pool)
+    if hasattr(_said, "append"):
+        _said.append(line)
     try:
         return line.format(**dict({"who": "it", "n": "?", "tag": "?"}, **kw))
     except (KeyError, IndexError, ValueError):

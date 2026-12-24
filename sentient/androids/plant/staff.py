@@ -11,6 +11,7 @@ every android (persona, memory, moods); `ad["works"]` = [the plant's key, the be
 
 What they notice comes through `saw`: somebody in here who has no business here; a hook opened; a thing taken; a switch.
 """
+import collections
 import math
 import random
 
@@ -49,6 +50,7 @@ class Staff:
         self.ps = ps
         self.t = 0.0
         self.last = {}                 # plant -> when any of them last spoke of their own accord
+        self.said = collections.deque(maxlen=90)                             # (what has been said lately: nobody says it again)
 
     @property
     def m(self):
@@ -129,7 +131,7 @@ class Staff:
         now = self.m.now()
         if n is None or n.body.unconscious or self.m.rng.random() > chance or gap and now - self.last.get(p.key, -99.0) < gap:
             return ""
-        line = TK.staff(self.m.rng, key, manner(n), **kw)
+        line = TK.staff(self.m.rng, key, manner(n), _said=self.said, **kw)
         if line:
             self.last[p.key] = now
             self.s.npcs.say(n, line)
@@ -338,9 +340,14 @@ class Tend(_Work):
         until = self.t + rng.uniform(34.0, 70.0)
         last = None
         while self.t < until:
-            ways = [w for w in (("lever", 2.4), ("watch", 1.2), ("taunt", 2.6), ("prod", 1.3), ("toy", 0.9), ("gossip", 0.8), ("fire", 0.9 if sid in ("crucible", "caster", "forge", "mains") else 0.0), ("visitor", 5.0)) if w[0] != last]
-            if manner(n) == "devout":
-                ways = [(a, w * (2.5 if a == "fire" else 1.0)) for a, w in ways]
+            k = p.lay.st[sid]["k"] if sid in p.lay.st else sid
+            man = manner(n)
+            ways = [("lever", 2.0), ("watch", 1.2), ("taunt", 2.2), ("prod", 1.2), ("toy", 0.8), ("gossip", 0.8), ("visitor", 5.0), ("round", 1.7), ("sweep", 0.9), ("mock", 0.4 if man == "clerk" else 1.4), ("toss", 0.8),
+                    ("fire", 0.9 if k in ("crucible", "caster", "forge", "mains") else 0.0), ("knock", 1.6 if k in ("stacker", "compactor") else 0.0), ("polish", 1.4 if k in ("vault", "desk", "till", "shelves", "oculist", "reader", "lattice") else 0.3),
+                    ("rite", 0.7)]
+            if man == "devout":
+                ways = [(a, w * (2.4 if a in ("fire", "rite") else 1.0)) for a, w in ways]
+            ways = [w for w in ways if w[1] > 0 and w[0] != last]
             x = rng.random() * sum(w for _, w in ways)
             for a, w in ways:
                 x -= w
@@ -354,7 +361,194 @@ class Tend(_Work):
 
     # ---- the ways of it
     def _idle(self, mid):
-        yield from self.act("idle", random.uniform(1.0, 2.6), at=mid, pose=random.choice((None, "arms_behind_back", "hands_clasped", "head_tilt")))
+        if random.random() < 0.35:
+            yield from self.act(random.choice(("look_around", "stretch", "examine")), random.uniform(1.0, 2.2), at=mid)
+        else:
+            yield from self.act("idle", random.uniform(0.8, 2.0), at=mid, pose=random.choice(("arms_crossed", "arms_behind_back", "hands_clasped", "head_tilt", "hands_on_hips", "thinking")))
+
+    def _to(self, cell, near=0.7):
+        """There, if there is a way.  True: it is there."""
+        g = nav.nearest_standable(self.ctx.world, *[int(math.floor(v)) for v in cell], 2)
+        if g is None:
+            return False
+        try:
+            yield from self.walk(g, near, nodes=6000)
+        except Bother:
+            return False
+        return True
+
+    def _round(self, sid, mid):
+        """Along the line: a look up at whoever is coming, a knuckle on a gauge, and back."""
+        n, p = self.n, self.p
+        a, h, b = p.pl.back(*n.pos)
+        near = [q for q in p.lay.posts if abs(q[2] - h) < 1.5 and 3.0 < math.hypot(q[1] - a, q[3] - b) < 17.0]
+        if not near:
+            return False
+        home = list(n.pos)
+        for q in random.sample(near, min(len(near), random.randint(1, 3))):
+            if not (yield from self._to(p.pl.cell(int(q[1]), int(q[2]), int(q[3])))):
+                continue
+            st = p.lay.st.get(q[0])
+            it = p.pl.p(st["x"], st["h"] + 1.2, st["z"]) if st else mid
+            got = self.mine(5.0)
+            if got and random.random() < 0.65:
+                o = got[0][2]
+                yield from self.turn(o, random.uniform(1.2, 2.4), random.choice(("idle", "examine")), random.choice(("arms_behind_back", "hands_on_hips", "head_tilt", "arms_crossed")))
+                self.st.say(p, n, "s_cargo" if random.random() < 0.4 else "s_work", 0.4, 4.0)
+            else:
+                yield from self.act(random.choice(("reach", "examine", "work", "wipe")), random.uniform(1.2, 2.6), at=it)
+                if random.random() < 0.4:
+                    self.fx("lever", it, k=0.4)
+        yield from self._to(home, 0.5)
+        return True
+
+    def _sweep(self, sid, mid):
+        """What has come off them, into a heap, and the heap onto the belt."""
+        n = self.n
+        for i in range(random.randint(2, 4)):
+            w = random.random() * math.tau
+            r = random.uniform(1.0, 2.4)
+            if not (yield from self._to((n.pos[0] + math.sin(w) * r, n.pos[1] + 0.05, n.pos[2] + math.cos(w) * r), 0.4)):
+                continue
+            yield from self.act("sweep", random.uniform(2.2, 4.4), at=(n.pos[0] + math.sin(w), n.pos[1], n.pos[2] + math.cos(w)))
+            if i == 1:
+                self.st.say(self.p, n, "s_sweep", 0.6, 5.0)
+        return True
+
+    def _polish(self, sid, mid):
+        yield from self.act("wipe", random.uniform(2.4, 5.0), at=mid)
+        if random.random() < 0.4:
+            yield from self.act("examine", random.uniform(1.0, 2.0), at=mid)
+        return True
+
+    def _mock(self, sid, mid):
+        """Hands up, like that one.  And then a round of applause."""
+        got = [g for g in self.mine(6.5) if self.ctx.now() - g[2].__dict__.get("_mocked", -999.0) > 70.0]
+        if not got:
+            return False
+        o = got[0][2]
+        o._mocked = self.ctx.now()
+        yield from self.turn(o, random.uniform(0.8, 1.6), "idle", "head_tilt")
+        yield from self.turn(o, random.uniform(1.4, 2.4), random.choice(("reach_up", "beg", "cower", "wave")))
+        if not self.st.say(self.p, self.n, "s_mock", 1.0, 2.0):
+            return True
+        o.look = ("ent", self.n.id)
+        yield from self.turn(o, random.uniform(2.4, 3.4), random.choice(("reach_up", "beg", "talk")))
+        yield from self.turn(o, random.uniform(1.4, 2.6), random.choice(("clap", "cheer", "dance", "clap")))
+        if o.id in self.ctx.active and not o.body.unconscious:
+            o.mind.feel("shame", 0.5, self.n.id, "it did me, with my hands up, and they laughed", None, self.ctx.now())
+            o.mind.adjust(self.n.id, like=-0.3, trust=-0.2, fear=0.2)
+            AP.say(self.ctx, o, random.choice(("p_prodded", "p_please", "p_watch")), 0.6, force=True, who="you")
+        return True
+
+    def _knock(self, sid, mid):
+        """On the side of somebody."""
+        p, n = self.p, self.n
+        best = None
+        for c in p.c.values():
+            if c["k"] == "cube" and c.get("aid") and c["at"][:2] == ["b", "stacker"]:
+                q = p.pos_of(c)[0]
+                d = math.dist(q, n.pos)
+                if d < 12.0 and abs(q[1] - n.pos[1]) < 1.6 and (best is None or d < best[0]):
+                    best = (d, c, q)
+        if best is None:
+            return False
+        _, c, q = best
+        if not (yield from self._to(q, 1.2)):
+            return False
+        for _ in range(random.randint(1, 2)):
+            yield from self.act("reach", 0.8, at=q)
+            self.ctx.s.app.broadcast({"t": "fx", "kind": "andr", "a": "clonk", "id": c["aid"], "pos": [round(v, 2) for v in q]})
+            yield from self.act("idle", 0.5, at=q, pose="head_tilt")
+        self.st.say(p, n, "s_knock", 1.0, 1.5)
+        yield from self.act("idle", random.uniform(2.0, 3.2), at=q, pose=random.choice(("head_tilt", "hands_on_hips", "bend")))
+        o = self.m.person(c["aid"])
+        if o is not None and c["id"] in p.c:
+            AP.say(self.ctx, o, "p_cube", 0.8, force=True)
+            yield from self.act("idle", random.uniform(1.6, 2.6), at=q, pose="head_tilt")
+        return True
+
+    def _toss(self, sid, mid):
+        """Out of turn, by hand: off the belt, and into whatever is nearest with teeth in it."""
+        p, n = self.p, self.n
+        if not n.body.hands() or not p.run:
+            return False
+        from .manager import Plants
+        to = [(math.dist(p.pl.p(q["x"], q["h"], q["z"]), n.pos), k) for k, q in p.lay.st.items() if q["k"] in ("shredder", "compactor", "jaw") and p.st[k]["on"] and not p.st[k].get("broken") and len(p.st[k]["hold"]) < 2]
+        to = [q for q in to if q[0] < 11.0]
+        c = self._off_belt(3.4)
+        if not to or c is None:
+            return False
+        _, dest = min(to)
+        it = p.pos_of(c)[0]
+        self.face(it)
+        yield from self.act("pickup", 0.9, at=it)
+        if c["id"] not in p.c or c["at"][0] != "e":
+            return True
+        drop = self._in_hand(c)
+        home = list(n.pos)
+        try:
+            post = min((q for q in p.lay.posts if q[0] == dest), key=lambda q: math.dist(p.pl.p(q[1], q[2], q[3]), n.pos), default=None)
+            if post is not None:
+                yield from self._to(p.pl.cell(int(post[1]), int(post[2]), int(post[3])), 1.0)
+            q = p.lay.st[dest]
+            yield from self.act("examine", 0.8, at=p.pl.p(q["x"], q["h"] + 2.5, q["z"]), held=PART)
+            yield from self.act("reach_up", 0.7, at=p.pl.p(q["x"], q["h"] + 2.5, q["z"]), held=PART)
+        finally:
+            drop()
+            if c["id"] in p.c:
+                p.enter(c, dest, Plants.MOUTH[p.st[dest]["k"]])
+        self.st.say(p, n, "s_toss", 0.9, 1.0)
+        yield from self.act(random.choice(("cheer", "clap", "idle")), random.uniform(1.0, 2.0), at=p.pl.p(q["x"], q["h"] + 2.5, q["z"]))
+        yield from self._to(home, 0.6)
+        return True
+
+    def _rite(self, sid, mid):
+        """Whatever it does when it thinks nobody is looking.  Each has its own."""
+        n, p, man = self.n, self.p, manner(self.n)
+        at = mid
+        if man == "devout" and "crucible" in p.lay.st:
+            q = p.lay.st["crucible"]
+            at = p.pl.p(q["x"], q["h"] + 5, q["z"])
+        do = {"clerk": (("write", 3.6), ("look_down", 1.2), ("write", 2.4)), "gamer": (("dance", 4.2), ("cheer", 1.4)), "devout": (("kneel", 2.4), ("pray", 5.0), ("reach_up", 1.6)),
+              "curious": (("crouch", 1.6), ("examine", 3.0), ("look_around", 1.4)), "gentle": (("hug_self", 3.0), ("hands_clasped", 2.0), ("wave", 1.4))}[man]
+        for i, (a, secs) in enumerate(do):
+            yield from self.act(a, secs * random.uniform(0.7, 1.4), at=at)
+            if i == 0:
+                self.st.say(p, n, "s_rite", 0.6, 4.0)
+        return True
+
+    # ---- something off a belt, in its hands
+    def _off_belt(self, r, slots=("l_arm", "r_arm", "l_leg", "r_leg")):
+        p, best = self.p, None
+        for eid, L in p.e.items():
+            if p.lay.ed[eid]["k"] != "belt":
+                continue
+            for cid in L:
+                c = p.c[cid]
+                if c["k"] == "part" and c["part"]["s"] in slots and not c.get("for"):
+                    d = math.dist(p.pos_of(c)[0], self.n.pos)
+                    if d < r and (best is None or d < best[0]):
+                        best = (d, c)
+        return best and best[1]
+
+    def _in_hand(self, c):
+        """It has it now.  What comes back puts it out of its hands again (where it goes, whoever asked says)."""
+        p, n = self.p, self.n
+        it = {"k": PART, "n": 1, "ap": c["part"], "look": C.looks_of(c)[0]}
+        p._lift(c)
+        c["at"] = ["h", n.id]
+        p.tell("at", c["id"], c["at"])
+        i = next((i for i, x in enumerate(n.inv.slots) if x is None), None)
+        if i is not None:
+            n.inv.slots[i] = it
+        n.held = PART
+
+        def drop():
+            if i is not None and n.inv.slots[i] is it:
+                n.inv.slots[i] = None
+            n.held = None
+        return drop
 
     def _lever(self, sid, mid):
         s = self.p.st.get(sid)
@@ -434,32 +628,15 @@ class Tend(_Work):
         p, n = self.p, self.n
         if not n.body.hands():
             return False
-        best = None
-        for eid, L in p.e.items():
-            if p.lay.ed[eid]["k"] != "belt":
-                continue
-            for cid in L:
-                c = p.c[cid]
-                if c["k"] == "part" and c["part"]["s"] in ("l_arm", "r_arm", "l_leg", "r_leg"):
-                    d = math.dist(p.pos_of(c)[0], n.pos)
-                    if d < 3.2 and (best is None or d < best[0]):
-                        best = (d, c, eid)
-        if best is None:
+        c = self._off_belt(3.2)
+        if c is None:
             return False
-        _, c, eid = best
-        self.face(p.pos_of(c)[0])
-        yield from self.act("pickup", 1.0, at=p.pos_of(c)[0])
+        eid, it = c["at"][1], p.pos_of(c)[0]
+        self.face(it)
+        yield from self.act("pickup", 1.0, at=it)
         if c["id"] not in p.c or c["at"][0] != "e":
             return True
-        s0 = c["at"][2]
-        it = {"k": PART, "n": 1, "ap": c["part"], "look": C.looks_of(c)[0]}
-        p._lift(c)
-        c["at"] = ["h", n.id]
-        p.tell("at", c["id"], c["at"])
-        i = next((i for i, x in enumerate(n.inv.slots) if x is None), None)
-        if i is not None:
-            n.inv.slots[i] = it
-        n.held = PART
+        drop = self._in_hand(c)
         try:
             got = self.mine(5.0)
             yield from self.act("examine", random.uniform(1.8, 3.2), held=PART)
@@ -468,15 +645,11 @@ class Tend(_Work):
                 yield from self.turn(o, 2.2, "wave")
                 AP.say(self.ctx, o, "p_watch", 0.6, force=True)
         finally:
-            if i is not None and n.inv.slots[i] is it:
-                n.inv.slots[i] = None
-            n.held = None
+            drop()
             if c["id"] in p.c:
-                q = eid if p.lay.ed[eid]["k"] == "belt" else "b2"
-                p.put_on(c, q, p.lay.near(q, p.pl.back(*n.pos)) if q == eid else 0.0)
+                p.put_on(c, eid, p.lay.near(eid, p.pl.back(*n.pos)))
                 p.tell("at", c["id"], c["at"])
         yield from self.act("idle", 0.6, at=mid)
-        assert s0 is not None
         return True
 
     def _gossip(self, sid, mid):
@@ -534,6 +707,7 @@ class Restart(_Work):
     """It is quiet.  It ought not to be quiet."""
     name = "plant_restart"
     label = "seeing who stopped it"
+    interruptible = False                                     # (there is nothing else on their minds until it is done)
 
     def __init__(self, **kw):
         super().__init__(**kw)
@@ -581,6 +755,7 @@ class Patch(_Work):
     """What somebody has broken out of it, put back."""
     name = "plant_patch"
     label = "mending the belt"
+    interruptible = False
 
     def run_(self):
         p, n = self.p, self.n
@@ -591,10 +766,13 @@ class Patch(_Work):
                 g = nav.nearest_standable(self.ctx.world, x, y, z, r)
                 if g:
                     break
-            if g is None:
-                p.holes.append(p.holes.pop(0))
-                raise Bother("no reaching it")
-            yield from self.walk(g, 1.2, run=True, nodes=9000)
+            try:
+                if g is None:
+                    raise Bother("no standing next to it")
+                yield from self.walk(g, 1.2, run=True, nodes=9000)
+            except Bother:                                                   # (over a machine, between two belts: from the nearest place there is a way to, with a long torch)
+                at = min((p.pl.cell(int(q[1]), int(q[2]), int(q[3])) for q in p.lay.posts), key=lambda q: math.dist(q, (x, y, z)))
+                yield from self.walk(at, 1.6, run=True, nodes=14000)
             self.st.say(p, n, "s_mend", 0.7, 3.0)
             t = 0.0
             while t < 7.0:
@@ -618,6 +796,7 @@ class Catch(_Work):
     """After whatever has gone, and whoever has it."""
     name = "plant_catch"
     label = "after a thief"
+    interruptible = False
     group = "combat"
 
     def run_(self):

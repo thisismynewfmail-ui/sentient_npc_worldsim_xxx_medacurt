@@ -33,6 +33,7 @@ from ..ai import nav
 from ..ai import buildmind as BM
 from ..ai import buildmind3 as BM3
 from ..ai import buildmind4 as BM4
+from ..ai import buildschool as BS
 from ..persist import writer
 from .world import players_box
 
@@ -157,6 +158,9 @@ class TownRegistry:
         self.dormant = set()     # the largest worlds: towns not surveyed yet (no buildings known, nobody living there yet)
         self.waking = {}         # tid -> future of the town's survey (a worker process)
         self.wake_pool = None
+        self.schooling = {}      # tid -> future of what its builders are learning (ai/buildschool.py)
+        self.school_pool = None
+        self.school_t = 0.0
         self.wake_t = 0.0
         self.wake_fails = {}     # tid -> failed surveys (a town that keeps failing is left unsurveyed)
         self._dormant_saved = set()
@@ -725,12 +729,18 @@ class TownRegistry:
             st["dev"] += pop * 0.002 * gdt * (0.5 + st["happiness"])
             if self._gen3(t):
                 self._tech_step(t, st, gdt, pop)
-            self._maybe_start_project(t, st)
+            if not st["projects"] and st["dev"] >= 60 + 25 * st["level"] and self.schooled(t):
+                self._maybe_start_project(t, st)
             for proj in st.get("projects", []):
                 self._unstick_front(proj)
         for tid, st in self.state.items():
             if st.get("clearing"):
                 self._clearings(tid, st)
+        if getattr(self.s.app, "clients", None):              # (where somebody is playing they learn before anybody asks them for a house)
+            p = self.s.player.pos
+            here = self.town_at(p[0], p[2])
+            if here is not None and here["id"] not in self.dormant and not here["destroyed"]:
+                self.schooled(here)
 
     # ------------------------------------------------------------------ dormant towns (the largest worlds)
     def is_dormant(self, tid):
@@ -831,53 +841,84 @@ class TownRegistry:
 
     def shutdown(self):
         self._retire_wake_pool()
+        self._shut_school()
 
     def style_net(self, t):
         """The town's StyleNet, trained on its standing buildings the first time it is needed."""
         sn = self.styles.get(t["id"])
         if sn is not None:
             return sn
-        sn = BM.StyleNet(seed=hash64(self.s.seed, "style", t["id"]) & 0xffff)
         mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
         if mother is not None:                                      # (founded while the world ran: it looks to where its people came from)
-            self.styles[t["id"]] = BM.StyleNet.from_json(self.style_net(mother).to_json())
-            return self.styles[t["id"]]
-        try:
-            from ..build.palettes import palette
-            plan = plan_town(t, self.s.seed)
-            ents = {e["key"]: e for e in self.buildings.get(t["id"], [])}
-            samples = []
-            for i, pl in enumerate(plan["plots"]):
-                spec = pl.get("spec") or {}
-                if spec.get("kind") not in ("house", "shop", "workshop", "tavern", "manor", "shack", "farmhouse", "cafe", "noodle",
-                                            "konbini", "lodge", "clinic", "school", "library", "bank", "guildhall"):
-                    continue
-                pal = palette(spec.get("culture", "hearth"), spec.get("tier", 1), spec.get("variant", 0), spec.get("tech", 0.5))
-                e = ents.get("%s:%d" % (t["id"], i)) or {}
-                tgt = BM.style_target(dict(spec, floors=e.get("floors", 1)), None, pal)
-                dist = pl.get("district") or "residential"
-                dist = "commercial" if dist == "plaza" else dist
-                samples.append((BM.style_input(spec.get("culture", "hearth"), dist, spec.get("tier", 1)), tgt))
-            sn.train(samples, epochs=25, seed=hash64(self.s.seed, "styletrain", t["id"]) & 0xffff)
-        except Exception as ex:                                     # a town without a plan keeps an untrained eye
-            print("style net for %s: %s" % (t["id"], ex))
+            sn = BM.StyleNet.from_json(self.style_net(mother).to_json())
+        else:
+            sn = BS.style(t, self.s.seed, self._floors(t))
         self.styles[t["id"]] = sn
         return sn
+
+    def _floors(self, t):
+        out = {}
+        for e in self.buildings.get(t["id"], []):
+            try:
+                out[int(e["key"].rsplit(":", 1)[1])] = e.get("floors", 1)
+            except (ValueError, IndexError):
+                pass
+        return out
+
+    def schooled(self, t):
+        """Do the builders of this town know yet what it looks like?  If not they are learning it (ai/buildschool.py): in a process of its own, for the
+        world is not to stand still while they do."""
+        tid = t["id"]
+        g3 = self._gen3(t)
+        if tid in self.styles and (not g3 or tid in self.architects):
+            return True
+        mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
+        if mother is not None:
+            return self.schooled(mother)
+        fut = self.schooling.get(tid)
+        if fut is None:
+            if len(self.schooling) > 1:
+                return False                                        # (one after another)
+            try:
+                if self.school_pool is None:
+                    self.school_pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"), initializer=pools.watch_parent)
+                self.schooling[tid] = self.school_pool.submit(BS.school, t, self.s.seed, self._floors(t), g3)
+            except Exception as e:                                  # (no processes to be had here: then at once, as ever)
+                print("the builders' school is shut (%s)" % e)
+                self._shut_school()
+                return True
+            return False
+        if not fut.done():
+            return False
+        self.schooling.pop(tid, None)
+        try:
+            style, arch = fut.result()
+            self.styles.setdefault(tid, BM.StyleNet.from_json(style))
+            if arch is not None:
+                self.architects.setdefault(tid, BM3.ArchitectNet.from_json(arch))
+        except Exception as e:
+            print("the builders of %s learned nothing (%s)" % (tid, e))
+            self._shut_school()
+        if not self.schooling:
+            self._shut_school()
+        return True
+
+    def _shut_school(self):
+        pool, self.school_pool = self.school_pool, None
+        self.schooling.clear()
+        if pool is not None:
+            pools.retire(pool)
 
     def architect(self, t):
         """The town's ArchitectNet (generation 3), trained on its standing buildings the first time it is needed."""
         a = self.architects.get(t["id"])
         if a is not None:
             return a
-        a = BM3.ArchitectNet(seed=hash64(self.s.seed, "architect", t["id"]) & 0xffff)
         mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
         if mother is not None:                                      # (a young village builds as the town its people came from does)
-            self.architects[t["id"]] = BM3.ArchitectNet.from_json(self.architect(mother).to_json())
-            return self.architects[t["id"]]
-        try:
-            BM3.train_architect(a, t, plan_town(t, self.s.seed), hash64(self.s.seed, "archtrain", t["id"]) & 0xffff)
-        except Exception as ex:                                     # an untrained eye still designs, only less sure
-            print("architect net for %s: %s" % (t["id"], ex))
+            a = BM3.ArchitectNet.from_json(self.architect(mother).to_json())
+        else:
+            a = BS.architect(t, self.s.seed)
         self.architects[t["id"]] = a
         return a
 
