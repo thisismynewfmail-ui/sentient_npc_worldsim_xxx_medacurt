@@ -3,7 +3,9 @@
 Found while turning the halls; not repaired here because the first plan stays byte for byte what it is (its hives would be
 the only ones to change) or because the file is another package's.
 
-## In the first plan (variant 0), for the coordinator to decide
+## In the first plan (variant 0)
+
+Decided: it stays byte for byte, and no hive a player finds is built as it (only seeds 1234, 77, 7, 3).
 
 1. **Seal-doors one can walk round.** Without the key a walker gets past three of the inner seal-doors of the first plan by
    another way (the escape proof holds all the same: every way *up* is closed by the ramp's door, the Masks' Stair's door
@@ -36,9 +38,9 @@ the only ones to change) or because the file is another package's.
    would help the client, the plan message could carry it - `plan["variant"]` is there; the turn is
    `variants.TABLE[n].place(group, size)[0]`.
 7. **tools/hive_plans.py, tools/hollow_halls_dump.py** take a seed, not a variant: a seed of the table in layout.md 10.6
-   shows each. A `--variant n` handed on to `build_hive2(variant=)` would be one line each.
+   (doc_delta.md) shows each. A `--variant n` handed on to `build_hive2(variant=)` would be one line each.
 8. **World suites that let the world roll its hives** now meet variants (test_hollow.py's default world 4242: its first
-   hive is variant 10). Nothing in them reads a hall's place; if a suite ever needs the first plan it must found its hive
+   two hives are variants 5 and 8). Nothing in them reads a hall's place; if a suite ever needs the first plan it must found its hive
    from a pinned seed (1234, 77, 7, 3).
 9. **tests/test_hollow_ground.py --days (package KITS)** builds its hives from seed 3, which is pinned to the first plan so
    that its tuned numbers do not move. Seen on the way (factory-next 1418ad4, the first plan, no variant involved): the two
