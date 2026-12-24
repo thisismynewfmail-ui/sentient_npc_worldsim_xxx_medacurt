@@ -647,6 +647,96 @@ def words(h, n):
     check(n.ad["own"] is None and n.mind.emotions.get("joy", 0) > 0.4, "and is let go")
 
 
+def dressed(h):
+    """Anything a person can wear, a nandroid or a fembot can: dragged on to her, or shift-clicked.  A labour robot: a hat."""
+    from sentient.items import clothing as CL
+    p, m = h.p, h.m
+    for cls in ("nandroid", "fembot", "labor"):
+        d = m.create(cls, 3, town=None, role="shop", pos=[p.pos[0] + 1.2, p.pos[1], p.pos[2]], own=p.id, rng=random.Random(5))
+        n = m.bring(d["id"])
+        n.pos, n.body.charge = [p.pos[0] + 1.2, p.pos[1], p.pos[2]], 1.0
+        h.msg({"t": "npc_interact", "id": n.id})
+        on, clicked, bag = 0, 0, 0
+        pick = [k for k in ("undershirt", "sports_bra", "boxers", "tshirt", "jeans", "pencil_skirt", "suit_jacket", "socks", "boots", "straw_hat") if k in CL.CLOTHES]
+        for k in pick:
+            slot, g = CL.CLOTHES[k]["slot"], CL.garment(k, random.Random(1))
+            p.inv.slots[0] = dict(g)
+            n.outfit.pop(slot, None)
+            h.msg({"t": "inv", "op": "xfer", "a": "i:0", "b": "p:%s:%s" % (n.id, slot)})
+            on += (n.outfit.get(slot) or {}).get("k") == g["k"]
+            n.outfit.pop(slot, None)
+            p.inv.slots[0] = dict(g)
+            h.msg({"t": "inv", "op": "quick", "a": "i:0"})
+            clicked += (n.outfit.get(slot) or {}).get("k") == g["k"]
+            bag += any(q and q["k"] == g["k"] for q in n.inv.slots)
+            p.inv.slots[0] = None
+        hats = sum(1 for k in pick if CL.CLOTHES[k]["slot"] in ("hat", "face"))
+        want = len(pick) if cls != "labor" else hats
+        check(len(pick) >= 8 and on == want and clicked == want, "%s: %d of %d put on by hand, %d with a shift-click" % (cls, on, len(pick), clicked) + ("" if cls != "labor" else " (the other %d it carries)" % bag))
+        h.msg({"t": "android_close"})
+        for i in range(n.inv.size):
+            n.inv.slots[i] = None
+        n.pos = [p.pos[0] + 30.0, p.pos[1], p.pos[2]]
+
+
+def asked(h, n):
+    """With a language model: what it is told, that the player comes before what is written in the background, and an answer whatever goes wrong."""
+    import queue
+    import types
+    from sentient.ai import llm as LM, social as SOC
+    mgr, app = h.mgr, h.s.app
+    was, app.llm = app.llm, types.SimpleNamespace(available=True, got=[])
+    app.llm.request = lambda msgs, cb, **kw: app.llm.got.append((msgs, cb, kw))
+    app.settings["llm"]["enabled"] = True
+    said = lambda: [x for x in h.sent if x.get("t") == "npc_reply" and x.get("id") == n.id]
+    try:
+        h.sent.clear()
+        h.msg({"t": "npc_talk", "id": n.id, "text": "Hello. How are you?"})
+        check(len(app.llm.got) == 1 and not said() and app.llm.got[0][2].get("priority") == 0, "it is asked, first of all, and nobody answers for it meanwhile")
+        app.llm.got[0][1]({"text": "I am well.", "tool_calls": []})
+        h.tick(0.3)
+        check(said() and said()[-1]["text"] == "I am well.", "and what the model says, it says")
+        h.sent.clear()
+        h.msg({"t": "npc_talk", "id": n.id, "text": "And now?"})
+        app.llm.got[-1][1](None)
+        h.tick(0.3)
+        check(said() and said()[-1]["text"], "no answer from the model is an answer out of its own head: %r" % (said() or [{}])[-1].get("text"))
+        from sentient.core import errors
+        had = set(errors._seen)
+        pay, SOC.llm_reply_payload = SOC.llm_reply_payload, lambda *a: 1 / 0
+        try:
+            h.sent.clear()
+            h.msg({"t": "npc_talk", "id": n.id, "text": "Still there?"})
+        finally:
+            SOC.llm_reply_payload = pay
+            for k in [k for k in errors._seen if k not in had]:            # (that one was meant)
+                errors._seen.pop(k) if isinstance(errors._seen, dict) else errors._seen.discard(k)
+        check(said() and said()[-1]["text"], "and so is something going wrong before it was asked: %r" % (said() or [{}])[-1].get("text"))
+    finally:
+        app.llm = was
+    # (the world put away while a browser still asks after a far tile: between the question and the lock)
+    real = app.session
+
+    class Going:
+        def __enter__(self):
+            app.session = None
+
+        def __exit__(self, *a):
+            return False
+    try:
+        app.session = types.SimpleNamespace(lock=Going(), http_get=lambda path, q: (200, {}, "json"))
+        a = app.http_get("far/tile", {})
+        b = app.http_get("far/tile", {})
+        check(a[0] == 200 and b[0] == 404 and app.session is None, "a world that is put away in the middle of a question is no crash: %s, then %s" % (a[0], b[0]))
+    finally:
+        app.session = real
+    c = LM.LLMClient.__new__(LM.LLMClient)
+    c.q, c.seq, c.stats = queue.PriorityQueue(), iter(range(99)), {}
+    for k, pr in (("a book", 5), ("a sign", 5), ("the player", 0)):
+        c.request([k], None, priority=pr)
+    check([c.q.get()[3][0] for _ in range(3)] == ["the player", "a book", "a sign"], "whoever is standing there waiting comes before the rest, and the rest in turn")
+
+
 def kept_out(h, n):
     """What was made for the living does not take them."""
     s, m, mgr = h.s, h.m, h.mgr
@@ -751,6 +841,8 @@ def main():
             o = struck(h, at)
             print("---- words")
             words(h, o)
+            asked(h, o)
+            dressed(h)
             kept_out(h, o)
             print("---- saved")
             saved(h, app, o)

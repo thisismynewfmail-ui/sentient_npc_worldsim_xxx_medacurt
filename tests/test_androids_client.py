@@ -7,6 +7,7 @@
     hair goes back as she sets off and hangs again when she has stopped;
   * a head as a thing: on the ground (on it, not over it, however it lies), kicked, in a machine, picked by the crosshair;
   * a limb let go of falls, lies down flat and stays; a head and an armful are held between two hands;
+  * in every dress and skirt there is, standing, walking, running, stepping back and aside, her legs stay under the cloth;
   * every machine builds, with somebody in it and without; a bin shows no more and no less than is in it.
 
     python3 tests/test_androids_client.py            (Node.js 20 or later; about 25 s)
@@ -132,6 +133,38 @@ out.tried = tried; out.low = low;
 done();
 """
 
+DRESS_JS = HEAD_JS + r"""
+// (every point of her legs, as she moves: is there cloth between it and the middle of her?  Then it has come through the skirt)
+const P = await import(R + 'js/person.js'), M = await import(R + 'js/android/model.js'), RG = await import(R + 'js/reg.js'), fs = await import('node:fs'), V3 = THREE.Vector3; void M;
+RG.setReg({ clothes: JSON.parse(fs.readFileSync(process.argv[3])) }); const part = +process.argv[4], of = +process.argv[5]; out.worn = {}; let no = 0;
+const NAN = ['maid', 'black', 'librarian', 'nurse', 'cafe', 'clerk', 'school', 'day'], ALL = Object.entries(RG.REG.clothes).filter(([, t]) => t.shape && ['dress', 'skirt'].includes(t.shape.kind)).map(([k]) => k);
+const CASES = []; for (const k of ALL) { const u = NAN.includes((RG.REG.clothes[k].shape || {}).nan); for (const [c, i] of u ? [['nandroid', 0], ['nandroid', 4], ['nandroid', 11], ['fembot', 3]] : [['nandroid', 2], ['fembot', 7]]) CASES.push([k, c, i]); }
+const STATES = { walk: { anim: 'walk', speed: 1.35, mv: [1.35, 0] }, run: { anim: 'run', speed: 3.6, mv: [3.6, 0] }, back: { anim: 'walk', speed: 0.8, mv: [-0.8, 0] }, side: { anim: 'walk', speed: 0.9, mv: [0, 0.9] }, curtsey: { anim: 'curtsey' }, kneel: { anim: 'kneel' }, stand: { anim: 'idle' } };
+const at = (A, i, o) => o.fromArray(A, i * 3), a = new V3(), b = new V3(), c = new V3(), q = new V3(), I = new THREE.Matrix4(), X = new THREE.Matrix4();
+// where a level line from (ox, oy, oz) along (dx, dz) meets the cloth nearest; Infinity: nowhere
+const meets = (T, ox, oy, oz, dx, dz) => { let best = Infinity; for (let i = 0; i < T.length; i += 9) { const y0 = T[i + 1], y1 = T[i + 4], y2 = T[i + 7]; if (oy < Math.min(y0, y1, y2) || oy > Math.max(y0, y1, y2)) continue; const e1x = T[i + 3] - T[i], e1y = y1 - y0, e1z = T[i + 5] - T[i + 2], e2x = T[i + 6] - T[i], e2y = y2 - y0, e2z = T[i + 8] - T[i + 2], px = -dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y, det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-9) continue; const tx = ox - T[i], ty = oy - y0, tz = oz - T[i + 2], u = (tx * px + ty * py + tz * pz) / det; if (u < -1e-6 || u > 1 + 1e-6) continue; const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, v = (dx * qx + dz * qz) / det; if (v < -1e-6 || u + v > 1 + 1e-6) continue; const t = (e2x * qx + e2y * qy + e2z * qz) / det; if (t > 1e-4 && t < best) best = t; } return best; };
+if (part === 0) {
+  const count = (m) => { let n = 0; m.group.traverse((o) => { if (o.isMesh && o.geometry.attributes.position) n += o.geometry.attributes.position.count; }); return n; }; out.none = {};
+  for (const [c, i] of [['nandroid', 2], ['fembot', 5]]) { const mk = (o) => { const m = new P.HumanModel({ android: 1, sex: 'f', age: 30, seed: 7, head: D.lookOf(c, i, 'head', 5), body: D.bodyOf(c, i, 5), outfit: o, dirt: 0 }), n = count(m); m.dispose(); return n; }, bare = mk({}); for (const k in RG.REG.clothes) if (mk({ [RG.REG.clothes[k].slot]: { k: 'cloth:' + k, col: '#884444', col2: '#ddccaa', q: 1 } }) <= bare) (out.none[c] = out.none[c] || []).push(k); }
+}
+for (const [k, cl, mi] of CASES) {
+  if (no++ % of !== part) continue; const m = new P.HumanModel({ android: 1, sex: 'f', age: 30, seed: 7 + mi, head: D.lookOf(cl, mi, 'head', 5), body: D.bodyOf(cl, mi, 5), outfit: { outer_top: { k: 'clothing:' + k, col: '#334455', q: 5 }, ...((RG.REG.clothes[k].shape || {}).kind === 'skirt' ? { outer_top: null, outer_bottom: { k: 'clothing:' + k, col: '#334455', q: 5 } } : {}) }, dirt: 0 }), w = {};
+  if (!(m.skirts || []).length) { m.dispose(); continue; }
+  // her legs, as they are drawn
+  const L = []; for (const n of ['hipL', 'hipR']) m.j[n].traverse((o) => { if (o.isMesh && o.geometry.attributes.position && !m.skirts.some((s) => s.mesh === o)) L.push(o); });
+  for (const st in STATES) {
+    let worst = 0, n = 0, all = 0; for (let f = 0; f < 80; f++) {
+      m.update(1 / 30, { ad: { f: 'whole', c: 1, l: 'walk' }, yaw: st === 'walk' && f > 50 ? (f - 50) * 0.06 : 0, expr: ['content', 0.4], ...STATES[st] }, { worldPos: new V3(), dist: 4 }); if (f < 26 || f % 5) continue;
+      m.group.updateMatrixWorld(true); I.copy(m.j.hips.matrixWorld).invert(); const sk = m.skirts[0], g = sk.grids[0], T = [], W = g.nu + 1; let hem = -Infinity; for (let j = 0; j < g.nv; j++) for (let i = 0; i < g.nu; i++) { const A = g.pt[j * W + i], B = g.pt[j * W + i + 1], C = g.pt[(j + 1) * W + i], E = g.pt[(j + 1) * W + i + 1]; T.push(...A, ...B, ...C, ...B, ...E, ...C); } for (let i = 0; i <= g.nu; i++) hem = Math.max(hem, g.pt[g.nv * W + i][1]);
+      for (const o of L) { X.multiplyMatrices(I, o.matrixWorld); const Q = o.geometry.attributes.position, step = Math.max(1, Math.floor(Q.count / 160)); for (let i = 0; i < Q.count; i += step) { q.fromBufferAttribute(Q, i).applyMatrix4(X); if (q.y < hem + 0.1 || q.y > -1.2) continue; all++; const r = Math.hypot(q.x, q.z); if (r < 0.4) continue; const d = meets(T, q.x, q.y, q.z, -q.x / r, -q.z / r); if (d < r && meets(T, q.x, q.y, q.z, q.x / r, q.z / r) === Infinity) { if (d > 0.06) { n++; worst = Math.max(worst, d); } } } }
+    }
+    w[st] = [n, all, +worst.toFixed(2)];
+  }
+  out.worn[`${k} ${cl} ${mi}`] = w; m.dispose();
+}
+done();
+"""
+
 MACHINES_JS = HEAD_JS + r"""
 const MA = await import(R + 'js/android/machines.js'), part = (c, m, s, q = 3) => D.lookOf(c, m, s, q), tri = (g) => (g ? g.index.count / 3 : 0);
 out.kinds = {};
@@ -187,6 +220,21 @@ def main():
     rs = [result(p, "parts, share %d" % (i + 1)) for i, p in enumerate(ps)]
     f = result(fg, "figures")
     mc = result(node(MACHINES_JS), "machines")
+    from sentient.items import clothing as CL
+    cf = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
+    json.dump(CL.client_templates(), cf)
+    cf.close()
+    ds = [result(p, "dresses, share %d" % (i + 1)) for i, p in enumerate([node(DRESS_JS, cf.name, i, 3) for i in range(3)])]
+    os.unlink(cf.name)
+    # (and there is nothing in the shops that a nandroid or a fembot can put on and nobody can see)
+    no = {k: v for r in ds if r for k, v in (r.get("none") or {}).items()}
+    check(all(ds) and not no, "each of %d garments is to be seen on a nandroid and on a fembot%s" % (len(CL.CLOTHES), ": not %s" % no if no else ""))
+    if all(ds):
+        W = {k: v for r in ds for k, v in r["worn"].items()}
+        for st in ("stand", "walk", "run", "back", "side"):
+            thr, al = sum(w[st][0] for w in W.values()), sum(w[st][1] for w in W.values())
+            deep, who = max((w[st][2], k) for k, w in W.items())
+            check(len(W) > 50 and al > 50000 and thr < al * 0.004 and deep < 0.7, "%s, no leg comes through a skirt: %d of %d points, %.2f at the most (%s), in %d outfits" % (st, thr, al, deep, who, len(W)))
     if all(rs):
         n = sum(r["n"] for r in rs)
         check(n == (4 * 6 + 2 * 4) * 20 * 4, "%d parts of a hundred and twenty models, pristine, worn, wrecked and broken" % n)

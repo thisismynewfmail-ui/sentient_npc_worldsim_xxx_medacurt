@@ -717,12 +717,14 @@ export class Entities {
     const world = this.game.world;
     this._modelFor(e);
     const st = this._place(e, rdt, now);
-    // a head somebody is carrying: it is drawn in their hands (android/held.js), not where it is said to be
+    // a head somebody is carrying: it is drawn in their hands, or in what they have about them (android/held.js, worn.js), and never a second time
+    // where it is said to be.  Your own: in your hand as you see it - and, from the overseer's eye, where you stand, for there is nobody else to hold it
     const car = st.s && st.s.ad && st.s.ad.car;
     if (car || e._car) {
-      e._car = car || null; const mine = car === (this.game.playerId || 'player'), who = car && !mine ? this.map.get(car) : null;
-      const gone = !!car && (mine ? !(this.game.admin && this.game.admin.camOn) : !!(who && who.model && who.last && who.last.hh)); e.obj.visible = !gone;
-      if (gone) { e.pos = st.pos; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return null; }
+      e._car = car || null; const mine = car === (this.game.playerId || 'player');
+      const gone = !!car && !(mine && this.game.admin && this.game.admin.camOn); e.obj.visible = !gone;
+      // (what it says is still said, over whoever has it; but they are not two people, so it has no name tag)
+      if (gone) { e.pos = st.pos; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return mine || !st.s ? null : Object.assign({}, st, { voice: true }); }
     }
     if (st.s && st.s.breed && this.game.breeders) this.game.breeders.place(e, st, rdt);   // held in the Breeder's frame (breeder.js)
     else if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
@@ -897,15 +899,15 @@ export class Entities {
   // a person's name tag and speech bubble: over their head while the camera can see it. Animals and things have none
   // (the crosshair still names what you look at, and F7 / F10 show the creatures).
   _labels(e, s, st, dist, lc) {
-    if (s.type !== 'npc' || !e.obj.visible) return;            // (the admin cutaway hides people above the cut)
+    if (s.type !== 'npc' || !e.obj.visible && !st.voice) return;            // (the admin cutaway hides people above the cut)
     const sp = this.speech.get(e.id);
-    const wantTag = dist < TAG_DIST && !s.dead && this.game.settings.gameplay.show_names !== false;
+    const wantTag = !st.voice && dist < TAG_DIST && !s.dead && this.game.settings.gameplay.show_names !== false;
     const wantBubble = !!sp && dist < BUBBLE_DIST && this.game.settings.gameplay.show_bubbles !== false;
     if (!wantTag && !wantBubble) return;
     const { v, w2, h2, now } = lc;
     // (over the head as the model stands: one of the Hollow stands taller than the man its look was grown from)
     const hgt = e.model && e.model.dims ? e.model.dims.H : this.apps.get(e.id)?.h || 1.7;
-    v.set(st.pos[0], st.pos[1] + hgt + 0.35, st.pos[2]);
+    v.set(st.pos[0], st.pos[1] + (st.voice ? 1.2 : hgt + 0.35), st.pos[2]);
     // (down on the ground: over the head where it lies)
     if (e.model && e.model.fall && e.model.fall.on) { e.model.j.head.getWorldPosition(v); v.y += 0.5; }
     v.project(lc.camera);
