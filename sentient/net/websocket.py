@@ -4,6 +4,11 @@ Sending never blocks the caller: frames go into a per-connection queue that a se
 (several at a time), so the game thread - which broadcasts while holding the game lock - can't be held
 up by a client that reads slowly or has stopped reading.  A client that falls hopelessly behind is
 dropped instead of growing the queue without end.
+
+A browser that is busy drawing takes a message or two out of its socket for every picture, however small they are: one at a
+time, twenty ticks a second of them would pile up there without end, and what it shows fall further and further behind the world.
+So a client that says it can (`bundles`: {"t": "hi", "bundle": 1}) is sent everything that is waiting as one message, a JSON
+list, and says when it has been through it (`ack`); no more than WINDOW of them are ever on their way.
 """
 import base64
 import collections
@@ -59,6 +64,8 @@ def _unmask(payload, mask):
 
 class WebSocket:
     MAX_BACKLOG = 64 * 1024 * 1024      # bytes waiting for a client that has stopped reading before it is dropped
+    WINDOW = 4                          # lists on their way to a client that takes them, and not yet acknowledged
+    BUNDLE = 2 * 1024 * 1024            # how much of what is waiting goes into one
 
     def __init__(self, sock, rfile):
         self.sock = sock
@@ -68,8 +75,10 @@ class WebSocket:
         self.closing = False
         self.sent_bytes = 0
         self.recv_bytes = 0
-        self._out = collections.deque()
+        self._out = collections.deque()  # (opcode, payload), in order
         self._queued = 0
+        self._lists = False              # it takes lists
+        self._away = 0                   # how many of them it has not acknowledged
         try:
             sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
         except OSError:
@@ -92,16 +101,59 @@ class WebSocket:
             head += struct.pack(">Q", n)
         return bytes(head) + payload
 
+    def bundles(self, on=True):
+        """The client takes lists of messages, and acknowledges each."""
+        with self.lock:
+            self._lists, self._away = bool(on), 0
+            self.lock.notify()
+
+    def ack(self):
+        """It has been through one of them."""
+        with self.lock:
+            self._away = max(0, self._away - 1)
+            self.lock.notify()
+
+    def _held(self):
+        """Is what is waiting to wait?  (With the lock.)"""
+        return self._lists and self._away >= self.WINDOW and not self.closing and bool(self._out) and self._out[0][0] == OP_TEXT
+
+    def _take(self):
+        """The next bytes for the socket out of what is waiting, and how much of it that was.  (With the lock.)"""
+        out, size = [], 0
+        if not self._lists:
+            while self._out:
+                op, p = self._out.popleft()
+                out.append(self._frame(op, p))
+                size += len(p)
+            return b"".join(out), size
+        while self._out:
+            op, p = self._out[0]
+            if op != OP_TEXT:
+                self._out.popleft()
+                out.append(self._frame(op, p))
+                size += len(p)
+                continue
+            if self._away >= self.WINDOW and not self.closing:
+                break
+            some, n = [], 0
+            while self._out and self._out[0][0] == OP_TEXT and (not some or n + len(self._out[0][1]) <= self.BUNDLE):
+                p = self._out.popleft()[1]
+                some.append(p)
+                n += len(p)
+            out.append(self._frame(OP_TEXT, b"[" + b",".join(some) + b"]"))
+            size += n
+            self._away += 1
+        return b"".join(out), size
+
     def _send(self, op, payload):
-        data = self._frame(op, payload)
         with self.lock:
             if self.closed or self.closing:
                 return False
-            if self._queued + len(data) > self.MAX_BACKLOG:
+            if self._queued + len(payload) > self.MAX_BACKLOG:
                 self._drop()                    # it isn't reading any more: let it go rather than hold anything up
                 return False
-            self._out.append(data)
-            self._queued += len(data)
+            self._out.append((op, payload))
+            self._queued += len(payload)
             if op == OP_CLOSE:
                 self.closing = True
             self.lock.notify()
@@ -120,17 +172,15 @@ class WebSocket:
     def _send_loop(self):
         while True:
             with self.lock:
-                while not self._out and not self.closed and not self.closing:
+                while (not self._out or self._held()) and not self.closed and not (self.closing and not self._out):
                     self.lock.wait(1.0)
                 if self.closed or (not self._out and self.closing):
                     break
-                batch = list(self._out)
-                self._out.clear()
-                size = sum(len(b) for b in batch)
+                data, size = self._take()
                 self._queued -= size
             try:
-                self.sock.sendall(b"".join(batch))
-                self.sent_bytes += size
+                self.sock.sendall(data)
+                self.sent_bytes += len(data)
             except OSError:
                 with self.lock:
                     self._drop()

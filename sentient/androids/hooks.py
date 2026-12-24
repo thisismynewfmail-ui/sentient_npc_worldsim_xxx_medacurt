@@ -35,6 +35,12 @@ def kept(sm):
     return bool(sm and sm.get("andr"))
 
 
+def at_its_post(n):
+    """One of those who run a reclamation plant (plant/staff.py): what goes on in the streets is nothing to them, they are indoors, and there is always
+    one more on the line."""
+    return bool(n.d.get("android") and n.d["android"].get("works"))
+
+
 def summary(sm, d):
     """Its line in the index (npcs.py _summary)."""
     if d.get("android"):
@@ -42,9 +48,22 @@ def summary(sm, d):
         sm["andr"] = 1
         ps = ad.get("parts") or {}
         t = ps.get("torso")
-        sm["thing"] = bool(ad.get("at") or ad.get("carried") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
+        sm["thing"] = bool(ad.get("at") or ad.get("carried") or ad.get("pl") or ad.get("cube") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
+        for k, q in (("wk", "works"), ("inp", "pl")):                     # (one of those who work in a plant: plant/staff.py;  one that is in one)
+            if ad.get(q):
+                sm[k] = ad[q]
+            else:
+                sm.pop(k, None)
         sm["carrier"] = ad.get("carried")
         sm["acls"] = ad.get("cls")
+        if ad.get("own") and not str(ad["own"]).startswith("town:"):
+            sm["aown"] = ad["own"]                                    # (whose it is: somebody's, or the player's)
+        else:
+            sm.pop("aown", None)
+        if ad.get("beat"):
+            sm["beat"] = ad.get("round", "sweep")                    # (it has a round of its own: rounds.py)
+        else:
+            sm.pop("beat", None)
         if t is not None and t.get("c") == "errand":
             sm["chassis"] = K.model("errand", t["m"])["key"]          # (which of the yard machines it goes about on)
         else:
@@ -60,8 +79,12 @@ def update(mgr, n, dt, gh, now):
 
 
 def eye_of(n, crouched=False):
-    """How high its eyes are off its feet (a person: 1.62, crouched 1.25)."""
-    return n.eye_h if is_android(n) else (1.25 if crouched else 1.62)
+    """How high its eyes are off its feet (a person's: life/npc.py eye_height; one of the Hollow in its true form: 1.62, crouched 1.25)."""
+    if is_android(n):
+        return n.eye_h
+    if n.d.get("species"):
+        return 1.25 if crouched else 1.62
+    return n.eye_height(crouched)
 
 
 # ====================================================================== the brain
@@ -151,6 +174,13 @@ def percept(mgr, n, o, pc):
     pc["worn"] = round(1.0 - o.body.health(), 2)
     if o.ad.get("carried"):
         pc["held_by"] = o.ad["carried"]
+    st = o.ad.get("stolen")
+    if st and str(st[0]) == n.id and pc.get("dist", 99.0) < 12.0 and mgr.brains.get(n.id) is not None:
+        # one's own, that was taken: that stops anybody in their tracks, whatever they were on their way to (recall.py: once in a day or so)
+        from . import recall
+        if recall.would_ask(n, o, mgr.now()):
+            n.recall_t = 0.0
+            n.next_think = min(getattr(n, "next_think", 0.0), mgr.now())
 
 
 def snapshot(mgr, n, o):
@@ -170,6 +200,10 @@ def snapshot(mgr, n, o):
         a["r"] = [round(n.tilt[0], 2), round(n.tilt[1], 2)]
         if not n.on_ground or abs(n.vel[0]) + abs(n.vel[2]) > 0.05:
             a["v"] = [round(v, 2) for v in n.vel]
+    if ad.get("pl"):
+        a["pl"] = ad["pl"]                             # (on a hook, on a belt, in a machine: the plant draws it - web/js/android/plant)
+    if ad.get("blind"):
+        a["bl"] = 1
     if ad.get("rig"):
         a["rs"] = {k: 1 for k, on in (("hood", ad.get("hood")), ("lit", (ad.get("lit") or 0) > mgr.now()), ("set", ad.get("set")), ("sprung", ad.get("sprung"))) if on}
     if b.heat > 0.5:
@@ -218,15 +252,36 @@ def rig_item(mgr, n):
     return "Talk to the %s" % RIGS[w[2]]["label"].lower()
 
 
+def shown(mgr, o, n):
+    """Is that head out in the open on whoever has it - in their hands, or in what they have about them?  (Everything else they carry is in a bag.)"""
+    m, i = M(mgr), n.id
+    w = m.rigs.wearers.get(o.id) if m is not None else None
+    if w and w[0] == i:
+        return True
+    return o.held == HEAD and in_hand(o, w) is not None and in_hand(o, w).get("aid") == i
+
+
+def in_hand(o, worn=None):
+    """Which of the heads and parts they have it is that they are holding."""
+    return next((it for it in o.inv.slots if it and it.get("k") == o.held and it.get("look") and not (worn and it.get("aid") == worn[0])), None)
+
+
+def stowed(n):
+    """A head that is shut up in somebody's bag, or in a box: nobody sees it, and it is not drawn (npcs.py: who is looked at, and what the browsers
+    are sent)."""
+    c = n.ad.get("carried") if is_android(n) else None
+    return bool(c) and (c == "box" or bool(n.ad.get("dark")))
+
+
 def held_look(mgr, n, o):
     """Somebody with a part or a head in their hands: what it looks like (the browser draws it there)."""
     k = n.held
     if k not in (HEAD, "android_part"):
         return
-    for it in n.inv.slots:
-        if it and it.get("k") == k and it.get("look"):
-            o["hh"] = [it.get("aid"), it["look"], it.get("body")]
-            return
+    m = M(mgr)
+    it = in_hand(n, m.rigs.wearers.get(n.id) if m is not None else None)
+    if it is not None:
+        o["hh"] = [it.get("aid"), it["look"], it.get("body")]
 
 
 # ====================================================================== blows
@@ -460,5 +515,5 @@ def client_item(it):
     return out
 
 
-__all__ = ["make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "bounds", "instead", "human", "percept", "snapshot", "held_look", "after_hit", "saw", "shoved", "held", "spoken_to", "owned_here", "detail", "chat_act",
+__all__ = ["shown", "stowed", "make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "bounds", "instead", "human", "percept", "snapshot", "held_look", "after_hit", "saw", "shoved", "held", "spoken_to", "owned_here", "detail", "chat_act",
            "small_talk", "death", "refused", "client_item", "is_android", "SLOT_NAMES"]
