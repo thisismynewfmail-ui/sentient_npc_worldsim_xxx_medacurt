@@ -6,7 +6,7 @@
    "title": "WP-D1.4 `stepmill` - Endless Stair",
    "device": "stepmill",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one).",
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. FIRST merge the newest factory-next into your branch (signed, never a rebase); block numbers moved with it (the factory's kinds 563-595). Your KindSpec row must hold every entry of /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/patches/rows_missing.txt for stepmill. This machine keeps its stock alive: the vital floor, the safe verbs and all seven NEVER rules of dark.md stand.",
    "have": {
     "build": true,
     "verdict": "FAIL",
