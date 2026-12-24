@@ -544,6 +544,7 @@ const PART_JOINT = { head: 'head', neck: 'head', chest: 'chest', back: 'chest', 
 export class HumanModel {
   constructor(app, opts = {}) {
     if (app && app.android && new.target === HumanModel && HumanModel.Android) return new HumanModel.Android(app, opts);   // (made, not born: android/model.js)
+    if (new.target === HumanModel && HumanModel.Person && HumanModel.Person.takes(app)) return new HumanModel.Person(app, opts);   // (anybody born here: folk/model.js)
     this.group = new THREE.Group();
     this.opts = opts;
     this.t = Math.random() * 10;
