@@ -318,10 +318,10 @@ any). What a factory kind's keys say is on its page (docs/hollow-kinds/):
 | [`censer`](hollow-kinds/censer.md) | `dq` 0.1, `hz` 0.25, `ch` 0.1, `cap` 0, `crack` 0, `br` 0 |
 | [`carillon`](hollow-kinds/carillon.md) | `wedge` 0, `muf` 0, `scr` 0, `call` 0, `still` 0, `clue` 0 |
 | [`lavage`](hollow-kinds/lavage.md) | `d` 0.1, `v` 0.02, `vap` 0.25, `ht` 0.25, `jam` 0, `n` 0 |
-| [`drover`](hollow-kinds/drover.md) | `a` 0.01, `w` 0.01, `sup` 0, `sat` 0, `jam` 0, `slip` 0 |
+| [`drover`](hollow-kinds/drover.md) | `a` 0.01, `w` 0.01, `sup` 0, `sat` 0, `jam` 0, `slip` 0, `louvre` 0, `rest` 0 |
 | [`consoler`](hollow-kinds/consoler.md) | `hum` 0.1, `vc` 0, `hand` 0, `ph` 0 |
 | [`mimic`](hollow-kinds/mimic.md) | `rec` 0.05, `cov` 0, `dim` 0.25, `spoil` 0, `mask` 0, `clue` 0 |
-| [`lexicon`](hollow-kinds/lexicon.md) | `it` 0, `rt` 0, `q` 0, `salt` 0 |
+| [`lexicon`](hollow-kinds/lexicon.md) | `on` 0, `it` 0, `rt` 0, `q` 0, `salt` 0, `swap` 0, `jam` 0 |
 | [`ignition`](hollow-kinds/ignition.md) | `ch` 0.02, `bs` 0.1, `gnd` 0, `slip` 0, `bleed` 0 |
 | [`lung`](hollow-kinds/lung.md) | `ph` 0.05, `per` 0.5, `rh` 0.05, `pn` 0.05, `mask` 0, `still` 0, `ease` 0, `stut` 0 |
 | [`orrery`](hollow-kinds/orrery.md) | `sp` 0.05, `bowl` 0.05, `tilt` 0.1, `cw` 0, `fl` 1 |
@@ -331,20 +331,20 @@ any). What a factory kind's keys say is on its page (docs/hollow-kinds/):
 | [`bloom`](hollow-kinds/bloom.md) | `mob` 0.05, `col` 0.05, `fl` 0.1, `sep` 0.1, `chill` 0, `wth` 0 |
 | [`orchard`](hollow-kinds/orchard.md) | `dr` 0.25, `fr` 0.1, `tx` 0, `warm` 0.25 |
 | [`arbour`](hollow-kinds/arbour.md) | `lim` 0, `knit` 0.05, `cg` 0.25, `fing` 0.25, `clue` 0 |
-| [`inmost`](hollow-kinds/inmost.md) | `bpm` 2, `fl` 0.05, `tp` 0.05, `ho` 0, `stop` 0, `bleed` 0 |
+| [`inmost`](hollow-kinds/inmost.md) | `bpm` 2, `fl` 0.05, `tp` 0.05, `ho` 0, `stop` 0, `bleed` 0, `cell` 0 |
 | [`lattice`](hollow-kinds/lattice.md) | `sum` 0.05, `cons` 0.05, `cnt` 0, `mind` 0, `pause` 0, `fal` 0, `clue` 0 |
-| [`murmur`](hollow-kinds/murmur.md) | `ph` 0, `hope` 0.25, `cut` 0 |
+| [`murmur`](hollow-kinds/murmur.md) | `ph` 0, `hope` 0.25, `cut` 0, `say` 0 |
 | [`galvanic`](hollow-kinds/galvanic.md) | `cur` 0.05, `cells` 0, `br` 0, `open` 0, `pile` 0.1, `q` 0.1 |
 | [`stepmill`](hollow-kinds/stepmill.md) | `w` 0.05, `jam` 0, `stall` 0, `n` 0 |
 | [`galley`](hollow-kinds/galley.md) | `sr` 1, `sap` 0.05, `ship` 0, `cpl` 0, `rel` 0.25 |
-| [`yoke`](hollow-kinds/yoke.md) | `sr` 1, `lock` 0, `car` 0, `cis` 0.05, `vlv` 0, `bias` 0.25 |
+| [`yoke`](hollow-kinds/yoke.md) | `sr` 1, `lock` 0, `car` 0, `cis` 0.05, `vlv` 0, `bias` 0.25, `cell` 0 |
 | [`palate`](hollow-kinds/palate.md) | `bt` 0.1, `home` 0, `cup` 0, `gel` 0.1, `sour` 0, `clue` 0 |
 | [`somnarium`](hollow-kinds/somnarium.md) | `stage` 0, `dim` 0.25, `warm` 0.25, `sh` 0.05, `wake` 0 |
 | [`mindseye`](hollow-kinds/mindseye.md) | `des` 0.05, `rest` 0, `smear` 0, `tools` 0, `kind` 0 |
 | [`mirrorhands`](hollow-kinds/mirrorhands.md) | `sk` 0, `rec` 0.05, `scr` 0, `rest` 0 |
 | [`throatway`](hollow-kinds/throatway.md) | `dock` 0, `ir` 0.25, `pn` 0.1, `lock` 0, `bleed` 0, `who` 0, `clue` 0 |
 | [`vigil`](hollow-kinds/vigil.md) | `lt` 0.5, `fl` 0.1, `rel` 0, `perch` 0, `shade` 0, `hood` 0, `loop` 0, `open` 0, `gd` 0, `clue` 0 |
-| [`ganglion`](hollow-kinds/ganglion.md) | `nv` 0.05, `fe` 0, `fid` 0.1, `sh` 0, `gnd` 0, `damp` 0 |
+| [`ganglion`](hollow-kinds/ganglion.md) | `nv` 0.05, `fe` 0, `fid` 0.1, `sh` 0, `gnd` 0, `damp` 0, `sig` 0 |
 <!-- /state -->
 
 What the browser draws (devices.js; every device a blocky, organic, Giger-like mesh in metres, lit dimly, glowing parts
@@ -1831,13 +1831,13 @@ has, a range where the doctrine decides. A passing place is not counted as room 
 | [`carousel`](hollow-kinds/carousel.md) | Grading Carousel | Ithaerek-Varr | 563 cube | 1: `hub` | 6 (passing) | 1 / 1 / 1 | transport | planned |
 | [`tally`](hollow-kinds/tally.md) | Tally Spindle | Nyrouss-Esk | 564 cube | 1: `tally_room` | none | 1 / 1 / 1 | - | build it |
 | [`shelfward`](hollow-kinds/shelfward.md) | Shelf Ward | Azoul-Oss | 565 carpet | 1: `shelf_s`, `shelf_n` | 10 | 2 / 4-6 / 6-8 | transport | planned |
-| [`censer`](hollow-kinds/censer.md) | Lull Censer | Vohra-Iru | 566 cube | 1: `shelf_s`, `shelf_n`, `pens_d1` | none | 1 / 2-3 / 2-3 | - | planned |
+| [`censer`](hollow-kinds/censer.md) | Lull Censer | Vohra-Iru | 566 cube | 1: `shelf_s`, `shelf_n`, `pens_d1` | none | 1 / 2-3 / 2-3 | - | build it |
 | [`carillon`](hollow-kinds/carillon.md) | Calling Carillon | Vesirn-Ohm | 567 cube | 1: `bell_well` | none | 1 / 1 / 1 | - | build it |
 | [`lavage`](hollow-kinds/lavage.md) | Lavage Colonnade | Sseithl-Rau | 568 carpet | 1: `lavage_lane`, `shelf_s` | 4 (passing) | 1 / 1 / 2 | - | planned |
-| [`drover`](hollow-kinds/drover.md) | Drover's Ring | Zhouveth-Kael | 569 cube | 1: `paddock` | 6 (passing) | 1 / 1 / 1 | - | planned |
+| [`drover`](hollow-kinds/drover.md) | Drover's Ring | Zhouveth-Kael | 569 cube | 1: `paddock` | 6 (passing) | 1 / 1 / 1 | labor | build it |
 | [`consoler`](hollow-kinds/consoler.md) | Consoler | Nyrehhl-Nai | 570 stool | 1, 2: `hub`, `landing_d1`, `spoke1_w`, `intake`, `recovery` | 1 (passing) | 2 / 3-5 / 4-6 | choir | planned |
 | [`mimic`](hollow-kinds/mimic.md) | Mimic Glass | Zheisk-Esk | 571 stool | 1: `atelier` | 1 | 1 / 1-2 / 2-3 | archive | planned |
-| [`lexicon`](hollow-kinds/lexicon.md) | Lexicon Well | Ithaex-Venn | 572 chair | 1: `atelier` | 1 | 1 / 1 / 1 | archive | planned |
+| [`lexicon`](hollow-kinds/lexicon.md) | Lexicon Well | Ithaex-Venn | 572 chair | 1: `atelier` | 1 | 1 / 1 / 1 | archive | build it |
 | [`ignition`](hollow-kinds/ignition.md) | Spark Gallery | Azaesh-Kael | 573 stool | 1: `flight_works` | 4 | 1 / 1 / 1-2 | transport | planned |
 | [`lung`](hollow-kinds/lung.md) | Choir Lung | Azuul-Ohm | 574 chair | 1: `landing_d1` | 6 | 1 / 1 / 1 | transport, choir | planned |
 | [`orrery`](hollow-kinds/orrery.md) | Haem Orrery | Morauveth-Ulm | 575 carpet | 2: `sanguine` | 1 | 1 / 2-4 / 3-5 | harvest | planned |
@@ -1847,20 +1847,20 @@ has, a range where the doctrine decides. A passing place is not counted as room 
 | [`bloom`](hollow-kinds/bloom.md) | Root Bloom | Oruiranx-Arath | 579 carpet | 2: `root_hall`, `warm_gallery` | 1 | 1 / 1-2 / 2-3 | harvest | planned |
 | [`orchard`](hollow-kinds/orchard.md) | Replenishment Orchard | Kaeul-Nai | 580 chair | 2: `recovery` | 6 (care) | 1 / 1-2 / 2-3 | - | planned |
 | [`arbour`](hollow-kinds/arbour.md) | Mending Arbour | Thovaul-Ulm | 581 carpet | 2: `recovery` | 2 (care) | 1 / 1-2 / 2-3 | - | planned |
-| [`inmost`](hollow-kinds/inmost.md) | Inmost Heart | Ithouveth-Ohm | 582 cube | 2: `landing_d2` | 1 | 1 / 1 / 1 | choir | planned |
+| [`inmost`](hollow-kinds/inmost.md) | Inmost Heart | Ithouveth-Ohm | 582 cube | 2: `landing_d2` | 1 | 1 / 1 / 1 | choir | build it |
 | [`lattice`](hollow-kinds/lattice.md) | Reckoning Lattice | Kaeyrek-Tesh | 583 chair | 2: `cognition_vault` | 6 | 1 / 1 / 1 | archive | planned |
-| [`murmur`](hollow-kinds/murmur.md) | Murmur Conduit | Arehhl-Iru | 584 stool | 2: `choir_crown` | 1 | 1 / 1-2 / 2-3 | choir | planned |
+| [`murmur`](hollow-kinds/murmur.md) | Murmur Conduit | Arehhl-Iru | 584 stool | 2: `choir_crown` | 1 | 1 / 1-2 / 2-3 | choir | build it |
 | [`galvanic`](hollow-kinds/galvanic.md) | Galvanic String | Khaessa-Iru | 585 stool | 3: `coil_hall` | 8 | 1 / 1-2 / 2-3 | labor | planned |
 | [`stepmill`](hollow-kinds/stepmill.md) | Endless Stair | Voira-Esk | 586 cube | 3: `mill_hall` | 6 (crowned) | 1 / 1-2 / 1-2 | labor | planned |
 | [`galley`](hollow-kinds/galley.md) | Galley | Kaeirax-Rau | 587 stool | 3: `galley_hall` | 8 (crowned) | 1 / 1 / 1-2 | labor | planned |
-| [`yoke`](hollow-kinds/yoke.md) | Twin Yoke | Eshoul-Kael | 588 cube | 3: `well_hall` | 2 | 1 / 2-3 / 2-3 | labor | planned |
+| [`yoke`](hollow-kinds/yoke.md) | Twin Yoke | Eshoul-Kael | 588 cube | 3: `well_hall` | 2 | 1 / 2-3 / 2-3 | labor | build it |
 | [`palate`](hollow-kinds/palate.md) | Palate | Ulehhssa-Oss | 589 chair | 3: `landing_d3` | 1 | 1 / 2 / 3 | - | planned |
 | [`somnarium`](hollow-kinds/somnarium.md) | Somnarium | Morahnn-Ithe | 590 carpet | 3: `night_ward` | 4 (care) | 2 / 3-4 / 5-6 | - | planned |
 | [`mindseye`](hollow-kinds/mindseye.md) | Mind's-Eye Lathe | Vesisk-Ithe | 591 chair | 3: `wright_studio` | 1 | 1 / 1 / 1 | archive | planned |
 | [`mirrorhands`](hollow-kinds/mirrorhands.md) | Mirror Hands | Thaesk-Venn | 592 stool | 3: `atelier_hands` | 1 | 1 / 1 / 1 | - | planned |
 | [`throatway`](hollow-kinds/throatway.md) | Throatway Station | Kheissa-Tesh | 593 carpet | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` | 1 (passing) | 4 / 6-8 / 8-10 | - | planned |
 | [`vigil`](hollow-kinds/vigil.md) | Vigil Lantern | Ithirn-Esk | 594 carpet | 0, 1, 2, 3: `courtyard`, `vestibule`, `spoke1_w`, `spoke1_s`, `spoke_d2_n`, `spoke_d2_e`, `spoke_d2_s`, `spoke_d2_w`, `spoke_d3_n`, `spoke_d3_e`, `spoke_d3_s`, `spoke_d3_w` | 1 | 6 / 10-14 / 14-18 | - | planned |
-| [`ganglion`](hollow-kinds/ganglion.md) | Ganglion | Sseitesh-Esk | 595 stool | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` | 1 | 3 / 3-5 / 5-7 | choir | planned |
+| [`ganglion`](hollow-kinds/ganglion.md) | Ganglion | Sseitesh-Esk | 595 stool | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` | 1 | 3 / 3-5 / 5-7 | choir | build it |
 <!-- /kinds -->
 
 What each draws, makes and uses in a factory hive (`kindspec.field(kind, name, 2)`; economy.py reads it), by the game hour. A
@@ -1888,7 +1888,7 @@ needs. Let go: the order in which a deck that runs short lets its machines go, 1
 | [`carousel`](hollow-kinds/carousel.md) | 0.01 | 2 | - | ledger 1, grade 1, census 1, towndust 0.2, reflex 0.04, anatomy 0.06 | torque 0.3 | a tray of census 12 | rhythm |
 | [`tally`](hollow-kinds/tally.md) | 0.005 idle | 2 | - | census 1 | - | a tray of census 12 | - |
 | [`shelfward`](hollow-kinds/shelfward.md) | 0.001 | 4 | 0.002 | mainspring 0.004 | sap 0.002 | - | - |
-| [`censer`](hollow-kinds/censer.md) | 0.005 idle | 2 | - | calm 0.3 | resin 0.25 | room for resin 6; a tray of resin 4 | - |
+| [`censer`](hollow-kinds/censer.md) | 0.005 idle | 2 | - | calm 0.3 | resin | room for resin 6; a tray of resin 4 | - |
 | [`carillon`](hollow-kinds/carillon.md) | 0.005 idle | 2 | - | - | sap 0.002 | - | - |
 | [`lavage`](hollow-kinds/lavage.md) | 0.004 | 2 | 0.01 | - | torque 0.3 | - | - |
 | [`drover`](hollow-kinds/drover.md) | 0.002 | 2 | - | - | torque 0.3 | - | - |
@@ -1944,8 +1944,22 @@ kind of a factory hive by themselves, and a Wright's service to one with dials o
 | `nexus` | `wall` (factory) | wright | 8 s | `hive.walls > 0` | plates 1 | 2 h |
 | [`tally`](hollow-kinds/tally.md) | `read` | keeper | 5 s | `dev.proc.due > 0` | - | 0.5 h |
 | [`tally`](hollow-kinds/tally.md) | `collect` | drone | 4 s | `dev.tray.census >= 8` | - | 6 h |
+| [`censer`](hollow-kinds/censer.md) | `refill` | wright | 6 s | `dev.st.ch < 0.25 and not dev.broken` | resin 1 | 1 h |
+| [`censer`](hollow-kinds/censer.md) | `restart` | wright | 4 s | `dev.st.on == False and not dev.broken` | - | 3 h |
+| [`censer`](hollow-kinds/censer.md) | `breathe` | keeper | 4 s | `dev.st.dq >= 0.6 and dev.proc.pull` | - | 0.5 h |
 | [`carillon`](hollow-kinds/carillon.md) | `restart` | wright | 4 s | `dev.st.on == False and not dev.broken` | - | 3 h |
 | [`carillon`](hollow-kinds/carillon.md) | `tune` | wright | 5 s | `dev.st.muf > 0 and not dev.broken` | - | 6 h |
+| [`drover`](hollow-kinds/drover.md) | `unjam` | wright | 5 s | `dev.jam and not dev.broken` | - | 2 h |
+| [`drover`](hollow-kinds/drover.md) | `restart` | wright or keeper | 4 s | `dev.st.on == False and not dev.jam and not dev.broken` | - | 3 h |
+| [`lexicon`](hollow-kinds/lexicon.md) | `carry` | drone | 4 s | `dev.st.q < 2 and dev.proc.want and not dev.broken` | - | 1 h |
+| [`lexicon`](hollow-kinds/lexicon.md) | `restart` | wright | 4 s | `dev.st.on == False and not dev.jam and not dev.broken` | - | 3 h |
+| [`lexicon`](hollow-kinds/lexicon.md) | `unjam` | wright | 5 s | `dev.jam and not dev.broken` | - | 2 h |
+| [`inmost`](hollow-kinds/inmost.md) | `keep` | keeper | 6 s | `dev.proc.unkept_h >= 4.0 and dev.occ >= 1` | gel 0.2 | 1 h |
+| [`inmost`](hollow-kinds/inmost.md) | `bleed` | wright | 6 s | `dev.st.bleed >= 1` | - | 1 h |
+| [`inmost`](hollow-kinds/inmost.md) | `restart` | wright | 5 s | `dev.proc.halt == 1 and dev.occ >= 1` | - | 0.5 h |
+| [`yoke`](hollow-kinds/yoke.md) | `restart` | wright | 5 s | `(dev.st.vlv == 1 and not dev.broken or dev.st.on == False and not dev.broken)` | - | 2 h |
+| [`ganglion`](hollow-kinds/ganglion.md) | `restart` | wright | 4 s | `dev.st.gnd >= 1 and not dev.broken` | - | 3 h |
+| [`ganglion`](hollow-kinds/ganglion.md) | `rejoin` | wright | 4 s | `dev.st.sh >= 1 and dev.st.gnd == 0 and not dev.broken and dev.proc.rejoin` | - | 2 h |
 <!-- /chores -->
 
 What the kinds of the first hives do:

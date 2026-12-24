@@ -1683,6 +1683,16 @@ def docs_index():
               % (len(links), "; no page: %s" % lost if lost else ""))
     keys = named("chores")[0]
     check(set(keys) <= set(K.SPECS) and keys, "the chores table names kinds of the registry alone (%d lines)" % len(keys))
+
+    def asked(r):
+        """The code word of every clause of a rule, however deep; a bare {"any": ...} is a rule too (kindspec's DSL)."""
+        return [p for c in ([r] if isinstance(r, dict) else r or ()) for p in
+                ([c[0]] if not isinstance(c, dict) else [q for x in c["any"] for q in asked(x)])]
+    jobs = [(k, c) for k in K.SPECS for c in K.field(k, "chores", 2)]
+    rows = now["chores"].split("\n")[2:]
+    unsaid = ["%s/%s" % (k, c["job"]) for (k, c), ln in zip(jobs, rows) if not all(p in ln for p in asked(c["when"]))]
+    check(len(rows) == len(jobs) and not unsaid, "each chore's line says every clause it opens on (%d)%s"
+          % (len(rows), "; not %s" % unsaid if unsaid else ""))
     m = re.search(r"^### `hold\.k` kinds and poses\n(.*?)^## ", page, re.S | re.M)
     said = set(re.findall(r"^\| `(\w+)` \|", m.group(1), re.M)) if m else set()
     poses = {p for r in K.SPECS.values() if r["holds"]

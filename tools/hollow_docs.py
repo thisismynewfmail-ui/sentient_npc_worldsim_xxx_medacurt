@@ -146,7 +146,7 @@ def economy(KS):
 def rule(r):
     """A DSL rule as the code would say it: [["dev.st.tray", ">", 0]] -> "dev.st.tray > 0"."""
     out = []
-    for c in r or ():
+    for c in (r,) if isinstance(r, dict) else r or ():      # (a bare {"any": ...} is a rule too)
         if isinstance(c, dict):
             out.append("(%s)" % " or ".join(rule(x) for x in c["any"]))
         elif c[1] == "is":
