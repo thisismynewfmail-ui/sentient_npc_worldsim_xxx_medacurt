@@ -17,6 +17,7 @@ import { slotContent } from './ui.js';
 import { icon } from './icons.js';
 import { keyName } from './input.js';
 import { uiConfirm } from './dialog.js';
+import { WORLD_H } from './shapes.js';
 
 const SLOTS = ['hat', 'face', 'jacket', 'inner_top', 'outer_top', 'inner_bottom', 'outer_bottom', 'feet_inner', 'feet_outer'];
 const FLY_IN = 1.05, FLY_OUT = 0.9;          // seconds: the camera's flight out of your eyes, and back into them
@@ -216,7 +217,7 @@ export class Admin {
 
   _groundAt(x, z) {
     const w = this.game.world;
-    for (let y = 127; y > 0; y--) { const id = w.get(Math.floor(x), y, Math.floor(z)); if (id > 0 && this.game.reg.blocks[id].solid) return y + 1; }
+    for (let y = WORLD_H - 1; y > 0; y--) { const id = w.get(Math.floor(x), y, Math.floor(z)); if (id > 0 && this.game.reg.blocks[id].solid) return y + 1; }
     return 64;
   }
 

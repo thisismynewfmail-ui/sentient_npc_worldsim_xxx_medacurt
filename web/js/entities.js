@@ -783,6 +783,11 @@ export class Entities {
     // (held: her model shows only once posed in her hold, and not while the crowd draws her)
     const fresh = !!hold && !e._crowd && !e._shown;
     if (hold && e.model.group) e.model.group.visible = !e._crowd && !!e._shown;
+    // what an animal does to the water: a whale's breath, a dolphin going in
+    if (st.s && st.s.type === 'creature') {
+      const q = st.s, P = this.game.env && this.game.env.particles; if (P && q.blow && !e._blow) P.blow(st.pos[0], st.pos[1] + (q.h || 1) * 0.96, st.pos[2], Math.min(2.2, 0.35 + (q.h || 1) * 0.5));
+      if (P && q.spl && !e._spl) { P.splash(st.pos[0], st.pos[1] + (q.h || 1) * 0.6, st.pos[2], Math.min(2.5, (q.h || 1) * 1.4)); } e._blow = !!q.blow; e._spl = !!q.spl;
+    }
     // light at the entity
     const daylight = this.game.env ? this.game.env.daylight : 1;
     const bright = this.game.env && this.game.env.clock && this.game.env.clock.bright_night;

@@ -209,8 +209,14 @@ def main():
             if n is None:
                 continue
             d = math.dist(spawned.get(nid, n.pos), k["pos"])
+            by = (n.d.get("android") or {}).get("carried")
+            if by and by in back and back[by] is not None:
+                d = max(0.0, math.dist(n.pos, back[by].pos) - 1.2)          # (in somebody's arms: it is wherever they are)
             if d > 0.75:
                 off.append((n.name, round(d, 1)))
+                rec = n.d
+                print("     %s: was at %s, appears at %s; %s, embedded %s, android %s" % (n.name, [round(v, 2) for v in k["pos"]], [round(v, 2) for v in spawned.get(nid, n.pos)], (rec.get("ctx") or {}).get("act"), rec.get("emb"),
+                                                                                             {q: v for q, v in (rec.get("android") or {}).items() if q in ("dock", "wired", "carried", "job", "rig", "st", "pod", "home")}))
         check(not off, "everyone is where they stood when the game was saved%s" % ((" (off: %s)" % off[:5]) if off else ""))
         sl = back.get(sleeper.id) if sleeper else None
         check(sl is not None and sl.sleeping and mgr.brains[sl.id].current is not None and mgr.brains[sl.id].current.name == "sleep",

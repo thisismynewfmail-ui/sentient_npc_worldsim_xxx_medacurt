@@ -525,7 +525,7 @@ def manager(privacy="outdoors", home=False, temp=15.0, hour=12.0, night=False):
     s.player = _Obj()
     s.player.id, s.player.name, s.player.pos, s.player.inv, s.player.hotbar = "player", "Player", [0.0, 64.0, 0.0], Inventory(24), 0
     s.weather = _Obj()
-    s.weather.env_at = lambda pos: {"temp_c": temp}
+    s.weather.env_at = lambda pos, **kw: {"temp_c": temp}
     s.clock = _Obj()
     s.clock.t, s.clock.hour, s.clock.day, s.clock.scale = 1000.0, hour, 1, 1.0
     s.clock.is_night = lambda: night

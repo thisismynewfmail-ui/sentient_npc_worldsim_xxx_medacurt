@@ -376,7 +376,8 @@ export class ShopWindow {
       h('span', { class: 'muted' }, 'Town closeness: ' + v.intimacy), h('span', { class: 'right price' }, 'Your purse ' + fmtMoney(g.inv.wallet || 0)),
       h('span', { class: 'muted' }, 'Till ' + fmtMoney(v.cash))));
     if (this.flash) b.appendChild(h('div', { style: { color: '#ffb347', marginBottom: '6px' } }, this.flash));
-    if (v.refuse) b.appendChild(h('div', { style: { color: '#ff7a6a' } }, 'The shopkeeper refuses to deal with you.'));
+    if (v.closed) b.appendChild(h('div', { style: { color: '#ffb84a' } }, `Closed. They open ${v.closed}. (${v.hours})`));
+    else if (v.refuse) b.appendChild(h('div', { style: { color: '#ff7a6a' } }, 'The shopkeeper refuses to deal with you.'));
     const buy = h('div', { class: 'list scroll', style: { maxHeight: '52vh' } });
     for (const row of v.items) {
       const it = row.item;

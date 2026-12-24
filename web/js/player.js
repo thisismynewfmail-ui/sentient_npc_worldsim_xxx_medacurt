@@ -1,7 +1,7 @@
 // First-person player: movement, look, targeting, breaking and placing blocks, interaction,
 // combat and the viewmodel (arm and held item).
 import * as THREE from 'three';
-import { moveEntity, collides, hasGround, inLiquid, onClimbable, W_HALF, STAND_H } from './physics.js';
+import { moveEntity, collides, hasGround, inLiquid, onClimbable, beltUnder, W_HALF, STAND_H } from './physics.js';
 import { T } from './shapes.js';
 import { clamp, lerp, hexToRgb } from './util.js';
 import { makeItemMesh } from './models.js';
@@ -217,6 +217,8 @@ export class Player {
         const out = nx * lk.ux + nz * lk.uz;
         if (out > 0) { nx -= lk.ux * out * lk.k; nz -= lk.uz * out * lk.k; this.vel[0] = nx; this.vel[2] = nz; }
       }
+      const belt = this.onGround ? beltUnder(world, this.pos) : null;      // (a conveyor carries whoever stands on it)
+      if (belt) { nx += belt[0]; nz += belt[1]; }
       // sub-steps keep fast movement from tunnelling
       const steps = Math.max(1, Math.ceil(Math.hypot(nx, this.vel[1], nz) * dt / 0.3));
       let res = null;
@@ -229,6 +231,7 @@ export class Player {
       const wasGround = this.onGround;
       this.pos = res.pos;
       this.vel = res.vel;
+      if (belt) { if (this.vel[0]) this.vel[0] -= belt[0]; if (this.vel[2]) this.vel[2] -= belt[1]; }
       this.onGround = res.onGround;
       // falling distance for damage
       if (!this.onGround && !liquid && !climb) {
@@ -473,7 +476,7 @@ export class Player {
       // a head in your hands: set down where you point (into the machine you point at) - or, at nothing, its window
       if (!onlyInteract && g.androids && g.androids.useHeld(this, held, t)) { this.swing = 0.5; return; }
       if (t && (!sneaking || onlyInteract) && this._interactive(t)) {
-        g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point });
+        g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point, sneak: sneaking });
         this.swing = 0.5;
         return;
       }
@@ -485,7 +488,7 @@ export class Player {
         return;
       }
       if (held) {
-        const m = { t: 'use' };
+        const m = { t: 'use', sneak: sneaking };
         if (t) Object.assign(m, { x: t.x, y: t.y, z: t.z, face: t.face });
         g.link.send(m);
         this.swing = 0.5;
@@ -693,7 +696,7 @@ export class Player {
   _interactive(t) {
     const b = this.game.reg.blocks[t.id];
     if (!b) return false;
-    if (b.station || b.container) return true;
+    if (b.station || b.container || b.use) return true;            // (use: a furnishing of the kit, sentient/sim/kituse.py)
     if (INTERACTIVE_SHAPES.has(b.shape)) return true;
     if (b.furniture && INTERACTIVE_FURN.has(b.furniture)) return true;
     if (b.shape === 'crop' && (t.meta & 7) >= 7) return true;

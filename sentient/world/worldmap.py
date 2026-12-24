@@ -11,7 +11,7 @@ import random
 from ..core.noise import Perlin
 from ..core.rng import hash64, smoothstep, clamp, seg_dist
 
-H = 128              # world height in blocks
+H = 128              # the height of the world for generations 1 to 3 (chunk.OLD_H); generation 4: WorldMap2.top
 SEA = 48             # first land level
 WATER = 47           # top y of sea water blocks
 LATTICE = 8          # lattice spacing for slowly varying fields
@@ -601,6 +601,9 @@ class WorldMap:
     @classmethod
     def from_features(cls, f):
         if cls is WorldMap and int(f.get("version", 1) or 1) >= 2:
+            if int(f.get("worldgen", 2) or 2) >= 4:
+                from .worldmap4 import WorldMap4       # the generation whose towns lie on the land
+                return WorldMap4.from_features(f)
             from .worldmap2 import WorldMap2           # a world made with generation version 2
             return WorldMap2.from_features(f)
         wm = cls(f["seed"], f["size"])

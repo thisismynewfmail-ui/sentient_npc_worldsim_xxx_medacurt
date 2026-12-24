@@ -30,6 +30,7 @@ from ..core.rng import clamp
 from ..items import items as I
 from ..world import blocks as B
 from ..world import fauna as FA
+from ..world.chunk import H
 from . import HEAD, PART, LIMBS, SLOT_NAMES, is_android
 from . import bond as BD
 from . import catalog as K
@@ -49,7 +50,7 @@ SOIL = {b["id"] for b in B.BLOCKS if b["mat"] in ("grass", "dirt", "sand", "grav
 ROAD = {b["id"] for b in B.BLOCKS if "road" in b["tags"] and b["shape"] in ("cube", "farmland")}
 PANES = {b["id"] for b in B.BLOCKS if "glass" in b["name"] and b["solid"] and b["shape"] in ("cube", "pane") and b["name"] not in ("glass_furnace", "hollow_glass")}
 ORES = {b["id"]: b["label"].lower() for b in B.BLOCKS if b["name"].endswith("_ore")}
-WATER = {b["id"] for b in B.BLOCKS if b["shape"] == "liquid" and "water" in b["name"]}
+WATER = {b["id"] for b in B.BLOCKS if b["shape"] == "liquid" and "water" in b["name"]} | set(B.WATERY)
 LAVA = {b["id"] for b in B.BLOCKS if b["shape"] == "liquid" and "lava" in b["name"]}
 FARM = ("cow", "sheep", "pig", "goat", "chicken", "horse", "yak", "camel")
 LADDER, GRAVE, COBBLE = B.bid("ladder"), B.bid("gravestone"), B.bid("cobble_road")
@@ -134,7 +135,7 @@ def scan(n, ctx, key, c, r, lo, hi, test, every=40.0):
     x0, y0, z0 = cell(c)
     for x in range(x0 - r, x0 + r + 1):
         for z in range(z0 - r, z0 + r + 1):
-            for y in range(max(1, y0 + lo), min(126, y0 + hi) + 1):
+            for y in range(max(1, y0 + lo), min(H - 2, y0 + hi) + 1):
                 v = w.get(x, y, z)
                 if v and test(v):
                     out.append((x, y, z))
@@ -2471,7 +2472,7 @@ class Errands:
         n.look, n.look_t = ("ent", got[0]), now
         for _, o in people(self.mgr, n.pos, 30.0):
             lk = o.d.setdefault("lkp", {})
-            lk[got[0]] = [[round(v, 1) for v in got[1]], round(now, 1)]
+            lk[got[0]] = [[round(v, 1) for v in got[1]], round(now, 1), False]      # (told of it, not seen: npcs.known_pos)
         if n.ad.get("own") == p.id and math.dist(p.pos, n.pos) < 60.0:
             words = "%s: %s, %s, %d paces." % (n.d["first"], got[2], w, d)
             if p.sleeping:

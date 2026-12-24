@@ -338,6 +338,7 @@ class App:
 
     def registry(self):
         from .world import blocks as B
+        from .world import kit as KIT
         from .items import items as I
         from .items import clothing as C
         from .items import crafting as K
@@ -355,6 +356,8 @@ class App:
                 "stations": stations, "species": species, "skills": SKILLS, "rep_tags": REP_TAGS, "slots": C.SLOTS,
                 "months": MONTHS, "seasons": SEASONS, "palettes": C.PALETTES, "version": VERSION,
                 "weapon_demos": WG.demo_specs(),
+                # the furnishings and carved pieces: what their variants mean (world/kit.py, web/js/kit/)
+                "kit": KIT.client_tables(),
                 # the androids: their classes and models by name, the machines a head can be put into (sentient/androids/)
                 "androids": {**AK.client_catalog(), "machines": AM.client(), **AL.client()}}
 

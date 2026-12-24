@@ -436,6 +436,8 @@ class Economy:
         disc = min(0.15, p.intimacy.get(tid, 0.0) / 400.0)
         standing = p.standing(tid)
         refuse = standing == "hunted"
+        e = self.s.townreg.by_key.get(key)
+        shut = e is not None and getattr(self.s, "life", None) is not None and not self.s.life.is_open(e) and self.s.life.locked(e) is not None
         markup = TIER_MARKUP[min(4, max(0, st["tier"]))] * (1.15 - disc) * (1.5 if standing == "hated" else 1.0) * _till(self.s, 1, key)
         items = []
         for i, inst in enumerate(st["inv"]):
@@ -446,7 +448,8 @@ class Economy:
         offers = [[x["k"], round(self.price(tid, x) * rate, 2)] if x else None for x in p.inv.slots]
         return {"key": key, "offers": offers, "name": st["name"], "type": st["type"], "tier": st["tier"], "cash": round(st["cash"], 2), "items": items,
                 "refuse": refuse, "standing": standing, "intimacy": round(p.intimacy.get(tid, 0.0), 1), "accepts": accepts,
-                "vendor": st.get("vendor"), "sell_rate": round(rate, 2)}
+                "vendor": st.get("vendor"), "sell_rate": round(rate, 2),
+                **({"refuse": True, "closed": self.s.life.opens(e), "hours": self.s.life.says(e)} if shut and for_player else {})}
 
     def accepts(self, st):
         if st["type"] == "pawnshop":

@@ -204,7 +204,7 @@ const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 // ---- a stand-in world (as world.js keeps it: chunks by 'cx,cz' with their ids, meta, tiles and light - sky << 4 | block -
 // and a lightAt that makes a key string and an array every call, as world.lightAt does: a renderer calling it in a frame
 // shows in the heap)
-const H = 128;
+const H = 192;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 function makeWorld() {
   const chunks = new Map();
@@ -1260,7 +1260,7 @@ def main():
         # two copies of the client: js/ on the counting three, jsp/ on the plain one (the heap run)
         for tree, mod in (("js", "three_counted.mjs"), ("jsp", "three_plain.mjs")):
             target = "file://" + os.path.join(tmp, mod).replace("\\", "/")
-            for sub in ("", "hollow", "weapons"):
+            for sub in ("", "hollow", "weapons", "kit"):
                 os.makedirs(os.path.join(tmp, tree, sub), exist_ok=True)
                 src = os.path.join(ROOT, "web", "js", sub)
                 for name in os.listdir(src):

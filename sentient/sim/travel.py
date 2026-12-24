@@ -87,6 +87,8 @@ from ..world.chunk import H
 from ..items import items as I
 from ..items import clothing as C
 from ..items.inventory import Inventory
+from ..build.city_engine import street_y
+from ..world.lie import lie_of
 from ..ai import nav
 from ..ai import routes as R
 from ..ai import situation as SIT
@@ -1828,6 +1830,8 @@ class Travel:
                         pen = OPEN_KINDS[e["kind"]]
                     elif (x, z) not in streets:
                         pen = 2.0                             # open ground off the streets: a yard, a verge
+                    if y_ref is not None and "sy" in plan:
+                        y_ref = street_y(plan, x, z) + 1 if (x, z) in streets else lie_of(t).y(x, z) + 1      # (generation 4: the cell's own level)
                     pos = self._stand_cell(x, z, y_ref) if y_ref is not None else None
                     if pos is None:
                         pos = self._stand_cell(x, z)          # the ground on top (the land over a buried street)

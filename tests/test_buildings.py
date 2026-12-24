@@ -62,6 +62,7 @@ def main():
     from sentient.build.mega import build_mega
     from sentient.build.house_engine import build_house
     from walkcheck import check
+    from sentient.build.structures.validate import walk         # (generation 4's rooms: rugs are walked over, trim is gone round)
 
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 1234
     size = int(sys.argv[2]) if len(sys.argv) > 2 else 4096
@@ -112,10 +113,11 @@ def main():
             if (fw, fd) != ((bp.w, bp.d) if rot in (0, 2) else (bp.d, bp.w)):
                 fail("building does not fill its plot", "%s: plot %dx%d, building %dx%d rot %d" % (where, fw, fd, bp.w, bp.d, rot))
             cells = set()
-            for (x, y, z) in bp.blocks:
-                if y >= 0:
+            g4 = int(spec.get("gen", 1) or 1) >= 4              # (houses wall to wall, each at its own level: eaves may lie over a lower roof)
+            for (x, y, z), v in bp.blocks.items():
+                if y >= 0 and (not g4 or v[0]):
                     rx, rz = rotate_xz(x, z, bp.w, bp.d, rot)
-                    cells.add((ox + rx, oz + rz))
+                    cells.add((ox + rx, p["y"] + y, oz + rz) if g4 else (ox + rx, oz + rz))
             for c in cells:
                 j = occupied.get(c)
                 if j is not None and j != i:
@@ -129,7 +131,7 @@ def main():
                     fail("plot on a street", "%s at %s" % (where, on_street[0]))
             if spec.get("ruined"):
                 continue
-            for e in building_errors(bp, spec, check):
+            for e in building_errors(bp, spec, walk if int(spec.get("gen", 1) or 1) >= 4 else check):
                 fail(e.split(" at ")[0].split(" (")[0], "%s: %s" % (where, e))
             doors = [a for a in bp.anchors if a["kind"] == "door" and a.get("main")]
             if doors and spec["kind"] not in DOOR_ANYWHERE:

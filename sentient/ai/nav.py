@@ -24,10 +24,11 @@ DUCK_H = 1.45
 STEP = 0.6
 GRAV = 26.0
 HOP_V = 8.1        # take-off speed of a hop onto a ledge of up to a block (apex ~1.25 blocks: a little margin)
+HOP_H = 1.14             # the highest ledge they hop onto: a block, with a carpet or a first fall of snow on it (their jump clears 1.25)
 
 _BOXCACHE = {}
 _FULL = ((0.0, 0.0, 0.0, 1.0, 1.0, 1.0),)
-_PASS_SHAPES = {"door"}   # doors handled separately
+_PASS_SHAPES = {"door", "gate"}   # what a hand opens and closes again behind it: doors, and the gates in fences
 
 
 def block_boxes(world, x, y, z, bid=None, meta=None, doors_open=False):
@@ -40,7 +41,7 @@ def block_boxes(world, x, y, z, bid=None, meta=None, doors_open=False):
     sh = B.SHAPE[bid]
     if meta is None:
         meta = world.get_meta(x, y, z)
-    if sh == "door" and doors_open:
+    if doors_open and sh in _PASS_SHAPES:
         return ()
     if B.IS_FENCE_LIKE[bid] and sh != "gate":
         def nb(dx, dz):
@@ -162,6 +163,8 @@ def surface(world, x, y, z):
         return None
     if b0 and B.IS_LIQUID[b0]:
         return None
+    if b0 and B.NO_STEP[b0]:
+        return None                              # (furniture, however low, is gone round)
     bx0 = block_boxes(world, x, y, z, b0, doors_open=True) if b0 else ()
     if bx0:
         top = max(b[4] for b in bx0)
@@ -171,7 +174,7 @@ def surface(world, x, y, z):
             return None  # stand on top of stairs from the cell above
         return None
     b1 = world.get(x, y - 1, z)
-    if b1 is None or b1 == 0:
+    if b1 is None or b1 == 0 or B.NO_STEP[b1]:
         return None
     bx1 = block_boxes(world, x, y - 1, z, b1)
     if not bx1:
@@ -290,7 +293,7 @@ def ledge_ahead(world, pos, dx, dz):
                 sb = world.get(cx, yy - 1, cz)
                 # onto plain ground or a plain block only, as PathSearch hops - never onto furniture, a bed, a chest
                 plain = bool(sb) and B.SHAPE[sb] in ("cube", "farmland") and not (B.FURNITURE[sb] or B.CONTAINER[sb] or B.IS_STATION[sb])
-                if plain and STEP < rise <= 1.0 + 1e-6 and ok[1] >= STAND_H and headroom(world, cx0, yc, cz0, y) >= rise + STAND_H - 0.05:
+                if plain and STEP < rise <= HOP_H and ok[1] >= STAND_H and headroom(world, cx0, yc, cz0, y) >= rise + STAND_H - 0.05:
                     return True
                 break
     return False
@@ -313,7 +316,7 @@ def door_locked(world, x, y, z):
 
 def _door_at(world, x, y, z):
     bid = world.get(x, y, z)
-    return bool(bid) and B.SHAPE[bid] == "door"
+    return bool(bid) and B.SHAPE[bid] in _PASS_SHAPES
 
 
 def column_clear(world, x, z, lo, hi):
@@ -419,7 +422,7 @@ _WATER = B.bid("water")
 
 
 def is_water(world, x, y, z):
-    return world.get(x, y, z) == _WATER
+    return world.get(x, y, z) in B.WATERY
 
 
 _DIRS8 = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142), (-1, -1, 1.4142)]
@@ -539,7 +542,7 @@ class PathSearch:
                     if rise > STEP + 1e-6:
                         # up stairs in their ascending direction, or a hop up a one-block ledge (terrain steps,
                         # a raised plaza) - hops cost a little more, so stairs and ramps are preferred
-                        if rise <= 1.0 + 1e-6 and not diag:
+                        if rise <= HOP_H and not diag:
                             sb = world.get(nx, ny - 1, nz)
                             if "ladder" in info[cur][1]:
                                 pass                     # off a ladder or scaffolding they climb over onto the ledge
@@ -561,25 +564,33 @@ class PathSearch:
                         flag = "drop"
                     # going down: the neighbour column must be open from where we land up to head height at
                     # the top (never step or drop "through" a floor, a table or the upper storey)
-                    if rise < -0.1 and not column_clear(world, nx, nz, s_n, s_cur + (DUCK_H if hr < STAND_H else STAND_H) - 0.05):
-                        continue
+                    body = DUCK_H if hr < STAND_H else STAND_H
+                    if rise < -0.1 and not column_clear(world, nx, nz, s_n, s_cur + body - 0.05):
+                        # (under a low hood from the snow before a door: with the head drawn in)
+                        if body == DUCK_H or rise < -1.2 or not column_clear(world, nx, nz, s_n, s_cur + DUCK_H - 0.05):
+                            continue
+                        body = DUCK_H
                     # headroom while the body moves up from the current cell
-                    if rise > 0 and headroom(world, x, y, z, s_cur) < rise + (DUCK_H if hr < STAND_H else STAND_H) - 0.05:
-                        continue
+                    if rise > 0:
+                        room = headroom(world, x, y, z, s_cur)
+                        if room < rise + body - 0.05:
+                            if body == DUCK_H or flag == "jump" or room < rise + DUCK_H - 0.05:
+                                continue
+                            body = DUCK_H                # (and up out from under it)
                     if diag:
                         ok1 = node_ok(world, x + dx, ny, z) or node_ok(world, x + dx, y, z)
                         ok2 = node_ok(world, x, ny, z + dz) or node_ok(world, x, y, z + dz)
                         if not ok1 or not ok2 or abs(rise) > 0.1:
                             continue
                     cost = base + (0.3 if rise > 0.1 else 0) + (0.6 if flag == "drop" else 0) + (1.2 if flag == "jump" else 0)
-                    if hr < STAND_H:
+                    if body == DUCK_H:
                         cost += 0.6
                         flag = (flag + " duck").strip()
                     b_feet = world.get(nx, ny, nz)
-                    if b_feet and B.SHAPE[b_feet] == "door":
+                    if b_feet and B.SHAPE[b_feet] in _PASS_SHAPES:
                         if not self.can_open_doors:
                             continue
-                        if world.get_meta(nx, ny, nz) & LOCKED and not (self.keys and self.keys(nx, ny, nz)):
+                        if B.SHAPE[b_feet] == "door" and world.get_meta(nx, ny, nz) & LOCKED and not (self.keys and self.keys(nx, ny, nz)):
                             continue
                         cost += 1.5
                         flag = (flag + " door").strip()
@@ -643,7 +654,7 @@ class PathSearch:
                         info[nk] = (float(ny), "ladder")
                         heapq.heappush(openh, (ng + h(x, ny, z), ng, nk))
             # swimming
-            if self.allow_swim and (here == _WATER or is_water(world, x, y - 1, z)):
+            if self.allow_swim and (here in B.WATERY or is_water(world, x, y - 1, z)):
                 for (dx, dy, dz) in ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0)):
                     nx, ny, nz = x + dx, y + dy, z + dz
                     if is_water(world, nx, ny, nz) or (dy == 1 and node_ok(world, nx, ny, nz)):
@@ -858,7 +869,7 @@ class Mover:
                         return "stuck"
                 for yy in (py, py + 1):
                     bid = world.get(px, yy, pz)
-                    if bid and B.SHAPE[bid] == "door":
+                    if bid and B.SHAPE[bid] in _PASS_SHAPES:
                         m = world.get_meta(px, yy, pz)
                         if not (m & 4):
                             if m & LOCKED:
@@ -874,7 +885,7 @@ class Mover:
             if math.hypot(d[0] + 0.5 - ent.pos[0], d[2] + 0.5 - ent.pos[2]) > 1.6 and getattr(ent, "closes_doors", True) \
                     and not (door_occupied and door_occupied(d[0], d[1], d[2], ent)):
                 bid = world.get(*d)
-                if bid and B.SHAPE[bid] == "door":
+                if bid and B.SHAPE[bid] in _PASS_SHAPES:
                     m = world.get_meta(*d)
                     if m & 4:
                         world.set(d[0], d[1], d[2], bid, (m & ~4) | (LOCKED if d in self.relock else 0), ("npc", getattr(ent, "id", None)))
@@ -942,7 +953,7 @@ class Mover:
     def release_doors(self, world, ent=None):
         for d in self.opened:
             bid = world.get(*d)
-            if bid and B.SHAPE[bid] == "door":
+            if bid and B.SHAPE[bid] in _PASS_SHAPES:
                 m = world.get_meta(*d)
                 if m & 4:
                     world.set(d[0], d[1], d[2], bid, (m & ~4) | (LOCKED if d in self.relock else 0), ("npc", getattr(ent, "id", None)))

@@ -26,10 +26,44 @@ def fit_radii(towns):
             break
 
 
-GEN_VERSION = 3       # generation version of newly created worlds (old saves keep the version they were made with)
+# how far a town of generation 4 reaches: its cities are cities
+RADIUS4 = {"hamlet": 34, "camp": 32, "village": 56, "monastery": 48, "fortress": 72, "mining": 56, "fishing": 56, "farm": 62, "town": 88, "industrial": 104, "city": 128,
+           "metropolis": 184, "ruins": 56}
+
+
+def fit_radii4(towns):
+    """Room for every town of generation 4: where two would meet the lesser gives way, down to what it needs, then the greater."""
+    for t in towns:
+        t["r"] = RADIUS4.get(t["type"], 56)
+    least = {"hamlet": 28, "camp": 28}
+    for _ in range(6):
+        changed = False
+        for i, a in enumerate(towns):
+            for c in towns[i + 1:]:
+                if abs(a["x"] - c["x"]) > 440 or abs(a["z"] - c["z"]) > 440:
+                    continue
+                d = math.hypot(a["x"] - c["x"], a["z"] - c["z"])
+                over = (a["r"] + c["r"]) * 1.13 - d
+                if over <= 0.5:
+                    continue
+                lo, hi = (a, c) if (a["r"], a["id"]) < (c["r"], c["id"]) else (c, a)
+                need = over / 1.13
+                give = min(need, max(0.0, lo["r"] - least.get(lo["type"], 42)))
+                lo["r"] -= give
+                hi["r"] = max(30.0, hi["r"] - (need - give))
+                changed = True
+        if not changed:
+            break
+    for t in towns:
+        t["r"] = int(t["r"])
+
+
+GEN_VERSION = 4       # generation version of newly created worlds (old saves keep the version they were made with)
 # 1: the first worlds (frozen: sentient/legacy, terrain.py).  2: worldmap2/history2/terrain2, the gen-2 city and house engines
 # (frozen too: tests/golden_v2.py).  3: the world revamp - the same map and history, towns planned by sentient/build/city3.py and
-# built from the cultural structure library (sentient/build/structures), and the generation-3 branches of terrain2 (ctx.g3).
+# built from the cultural structure library (sentient/build/structures), and the generation-3 branches of terrain2 (ctx.g3)
+# (frozen: tests/golden_v3.py).  4: taller land (worldmap4.py, terrain4.py), towns laid on it as it lies (lie.py, build/city4.py),
+# their buildings dressed by build/arch4 (docs/generation4.md).
 
 
 def _stage(progress, lo, hi):
@@ -46,6 +80,8 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
     if version >= 2:
         from .worldmap2 import WorldMap2
         from .history2 import History2
+        if version >= 4:
+            from .worldmap4 import WorldMap4 as WorldMap2          # (taller land, and towns that lie on it: docs/generation4.md)
         wm = WorldMap2(seed, size, opts=options)
         wm.build(progress=_stage(progress, 0.0, 0.4))
         hist = History2(seed, wm, years=years, opts=options)
@@ -55,7 +91,10 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
         wm.build(progress=progress)
         hist = History(seed, wm, years=years)
         hist.run(progress=progress)
-    fit_radii(hist.towns)
+    if version >= 4:
+        fit_radii4(hist.towns)
+    else:
+        fit_radii(hist.towns)
     if version >= 2:
         for t in hist.towns:
             t["gen"] = version                # towns are planned and built by that generation's engines
@@ -68,10 +107,20 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
                 t["androids"] = lv
     for t in hist.towns:
         wm.set_site_radius(t["site"], t["r"], keep_water=bool(t.get("keep_water")))
+    if version >= 4:
+        wm.survey(hist.towns, progress=_stage(progress, 0.88, 0.9))
     if progress:
         progress("Laying roads", 0.9 if version >= 2 else 0.5)
     # hidden peoples (version 2) have no roads to the rest of the world: nobody knows the way
     wm.make_roads([t for t in hist.towns if not t["destroyed"] and not t.get("hidden")])
+    if version >= 4:
+        from ..build.city4 import gates_of
+        ends = {}
+        for rd in wm.roads:
+            ends.setdefault(rd["a"], []).append(rd["pts"])
+            ends.setdefault(rd["b"], []).append(rd["pts"][::-1])
+        for t in hist.towns:
+            t["gates"] = gates_of(ends.get(t["id"], ()), t)
     if version >= 2:
         if progress:
             progress("Finding the sites of a lost age", 0.95)

@@ -20,7 +20,7 @@ import time
 import traceback
 
 from ..core.rng import hash64, clamp
-from ..world import blocks as B
+from ..world import blocks as B, kit as KIT
 from ..items import items as I
 from ..items import clothing as C
 from ..life.npc import NPC, make_npc, make_child, YEAR
@@ -48,6 +48,7 @@ from ..ai import spoils as SP                # ... what the dead leave lying, an
 from ..ai import outofreach as OOR           # ... somebody behind a fence, up on a wall: over it, at it, a stone - or left at that
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..ai import chase as CH                 # ... somebody runs, and somebody runs after them
+from ..ai import roadgang as RG              # the lanes and roads the builders make (generation 4)
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
 from ..life import anatomy as AN             # ... and what lies under the skin
@@ -61,6 +62,7 @@ COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow
 from . import background as BG
 from ..persist import writer
 from ..core import pools
+from .entities import belt_at
 from ..core import errors
 
 
@@ -138,6 +140,9 @@ def _sched_for(rng, prof, tags):
     elif prof == "explorer":
         work = (8.0, 16.0)                    # charts and gear at the lodge between expeditions
     return {"wake": round(wake, 2), "bed": round(min(bed, 24.5), 2), "work": work}
+
+
+ROADWAY = ['asphalt' in b["name"] for b in B.BLOCKS]            # (where the cars go)
 
 
 class NPCManager:
@@ -485,7 +490,7 @@ class NPCManager:
                 "partner": (d.get("family") or {}).get("spouse"), "preg": (d.get("body") or {}).get("pregnant"),
                 "kin": [x for x in [(d.get("family") or {}).get("mother"), (d.get("family") or {}).get("father")] if x] +
                        list((d.get("family") or {}).get("children", [])) + list((d.get("family") or {}).get("siblings", [])),
-                "sched": d.get("sched"), "role": d.get("role"), "party": d.get("party", False), "fav": d.get("favorite", False),
+                "sched": self.s.life.sched_rec(d) if getattr(self.s, "life", None) is not None else d.get("sched"), "role": d.get("role"), "party": d.get("party", False), "fav": d.get("favorite", False),
                 "fert": d.get("phen", {}).get("health", {}).get("fertility", 0.5), "travel": None, "pos": d.get("pos"),
                 "culture": d.get("culture"), "wants_player": 0.0, **(ANDROIDS.summary({}, d) if d.get("android") else {})}
 
@@ -579,6 +584,11 @@ class NPCManager:
         now and then during play - so nothing about them is ever older on disk than in the world."""
         n.d["loc"] = self._loc_of(n)
         n.d["ctx"] = self._context(n)
+        # (somebody whose place is partly inside something - an android in its dock, one leaning over a counter - stood there: activate)
+        if nav.embedded(self.s.world, n.pos):
+            n.d["emb"] = True
+        else:
+            n.d.pop("emb", None)
         n.to_json(full=False)
         sm = self.index.get(n.id)
         if sm is None:
@@ -814,6 +824,20 @@ class NPCManager:
             seen.add(nid)
             self.activate(nid)
 
+    def _in_fixture(self, d, pos):
+        """Does an android stand in what it belongs in - its dock, a display pod, a cradle - rather than stuck in a wall?"""
+        if not d.get("android"):
+            return False
+        if d.get("pod") or d["android"].get("carried"):
+            return True                                          # (in somebody's arms: wherever those are)
+        x, y, z = (int(math.floor(v)) for v in pos)
+        for dy in (0, 1, -1):
+            for dx, dz in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                v = self.s.world.get(x + dx, y + dy, z + dz)
+                if v and "android" in B.BLOCKS[v]["tags"]:
+                    return True
+        return False
+
     def activate(self, nid, at=None, ground=False):
         """Bring someone into the world: where they were when last seen (exactly), at `at`, or where their background
         life puts them - on the nearest safe place to stand (ground: only on the ground itself, never up a tree or in
@@ -860,7 +884,7 @@ class NPCManager:
         ctx = d.get("ctx") if exact else None
         resting = bool(ctx and (ctx.get("sleeping") or ctx.get("sitting")))
         # land on a safe standable cell - unless this is exactly where they stood (or lay) when last seen
-        if not exact or (not resting and nav.embedded(self.s.world, pos)):
+        if not exact or (not resting and nav.embedded(self.s.world, pos) and not (d.get("emb") and exact) and not self._in_fixture(d, pos)):
             cell = nav.nearest_standable(self.s.world, int(math.floor(pos[0])), int(math.floor(pos[1])), int(math.floor(pos[2])), 3,
                                          ground=ground)
             if cell:
@@ -1055,6 +1079,7 @@ class NPCManager:
         now = s.clock.t
         self.timer += dt
         self.swarm.step(dt)
+        self.s.life.step(dt)
         if self.timer >= 1.0:
             self.timer = 0.0
             self._activation_pass()
@@ -1292,7 +1317,7 @@ class NPCManager:
             return
         if n.body.unconscious:
             n.anim = "unconscious"
-            n.vel[0] = n.vel[2] = 0.0
+            n.vel[0], _y, n.vel[2] = self._carried_along(n)
             p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
             n.pos, n.vel, n.on_ground = p, v, og
             if not n.sleeping:
@@ -1308,7 +1333,7 @@ class NPCManager:
             # knocked down (a leg shot out, the current through them, a blow): on the ground for a few seconds, then up
             if now < float(kd):
                 n.anim = "knockdown"
-                n.vel[0] = n.vel[2] = 0.0
+                n.vel[0], _y, n.vel[2] = self._carried_along(n)
                 p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
                 n.pos, n.vel, n.on_ground = p, v, og
                 STRUCK.settle(self, n, dt, now)
@@ -2251,7 +2276,7 @@ class NPCManager:
         return best[1] if best else None
 
     # -- a dangerous animal in town: the alarm, shelter, the fight (see ai/brain.py, ai/actions.py Shelter) ----------
-    ALARM_NAMES = {"rad_hound": "Rad hounds", "wolf": "Wolves", "night_stalker": "Night stalkers", "cave_crawler": "Crawlers",
+    ALARM_NAMES = {"seam_tick": "Ticks - the big ones", "shark": "A shark", "rad_hound": "Rad hounds", "wolf": "Wolves", "night_stalker": "Night stalkers", "cave_crawler": "Crawlers",
                    "risen_dead": "The dead", "skeleton": "The dead", "ghoul": "Ghouls"}
 
     def raise_alarm(self, n, pc, now):
@@ -3037,7 +3062,7 @@ class NPCManager:
         known = SOCIETY.known_place(self, n, want) if want in SOCIETY.VENDOR_KINDS else None
         if known and known.get("src"):
             e = next((x for x in self.s.townreg.buildings.get(t, []) if x["key"] == known["src"]), None)
-            if e and e.get("status") == "built":
+            if e and e.get("status") == "built" and self.s.life.is_open(e):
                 a = next((x for x in e["anchors"] if x["k"] in ("counter", "station") and list(x["p"]) == list(known["p"])), None)
                 if a:
                     return (e["key"], a)
@@ -3047,7 +3072,7 @@ class NPCManager:
                  "weapon": ("gunsmith", "armory", "pawnshop", "smithy", "hunting_lodge", "explorers_lodge", "bowyer")}.get(want, ())
         for e in self.s.townreg.buildings.get(t, []):
             st = e.get("store") or ("market_hall" if e.get("kind") in ("market_hall", "plaza") else None)
-            if st not in types or e["status"] != "built":
+            if st not in types or e["status"] != "built" or not self.s.life.is_open(e):
                 continue
             anchors = [a for a in e["anchors"] if a["k"] in ("counter", "station") and (a.get("c") or a.get("s"))]
             if not anchors:
@@ -3185,7 +3210,7 @@ class NPCManager:
         if self.is_night():
             return True
         sch = self._sched_now(n, sch)
-        return bool(sch and sch.get("night") and sch.get("h", 0.0) >= (n.d.get("sched") or {}).get("bed", 22.0))
+        return bool(sch and sch.get("night") and sch.get("h", 0.0) >= self._sched_of(n)["bed"])
 
     def dress_time(self, n, sch=None):
         """Whether someone up and about should be in day clothes (get_dressed, outfit_mismatch): in their own day, or in
@@ -3197,7 +3222,11 @@ class NPCManager:
             return not self.is_night()
         if not sch.get("night"):
             return True
-        return sch.get("h", 0.0) < (n.d.get("sched") or {}).get("bed", 22.0) and not self.is_night()
+        return sch.get("h", 0.0) < self._sched_of(n)["bed"] and not self.is_night()
+
+    def _sched_of(self, n):
+        life = getattr(self.s, "life", None)               # (a session made for one thing only has no town life)
+        return life.sched_of(n) if life is not None else dict({"wake": 6.5, "bed": 22.0}, **(n.d.get("sched") or {}))
 
     def get_dressed(self, n, sch=None):
         """Up for the day and still in their nightwear (Sleep ends with this): into the day's clothes, right there by the
@@ -4350,6 +4379,9 @@ class NPCManager:
             shut = None                            # in there already (pushed, set down): any way out is a good way
         disp_cols = getattr(getattr(self.s, "displays", None), "_cols", None) or {}     # occupied Display Stand fields
 
+        # a machine on its round of the streets keeps to the road; everybody else to the pavement beside it, where there is one
+        wheels = (n.d.get("android") or {}).get("round") in ("sweep", "road", "beat", "scrap", "shop")
+
         def keys(x, y, z):
             return self.has_key(n, x, y, z)
 
@@ -4375,7 +4407,12 @@ class NPCManager:
                     # other people's rooms are avoided, not walled off (big penalties make the search explode)
                     c = {"private": 6.0, "home": 2.5, "staff": 1.5}.get(priv, 0.0)
                 cache[key] = c
-            return c
+            g = w.get(x, y - 1, z) or 0
+            if B.SHAPE[w.get(x, y, z) or 0] == "slab":
+                g = w.get(x, y, z)
+            if wheels:
+                return c + (0.0 if ROADWAY[g] or "road" in B.BLOCKS[g]["tags"] else 4.0)
+            return c + 0.45 if ROADWAY[g] else c
         cost.keys = keys                       # locked doors: only their own home's and workplace's
         return cost
 
@@ -4444,7 +4481,7 @@ class NPCManager:
         # the seats taken, gathered once (not a pass over everyone for every seat in town)
         taken = {o.sitting for o in self.active.values() if isinstance(o.sitting, tuple)}
         for e in self.s.townreg.buildings.get(n.town, []):
-            if kind == "tavern" and e.get("store") != "tavern":
+            if kind == "tavern" and (e.get("store") != "tavern" or not self.s.life.is_open(e)):
                 continue
             if kind == "worship" and e.get("store") != "temple" and e.get("kind") not in ("cathedral",):
                 continue
@@ -4461,6 +4498,24 @@ class NPCManager:
                 if best is None or d < best[0]:
                     best = (d, e["key"], a)
         return (best[1], best[2]) if best else None
+
+    def seat_height(self, p):
+        """How high one sits on the seat in a cell."""
+        b_ = self.s.world.get(int(p[0]), int(p[1]), int(p[2]))
+        kd = B.BLOCKS[b_].get("kit") if b_ else None
+        return (KIT.BY_KIND[kd]["seat"] or 0.5) if kd else 0.5
+
+    def props_near(self, n, reach=9.0):
+        """The things people use in the building this person is in, near them (a few, not the same ones every time)."""
+        e = self.s.townreg.building_at(int(n.pos[0]), int(n.pos[2]))
+        if e is None:
+            return ()
+        out = [a for a in e.get("anchors") or () if a["k"] == "prop" and abs(a["p"][1] - n.pos[1]) < 2.5 and math.dist(a["p"], n.pos) < reach]
+        if not out:
+            return ()
+        busy = {tuple(o.look[1]) for o in self.active.values() if o is not n and o.look and o.look[0] == "pos" and isinstance(o.look[1], (tuple, list))}
+        out = [a for a in out if (a["p"][0] + 0.5, a["p"][1] + 0.8, a["p"][2] + 0.5) not in busy]
+        return self.rng.sample(out, 3) if len(out) > 3 else out
 
     def pick_social_target(self, n):
         if self.shame_pressure(n) > 0.2 or n.mind.emotions.get("fear", 0.0) > 0.5:
@@ -4671,6 +4726,24 @@ class NPCManager:
             crew = [nid for nid in (proj.get("claims") or {}) if nid != n.id]
             d["crew"] = crew[:6]
         return c
+
+    def build_site_job(self, n, tid, proj):
+        """The next thing to do to a lot before it can be built on (sim/sitework.py): a job, "wait", or None (it is ready)."""
+        from . import sitework
+        return sitework.next_job(self.s.townreg, tid, proj, n, self.now())
+
+    def build_site_failed(self, proj, job):
+        from . import sitework
+        return sitework.give_up(proj, job)
+
+    def build_site_done(self, n, tid, proj, job):
+        from . import sitework
+        c = job["c"]
+        r = sitework.do(self.s.townreg, tid, proj, job, n)
+        if r:
+            self.hear_noise((c[0] + 0.5, c[1] + 0.5, c[2] + 0.5), 0.9 if job["k"] == "tree" else 0.5, "break", n.id)
+            self.swarm.deposit(tid, n.pos, "build", 0.3)
+        return r
 
     def build_open_indices(self, tid, proj, a, b):
         return self.s.townreg.open_indices(proj, a, b)
@@ -5895,6 +5968,11 @@ class NPCManager:
         H = getattr(self.s, "hollow", None)
         return H.minor_refused(n, goal) if H is not None and getattr(H, "hives", None) else False
 
+    def _carried_along(self, n):
+        """Somebody who has gone down on a running conveyor goes where it goes (sim/entities.py belt_at)."""
+        way = belt_at(self.s.world, *n.pos)
+        return (way[0], 0.0, way[1]) if way is not None else (0.0, 0.0, 0.0)
+
     YOUNG_JUMP = 2.0         # (m in one tick) someone under 18 who moved farther was set down, not walking (_minors_out)
 
     def _minors_out(self, p=None):
@@ -5941,8 +6019,23 @@ class NPCManager:
             n.sleeping = False
             n.sitting = None
             self.teleport_near(n, spot)
+            if H.minor_out(n, True) is not None:
+                # (no footing found there - a cliff, land not in the world yet: she does not stay in there for that)
+                n.pos = [spot[0], self._land_y(spot[0], spot[2], spot[1]) + 0.02, spot[2]]
+                n.fall_start = None
             n.vel = [0.0, 0.0, 0.0]
             now_at[nid] = (n.pos[0], n.pos[2])
+
+    def _land_y(self, x, z, y):
+        """The height a body stands at on column (x, z): the world's own surface where it is loaded, else the map's."""
+        x, z = int(math.floor(x)), int(math.floor(z))
+        try:
+            top = self.s.world.surface_y(x, z)
+            if top not in (None, 255) and top > 1:
+                return float(top + 1)
+            return float(self.s.wm.column(x, z)[0]) + 1.0
+        except Exception:
+            return float(y)
 
     def teleport_near(self, n, pos, ground=False):
         """Put someone at the nearest place to stand by pos (out of sight: catching up).  ground: only on the ground
@@ -5953,8 +6046,9 @@ class NPCManager:
             alt = H.minor_place(n, pos)
             if alt is not None:
                 pos = alt
-        cell = nav.nearest_standable(self.s.world, int(pos[0]), int(pos[1]), int(pos[2]), 3, ground=ground)
-        if cell:
+        cell = nav.nearest_standable(self.s.world, int(pos[0]), int(pos[1]), int(pos[2]), 3, ground=ground) or \
+            nav.nearest_ground(self.s.world, pos[0], pos[2], y_ref=pos[1], radius=8)
+        if cell and (H is None or not getattr(H, "hives", None) or H.minor_place(n, [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]) is None):
             n.pos = [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]
 
     def add_money(self, nid, amount):
@@ -6325,7 +6419,7 @@ class NPCManager:
         if self.bg_pool is None:
             try:
                 ctx = multiprocessing.get_context("spawn")
-                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx)
+                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_parent)
                 self.bg_kind = "process"
             except Exception:
                 self.bg_pool = cf.ThreadPoolExecutor(max_workers=1)
@@ -6633,6 +6727,8 @@ class NPCManager:
         what they wait for and what the crew is substituting."""
         d = n.d.get("bld")
         act = br.current if br else None
+        if act is not None and getattr(act, "name", None) == "roadwork":
+            return RG.view(n, br, self)
         if not d or not act or getattr(act, "name", None) != "build":
             return None
         tid, proj = getattr(act, "tid", None), getattr(act, "proj", None)
@@ -6686,6 +6782,9 @@ class NPCManager:
             out["best"] = "%s %s/%s %.2f" % ((m.get("arch") or "?").replace("_", " "), m.get("massing") or "?", m.get("roof") or "?",
                                             m.get("beauty", 0.0))
         out["crew_ever"] = len(proj.get("crew_ever") or [])
+        sw = proj.get("site_why")
+        if sw:
+            out["site"] = {"why": sw.get("why"), "use": sw.get("use"), "of": sw.get("of"), "best": sw.get("best")}
         out["signal"] = n.d.get("build_signal")
 
     def _plan_view(self, n, br):

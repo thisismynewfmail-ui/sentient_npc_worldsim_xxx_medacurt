@@ -159,7 +159,7 @@ class Place:
     def read(self, world, now):
         """What there is here, off the blocks: [{"id", "k", "p", "n"}]; where to stand for each is found when it is wanted."""
         x0, y0, z0, x1, y1, z1 = self.box
-        y0, y1 = max(1, y0), min(126, y1)
+        y0, y1 = max(1, y0), min(H - 2, y1)
         spots, floors, whole = [], [], True
         for x in range(x0, x1 + 1):
             for z in range(z0, z1 + 1):
@@ -188,6 +188,9 @@ class Place:
         if len(spots) > MAX_SPOTS:
             r = random.Random(hash64(self.key, "spots"))
             spots = r.sample(spots, MAX_SPOTS)
+        rooms = (self.e or {}).get("rooms") or ()
+        if rooms:                                                     # (not the dark under the roof: nobody gets in there)
+            floors = [c for c in floors if any(r["x0"] <= c[0] <= r["x1"] and r["z0"] <= c[2] <= r["z1"] and 0 <= c[1] - r["y"] <= 1 for r in rooms)]
         if len(floors) > 36:
             floors = random.Random(hash64(self.key, "floor")).sample(floors, 36)
         spots += [{"id": "floor:%d,%d,%d" % c, "k": "floor", "p": c, "n": "floor", "l": "floor", "s": c} for c in floors]

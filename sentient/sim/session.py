@@ -169,6 +169,7 @@ class Session:
         from .weather import Weather
         from .towns import TownRegistry
         from .npcs import NPCManager
+        from .townlife import TownLife
         from ..econ.market import Economy
         from .director import Director
         from .creatures import CreatureManager
@@ -176,6 +177,7 @@ class Session:
         self.weather = Weather(self)
         self.townreg = TownRegistry(self)
         self.economy = Economy(self)
+        self.life = TownLife(self)             # hours of trade, locks, lamps, nights out (sim/townlife.py)
         self.npcs = NPCManager(self)
         self.creatures = CreatureManager(self)
         self.director = Director(self)
@@ -185,6 +187,14 @@ class Session:
         from .explorers import Explorers
         self.explorers = Explorers(self)
         self.subsystems.append(self.explorers)
+        # generation 4: the lanes towns grow along and the roads between places (see sim/roadworks.py)
+        from .roadworks import RoadWorks
+        self.roadworks = RoadWorks(self)
+        self.subsystems.append(self.roadworks)
+        # ... and the villages that were not there when the world was made (see sim/founding.py)
+        from .founding import Founding
+        self.founding = Founding(self)
+        self.subsystems.append(self.founding)
         # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
         from .stains import Stains
         self.stains = Stains(self)
@@ -333,6 +343,11 @@ class Session:
         _dump(os.path.join(self.dir, "world.json"), self.meta)
         _dump(os.path.join(self.dir, "player.json"), self.player.to_json())
         _dump(os.path.join(self.dir, "entities.json"), self.entities.to_json())
+        # the chronicle goes on being written: what has happened since, towns founded, rebuilt, grown (only when it has changed)
+        text = writer.dumps(self.hist.to_json())
+        if text != self.__dict__.get("_hist_saved"):
+            writer.write_bytes(os.path.join(self.dir, "history.json"), text)
+            self._hist_saved = text
         for sub in self.subsystems:
             if hasattr(sub, "save"):
                 try:
@@ -544,7 +559,7 @@ class Session:
         conn["player"] = self.player.id
         self.send(conn, {"t": "welcome", "world": self.meta["name"], "seed": self.seed, "size": self.wm.size,
                          "player": self.player_state(), "clock": self.clock.state(), "weather": self.weather.state(self.player.pos),
-                         "sea": 47, "height": H, "view": self.view_distance, "favorite": self.player.favorite_npc})
+                         "sea": 47, "height": H, "gen": int(getattr(self.wm, "worldgen", 1) or 1), "view": self.view_distance, "favorite": self.player.favorite_npc})
         self.send(conn, {"t": "inv", "inv": self.player.inv.to_json(), "outfit": self.player.outfit, "hotbar": self.player.hotbar,
                          "wallet": self.player.wallet, "grid": self.player.grid})
         for sub in self.subsystems:
@@ -790,7 +805,7 @@ class Session:
         if not self._reach_ok(x, y, z):
             return self.resync_cells(conn, [(x, y, z)])
         bid = self.world.get(x, y, z)
-        if not bid or bid == b("bedrock") or B.IS_LIQUID[bid]:
+        if not bid or bid == b("bedrock") or B.IS_LIQUID[bid] and not B.WET[bid]:
             return self.resync_cells(conn, [(x, y, z)])
         meta = self.world.get_meta(x, y, z)
         held = self.player.held()
@@ -827,9 +842,11 @@ class Session:
             for it in tile["inv"]:
                 if it:
                     drops.append(it)
-        self.world.set(x, y, z, 0, 0, cause)
+        self.world.set(x, y, z, b("water") if B.WET[bid] else 0, 0, cause)     # (what grew under water: the water is still there)
         # things standing on top fall off (flowers, torches, crops, snow)
         above = self.world.get(x, y + 1, z)
+        if above and B.WET[bid] and above == bid:
+            self.break_block(x, y + 1, z, cause, None, actor_pos)              # (a frond cut through at the foot)
         if above and (B.SHAPE[above] in ("cross", "crop", "torch", "candle", "layer", "carpet", "lantern") or above == b("sugarcane")):
             self.break_block(x, y + 1, z, cause, None, actor_pos)
         owner = tile.get("owner") if tile else None
@@ -1088,6 +1105,8 @@ class Session:
         if not d:
             return
         p = self.player
+        if msg and msg.get("sneak") and msg.get("x") is not None and self.interact.use_item(conn, inst, msg):
+            return                                          # (crouching: it is set down on what they point at, not eaten)
         if d.get("food") or d.get("potion"):
             ev = p.body.consume(d.get("food"), d.get("potion"))
             inst["n"] -= 1
@@ -1480,7 +1499,7 @@ class Session:
 
     def map_info(self):
         return {"size": self.wm.size, "towns": [self._map_town(t) for t in self.known_towns()],
-                "roads": [{"pts": r["pts"], "mat": r["mat"]} for r in self.wm.roads],
+                "roads": [{"pts": r["pts"], "mat": r["mat"]} for r in self.wm.roads] + self.roadworks.on_map(),
                 "rivers": [{"pts": r["pts"], "w": r["w"]} for r in self.wm.rivers],
                 "civs": [{"id": c["id"], "name": c["name"], "color": c["color"], "culture": c["culture"], "fallen": c.get("fallen")}
                          for c in self.hist.civs if not c.get("hidden") or c.get("discovered")],
@@ -1492,7 +1511,9 @@ class Session:
 
 # the great works a town's map entry names (generation 3)
 LANDMARKS = ("castle", "stadium", "biodome", "sky_needle", "grand_arch", "capitol", "great_temple", "noble_palace", "arcology",
-             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple")
+             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple",
+             "great_tower", "great_twins", "great_spire", "great_basilica", "great_cathedral", "great_station", "great_ziggurat", "great_tree",
+             "great_gate", "great_wreck", "great_colossus", "great_works")
 
 
 # ---------------------------------------------------------------------------

@@ -814,7 +814,7 @@ class _Phen:
     """Just enough of a person for menu.traits (a record that is nobody yet)."""
 
     def __init__(self, d):
-        self.phen = d.get("phen") or {}
+        self.d, self.phen = d, d.get("phen") or {}
 
 
 __all__ = ["Works", "clamp", "Q_NAMES", "SLOT_NAMES"]

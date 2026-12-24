@@ -193,7 +193,7 @@ def main():
 
         # ---- underdressed in public
         keep = ("inner_top", "inner_bottom", "feet", "feet_outer", "feet_inner")
-        cand = [x for x in people if x.age >= 18 and x not in (woman, g, f) and x.alive and not x.sleeping]
+        cand = [x for x in people if x.age >= 18 and x not in (woman, g, f) and x.alive and not x.sleeping and x.id in mgr.brains]
         bare = max(cand, key=lambda x: C.modesty_state({k: v for k, v in x.outfit.items() if k in keep}))   # down to their underwear
         c0 = nav.nearest_standable(w, int(p.pos[0]) + 6, int(p.pos[1]), int(p.pos[2]), 3)
         bare.pos = [c0[0] + 0.5, c0[1], c0[2] + 0.5]

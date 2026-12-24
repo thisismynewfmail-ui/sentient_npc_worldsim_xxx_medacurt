@@ -27,10 +27,13 @@ import random
 
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
+from ..world.chunk import H
 from ..items import items as I
 from ..items import clothing as C
 from ..items import crafting as K
 from ..items.inventory import same_kind
+from ..world import kit as KIT
+from .kituse import KitUse, STATIONS as KIT_STATIONS
 from ..persist import writer
 from ..life.genome import Genome, random_flower, flower_phenotype
 from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
@@ -48,7 +51,8 @@ DIRT = B.bid("dirt")
 SHAPE = B.SHAPE
 SEAT_H = {"chair": 0.5, "pew": 0.5, "sofa": 0.45, "stool": 0.62, "bench": 0.5, "toilet": 0.72, "throne": 1.0}
 DIRS = B.DIRS
-WORLD_H = 128
+WRECK = ("scrap_metal", "scrap_metal", "scrap_metal", "gear", "gear", "spring", "wire", "wire", "lens", "bolt", "android_part", "android_part", "servo_core",
+         "battery_pack", "cell_core", "copper_nugget", "steel_ingot", "ammo_scrap", "chitin_plate")      # (a "wreck" container: _loot)
 
 
 def _maxs(item):
@@ -69,6 +73,7 @@ class Interact:
         self.grow_timer = 0.0
         self.fluid_timer = 0.0
         self.sleep_restore_scale = None
+        self.kit = KitUse(self)
         session.world.listeners.append(self._on_block_change)
 
     # ================================================================== persistence
@@ -169,7 +174,7 @@ class Interact:
                         self._queue_fluid((x + dx * 2, y, z + dz * 2))
 
     def _queue_fluid(self, c):
-        if c not in self.fluid_set and 0 < c[1] < WORLD_H:
+        if c not in self.fluid_set and 0 < c[1] < H:
             self.fluid_set.add(c)
             self.fluid_q.append(c)
 
@@ -281,6 +286,8 @@ class Interact:
             return
         meta = w.get_meta(x, y, z)
         sh = SHAPE[bid]
+        if sh == "kit" and self.kit.use(conn, x, y, z, bid, meta, msg):
+            return                                      # a furnishing of the kit (sim/kituse.py)
         name = B.BLOCKS[bid]["name"]
         furn = B.FURNITURE[bid]
         close_use = B.IS_STATION[bid] or B.CONTAINER[bid] or sh == "bed" or furn in ("seat", "water_source", "sink", "toilet", "bath", "keg",
@@ -299,7 +306,12 @@ class Interact:
             if msg.get("lock"):
                 return self._lock_door(conn, x, y, z, bid, meta)        # crouch + use: lock or unlock it
             if meta & B.DOOR_LOCKED:
-                self._notify(conn, "info", "It's locked. (Crouch and use it to unlock.)")
+                e = self._door_house(x, y, z)
+                life = self.s.life
+                if e is not None and life.hours(e) is not None and not life.is_open(e) and not self._has_key(e, x, z):
+                    self._notify(conn, "info", "Closed. They open %s." % life.opens(e))
+                else:
+                    self._notify(conn, "info", "It's locked. (Crouch and use it to unlock.)")
                 self.s.npcs.hear_noise((x + 0.5, y + 0.5, z + 0.5), 0.2, "rattle", p.id)
                 return
             return self._toggle_door(x, y, z, bid, meta)
@@ -410,6 +422,45 @@ class Interact:
         except Exception:
             pass
 
+    def _door_house(self, x, y, z):
+        """The town building a door belongs to (its outer walls count), or None: a door somebody put up themselves."""
+        reg = self.s.townreg
+        e = reg.building_at(x, z)
+        return e if e is not None and e.get("status") in (None, "built") and any(tuple(int(v) for v in a["p"][::2]) == (x, z) for a in e.get("anchors") or () if a.get("k") == "door") else None
+
+    def _has_key(self, e, x, z):
+        """May the player turn this key?  Their own house, one that is anybody's, a friend's - or any door from the inside, where the
+        latch is."""
+        p = self.s.player
+        o = self._building_owner(e)
+        if p.gamemode == "creative" or e["key"] == p.home or o is None and self.s.life.hours(e) is None or o is not None and self._allowed(o):
+            return True
+        return e["x0"] <= p.pos[0] < e["x1"] + 1 and e["z0"] <= p.pos[2] < e["z1"] + 1
+
+    def _pick_lock(self, conn, e, c, lock):
+        """No key: with a lockpick in the hand it can be tried - it takes a steady hand, it can be heard, and it is a crime."""
+        p = self.s.player
+        held = p.held()
+        if lock or not held or held["k"] != "lockpick":
+            self._notify(conn, "info", "You have no key to this door.%s" % ("" if lock else " (A lockpick in your hand would do.)"))
+            return False
+        s = p.skills.get("lockpicking", 0.12)
+        at = (c[0] + 0.5, c[1] + 1.0, c[2] + 0.5)
+        self.s.npcs.hear_noise(at, 0.3, "rattle", p.id)
+        if self.rng.random() < 0.10 + s * 0.8:
+            p.skills["lockpicking"] = min(1.0, s + 0.03)
+            self._notify(conn, "skill", "The last pin lifts.")
+            self.s.npcs.witness(at, "theft", p.id, self._building_owner(e))
+            return True
+        p.skills["lockpicking"] = min(1.0, s + 0.012)
+        if self.rng.random() < 0.3:
+            self._take_one(held)
+            self.s.push_inventory(conn)
+            self._notify(conn, "info", "The pick snaps in the lock.")
+        else:
+            self._notify(conn, "info", "It slips. Something in there is a little deeper than you thought.")
+        return False
+
     def _lock_door(self, conn, x, y, z, bid, meta):
         """Lock or unlock a door (both halves, and its partner in a double door).  Locking shuts it first.  A locked
         door is a wall to anyone without the key: people inside notice, sooner or later, that they can't get out."""
@@ -418,6 +469,9 @@ class Interact:
         base_y = y - 1 if meta & 16 else y
         bm = w.get_meta(x, base_y, z)
         lock = not (bm & B.DOOR_LOCKED)
+        e = self._door_house(x, base_y, z)
+        if e is not None and not self._has_key(e, x, z) and not self._pick_lock(conn, e, (x, base_y, z), lock):
+            return
         if lock and (bm & 4):
             if self.s.npcs.door_occupied(x, base_y, z, p):
                 self._notify(conn, "info", "Someone is standing in the doorway.")
@@ -468,6 +522,13 @@ class Interact:
             for _ in range(rng.randint(2, 5)):
                 add(rng.choice(["gold_nugget", "gold_nugget", "gem_sapphire", "gem_emerald", "gem_ruby", "gem_amethyst",
                                 "glyph_tablet", "ring_gold", "necklace", "map_scroll", "ancient_relic", "book"]))
+            return out
+        if loot == "wreck":
+            # out of the great dead things of the blight (world/blight4.py): what a machine was made of, and now and then what it carried
+            for _ in range(rng.randint(2, 5)):
+                add(rng.choice(WRECK), rng.randint(1, 3))
+            if rng.random() < 0.18:
+                add(rng.choice(["gem_ruby", "gold_nugget", "ring_silver", "map_scroll", "lockpick", "pocket_watch"]))
             return out
         if furn == "wardrobe":
             wealth = min(4, tier)
@@ -541,6 +602,28 @@ class Interact:
         if len(inv) < B.CONTAINER[bid]:
             inv.extend([None] * (B.CONTAINER[bid] - len(inv)))
         return tile
+
+    def belt_into(self, cell, item):
+        """Something carried up against a container by a conveyor goes into it (sim/entities.py).  False: it is full."""
+        tile = self._container(*cell)
+        if tile is None:
+            return False
+        inv = tile["inv"]
+        for s in inv:
+            if s and same_kind(s, item) and s["n"] + item["n"] <= I.stack_size(s["k"]):
+                s["n"] += item["n"]
+                break
+        else:
+            free = next((i for i, s in enumerate(inv) if s is None), None)
+            if free is None:
+                return False
+            inv[free] = item
+        self.s.world.set_tile(*cell, tile)
+        p = self.s.player
+        if p.open and p.open.get("kind") == "container" and list(p.open["pos"]) == list(cell):
+            for conn in list(self.s.app.clients):
+                self._send_container(conn)
+        return True
 
     def open_container(self, conn, x, y, z, bid):
         p = self.s.player
@@ -812,6 +895,9 @@ class Interact:
         w = self.s.world
         tile = w.get_tile(x, y, z)
         st = B.BLOCKS[bid]["name"]
+        kd = B.BLOCKS[bid].get("kit")
+        if kd:                                          # (a kitchen range, a workbench, a spinning wheel of the kit)
+            st = KIT_STATIONS.get(KIT.BY_KIND[kd]["use"], st)
         if tile is None or tile.get("type") != "station":
             tile = {"type": "station", "station": st, "tier": 1, "owner": None, "inv": []}
             w.set_tile(x, y, z, tile)
@@ -911,7 +997,8 @@ class Interact:
                 return
             x, y, z = (int(v) for v in pos)
             bid = self.s.world.get(x, y, z)
-            if not bid or not B.IS_STATION[bid] or not self._reach(x, y, z, 7.0):
+            kd = B.BLOCKS[bid].get("kit") if bid else None
+            if not bid or not (B.IS_STATION[bid] or kd and KIT.BY_KIND[kd]["use"] in KIT_STATIONS) or not self._reach(x, y, z, 7.0):
                 return self._notify(conn, "craft", "You need to stand at the %s." % r["station"].replace("_", " "))
             info = self._station_info(x, y, z, bid)
             if info["station"] != r["station"]:
@@ -1053,7 +1140,8 @@ class Interact:
         p = self.s.player
         sh = SHAPE[bid]
         name = B.BLOCKS[bid]["name"]
-        h = SEAT_H.get(sh, SEAT_H.get(name, 0.5))
+        kd = B.BLOCKS[bid].get("kit")
+        h = SEAT_H.get(sh, SEAT_H.get(name, 0.5)) if not kd else KIT.BY_KIND[kd]["seat"] or 0.5
         if self.s.npcs.occupies(x, y, z):
             return self._notify(conn, "world", "Someone is sitting there.")
         if self.s.world.get(x, y + 1, z) not in (0, None) and B.SOLID[self.s.world.get(x, y + 1, z)]:
@@ -1174,6 +1262,8 @@ class Interact:
         tb = w.get(*tgt)
         if tb is None:
             return False
+        if msg.get("sneak") and self.kit.set_down(conn, inst, tgt[0], tgt[1], tgt[2], face):
+            return True
         ax, ay, az = tgt[0] + fx, tgt[1] + fy, tgt[2] + fz
         # buckets
         if k == "bucket":
@@ -1382,6 +1472,10 @@ class Interact:
             if bid is None:
                 continue  # unloaded: catches up when loaded again
             kind = g["kind"]
+            if kind == "kit":
+                if self.kit.restock(key, g):
+                    dead.append(key)
+                continue
             age_h = (now - g["t"]) / 50.0 * rate
             if kind == "crop":
                 if not bid or SHAPE[bid] != "crop":
@@ -1459,14 +1553,14 @@ class Interact:
             fk = {"oak": "oak_wide3" if rng.random() < 0.2 else "oak3", "birch": "birch3", "pine": "pine3", "jungle": "jungle3",
                   "acacia": "acacia3", "dark": "dark3", "maple": "oak3", "cherry": "cherry3", "palm": "palm3", "spruce": "spruce3",
                   "willow": "willow3", "redwood": "redwood3"}.get(kind, "oak3")
-            blocks = flora.tree3(fk, rng, s=0.8 + rng.random() * 0.25, max_t=max(8, min(flora.TALLEST3.get(fk, 20), 120 - y)))
+            blocks = flora.tree3(fk, rng, s=0.8 + rng.random() * 0.25, max_t=max(8, min(flora.TALLEST3.get(fk, 20), H - 8 - y)))
         elif getattr(self.s.wm, "version", 1) >= 2:
             # a world of generation 2 grows the trees of its own forests
             from ..world import flora
             fk = {"oak": "oak_big" if rng.random() < 0.25 else "oak", "birch": "birch", "pine": "spruce", "jungle": "jungle",
                   "acacia": "acacia", "dark": "dark", "maple": "maple_red", "cherry": "cherry", "palm": "palm", "spruce": "spruce",
                   "willow": "willow", "redwood": "redwood"}.get(kind, "oak")
-            blocks = flora.tree(fk, rng, max_t=max(8, min(flora.TALLEST.get(fk, 20), 120 - y)))
+            blocks = flora.tree(fk, rng, max_t=max(8, min(flora.TALLEST.get(fk, 20), H - 8 - y)))
         else:
             from ..world.terrain import _tree_blocks
             blocks = _tree_blocks(kind if kind in ("oak", "birch", "pine", "jungle", "acacia", "dark") else "oak", rng, 0)

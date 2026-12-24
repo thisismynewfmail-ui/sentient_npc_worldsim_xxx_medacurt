@@ -4,6 +4,7 @@
 // (world.js sunShadow: a 3 x 3 filter, faded out toward the map's edge).  Leaves cast dappled shadows through the
 // holes in their texture.  The light camera moves in whole texels so the shadows don't shimmer.
 import * as THREE from 'three';
+import { ANIM_GLSL } from './kit/anim.js';
 
 const SIZE = 2048;
 const EXTENT = 88;          // half the width of the square in blocks
@@ -12,10 +13,25 @@ const VERT = /* glsl */`
 in vec2 aUv;
 in float aLayer;
 out vec3 vUv;
+#ifdef KIT
+in vec4 aAnim;
+uniform float uTime;
+uniform float uWind;
+uniform vec3 uEye;                 // (whoever is looking: a watching eye casts the shadow it is seen to have)
+${ANIM_GLSL}
+void main() {
+  vUv = vec3(aUv / 4096.0, aLayer);
+  vec3 p = position, n = vec3(0.0, 1.0, 0.0);
+  vec3 cell = (modelMatrix * vec4(floor(aAnim.yzw / 128.0), 1.0)).xyz;
+  kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind, uEye - modelMatrix[3].xyz);
+  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
+}
+#else
 void main() {
   vUv = vec3(aUv / 16.0, aLayer);
   gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
-}`;
+}
+#endif`;
 const FRAG = /* glsl */`
 precision highp float;
 precision highp sampler2DArray;
@@ -34,9 +50,12 @@ export class SunShadows {
     depth.type = THREE.UnsignedIntType;
     depth.minFilter = depth.magFilter = THREE.NearestFilter;
     this.rt = new THREE.WebGLRenderTarget(SIZE, SIZE, { depthBuffer: true, depthTexture: depth, type: THREE.UnsignedByteType });
+    this.uEye = { value: new THREE.Vector3() };
     this.cam = new THREE.OrthographicCamera(-EXTENT, EXTENT, EXTENT, -EXTENT, 1, 700);
-    this.mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
-      uniforms: { uAtlas: game.world.materials.shared.uAtlas } });
+    const sh = game.world.materials.shared, mk = (kit) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
+      defines: kit ? { KIT: 1 } : {}, uniforms: { uAtlas: sh.uAtlas, uTime: sh.uTime, uWind: sh.uWind, uEye: this.uEye } });
+    this.mat = mk(false);
+    this.kitMat = mk(true);
     this.scene = new THREE.Scene();
     this.scene.matrixWorldAutoUpdate = false;
     this.proxies = new Map();          // chunk mesh -> its stand-in drawn with the depth material
@@ -52,12 +71,13 @@ export class SunShadows {
 
   _sync() {
     const seen = new Set();
+    const mt = this.game.world.materials;
     for (const m of this.game.world.group.children) {
-      if (m.material === this.game.world.materials.blend) continue;      // water and glass cast no shadow
+      if (m.material === mt.blend || m.material === mt.kitBlend || !m.visible) continue;      // water and glass cast no shadow
       seen.add(m);
       let p = this.proxies.get(m);
       if (!p) {
-        p = new THREE.Mesh(m.geometry, this.mat);
+        p = new THREE.Mesh(m.geometry, m.material === mt.kit ? this.kitMat : this.mat);
         p.matrixAutoUpdate = false;
         p.frustumCulled = false;
         this.proxies.set(m, p);
@@ -86,6 +106,7 @@ export class SunShadows {
     if (this.t > 0 && !moved) return true;
     this.t = 0.3;
     this.last.copy(at);
+    if (this.game.camera) this.uEye.value.copy(this.game.camera.position);
     this.lastSun.copy(sunDir);
     this._sync();
     // the light camera looks along the sun at the player, moved in whole texels so the shadows stay put

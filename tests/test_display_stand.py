@@ -459,12 +459,12 @@ def body_diff(a, b):
 
 def payload_tiles(data):
     magic, cx, cz, ver, tl = struct.unpack_from("<4siiII", data, 0)
-    off = struct.calcsize("<4siiII") + 16 * 16 * 128 * 3
+    off = struct.calcsize("<4siiII") + 16 * 16 * 192 * 3
     return json.loads(data[off:off + tl].decode("utf-8")), ver
 
 
 def tile_key(x, y, z):
-    return str((((x & 15) << 4) | (z & 15)) * 128 + y)
+    return str((((x & 15) << 4) | (z & 15)) * 192 + y)
 
 
 def tk(n):

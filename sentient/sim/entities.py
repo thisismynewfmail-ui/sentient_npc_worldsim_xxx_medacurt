@@ -42,11 +42,26 @@ def _top(world, x, y, z):
     return t
 
 
+BELT = B.KIT_ID["belt"]                              # a running conveyor (world/kit.py): what lies on it goes along
+BELT_V = 0.5                                         # blocks a second (the browser's belts run as fast: web/js/kit/anim.js)
+BELT_WAY = ((1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0))
+_TAKES = {B.KIT_ID["reclaimer"]: "burn", B.KIT_ID["shredder"]: "shred", B.KIT_ID["stamping_press"]: "press"}
+
+
+def belt_at(world, x, y, z):
+    """The way the running belt under something at (x, y, z) carries it, (dx, dz) in blocks a second - or None."""
+    xi, yi, zi = int(math.floor(x)), int(math.floor(y - 0.02)), int(math.floor(z))
+    if world.get(xi, yi, zi) != BELT:
+        return None
+    dx, dz = BELT_WAY[(world.get_meta(xi, yi, zi) or 0) & 3]
+    return dx * BELT_V, dz * BELT_V
+
+
 SKID = 5.0          # what a thing sent along the ground loses of its speed (m/s in a second)
 
 
 class ItemEntity:
-    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest", "dead", "skid")
+    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest", "dead", "skid", "end")
 
     def __init__(self, item, pos, vel=None, owner=None, pickup_delay=0.6, thrown_by=None):
         self.id = "i%d" % next(_ids)
@@ -59,6 +74,7 @@ class ItemEntity:
         self.thrown_by = thrown_by
         self.rest = False
         self.dead = None             # (what somebody had on them when they died: who - ai/spoils.py)
+        self.end = None              # (carried up against something by a belt: the cell of what it is - EntityManager._fed)
         self.skid = False            # (sent along the ground with a boot: it slides, instead of stopping where it comes down)
 
     def step(self, world, dt):
@@ -67,6 +83,18 @@ class ItemEntity:
         if self.rest and not _solid(world, self.pos[0], self.pos[1] - 0.05, self.pos[2]):
             self.rest = False
         if self.rest:
+            way = belt_at(world, *self.pos)
+            if way is None:
+                return
+            nx, nz = self.pos[0] + way[0] * dt, self.pos[2] + way[1] * dt
+            if not _solid(world, nx, self.pos[1], nz) or math.floor(self.pos[1]) + _top(world, nx, self.pos[1], nz) <= self.pos[1] + 0.02:
+                self.pos[0], self.pos[2] = nx, nz
+                # kept to the middle of the belt, whatever the turn it came round
+                c = 2 if way[0] else 0
+                mid = math.floor(self.pos[c]) + 0.5
+                self.pos[c] += max(-dt, min(dt, mid - self.pos[c])) * 0.6
+            else:
+                self.end = (int(math.floor(nx)), int(math.floor(self.pos[1])), int(math.floor(nz)))
             return
         self.vel[1] -= GRAV * dt
         for axis in (0, 2):
@@ -142,6 +170,7 @@ class EntityManager:
     def __init__(self, session):
         self.s = session
         self.items = {}
+        self._late = []              # (what a shredder has made, put down once the round of them is over)
 
     def drop(self, item, pos, vel=None, owner=None, delay=0.6, thrown_by=None):
         e = ItemEntity(item, pos, vel, owner, delay, thrown_by)
@@ -157,10 +186,47 @@ class EntityManager:
         dead = []
         for e in self.items.values():
             e.step(world, dt)
+            if e.end is not None:
+                if self._fed(e):
+                    dead.append(e.id)
+                e.end = None
             if e.age > 1800 and not e.item.get("fav"):
                 dead.append(e.id)
         for i in dead:
             self.items.pop(i, None)
+        while self._late:
+            it, p = self._late.pop()
+            self.drop(it, p, (0.0, 0.5, 0.0), None, 0.4)
+
+    def _fed(self, e):
+        """A belt has carried something up against what stands at its end: a chest or a crate takes it in; a furnace burns it, a
+        shredder makes scrap of it (put down on its other side).  True: it is gone."""
+        world = self.s.world
+        x, y, z = e.end
+        for yy in (y, y - 1):
+            b = world.get(x, yy, z)
+            if not b:
+                continue
+            how = _TAKES.get(b)
+            if how == "press":
+                return False
+            if how is not None:
+                self.s.app.broadcast({"t": "fx", "kind": "smoke" if how == "burn" else "sparks", "pos": [x + 0.5, yy + 1.0, z + 0.5]})
+                if how == "shred":
+                    from ..items import items as I
+                    n = max(1, int(e.item.get("n", 1)))
+                    dx, dz = x + 0.5 - e.pos[0], z + 0.5 - e.pos[2]
+                    d = math.hypot(dx, dz) or 1.0
+                    p = [x + 0.5 + dx / d * 1.1, yy + 0.9, z + 0.5 + dz / d * 1.1]
+                    if _solid(world, *p):
+                        p = [x + 0.5, yy + 1.1, z + 0.5]
+                    self._late.append((I.make("scrap_metal", max(1, n // 2)), p))
+                return True
+            if B.CONTAINER[b]:
+                put = getattr(getattr(self.s, "interact", None), "belt_into", None)
+                if put is not None and put((x, yy, z), e.item):
+                    return True
+        return False
 
     def near(self, pos, radius):
         r2 = radius * radius

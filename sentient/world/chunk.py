@@ -1,4 +1,4 @@
-"""Chunk storage: 16 x 128 x 16 blocks.
+"""Chunk storage: 16 x H x 16 blocks (H = 192; worlds were 128 blocks high until generation 4).
 
 ids  : array('H') of block ids, column-major: index = ((lx << 4) | lz) * H + y
 meta : bytearray, same indexing
@@ -9,7 +9,8 @@ Serialisation formats
   * to_client(): little-endian header + ids (uint16 LE) + meta, plus a JSON
     trailer with tile entities the client needs (sign text, flower genomes);
     the HTTP layer gzips it.
-  * to_save()/from_save(): zlib-compressed binary with all tile entities.
+  * to_save()/from_save(): zlib-compressed binary with all tile entities.  A chunk saved when worlds were 128 blocks
+    high ("SWS1") is read back into the taller column: the same blocks, air above them.
 """
 import json
 import struct
@@ -18,7 +19,8 @@ from array import array
 import sys
 
 CS = 16
-H = 128
+H = 192                 # the height of the world in blocks (web/js/shapes.js WORLD_H: the same)
+OLD_H = 128             # ... and what it was for generations 1 to 3: their generators never build above it
 COL = H
 VOL = CS * CS * H
 _LITTLE = sys.byteorder == "little"
@@ -207,27 +209,43 @@ class Chunk:
         if self.biomes is not None:
             extra["bio"] = bytes(self.biomes).hex()
         tj = json.dumps(extra, separators=(",", ":")).encode("utf-8")
-        raw = struct.pack("<4siiI", b"SWS1", self.cx, self.cz, len(tj)) + self._ids_bytes() + bytes(self.meta) + tj
+        raw = struct.pack("<4siiIH", b"SWS2", self.cx, self.cz, len(tj), H) + self._ids_bytes() + bytes(self.meta) + tj
         return zlib.compress(raw, 6)
 
     @classmethod
     def from_save(cls, data):
         raw = zlib.decompress(data)
         magic, cx, cz, tl = struct.unpack_from("<4siiI", raw, 0)
-        if magic != b"SWS1":
-            raise ValueError("bad chunk save")
         off = struct.calcsize("<4siiI")
+        if magic == b"SWS2":
+            (sh,) = struct.unpack_from("<H", raw, off)       # the height it was saved with
+            off += 2
+        elif magic == b"SWS1":
+            sh = OLD_H
+        else:
+            raise ValueError("bad chunk save")
+        vol = CS * CS * sh
         c = cls(cx, cz)
         ids = array("H")
-        ids.frombytes(raw[off:off + VOL * 2])
+        ids.frombytes(raw[off:off + vol * 2])
         if not _LITTLE:
             ids.byteswap()
-        c.ids = ids
-        off += VOL * 2
-        c.meta = bytearray(raw[off:off + VOL])
-        off += VOL
+        off += vol * 2
+        meta = bytearray(raw[off:off + vol])
+        off += vol
         extra = json.loads(raw[off:off + tl].decode("utf-8"))
-        c.tiles = {int(k): v for k, v in extra.get("tiles", {}).items()}
+        tiles = {int(k): v for k, v in extra.get("tiles", {}).items()}
+        if sh != H:
+            # saved in a world of another height: every column's blocks at their own heights, air above
+            n = min(sh, H)
+            for col in range(CS * CS):
+                c.ids[col * H:col * H + n] = ids[col * sh:col * sh + n]
+                c.meta[col * H:col * H + n] = meta[col * sh:col * sh + n]
+            c.tiles = {(i // sh) * H + i % sh: t for i, t in tiles.items() if i % sh < H}
+        else:
+            c.ids = ids
+            c.meta = meta
+            c.tiles = tiles
         c.touched = extra.get("touched", True)
         if extra.get("bio"):
             try:

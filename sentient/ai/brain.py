@@ -33,7 +33,10 @@ from . import spoils as SP                # ... and one that lies by somebody de
 from . import aftermath as AF             # ... and somebody it has been used on, to look after
 from . import law as LAW                  # ... and what a guard does about somebody who has done something
 from . import chase as CH                 # ... and somebody who comes for them, or runs after them
+from . import townlife_actions as TOWNLIFE   # ... the hours of the town they live in, and the things in their rooms
+from ..sim.townlife import TownLife as TOWN
 from . import traces as TRC               # ... and blood on the ground, with nobody by it
+from . import roadgang as RG              # ... and a lane or a road to be made, by whoever will come
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 from ..androids import hooks as ANDROIDS  # the androids (sentient/androids/): what one can do in the shape it is in, and what people do about them
 
@@ -111,15 +114,11 @@ class Brain:
         """Where the person 'should' be by the clock: returns dict of weights."""
         n = self.npc
         h = ctx.hour()
-        sh = n.d.get("sched") or {}
-        wake = sh.get("wake", 6.5)
-        bed = sh.get("bed", 22.0)
-        ws, we = sh.get("work", (8.0, 17.0))
-        night = h >= bed or h < wake
-        workday = ctx.day() % 6 != 5  # one rest day in six
-        working = workday and ws <= h < we and n.profession and n.age >= 16
-        meal = any(abs(h - m) < 0.75 for m in (wake + 0.5, 12.5, 18.5))
-        out = {"night": night, "working": working, "meal": meal, "evening": we <= h < bed, "h": h}
+        life = getattr(getattr(ctx, "s", None), "life", None)          # (their day, laid round the hours of the house they work in: sim/townlife.py)
+        sh = life.sched_of(n) if life is not None else dict({"wake": 6.5, "bed": 22.0, "work": (8.0, 17.0)}, **(n.d.get("sched") or {}))
+        out = TOWN.now_of(sh, h, ctx.day())
+        out["working"] = bool(out["working"] and n.profession and n.age >= 16)          # (one rest day in six)
+        out["meal"] = any(abs(h - m) < 0.75 for m in (sh["wake"] + 0.5, 12.5, 18.5))
         return ANDROIDS.schedule(n, out) if n.d.get("android") else out
 
     def candidates(self, ctx):
@@ -369,6 +368,7 @@ class Brain:
             add(willing * 0.6 + (0.3 if trade and sch["working"] else 0), A.Build,
                 ("The town needs hands on the new %s" % kind) if proj[1].get("kind") != "addition" else "Let's brighten up the street",
                 project=proj[1], town=proj[0], joined=joined)
+        RG.candidate(self, ctx, n, add, sch)                     # a lane or a high road being made (generation 4: ai/roadgang.py)
         # a store owner whose town now has the refined materials improves their profession block
         if job and n.age >= 18 and sch["working"] and hasattr(ctx, "station_to_upgrade"):
             sta = ctx.station_to_upgrade(n)
@@ -477,7 +477,7 @@ class Brain:
         if piety > 0.3 and m.needs["spirituality"] < 0.6:
             pew = ctx.find_seat(n, "worship")
             if pew:
-                add((1 - m.needs["spirituality"]) * piety * 1.1, A.SitAt, "I should pray", anchor=pew, what="pray")
+                add((1 - m.needs["spirituality"]) * piety * 1.1, A.SitAt, "I should pray", anchor=pew[1], building=pew[0], what="pray")
         # --- curiosity: sticks, rocks, dropped things ------------------------------------
         item = ctx.interesting_item(n)
         if item:
@@ -509,6 +509,8 @@ class Brain:
             add(trip[0], A.Travel, trip[1], dest=trip[2], dest_town=trip[3])
         add(0.12, A.Wander, "Let's stretch my legs")
         add(0.08, A.Idle, "Just a moment")
+        # --- the hours of the town: closing up, opening, an evening out; and the things in the room they are in
+        TOWNLIFE.candidates(self, ctx, n, add, sch, exposed)
         # --- explorers v2: out on an expedition (or a miner who saw ore in the rock): see ai/journey.py -------------
         JOURNEY.candidates(self, ctx, n, out, add, sch, exposed)
         # --- the Hollow near: terror of them, the curfew, the missing searched for, a captive in their pens ---------

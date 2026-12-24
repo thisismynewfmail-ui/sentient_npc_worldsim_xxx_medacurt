@@ -332,6 +332,12 @@ item("tea_leaves", "Tea Leaves", "material", value=2.0, sprite=spr("leaf", "#4a7
 food("mushroom_red_item", "Red Cap Mushroom", 1, value=0.5, sprite=spr("mushroom", "#d02020", "#f0f0f0"), tags=["mushroom", "forage"],
      poison=0.6, nausea=0.5)
 food("mushroom_brown_item", "Brown Mushroom", 2, value=0.4, sprite=spr("mushroom", "#8a6040", "#e0d0b0"), tags=["mushroom", "forage"])
+food("cactus_fruit", "Cactus Fruit", 2, 3, value=1.2, sprite=spr("berries", "#d0406a", "#5c8a4c"), tags=["fruit", "forage"])
+food("agave_heart", "Agave Heart", 3, 1, value=1.4, sprite=spr("lump", "#c8d0a0", "#7f9d86"), tags=["forage"])
+food("kelp_frond", "Kelp Frond", 1, value=0.4, sprite=spr("leaf", "#6f7a2e"), tags=["forage", "sea"])
+food("clam_meat", "Clam Meat", 3, value=2.0, sprite=spr("meat", "#e8c8b0", "#f4e8e0"), tags=["meat", "raw", "sea"], poison=0.08)
+item("pearl", "Pearl", "gem", value=60.0, sprite=spr("gem", "#f4f0ea", "#ffffff"), tags=["gem", "luxury", "sea"])
+item("shell_grit", "Shells", "material", value=0.5, sprite=spr("dust", "#e8dcc8", "#c8a8b0"), tags=["sea", "lime"])
 food("glowcap", "Glowcap", 1, value=3.0, sprite=spr("mushroom", "#40e0d0", "#a0f0f0"), tags=["mushroom", "rare"], hallucinogen=0.5)
 for _d, _n, _alc, _hex, _v, _spr in (("ale", "Ale", 0.05, "#c08a30", 2, "mug"), ("beer", "Lager", 0.05, "#e0c040", 2, "mug"),
                                      ("stout", "Stout", 0.07, "#2a1a10", 3, "mug"), ("mead", "Mead", 0.12, "#f0b030", 5, "bottle"),

@@ -97,7 +97,7 @@ def world(seed):
     X.p.body.immortal = True
     X.s.explorers.step = lambda dt: None                                     # (and nobody sets out for the hills in the middle of it)
     env = X.s.weather.env_at
-    X.s.weather.env_at = lambda pos: dict(env(pos), temp_c=max(17.0, env(pos)["temp_c"]), wet=0.0, raining=False)     # (nor goes in to the fire)
+    X.s.weather.env_at = lambda pos, **kw: dict(env(pos), temp_c=max(17.0, env(pos)["temp_c"]), wet=0.0, raining=False)     # (nor goes in to the fire)
     X.s.clock.t = ((X.s.clock.day + 11 / 24.0) - 0.25) * 1200.0
     bc = app.broadcast
 

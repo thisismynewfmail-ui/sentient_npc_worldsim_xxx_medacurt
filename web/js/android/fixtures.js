@@ -12,9 +12,10 @@ import * as THREE from 'three';
 import { clamp } from '../util.js';
 import { build, stand, free } from './machines.js';
 import { loose } from './model.js';
+import { WORLD_H } from '../shapes.js';
 import { parseLook, KEYS } from './designs.js';
 
-const H = 128, NEAR = 58, FAR = 70, KEEP = 56;               // metres: built within NEAR of the camera, freed past FAR; so many shapes kept
+const H = WORLD_H, NEAR = 58, FAR = 70, KEEP = 56;               // metres: built within NEAR of the camera, freed past FAR; so many shapes kept
 // the ones that are fitted to the head that is in them: a band at its brow, hooks at its lids (dark.js)
 const SHAPED = new Set(['head_merry', 'head_proxy', 'head_dreamer', 'head_overseer', 'head_litany', 'head_judge', 'head_saint', 'head_loyal', 'head_threnody', 'head_knell', 'head_planter', 'head_switch', 'head_numbers']);
 const STATIONS = ['assembly_cradle', 'android_desk', 'recycler_press'];

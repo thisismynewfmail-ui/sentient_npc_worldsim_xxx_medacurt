@@ -46,18 +46,18 @@ def main():
         print(('ok   ' if cond else 'FAIL ') + msg)
         ok = ok and cond
     cx, cz = int(p.pos[0]) >> 4, int(p.pos[2]) >> 4
-    for dx in range(-4, 5):
-        for dz in range(-4, 5):
+    for dx in range(-5, 6):
+        for dz in range(-5, 6):
             w.request(cx + dx, cz + dz)
-    for dx in range(-4, 5):
-        for dz in range(-4, 5):
+    for dx in range(-5, 6):
+        for dz in range(-5, 6):
             w.wait_chunk(cx + dx, cz + dz, 30)
     for _ in range(5):
         s._tick(0.05)
     tid = reg.town_at(p.pos[0], p.pos[2])['id']
     # ---- 1) a house becomes a butchery when a butcher's block goes in
     houses = [e for e in reg.buildings[tid] if e['kind'] in ('house', 'farmhouse') and e['status'] == 'built' and not e.get('store')
-              and math.hypot((e['x0'] + e['x1']) / 2 - p.pos[0], (e['z0'] + e['z1']) / 2 - p.pos[2]) < 55]
+              and math.hypot((e['x0'] + e['x1']) / 2 - p.pos[0], (e['z0'] + e['z1']) / 2 - p.pos[2]) < 74]
     check(bool(houses), 'a house near the start (%d)' % len(houses))
     e = houses[0]
     # a free floor cell inside, with room to stand beside it

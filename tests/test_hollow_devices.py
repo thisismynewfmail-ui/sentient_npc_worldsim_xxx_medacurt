@@ -117,7 +117,7 @@ const reg = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/reg.json'), 'utf8'));
 const out = {};
 const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 // ---- a stand-in world
-const H = 128;
+const H = 192;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 function makeWorld() {
   const chunks = new Map();
@@ -762,7 +762,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="hollow_devices_")
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        for sub in ("", "hollow", "weapons"):
+        for sub in ("", "hollow", "weapons", "kit"):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):
