@@ -2,3 +2,10 @@ SKIP (not there yet) tests/test_hollow_castes2.py
 SKIP (not there yet) tests/test_hollow_floor2.py
 SKIP (not there yet) tests/test_hollow_factory_world.py
 [tests/test_hollow_site2.py] test_hollow_site2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18346_test_hollow_site2.log
+[tests/test_hive_gen.py] test_hive_gen rc=0 78s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18336_test_hive_gen.log
+[tests/test_hollow.py] test_hollow rc=1 335s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18319_test_hollow.log
+[tests/test_hollow_route.py] test_hollow_route rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18344_test_hollow_route.log
+[tests/test_persistence.py] test_persistence rc=1 53s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18430_test_persistence.log
+[tests/test_hollow_creative.py] test_hollow_creative rc=0 87s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18328_test_hollow_creative.log
+[tests/test_hollow_holds.py] test_hollow_holds rc=0 115s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18324_test_hollow_holds.log
+[tests/smoke_server.py] smoke_server rc=0 19s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18479_smoke_server.log

@@ -9,3 +9,8 @@
 6 5987082 test_hollow_factory_client.py: 64 bytes a frame for each kind's own frame(), 64 a device for the renderer
 5 96ed3bc 5987082 every time bound of cantor2, economy, factory_client goes by a fixed piece of work of the same run (47 live kinds: 1.85-1.97 ms a decision of the 3.0)
 7 06dd860 test_hollow_chores.py K: the fallback judged without the tables; every row's point 0.3 m clear of her body, and so the hands that work it
+10-12, 14 2a6ff4c4 e27afed2 (merged): a mechanism's suite builds its hive of the fourteen first kinds, or `with hollowstand.lives(on=())`; v2_hive(H) builds the live kinds; the clue left out of the safety suite's "nothing changed"
+13 adf0952d (merged): the creative suite works any machine's panel as a player does (first allowed argument, the release's steps in turn)
+5 78803e90 econz, tools, panel_math and the background suite's B6 timed by the processor against a fixed piece of work; SuiteClock.judge(children=True) counts Node
+9 08e2f347 `test_hollow_factory_client.py --kind <key>` runs to its end (it died of a NameError before the last checks)
+5 3f2c8afa the panel suites' 0.3 ms and 1.1 ms the same way: nine kinds were red for the machine's load alone
