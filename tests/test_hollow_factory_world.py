@@ -681,6 +681,7 @@ def u13_vaults():
             w.blocks[(x, y, z)] = bid
             w.tiles.pop((x, y, z), None)
         w.set = set_
+        w.tile_changed = lambda x, y, z: True
         H.hive_at = lambda pos, r_=None, pad=0.0: hive
         man = types.SimpleNamespace(on_block_broken=lambda *a: HollowManager.on_block_broken(H, *a))
         s.breaker = types.SimpleNamespace(world=w, rng=random.Random(5), subsystems=[man], entities=types.SimpleNamespace(
@@ -775,7 +776,7 @@ const reg = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const THREE = await import('three');
 const { setup } = await import('./shapes.mjs');
 setup(reg.blocks);
-const { World, VOL } = await import('./world.mjs');
+const { World, VOL, H } = await import('./world.mjs');
 const { Player } = await import('./player.mjs');
 const id = Object.fromEntries(reg.blocks.map((b) => [b.name, b.id]));
 function look({ slots = [], body = null, ent = null, chest = false, wall = 0, down = [], frames = 3, press = 'KeyE' }) {
@@ -786,7 +787,7 @@ function look({ slots = [], body = null, ent = null, chest = false, wall = 0, do
     'SWC1'.split('').forEach((ch, i) => dv.setUint8(i, ch.charCodeAt(0)));
     dv.setInt32(4, cx, true); dv.setInt32(8, cz, true); dv.setUint32(12, 1, true); dv.setUint32(16, 0, true);
     const ids = new Uint16Array(buf, 20, VOL);
-    for (let i = 0; i < 256; i++) for (let y = 0; y < 60; y++) ids[i * 128 + y] = id.stone;
+    for (let i = 0; i < 256; i++) for (let y = 0; y < 60; y++) ids[i * H + y] = id.stone;
     w._ingest(cx, cz, buf);
   }
   if (wall) for (let x = 4; x <= 12; x++) for (let y = 60; y <= 64; y++) w.set(x, y, 8 + wall, id.stone, 0);
@@ -1171,12 +1172,12 @@ def use_key_js():
     tmp = tempfile.mkdtemp(prefix="hollow_use_js_")
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        for sub in ("", "weapons", "android"):
+        for sub in ("", "weapons", "android", "kit", "far", "fauna", "folk"):
             src, to = os.path.join(ROOT, "web", "js", sub), os.path.join(tmp, sub)
             os.makedirs(to, exist_ok=True)
             for name in sorted(f for f in os.listdir(src) if f.endswith(".js")):
                 with open(os.path.join(src, name), encoding="utf-8") as f:
-                    txt = re.sub(r"from '(\.\.?/[a-z0-9_/]+)\.js'", r"from '\1.mjs'", f.read())
+                    txt = re.sub(r"(from|import) '(\.\.?/[a-z0-9_/]+)\.js'", r"\1 '\2.mjs'", f.read())
                 with open(os.path.join(to, name[:-3] + ".mjs"), "w", encoding="utf-8") as f:
                     f.write(txt.replace("from 'three'", "from '%s'" % three))
         with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
