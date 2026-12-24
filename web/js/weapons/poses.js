@@ -379,7 +379,7 @@ const POSES = {
   // ---- a shot
   jump(t, f, s) {
     const a = smooth(t / 0.07) * (1 - smooth((t - 0.22) / 0.25)), h = smooth((t - 0.3) / 0.2);
-    O.quick = 2.4; O.dy = 1.7 * sin(PI * clamp(t / 0.26)) * (O.moving || O.busy ? 0 : 1);
+    O.quick = 2.4; O.dy = (O.short ? 1.2 : 1.7) * sin(PI * clamp(t / 0.26)) * (O.moving || O.busy ? 0 : 1);
     armMix(s, [0.85, -0.6, 0.75, 1.6], HEART, h); armMix(-s, [0.8, -0.6, 0.8, 1.5], [0.45, 0.2, 0.2, 1.3], h);
     legs(0.3 * a + 0.1, 0.65 * a + 0.24, 0.25 * a + 0.12, 0.03);
     P.headX = 0.22 * a - 0.08 * h; if (!O.busy) { P.shLZ -= 0.1 * a; P.shRZ += 0.1 * a; }
@@ -470,7 +470,7 @@ const POSES = {
     // it is for as soon as they can be
     const k = smooth(t / 0.36) * (1 - smooth((t - 0.5) / 0.4)), g = smooth((t - 0.1) / 0.2) * (1 - smooth((t - 0.44) / 0.2));
     O.amp = 0.2; O.quick = 2.2;
-    leg(s, 1.35 * k, 2.35 * k, 0.75 * k, 0.1); leg(-s, 1.6 * k, 2.1 * k, 0.45 * k, 0.12);
+    leg(s, 1.35 * k, (O.short ? 2.5 : 2.35) * k, 0.75 * k, 0.1); leg(-s, (O.short ? 1.8 : 1.6) * k, (O.short ? 2.35 : 2.1) * k, 0.45 * k, 0.12);
     armMix(s, HANG, [1.5, 0.05, 0.05, 0.12], k); armMix(-s, HANG, [-0.55, 0, 0.42, 0.35], k);
     P.headX = mix(-0.75 * k, 0.12, g); P.chestY += 0.2 * s * k; P.spineZ += 0.06 * s * k;
     return 1.28 * k;
@@ -669,7 +669,7 @@ const POSES = {
     P.headZ = 0.12 * s * k; P.pelvisZ += 0.05 * s * k; return -0.03 * k;
   },
   nod(t, f, s) {
-    const k = smooth(t / 0.18) * (1 - smooth((t - 0.75) / 0.4)); O.amp = 0; P.headX = 0.34 * k; P.headY = 0.06 * s * k; return 0.03 * k;
+    const k = smooth(t / 0.18) * (1 - smooth((t - 0.75) / 0.4)); O.amp = 0; P.headX = 0.34 * k; P.headY = 0.06 * s * k; P.chestX += 0.17 * k; return 0.2 * k;
   },
   salute(t, f, s) {
     // two fingers to the brow, and away

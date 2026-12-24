@@ -983,7 +983,7 @@ const thing = (w, p, vel) => { const s = { id: 'i1', type: 'item', k: 'wpn_' + w
     frame(S, m) {
       const L = lies(S, 'i1'), q = `${at} ${S.t.toFixed(2)}`; if (!L) { if (S.t > 0.4) worst(R, 'gone', 1, q); return; }
       const g = L.w.group, b = L.w.asset.bbox, toe = m.j.ankleR.localToWorld(new THREE.Vector3(0, -0.6, -2.6)), d = g.localToWorld(b.clampPoint(g.worldToLocal(toe.clone()), new THREE.Vector3())).distanceTo(toe), P = S.E.map.get('i1').obj.position;
-      if (S.t > T0 && d < near[0]) near = [d, S.t]; if (moved === null && Math.hypot(P.x - first[0], P.z - first[2]) > 0.04) moved = S.t;
+      if (S.t > T0 && d <= near[0] + 1e-3) near = [Math.min(d, near[0]), S.t]; if (moved === null && Math.hypot(P.x - first[0], P.z - first[2]) > 0.04) moved = S.t;
       if (S.t > T0) { let lo = 9; for (let i = 0; i < 8; i++) lo = Math.min(lo, corner(b, i).applyMatrix4(g.matrixWorld).y); worst(R, 'in', -lo, q); worst(R, 'over', lo, q); const Q = L.group.quaternion.clone(); if (q0) spun += Q.angleTo(q0); q0 = Q; }
       const [low, who] = lowest(m); worst(R, 'body', -low, `${who} ${q}`); } });
     worst(R, 'gap', near[0], at); if (moved === null) worst(R, 'stays', 1, at); else worst(R, 'apart', Math.abs(moved - near[1]), at); if (spun < least[0]) least = [+spun.toFixed(2), at];

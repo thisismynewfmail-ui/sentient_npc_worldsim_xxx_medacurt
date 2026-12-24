@@ -861,6 +861,7 @@ table.grid tr:hover td { background: rgba(201, 161, 96, .07); }
 .talkwin .npc-head .col > .col > div:last-child { grid-column: 1 / -1; margin-top: 3px; }
 .talkwin .meter .ml { width: 58px; }
 .talkwin .parley:not(:empty) { margin-top: 7px; padding: 6px 10px; }
+.fig-both { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; } .fig-side { flex: 1 1 430px; min-width: 0; }
 .fig-row { display: flex; gap: 18px; align-items: center; margin: 4px 0 10px; }
 .fig-row canvas.npc-live { width: 200px; height: 300px; border: 2.5px solid transparent; border-radius: 18px; background: radial-gradient(ellipse at 50% 35%, #2c3a2a 0%, #0c0f0b 75%) padding-box, var(--frame) border-box; }
 .fig-layers { display: grid; gap: 5px; font-size: 13px; }

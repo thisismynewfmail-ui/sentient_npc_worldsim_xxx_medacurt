@@ -290,7 +290,7 @@ def scan_blocks(world, n, radius=16, columns=72, k=0, built=None):
     the columns around them."""
     out = {"ore": [], "cave": [], "water": []}
     px, py, pz = n.pos
-    eye = (px, py + n.eye_height(), pz)
+    eye = (px, py + (n.eye_height() if hasattr(n, "eye_height") else 1.25 if n.crouch else 1.62), pz)
     sw = _sweep(radius)
     i0 = (k * columns) % len(sw)
     cols = sw[i0:i0 + columns]

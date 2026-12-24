@@ -225,13 +225,15 @@ export class FolkFace {
 
   _blood(w) {
     const y = this.my, o = this.seed % 2 ? -1 : 1, red = [150, 12, 18], dark = [106, 5, 11], run = (x, a, b, wd) => { for (let q = a; q < b; q++) for (let k = 0; k < wd; k++) this._set(x + k + Math.sin(q * 0.7) * 0.5, q, q > b - 3 || k === wd - 1 ? dark : red, 0.94); };
-    if (w.includes('n')) { this._oval(32 + o * 1.5, this.bot + 2, 1.8, 1.2, dark); run(31 + o * 2, this.bot + 2, y + 5.5, 3); run(31 - o * 2, this.bot + 2, y - 1, 2); }
-    if (w.includes('m')) { for (let x = 27; x < 37; x++) this._set(x, y, red, 0.6); run(32 + o * 4, y, Math.min(64, y + 7), 3); run(31 - o * 4, y, y + 3, 2); }
+    if (w.includes('n')) { this._oval(32 + o * 1.5, this.bot + 2, 1.8, 1.2, dark); run(30 + o * 2, this.bot + 2, Math.min(64, y + 7), 4); run(31 - o * 3, this.bot + 2, y + 3, 3); for (let x = 27; x < 37; x++) this._set(x, y - 1, red, 0.55); }
+    if (w.includes('m')) { for (let x = 25; x < 39; x++) { this._set(x, y, red, 0.8); this._set(x, y + 1, dark, 0.7); } run(31 + o * 4, y, 64, 4); run(30 - o * 5, y, Math.min(64, y + 5), 3); }
   }
 
   // none at rest; then as small as will do: a stroke of two texels whose ends step up or down, or an open block
   _mouth(a) {
-    const y0 = Math.round(this.my), S = (x, y, c, k) => this._set(x, y, c, k), lip = this.lip, line = this.paint ? ramp(lip, -0.3) : mix(ramp(this.skin, -0.5), [150, 50, 58], 0.4), w = Math.max(2, Math.round(a.mw * 1.15)), sk = a.j ? (this.seed % 2 ? 2 : -2) : Math.round(a.ms), mo = a.j ? Math.max(0.3, a.mo) : a.mo, X = 32 + sk;
+    const y0 = Math.round(this.my), S = (x, y, c, k) => this._set(x, y, c, k), lip = this.lip, line = this.paint ? ramp(lip, -0.3) : mix(ramp(this.skin, -0.5), [150, 50, 58], 0.4), w = Math.max(2, Math.round(a.mw * 1.15)), sk = a.j ? (this.seed % 2 ? 4 : -4) : Math.round(a.ms), mo = a.j ? Math.max(0.55, a.mo) : a.mo, X = 32 + sk;
+    // (a jaw that is broken: hanging open, out to one side, and that side of it swollen dark)
+    if (a.j) { const cx = 32 + Math.sign(sk) * 17; for (let y = Math.floor(y0 - 5); y < 64; y++) for (let x = cx - 9; x < cx + 9; x++) { const r = Math.hypot((x + 0.5 - cx) / 9, (y + 0.5 - y0 - 1) / 6); if (r < 1) S(x, y, r < 0.55 ? [122, 44, 84] : [184, 84, 100], r < 0.55 ? 0.6 : 0.42); } }
     const say = Math.max(this.mouthOn, clamp(Math.abs(a.mc - ZERO.mc) * 2.2 - 0.9), a.ms ? 1 : 0, a.wob, a.puff ? 1 : 0);
     if (mo < 0.1) {
       if (say < 0.15) return; const up = a.mc > 0.75 ? -2 : a.mc > 0.5 ? -1 : a.mc < -0.75 ? 2 : a.mc < -0.12 ? 1 : 0, lips = this.paint || this.full > 0.5;
