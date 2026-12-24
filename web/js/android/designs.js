@@ -148,6 +148,19 @@ export const DESIGNS = {
     choir: { pal: { s: '#4a2c2a', s2: '#7a6a50', a: '#a08040', g: '#ffdca0' }, form: 'choir', head: 'conductor', face: 'jaw', arm: 'baton', lens: 2, logo: 'note' },
     paviour: { pal: { s: '#5c5e5a', s2: '#44464a', a: '#b08a2c', g: '#ffc860' }, form: 'paviour', head: 'castblock', face: 'cast', arm: 'stamp', lens: 2, logo: 'cone' },
     courser: { pal: { s: '#4a4642', s2: '#6c665c', a: '#6a3a2a', g: '#e8f4ff' }, form: 'courser', head: 'bareskull', face: 'bare', arm: 'blade', lens: 2, logo: 'tower' },
+    // (nowhere but in the great works of a metropolis: in the order catalog.py has them)
+    overseer: { pal: { s: '#2e3a34', s2: '#4c5a50', a: '#a5813c', g: '#bfe6d8' }, form: 'overseer', head: 'greenshade', face: 'cluster', arm: 'glove', lens: 2, logo: 'eye' },
+    stoker: { pal: { s: '#33302e', s2: '#4e3c30', a: '#8a3a1c', g: '#ffa640' }, form: 'stoker', head: 'firebox', face: 'ember', arm: 'wire', lens: 2, logo: 'flame' },
+    gibbon: { pal: { s: '#4a3a34', s2: '#6a5648', a: '#a8803a', g: '#ffe2a8' }, form: 'gibbon', head: 'flatcap', face: 'iris', arm: 'web', lens: 2, logo: 'wrench' },
+    shears: { pal: { s: '#3a3436', s2: '#5c3522', a: '#a97f36', g: '#e6eef4' }, form: 'shears', head: 'thimble', face: 'slots', arm: 'blade', lens: 2, logo: 'skull' },
+    hod: { pal: { s: '#6a5a40', s2: '#4a3e30', a: '#8a5a34', g: '#ffd890' }, form: 'hod', head: 'sackcloth', face: 'hood', arm: 'grabber', lens: 2, logo: 'recycle' },
+    looker: { pal: { s: '#4a2c1a', s2: '#6a5a48', a: '#a88444', g: '#a8d8ff' }, form: 'looker', head: 'eyepiece', face: 'iris', arm: 'lens', lens: 2, logo: 'eye' },
+    scribe: { pal: { s: '#2e3036', s2: '#cfc4a6', a: '#a5823c', g: '#ffe8b8' }, form: 'scribe', head: 'blotter', face: 'letterbox', arm: 'paper', lens: 2, logo: 'crown' },
+    mastiff: { pal: { s: '#3a2622', s2: '#55504a', a: '#a02a20', g: '#ff6a3a' }, form: 'mastiff', head: 'lodestone', face: 'teeth', arm: 'clamp', lens: 2, logo: 'tower' },
+    maestro: { pal: { s: '#17161a', s2: '#5a1f1a', a: '#a88442', g: '#ffdca0' }, form: 'maestro', head: 'kapellkopf', face: 'jaw', arm: 'baton', lens: 2, logo: 'note' },
+    gleaner: { pal: { s: '#c6bdae', s2: '#a07a63', a: '#a5813c', g: '#ffd27a' }, form: 'gleaner', head: 'marble', face: 'bare', arm: 'glove', lens: 2, logo: 'recycle' },
+    milliner: { pal: { s: '#b9a98c', s2: '#5a1c28', a: '#a88444', g: '#ffd8c0' }, form: 'milliner', head: 'standhead', face: 'cast', arm: 'paper', lens: 2, logo: 'mask' },
+    drayman: { pal: { s: '#4a4434', s2: '#5a3820', a: '#a07a2c', g: '#ffc86a' }, form: 'drayman', head: 'topper', face: 'bridle', arm: 'flail', lens: 2, logo: 'wheat' },
   },
 };
 

@@ -97,8 +97,9 @@ export const NODES = 120;
 // parts: [{geo, hose: is it a round of a hose (its corner's place along it and round it by its number)}] -> one geometry, its attributes as small as they go
 // (graded: the big faces first, so that from far off only so many of them need be drawn: userData.lod, how many corners at each step away)
 export const GRADES = [0.9, 0.24, 0.05];
-function grade(I, P, k = 1) {
-  const C = [[], [], [], []]; for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, s = Math.sqrt(x * x + y * y + z * z) * 0.5 * k; C[s > GRADES[0] ? 0 : s > GRADES[1] ? 1 : s > GRADES[2] ? 2 : 3].push(I[i], I[i + 1], I[i + 2]); }
+// D: which node a corner is of, and whether that is a round of a hose - those are drawn from everywhere: how big they are is not in P
+function grade(I, P, k = 1, D = null) {
+  const C = [[], [], [], []]; for (let i = 0; i < I.length; i += 3) { if (D && D[I[i] * 4 + 1]) { C[0].push(I[i], I[i + 1], I[i + 2]); continue; } const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, s = Math.sqrt(x * x + y * y + z * z) * 0.5 * k; C[s > GRADES[0] ? 0 : s > GRADES[1] ? 1 : s > GRADES[2] ? 2 : 3].push(I[i], I[i + 1], I[i + 2]); }
   let q = 0; const lod = []; for (const L of C) { I.set(L, q); q += L.length; lod.push(q); } return lod;
 }
 function bakeGeo(parts) {
@@ -113,7 +114,7 @@ function bakeGeo(parts) {
     }
     for (let i = 0; i < idx.length; i++) I[k++] = idx[i] + v; v += n;
   });
-  const hosed = parts.some((p) => p.hose), lod = hosed ? null : grade(I, P); const g = new THREE.BufferGeometry(), S = (name, a, s, norm = false) => g.setAttribute(name, new THREE.BufferAttribute(a, s, norm)); S('position', P, 3); S('normal', N, 4, true); S('uv', U, 2); S('aCol', C, 4, true); S('aFx', F, 4); S('aPat', T, 4); S('aPt', B, 4); S('aNode', D, 4); g.setIndex(new THREE.BufferAttribute(I, 1)); g.userData.lod = lod; return g;
+  const lod = grade(I, P, 1, D); const g = new THREE.BufferGeometry(), S = (name, a, s, norm = false) => g.setAttribute(name, new THREE.BufferAttribute(a, s, norm)); S('position', P, 3); S('normal', N, 4, true); S('uv', U, 2); S('aCol', C, 4, true); S('aFx', F, 4); S('aPat', T, 4); S('aPt', B, 4); S('aNode', D, 4); g.setIndex(new THREE.BufferAttribute(I, 1)); g.userData.lod = lod; return g;
 }
 // parts as above; o.lit: each has a light of its own.   put(i, matrix, power | light, how far its belt has run, cut | torch)   hose(i, 16 numbers)
 export class Baked {

@@ -87,13 +87,18 @@ class Staff:
 
     def hire(self, p, beats=None):
         """All of them, or those that are missing."""
+        for d, post in self.drawn(p, beats):
+            self.m.register(d, post[:3], post[3])
+
+    def drawn(self, p, beats=None):
+        """[(somebody who works here, on paper so far; their post)]"""
         from .. import maker as MK
         from .. import populate as PO
         e = p.entry
         t = self.m.works.town_of(e) if e else {}
         T = PO.Town(self.m, t) if t.get("id") else None
         rng = random.Random(p.rng.getrandbits(32))
-        mans = list(TK.MANNERS)
+        mans, out = list(TK.MANNERS), []
         rng.shuffle(mans)
         for i, (beat, _, cls) in enumerate(b[:3] for b in BEATS[p.lay.name]):
             if beats is not None and beat not in beats:
@@ -121,7 +126,8 @@ class Staff:
             d.setdefault("stats", {})["courage"] = 0.85
             if mdl is None:
                 self.dress(rng, d)
-            self.m.register(d, ad["post"][:3], ad["post"][3])
+            out.append((d, list(ad["post"])))
+        return out
 
     @staticmethod
     def dress(rng, d):
@@ -134,11 +140,18 @@ class Staff:
         """Which of them is missing: its beat;  None: nobody."""
         return next(iter(p.gap), None)
 
-    def enlisted(self, p, s, beat):
-        """Off the bench, and to its place."""
+    def enlisted(self, p, s, beat, d=None):
+        """Off the bench, and to its place: whoever was put together there, and nobody else (stations2.py Recruit)."""
         if beat:
             p.gap.pop(beat, None)
-            self.hire(p, (beat,))
+        if d is None:
+            return self.hire(p, (beat,)) if beat else None
+        q = p.lay.st[s["id"]]
+        dx, dz = LY.turn((0.0, -0.25), q["f"])
+        at, yaw = p.pl.p(q["x"] + dx, q["h"] + 0.17, q["z"] + dz), (0.0, -math.pi / 2, math.pi, math.pi / 2)[p.pl.face(q["f"])]
+        self.m.register(d, at, yaw)
+        if not beat:
+            p.count_["made"] = p.count_.get("made", 0) + 1
 
     # ------------------------------------------------------------------ who is about
     def here(self, p):

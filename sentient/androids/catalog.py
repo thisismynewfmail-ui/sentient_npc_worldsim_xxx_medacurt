@@ -288,5 +288,5 @@ SLOT_SHARE = {"head": 0.5, "torso": 0.2, "l_arm": 0.08, "r_arm": 0.08, "l_leg": 
 def client_catalog():
     """What the browser needs to name things (App.registry): the looks themselves are web/js/android/designs.js's."""
     return {"classes": [{"key": c, "label": CLASS[c]["label"], "short": CLASS[c]["short"], "wears": CLASS[c]["wears"], "blurb": CLASS[c]["blurb"],
-                         "models": [{"key": m["key"], "name": m["name"], "maker": m["maker"], "year": m["year"], "tier": m["tier"], "blurb": m["blurb"]}
+                         "models": [dict({"key": m["key"], "name": m["name"], "maker": m["maker"], "year": m["year"], "tier": m["tier"], "blurb": m["blurb"]}, **({"w": 1} if m["key"] in WORKS_ONLY else {}))
                                     for m in MODELS[c]]} for c in CLASSES]}

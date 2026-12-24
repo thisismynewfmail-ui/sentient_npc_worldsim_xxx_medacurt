@@ -1,8 +1,9 @@
-// The yard machines: twenty frames with one job each, put together out of what was left over.
+// The yard machines: twenty frames with one job each, put together out of what was left over - and twelve more that only the great works of a metropolis has (frames3.js).
 import { Rig, RIB } from './yard.js';
 import { FRAMES1 } from './frames1.js';
 import { FRAMES2 } from './frames2.js';
-const FORMS = { ...FRAMES1, ...FRAMES2 };
+import { FRAMES3 } from './frames3.js';
+const FORMS = { ...FRAMES1, ...FRAMES2, ...FRAMES3 };
 export const FORM_KEYS = Object.keys(FORMS);
 const WAS = { stork: 'gibbet', panecrab: 'glazier' };
 

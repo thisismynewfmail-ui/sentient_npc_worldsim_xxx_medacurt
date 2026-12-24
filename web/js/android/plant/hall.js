@@ -39,11 +39,11 @@ export class Hall {
   scan(n) {
     const W = this.v.game.world; if (!W) return false; const N = this.cn * this.n;
     for (; n-- > 0; this.i++) {
-      if (this.i >= N) { this.i = 0; const whole = !this.hole; this.hole = false; let d = 0; for (let q = 0; q < N; q++) if (Math.abs(this.next[q] - this.top[q]) > 0.01) d++; if (whole && d) { this.top.set(this.next); this.dirty = true; } if (whole && this.many) this.windows(); return whole; }
+      if (this.i >= N) { this.i = 0; let whole = !this.hole; if (this.many && this.hole && (!this.ready || this.part)) { let far = 0, all = 0; for (let q = 0; q < this.cn; q++) if (this.in[q]) { all++; if (this.next[q + (this.n - 1) * this.cn] < 0) far++; } whole = far < all * 0.45; } if (whole && this.ready && this.part && !this.hole) this.again = true; this.partly = this.hole; this.hole = false; let d = 0; for (let q = 0; q < N; q++) if (Math.abs(Math.max(0, this.next[q]) - this.top[q]) > 0.01) d++; if (whole && d) { for (let q = 0; q < N; q++) this.top[q] = Math.max(0, this.next[q]); this.dirty = true; } if (whole && this.many) this.windows(); return whole; }
       const c = this.i % this.cn, f = Math.floor(this.i / this.cn); if (!this.in[c]) { this.next[this.i] = 0; if (this.many) { const id = W.get(this.x0 + c % this.w, this.y0 + f * this.lh - 1, this.z0 + Math.floor(c / this.w)); this.slab[this.i] = id > 0 && this.stops(id) ? 0 : 1; } continue; }
-      const base = this.many ? this.y0 + f * this.lh - 1 : this.y0, hi = this.many ? base + this.lh - 1 : this.y0 + DEEP + 13, x = this.x0 + c % this.w, z = this.z0 + Math.floor(c / this.w); let y = hi, id = W.get(x, y, z); if (id < 0) { this.hole = true; continue; }
+      const base = this.many ? this.y0 + f * this.lh - 1 : this.y0, hi = this.many ? base + this.lh - 1 : this.y0 + DEEP + 13, x = this.x0 + c % this.w, z = this.z0 + Math.floor(c / this.w); let y = hi, id = W.get(x, y, z); if (id < 0) { this.hole = true; if (this.many) { this.next[this.i] = -1; this.slab[this.i] = 0; } continue; }
       while (y > base && !(id > 0 && this.stops(id))) id = W.get(x, --y, z); this.next[this.i] = this.many ? y - base : y + 1 - this.y0; if (this.many) { if (y > base) id = W.get(x, base, z); this.slab[this.i] = id > 0 && this.stops(id) ? 0 : 1; if (f < this.n - 1) continue; }
-      if (!this.ready) for (let q = hi + 4; q < hi + 11; q++) { const g = W.get(x, q, z); if (g > 0) { const b = this.v.game.reg.blocks[g]; if (b && /glass/.test(b.name)) { this.glass.set(x + ',' + z, [x, q, z]); break; } } }
+      if (!this.ready || this.part) for (let q = hi + 4; q < hi + 11; q++) { const g = W.get(x, q, z); if (g > 0) { const b = this.v.game.reg.blocks[g]; if (b && /glass/.test(b.name)) { this.glass.set(x + ',' + z, [x, q, z]); break; } } }
     }
     return false;
   }
@@ -51,7 +51,8 @@ export class Hall {
 
   // ---- hung, once the building is there
   hang() {
-    this.ready = true; const v = this.v, O = v.mid, L = this.lamps, cr = v.sta.get('ladle');
+    if (this.R) { this.R.dispose(); for (const q of [this.beam, this.glare, this.sun]) if (q) { if (q.parent) q.parent.remove(q); q.free(); } this.R = this.sun = null; this.lamps.length = 0; this.k.fill(0); this.drawn.fill(-1); this.on = 0; }
+    this.ready = true; this.part = this.hole; const v = this.v, O = v.mid, L = this.lamps, cr = v.sta.get('ladle');
     const many = this.many, pots = [...v.sta.values()].filter((s) => s.k === 'ladle' || s.k === 'crucible' || s.k === 'well');
     for (const s of v.sta.values()) {
       const over = (many ? OVER2 : OVER)[s.k], under = many ? undefined : UNDER[s.k]; if (!over && !under || L.length >= this.most - 1) continue; const f = s.dir([0, 0, -1]).clone(), y = s.p[1]; let x = 0, z = 0, c = null;
@@ -109,7 +110,7 @@ export class Hall {
   at(x, y, z) { const i = Math.floor((x - this.x0) * RES), j = Math.floor((z - this.z0) * RES); if (i < 0 || j < 0 || i >= this.w * RES || j >= this.d * RES || !this.on) return 0; const f = this.floor(y), n = (f * this.d * RES + j) * this.w * RES + i, t = this.top[f * this.cn + (j >> 1) * this.w + (i >> 1)]; return y - this.y0 - f * this.lh > t - 0.6 ? this.up[n] : this.lo[n]; }
   floor(y) { return this.n === 1 ? 0 : clamp(Math.floor((y - this.y0) / this.lh), 0, this.n - 1); }
   has(x, z) { const i = Math.floor(x) - this.x0, j = Math.floor(z) - this.z0; return this.on && i >= 0 && j >= 0 && i < this.w && j < this.d && this.in[j * this.w + i] === 1; }
-  left(b) { return this.many ? b * (0.05 + 0.2 * b) : b * (0.07 + 0.55 * b); }
+  left(b) { return this.many ? b * (0.07 + 0.26 * b) : b * (0.07 + 0.55 * b); }
 
   // ---- what one cannot see from here.  A cell of a floor one sees through, and the ones round it, are a window: as long as there are enough of them in one place to see anything by
   windows() {
@@ -122,7 +123,7 @@ export class Hall {
 
   update(dt, near) {
     this.t += dt; const v = this.v, g = v.game, S = g.world && g.world.materials && g.world.materials.shared; if (!near) { if (this.lit) { this.lit.uHallK.value.x = 0; this.lit = null; } return; }
-    if (this.scan(this.many ? (this.ready ? 60 : 900) : this.ready ? 24 : 260) && !this.ready) this.hang(); if (!this.on || !S || !S.uHallK) return;
+    if (this.scan(this.many ? (this.ready ? 60 : 900) : this.ready ? 24 : 260) && !this.ready) { this.hole = this.partly; this.hang(); this.hole = false; } if (this.again) { this.again = false; const o = this.on; this.hang(); this.on = o || this.on; } if (!this.on || !S || !S.uHallK) return;
     // stopped, and started again
     const run = v.run ? 1 : 0; if (run !== this.was) { this.was = run; this.off = 0; } else this.off += dt; const red = !run && this.off > 0.6 + this.lamps.length * 0.13; const C = red ? RED : WARM; this.col.setRGB(...C); { const e = 1 - Math.exp(-dt * 4), u = HOT.uLampC.value, w = red ? [1.25, 0.34, 0.24] : [1, 1, 1]; u.setRGB(u.r + (w[0] - u.r) * e, u.g + (w[1] - u.g) * e, u.b + (w[2] - u.b) * e); } const a = g.audio, cam = v.cam;
     for (const l of this.lamps) {
@@ -134,7 +135,7 @@ export class Hall {
       if (Math.abs(l.k - this.drawn[l.i]) > 0.045) this.dirty = true;
     }
     this.dust += dt; if (this.dirty && this.dust > 0.06) this.map();
-    S.uHallMap.value = this.tex; S.uHallBox.value.set(this.x0, this.z0, 1 / this.w, 1 / this.d); this.in_ = Math.min(1, (this.in_ || 0) + dt * 0.8); S.uHallK.value.set(this.in_ * clamp((24 - v.far) / 7), this.y0, this.lh, this.many ? this.n : 0); if (S.uHallL) { if (this.many) S.uHallL.value.set(0.05, 0.2); else S.uHallL.value.set(0.07, 0.55); }      // (seen from the street through its windows it is as light as the building says; coming nearer one sees how dark it is)
+    S.uHallMap.value = this.tex; S.uHallBox.value.set(this.x0, this.z0, 1 / this.w, 1 / this.d); this.in_ = Math.min(1, (this.in_ || 0) + dt * 0.8); S.uHallK.value.set(this.in_ * clamp((24 - v.far) / 7), this.y0, this.lh, this.many ? this.n : 0); if (S.uHallL) { if (this.many) S.uHallL.value.set(0.07, 0.26); else S.uHallL.value.set(0.07, 0.55); }      // (seen from the street through its windows it is as light as the building says; coming nearer one sees how dark it is)
     S.uHallC.value.copy(this.col); this.lit = S;
     if (this.sun) { const s = V.copy(S.uSunDir.value), day = clamp(S.uDaylight ? S.uDaylight.value : 1), k = clamp((s.y - 0.04) * 3); this.sun.set(s, S.uSunColor.value, (0.05 + 0.95 * day) * k * 0.3); }
     if (v.far > 2 && v.far > 6) { this.beam.visible = this.glare.visible = false; } else this.beam.visible = this.glare.visible = true;

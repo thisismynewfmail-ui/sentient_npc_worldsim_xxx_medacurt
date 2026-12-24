@@ -126,7 +126,12 @@ for _k, _m in {
         "scaffold": dict(tool=.7, show=.3, serve=.2, mind=.25), "gullet": dict(tool=.75, dirt=.8, harm=.45, alone=.45, mind=.25), "reaper": dict(tool=.55, art=.15, harm=.3, mind=.3),
         "knacker": dict(tool=.4, wit=.25, harm=1, mind=.6, dirt=.4), "pall": dict(serve=.55, care=.6, show=.3, tool=.35, mind=.45), "larder": dict(serve=.7, tool=.6, show=.2, alone=.15, mind=.3),
         "wheel": dict(tool=.6, hurt=.7, alone=.6, show=.4, mind=.3), "clinker": dict(tool=.5, dirt=1, hurt=.35, mind=.2), "choir": dict(art=1, show=.8, coin=.5, mind=.4, tool=.2),
-        "paviour": dict(tool=.6, dirt=.55, alone=.2, art=.15, harm=.1, mind=.2), "courser": dict(care=.55, serve=.3, show=.25, tool=.25, mind=.15)}.items():
+        "paviour": dict(tool=.6, dirt=.55, alone=.2, art=.15, harm=.1, mind=.2), "courser": dict(care=.55, serve=.3, show=.25, tool=.25, mind=.15),
+        # the twelve of the great works (errand2.py).  Two of them were made to like it
+        "overseer": dict(wit=.35, show=.35, harm=.3, tool=.2, alone=.25, mind=.2), "stoker": dict(tool=.55, dirt=.6, care=.3, hurt=.25, mind=.25), "gibbon": dict(tool=.4, joke=.35, show=.35, alone=.2, mind=.2),
+        "shears": dict(art=.35, harm=.55, tool=.35, show=.25, mind=.35), "hod": dict(tool=.85, serve=.4, mind=.45, hurt=.2), "looker": dict(wit=.55, care=.35, tool=.35, mind=.3, alone=.15),
+        "scribe": dict(wit=.6, say=.3, alone=.2, mind=.35, serve=.2), "mastiff": dict(harm=.55, tool=.4, joke=.2, show=.2, mind=.3), "maestro": dict(art=1, show=.9, mind=.5, tool=.15),
+        "gleaner": dict(dirt=.7, tool=.35, alone=.3, joke=.15, mind=.1), "milliner": dict(art=.6, show=.75, harm=.35, mind=.65), "drayman": dict(tool=.7, say=.35, coin=.35, show=.3, mind=.2)}.items():
     _x = K.MODELS["errand"][K.INDEX["errand"][_k]]
     USES["c:errand:" + _k] = use("%s %s, going about %s" % ("an" if _x["name"][0] in "AEIOU" else "a", _x["name"].lower(), K.CHASSIS[_k][4]), _x["roles"], **_m)
 

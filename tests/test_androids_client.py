@@ -237,11 +237,11 @@ def main():
             check(len(W) > 50 and al > 50000 and thr < al * 0.004 and deep < 0.7, "%s, no leg comes through a skirt: %d of %d points, %.2f at the most (%s), in %d outfits" % (st, thr, al, deep, who, len(W)))
     if all(rs):
         n = sum(r["n"] for r in rs)
-        check(n == (4 * 6 + 2 * 4) * 20 * 4, "%d parts of a hundred and twenty models, pristine, worn, wrecked and broken" % n)
+        check(n == ((4 * 6 + 2 * 4) * 20 + 12 * 4) * 4, "%d parts of a hundred and thirty-two models, pristine, worn, wrecked and broken" % n)
         from sentient.androids.catalog import CHASSIS
         tall = {k: v for r in rs for k, v in (r.get("tall") or {}).items()}
         odd = {k: (v, CHASSIS[k][0]) for k, v in tall.items() if abs(v - CHASSIS[k][0]) > 0.06}
-        check(len(tall) == 20 and not odd, "the twenty yard machines are as tall as the server thinks" + (": not %s" % odd if odd else ""))
+        check(len(tall) == 32 and not odd, "the twenty yard machines, and the twelve of the great works, are as tall as the server thinks" + (": not %s" % odd if odd else ""))
         for c, want in SIZE.items():
             for k, w in zip(("head", "body", "leg"), want):
                 v = [x for r in rs for x in r["size"].get(c, {}).get(k, ())]
@@ -251,7 +251,7 @@ def main():
         check(f["tried"] > 300, "%d things done by six kinds of unit" % f["tried"])
         w = {k: v for k, v in f["small"].items() if v["legs"]}
         bad = {k: v for k, v in w.items() if (v["slide"] > 0.018 or v["n"] < 2 or v["lo"] < -0.02 or v["lift"] < 0.03)}
-        check(len(f["small"]) == 20 and len(w) >= 7 and not bad, "%d of the yard machines go on legs, and what is down stays where it is put" % len(w) + (": not %s" % bad if bad else ": %s" % {k: v["legs"] for k, v in w.items()}))
+        check(len(f["small"]) == 32 and len(w) >= 14 and not bad, "%d of the yard machines go on legs, and what is down stays where it is put" % len(w) + (": not %s" % bad if bad else ": %s" % {k: v["legs"] for k, v in w.items()}))
         check(all(-0.02 <= y < 0.2 for v in f["low"].values() for y in v), "standing, their ankles are over the floor: %s" % f["low"])
         w = f["walk"]
         check(w["slide"] < 0.035 and w["n"] > 20, "a foot she has put down stays there (moves %.1f cm at most)" % (w["slide"] * 100))

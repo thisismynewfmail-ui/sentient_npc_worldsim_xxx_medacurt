@@ -14,6 +14,7 @@ import os
 from ...core import errors
 from ...items import items as I
 from ...persist import writer
+from .. import LIMBS
 from .. import parts as P
 from . import cargo as C
 from . import flow as F
@@ -41,6 +42,7 @@ class Grand(F.Plant):
         self.dead = []                              # strangers who have ended: aid
         self.turn_ = 0
         self.calls = []                             # what has been said over the tannoy: [[when, by, words], ...]
+        self.on_bench = None                        # whoever is being put together (stations2.py Recruit): on paper
         self.kin = {}                               # kind -> the stations of it
         for sid, s in self.st.items():
             self.kin.setdefault(s["k"], []).append(s)
@@ -293,6 +295,29 @@ class Grand(F.Plant):
             kw["pin"] = d["pin"]
         it = I.make(item, n or k, **kw)
         return it
+
+    def patched(self):
+        """Somebody for the front window, out of whatever was going past: nobody's body, four other people's limbs.  None: there is nowhere for them to stand."""
+        pods = self.pods()
+        if not pods:
+            return None
+        from .. import machines as MC
+        from .. import maker as MK
+        from .. import populate as PO
+        t = self.m.works.town_of(self.entry) if self.entry else {}
+        rng, cls = self.rng, self.rng.choice(("nandroid", "nandroid", "basic", "basic", "labor", "fembot"))
+        d = PO.Town(self.m, t).unit(cls, "scrap", "shop:" + self.key, wear=0.5) if t.get("id") else MK.unit(rng, self.m.mgr.new_id(), t, self.m.s.hist, cls, None, role="scrap", own="shop:" + self.key, year=self.m.year())
+        body = d["android"]["parts"]["torso"]
+        for q in LIMBS:
+            if P.takes(body, q) and rng.random() < 0.6:
+                x = MK.loose_part(rng, q, wealth=0.5, year=self.m.year())
+                x["q"] = max(2, x["q"])
+                body["on"][q] = x
+        a = pods[0]
+        d["job"], d["android"]["role"] = None, "sale"
+        d["pod"] = [a["p"][0] + 0.5, a["p"][1] + 0.08, a["p"][2] + 0.5, round(MC.yaw_of(int(a.get("f", 2)) & 3), 3)]
+        d["android"].setdefault("hist", []).append([round(self.now(), 1), "put together out of five others, on the recruiting bench"])
+        return d
 
     def fallen(self, c, s, f=0.5):
         """Dropped on the way: it is on the floor under the crane, and anybody's."""

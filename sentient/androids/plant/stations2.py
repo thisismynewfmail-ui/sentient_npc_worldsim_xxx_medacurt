@@ -1006,15 +1006,21 @@ class Recruit(Work):
         if s["wait"] > 0:
             return
         s["wait"] = p.rng.uniform(75.0, 130.0)
-        what = p.m.plants.staff.wanted(p)
-        s["what"] = what
-        p.start(s, None, "x", _pick(p.rng, "enlist", "enlist_slow"), 34.0, [(1.4, "frame", what), (4.6, "spine", None), (8.2, "arm", 0), (10.6, "arm", 1), (13.4, "tool", None), (16.8, "head", None), (20.6, "screw", None), (23.6, "light", None), (26.4, "oath", None), (30.6, "go", None)])
+        staff = p.m.plants.staff
+        what = staff.wanted(p)
+        d = next((q for q, _ in staff.drawn(p, (what,))), None) if what else p.patched()
+        if d is None:
+            return                                                         # (all of them are here, and there is nowhere to put another)
+        s["what"], p.on_bench = what, d
+        q = d["android"]["parts"]
+        p.start(s, None, "x", _pick(p.rng, "enlist", "enlist_slow"), 34.0, [(1.4, "frame", [P.look(q["head"]), P.look(q["torso"])]), (4.6, "spine", None), (8.2, "arm", 0), (10.6, "arm", 1), (13.4, "tool", None), (16.8, "head", None), (20.6, "screw", None), (23.6, "light", None), (26.4, "oath", None), (30.6, "go", None)])
 
     def beat(self, p, s, r, c, what, arg):
         if what == "oath":
             p.mumble(s, "s_oath")
         elif what == "go":
-            p.m.plants.staff.enlisted(p, s, s.pop("what", None))
+            d, p.on_bench = p.on_bench, None
+            p.m.plants.staff.enlisted(p, s, s.pop("what", None), d)
 
 
 WORK2 = {"wheel": Wheel(), "facelift": Facelift(), "facering": Facering(), "tailor": Tailor(), "rosette": Rosette(), "voicer": Voicer(), "choir": Choir(), "quorum": Quorum(), "grip": Grip(), "row": Row(), "stringer": Stringer(),
