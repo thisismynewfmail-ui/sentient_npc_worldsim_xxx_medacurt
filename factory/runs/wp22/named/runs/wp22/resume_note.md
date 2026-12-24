@@ -1,7 +1,7 @@
 # wp22: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 2** (state of 2026-12-23T13:14Z).
-- Branch fp/wp22: d311e38e Cantor v2 tests: the Heart's handover out of the world judged by who sat in it, in turn or chained (WP-30's swap). Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 2** (state of 2026-12-24T00:09Z).
+- Branch fp/wp22: 4817688d Cantor v2: who has an open break is told to the rosters, with a check (WP-28's line, now that dev_cradle.breaks is there). Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp22/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.

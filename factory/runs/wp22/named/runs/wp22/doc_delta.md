@@ -40,9 +40,12 @@ decisions above, unchanged. A decision every 30 clock s near (40 s at the far an
    trays, belts, gullets, capsules) and the sessions scheduled (a primed woman's titre x 3 serum, a mobilising woman's
    bloom) lowering a stock's need, a planned launch raising the charge's; the movers (free Keepers in the world, the
    Carillon's call, the background's `io_moves`); the attribution tags and the hive's own droughts.
-3. The shift change (rosters, while a Somnarium runs the clock; out of the world a roster's pending moves only within
-   the background's budget, the rest waiting for the next decisions of the shift), then the special allocations as
-   appointments:
+   Also the pens with room on a lit deck, the exits already due, and - out of the world - how far it looks ahead: a
+   session that ends before the next decision or shortly after it counts as over, and her move lands at its end.
+3. The shift change (rosters, while a Somnarium runs the clock): the new roster's moves join one waiting list
+   (`eco["cantor"]["shq"]`), served at this and every later decision behind the exits and the appointments and before
+   the needs, each woman read again as she is by then.  A worker who finds her seat still taken waits for it; a pair
+   goes together or not at all; "to sleep" entries outlive the shift.  Then the special allocations as appointments:
    * the Heart - 1 game hour before its woman's cap (or when she is failing, eased or done) the next heart is chosen,
      best nerve x calm x rested, through the Heart's one gate (`alloc.heart_fit`: the full gate of audit F1(3) - rested,
      fed, warm, a known nerve of 0.5, held two game days - and the Heart row's own entry; never relaxed, never by the
@@ -71,7 +74,11 @@ decisions above, unchanged. A decision every 30 clock s near (40 s at the far an
    her lapses - and the moves carried out: in the world an order for a Keeper (`hive["orders"]`: prio - a higher one
    replaces a lower one -, `fb` the fallback kinds of her exit, `after` a prep seat's next device, `call` for a hushed
    woman the Carillon calls); out of the world a pending move through the background (`background.move`: an ETA from
-   her legs, the slot reserved) - never an instant put.
+   her legs, the slot reserved) - never an instant put.  Every exit leads somewhere: its own destinations, the places of
+   recovery for what wore her out, rest, any holding kind, and when all are full a pen on a lit deck (never for a
+   failing woman), under a player's tag too (audit F1(2)).  An exit that came due stays due until she has been moved,
+   the longest due first; a mover is kept back for every finished session.  The Heart hands over only when the hive
+   itself leads her out: the player's release, a rescue or a power cut is a stop, whatever order stands.
 5. Missions v2: the v1 choices (seekers, the nearest quiet town, a night's raid, a Mask's lure) rolled per unit of
    time; the takings gap x (0.5 + 0.5 x fill), x0.7 while a roster has been short a game day, + a game day while a
    care debt is older than a day; a unit leaves with a serum dose when the stock holds one, else waits for the press up

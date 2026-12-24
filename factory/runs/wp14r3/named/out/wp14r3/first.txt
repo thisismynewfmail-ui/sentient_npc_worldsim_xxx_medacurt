@@ -1,0 +1,1 @@
+wp14r3 test_hollow_town_watch rc=1 271s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/234057_31619_test_hollow_town_watch.log

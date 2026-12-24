@@ -1,0 +1,163 @@
+diff --git a/sentient/sim/npcs.py b/sentient/sim/npcs.py
+index fa66b654..1291b3c9 100644
+--- a/sentient/sim/npcs.py
++++ b/sentient/sim/npcs.py
+@@ -6532,9 +6532,10 @@ class NPCManager:
+                             towns=[mrec.get("town")], imp=0)
+         if mrec["id"] in self.active:
+             m = self.active[mrec["id"]]
+-            self.activate(nid)
++            clear = self.clear_of_hives(m.pos)
++            self.activate(nid, at=list(m.pos) if clear else None)      # (wherever she is: her home may be far off, its land not in the world)
+             c = self.active.get(nid)
+-            if c and self.clear_of_hives(m.pos):
++            if c and clear:
+                 c.pos = list(m.pos)             # (beside her mother - never at a place in one of the Hollow's hives or
+                 #                                  its pad: there she stays where activate put her, which keeps anyone
+                 #                                  under 18 out of one - audit C1)
+diff --git a/tests/test_hollow_town_watch.py b/tests/test_hollow_town_watch.py
+index 42643ea7..33620c67 100644
+--- a/tests/test_hollow_town_watch.py
++++ b/tests/test_hollow_town_watch.py
+@@ -158,12 +158,17 @@ def own_ages(fn):
+         finally:
+             was, X.ages = X.ages, None
+             mgr = X.s.npcs                              # (the session of now: a section may have reloaded the world)
++            # (their towns' background jobs that are out bring back the ages they were sent with: those first)
++            for f in [mgr.bg_futures.get((mgr.index.get(nid) or {}).get("town")) for nid in was]:
++                if f is not None:
++                    f.result(timeout=60)
++            mgr.bg_collect()
+             for nid, age in was.items():
+                 n, sm = mgr.active.get(nid), mgr.index.get(nid)
+                 if sm is not None:
+                     sm["age"] = age
+                 if n is not None:
+-                    n.age = age
++                    n.age = n.d["age"] = age
+                 else:
+                     rec = mgr.load_record(nid)
+                     if rec is not None and rec.get("age") != age:
+@@ -180,7 +185,7 @@ def note_age(nid, age):
+ 
+ def set_age(o, age):
+     note_age(o.id, o.age)
+-    o.age = age
++    o.age = o.d["age"] = age
+     (X.s.npcs.index.get(o.id) or {})["age"] = age
+ 
+ 
+@@ -280,11 +285,16 @@ def sec_mask():
+     rec = mgr.load_record(mid)
+     rec["hollow"]["mask"]["integrity"] = 0.35                # (a worn face: the tell shows)
+     mgr._write(rec)
++    mgr.index[mid]["mask_i"] = 0.35                          # (the index's own note of it goes before the record: alien_mind)
+     spot = open_spot(p.pos, rmin=3)
+     m = H.activate(mid, spot)
+     if not check(m is not None and (m.d.get("hollow") or {}).get("form") == "mask", "a Mask walks in among them at night"):
+         return
+-    obs = [o for o in mgr.active.values() if not o.d.get("species") and o.alive and not o.d.get("taken") and o.age >= 12][:4]
++    # (people: an android looks at a face and sees a face)
++    obs = [o for o in mgr.active.values() if not o.d.get("species") and not o.d.get("android") and o.alive and
++           not o.d.get("taken") and o.age >= 12][:4]
++    if not check(obs, "people about to watch it"):
++        return
+     places = {o.id: [m.pos[0] + 2.0 + 0.6 * i, m.pos[1], m.pos[2] + 1.0] for i, o in enumerate(obs)}
+ 
+     def stand(o):
+@@ -1458,18 +1468,19 @@ def grown_woman(at, exclude=(), most=600):
+     return None
+ 
+ 
+-def look_ahead(t, n=200):
+-    """Ticks (of 0.05 s) from the clock at t until the NPC manager's next five-second look at the body
+-    (npcs._update_npc: a due pregnancy is looked at then), or None."""
++def look_ahead(o, t, n=200):
++    """Ticks (of 0.05 s) from the clock at t until the NPC manager's next five-second look at o's body
++    (npcs._update_npc: a due pregnancy is looked at then; everyone at a moment of their own, npcs._moment), or None."""
+     for k in range(1, n + 1):
+-        t2 = t + 0.05 * k
++        t2 = t + (o.moment or 0.0) + 0.05 * k
+         if int(t2) % 5 == 0 and int(t2 - 0.05) % 5 != 0:
+             return k
+     return None
+ 
+ 
+-def looked(t):
+-    """Was there a five-second look at the body in the tick that left the clock at t?"""
++def looked(o, t):
++    """Was there a five-second look at o's body in the tick that left the clock at t?"""
++    t += o.moment or 0.0
+     return int(t) % 5 == 0 and int(t - 0.05) % 5 != 0
+ 
+ 
+@@ -1621,7 +1632,7 @@ def sec_birth_clear():
+         # birth, before she has stood there long: her time in the courtyard short, as a woman walking in there is the
+         # hive's to take (target_ok; never one with child - that is another package's rule)
+         n_w = 0
+-        while not (3 <= (look_ahead(s.clock.t) or 99) <= 6) and n_w < 220:
++        while not (3 <= (look_ahead(mom, s.clock.t) or 99) <= 6) and n_w < 220:
+             ticks(1)
+             n_w += 1
+         # (1) in the courtyard, a birth queued for her (a journey's end before a hive's gate, her background life's): it
+@@ -1643,7 +1654,7 @@ def sec_birth_clear():
+             free_check()
+             n_c += 1
+             inside_all = inside_all and bool(H.inside(hive, mom.pos, 0.0))
+-            if looked(s.clock.t):
++            if looked(mom, s.clock.t):
+                 saw = True
+                 ticks(1)
+                 free_check()
+@@ -1664,7 +1675,7 @@ def sec_birth_clear():
+             free_check()
+             n_p += 1
+             pad_all = pad_all and RT.minor_hive(H, mom.pos) is hive and not H.inside(hive, mom.pos, 0.0)
+-            if looked(s.clock.t):
++            if looked(mom, s.clock.t):
+                 saw2 = True
+                 ticks(1)
+                 break
+@@ -1691,7 +1702,8 @@ def sec_birth_clear():
+         if mom.body.pregnant:
+             mom.body.pregnant["due"] = s.clock.t - 1.0      # (due now, for her walk)
+         # (3) she walks clear (her own walk, from the pad out onto the open land): the child comes at the first look after,
+-        # and in that very tick stands beside her, clear of every hive and pad
++        # and in that very tick stands beside her, clear of every hive and pad - her home may be a day's walk off, its land
++        # not even in the world
+         k2 = len(births)
+         got, n_e, path, acts = None, 0, [], {}
+         while n_e < 700 and got is None:
+@@ -1711,10 +1723,6 @@ def sec_birth_clear():
+                 br_ = mgr.brains.get(mom.id)
+                 if br_ is not None:
+                     br_.switch(A.GoTo(pos=[int(q_out[0]), int(q_out[1]), int(q_out[2])], label="on her way"), mgr)
+-            if look_ahead(s.clock.t, 2) is not None:
+-                # (the tick of the next look: her home's chunks in the world - far from the player they are let go every
+-                # 200 ticks - so that the child is brought into the world at all, NPCManager.activate)
+-                load_around(s.world, home[0], home[2], 1)
+             ticks(1)
+             free_check()
+             n_e += 1
+@@ -1812,7 +1820,7 @@ def sec_one_child():
+             o.d.pop("captive", None)                    # her where she is when she leaves the world - "pinned")
+             mgr.captives.discard(o.id)
+             ticks(1)
+-            if looked(s.clock.t):
++            if looked(o, s.clock.t):
+                 ticks(1)
+                 o.situ = None
+                 o.d.pop("captive", None)
+@@ -1839,8 +1847,12 @@ def sec_one_child():
+             t = s.town_by_id[sm["town"]]
+             res = BG.simulate_town(mgr._bg_job(t, 60.0, s.clock.t))
+             told = any(e["kind"] == "birth" and e["mother"] == nid for e in res["events"])
++            # (the Hollow takes no one with child, hollow.takeable: the lock before this one, opened by hand here - this one
++            # holds by itself, whatever way she came to be its captive)
++            bp, sm["preg"] = sm["preg"], None
+             H.abduct_record(hive, nid, how="raid", by=None)
+             has = sm.get("ax")
++            sm["preg"] = bp
+             mgr._merge_bg(res)
+             ticks(2)
+             n1, kept1 = of(nid), bool(sm.get("preg"))
