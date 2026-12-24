@@ -52,6 +52,8 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+from hollowstand import NODE_PACE   # noqa: E402
 FAILS = []
 
 
@@ -1034,7 +1036,8 @@ closeAll();
 // ---------------------------------------------------------------------------------------------- 10. cost
 try {
   const g = makeGame();
-  const ms = (fn) => { const t0 = process.hrtime.bigint(); fn(); return Number(process.hrtime.bigint() - t0) / 1e6; };
+  /*NODE_PACE*/
+  const yt = [], ms = (fn) => { yt.push(yard()); const t0 = cpu(); fn(); return cpu() - t0; };
   const builds = {};
   for (const [name, fx] of Object.entries({ ward: F.ward, lab: F.lab })) {
     const xs = [];
@@ -1051,7 +1054,7 @@ try {
     xs.push(ms(() => live(L, vals, 0)));
   }
   xs.sort((a, b) => a - b);
-  out.cost = { builds, liveMedian: +xs[100].toFixed(3), live90: +xs[180].toFixed(3), liveKeys: Object.keys(vals).length };
+  out.cost = { builds, liveMedian: +xs[100].toFixed(3), live90: +xs[180].toFixed(3), liveKeys: Object.keys(vals).length, slow: slowOf(yt) };
 } catch (e) { out.err10 = String(e.stack || e); }
 
 closeAll();
@@ -1676,7 +1679,7 @@ def main():
     fixtures["cocoonModes"] = sorted(cocoon_words)
     tmp = tempfile.mkdtemp(prefix="hollow_panel_client_")
     try:
-        for sub in ("", "hollow"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):
@@ -1687,7 +1690,7 @@ def main():
         with open(os.path.join(tmp, "fixtures.json"), "w") as f:
             json.dump(fixtures, f)
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
-            f.write(RUN_JS)
+            f.write(RUN_JS.replace("/*NODE_PACE*/", NODE_PACE))
         r = subprocess.run([node, os.path.join(tmp, "run.mjs"), "file://" + tmp.replace("\\", "/")], capture_output=True, text=True, timeout=120, cwd=tmp)
         try:
             res = json.loads(r.stdout.strip().splitlines()[-1])
@@ -1861,8 +1864,9 @@ def main():
     # 10. cost
     co = section("cost", "err10")
     if co:
-        check(max(co["builds"].values()) <= 60, "the largest specs build in <= 60 ms (medians %s ms)" % co["builds"])
-        check(co["liveMedian"] <= 2, "a live message (%d values) applies in <= 2 ms (median %.3f ms, 90th %.3f)" % (co["liveKeys"], co["liveMedian"], co["live90"]))
+        check(max(co["builds"].values()) <= 60 * co["slow"], "the largest specs build in <= 60 ms of the processor on a quiet machine, this one %.2f times "
+              "as slow (medians %s ms)" % (co["slow"], co["builds"]))
+        check(co["liveMedian"] <= 2 * co["slow"], "a live message (%d values) applies in <= 2 ms (median %.3f ms, 90th %.3f)" % (co["liveKeys"], co["liveMedian"], co["live90"]))
 
     # 11. the legacy path, free_panel, the glyph script; game.js's routing
     lg = section("legacy", "err11")

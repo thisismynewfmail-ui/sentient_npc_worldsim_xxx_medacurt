@@ -27,13 +27,19 @@ import random
 
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
+from ..world.chunk import H
 from ..items import items as I
 from ..items import clothing as C
 from ..items import crafting as K
 from ..items.inventory import same_kind
+from ..world import kit as KIT
+from .kituse import KitUse, STATIONS as KIT_STATIONS
 from ..persist import writer
 from ..life.genome import Genome, random_flower, flower_phenotype
 from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
+from ..items import weapongen as WG         # the procedural arsenal: magazines, rates of fire, jams (items/weapongen.py)
+from ..ai import gunpoint as GP             # ... and what those it is held on, or goes close by, make of it (ai/gunpoint.py)
+from ..life.body import PARTS as BODY_PARTS
 
 WATER = B.bid("water")
 FARMLAND = B.bid("farmland")
@@ -45,7 +51,31 @@ DIRT = B.bid("dirt")
 SHAPE = B.SHAPE
 SEAT_H = {"chair": 0.5, "pew": 0.5, "sofa": 0.45, "stool": 0.62, "bench": 0.5, "toilet": 0.72, "throne": 1.0}
 DIRS = B.DIRS
-WORLD_H = 128
+WRECK = ("scrap_metal", "scrap_metal", "scrap_metal", "gear", "gear", "spring", "wire", "wire", "lens", "bolt", "android_part", "android_part", "servo_core",
+         "battery_pack", "cell_core", "copper_nugget", "steel_ingot", "ammo_scrap", "chitin_plate")      # (a "wreck" container: _loot)
+
+
+# what a rack, a rail or a hook of the kit holds when it is first looked over: [(least tech, most tech, [items])], or "clothes",
+# or "goods": whatever hangs there (kit.GOODS)
+RACKS = {
+    "weapon_rack": [(0.0, 0.5, ("spear", "bow", "short_sword", "dagger", "wooden_shield", "club")), (0.25, 0.7, ("long_sword", "mace", "war_axe", "crossbow", "musket")),
+                    (0.55, 1.1, ("wpn_baton", "wpn_shockstick", "revolver", "shotgun", "crowbar", "ammo_pistol"))],
+    "tool_rack": [(0.0, 0.35, ("stone_hammer", "stone_saw", "bronze_axe", "bronze_knife", "rope")), (0.2, 0.75, ("iron_hammer", "iron_saw", "iron_shears", "iron_axe", "nails", "rope")),
+                  (0.6, 1.1, ("steel_hammer", "steel_saw", "steel_shears", "wire", "spring", "gear", "nails", "crowbar"))],
+    "pot_rack": [(0.0, 1.1, ("clay_pot", "jug", "plate", "bucket", "iron_knife"))],
+    "spice_rack": [(0.0, 1.1, ("spices", "salt", "sugar", "tea_leaves", "coffee_beans", "honey_jar", "flour"))],
+    "coat_stand": "clothes", "clothes_rail": "clothes", "mannequin": "clothes", "hanging_goods": "goods",
+}
+GOODS_HUNG = {
+    "bread": ("bread", "rye_bread", "sweet_roll"), "vegetables": ("onion", "carrot", "cabbage", "pumpkin_slice"), "fruit": ("apple", "pear", "grapes"), "fish": ("raw_trout", "raw_cod", "raw_eel"),
+    "meat": ("raw_beef", "raw_pork", "raw_mutton", "raw_venison", "raw_rabbit"), "cheese": ("cheddar", "brie", "goat_cheese"), "sweets": ("sweet_roll", "honey_jar", "sugar"), "cans": ("canned_beans", "ration"),
+    "bottles": ("wine", "ale", "cider", "glass_bottle"), "jars": ("honey_jar", "spices", "salt"), "cloth": ("cloth_linen", "cloth_wool", "cloth_cotton", "thread"), "books": ("book", "book_blank", "newspaper"),
+    "tools": ("iron_hammer", "iron_saw", "iron_knife", "rope"), "pots": ("clay_pot", "jug", "bucket"), "flowers": ("bouquet", "wreath", "seed_flower"), "herbs": ("tea_leaves", "spices", "healing_salve"),
+    "jewels": ("ring_silver", "pendant", "necklace"), "clocks": ("pocket_watch", "clockwork", "spring"), "hats": ("cloth_wool", "feather"), "shoes": ("leather", "thread"), "toys": ("toy_doll", "toy_horse", "dice"),
+    "candles": ("candle", "beeswax", "tallow"), "paper": ("paper", "ink", "parchment"), "guns": ("ammo_pistol", "ammo_rifle", "gunpowder"), "gears": ("gear", "spring", "wire"), "spices": ("spices", "salt", "sugar"),
+    "grain": ("wheat", "barley", "flour"), "wool": ("wool", "thread", "cloth_wool"), "leather": ("leather", "hide"), "crockery": ("plate", "jug", "goblet"), "medicine": ("bandage", "splint", "healing_salve"),
+    "radios": ("wire", "battery_pack", "spring"), "limbs": ("android_part", "wire", "servo_core"), "scrap": ("scrap_metal", "wire", "gear"),
+}
 
 
 def _maxs(item):
@@ -66,6 +96,7 @@ class Interact:
         self.grow_timer = 0.0
         self.fluid_timer = 0.0
         self.sleep_restore_scale = None
+        self.kit = KitUse(self)
         session.world.listeners.append(self._on_block_change)
 
     # ================================================================== persistence
@@ -166,7 +197,7 @@ class Interact:
                         self._queue_fluid((x + dx * 2, y, z + dz * 2))
 
     def _queue_fluid(self, c):
-        if c not in self.fluid_set and 0 < c[1] < WORLD_H:
+        if c not in self.fluid_set and 0 < c[1] < H:
             self.fluid_set.add(c)
             self.fluid_q.append(c)
 
@@ -278,6 +309,10 @@ class Interact:
             return
         meta = w.get_meta(x, y, z)
         sh = SHAPE[bid]
+        if getattr(self.s, "androids", None) is not None and self.s.androids.plants.front(conn, x, y, z, bid):
+            return                                      # one of a reclamation plant's two counters (androids/plant/trade.py)
+        if sh == "kit" and self.kit.use(conn, x, y, z, bid, meta, msg):
+            return                                      # a furnishing of the kit (sim/kituse.py)
         name = B.BLOCKS[bid]["name"]
         furn = B.FURNITURE[bid]
         close_use = B.IS_STATION[bid] or B.CONTAINER[bid] or sh == "bed" or furn in ("seat", "water_source", "sink", "toilet", "bath", "keg",
@@ -296,7 +331,12 @@ class Interact:
             if msg.get("lock"):
                 return self._lock_door(conn, x, y, z, bid, meta)        # crouch + use: lock or unlock it
             if meta & B.DOOR_LOCKED:
-                self._notify(conn, "info", "It's locked. (Crouch and use it to unlock.)")
+                e = self._door_house(x, y, z)
+                life = self.s.life
+                if e is not None and life.hours(e) is not None and not life.is_open(e) and not self._has_key(e, x, z):
+                    self._notify(conn, "info", "Closed. They open %s." % life.opens(e))
+                else:
+                    self._notify(conn, "info", "It's locked. (Crouch and use it to unlock.)")
                 self.s.npcs.hear_noise((x + 0.5, y + 0.5, z + 0.5), 0.2, "rattle", p.id)
                 return
             return self._toggle_door(x, y, z, bid, meta)
@@ -308,8 +348,16 @@ class Interact:
             return
         if name == "display_stand":
             return self.s.displays.open_menu(conn, x, y, z)        # the NPC Display Stand's settings panel (sim/display.py)
+        if name == "breeder":
+            return self.s.breeders.open_menu(conn, x, y, z)        # the Breeder's control panel (sim/breeder.py)
         if "hollow_device" in B.BLOCKS[bid]["tags"] and getattr(self.s, "hollow", None) is not None:
             return self.s.hollow.devices.open_panel(conn, (x, y, z))   # a Hollow device's panel (sentient/hollow/devices.py)
+        if "android" in B.BLOCKS[bid]["tags"] and getattr(self.s, "androids", None) is not None \
+                and self.s.androids.works.use_block(conn, x, y, z, bid):
+            return                                      # a machine with a head in it, a sales desk, a press... (sentient/androids/)
+        if "plant" in B.BLOCKS[bid]["tags"] and getattr(self.s, "androids", None) is not None:
+            self.s.androids.plants.use_block(conn, x, y, z, bid)      # a machine, a belt, a red button of a reclamation plant (androids/plant/)
+            return
         if B.IS_STATION[bid]:
             return self.open_station(conn, x, y, z, bid)
         if B.CONTAINER[bid]:
@@ -402,6 +450,45 @@ class Interact:
         except Exception:
             pass
 
+    def _door_house(self, x, y, z):
+        """The town building a door belongs to (its outer walls count), or None: a door somebody put up themselves."""
+        reg = self.s.townreg
+        e = reg.building_at(x, z)
+        return e if e is not None and e.get("status") in (None, "built") and any(tuple(int(v) for v in a["p"][::2]) == (x, z) for a in e.get("anchors") or () if a.get("k") == "door") else None
+
+    def _has_key(self, e, x, z):
+        """May the player turn this key?  Their own house, one that is anybody's, a friend's - or any door from the inside, where the
+        latch is."""
+        p = self.s.player
+        o = self._building_owner(e)
+        if p.gamemode == "creative" or e["key"] == p.home or o is None and self.s.life.hours(e) is None or o is not None and self._allowed(o):
+            return True
+        return e["x0"] <= p.pos[0] < e["x1"] + 1 and e["z0"] <= p.pos[2] < e["z1"] + 1
+
+    def _pick_lock(self, conn, e, c, lock):
+        """No key: with a lockpick in the hand it can be tried - it takes a steady hand, it can be heard, and it is a crime."""
+        p = self.s.player
+        held = p.held()
+        if lock or not held or held["k"] != "lockpick":
+            self._notify(conn, "info", "You have no key to this door.%s" % ("" if lock else " (A lockpick in your hand would do.)"))
+            return False
+        s = p.skills.get("lockpicking", 0.12)
+        at = (c[0] + 0.5, c[1] + 1.0, c[2] + 0.5)
+        self.s.npcs.hear_noise(at, 0.3, "rattle", p.id)
+        if self.rng.random() < 0.10 + s * 0.8:
+            p.skills["lockpicking"] = min(1.0, s + 0.03)
+            self._notify(conn, "skill", "The last pin lifts.")
+            self.s.npcs.witness(at, "theft", p.id, self._building_owner(e))
+            return True
+        p.skills["lockpicking"] = min(1.0, s + 0.012)
+        if self.rng.random() < 0.3:
+            self._take_one(held)
+            self.s.push_inventory(conn)
+            self._notify(conn, "info", "The pick snaps in the lock.")
+        else:
+            self._notify(conn, "info", "It slips. Something in there is a little deeper than you thought.")
+        return False
+
     def _lock_door(self, conn, x, y, z, bid, meta):
         """Lock or unlock a door (both halves, and its partner in a double door).  Locking shuts it first.  A locked
         door is a wall to anyone without the key: people inside notice, sooner or later, that they can't get out."""
@@ -410,6 +497,9 @@ class Interact:
         base_y = y - 1 if meta & 16 else y
         bm = w.get_meta(x, base_y, z)
         lock = not (bm & B.DOOR_LOCKED)
+        e = self._door_house(x, base_y, z)
+        if e is not None and not self._has_key(e, x, z) and not self._pick_lock(conn, e, (x, base_y, z), lock):
+            return
         if lock and (bm & 4):
             if self.s.npcs.door_occupied(x, base_y, z, p):
                 self._notify(conn, "info", "Someone is standing in the doorway.")
@@ -437,7 +527,7 @@ class Interact:
             print("on_lock error", e)
 
     # ------------------------------------------------------------------ containers
-    def _loot(self, e, bid, tile, rng):
+    def _loot(self, e, bid, tile, rng, meta=0):
         """What a container holds the first time anyone opens it."""
         furn = B.FURNITURE[bid]
         kind = (e or {}).get("kind")
@@ -460,6 +550,33 @@ class Interact:
             for _ in range(rng.randint(2, 5)):
                 add(rng.choice(["gold_nugget", "gold_nugget", "gem_sapphire", "gem_emerald", "gem_ruby", "gem_amethyst",
                                 "glyph_tablet", "ring_gold", "necklace", "map_scroll", "ancient_relic", "book"]))
+            return out
+        if loot == "wreck":
+            # out of the great dead things of the blight (world/blight4.py): what a machine was made of, and now and then what it carried
+            for _ in range(rng.randint(2, 5)):
+                add(rng.choice(WRECK), rng.randint(1, 3))
+            if rng.random() < 0.18:
+                add(rng.choice(["gem_ruby", "gold_nugget", "ring_silver", "map_scroll", "lockpick", "pocket_watch"]))
+            return out
+        rack = RACKS.get(B.BLOCKS[bid].get("kit"))
+        if rack is not None and rack != "clothes":
+            t = self.s.town_by_id.get(str((e or {}).get("key", "")).split(":")[0]) or {}
+            tech = float(t.get("tech", 0.4) or 0.4)
+            if rack == "goods":
+                pool = GOODS_HUNG.get(KIT.GOODS[meta >> 2] if meta >> 2 < len(KIT.GOODS) else "", ("rope", "candle"))
+            else:
+                pool = [k for lo, hi, ks in rack for k in ks if lo <= tech <= hi]
+            for k in rng.sample(list(pool), min(len(pool), rng.randint(1, max(1, B.CONTAINER[bid] - 1)))):
+                add(k, rng.randint(1, min(4, I.stack_size(k))))
+            return out
+        if rack == "clothes":
+            # coats and hats by the door; on a rail or a tailor's dummy what one wears over everything else
+            culture = (self.s.world.plot_culture(e["key"]) if e and e.get("key") else None) or "hearth"
+            slots = ("jacket", "hat", "jacket") if B.BLOCKS[bid]["kit"] == "coat_stand" else ("outer_top", "outer_bottom", "jacket", "hat", "outer_top", "jacket")
+            for slot in slots[:max(1, min(len(slots), B.CONTAINER[bid] - 1))]:
+                key = C.pick(slot, rng, rng.choice("mf"), {"casual": 0.6, "practical": 0.5, "formal": 0.25 * tier}, None, culture, min(4, tier), "autumn")
+                if key:
+                    out.append(C.garment(key, rng, rng.randint(1, 3)))
             return out
         if furn == "wardrobe":
             wealth = min(4, tier)
@@ -518,7 +635,7 @@ class Interact:
             rng = random.Random(hash64(self.s.seed, x, y, z, "loot"))
             size = B.CONTAINER[bid]
             inv = [None] * size
-            for i, it in enumerate(self._loot(e, bid, tile, rng)[:size]):
+            for i, it in enumerate(self._loot(e, bid, tile, rng, w.get_meta(x, y, z))[:size]):
                 inv[i] = it
             nt = dict(tile or {})
             nt.pop("loot", None)
@@ -533,6 +650,28 @@ class Interact:
         if len(inv) < B.CONTAINER[bid]:
             inv.extend([None] * (B.CONTAINER[bid] - len(inv)))
         return tile
+
+    def belt_into(self, cell, item):
+        """Something carried up against a container by a conveyor goes into it (sim/entities.py).  False: it is full."""
+        tile = self._container(*cell)
+        if tile is None:
+            return False
+        inv = tile["inv"]
+        for s in inv:
+            if s and same_kind(s, item) and s["n"] + item["n"] <= I.stack_size(s["k"]):
+                s["n"] += item["n"]
+                break
+        else:
+            free = next((i for i, s in enumerate(inv) if s is None), None)
+            if free is None:
+                return False
+            inv[free] = item
+        self.s.world.set_tile(*cell, tile)
+        p = self.s.player
+        if p.open and p.open.get("kind") == "container" and list(p.open["pos"]) == list(cell):
+            for conn in list(self.s.app.clients):
+                self._send_container(conn)
+        return True
 
     def open_container(self, conn, x, y, z, bid):
         p = self.s.player
@@ -593,7 +732,10 @@ class Interact:
             if kind == "p":
                 nid, _, slot = k.partition(":")
                 n = self.s.npcs.active.get(nid)
-                return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS else None
+                # (a child's clothes, and those of somebody the Hollow holds, stay as they are: npcs._clothes_stay)
+                if n is not None and n.d.get("android") and not self.s.androids.menu.takes_on(n, slot):
+                    return None                              # (a labour robot, a head by itself: a hat, and that is all)
+                return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS and not self.s.npcs._clothes_stay(n) else None
         except (TypeError, ValueError):
             return None
         return None
@@ -625,6 +767,19 @@ class Interact:
     def _same_ref(self, a, b):
         return a[0] == b[0] and a[1] is b[1] and a[2] == b[2]
 
+    def _box_changed(self, put=False):
+        """The slots of the open container have changed: the world has that to save (its lists are changed where they lie), and - if
+        something was put in - whoever builds there knows that the player keeps things in it (world.players_box)."""
+        p = self.s.player
+        if not p.open or p.open.get("kind") != "container":
+            return
+        x, y, z = p.open["pos"]
+        w = self.s.world
+        tile = w.get_tile(x, y, z)
+        if tile is not None and put and tile.get("owner") != p.id:
+            tile["left"] = p.id
+        w.tile_changed(x, y, z)
+
     def xfer(self, a, b, n=None):
         ra, rb = self._ref(a), self._ref(b)
         if not ra or not rb or self._same_ref(ra, rb):
@@ -655,6 +810,8 @@ class Interact:
                 return False
             self._set(rb, src)
             self._set(ra, dst)
+            if "c" in (ra[0], rb[0]):
+                self._box_changed(True)
             self._after_xfer(ra, rb, src)
             self._after_xfer(rb, ra, dst)
             self._npc_notice([(ra, src, "out"), (rb, src, "in"), (rb, dst, "out"), (ra, dst, "in")])
@@ -662,6 +819,8 @@ class Interact:
         src["n"] -= take
         if src["n"] <= 0:
             self._set(ra, None)
+        if "c" in (ra[0], rb[0]):
+            self._box_changed(rb[0] == "c" and ra[0] != "c")
         self._after_xfer(ra, rb, part)
         return True
 
@@ -687,6 +846,8 @@ class Interact:
             n = ref[3] if len(ref) > 3 else None
             if n is None or not item:
                 continue
+            if n.d.get("android") and self.s.androids.menu.noticed(n, ref, item, way, now):
+                continue                                # (its own window: what it makes of a hand in its compartment)
             nm = _iname(item).lower()
             if not nm:
                 continue
@@ -753,6 +914,8 @@ class Interact:
         moved = dict(src)
         moved["n"] = src["n"] - (left["n"] if left else 0)
         self._set(ra, left)
+        if ra[0] == "c" or ra[0] == "i" and tile is not None:
+            self._box_changed(ra[0] == "i" and moved["n"] > 0)
         if moved["n"] > 0:
             self._npc_notice([(ra, moved, "out")])
             self._after_xfer(ra, ("i", p.inv.slots, 0) if ra[0] != "i" else ("c", None, 0), moved)
@@ -768,6 +931,8 @@ class Interact:
 
     def inv_op(self, conn, msg):
         op = msg.get("op")
+        if getattr(self.s, "androids", None) is not None and self.s.androids.menu.inv_op(conn, msg):
+            return                                      # a part on or off somebody made of them (androids/menu.py)
         if op == "xfer":
             self.xfer(msg.get("a"), msg.get("b"), msg.get("n"))
         elif op == "quick":
@@ -787,6 +952,8 @@ class Interact:
                         part = dict(it)
                         part["n"] = int(n)
                         it["n"] -= int(n)
+                    if ra[0] == "c":
+                        self._box_changed()
                     self._after_xfer(ra, ("i", None, 0), part)
                     self._npc_notice([(ra, part, "out")])
                     self.s._throw(part)
@@ -799,6 +966,9 @@ class Interact:
         w = self.s.world
         tile = w.get_tile(x, y, z)
         st = B.BLOCKS[bid]["name"]
+        kd = B.BLOCKS[bid].get("kit")
+        if kd:                                          # (a kitchen range, a workbench, a spinning wheel of the kit)
+            st = KIT_STATIONS.get(KIT.BY_KIND[kd]["use"], st)
         if tile is None or tile.get("type") != "station":
             tile = {"type": "station", "station": st, "tier": 1, "owner": None, "inv": []}
             w.set_tile(x, y, z, tile)
@@ -849,6 +1019,18 @@ class Interact:
         if r["out"].startswith("cloth:"):
             q = int(round(clamp(3.6 - skill_v * 3.2 + rng.uniform(-0.5, 0.5), 1, 5)))
             return C.garment(r["out"].split(":", 1)[1], rng, q)
+        if r["out"] in WG.BASE_KEYS:
+            # a weapon of the arsenal: of the makers of the town it is made in, as fine as the crafter's skill
+            p = self.s.player
+            t = self.s.townreg.town_at(p.pos[0], p.pos[2])
+            culture = (t or {}).get("culture", "hearth")
+            tech = float(self.s.townreg.tech_of(t)) if t else 0.5
+            ak = WG.BASE_KEYS[r["out"]]
+            makers = {f: w for f, w in WG.culture_makers(culture).items() if ak in WG.FACTIONS[f]["arch"]}
+            fk = WG._wpick(rng, makers) if makers else None
+            if fk is None:
+                fk = next((f for f, F in WG.FACTIONS.items() if ak in F["arch"] and f != "hollow"), "oldworld")
+            return WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=tech, luck=clamp(skill_v * 0.9 - 0.1, 0.0, 1.0))
         inst = I.make(r["out"], r["n"])
         if "writes" in r["tags"] or r["out"] in ("book", "note", "letter", "newspaper"):
             if text:
@@ -886,7 +1068,8 @@ class Interact:
                 return
             x, y, z = (int(v) for v in pos)
             bid = self.s.world.get(x, y, z)
-            if not bid or not B.IS_STATION[bid] or not self._reach(x, y, z, 7.0):
+            kd = B.BLOCKS[bid].get("kit") if bid else None
+            if not bid or not (B.IS_STATION[bid] or kd and KIT.BY_KIND[kd]["use"] in KIT_STATIONS) or not self._reach(x, y, z, 7.0):
                 return self._notify(conn, "craft", "You need to stand at the %s." % r["station"].replace("_", " "))
             info = self._station_info(x, y, z, bid)
             if info["station"] != r["station"]:
@@ -1028,7 +1211,8 @@ class Interact:
         p = self.s.player
         sh = SHAPE[bid]
         name = B.BLOCKS[bid]["name"]
-        h = SEAT_H.get(sh, SEAT_H.get(name, 0.5))
+        kd = B.BLOCKS[bid].get("kit")
+        h = SEAT_H.get(sh, SEAT_H.get(name, 0.5)) if not kd else KIT.BY_KIND[kd]["seat"] or 0.5
         if self.s.npcs.occupies(x, y, z):
             return self._notify(conn, "world", "Someone is sitting there.")
         if self.s.world.get(x, y + 1, z) not in (0, None) and B.SOLID[self.s.world.get(x, y + 1, z)]:
@@ -1149,6 +1333,8 @@ class Interact:
         tb = w.get(*tgt)
         if tb is None:
             return False
+        if msg.get("sneak") and self.kit.set_down(conn, inst, tgt[0], tgt[1], tgt[2], face):
+            return True
         ax, ay, az = tgt[0] + fx, tgt[1] + fy, tgt[2] + fz
         # buckets
         if k == "bucket":
@@ -1357,6 +1543,10 @@ class Interact:
             if bid is None:
                 continue  # unloaded: catches up when loaded again
             kind = g["kind"]
+            if kind == "kit":
+                if self.kit.restock(key, g):
+                    dead.append(key)
+                continue
             age_h = (now - g["t"]) / 50.0 * rate
             if kind == "crop":
                 if not bid or SHAPE[bid] != "crop":
@@ -1434,14 +1624,14 @@ class Interact:
             fk = {"oak": "oak_wide3" if rng.random() < 0.2 else "oak3", "birch": "birch3", "pine": "pine3", "jungle": "jungle3",
                   "acacia": "acacia3", "dark": "dark3", "maple": "oak3", "cherry": "cherry3", "palm": "palm3", "spruce": "spruce3",
                   "willow": "willow3", "redwood": "redwood3"}.get(kind, "oak3")
-            blocks = flora.tree3(fk, rng, s=0.8 + rng.random() * 0.25, max_t=max(8, min(flora.TALLEST3.get(fk, 20), 120 - y)))
+            blocks = flora.tree3(fk, rng, s=0.8 + rng.random() * 0.25, max_t=max(8, min(flora.TALLEST3.get(fk, 20), H - 8 - y)))
         elif getattr(self.s.wm, "version", 1) >= 2:
             # a world of generation 2 grows the trees of its own forests
             from ..world import flora
             fk = {"oak": "oak_big" if rng.random() < 0.25 else "oak", "birch": "birch", "pine": "spruce", "jungle": "jungle",
                   "acacia": "acacia", "dark": "dark", "maple": "maple_red", "cherry": "cherry", "palm": "palm", "spruce": "spruce",
                   "willow": "willow", "redwood": "redwood"}.get(kind, "oak")
-            blocks = flora.tree(fk, rng, max_t=max(8, min(flora.TALLEST.get(fk, 20), 120 - y)))
+            blocks = flora.tree(fk, rng, max_t=max(8, min(flora.TALLEST.get(fk, 20), H - 8 - y)))
         else:
             from ..world.terrain import _tree_blocks
             blocks = _tree_blocks(kind if kind in ("oak", "birch", "pine", "jungle", "acacia", "dark") else "oak", rng, 0)
@@ -1465,8 +1655,13 @@ class Interact:
         if now < p.next_attack or not p.body.alive or p.sleeping:
             return
         held = p.held()
+        if WG.spec(held) is not None:
+            return self._attack_arsenal(conn, msg, held, now)
         d = I.get(held["k"]) if held else None
         wpn = (d or {}).get("weapon") or {}
+        if not wpn and msg.get("id") and getattr(self.s, "androids", None) is not None and self.s.androids.boot(msg["id"], now):
+            p.next_attack = now + 0.55                  # (nothing in hand to hit with, and it is a head on the ground: the boot)
+            return
         ranged = wpn.get("skill") in ("firearm", "bow") or "firearm" in (d or {}).get("tags", [])
         if ranged:
             ammo = wpn.get("ammo")
@@ -1508,6 +1703,125 @@ class Interact:
             if held["d"] <= 0:
                 self._take_held(held)
                 self._notify(conn, "item", "Your %s breaks." % d["name"])
+        self.s.push_inventory(conn)
+
+    def _aim_of(self, msg):
+        """Where the crosshair was on the body (the browser raycast the model): {"part", "face", "u", "v"} - or None."""
+        part = msg.get("part")
+        if part not in BODY_PARTS:
+            return None
+        try:
+            face = int(msg.get("face", 0))
+            u, v = float(msg.get("u", 0.5)), float(msg.get("v", 0.5))
+        except (TypeError, ValueError):
+            face, u, v = 0, 0.5, 0.5
+        out = {"part": part, "face": max(0, min(3, face)), "u": clamp(u, 0.0, 1.0), "v": clamp(v, 0.0, 1.0)}
+        hits = []
+        for h in (msg.get("hits") or [])[:32]:
+            try:
+                if h[0] in BODY_PARTS:
+                    hits.append((h[0], clamp(float(h[2]), 0.0, 1.0), clamp(float(h[3]), 0.0, 1.0), max(0, min(3, int(h[1])))))
+            except (TypeError, ValueError, IndexError):
+                continue
+        if hits:
+            out["hits"] = hits
+        return out
+
+    def _attack_arsenal(self, conn, msg, held, now):
+        """A shot, a burst round, a swing, a prod - with a weapon of the arsenal: its magazine (on the weapon itself: "ld"),
+        its rate of fire, its jams, its reach; the blow itself through the NPC manager (sim/npcs.py attack)."""
+        p = self.s.player
+        w = WG.spec(held)
+        st = w["st"]
+        kind = WG.ARCH.get(w.get("a"), {}).get("kind")
+        ranged = kind in ("gun", "energy")
+        p.weapon_drawn = True
+        if now < getattr(p, "reload_until", 0.0):
+            return
+        slot = p.hotbar
+        if ranged:
+            if int(held.get("ld", 0) or 0) <= 0:
+                return self.reload(conn, {"auto": True})
+            comp = self.s.npcs.player_comp(held)
+            if self.rng.random() < float(st.get("jam", 0.0)) * (1.5 - comp):
+                p.next_attack = now + 1.3
+                self._send(conn, {"t": "jam", "w": w["id"], "time": 1.3})
+                GP.opening(self.s.npcs, p.id, "jam", 1.3, self.s.clock.t)
+                self._notify(conn, "combat", "Jammed! Clearing it...")
+                return
+            held["ld"] = int(held.get("ld", 0)) - 1
+        tid = msg.get("id")
+        aim = self._aim_of(msg)
+        p.aiming = bool(msg.get("ads"))
+        cd = 1.0 / max(0.2, float(st.get("rof") or st.get("spd") or 1.0))
+        hit_someone = False
+        if tid:
+            target = self.s.npcs.combatant(tid)
+            reach = (float(st.get("rng", 40)) * 1.6 + 5.0) if ranged else (float(st.get("reach", 2.6)) + 0.8)
+            if target and math.dist(target["pos"], p.pos) <= reach:
+                self.s.npcs.attack(p, tid, aim=aim)
+                hit_someone = True
+                skill = st.get("skill", "melee")
+                p.skills[skill] = min(1.0, p.skills.get(skill, 0.15) + (0.002 if ranged else 0.004))
+        if not hit_someone and ranged:
+            eye = [p.pos[0], p.pos[1] + 1.55, p.pos[2]]
+            to = msg.get("aim") or [eye[0] - math.sin(p.yaw) * 40, eye[1] + math.sin(p.pitch) * 40, eye[2] - math.cos(p.yaw) * 40]
+            noise = float(st.get("noise", 1.0))
+            self.s.npcs.hear_noise(p.pos, noise, "gunshot" if noise > 0.45 else "twang", p.id)
+            if noise > 0.2 and isinstance(to, (list, tuple)) and len(to) == 3:
+                GP.shot(self.s.npcs, p.id, eye, to, None, self.s.clock.t)       # (whoever it went close by knows it)
+            self.s.app.broadcast({"t": "fx", "kind": "shot", "from": eye, "to": to, "hit": False, "by": p.id, "w": w["id"], "pc": w.get("pc"),
+                                  "dt": st.get("dt"), "pel": int(st.get("pel", 1) or 1), "a": w.get("a"), "beam": bool(st.get("beam")),
+                                  "smoke": bool(st.get("smoke")), "world": True})
+        elif not hit_someone:
+            GP.swung(self.s.npcs, p.id, self.s.clock.t)
+        p.next_attack = now + max(0.05, cd * (0.92 if ranged else 1.0))
+        if held.get("d") is not None and (ranged or hit_someone):
+            held["d"] = int(held["d"]) - 1
+            if held["d"] <= 0:
+                self._take_held(held)
+                self._notify(conn, "item", "Your %s breaks." % I.name_of(held))
+                self.s.push_inventory(conn)
+                return
+        # (the magazine and the battery on the weapon itself: a light message, not the whole pack, at a minigun's rate)
+        self._send(conn, {"t": "ammo", "slot": slot, "ld": int(held.get("ld", 0) or 0), "d": held.get("d")})
+
+    def reload(self, conn, msg):
+        """Load the weapon in hand from the pack: its own ammunition, up to its magazine.  The browser plays the reload for
+        its time; nothing is fired until it is done."""
+        p = self.s.player
+        held = p.held()
+        w = WG.spec(held)
+        if w is None or not p.body.alive:
+            return
+        st = w["st"]
+        ammo = st.get("ammo")
+        if not ammo or not st.get("mag"):
+            return
+        now = self.s.tick_n / 20.0
+        if now < getattr(p, "reload_until", 0.0):
+            return
+        need = int(st["mag"]) - int(held.get("ld", 0) or 0)
+        if need <= 0:
+            if not msg.get("auto"):
+                self._notify(conn, "combat", "It's already loaded.")
+            return
+        have = p.inv.count(ammo)
+        if have <= 0:
+            self._notify(conn, "combat", "Out of %s." % WG.ammo_name(ammo))
+            p.next_attack = now + 0.4
+            self._send(conn, {"t": "dry", "w": w["id"]})
+            GP.opening(self.s.npcs, p.id, "dry", 4.0, self.s.clock.t)
+            return
+        # (a cartridge is a shot; an energy cell is several; a battery pack charges a prod to the full: weapongen.fill)
+        used, take = WG.fill(held, have)
+        p.inv.remove(ammo, used)
+        comp = self.s.npcs.player_comp(held)
+        rl = float(st.get("rl", 2.0)) * (1.25 - comp * 0.4)
+        p.reload_until = now + rl
+        p.next_attack = max(p.next_attack, now + rl)
+        self._send(conn, {"t": "reload", "k": held["k"], "n": take, "time": round(rl, 2), "w": w["id"], "ld": held["ld"], "a": w.get("a")})
+        GP.opening(self.s.npcs, p.id, "reload", rl, self.s.clock.t)
         self.s.push_inventory(conn)
 
     def _shot_fx(self, msg, wpn):
@@ -1761,12 +2075,14 @@ class Interact:
             pos = msg.get("pos")
             if pos and len(pos) == 3:
                 p.pos = [float(pos[0]), float(pos[1]), float(pos[2])]
+                s.jumped()
                 s.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
         elif op == "tp_town":
             t = s.town_by_id.get(msg.get("id"))
             if t:
                 x, y, z = s.townreg.spawn_point(t)
                 p.pos = [x + 0.5, y + 0.05, z + 0.5]
+                s.jumped()
                 s.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
         elif op == "spawn":
             sp = msg.get("sp")
@@ -1833,6 +2149,11 @@ class Interact:
             return True
         if t == "weapon":
             p.weapon_drawn = bool(msg.get("drawn"))
+            if "ads" in msg:
+                p.aiming = bool(msg.get("ads"))
+            return True
+        if t == "reload":
+            self.reload(conn, msg)
             return True
         if t == "attack":
             self.attack(conn, msg)
@@ -1870,6 +2191,9 @@ class Interact:
 
     def on_join(self, conn):
         p = self.s.player
+        if getattr(p, "granted_shock", False):
+            p.granted_shock = False
+            self._notify(conn, "system", "A Shock Stick has turned up in your pack (with two spare batteries). Left-click to prod; R reloads its battery.")
         if p.sleeping:
             self.wake(conn)
         p.sitting = None

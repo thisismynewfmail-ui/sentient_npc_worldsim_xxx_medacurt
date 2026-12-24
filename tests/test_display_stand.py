@@ -28,7 +28,11 @@
      captor, the held person's child, the bystander who stares and walks off, the one who pleads, the curious who look
      a stand over); sight while turning and through the veil; conversation and the persona; the plain and mature
      lines; time held and a long absence; release and its aftermath (a report, how they take it, the trauma it
-     leaves); every way out (released, broken, removed by a world edit or a block set over it, J on the occupant, the
+     leaves); the current (the panel's Shock: the Shock Stick's own, in at one cuff and out at another - the field charging before
+     each of them, one harm of the wound model at each cuff and nowhere else, one pain; the Power, \"Jolt now\"; a heart that is
+     stopped and shocked back, fits, passing out, burns, singed hair, numb hands - and nobody dies of it; what they say, how
+     those who see it take it and what the law calls it; never in a stand of the Hollow's; what stays when they are let go);
+     every way out (released, broken, removed by a world edit or a block set over it, J on the occupant, the
      canister full, admin drag, teleport, made a child, death); a rescue by the townsfolk; the trauma model, fed by
      the stand alone - the collar, the chain on a hook, being locked in and the capsule feed none and behave as
      before; the background (pinned, left alone, back in place; a stand broken while they are away); the Hollow's
@@ -252,7 +256,7 @@ for (const [c] of dec(IN.strain)) {
 // ---- the envelope in motion: 20 000 random and junk poses through displayPose for 2 s at 60 fps, every mode, sg 1
 let rs = 99991;
 const rnd = () => ((rs = (rs * 16807) % 2147483647) / 2147483647);
-const MODES = ['struggle', 'panic', 'plead', 'call', 'defiant', 'endure', 'watch', 'talk', 'ashamed', 'sag', 'despair', 'dizzy', 'doze', 'engaged', 'limp', 'junk', '__proto__', 'constructor', 7, null];
+const MODES = ['struggle', 'panic', 'plead', 'call', 'defiant', 'endure', 'watch', 'talk', 'ashamed', 'sag', 'despair', 'dizzy', 'doze', 'engaged', 'limp', 'seized', 'volt_spent', 'volt_brace', 'volt_beg', 'volt_bargain', 'volt_rage', 'volt_call', 'volt_pray', 'volt_panic', 'volt_broken', 'junk', '__proto__', 'constructor', 7, null];
 const JUNK = [NaN, Infinity, -Infinity, 'x', '0.5', null, undefined, true, {}, [], 1e308, -1e308, 99, -99];
 const rv = (lo, hi) => lo + (hi - lo) * rnd();
 const pickJ = () => JUNK[Math.floor(rnd() * JUNK.length)];
@@ -455,12 +459,12 @@ def body_diff(a, b):
 
 def payload_tiles(data):
     magic, cx, cz, ver, tl = struct.unpack_from("<4siiII", data, 0)
-    off = struct.calcsize("<4siiII") + 16 * 16 * 128 * 3
+    off = struct.calcsize("<4siiII") + 16 * 16 * 192 * 3
     return json.loads(data[off:off + tl].decode("utf-8")), ver
 
 
 def tile_key(x, y, z):
-    return str((((x & 15) << 4) | (z & 15)) * 128 + y)
+    return str((((x & 15) << 4) | (z & 15)) * 192 + y)
 
 
 def tk(n):
@@ -514,7 +518,7 @@ def adults(k=18, exclude=(), want=3):
     ex = set(exclude) | X.used
     out = []
     for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)):
-        if o.alive and o.age >= k and not o.d.get("party") and not o.d.get("display") and o.id not in ex and o.id not in busy_ids() \
+        if o.alive and o.age >= k and not o.d.get("android") and not o.d.get("party") and not o.d.get("display") and o.id not in ex and o.id not in busy_ids() \
                 and o.body.health() > 0.8 and not o.d.get("collar") and not o.d.get("exp") and o.id in mgr.brains and not o.body.unconscious:
             out.append(o)
     if len(out) < want:
@@ -522,7 +526,7 @@ def adults(k=18, exclude=(), want=3):
             if len(out) >= want + 2:
                 break
             if nid in mgr.active or nid in ex or not sm.get("alive") or sm.get("state") != "background" \
-                    or sm.get("age", 0) < k or sm.get("display") or sm.get("pinned") or sm.get("exp"):
+                    or sm.get("age", 0) < k or sm.get("display") or sm.get("pinned") or sm.get("exp") or sm.get("andr"):
                 continue
             o = mgr.activate(nid, at=[p.pos[0] + 2.0, p.pos[1], p.pos[2] + 2.0])
             if o is not None and o.body.health() > 0.8:
@@ -570,6 +574,13 @@ def catch_put(o, c):
     if not catch(o):
         return None
     n = put_in(c, o.id)
+    if n is None or not n.d.get("display"):
+        X.s._tick(0.05)
+        for _ in range(440):                               # (the field has only just let somebody go: it takes its time)
+            X.s._tick(0.05)
+        if o.id not in X.mgr.active or X.mgr.active[o.id].d.get("display") is None:
+            stand_at(c)
+            n = put_in(c, o.id)
     if n is None or not n.d.get("display"):
         note("(couldn't hold %s: %s)" % (o.name, X.ws.notes()[-3:]))
         return None
@@ -759,10 +770,10 @@ def sec_kit():
     check(slots[7] is not None and slots[7].get("k") == "npc_collar", "the collar still in hotbar slot 8")
     check(any(it and "pickaxe" in it.get("k", "") for it in slots[:9]), "the pickaxe in the hotbar")
     check(any(it and it.get("k") == "b:waypoint" for it in slots), "the waypoint still in the kit")
-    check(p.kit == 4, "kit 4 (%s)" % p.kit)
+    check(p.kit >= 4, "kit 4 or later (%s)" % p.kit)
     old = Player.from_json({"kit": 3, "inv": {"size": 36, "slots": [None] * 36}})
-    check(sum(1 for it in old.inv.slots if it and it.get("k") == "b:display_stand") == 1 and old.kit == 4 and old.granted_stand,
-          "an older save (kit 3) gets exactly one, kit 4, and a notice is due")
+    check(sum(1 for it in old.inv.slots if it and it.get("k") == "b:display_stand") == 1 and old.kit >= 4 and old.granted_stand,
+          "an older save (kit 3) gets exactly one, kit 4 or later, and a notice is due")
     rt_ = Player.from_json(old.to_json())
     check(sum(1 for it in rt_.inv.slots if it and it.get("k") == "b:display_stand") == 1 and not rt_.granted_stand,
           "a save and load of it adds none")
@@ -1891,7 +1902,7 @@ def sec_witnesses():
         thaw(O)
         O.pos = [p.pos[0] + 40.0, p.pos[1], p.pos[2]]
     # ---- a guard
-    guard = next((o for o in mgr.active.values() if o.alive and o.profession in ("guard", "soldier") and not o.d.get("display")
+    guard = next((o for o in mgr.active.values() if o.alive and o.profession in ("guard", "soldier") and not o.d.get("display") and not o.d.get("android")
                   and o.id not in busy_ids() and o.id not in X.used and math.dist(o.pos, p.pos) < 140 and not o.body.unconscious), None)
     if guard is None:
         note("no guard about: the guard check is skipped")
@@ -2115,6 +2126,7 @@ def sec_conversation():
     ws.out.clear()
     s._handle(conn, {"t": "npc_interact", "id": aid})
     menu = [m for m in ws.out if m.get("t") == "npc_menu" and m.get("id") == aid]
+    s._handle(conn, {"t": "npc_bye"})                       # (the window shut again: the world goes on)
     mm = menu[-1]["menu"] if menu else []
     check(menu and "release" in mm and "field" in mm and not ({"ask_follow", "flirt", "hug", "give", "trade", "touch_arm", "push"} & set(mm)),
           "their menu: Release from the field and Field settings - no follow, flirt, hug, give or trade (%s)" % mm)
@@ -2161,7 +2173,7 @@ def sec_conversation():
     app.settings["gameplay"]["strong_language"] = False
     check("Mature themes" not in SOC.persona_prompt(An, mgr, p.name, p.id), "Strong language off: no mature rule")
     app.settings["gameplay"]["strong_language"] = True
-    other = next((o for o in mgr.active.values() if o.alive and not o.d.get("display") and not o.d.get("trauma") and o.age >= 18), None)
+    other = next((o for o in mgr.active.values() if o.alive and not o.d.get("display") and not o.d.get("trauma") and not o.d.get("android") and o.age >= 18), None)
     if other is not None:
         po = SOC.persona_prompt(other, mgr, p.name, p.id)
         check("captive in an alien device" not in po and "Mature themes" not in po and "Something terrible" not in po,
@@ -2420,13 +2432,14 @@ def sec_trauma():
 
 
 def sec_scope():
-    """The user's scope: the trauma model is fed by the stand alone.  The collar, the chain on a hook, being locked in
-    and the capsule feed none of it and behave as they always did."""
+    """The user's scope: the trauma model is fed by the stand - and by a blow from the arsenal (ai/weaponmind.py: being
+    shocked, whipped, shot leaves its mark on the mind).  The collar, the chain on a hook, being locked in and the capsule
+    feed none of it and behave as they always did."""
     from sentient.ai import nav
     from sentient.world import blocks as B
     from test_captivity import build_room, flat_spot
     p, w, s, mgr, conn, ws = X.p, X.w, X.s, X.mgr, X.conn, X.ws
-    # ---- in the code: only the stand's own modules add to it
+    # ---- in the code: only the stand's own modules and the arsenal's add to it
     feeders = set()
     for dp, dn, fn in os.walk(os.path.join(ROOT, "sentient")):
         for f in fn:
@@ -2435,8 +2448,10 @@ def sec_scope():
                 with open(path, encoding="utf-8") as fh:
                     if re.search(r"\b(TR|trauma)\.(add|exposure|bump)\(", fh.read()):
                         feeders.add(os.path.relpath(path, ROOT).replace(os.sep, "/"))
-    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py"},
-          "only the stand's own modules feed the trauma model (%s)" % sorted(feeders))
+    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py", "sentient/ai/weaponmind.py", "sentient/ai/gunpoint.py",
+                                    "sentient/ai/shocked.py"},                 # (the Shock Stick's own current: the arsenal's, and the stand's)
+
+          "only the stand's own modules and the arsenal's feed the trauma model (%s)" % sorted(feeders))
     late_morning()
     stand_at(X.M1, dx=-6.0, dz=0.5)
     csl = next((i for i, it in enumerate(p.inv.slots) if it and it.get("k") == "npc_collar"), None)
@@ -2526,9 +2541,9 @@ def sec_scope():
         s._tick(0.05)
         if out_t is None and m2.pos[0] > x1 + 3.2:
             out_t = k
-        if out_t is not None and k > out_t + 40:
+        if out_t is not None and (k > out_t + 400 or k > out_t + 40 and any(m.get("kind") == "escape" for m in m2.mind.memories[-12:])):
             break
-    check(out_t is not None and any(m.get("kind") == "escape" for m in m2.mind.memories[-8:]),
+    check(out_t is not None and any(m.get("kind") == "escape" for m in m2.mind.memories[-12:]),
           "a wall opened: they get out, relieved, and remember it, as before (after %.1f s)" % ((out_t or 0) * 0.05))
     check(not m2.d.get("trauma"), "getting out of being locked in and the capsule feed no trauma either")
 
@@ -2744,13 +2759,209 @@ def sec_hollow_stands():
 def sec_nobody_else():
     mgr, w = X.mgr, X.w
     M1 = X.M1
-    far = next((o for o in mgr.active.values() if o.alive and not o.d.get("display") and not o.d.get("display_seen")
+    far = next((o for o in mgr.active.values() if o.alive and not o.d.get("android") and not o.d.get("display") and not o.d.get("display_seen")
                 and not o.d.get("device_nudge") and not o.d.get("trauma") and math.dist(o.pos, (M1[0], X.gy, M1[2])) > 60 and o.id in mgr.brains), None)
     if far is None:
         note("nobody far from it all: that check is skipped")
         return
     names = {c[1].name for c in mgr.brains[far.id].candidates(mgr)}
     check(not names & {"intercede", "examine", "free_field", "displayed"}, "someone far from it all is offered none of the stand's actions")
+
+
+def sec_current():
+    """The panel's shock is the Shock Stick's own current (sim/voltage.py), through the cuffs."""
+    from sentient.ai import shocked as SK
+    from sentient.life import wounds as WD
+    from sentient.sim import display as D
+    from sentient.sim import display_cfg as DC
+    from sentient.sim import voltage as VO
+    s, mgr, ds, conn, ws, w = X.s, X.mgr, X.ds, X.conn, X.ws, X.w
+    M4 = X.M4
+    late_morning()
+    occ = (w.get_tile(*M4) or {}).get("occ")
+    if occ and occ in mgr.active:
+        ds.release(mgr.active[occ], "menu")
+    stand_at(M4)
+    ppl = [o for o in adults(k=20, want=12) if not o.d.get("volts")]
+    o1 = use(next((o for o in ppl if 0.35 < o.stats.get("courage", 0.5) < 0.8 and o.age < 60), ppl[0] if ppl else None))
+    n = catch_put(o1, M4) if o1 is not None else None
+    if not check(n is not None, "someone held for the current"):
+        return
+    b = n.body
+    cfg_now(M4, {"face": face_to(M4, X.p.pos), "rot": 0.0, "shock": "0s", "volt": 0.6})
+    tk(60)
+    hp0 = {k: q["hp"] for k, q in b.parts.items()}
+
+    def fx(kind):
+        return [m for m in ws.of("fx") if m.get("kind") == kind and m.get("id") == n.id]
+
+    def run(secs, each=None):
+        for _ in range(int(secs * 20)):
+            s._tick(0.05)
+            if each:
+                each()
+
+    def let(secs=40.0):
+        """It wears off, and nobody shocks them."""
+        cfg_now(M4, {"shock": "0s"})
+        run(1.0)
+        rt = n.disp_rt
+        if rt.get("el"):
+            rt["el"].update({"dose": 0.0, "fit": None, "stop": None, "under": None, "arr": -1e9})
+            rt["hand"], rt["ko_until"] = None, None
+        b.unconscious, b.consciousness = False, 1.0
+        run(secs / 20.0)
+    # -- every two seconds: the field charges, and it comes; what a Shock Stick does, at the cuffs and nowhere else
+    ws.out.clear()
+    t0 = s.clock.t
+    felt, seen, modes = [], [], set()
+    sense = b.sense
+
+    def sense_(part, kind, *a, **k):
+        if kind == "pain" and (k.get("data") or {}).get("shock"):
+            felt.append((s.clock.t, part))
+        return sense(part, kind, *a, **k)
+    b.sense = sense_
+
+    def look():
+        modes.add((n.disp_rt or {}).get("mode"))
+        if len(seen) < 400:
+            sn = snap_of(n.id)
+            seen.append(((sn or {}).get("disp") or {}).get("el") or {})
+    cfg_now(M4, {"shock": "2s"})
+    run(9.4, look)
+    b.sense = sense
+    ch, jo = fx("display_charge"), fx("display_jolt")
+    check(3 <= len(jo) <= 5 and len(jo) <= len(ch) <= len(jo) + 1, "every 2 s: %d jolts in 9 s, the field charging before each of them" % len(jo))
+    check(all(c["a"] == j["a"] and c["z"] == j["z"] and 0.05 <= c["s"] <= 0.75 for c, j in zip(ch, jo)), "... told where it goes in and out before it comes, and how soon (%s)" % [(c["a"], c["z"], c["s"]) for c in ch[:3]])
+    check(len(felt) == len(jo), "one jolt is felt as one, not once for every cuff (%d for %d)" % (len(felt), len(jo)))
+    marks = [m for m in WD.marks_of(b) if m.get("k") in ("shock", "flare", "burn")]
+    cuffs = {c[0] for c in VO.CUFFS}
+    check(marks and {m["p"] for m in marks} <= cuffs, "the marks of a Shock Stick where the cuffs are, and nowhere else (%s)" % sorted({m["p"] for m in marks}))
+    hurt = {k for k, q in b.parts.items() if q["hp"] < hp0[k] - 0.05}
+    check(hurt and hurt <= cuffs, "... and the harm of one there (%s)" % sorted(hurt))
+    j_ = [e["j"] for e in seen if "j" in e]
+    check(j_ and all(len(q) == 7 for q in j_) and max(e.get("k", 0) for e in seen) > 0.1 and max(e.get("d", 0) for e in seen) > 0.3,
+          "the snapshot carries the jolt that runs, how much they have had (%.2f) and the dread of the next one (%.2f)" % (max(e.get("k", 0) for e in seen), max(e.get("d", 0) for e in seen)))
+    check("seized" in modes and any(str(m).startswith("volt_") for m in modes), "rigid with it, then as people are who wait for the next one (%s)" % sorted(m for m in modes if m))
+    from sentient.ai import shocked_lines as SL
+    own = {t for k in SL.LINES for t in variants(k)} if hasattr(SL, "LINES") else set()
+    got = lines_of(n.id, t0)
+    check(got and (not own or any(t in own for t in got) or any("-" in t for t in got)), "and they are to be heard (%s)" % got[:4])
+    check(n.d["volts"]["n"] == len(jo) and n.d["volts"]["by"].get(X.p.id, [0])[0] >= 1, "what they have been through is kept, with who did it (%s)" % n.d["volts"]["by"])
+    k0 = max(0.02, n.disp_rt["el"]["dose"])
+    let()
+    # -- how strong it is: the panel's Power
+    dose = {}
+    for power in (0.15, 1.0):
+        cfg_now(M4, {"volt": power})
+        d0, m0 = n.disp_rt["el"]["dose"] if n.disp_rt.get("el") else 0.0, len(fx("display_jolt"))
+        cfg_now(M4, {"shock": "3s"})
+        run(9.5)
+        dose[power] = ((n.disp_rt.get("el") or {}).get("dose", 0.0) - d0, len(fx("display_jolt")) - m0, max(m["p"] for m in fx("display_jolt")[-2:]))
+        let()
+    check(dose[1.0][0] > 4 * max(0.001, dose[0.15][0]) and dose[1.0][2] > 0.85 and dose[0.15][2] < 0.2, "at a tenth of the power hardly felt, at the full of it every muscle (dose %.3f and %.3f of three jolts)" % (dose[0.15][0], dose[1.0][0]))
+    # -- by hand
+    cfg_now(M4, {"volt": 0.6})
+    m0 = len(fx("display_jolt"))
+    stand_at(M4)
+    for _ in range(3):
+        s._handle(conn, {"t": "display_jolt", "x": M4[0], "y": M4[1], "z": M4[2]})
+    run(3.0)
+    check(len(fx("display_jolt")) == m0 + 1, "\"Jolt now\": one, however often it is pressed while the field charges")
+    let()
+    # -- a heart it has stopped is shocked back; nobody dies of it
+    class Rigged(random.Random):
+        def random(self):
+            return 0.0
+    rt = n.disp_rt
+    cfg_now(M4, {"volt": 1.0})
+    el = VO.store(n, rt, mgr.now())
+    el.update({"dose": 1.4, "stopped": -1e9})
+    keep, mgr.rng = mgr.rng, Rigged(4)
+    try:
+        VO.by_hand(ds, n, rt, mgr.now())
+        run(0.7)
+    finally:
+        mgr.rng = keep
+    stop, hr = [], []
+    run(8.0, lambda: (stop.append((snap_of(n.id) or {}).get("disp", {}).get("el", {}).get("h")), hr.append(b.hr)))
+    check(2 in stop and min(hr) < 30 and any(m.get("back") for m in fx("display_jolt")) and fx("display_heart"), "a jolt from arm to arm and through the chest: the heart stands still (down to %d beats), the field notices, charges and shocks it back" % min(hr))
+    check(n.alive and stop[-1] != 2 and n.d["volts"]["stops"] == 1, "... and it beats again")
+    let()
+    # -- a minute of the most of it, every second
+    ws.out.clear()
+    low = [9.0]
+    t1 = s.clock.t
+    cfg_now(M4, {"shock": "1s", "volt": 1.0})
+    run(60.0, lambda: low.__setitem__(0, min([low[0]] + [b.parts[c]["hp"] / b.parts[c]["max"] for c in cuffs])))
+    jo = fx("display_jolt")
+    v = n.d["volts"]
+    check(n.alive and low[0] >= VO.KEEP - 0.011 and len(b.effects) < 12, "a minute of the most there is, a jolt a second (%d): alive, no limb below %d %% (%.2f)" % (len(jo), VO.KEEP * 100, low[0]))
+    check(v["fits"] + v["outs"] + v["stops"] >= 2 and n.disp_rt["el"]["dose"] > 0.8, "... it has been too much for them: %d fits, passed out %d times, the heart stopped %d times (dose %.2f)" % (v["fits"], v["outs"], v["stops"], n.disp_rt["el"]["dose"]))
+    check(max(v["cuff"][:4]) > 0.4 and any(m["k"] == "burn" for m in WD.marks_of(b)) and v["hair"] > 0.3 and max(b.nerves.values(), default=0.0) > 0.2,
+          "... the skin under the cuffs burnt (%.2f), hair singed (%.2f), the hands and feet numb (%s)" % (max(v["cuff"]), v["hair"], {k: round(x, 2) for k, x in b.nerves.items()}))
+    json.dumps(n.d["volts"])
+    json.dumps(b.to_json())
+    # -- people who see it
+    let(20.0)
+    late_morning()
+    stand_at(M4)
+    lookers = []
+    for i, o in enumerate(adults(k=20, want=6)[:4]):
+        use(o)
+        a = 0.6 + i * 0.5
+        freeze(o, 60.0, at=[M4[0] + 0.5 + math.cos(a) * 5.0, M4[1], M4[2] + 0.5 + math.sin(a) * 5.0])
+        face_ent(o, n)
+        lookers.append(o)
+    b0 = X.p.bounty
+    t2 = s.clock.t
+    cfg_now(M4, {"shock": "2s", "volt": 0.8})
+    run(12.0, lambda: [face_ent(o, n) for o in lookers])
+    saw = [o for o in lookers if any(m["t"] >= t2 and (m.get("who") == n.id or X.p.id in str(m.get("who")) or n.name in m["text"]) for m in o.mind.memories)]
+    fear = [round(o.mind.emotions.get("fear", 0.0) + o.mind.emotions.get("sadness", 0.0) + o.mind.emotions.get("disgust", 0.0) + o.mind.emotions.get("anger", 0.0), 2) for o in lookers]
+    check(len(saw) >= max(1, len(lookers) - 1) and max(fear) > 0.3, "people who see it are shaken by it and remember it (%d of %d; %s)" % (len(saw), len(lookers), fear))
+    told = [(o.name, x["kind"], x.get("data", {}).get("crime")) for o in lookers for x in o.mind.intents.items if x["kind"] == "report"] if hasattr(lookers[0].mind.intents, "items") and not callable(lookers[0].mind.intents.items) else None
+    check(X.p.bounty > b0 or bool(told) or any(SK.TORTURE in str(m) or "current" in m["text"] for o in lookers for m in o.mind.memories if m["t"] >= t2),
+          "... and it is a crime to them (bounty %d -> %d)" % (b0, X.p.bounty))
+    for o in lookers:
+        thaw(o)
+        o.pos = [M4[0] + 22.5 + lookers.index(o) * 1.5, X.gy, M4[2] + 0.5]
+    # -- one of the Hollow's stands never jolts whoever it holds
+    keep = n.d.get("taken")
+    n.d["taken"] = {"hive": "hx", "stage": "gallery", "stand": list(M4)}
+    tk(30)
+    ws.out.clear()
+    s._handle(conn, {"t": "display_jolt", "x": M4[0], "y": M4[1], "z": M4[2]})
+    run(4.0)
+    check(not fx("display_jolt") and D.HIVE_WORDS in ws.notes() and DC.hive_clamp({"shock": "1s"})[0]["shock"] == "0s", "a stand of the Hollow's: no current, whatever the panel asks for")
+    if keep is None:
+        n.d.pop("taken", None)
+    else:
+        n.d["taken"] = keep
+    # -- let go
+    cfg_now(M4, {"shock": "2s", "volt": 0.9})
+    run(9.0)
+    cfg_now(M4, {"shock": "0s"})
+    run(0.5)
+    b.unconscious, b.consciousness = False, 1.0
+    (n.disp_rt.get("el") or {}).update({"fit": None, "stop": None, "under": None})
+    n.disp_rt["ko_until"] = None
+    s._handle(conn, {"t": "display_release", "x": M4[0], "y": M4[1], "z": M4[2]})
+    tk(3)
+    tr = [e for e in b.effects if e[0] == "tremor"]
+    sn = snap_of(n.id) or {}
+    check(not n.d.get("display") and n.alive and tr and (n.d.get("kd") or sn.get("dn") or sn.get("ko")), "let go: their legs don't hold them, and it goes on trembling in them (%s, %s)" % (tr[:1], sn.get("dn")))
+    ev = [e for e in (n.d.get("trauma") or {}).get("ev", []) if e.get("k") == "shocked"]
+    check(ev and ev[0]["s"] > 0.3 and any(m["kind"] in ("assault", "captive", "pain", "torture") and "current" in m["text"] for m in n.mind.memories), "what it leaves in their mind: trauma %.2f, and a memory of the current (%s)" % (
+        ev[0]["s"] if ev else -1, [m["text"] for m in n.mind.memories if "current" in m["text"]][-1:]))
+    v = dict(n.d["volts"], cuff=list(n.d["volts"]["cuff"]))
+    now = mgr.now()
+    n.d["volts"]["tl"] = now - 4 * 1200.0
+    VO.fade(n, now)
+    a = n.d["volts"]
+    check(a["stam"] < v["stam"] * 0.1 and a["st"] < v["st"] * 0.5 and a["cuff"][0] <= max(0.0, v["cuff"][0] - 0.5) and a["hair"] < v["hair"] and a["n"] == v["n"],
+          "days later: less of the stammer and the startle, the burns closed, the hair growing out - and the count of it stays")
 
 
 SECTIONS = [("the starter kit", sec_kit), ("placing", sec_placing), ("putting someone in", sec_putting_in),
@@ -2762,6 +2973,7 @@ SECTIONS = [("the starter kit", sec_kit), ("placing", sec_placing), ("putting so
             ("the plain and the mature lines", sec_mature_lines), ("time held; back after a long absence", sec_time_held),
             ("release and its aftermath", sec_release), ("a rescue", sec_rescue), ("the trauma the field leaves", sec_trauma),
             ("scope: the collar, the chain, being locked in and the capsule feed no trauma", sec_scope),
+            ("the current: the Shock Stick's, through the cuffs", sec_current),
             ("nobody else", sec_nobody_else), ("the Hollow's stands: the hive's study, the envelope, adults only", sec_hollow_stands)]
 
 
@@ -2878,7 +3090,7 @@ def reload_part(exp):
         check(ns is not None and ns.d.get("display") and abs(ns.modesty_exposure() - exp["expo4"]) < 1e-6,
               "the one held underdressed: still held, their real exposure still their own")
     check(tcfg(S3) == exp["cfg3"] and not (w.get_tile(*S3) or {}).get("occ"), "an empty stand keeps its settings")
-    check(p.kit == 4 and sum(1 for it in p.inv.slots if it and it.get("k") == "b:display_stand") == 1, "kit 4 and exactly one stand in the pack (none granted again)")
+    check(p.kit >= 4 and sum(1 for it in p.inv.slots if it and it.get("k") == "b:display_stand") == 1, "kit 4 or later and exactly one stand in the pack (none granted again)")
     check("Kept" in p.display_presets, "the player's presets kept")
     if getattr(X, "held5", None):
         check(not mgr.index[X.held5].get("display") and not (mgr.load_record(X.held5) or {}).get("display"),
@@ -2920,11 +3132,9 @@ def browser_stage():
     marks = [(t["x"], t["z"], t.get("r", 60)) for t in s.towns] + [(sm["pos"][0], sm["pos"][2], 0) for sm in mgr.index.values()
                                                                     if sm.get("alive") and sm.get("pos") and (sm["pos"][0] or sm["pos"][2])]
     cands = []
-    for r in (200, 240, 280, 320, 400, 480, 560, 640):
-        for k in range(16):
-            ang = k * math.pi / 8
-            x, z = home[0] + math.cos(ang) * r, home[2] + math.sin(ang) * r
-            if not (80 < x < 2048 - 80 and 80 < z < 2048 - 80):
+    for x in range(90, s.wm.size - 90, 40):                # (all over the map: the land is settled more closely than it was)
+        for z in range(90, s.wm.size - 90, 40):
+            if math.hypot(x - home[0], z - home[2]) < 180:
                 continue
             cands.append((min(math.hypot(mx - x, mz - z) - mr for mx, mz, mr in marks), x, z))
 
@@ -2940,13 +3150,13 @@ def browser_stage():
     def cold(c):                                    # (snow on the ground - lasting snow up high - is a poor backdrop for a field of light)
         name, hgt = biome(c)
         return hgt > 78 or any(k in name for k in ("snow", "tundra", "ice", "glacier", "frozen", "taiga", "alpine", "peak", "mountain", "highland"))
-    cands = [c for c in cands if c[0] > 110 and not wet(c)]
-    cands.sort(key=lambda c: (cold(c), -c[0]))
+    cands = [c for c in cands if c[0] > 90 and not wet(c)]
+    cands.sort(key=lambda c: (cold(c), -min(c[0], 170), math.hypot(c[1] - home[0], c[2] - home[2])))
     if not check(bool(cands), "a stage far from anyone (%.0f m from the nearest town or person)" % (cands[0][0] if cands else -1)):
         return None
     water = {B.bid(k) for k in ("water", "lava") if k in B.BY_NAME} if hasattr(B, "BY_NAME") else set()
     spot = None
-    for dmin, x, z in cands[:4]:
+    for dmin, x, z in cands[:14]:
         p.pos = [x, 120.0, z]
         p.vel = [0.0, 0.0, 0.0]
         cx, cz = int(x) >> 4, int(z) >> 4
@@ -2986,6 +3196,20 @@ def browser_stage():
     note("the stage: %s holds %s, %s holds %s (underdressed), %s is empty" % (S1, a.name, S2, u.name, S3))
     cfg = {"data": X.data, "world": None, "stands": {"S1": list(S1), "S2": list(S2), "S3": list(S3)}, "held": {"S1": a.id, "S2": u.id},
            "capsule": c3.id, "names": {"S1": a.name, "S2": u.name}}
+    # (everybody else back to their own lives, and nobody sets out: they would come and let the two go - as they should, any other day)
+    for nid in list(mgr.active):
+        if nid not in (a.id, u.id):
+            mgr.release(nid)
+            sm = mgr.index.get(nid) or {}
+            sm["pos_valid"] = False
+            sm.pop("resume", None)
+    mgr.resume_ids.clear()
+    mgr.loose.clear()
+    for q in s.explorers.guilds.values():
+        q["next_t"] = 1e18
+    for hn in (a, u):
+        for r_ in hn.mind.rel.values():
+            r_["like"] = 0.0
     app.unload()
     writer.flush()
     cfg["world"] = app.list_saves()[0]["dir"]

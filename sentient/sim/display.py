@@ -50,6 +50,7 @@ from ..ai import society as SOCIETY
 from ..ai import actions as A
 from ..ai import display_mind as DM
 from ..ai import display_lines as DL
+from ..ai import shocked as SK
 from ..ai import trauma as TR
 from ..life.npc import NPC
 from ..life.genome import Genome, human_phenotype
@@ -58,11 +59,12 @@ from ..persist import writer
 from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 from .world import untracked
 from . import display_cfg as DC
+from . import voltage as VO                 # the current through the cuffs: the Shock setting, and "Jolt now"
 from .display_cfg import (DEFAULTS, BUILTIN_PRESETS, BUILTIN_ORDER, PLATE_H, FIELD_PAD, HEAD_MARGIN, CHILD_AGE, COOL_S,
                           MENU_REACH, PLACE_REACH, PRESET_MAX, CFG_KEYS_MAX, RATES, ENTER_POSE, LEG_RAD, KO_S,
                           BODY, NO_LIMIT, clean_cfg, strain, person_factor, FIELD_KEYS, HIVE_ENVELOPE, hive_clamp, field_only)
 
-MSGS = ("display_cfg", "display_release", "display_preset", "display_reset", "display_close")
+MSGS = ("display_cfg", "display_release", "display_preset", "display_reset", "display_close", "display_jolt")
 BUCKET_RATE, BUCKET_BURST = 12.0, 6.0     # settings messages per stand: a token bucket (per real second, burst)
 GATHER_S = 1.2                            # a settings change is felt once it has rested this long (or on "final")
 PUSH_R = 0.75                             # walkers within this of an occupied field's axis are moved out of it
@@ -727,6 +729,8 @@ class DisplayStands:
             return self._notify(conn, "Nobody in that capsule any more.")
         if (sm.get("age") or 0.0) < CHILD_AGE:
             return self._notify(conn, "The field won't take a child.")
+        if sm.get("andr"):
+            return self._notify(conn, "The field is tuned to living bodies: it slides off this one.")
         rec = mgr.load_record(entry["id"]) or {}
         try:
             ph = human_phenotype(Genome.from_json(rec.get("genome")), float(rec.get("age", sm.get("age", 30.0)) or 30.0),
@@ -807,6 +811,8 @@ class DisplayStands:
             return None, "not free"
         if n.age < CHILD_AGE:
             return None, "a child"
+        if n.d.get("android"):
+            return None, "an android"
         if not by or by == n.id:
             return None, "no captor"
         tile = self.tile(cell)
@@ -1077,17 +1083,12 @@ class DisplayStands:
                 if now >= getattr(n, "next_observe", 0.0):
                     n.next_observe = now + 2.5
                     SOCIETY.observe(mgr, n, now)
-            # the Shock setting: a jolt of current on its interval (real seconds), delivered as a sensation the mind
-            # feels like any other pain (the mind's on_touch does the flinch, the mode and the words)
-            iv = DC.SHOCK_S.get(cfg.get("shock", "0s"), 0.0)
-            if iv > 0.0:
-                if rt.get("shock_t") is None:
-                    rt["shock_t"] = now + iv
-                elif now >= rt["shock_t"]:
-                    rt["shock_t"] = now + iv
-                    n.body.sense("chest", "pain", DC.SHOCK_INTENSITY, source=d.get("by"), data={"shock": True})
-            elif rt.get("shock_t") is not None:
-                rt["shock_t"] = None
+            # the current: a jolt on the Shock setting's interval (real seconds), or by hand - what it does to the body, what is
+            # left of it between two of them; felt as a sensation like any other (the mind's on_touch hands it to ai/shocked.py)
+            try:
+                VO.tick(self, n, d, cfg, rt, now, dt)
+            except Exception:
+                errors.report("the display field: the current", who=n.id)
             if n.body.sensations:                        # touched, hit: felt (nothing pulls them out of the field)
                 sens, n.body.sensations = n.body.sensations, []
                 for ev in sens:
@@ -1245,7 +1246,11 @@ class DisplayStands:
                 "sa": _r3(rt.get("sa", 0.05)), "fl": _r3(rt.get("fl", 0.0)), "dz": _r3(rt.get("dz", 0.0)), "ey": _r3(rt.get("ey", 1.0)),
                 "w": _r3(rt.get("w", 0.0)), "v": int(rt.get("cfg_v") or d.get("v") or 0),
                 "cur": [_r3(d.get("arm", 0.0)), _r3(d.get("leg", 0.0)), _r3(d.get("hip", 0.0)), _r3(d.get("tilt", 0.0))],
-                "fr": _r3(n.mind.emotions.get("fear", 0.0)), "sj": _r3(rt.get("sj", 0.0))}
+                "fr": _r3(n.mind.emotions.get("fear", 0.0)), "sj": _r3(rt.get("sj", 0.0)), **self._volts(n, rt)}
+
+    def _volts(self, n, rt):
+        el = VO.state(n, rt, self._now())
+        return {"el": el} if el else {}
 
     def transmit(self, viewer_id, target_id):
         """(k, light floor) for a sight line from viewer to target through a field: the veil and glare dim a held
@@ -1273,7 +1278,7 @@ class DisplayStands:
                 "cur": [d.get("arm"), d.get("leg"), d.get("hip"), d.get("tilt")], "lim": d.get("lim"),
                 "mode": rt.get("mode"), "raw": _r3(rt.get("raw", 0.0)), "felt": _r3(rt.get("felt", 0.0)), "dz": _r3(rt.get("dz", 0.0)),
                 "w": _r3(rt.get("w", 0.0)), "ko": rt.get("ko_until") is not None, "fat": d.get("fat"), "peak": d.get("peak"),
-                "shock": (rt.get("cfg") or {}).get("shock", "0s"), "sj": _r3(rt.get("sj", 0.0)),
+                "shock": (rt.get("cfg") or {}).get("shock", "0s"), "sj": _r3(rt.get("sj", 0.0)), "volts": VO.debug(n, rt, now),
                 "fpk": d.get("fpk"), "shown": d.get("shown"), "spin": d.get("spin"), "preg0": d.get("preg0")}
 
     # ================================================================== letting go - every path
@@ -1437,6 +1442,10 @@ class DisplayStands:
             DM.on_release(mgr, n, why, by, held, d)
         except Exception:
             errors.report("the display field: after release", who=n.id)
+        try:
+            VO.let_go(self, n, getattr(n, "disp_rt", None), now)      # (a current has run through them: their legs won't have it)
+        except Exception:
+            errors.report("the display field: the current, after release", who=n.id)
         fx = {"t": "fx", "kind": "display_out", "id": n.id, "at": list(cell), "pos": [round(v, 2) for v in n.pos], "color": col,
               "why": why}
         self.s.app.broadcast(fx)
@@ -1679,6 +1688,16 @@ class DisplayStands:
             if self.hive_of(cell, tile):
                 self._hive_refused(conn, cell, patch)
             return done
+        if t == "display_jolt":
+            tile = self.tile(cell)
+            occ = tile.get("occ")
+            n = mgr.active.get(occ) if occ else None
+            if n is None or not n.d.get("display"):
+                return self._notify(conn, "Nobody is held in this field.")
+            if self.hive_of(cell, tile):
+                return self._notify(conn, HIVE_WORDS)        # (a Hollow's stand never jolts whoever it holds: hive_clamp)
+            now = self._now()
+            return VO.by_hand(self, n, self._rt(n, now), now, by=p.id)
         if t == "display_release":
             tile = self.tile(cell)
             occ = tile.get("occ")
@@ -1972,7 +1991,7 @@ class DisplayStands:
                 seen = n.d.setdefault("seen_device", {})
                 if now - seen.get(key, -1e9) < GAME_DAY:
                     continue
-                eye = (n.pos[0], n.pos[1] + (1.25 if n.crouch else 1.62), n.pos[2])
+                eye = (n.pos[0], n.pos[1] + n.eye_height(), n.pos[2])
                 if P.raycast_visibility(w, eye, plate) <= 0.4:
                     continue
                 seen[key] = now
@@ -1999,12 +2018,18 @@ class DisplayStands:
         w = self.s.world
         cells = [c for c in self.stands if w.get(*c) == B.DISPLAY_STAND]
         for n in list(mgr.active.values()):
+            if n.alive and n.d.get("volts"):
+                try:
+                    VO.fade(n, now)
+                    SK.after(mgr, n, now)
+                except Exception:
+                    errors.report("what a current left in them", who=n.id)
             if not n.alive or not n.d.get("trauma"):
                 continue
             try:
                 TR.tick(mgr, n, now)
                 if cells and not n.d.get("display"):
-                    eye = (n.pos[0], n.pos[1] + 1.62, n.pos[2])
+                    eye = (n.pos[0], n.pos[1] + n.eye_height(), n.pos[2])
                     near = [c for c in cells if math.dist(n.pos, (c[0] + 0.5, c[1], c[2] + 0.5)) < NEAR_DEVICE_R
                             and P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + PLATE_H + 0.05, c[2] + 0.5)) > 0.4]
                     if near:

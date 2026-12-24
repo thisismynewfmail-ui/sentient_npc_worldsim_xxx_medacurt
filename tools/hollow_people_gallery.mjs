@@ -284,6 +284,7 @@ async function renderSheet(page, name, sheet, clothes) {
   return page.evaluate(async ({ name, sheet, clothes, zoom }) => {
     const THREE = await import('three');
     const P = await import('/js/person.js');
+    await import('/js/folk/index.js');                       // (the people as the game draws them)
     const BM = await import('/js/hollow/biomech.js');
     const BMAT = await import('/js/hollow/bmat.js');
     const PO = await import('/js/hollow/poses_all.js');

@@ -133,6 +133,9 @@ function dayWheelSvg() {
 </svg>`;
 }
 
+// the icon for each thing that can be hurt inside
+const INSIDE = { artery: 'bleeding', inside: 'bleeding', heart: 'health', throat: 'air', lung: 'air', head: 'spark', legs: 'pain', jaw: 'pain', eyes: 'eye' };
+
 export class UI {
   constructor(game) {
     this.game = game;
@@ -146,7 +149,7 @@ export class UI {
   init() {
     const g = this.game;
     this.hud = h('div', { id: 'hud', class: 'hidden' },
-      h('div', { id: 'vignette' }), h('div', { id: 'underwater' }), h('div', { id: 'damageflash' }), h('div', { id: 'blackout' }),
+      h('div', { id: 'vignette' }), h('div', { id: 'underwater' }), h('div', { id: 'damageflash' }), h('div', { id: 'hurt-flash' }), h('div', { id: 'blackout' }),
       this.crosshair = h('div', { id: 'crosshair' }, h('i', { class: 'ch-t' }), h('i', { class: 'ch-r' }), h('i', { class: 'ch-b' }), h('i', { class: 'ch-l' }), h('i', { class: 'ch-d' })),
       this.targetEl = h('div', { id: 'target' }),
       this.breakbar = h('div', { id: 'breakbar', class: 'hidden' }, h('div')),
@@ -329,7 +332,7 @@ export class UI {
     // the game in between - that would lock the pointer just as the new window opens)
     this.game.input.uiMode = true;
     if (!opts.stack) { this._swapping = true; try { this.closeAll(true); } finally { this._swapping = false; } }
-    const dim = opts.dim === false ? null : h('div', { class: 'dimmer', onmousedown: () => { if (!opts.sticky) this.close(win); } });
+    const dim = opts.dim === false ? null : h('div', { class: 'dimmer' + (opts.veil ? ' ' + opts.veil : ''), onmousedown: () => { if (!opts.sticky) this.close(win); } });
     const win = { el, dim, onclose: opts.onclose, kind: opts.kind };
     el.classList.add('win');
     if (dim) this.root.appendChild(dim);
@@ -696,6 +699,8 @@ export class UI {
     const list = [];
     if ((u.pain || 0) > 0.02) list.push(['pain', 'pain', 'Pain ' + pct(u.pain), '#ff8a4a', u.pain > 0.6]);
     if ((u.bleed || 0) > 0.05) list.push(['bleed', 'bleeding', u.bleed > 0.6 ? 'Bleeding badly' : 'Bleeding', '#ff5a48', u.bleed > 0.6]);
+    // what is hurt inside (life/anatomy.py signs)
+    for (const [k, words, bad] of u.inside || []) list.push(['in:' + k, INSIDE[k] || 'pulse', words, bad ? '#ff5a48' : '#ffb27a', !!bad]);
     if ((u.breath ?? 1) < 0.995) list.push(['air', 'air', 'Air ' + pct(u.breath ?? 1), '#7fd0ee', (u.breath ?? 1) < 0.3]);
     if ((u.shock || 0) > 0) list.push(['shock', 'pulse', 'Shock ' + ['', 'I', 'II', 'III'][Math.min(3, u.shock)], '#ff7a64', u.shock >= 2]);
     if ((u.conscious ?? 1) < 0.8) list.push(['daze', 'spark', 'Dazed', '#ffd36a', (u.conscious ?? 1) < 0.4]);
@@ -905,9 +910,21 @@ export class UI {
   hideTip() { this.tooltip.classList.add('hidden'); this._tipSrc = null; }
 }
 
+// what a piece of the kit is called in one of its looks (sentient/world/kit.py label_of), and how many looks it has
+const words = (s) => String(s).replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+export function kitLooks(reg, b) {
+  const K = reg.kit || {}, L = { mat: K.mats, color: K.dyes, food: K.foods, drink: K.drinks, goods: K.goods, pic: K.pics, trade: K.trades, book: K.books, letter: K.letters, load: K.loads, cargo: K.cargo }[b.vt];
+  return b.vt === 'style' ? 1 + (K.styles || []).length * (K.classes || []).length : b.vt === 'form' ? 8 : L ? L.length : 1;
+}
+export function kitLabel(reg, b, v) {
+  const K = reg.kit || {}, at = (l) => (l && l[v] !== undefined ? words(Array.isArray(l[v]) ? l[v][0] : l[v]) : null); if (b.vt === 'style') { if (!v) return b.label; const n = K.classes.length; return `${K.classes[(v - 1) % n]} ${K.style_labels[Math.floor((v - 1) / n)]} ${b.label}`; }
+  if (b.vt === 'mat') return K.mats[v] ? `${K.mats[v][1]} ${b.label}` : b.label; if (b.vt === 'color') return at(K.dyes) ? `${at(K.dyes)} ${b.label}` : b.label;
+  if (b.vt === 'food' || b.vt === 'drink' || b.vt === 'book') return at({ food: K.foods, drink: K.drinks, book: K.books }[b.vt]) || b.label;
+  const t = at({ goods: K.goods, pic: K.pics, trade: K.trades, letter: K.letters, load: K.loads, cargo: K.cargo }[b.vt]); return t && !(v === 0 && (b.vt === 'load' || b.vt === 'cargo')) ? `${b.label} (${t})` : b.vt === 'form' && v ? `${b.label} ${v + 1}` : b.label;
+}
 export function itemName(game, it) {
   if (!it) return '';
-  if (it.name && (it.k.startsWith('cloth:') || it.author || it.k === 'deed')) return it.name;
+  if (it.name && (it.k.startsWith('cloth:') || it.author || it.k === 'deed' || it.w || it.look || it.v)) return it.name;
   const d = game.reg.items[it.k];
   return d ? d.name : it.k;
 }
@@ -916,7 +933,12 @@ export function slotContent(game, it) {
   const out = [h('div', { class: 'icon', style: { backgroundImage: `url(${itemIcon(it)})` } })];
   if (it.n > 1) out.push(h('span', { class: 'cnt' }, it.n));
   const d = game.reg.items[it.k];
-  const dur = d && d.tool ? d.tool.dur : null;
+  const dur = d && d.tool ? d.tool.dur : it.w && it.w.st ? it.w.st.dur : null;
+  if (it.w && it.w.st) {
+    // the arsenal: a rarity tint behind the icon, rounds in the magazine (or charges in the battery)
+    out[0].style.boxShadow = `inset 0 0 0 1px ${RARITY_COL[it.w.r] || '#888'}55, inset 0 -10px 14px -8px ${RARITY_COL[it.w.r] || '#888'}66`;
+    if (it.w.st.mag && it.w.st.ammo) out.push(h('span', { class: 'cnt', style: { color: (it.ld || 0) > 0 ? '#e8e0c8' : '#e86a5a' } }, String(it.ld || 0)));
+  }
   if (it.d !== undefined && dur) {
     const f = clamp(it.d / dur);
     if (f < 0.999) out.push(h('div', { class: 'dur' }, h('div', { style: { width: (f * 100) + '%', background: f > 0.5 ? '#7fd66a' : f > 0.2 ? '#f0c040' : '#e84a3a' } })));
@@ -927,10 +949,59 @@ export function slotContent(game, it) {
 
 const QUAL = ['', 'New', 'Good', 'Worn', 'Shabby', 'Filthy & torn'];
 
+const RARITY_COL = ['#d8d8d8', '#5ad060', '#4a90ff', '#b05cff', '#ff9a20'];
+const RARITY_NAME = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
+const DT_NAME = { bullet_lo: 'ballistic', bullet_hi: 'high-velocity', pellet: 'buckshot', kinetic: 'kinetic', plasma: 'plasma', shock: 'electric shock',
+  whip: 'lash', cut: 'slashing', chop: 'hacking', pierce: 'piercing', blunt: 'blunt', burn: 'fire', cryo: 'cryo', toxin: 'corrosive', neural: 'neural' };
+const AMMO_NAME = { ammo_pistol: 'Pistol Rounds', ammo_rifle: 'Rifle Rounds', ammo_heavy: 'Heavy Rounds', shell: 'Shotgun Shells', ammo_scrap: 'Scrap Slugs',
+  lead_shot: 'Lead Shot', cartridge: 'Cartridges', cell_energy: 'Energy Cells', lumen_cell: 'Lumen Cells', rail_slug: 'Rail Slugs', battery_pack: 'Shock Batteries' };
+
+// the arsenal's card: rarity, maker, the numbers that matter for its kind, its traits, its element, its flavour
+function weaponCard(game, it, box) {
+  const w = it.w, st = w.st || {};
+  const col = RARITY_COL[w.r] || '#ddd';
+  box.firstChild.style.color = col;
+  box.appendChild(h('div', { class: 'tt-cat', style: { color: col } }, `${RARITY_NAME[w.r] || ''} ${titleCase((w.a || '').replace('shockstick', 'shock stick'))}`));
+  box.appendChild(h('div', { class: 'tt-line muted' }, w.mf || ''));
+  const row = (a, b, c) => h('div', { class: 'tt-line' }, h('span', { style: { color: '#b8ae98' } }, a + ' '), b + (c ? ' ' : ''), c ? h('span', { class: 'muted' }, c) : '');
+  const melee = !st.rng;
+  box.appendChild(row('Damage', String(Math.round(st.dmg * 10) / 10) + (st.pel > 1 ? ' ×' + st.pel : ''), DT_NAME[st.dt] || st.dt));
+  if (melee) {
+    box.appendChild(row('Speed', (Math.round((st.spd || 1) * 100) / 100) + '/s', 'reach ' + Math.round((st.reach || 2.5) * 10) / 10 + ' m'));
+    if (w.a === 'shockstick') box.appendChild(row('Charge', `${it.ld ?? st.mag}/${st.mag}`, 'power ' + Math.round((st.shk || 0.5) * 100) + '%'));
+  } else {
+    box.appendChild(row('Rate', (Math.round(st.rof * 10) / 10) + '/s', st.auto ? 'automatic' : 'semi-automatic'));
+    box.appendChild(row('Magazine', `${it.ld ?? 0}/${st.mag}`, 'reload ' + Math.round(st.rl * 10) / 10 + ' s'));
+    box.appendChild(row('Accuracy', String(Math.round(100 * Math.exp(-(st.spr || 1) / 6))), 'range ' + Math.round(st.rng) + ' m'));
+  }
+  if (st.ammo) {
+    const n = game.inv && game.inv.slots ? game.inv.slots.reduce((c, s) => c + (s && s.k === st.ammo ? s.n : 0), 0) : 0;
+    // (an energy cell is several shots, a battery pack a prod's whole charge)
+    const each = w.a === 'shockstick' ? ', each a full charge' : st.per > 1 ? `, ${st.per} shots each` : '';
+    box.appendChild(row('Ammo', AMMO_NAME[st.ammo] || st.ammo, `(${n} carried${each})`));
+  }
+  if (w.el) box.appendChild(h('div', { class: 'tt-line', style: { color: w.pc || '#9df' } }, titleCase(w.el) + ' element'));
+  for (const t of (w.tr || [])) box.appendChild(h('div', { class: 'tt-line', style: { color: '#9fd99a' } }, '+ ' + titleCase(t)));
+  if (w.fl) box.appendChild(h('div', { class: 'tt-line', style: { fontStyle: 'italic', color: '#e0b070' } }, '"' + w.fl + '"'));
+  box.appendChild(h('div', { class: 'tt-line muted' }, `Weight ${st.wt} kg` + (it.d !== undefined ? ` — condition ${Math.round(100 * it.d / (st.dur || 1))}%` : '')));
+  box.appendChild(h('div', { class: 'tt-line', style: { color: '#f1d38e' } }, 'Value ' + fmtMoney(it.value || 0)));
+}
+
 export function tooltipContent(game, it, extra) {
   const d = game.reg.items[it.k];
   const box = h('div');
   box.appendChild(h('div', { class: 'tt-name' }, itemName(game, it) + (it.n > 1 ? ' ×' + it.n : '')));
+  if (it.w && it.w.st) {
+    weaponCard(game, it, box);
+    if (it.fav) box.appendChild(h('div', { class: 'tt-line tt-fav' }, icon('star'), 'A treasured possession'));
+    if (extra) box.appendChild(extra);
+    return box;
+  }
+  if (it.look && (it.k === 'android_head' || it.k === 'android_part') && game.androids) {
+    game.androids.card(it, box);                               // (a head, a limb: how it is - android/panel.js)
+    if (extra) box.appendChild(extra);
+    return box;
+  }
   if (it.k.startsWith('cloth:')) {
     const t = game.reg.clothes[it.k.split(':')[1]];
     box.appendChild(h('div', { class: 'tt-cat' }, 'Clothing — ' + titleCase(it.slot || (t && t.slot) || '')));

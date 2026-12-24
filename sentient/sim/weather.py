@@ -34,6 +34,8 @@ import time
 from array import array
 from collections import deque
 
+from ..core.noise import Perlin
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..persist import writer
 from ..world import blocks as B
@@ -71,7 +73,9 @@ _BID = {b: i for i, b in enumerate(BIOMES)}
 # snow the world generators lay that never melts: the snowy lands, and high ground in some others (version 1 laid a
 # hairline on the tundra and up high, version 2 a full layer)
 PERM_ALWAYS = {2: {"snowy_taiga": 1, "tundra": 1, "snowy_peaks": 2}, 1: {"tundra": 0, "snowy_peaks": 1}}
-PERM_HIGH = {2: (96, ("alpine_meadow", "mountains", "taiga", "giant_taiga"), 1), 1: (86, ("taiga", "mountains"), 0)}
+# (generation 4, whose land is higher: from 110 up, along the ragged line its generator draws - Weather._line)
+PERM_HIGH = {4: (109, ("alpine_meadow", "mountains", "taiga", "giant_taiga"), 1), 2: (96, ("alpine_meadow", "mountains", "taiga", "giant_taiga"), 1),
+             1: (86, ("taiga", "mountains"), 0)}
 
 # -- what snow can lie on (the top block of a column).  1: a full flat top (ground, roofs, rock), 2: leaves (a thin
 # layer only), 3: still water (freezes), 4: ice the weather made (thaws).  Stairs, slabs, fences, plants on them and
@@ -89,11 +93,20 @@ for _b in B.BLOCKS:
         _SUPPORT[_i] = 1
     elif _sh == "farmland" and _b["name"] == "path":
         _SUPPORT[_i] = 1
+# 5: paving - in the newer worlds what falls on it is trodden down to a dusting, as fast as it falls (Weather._sync)
+for _n in ("path", "asphalt", "asphalt_line_yellow", "asphalt_line_white", "asphalt_zebra", "sidewalk", "cobble_road", "brick_pavers"):
+    if _n in B.BY_NAME and _SUPPORT[B.bid(_n)] == 1:
+        _SUPPORT[B.bid(_n)] = 5
+_HALF = frozenset(B.STEP_OF.values())     # half steps of paving: nothing lies on them, and what lies beside them is trodden down
 # wild ground cover the snow buries (and gives back when it melts); grass_tip is the upper half of tall grass
 _COVER = set()
 for _n in ("tall_grass", "fern", "grass_tip", "dead_bush", "flower", "leaf_litter", "moss_carpet", "pebbles"):
     if _n in B.BY_NAME:
         _COVER.add(B.bid(_n))
+# ... and the small things that grow or lie about in the newer worlds (world/wild4.py)
+for _n in ("thistle", "toadstools", "broadleaf", "agave", "barrel_cactus", "vein_mat", "tooth_lily", "watchweed", "rib_fern", "starfish", "beach_shells"):
+    if "k_" + _n in B.BY_NAME:
+        _COVER.add(B.bid("k_" + _n))
 GRASS_TIP = B.BY_NAME["grass_tip"]["id"] if "grass_tip" in B.BY_NAME else -1
 # a roof keeps the rain off: anything opaque, and solid flat blocks that let light through (glass, slabs, stairs)
 ROOF = [bool(b["opaque"] or (b["solid"] and b["shape"] in ("cube", "slab", "stairs", "station"))) and not B.IS_LEAVES[b["id"]]
@@ -183,7 +196,7 @@ class Weather:
         self.s = session
         wm = session.wm
         self.size = wm.size
-        self.gen = int(getattr(wm, "version", 1) or 1)
+        self.gen = 4 if int(getattr(wm, "worldgen", 0) or 0) >= 4 else int(getattr(wm, "version", 1) or 1)
         # (the largest worlds: coarser weather cells, so the whole grid stays 64 x 64 and an update stays cheap)
         self.cell = CELL if self.size <= 8192 else CELL * (self.size // 8192)
         self.G = max(8, self.size // self.cell)
@@ -224,7 +237,7 @@ class Weather:
         self.frost = [0.0] * (G * G)      # how long and hard it has been freezing (ice on still water)
         self.masses = []
         self.cyclones = []
-        self.timer = 0.0
+        self.timer = TURNS.start(0.6)            # (core/turns.py: not in the step everybody else falls due in)
         self.lightning = []
         self.snow_timer = 0.0
         self.override = None          # admin forced weather {"kind": "clear"/"rain"/"storm"/"snow"/"blizzard"/"fog"/"overcast", "until": t}
@@ -233,6 +246,8 @@ class Weather:
         self._queue_t = -1e9
         self._pcc = (0, 0)
         self._synced = {}             # chunk key -> (signature, when)
+        self._lines = {}              # chunk key -> where lasting snow begins, per column (generation 4)
+        self._drift = None
         self._thr = {}                # chunk key -> (snow thresholds, ice thresholds) per column
         self._prepared = {}           # chunk key -> signature it was laid at as it arrived (None: water left to freeze)
         self._covered = set()         # columns (x, z) something that keeps the sky off went up in: snow under it goes
@@ -585,16 +600,31 @@ class Weather:
         storm = clamp((precip - 0.6) * 2.5 + (speed - 8) / 10.0) if precip > 0.5 else 0.0
         return {"temp": round(temp, 1), "kind": kind, "speed": round(speed, 2), "storm": round(storm, 2)}
 
-    def env_at(self, pos):
+    covers = ()                       # what is held up over people's heads just now: (x, y, z, how far it reaches) - androids/errand.py
+
+    def env_at(self, pos, bare=False):
+        """What the weather is to a body there.  bare: whatever is being held over it does not count."""
         st = self._env_sample(pos[0], pos[2])
         x, y, z = int(math.floor(pos[0])), int(math.floor(pos[1])), int(math.floor(pos[2]))
         sheltered = False
         w = self.s.world
-        for yy in range(y + 2, min(127, y + 24)):
-            v = w.get(x, yy, z)
-            if v and ROOF[v]:
-                sheltered = True
-                break
+        c = w.chunks.get((x >> 4, z >> 4)) if getattr(w, "is_grid", False) and y >= -2 else None
+        if c is not None:
+            base = (((x & 15) << 4) | (z & 15)) * H       # (straight up the column: asked for everybody, every tick)
+            over = c.ids[base + y + 2:base + min(H - 1, y + 24)] if y + 2 < H - 1 else ()
+            if any(over):
+                for v in over:
+                    if v and ROOF[v]:
+                        sheltered = True
+                        break
+        else:
+            for yy in range(y + 2, min(H - 1, y + 24)):
+                v = w.get(x, yy, z)
+                if v and ROOF[v]:
+                    sheltered = True
+                    break
+        if not sheltered and not bare and self.covers:
+            sheltered = any(abs(pos[0] - q[0]) < q[3] and abs(pos[2] - q[2]) < q[3] and abs(pos[1] - q[1]) < 2.4 for q in self.covers)
         raining = st["kind"] in ("rain", "sleet") and not sheltered
         return {"temp_c": st["temp"] - (st["speed"] * 0.4 if not sheltered else 0), "wet": 0.6 if raining else 0.0,
                 "raining": raining, "sheltered": sheltered, "storm": st["storm"]}
@@ -629,6 +659,19 @@ class Weather:
             out.append(arr)
         t = self._thr[key] = (out[0], out[1])
         return t
+
+    def _line(self, x, z):
+        """Where the lasting snow of a high column begins in a generation-4 world: as terrain4.snow() lays it."""
+        key = (x >> 4, z >> 4)
+        ln = self._lines.get(key)
+        if ln is None:
+            if self._drift is None:
+                self._drift = Perlin(hash64(self.s.seed, "snowdrift"))
+            x0, z0, nz = key[0] * 16, key[1] * 16, self._drift
+            if len(self._lines) > 1500:
+                self._lines = {}
+            ln = self._lines[key] = [116 + int(6 * nz.noise2((x0 + i) / 19.0, (z0 + j) / 19.0)) for i in range(16) for j in range(16)]
+        return ln[((x & 15) << 4) | (z & 15)]
 
     def _signature(self, cx, cz, snow_f=None, frost_f=None):
         x, z = cx * 16 + 8, cz * 16 + 8
@@ -705,6 +748,17 @@ class Weather:
         may still get a town's building work replayed into it, or one whose water is still to freeze - is brought up
         to date as soon as the sync reaches it."""
         key = (c.cx, c.cz)
+        if self.gen >= 4:
+            # (what lies beside a half step just over the border is trodden down: on whichever side of it came first)
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = self.s.world.chunks.get((c.cx + dx, c.cz + dz))
+                if n is None:
+                    continue
+                mine, theirs = self._edge_steps(c, dx, dz), self._edge_steps(n, -dx, -dz)
+                if mine:
+                    self._synced.pop((n.cx, n.cz), None)
+                if theirs:
+                    self._prepared.pop(key, None)
         sig = self._prepared.pop(key, None)
         if sig is not None and not c.touched:
             self._synced[key] = (sig, self.s.tick_n)
@@ -738,12 +792,12 @@ class Weather:
             t = snow_threshold(x, z)
             if d >= t:
                 m = min(SNOW_MAX[biome], 1 + int(d - t))
-        m = max(m, self._perm(biome, y))
+        m = max(m, self._perm(biome, y, x, z))
         if kind == 2 and m > 1:
             m = 1                       # a thin layer on leaves
         return m
 
-    def _perm(self, biome, y):
+    def _perm(self, biome, y, x=None, z=None):
         """Snow the world generator laid here that never melts (-1: none)."""
         if biome >= len(BIOMES):
             return -1
@@ -752,7 +806,7 @@ class Weather:
         if name in pa:
             return pa[name]
         hy, names, m = PERM_HIGH.get(self.gen, PERM_HIGH[2])
-        if name in names and y > hy:
+        if name in names and y > hy and (self.gen < 4 or x is None or y >= self._line(x, z)):
             return m
         return -1
 
@@ -817,7 +871,7 @@ class Weather:
             if biome < len(BIOMES):
                 name = BIOMES[biome]
                 pm = pa.get(name, -1)
-                if pm < 0 and name in hnames and sup_y > hy:
+                if pm < 0 and name in hnames and sup_y > hy and (gen < 4 or sup_y >= self._line(x0 + lx, z0 + lz)):
                     pm = hm_meta
                 if pm > m:
                     m = pm
@@ -889,6 +943,9 @@ class Weather:
                             put(lx, yy, lz, WATER, 0)
                             edits += 1
                     continue
+                trod = kind == 5 and gen >= 4
+                if kind == 5:
+                    kind = 1
                 if kind not in (1, 2):
                     if cur < 0:
                         continue
@@ -905,12 +962,15 @@ class Weather:
                 if biome < len(BIOMES):
                     name = BIOMES[biome]
                     pm = pa.get(name, -1)
-                    if pm < 0 and name in hnames and sup_y > hy:
+                    if pm < 0 and name in hnames and sup_y > hy and (gen < 4 or sup_y >= self._line(x, z)):
                         pm = hm_meta
                     if pm > m:
                         m = pm
                 if kind == 2 and m > 1:
                     m = 1
+                # (a kerb beside a street climbing in half steps stays a half step, however deep it lies in the yards)
+                if m > 0 and (trod or gen >= 4 and self._by_a_step(c, lx, lz, sup_y)):
+                    m = 0
                 if m == cur:
                     continue
                 if m >= 0:
@@ -937,6 +997,30 @@ class Weather:
                     # melted away: give back what lay under it
                     edits += self._melt(c, put, lx, sy, lz, buried)
         return edits, deferred
+
+    @staticmethod
+    def _edge_steps(c, dx, dz):
+        """Has a chunk half steps of paving along this side of it?"""
+        hm, ids = c.heightmap, c.ids
+        for i in range(16):
+            col = ((15 if dx > 0 else 0 if dx < 0 else i) << 4) | (15 if dz > 0 else 0 if dz < 0 else i)
+            if hm[col] != 255 and ids[col * H + hm[col]] in _HALF:
+                return True
+        return False
+
+    def _by_a_step(self, c, lx, lz, sup_y):
+        """Is there a half step of paving beside this column, half a block under its top?"""
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            x, z, q = lx + dx, lz + dz, c
+            if not (0 <= x < 16 and 0 <= z < 16):
+                q = self.s.world.chunks.get((c.cx + (x >> 4), c.cz + (z >> 4)))
+                if q is None:
+                    continue
+                x, z = x & 15, z & 15
+            col = (x << 4) | z
+            if q.heightmap[col] == sup_y and q.ids[col * H + sup_y] in _HALF:
+                return True
+        return False
 
     @staticmethod
     def _melt(c, put, lx, y, lz, buried):

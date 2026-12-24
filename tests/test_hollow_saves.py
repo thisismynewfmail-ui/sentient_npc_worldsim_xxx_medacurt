@@ -1,7 +1,8 @@
 """Old saves keep working (plan.md WP-20; audit 3.2; integration F-1, F-13, F-14): tests/data/save_v1/ is a small world
 saved by mainline at M0 (2ace123, before the factory's framework and before WP-08) - one v1 hive, prefilled, with women
 held in its devices (some in the world when it was saved) and one woman marked with the old Maw's "scar" - made by a
-scratch script and copied in (never written by a tool into the repository).  Loaded with today's code:
+scratch script and copied in (never written by a tool into the repository), its blocks since renumbered to today's ids
+(world/blocks.py).  Loaded with today's code:
 
   * the v1 hive restores as v1 (no "gen": generator 1's plan and stamp), every device record back;
   * held women keep their places: every device's occupants and every held record's device and slot as saved;

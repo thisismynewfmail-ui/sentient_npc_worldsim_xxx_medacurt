@@ -1,21 +1,63 @@
-"""KindSpec row: the Drover's Ring, a stub until WP-D3.6 (sentient/hollow/kindspec.py; identity, place and block from
-integration.md 2.1 and layout.md 8.5, the tile's keys from integration.md 2.2, the economy from economy_minds.md R2
-and integration.md 2.3).  Plain data."""
+"""KindSpec row: the Drover's Ring (sentient/hollow/kindspec.py; economy_minds.md R1-R8, integration.md 2.1-2.4 and 3.1,
+plan.md WP-D3.6).  Plain data; the procedure is dev_drover.py's, the numbers here are what it does."""
 
 ROW = dict(
     key="drover", name="Drover's Ring", label="Drover's Ring", noun="the drover's ring",
-    describe="Six chitin arms swing from a bone hub at the foot of the only shaft of daylight in the hive; a soft cord "
-             "runs from each to a wrist. Bodies kept still too long are walked here until their strength comes back.",
-    alien=("Zhouveth-Kael", "the round"), gen=(2,), tier="B", module="dev_drover", hooks=(),
+    describe="Six chitin arms swing from a bone hub at the foot of the only shaft of daylight in the hive; a soft cord runs from "
+             "each to a walking woman's wrist. It walks them to keep their strength, never faster than the slowest of them.",
+    alien=("Zhouveth-Kael", "the round"), gen=(2,), tier="B", module="dev_drover", hooks=("unjam", "restart"),
     deck=(1,), hall=("paddock",),
-    block={"id": 491, "label": "Drover's Ring", "shape": "cube", "rgb": (180, 170, 150), "light": 4},
-    slots=6, holds=True, capacity=False, pose="drover", crowned=False, care=False, free_label="Open her cuff",
-    draw=0.002, idle=0.0, shed=2,
-    # the boom; her tone is her body's own, no resource of the hive
-    makes={}, eats={"torque": 0.3}, stores={}, heat=0.0,
-    mult=(), tray={},
-    st={"a": 0.01, "w": 0.01, "sup": 0, "sat": 0, "jam": 0, "slip": 0},
-    body={"posture": "walking"},
-    doctrine={"wants": {}, "gate": None},
-    live=False, distressing=False,
+    block={"id": 569, "label": "Drover's Ring", "shape": "cube", "rgb": (180, 170, 150), "light": 4},
+    slots=6, holds=True, capacity=False, pose="drover", crowned=False, recovery=None,
+    care=False, passage=False, free_label="Open her cuff", free_s=2.0, med_drift=False,
+    # ---- the economy: it eats the turning of the line shaft and gives the hive women who last longer
+    draw=0.002, idle=0.0, needs_power=True, shed=2,
+    makes={}, eats={"torque": 0.3}, stores={}, heat=0.0, mult=(), tray={},
+    st={"a": 0.01, "w": 0.01, "sup": 0, "sat": 0, "jam": 0, "slip": 0, "louvre": 0, "rest": 0},
+    # ---- the Cantor
+    session={"kind": "session", "cap_h": 4.0},
+    entry=[["med.tone", "<", 0.55], ["body.energy", ">=", 0.4], ["body.fracture", "is", False]],
+    exit=[([["med.tone", ">=", 0.9]], ("shelfward", "berth"), "toned")],
+    fit={"apt": (("med.tone", -1.0),), "hist": ("toned",)},
+    med={"tone": {"in": 0.08, "cap": 1.0}, "body.energy": {"in": -0.03}},
+    stops=[[["body.energy", "<", 0.2]]],
+    body={"fed": True, "warmth": 1.0, "exertion": 0.35, "temp_band": (35.9, 37.7),
+          "touches": (("r_forearm", "pressure", 0.1),), "stasis": False, "conscious_floor": 0.0, "posture": "walking"},
+    # ---- the hive's hands
+    chores=[{"job": "unjam", "caste": ("wright",), "when": [["dev.jam", "is", True], ["dev.broken", "is", False]],
+             "w": 1.6, "dur": 5.0, "anim": "work", "needs": {}, "fn": "unjam", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
+            {"job": "restart", "caste": ("wright", "keeper"),
+             "when": [["dev.st.on", "==", False], ["dev.jam", "is", False], ["dev.broken", "is", False]],
+             "w": 1.25, "dur": 4.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0}],
+    verbs={"ease": "care", "bar": "care", "pad": "care", "louvre": "care", "salve": "care", "speak": "care", "tap": "care",
+           "lock": "release", "pin": "release", "free": "release", "all": "release",
+           "jam": "sabotage", "miscount": "sabotage", "cell": "loot", "dial": "care", "override": "release", "ov_open": "sabotage",
+           "ov_push": "sabotage", "unjam": "hive", "restart": "hive", "retune": "hive"},
+    effects={"jam": "jam", "miscount": "stale:ledger", "cell": "take:lumen_cell:1", "override": "stop", "ov_open": "(step)", "ov_push": "break"},
+    harsh={"on": "up", "w": "up", "sup": "down", "sat": "down", "rest": "down"},
+    mind={
+        "modes": ("walk", "sit", "whisper", "look", "slump"),
+        "hm": {"walk": "walk", "sit": "resist", "whisper": "talk", "look": "watch"},
+        "spec": {"walk": (0.0, 0.1, 0.9, (14.0, 24.0), "down", None),
+                 "sit": (0.15, 0.1, 1.0, (9.0, 15.0), "alien", None),
+                 "whisper": (0.0, 0.05, 1.0, (8.0, 14.0), "fellow", None),
+                 "look": (0.0, 0.0, 1.0, (14.0, 22.0), "up", None),
+                 "slump": (0.0, 0.6, 0.45, (14.0, 22.0), "down", None)},
+        "class": {"sit": "resisting"},
+        "scores": "scores", "body_text": "body_text",
+        "events": {
+            "daylight": ("look", 5.0, "%s.daylight", [("contentment", 0.15, "daylight, falling on my face")],
+                         ("I saw the sky through a grate", 0.5, 0.7)),
+            "stumble": ("slump", 3.0, "%s.stumble", [("fear", 0.1, "my feet went from under me")], None),
+            "stall": (None, 0.0, "%s.stall", [("contentment", 0.1, "we sat down, and the thing stopped")],
+                      ("Three of us sat down together and the machine could not turn", 0.6, 0.7)),
+            "phrase": ("look", 4.0, "%s.phrase", [("trust", 0.1, "a voice from outside the round")], None),
+        },
+        "will": {"sit": "sit"}, "reads": {"sit": "her tone x (1 - 1.0 sit)"}, "readers": {"sit": "Drover.refusal"},
+        "bg": {"sit": 0.15}, "context": ("tone",), "words": {}, "pains": "drover", "persona": "drover",
+        "lines": ("enter", "walk", "sit", "whisper", "look", "slump", "daylight", "stumble", "stall", "phrase"),
+    },
+    social={"adjacent": "ring", "range": 6.0, "channel": None},
+    amb={"sight": True, "adds": ()},
+    doctrine={"wants": {"labor": 1.3}, "gate": None}, distressing=False, live=True,
 )

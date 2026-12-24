@@ -1,4 +1,4 @@
-"""Chunk storage: 16 x 128 x 16 blocks.
+"""Chunk storage: 16 x H x 16 blocks (H = 192; worlds were 128 blocks high until generation 4).
 
 ids  : array('H') of block ids, column-major: index = ((lx << 4) | lz) * H + y
 meta : bytearray, same indexing
@@ -9,7 +9,8 @@ Serialisation formats
   * to_client(): little-endian header + ids (uint16 LE) + meta, plus a JSON
     trailer with tile entities the client needs (sign text, flower genomes);
     the HTTP layer gzips it.
-  * to_save()/from_save(): zlib-compressed binary with all tile entities.
+  * to_save()/from_save(): zlib-compressed binary with all tile entities.  A chunk saved when worlds were 128 blocks
+    high ("SWS1") is read back into the taller column: the same blocks, air above them.
 """
 import json
 import struct
@@ -17,8 +18,11 @@ import zlib
 from array import array
 import sys
 
+from . import blocks as B
+
 CS = 16
-H = 128
+H = 192                 # the height of the world in blocks (web/js/shapes.js WORLD_H: the same)
+OLD_H = 128             # ... and what it was for generations 1 to 3: their generators never build above it
 COL = H
 VOL = CS * CS * H
 _LITTLE = sys.byteorder == "little"
@@ -45,6 +49,9 @@ def client_tile(t, culture=None):
         return out
     if ty == "flower":
         return {"type": ty, "color": t.get("color"), "genome": t.get("genome")}
+    if ty == "chest" and t.get("bin"):
+        # a bin, a rail or a heap at an android recycler's: what is in it is what one sees (androids/works.py)
+        return {"type": "abin", "k": t["bin"], "f": int(t.get("f") or 0), "l": [it["look"] for it in t.get("inv") or () if it and it.get("look")]}
     if ty in ("station", "chest", "container"):
         return {"type": ty, "station": t.get("station"), "tier": t.get("tier", 1), "owner": t.get("owner_name")}
     if ty == "display":
@@ -52,6 +59,14 @@ def client_tile(t, culture=None):
         # never edited, but a copy costs nothing here)
         return {"type": ty, "v": int(t.get("v") or 0), "occ": t.get("occ"), "name": t.get("name"),
                 "since": t.get("since"), "cool": t.get("cool") or 0, "cfg": dict(t.get("cfg") or {})}
+    if ty == "breeder":
+        # the Breeder machine (sim/breeder.py): its version, who is in each slot, its settings (cfg copied, same rule)
+        return {"type": ty, "v": int(t.get("v") or 0), "male": t.get("male"), "female": t.get("female"),
+                "name": t.get("name"), "by": t.get("by"), "cfg": dict(t.get("cfg") or {})}
+    if ty == "amount":
+        # an android's machine (androids/machines.py): which, facing where, and whose head is in it
+        return {"type": ty, "k": t.get("k"), "f": int(t.get("f") or 0), "occ": t.get("occ"), "look": t.get("look"), "name": t.get("name"),
+                "on": bool(t.get("on", True))}
     if ty == "hdev":
         # a Hollow device (hollow/devices.py Devices.tile): exactly the tile the devices push in hdev_state, so a browser
         # that loads the chunk draws the device as it is (its state, occupants, power and looks), not empty
@@ -77,7 +92,7 @@ def hdev_tile(t):
 
 class Chunk:
     __slots__ = ("cx", "cz", "ids", "meta", "tiles", "heightmap", "version", "dirty", "generated", "spawns", "structures",
-                 "touched", "biomes")
+                 "touched", "biomes", "marks", "sited", "kept")
 
     def __init__(self, cx, cz):
         self.cx = cx
@@ -93,6 +108,9 @@ class Chunk:
         self.structures = []     # structure ids overlapping this chunk (towns plots, wild structures)
         self.touched = False     # modified by players/NPCs (must be saved)
         self.biomes = None       # bytes(256): biome id per column, index (lx << 4) | lz (None until known)
+        self.marks = None        # {building site: how far its crew had got} when this was made or saved (towns.mark_sites)
+        self.sited = False       # ... and whether what they have built since has been laid into it (towns.apply_constructions)
+        self.kept = None         # what its containers held when it was last on disk (held)
 
     # -- access ----------------------------------------------------------
     def get(self, lx, y, lz):
@@ -167,6 +185,15 @@ class Chunk:
             self.tiles[i] = data
         self.dirty = True
 
+    def held(self):
+        """What the containers of this chunk hold, as a number (None: there is none that has been opened).  Their slots are
+        changed where they lie - a stack moved, a count - which nothing notices by itself: World.save compares."""
+        L = [(i, t["inv"]) for i, t in list(self.tiles.items()) if t.get("inv")]
+        if not L:
+            return None
+        L.sort(key=lambda q: q[0])
+        return zlib.crc32(json.dumps(L, separators=(",", ":"), sort_keys=True, default=str).encode("utf-8"))
+
     # -- serialisation -----------------------------------------------------
     def _ids_bytes(self):
         if _LITTLE:
@@ -193,31 +220,57 @@ class Chunk:
     def to_save(self):
         tiles = {str(i): t for i, t in self.tiles.items()}
         extra = {"tiles": tiles, "touched": self.touched}
+        if self.marks:
+            extra["marks"] = self.marks
         if self.biomes is not None:
             extra["bio"] = bytes(self.biomes).hex()
         tj = json.dumps(extra, separators=(",", ":")).encode("utf-8")
-        raw = struct.pack("<4siiI", b"SWS1", self.cx, self.cz, len(tj)) + self._ids_bytes() + bytes(self.meta) + tj
+        raw = struct.pack("<4siiIH", b"SWS2", self.cx, self.cz, len(tj), H) + self._ids_bytes() + bytes(self.meta) + tj
         return zlib.compress(raw, 6)
 
     @classmethod
     def from_save(cls, data):
         raw = zlib.decompress(data)
         magic, cx, cz, tl = struct.unpack_from("<4siiI", raw, 0)
-        if magic != b"SWS1":
-            raise ValueError("bad chunk save")
         off = struct.calcsize("<4siiI")
+        if magic == b"SWS2":
+            (sh,) = struct.unpack_from("<H", raw, off)       # the height it was saved with
+            off += 2
+        elif magic == b"SWS1":
+            sh = OLD_H
+        else:
+            raise ValueError("bad chunk save")
+        vol = CS * CS * sh
         c = cls(cx, cz)
         ids = array("H")
-        ids.frombytes(raw[off:off + VOL * 2])
+        ids.frombytes(raw[off:off + vol * 2])
         if not _LITTLE:
             ids.byteswap()
-        c.ids = ids
-        off += VOL * 2
-        c.meta = bytearray(raw[off:off + VOL])
-        off += VOL
+        off += vol * 2
+        meta = bytearray(raw[off:off + vol])
+        off += vol
         extra = json.loads(raw[off:off + tl].decode("utf-8"))
-        c.tiles = {int(k): v for k, v in extra.get("tiles", {}).items()}
+        tiles = {int(k): v for k, v in extra.get("tiles", {}).items()}
+        for g in B.GONE:                                      # (pieces there are none of any more: air where one stood)
+            if g in ids:
+                for i, v in enumerate(ids):
+                    if v == g:
+                        ids[i] = meta[i] = 0
+                        tiles.pop(i, None)
+        if sh != H:
+            # saved in a world of another height: every column's blocks at their own heights, air above
+            n = min(sh, H)
+            for col in range(CS * CS):
+                c.ids[col * H:col * H + n] = ids[col * sh:col * sh + n]
+                c.meta[col * H:col * H + n] = meta[col * sh:col * sh + n]
+            c.tiles = {(i // sh) * H + i % sh: t for i, t in tiles.items() if i % sh < H}
+        else:
+            c.ids = ids
+            c.meta = meta
+            c.tiles = tiles
         c.touched = extra.get("touched", True)
+        c.marks = extra.get("marks")
+        c.kept = c.held()
         if extra.get("bio"):
             try:
                 c.biomes = bytes.fromhex(extra["bio"])

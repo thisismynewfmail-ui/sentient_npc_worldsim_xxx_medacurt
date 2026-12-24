@@ -3,13 +3,20 @@
 // raycasting.
 import * as THREE from 'three';
 import { fetchChunk } from './net.js';
-import { T, collisionBoxes, visualBoxes } from './shapes.js';
+import { T, collisionBoxes, visualBoxes, WORLD_H, sinkInto } from './shapes.js';
 import { hexToRgb } from './util.js';
 import { CLOUD_GLSL, cloudUniforms } from './cloudfield.js';
+import { ANIM_GLSL } from './kit/anim.js';
+import { EDGE_GLSL } from './far/shaders.js';
+import { SKY_GLSL } from './skyshade.js';
+import { modelOf, connOf, setTables } from './kit/index.js';
+import { names as kitTextures } from './kit/paint.js';
+import { finishNames } from './kit/finish.js';
 
-export const CS = 16, H = 128, VOL = CS * CS * H;
+export const CS = 16, H = WORLD_H, VOL = CS * CS * H;
 const PAD = 8;
 const W = CS + 2 * PAD;
+const NEAR_KIT = 4;          // chunks away beyond which furniture and small things are not drawn (kit meshes, mesher_worker.js)
 
 export class ClientChunk {
   constructor(cx, cz) {
@@ -50,10 +57,14 @@ in vec2 aUv;
 in float aLayer;
 in vec4 aTint;
 in vec4 aLight;
+#ifdef KIT
+in vec4 aAnim;
+#endif
 uniform float uTime;
 uniform float uWind;
 uniform vec2 uWindDir;
 uniform float uAltSnowY;
+uniform float uWindowLit;
 uniform vec3 uSunDir;
 out vec3 vUv;
 out vec4 vTint;
@@ -67,6 +78,39 @@ out float vCloudLit;
 flat out float vFlag;
 out vec3 vSign;
 ${CLOUD_GLSL}
+#ifdef KIT
+${ANIM_GLSL}
+// a piece of the kit (kit/): its part moved, its colour in the tint, how it shines beside its normal, its shade in the light
+void main() {
+  vec3 p = position, n = aNor.xyz / 127.0;
+  vec3 cell = (modelMatrix * vec4(floor(aAnim.yzw / 128.0), 1.0)).xyz;
+  kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind, cameraPosition - modelMatrix[3].xyz);
+  if (aAnim.x > 59.5 && aAnim.x < 60.5) p = mix(aAnim.yzw / 128.0, p, smoothstep(0.0, 0.06, uWindowLit));      // (a beam of light is there by night)
+  vec4 wp = modelMatrix * vec4(p, 1.0);
+  vWorld = wp.xyz;
+  vec4 mv = viewMatrix * wp;
+  gl_Position = projectionMatrix * mv;
+  vDist = length(mv.xyz);
+  vUv = vec3(aUv / 4096.0, aLayer);
+  vTint = aTint / 255.0;
+  if (aAnim.x > 89.5) {          // a window from afar: lit behind by night, some of them, fewer as the night goes on
+    float r = fract(sin(dot(floor(cell / vec3(2.0, 1.0, 2.0)), vec3(27.17, 91.7, 53.3))) * 9137.31);
+    if (r < uWindowLit) vTint = vec4(mix(vec3(1.0, 0.72, 0.36), vec3(0.95, 0.85, 0.66), fract(r * 37.0)) * 1.5, 0.92);
+  }
+  vLight = vec3(aLight.x, aLight.y, aLight.z / 255.0);
+  float sw = max(0.0, aLight.w - 1.0), open = step(0.5, aLight.w);
+  float high = step(127.5, sw);
+  sw -= high * 128.0;
+  float perm = floor(sw / 32.0);
+  sw -= perm * 32.0;
+  vWetE = open;
+  vExtra = vec4(open, sw / 16.0, max(perm / 3.0, high * step(uAltSnowY, wp.y)), aNor.w / 100.0);
+  vNormal = n;
+  vCloudLit = cloudLit(wp.xyz, uSunDir);
+  vFlag = 0.0;
+  vSign = vec3(0.0);
+}
+#else
 void main() {
   vec4 wp = modelMatrix * vec4(position, 1.0);
   float flag = aTint.w;
@@ -78,7 +122,7 @@ void main() {
     float top = 1.0 - aUv.y / 16.0;
     float s = sin(uTime * 2.1 + wp.x * 0.9 + wp.z * 0.7);
     wp.xz += uWindDir * s * 0.09 * top * (0.3 + uWind);
-  } else if (flag == 3.0 && aNor.y > 0.5) {
+  } else if (flag == 3.0 && abs(aNor.y) > 0.5) {
     wp.y += (sin(uTime * 1.3 + wp.x * 0.9) + cos(uTime * 1.07 + wp.z * 0.8)) * 0.025 * (0.6 + uWind) - 0.04;
   }
   vWorld = wp.xyz;
@@ -108,7 +152,8 @@ void main() {
   vFlag = flag;
   // a sign (flags 11 and 12, mesher_worker.js): where in its lettering this corner is, and the sign's style
   vSign = flag >= 11.0 ? vec3(mod(aTint.z, 2.0), mod(floor(aTint.z / 2.0), 2.0), floor(aTint.z / 4.0)) : vec3(0.0);
-}`;
+}
+#endif`;
 
 const FRAG = /* glsl */`
 precision highp float;
@@ -124,11 +169,13 @@ uniform vec3 uHazeDir;
 uniform float uHaze;
 uniform float uFogNear;
 uniform float uFogFar;
+uniform float uFarOn;            // the horizon is drawn (far/): the edge of what is loaded dissolves into it
 uniform float uSnow;
 uniform float uWet;
 uniform vec3 uGrass;
 uniform vec3 uLeaf;
 uniform float uAlphaTest;
+uniform float uKitBlend;
 uniform float uMinLight;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
@@ -156,6 +203,20 @@ uniform vec4 uHiveY;
 uniform vec4 uHiveLive;
 uniform vec3 uHivePw;
 uniform int uLive[8];
+uniform vec4 uLamps[4];          // lights that go about (android/lamps.js): x, y, z, how bright
+uniform int uLampN;
+uniform vec4 uFire[3];           // hot metal: where, how strong (android/plant/view.js) - and the hall it burns in: nothing past its walls is lit by it
+uniform vec3 uFireLo, uFireHi;
+uniform int uFireN;
+uniform float uMist;              // how much of its light hangs in the air there
+uniform sampler2D uHallMap;      // the lamps of that hall, seen from above (android/plant/hall.js): how much falls on what is highest, how high that is, is it in there, what falls below it
+uniform vec4 uHallBox, uHallK;   // where the map lies (x, z, one over how wide, how deep); how much of all this there is, its lowest point, how tall it is
+uniform vec3 uHallC;             // the lamps' colour
+uniform vec4 uGlint[10];         // lamps and lit signs a wet street mirrors (glow.js): x, y, z, how bright; their colours, and half their height
+uniform vec4 uGlintC[10];
+uniform int uGlintN;
+uniform float uDrops;            // how hard it rains
+uniform vec2 uUnder;             // the eye is under water: where its surface is, and 1
 in vec3 vSign;
 in vec3 vUv;
 in vec4 vTint;
@@ -168,6 +229,8 @@ in float vDist;
 in float vCloudLit;
 flat in float vFlag;
 out vec4 fragColor;
+${SKY_GLSL.replace(/uSunDir/g, 'uSkySun')}
+${EDGE_GLSL}
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -228,19 +291,69 @@ vec2 signInk(float L, vec2 uv, float fp, vec2 fw) {
   float s = mix(smoothstep(0.0, 1.0, c), c, smoothstep(1.0, 2.0, fp));
   return vec2(mix(s, 0.1, smoothstep(4.0, 10.0, fp)), c);
 }
+// the net of light the waves cast on what lies under them
+float net(vec2 p) {
+  p = floor(p * 16.0) / 16.0;
+  float a = 1.0 - abs(vnoise(p * 0.8 + vec2(uTime * 0.21, uTime * 0.13)) * 2.0 - 1.0), b = 1.0 - abs(vnoise(p * 1.15 - vec2(uTime * 0.16, uTime * -0.19) + 9.0) * 2.0 - 1.0);
+  return pow(a * b, 5.0) * 2.4;
+}
+
+// wet ground gives back what is above it: the sky at a glancing look, and by night every lamp and sign as a streak drawn out toward
+// the eye - bright and whole where water stands in the hollows, broken on the rough stone between.  Rain sets rings in the puddles
+vec3 wetMirror(float wet, vec3 P, vec3 light) {
+  vec2 q = floor(P.xz * 16.0) / 16.0;
+  vec3 V = normalize(cameraPosition - P);
+  float pud = smoothstep(0.44, 0.6, vnoise(q * 0.42 + 7.0) * 0.66 + vnoise(q * 1.9) * 0.34), mir = wet * mix(0.3, 1.0, pud);
+  float fr = 0.04 + 0.96 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0), dist = length(cameraPosition.xz - P.xz);
+  float ring = 0.0;
+  if (uDrops > 0.02 && dist < 26.0) {
+    vec2 c = floor(P.xz * 1.6), o = vec2(h2(c + 3.0), h2(c + 11.0)) * 0.6 + 0.2;
+    float t = fract(uTime * (0.7 + 0.5 * h2(c)) + h2(c + 5.0)), r = length(floor((fract(P.xz * 1.6) - o) * 10.0 + 0.5) / 10.0);
+    ring = (1.0 - smoothstep(0.03, 0.1, abs(r - t * 0.42))) * (1.0 - t) * uDrops * pud;
+  }
+  vec3 up = mix(uFogColor, uAmbColor * uDaylight, 0.35);
+  vec3 col = up * mir * (fr * 0.62 + 0.03) + (up * 0.5 + light * 0.08) * ring * 0.5;
+  if (uGlintN > 0) {
+    vec3 shine = vec3(0.0);
+    float H = max(0.4, cameraPosition.y - P.y), broken = 0.55 + 0.9 * h2(q * 3.1 + floor(uTime * 5.0) * uDrops * 0.13) * (1.0 - 0.6 * pud) - 0.35 * (1.0 - pud);
+    for (int i = 0; i < uGlintN; i++) {
+      float h = uGlint[i].y - P.y, hh = uGlintC[i].w;
+      if (h < 0.3 || h - hh > 18.0) continue;
+      vec2 F = uGlint[i].xz - cameraPosition.xz, rel = q - cameraPosition.xz;
+      float L = max(length(F), 0.01);
+      vec2 dir = F / L;
+      float a0 = L * H / (H + h + hh), a1 = L * H / (H + max(0.2, h - hh)), along = dot(rel, dir), side = abs(dot(rel, vec2(-dir.y, dir.x)));     // (where its image lies, from its top to its foot)
+      float a = along < a0 ? (along - a0) / (a0 * 0.42 + 0.5) : along > a1 ? (along - a1) / ((L - a1) * 0.75 + 0.35) : 0.0, s = side / (0.15 + 0.03 * max(along, 0.0) + ring * 0.3);
+      shine += uGlintC[i].rgb * uGlint[i].w * exp(-s * s - a * a);
+    }
+    col += shine * mir * broken * (0.4 + 0.6 * fr) * mix(1.5, 2.6, pud);
+  }
+  return col;
+}
+
 void main() {
   if (vWorld.y > uCut) discard;
+  if (uFarOn > 0.5 && smoothstep(uFogNear, uFogFar, length(vWorld.xz - cameraPosition.xz)) > ign(gl_FragCoord.xy)) discard;
   vec4 tex = texture(uAtlas, vUv);
   float flag = vFlag;
   vec2 signFw = fwidth(vSign.xy);
   float signFp = max(signFw.x * float(textureSize(uSignTex, 0).x), signFw.y * float(textureSize(uSignTex, 0).y));
   if (flag == 3.0) {
+    // the surface has two faces, one for the eye above and one for the eye below it: only the one that looks at it is drawn
+    if (abs(vNormal.y) > 0.5 && (cameraPosition.y - vWorld.y) * vNormal.y < 0.0) discard;
     // animated water: scroll two layers
     vec4 t2 = texture(uAtlas, vec3(vUv.xy + vec2(uTime * 0.02, uTime * 0.013), vUv.z));
     tex = mix(tex, t2, 0.5);
   }
   if (tex.a < uAlphaTest) discard;
   vec3 col = tex.rgb;
+#ifdef KIT
+  // the piece's colour goes in as far as this texel takes it (kit/paint.js: its alpha says so; a neutral texture's mean is 200)
+  float a0 = textureLod(uAtlas, vUv, 0.0).a;
+  float takes = uKitBlend > 0.5 || a0 < 0.5 ? 1.0 : clamp((a0 - 0.53) * 2.2, 0.0, 1.0);
+  col *= mix(vec3(1.0), vTint.rgb * 1.275, takes);
+  vec3 kitCol = col;
+#endif
   // inside the living hall's box and band (never the surface, never above it): which of its layers this is, and its deck's
   // power - nothing here moves geometry (a neighbouring face would open a seam), only light and colour
   float hiveOn = 0.0, hivePw = 1.0;
@@ -329,6 +442,19 @@ void main() {
   // the hive's halls go dark as its power fails (its lamps are lumen nodes fed by it)
   blkF *= mix(1.0, 0.35 + 0.65 * smoothstep(0.05, 0.6, hivePw), hiveOn);
   vec3 N = normalize(vNormal + vec3(0.0001));
+  bool plant = flag == 4.0 || flag == 5.0 || flag == 7.0 || flag == 10.0;
+  if (plant) N = normalize(N * 0.35 + vec3(0.0, 1.0, 0.0));       // (blades and leaves turn every way: they take the light of the ground they stand on)
+  for (int i = 0; i < uLampN; i++) {
+    vec3 to = uLamps[i].xyz - vWorld;
+    float d = length(to), near = clamp(1.0 - d / 10.0, 0.0, 1.0);
+    if (near > 0.0) blkF = max(blkF, uLamps[i].w * near * near * (0.34 + 0.66 * clamp(dot(N, to / max(d, 0.01)) * 1.4, 0.0, 1.0)));
+  }
+  float hallP = 0.0;
+  if (uHallK.x > 0.001 && all(greaterThan(vWorld, uFireLo)) && all(lessThan(vWorld, uFireHi))) {
+    vec4 hm = textureLod(uHallMap, (vWorld.xz + N.xz * 0.4 - uHallBox.xy) * uHallBox.zw, 0.0);
+    float in_ = smoothstep(0.4, 0.6, hm.b) * uHallK.x, over = smoothstep(-0.6, -0.15, vWorld.y + N.y * 0.1 - (uHallK.y + hm.g * uHallK.z));
+    blkF = mix(blkF, blkF * (0.07 + 0.55 * blkF), in_); skyF *= 1.0 - 0.72 * in_; hallP = 2.0 * mix(hm.a, hm.r, over) * (N.y > 0.5 ? 1.0 : N.y < -0.5 ? 0.06 : 0.46) * in_;
+  }
   // outdoors: cool light from the whole sky (strongest on upward faces) plus warm direct sun (or moon) on the
   // faces turned toward it - shadowed sides go cool and soft, sunlit ones warm, like real daylight; drifting
   // clouds take the direct light away as their shadows pass
@@ -338,22 +464,49 @@ void main() {
   float hemi = 0.7 + 0.3 * N.y;
   vec3 outdoor = uAmbColor * hemi + uSunColor * sunF;
   vec3 light = outdoor * skyF * uDaylight + uTorchColor * blkF * (1.0 - 0.45 * skyF * uDaylight);
-  light += vec3(uMinLight) * (0.35 + 0.65 * sky);
+  light += vec3(uMinLight) * (0.35 + 0.65 * sky) + uHallC * hallP;
   light += vec3(0.85, 0.9, 1.0) * uFlash * sky;
   // indoors and at night (little direct light) the faces keep a gentle fixed shading so shapes stay readable
   float fixedShade = N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.6 : (abs(N.x) > 0.5 ? 0.8 : 0.9));
+#ifdef KIT
+  fixedShade = N.y * N.y * (N.y > 0.0 ? 1.0 : 0.6) + N.x * N.x * 0.8 + N.z * N.z * 0.9;
+#endif
   float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
   float dirShade = mix(fixedShade, 1.0, direct * 0.85);
   float aoF = 0.38 + 0.62 * ao;
+#ifdef KIT
+  aoF = ao;
+#endif
+  vec3 bare = col;
   col *= light * dirShade * aoF;
+  if (uFireN > 0 && all(greaterThan(vWorld, uFireLo)) && all(lessThan(vWorld, uFireHi))) {
+    float fl = 0.0;
+    for (int i = 0; i < uFireN; i++) { vec3 to = uFire[i].xyz - vWorld; float q = dot(to, to), e = clamp(1.0 - q / 520.0, 0.0, 1.0); fl += uFire[i].w * e * e / (1.0 + q * 0.05) * clamp(dot(N, to * inversesqrt(q + 0.01)) * 0.74 + 0.26, 0.0, 1.0); }
+    fl /= 1.0 + 0.5 * fl; col += (bare * vec3(1.7, 0.62, 0.17) + vec3(0.02, 0.008, 0.002)) * fl * aoF;
+  }
+#ifdef KIT
+  // polish and glaze: a highlight from the sun and one from the lamps' glow about it, stronger at a glancing look
+  float gl = vExtra.w;
+  if (gl > 0.02) {
+    vec3 toEye = normalize(cameraPosition - vWorld);
+    vec3 hs = normalize(toEye + uSunDir), hl = normalize(toEye + vec3(0.35, 0.86, 0.36));
+    float rim = pow(1.0 - clamp(dot(N, toEye), 0.0, 1.0), 4.0);
+    float sSun = pow(max(0.0, dot(N, hs)), 18.0 + 40.0 * gl) * sunF * skyF * uDaylight;
+    float sLamp = pow(max(0.0, dot(N, hl)), 10.0 + 22.0 * gl) * (blkF * 0.55 + skyF * uDaylight * 0.16);
+    vec3 tone = mix(vec3(1.0), kitCol * 1.6, gl > 0.65 ? 0.55 : 0.2);
+    col += gl * tone * (uSunColor * sSun * 1.5 + uTorchColor * sLamp * 0.75 + (outdoor * skyF * uDaylight + uTorchColor * blkF * 0.5) * rim * 0.3) * aoF;
+  }
+#endif
   // a sign's glowing letters light themselves; gilt glints where the sun falls on it
   col += signEmit + signGold * (0.05 + 0.5 * sunF * uDaylight);
   // snow: lies where the regional depth (times how snowy this biome is, and deeper up high) passes the column's
   // threshold - white on the tops of the ground, roofs and leaves, hanging over the top edge of their sides - only
   // where the sky reaches; lasting snow in the snowy lands and up high
   float expo = smoothstep(0.55, 0.95, vExtra.x);
+#ifdef KIT
+  if (N.y < 0.45) expo = 0.0;        // (snow lies on a piece's upper faces only)
+#endif
   float snowAmt = 0.0;
-  bool plant = flag == 4.0 || flag == 5.0 || flag == 7.0 || flag == 10.0;
   // (skipped outright where no snow can lie: no lasting snow and too little depth anywhere near to pass any threshold)
   if (uGroundFx > 0.5 && expo > 0.001 && flag != 3.0 && flag != 6.0 && !plant && max(uSnowMax * vExtra.y * 1.5, vExtra.z) > 0.12 && N.y > -0.5) {
     bool top = N.y > 0.5;
@@ -371,7 +524,7 @@ void main() {
       snowAmt = step(vUv.y * 32.0, rows) * cover * step(0.5, vExtra.x);
     }
     if (snowAmt > 0.0) {
-      vec3 snowCol = vec3(0.93, 0.955, 1.0) * light * mix(1.0, dirShade, 0.6) * aoF;
+      vec3 snowCol = snowTone(top ? vWorld.xz : vec2(vWorld.x + vWorld.z, vWorld.y), uSunDir, top ? 1.0 : 0.5) * light * mix(1.0, dirShade, 0.6) * aoF;
       float glint = step(0.997, h2(floor(vWorld.xz * 32.0) + floor(uTime * 0.5))) * sunF * 0.25;
       col = mix(col, snowCol + glint, snowAmt * 0.97);
     }
@@ -381,32 +534,69 @@ void main() {
   float wet = uWet * wetE * (1.0 - snowAmt) * uGroundFx;
   if (wet > 0.001 && flag != 3.0) {
     col *= 1.0 - 0.3 * wet;
-    if (N.y > 0.5) col += vec3(0.06, 0.07, 0.09) * wet * uDaylight * vnoise(vWorld.xz * 2.0 + uTime * 0.2);
+    if (N.y > 0.5) col += wetMirror(wet, vWorld, light);
   }
+  col = film(col);
   if (flag == 6.0) col = max(col, tex.rgb * 0.92);
+#ifdef KIT
+  if (vTint.a > 0.004) col = mix(col, kitCol * 1.12, vTint.a);        // what gives its own light
+#endif
   // the lumen lamps and conduits breathe with the Lung: a slow swell of their light along every ceiling (+/-5 %)
   if (hiveL == 2 || hiveL == 3) col *= 1.0 + hiveOn * (0.1 * uHiveLive.x - 0.05);
   float alpha = tex.a;
-  if (flag == 3.0) {
+#ifdef KIT
+  if (uKitBlend < 0.5) alpha = 1.0;
+  else alpha = clamp(alpha + vExtra.w * pow(1.0 - abs(dot(N, normalize(cameraPosition - vWorld))), 3.0) * 0.45, 0.0, 1.0);
+#endif
+  if (flag == 3.0 && N.y > 0.5) {
+    // the same water as at the horizon (far/shaders.js): it gives back the sky, the more of it the flatter one looks along it, and the
+    // sun in splinters; straight down one looks into it
+    vec2 q = floor(vWorld.xz * 16.0) / 16.0, a = q * 0.21, b = q * 0.047, c = q * 1.7;
+    vec2 n = (vec2(vnoise(a + uTime * 0.22), vnoise(a.yx - uTime * 0.19)) - 0.5) * 0.09 + (vec2(vnoise(b - uTime * 0.05), vnoise(b.yx + uTime * 0.06)) - 0.5) * 0.05
+      + (vec2(vnoise(c + uTime * 0.6), vnoise(c.yx - uTime * 0.5)) - 0.5) * 0.07 * clamp(1.0 - vDist * 0.03, 0.0, 1.0);
+    vec3 E = normalize(cameraPosition - vWorld), Nw = normalize(vec3(n.x, 1.0, n.y)), R = reflect(-E, Nw);
+    R = normalize(vec3(R.x, abs(R.y), R.z));
+    float F = 0.05 + 0.72 * pow(1.0 - clamp(dot(E, Nw), 0.0, 1.0), 4.0), sd = max(0.0, dot(R, uSunDir));
+    col = mix(col * 0.86, skyColor(R), F * skyF);
+    col += uSunColor * uDaylight * vCloudLit * skyF * (pow(sd, 260.0) * 2.2 + pow(sd, 24.0) * 0.16);
+    alpha = mix(0.7, 0.97, F);
+  } else if (flag == 3.0) {
     float fres = clamp(1.0 - abs(vNormal.y) * 0.5, 0.0, 1.0);
     col = mix(col, uSkyColor * uDaylight * 0.6 + vec3(0.02, 0.05, 0.1), 0.25);
     col += vec3(0.25, 0.3, 0.35) * pow(sunF, 18.0) * uDaylight;
     alpha = 0.72 + 0.15 * fres;
   }
-  // a soft filmic finish: highlights roll off instead of clipping, colours a touch richer
-  col = col / (1.0 + 0.22 * max(col - 0.62, 0.0)) ;
+  if (uUnder.y > 0.5 && vWorld.y < uUnder.x + 0.3) {
+    // seen under water: the net of light on the bottom, and what the water between takes away - the reds first; the surface from
+    // below is a round window onto the sky, and past its rim a mirror of the deep
+    vec3 way = vWorld - cameraPosition;
+    float dp = max(0.0, uUnder.x - vWorld.y);
+    if (flag == 3.0) {
+      float up = way.y / max(vDist, 0.01) + (vnoise(vWorld.xz * 0.9 + uTime * 0.5) + vnoise(vWorld.xz * 2.3 - uTime * 0.7) - 1.0) * 0.16, win = smoothstep(0.6, 0.74, up);
+      col = mix(uFogColor * 1.25, vec3(0.72, 0.93, 1.0) * (0.12 + 0.9 * uDaylight), win); alpha = mix(0.94, 0.62, win);
+    } else {
+      float day = max(uDaylight, 0.24) * (0.35 + 0.65 * smoothstep(0.02, 0.5, sky));
+      col = max(col, bare * dirShade * aoF * mix(vec3(1.0), uFogColor * 2.2, 0.4) * day * 0.62);        // (light goes every way under water: nothing down there is black by day)
+      col *= 1.0 + net(vWorld.xz + vWorld.y * 0.4) * day * exp(-dp * 0.07) * (N.y > 0.2 ? 1.25 : 0.4);
+      col *= exp(-(vDist * 0.45 + dp * 0.35) * vec3(0.075, 0.018, 0.012));
+    }
+  }
+  // colours a touch richer (highlights have rolled off already: film())
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(vec3(lum), col, 1.07);
   // distance: a gentle haze that thickens with distance (warmer toward the sun), then the edge of the loaded world
   // fades out completely
   vec3 vdir = normalize(vWorld - cameraPosition);
-  float haze = (1.0 - exp(-vDist * uHaze)) * 0.88;
-  float fog = max(haze, smoothstep(uFogNear, uFogFar, vDist));
+  float haze = hazeOf(vDist, uHaze);
+  float fog = uFarOn > 0.5 ? haze : max(haze, smoothstep(uFogNear, uFogFar, vDist));
   vec3 fogC = uFogColor + uFogSun * pow(max(0.0, dot(vdir, uHazeDir)), 5.0);
   col = mix(col, fogC, fog);
+  // what burns in there lights the dirty air between it and the eye (the same as on whoever hangs in it: android/mat.js)
+  if (uMist > 0.0) { float m = 0.0; for (int i = 0; i < uFireN; i++) { vec3 q = cameraPosition - uFire[i].xyz; float b = dot(vdir, q), d = sqrt(max(dot(q, q) - b * b, 0.0) + 0.7); m += uFire[i].w * (atan((vDist + b) / d) - atan(b / d)) / d; } col += vec3(1.0, 0.4, 0.09) * m * uMist; }
   fragColor = vec4(col, alpha);
 }`;
 
+const NIGHT = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); NIGHT.needsUpdate = true;
 export function makeChunkMaterials(atlasTex) {
   const shared = {
     uAtlas: { value: atlasTex }, uDaylight: { value: 1 }, uSkyColor: { value: new THREE.Color(1, 1, 1) },
@@ -417,9 +607,20 @@ export function makeChunkMaterials(atlasTex) {
     uTime: { value: 0 }, uWind: { value: 0.3 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uFlash: { value: 0 }, uCut: { value: 9999 },
     // haze and fog: colour toward the horizon, extra (warm) haze toward the sun, density
     uFogSun: { value: new THREE.Color(0, 0, 0) }, uHazeDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 0.002 },
+    // the horizon beyond the loaded chunks (far/index.js): whether it is there, and how far it reaches
+    uFarOn: { value: 0 }, uFarEnd: { value: 2600 },
     // the regional snow depth around the player (4 x 4 weather cells: x0, z0, cells across the world, cell size)
     uSnowField: { value: new Float32Array(16) }, uSnowWin: { value: new THREE.Vector4(0, 0, 16, 128) }, uSnowMax: { value: 0 }, uAltSnowY: { value: 96 },
-    uGroundFx: { value: 1 }, uTintOn: { value: 1 },
+    uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 }, uHour: { value: 12 },
+    // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
+    uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
+    uFire: { value: Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uFireLo: { value: new THREE.Vector3() }, uFireHi: { value: new THREE.Vector3() }, uFireN: { value: 0 }, uMist: { value: 0 },
+    uHallMap: { value: NIGHT }, uHallBox: { value: new THREE.Vector4(0, 0, 1, 1) }, uHallK: { value: new THREE.Vector4(0, 0, 32, 0) }, uHallC: { value: new THREE.Color(1, 0.74, 0.4) },
+    uUnder: { value: new THREE.Vector2(-1e4, 0) },
+    // the sky as env.js has it now, for what the water gives back of it (skyshade.js)
+    uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uBottom: { value: new THREE.Color() }, uSunGlow: { value: new THREE.Color() }, uDuskCol: { value: new THREE.Color(1.0, 0.5, 0.24) },
+    uDusk: { value: 0 }, uOvercast: { value: 0 }, uSkySun: { value: new THREE.Vector3(0, 1, 0) },
+    uGlint: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uGlintC: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uGlintN: { value: 0 }, uDrops: { value: 0 },
     // sun shadows (shadows.js; off by default)
     uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
     // sign lettering: signs.js puts its atlas of lettering layers here and each style's ink and board paint
@@ -431,16 +632,19 @@ export function makeChunkMaterials(atlasTex) {
     uLive: { value: new Int32Array([-1, -1, -1, -1, -1, -1, -1, -1]) },
     ...cloudUniforms(),
   };
-  const mk = (alphaTest, transparent, side) => new THREE.ShaderMaterial({
+  const mk = (alphaTest, transparent, side, kit) => new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3,
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: Object.assign({}, shared, { uAlphaTest: { value: alphaTest } }),
+    defines: kit ? { KIT: 1 } : {},
+    uniforms: Object.assign({}, shared, { uAlphaTest: { value: alphaTest }, uKitBlend: { value: kit && transparent ? 1 : 0 } }),
     transparent,
     depthWrite: !transparent,
     side: side || THREE.FrontSide,
   });
-  return { shared, opaque: mk(0.0, false), cutout: mk(0.5, false), blend: mk(0.02, true, THREE.DoubleSide) };
+  const kit = mk(0.5, false, THREE.FrontSide, true), kitBlend = mk(0.02, true, THREE.DoubleSide, true);
+  return { shared, opaque: mk(0.0, false), cutout: mk(0.5, false), blend: mk(0.02, true, THREE.DoubleSide),
+    kit, kitNear: kit, kitLod: kit, kitBlend, kitBeam: kitBlend };      // (kitBeam: a lighthouse's beam, seen from any distance)
 }
 
 // a one-texel layer array standing in until there is lettering to show
@@ -484,6 +688,7 @@ export class World {
     this.listeners = [];
     this.maxConcurrent = 6;
     this.emitVersion = 0;        // counts chunks (re)meshed: particles and glow refresh their emitter lists by it
+    this.shownVersion = 0;       // counts chunks that came to be drawn or went: the horizon stands in for the others (far/)
     this.bare = null;            // by block id: 1 where the block is not drawn (setBare), or null
   }
 
@@ -506,12 +711,15 @@ export class World {
       if (t.front) front[b.id] = L(t.front);
     }
     const blocks = reg.blocks.map((b) => ({ shape: b.shape, name: b.name, solid: b.solid, opaque: b.opaque, light: b.light, pass: b.pass,
-      replaceable: b.replaceable, climb: b.climb, tags: b.tags, tint: b.tint, station: b.station, furniture: b.furniture }));
+      replaceable: b.replaceable, climb: b.climb, tags: b.tags, tint: b.tint, station: b.station, furniture: b.furniture,
+      kit: b.kit, vt: b.vt, boxes: b.boxes, mount: b.mount, conn: b.conn, tall: b.tall, top: b.top, pair: b.pair, fin: b.fin, wet: b.wet, station: b.station, color: b.shape === 'bed' ? b.color : undefined }));
+    if (reg.kit) setTables(reg.kit);
+    const kitTex = [...kitTextures(), ...finishNames()].map((k) => [k, tex.index.get(k) || 0]);
     for (let i = 0; i < n; i++) {
       const w = new Worker(new URL('./mesher_worker.js', import.meta.url), { type: 'module' });
       w.onmessage = (ev) => this._onWorker(w, ev.data);
       w.onerror = (e) => console.error('mesher worker', e.message || e);
-      w.postMessage({ type: 'init', blocks, faces, front, colors });
+      w.postMessage({ type: 'init', blocks, faces, front, colors, vary: tex.vary, kit: reg.kit || null, kitTex });
       w.idle = true;
       this.workers.push(w);
     }
@@ -648,6 +856,8 @@ export class World {
       const dx = c.cx - ccx, dz = c.cz - ccz;
       if (dx * dx + dz * dz > (R + 2.5) * (R + 2.5)) this._unload(k, c);
     }
+    // furniture and what stands on it are drawn near only
+    for (const c of this.chunks.values()) if (c.nearMeshes) { const near = (c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT; for (const m of c.nearMeshes) m.visible = near !== m.userData.lod; }
     if (this.signs) this.signs.update();
     this._schedule();
   }
@@ -720,6 +930,7 @@ export class World {
     c.emit = null;
     this.chunks.delete(k);
     this.emitVersion++;
+    if (c.shown) { c.shown = false; this.shownVersion++; }
   }
 
   _markDirty(c, urgent) {
@@ -809,7 +1020,7 @@ export class World {
     c.jobCounter = c.changeCounter;
     w.idle = false;
     w.job = { c, t0: performance.now() };
-    w.postMessage({ type: 'mesh', key: this.key(c.cx, c.cz), cx: c.cx, cz: c.cz, pad: PAD, ids, meta, tiles, bio, signs, bare: this.bare, version: c.changeCounter },
+    w.postMessage({ type: 'mesh', key: this.key(c.cx, c.cz), cx: c.cx, cz: c.cz, pad: PAD, ids, meta, tiles, bio, signs, bare: this.bare, version: c.changeCounter, have: c.sums || null },
       [ids.buffer, meta.buffer, bio.buffer]);
   }
 
@@ -830,17 +1041,29 @@ export class World {
       job.c.meshing = false;
     }
     if (!c) { this._schedule(); return; }
+    // the parts that are as they were stay as they are (mesher_worker.js sameAsBefore)
+    const keep = new Map();
+    if (m.same) {
+      for (const q of c.meshes) if (m.same[q.userData.pass] !== undefined) keep.set(q.userData.pass, q);
+      if (!job || job.c !== c || keep.size < Object.keys(m.same).length) { c.sums = null; c.dirty = true; this._schedule(); return; }     // (the chunk went and came back meanwhile: all of it, then)
+    }
+    c.sums = m.sum || null;
     this.stats.meshed++;
     c.light = m.light;
     c.emit = m.emit || null;
     this.emitVersion++;
-    for (const mesh of c.meshes) { this.group.remove(mesh); mesh.geometry.dispose(); }
+    if (!c.shown) { c.shown = true; this.shownVersion++; }
+    for (const mesh of c.meshes) if (!keep.has(mesh.userData.pass)) { this.group.remove(mesh); mesh.geometry.dispose(); }
     c.meshes = [];
     let faces = 0;
-    for (const pass of ['opaque', 'cutout', 'blend']) {
-      const d = m[pass];
+    c.nearMeshes = null;
+    const [ccx, ccz] = this.center;
+    for (const pass of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) {
+      const d = m[pass], was = keep.get(pass);
+      if (was) { if (pass === 'kitNear' || pass === 'kitBlend' || pass === 'kitLod') (c.nearMeshes || (c.nearMeshes = [])).push(was); faces += m.same[pass] / 6; c.meshes.push(was); continue; }
       if (!d) continue;
-      const g = new THREE.BufferGeometry();
+      const g = new THREE.BufferGeometry(), kit = pass.startsWith('kit'), u = kit ? 1 : 16;      // (the kit's corners are in blocks, the rest in sixteenths)
+      if (d.anim) g.setAttribute('aAnim', new THREE.BufferAttribute(d.anim, 4));
       g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3));
       g.setAttribute('aNor', new THREE.BufferAttribute(d.nor, 4));
       g.setAttribute('aUv', new THREE.BufferAttribute(d.uv, 2));
@@ -848,15 +1071,16 @@ export class World {
       g.setAttribute('aTint', new THREE.BufferAttribute(d.tint, 4));
       g.setAttribute('aLight', new THREE.BufferAttribute(d.light, 4));
       g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(128, 1024, 128), 1100);
-      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(256, 2048, 256));
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(8 * u, (H / 2) * u, 8 * u), (H / 2 + 5) * u);
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(16 * u, H * u, 16 * u));
       const mesh = new THREE.Mesh(g, this.materials[pass]);
       mesh.position.set(c.cx * 16, 0, c.cz * 16);
-      mesh.scale.set(1 / 16, 1 / 16, 1 / 16);
+      mesh.scale.setScalar(1 / u);
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
-      mesh.renderOrder = pass === 'blend' ? 10 : 0;
-      mesh.userData.chunk = c;
+      mesh.renderOrder = pass === 'blend' ? 10 : pass === 'kitBlend' || pass === 'kitBeam' ? 11 : 0;
+      if (pass === 'kitNear' || pass === 'kitBlend' || pass === 'kitLod') { mesh.userData.lod = pass === 'kitLod'; (c.nearMeshes || (c.nearMeshes = [])).push(mesh); mesh.visible = ((c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT) !== mesh.userData.lod; }
+      mesh.userData.chunk = c; mesh.userData.pass = pass;
       faces += d.idx.length / 6;
       this.group.add(mesh);
       c.meshes.push(mesh);
@@ -889,10 +1113,15 @@ export class World {
     let t = 0;
     for (let i = 0; i < 256 && t <= maxDist; i++) {
       const id = this.get(x, y, z);
-      if (id > 0 && !(opts.ignoreLiquid !== false && T.liquid[id]) && !(opts.skip && opts.skip(id))) {
+      if (id > 0 && !(opts.ignoreLiquid !== false && T.liquid[id] && !T.wet[id]) && !(opts.skip && opts.skip(id))) {
         const hit = this._hitCell(x, y, z, id, origin, dir, maxDist);
         if (hit) return hit;
-      } else if (id > 0 && T.liquid[id] && opts.liquids) {
+      }
+      // a tall piece reaches up from the cell below, a thing set on a low table hangs down from the cell above
+      const lo = this.get(x, y - 1, z), hi = this.get(x, y + 1, z);
+      if (lo > 0 && T.tall[lo] && !(opts.skip && opts.skip(lo))) { const hit = this._hitCell(x, y - 1, z, lo, origin, dir, maxDist); if (hit) return hit; }
+      if (hi > 0 && T.mount[hi] === 'top' && !(opts.skip && opts.skip(hi))) { const hit = this._hitCell(x, y + 1, z, hi, origin, dir, maxDist); if (hit) return hit; }
+      if (id > 0 && T.liquid[id] && opts.liquids) {
         return { x, y, z, id, meta: this.getMeta(x, y, z), t, face: 1, point: [origin.x + dir.x * t, origin.y + dir.y * t, origin.z + dir.z * t] };
       }
       if (tmx < tmy && tmx < tmz) { x += sx; t = tmx; tmx += tdx; }
@@ -902,7 +1131,21 @@ export class World {
     return null;
   }
 
+  // the baked model of the kit piece at a cell (kit/model.js), joined to its neighbours and sunk onto what it stands on
+  kitModel(x, y, z, id, meta) {
+    const get = (dx, dy, dz) => [Math.max(0, this.get(x + dx, y + dy, z + dz)), this.getMeta(x + dx, y + dy, z + dz)];
+    let sink = 0;
+    if (T.mount[id] === 'top') { const b = get(0, -1, 0); sink = sinkInto(b[0], b[1]); }
+    return modelOf(id, meta, connOf(id, meta, get), sink);
+  }
+
   shapeBoxes(x, y, z, id, meta) {
+    if (T.kit[id]) {
+      const b = T.mount[id] !== 'top' && T.boxes[id] && T.boxes[id].length ? visualBoxes(id, meta, null) : null;
+      if (b && b.length) return b;
+      const M = this.kitModel(x, y, z, id, meta), q = M ? M.box : [0, 0, 0, 1, 1, 1];
+      return [[Math.max(0, q[0]), Math.max(-1, q[1]), Math.max(0, q[2]), Math.min(1, Math.max(q[3], q[0] + 0.05)), Math.min(2, Math.max(q[4], q[1] + 0.06)), Math.min(1, Math.max(q[5], q[2] + 0.05))]];
+    }
     const nb = T.fenceLike[id] ? (dx, dz) => Math.max(0, this.get(x + dx, y, z + dz)) : null;
     let boxes = visualBoxes(id, meta, nb);
     if (boxes === null || !boxes || !boxes.length) {

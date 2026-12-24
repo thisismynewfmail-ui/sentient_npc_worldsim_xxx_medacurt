@@ -1727,9 +1727,10 @@ class QuietHeap:
         gc.unfreeze()
 
 
-def timed(H, hive, beats, dt, player, parts=None):
+def timed(H, hive, beats, dt, player, parts=None, pace=None):
     """`beats` beats of dt on the hive, the player at `player`: (mean, max) ms of a beat's CPU time, the cursor's
-    mean, and the wall clock's (mean, max).  parts: a dict that gets the ledger's (the settle's) mean ms too."""
+    mean, and the wall clock's (mean, max).  parts: a dict that gets the ledger's (the settle's) mean ms too; pace: an
+    HS.Pace, which does its fixed work between the beats."""
     H.s.player.pos = list(player)
     cur, led = [], []
     saved, saved_s = BG.cursor, ECO.settle
@@ -1757,6 +1758,8 @@ def timed(H, hive, beats, dt, player, parts=None):
             beat2.run(H, hive, dt, H.now())
             ms.append(CPU() - t0)
             wall.append(time.perf_counter() - w0)
+            if pace is not None and i % 4 == 0:
+                pace.tick()
     finally:
         BG.cursor, ECO.settle = saved, saved_s
     if parts is not None:
@@ -1766,11 +1769,12 @@ def timed(H, hive, beats, dt, player, parts=None):
 
 
 def best_of(H, hive, beats, dt, player, n=3):
-    """The run of the fewest mean ms among n (the machine is shared), and its ledger's mean."""
+    """The run of the fewest mean ms among n (the machine is shared), its ledger's mean, and how many times slower than
+    the quiet machine the bounds were set on this one was during that run, on the whole and at its worst (HS.Pace)."""
     got = []
     for _ in range(n):
-        parts = {}
-        got.append((timed(H, hive, beats, dt, player, parts), parts.get("settle", 0.0)))
+        parts, pace = {}, HS.Pace()
+        got.append((timed(H, hive, beats, dt, player, parts, pace), parts.get("settle", 0.0), pace.slow(), pace.worst()))
     return min(got, key=lambda g: g[0][0])
 
 
@@ -1794,38 +1798,39 @@ def _b6(H, hive, ids, built):
     H.s.player.pos = list(inside)
     near_t = BG.tier(H, hive)
     timed(H, hive, 30, 1.0, inside)                 # (warm: the first beats decide, and fill the caches)
-    near, near_s = best_of(H, hive, 120, 1.0, inside)
+    near, near_s, near_k, near_m = best_of(H, hive, 120, 1.0, inside)
     H.s.player.pos = list(far)
     far_t = BG.tier(H, hive)
-    fr, fr_s = best_of(H, hive, 30, 20.0, far)
+    fr, fr_s, fr_k, fr_m = best_of(H, hive, 30, 20.0, far)
     remote = (x1 + 3000.0, 61.0, (z0 + z1) / 2.0)
     H.s.player.pos = list(remote)
     rm_t = BG.tier(H, hive)
-    rm, rm_s = best_of(H, hive, 12, BG.EVERY["remote"], remote)
+    rm, rm_s, rm_k, rm_m = best_of(H, hive, 12, BG.EVERY["remote"], remote)
     lit = set(hive["eco"]["power"]["band"]) == {"full"}
     check(n >= 240 and held >= 100 and (near_t, far_t, rm_t) == ("near", "far", "remote") and lit,
           "B6: the large stand-in hive: %d devices, %d women held, its decks lit throughout (%s), the player inside it "
           "(%s), 400 blocks off (%s) and 3,000 (%s); built in %.2f s" % (n, held, hive["eco"]["power"]["band"], near_t,
                                                                          far_t, rm_t, built))
-    check(near[0] <= 3.0 and near[1] <= 8.0 and near[2] <= 1.0,
+    check(near[0] <= 3.0 * near_k and near[1] <= 8.0 * near_m and near[2] <= 1.0 * near_k,
           "B6: its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8, the Cantor's decisions and the gallery "
-          "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it"
-          % (near + (near_s,)))
+          "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it; this machine "
+          "%.2f times as slow as the quiet one the bounds were set on, %.2f at its worst, and they with it"
+          % (near + (near_s, near_k, near_m)))
     per_far, per_rm = fr[0] * GH / 20.0, rm[0] * GH / BG.EVERY["remote"]
-    check(fr[1] <= 12.0 and fr[0] <= 8.0,
+    check(fr[1] <= 12.0 * fr_m and fr[0] <= 8.0 * fr_k,
           "B6: its far beat (every device's turn, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 8 / <= 12: ECONOMY "
           "9.6's own 12 ms max; the mean at twice 9.6's 4 ms, which is reported - a doubled cost is caught, a shared "
           "machine's load is not; the v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor %.2f ms, "
-          "wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' turns inside)"
-          % (fr + (fr_s,)))
-    check(rm[0] <= 16.0 and rm[1] <= 24.0 and per_rm < per_far,
+          "wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' turns inside); this machine "
+          "%.2f times as slow, %.2f at its worst" % (fr + (fr_s, fr_k, fr_m)))
+    check(rm[0] <= 16.0 * rm_k and rm[1] <= 24.0 * rm_m and per_rm / rm_k < per_far / fr_k,
           "B6: the remote tier's beat (ECONOMY 9.1's %g clock s; a held woman's device in 3 steps, the stepped devices "
           "in turns of 20 s) %.2f ms mean, %.2f ms max of CPU (<= 16 / <= 24), the cursor %.2f ms, wall %.2f / %.2f "
-          "ms, the ledger %.2f ms - %.2f ms of CPU a game hour, less than the far tier's %.2f (the remote tier's point)"
-          % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far)))
+          "ms, the ledger %.2f ms - %.2f ms of CPU a game hour, less than the far tier's %.2f (the remote tier's point); "
+          "this machine %.2f times as slow, %.2f at its worst" % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far, rm_k, rm_m)))
 
 
-B6_RETRY_S = [0.0]           # wall seconds B6's three-hives check spent on its second and third rounds
+B6_RETRY_S = [0.0]           # the processor's seconds B6's three-hives check spent on its second and third rounds
 
 
 @guarded
@@ -1841,19 +1846,19 @@ def sec_b6_three():
         # one tree: 7.3, 10.8, 13.1 ms): each round of 240 clock s is judged on its own, the hives living on from one
         # round to the next, and the check passes on the first round within every bound - at most three, all reported.
         for r in range(3):
-            w0 = time.time()
+            w0 = time.process_time()
             st = _b6_three(H, a, b, c, last)
             if r:
-                B6_RETRY_S[0] += time.time() - w0
+                B6_RETRY_S[0] += time.process_time() - w0
             rounds.append(st)
             if st["ok"]:
                 break
     best = next((st for st in rounds if st["ok"]), min(rounds, key=lambda st: (st["far_max"], st["near_mean"])))
     check(best["ok"],
           "B6: three large stand-in hives within 400 blocks (their far tiers overlap), the player inside the first "
-          "(%s): its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8); the others' far beats %.2f ms mean, "
-          "%.2f ms max (<= 12); the busiest second %.2f ms - round %d of %d (every round: %s)"
-          % (best["tiers"], best["near_mean"], best["near_max"], best["far_mean"], best["far_max"], best["busiest"],
+          "(%s): its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8); the others' far beats %.2f ms mean (<= 8), "
+          "%.2f ms max (<= 12); the busiest second %.2f ms; this machine %.2f times as slow, %.2f at its worst - round %d of %d (every round: %s)"
+          % (best["tiers"], best["near_mean"], best["near_max"], best["far_mean"], best["far_max"], best["busiest"], best["slow"], best["pause"],
              rounds.index(best) + 1, len(rounds),
              "; ".join("near %.2f/%.2f far %.2f/%.2f" % (st["near_mean"], st["near_max"], st["far_mean"], st["far_max"])
                        for st in rounds)))
@@ -1866,8 +1871,10 @@ def _b6_three(H, a, b, c, last):
     H.s.player.pos = [(x0 + x1) / 2.0, a["y"] - 13.0, (z0 + z1) / 2.0]
     tiers = [BG.tier(H, hv) for hv in (a, b, c)]
     beats = {"h1": [], "h2": [], "h3": []}
-    ticks = []
+    ticks, pace = [], HS.Pace()
     for i in range(240):
+        if i % 12 == 0:
+            pace.tick()
         H.s.clock.t += 1.0
         H.s.tick_n += 20
         now = H.now()
@@ -1887,15 +1894,19 @@ def _b6_three(H, a, b, c, last):
     na, fb, fc = beats["h1"], beats["h2"], beats["h3"]
     far = fb + fc
     st = {"tiers": tiers, "near_mean": sum(na) / max(1, len(na)), "near_max": max(na or [0.0]),
-          "far_mean": sum(far) / max(1, len(far)), "far_max": max(far or [0.0]), "busiest": max(ticks or [0.0])}
+          "far_mean": sum(far) / max(1, len(far)), "far_max": max(far or [0.0]), "busiest": max(ticks or [0.0]), "slow": pace.slow()}
+    # (the means go with the middle of the fixed work's times, the maxima with its slowest tenth: a stray pause of a busy
+    # machine falls on it as on a beat)
+    k, m = st["slow"], pace.worst()
+    st["pause"] = m
     st["ok"] = (tiers == ["near", "far", "far"] and len(na) == 240 and len(fb) == len(fc) == 12
-                and st["near_mean"] <= 3.0 and st["near_max"] <= 8.0 and st["far_max"] <= 12.0)
+                and st["near_mean"] <= 3.0 * k and st["near_max"] <= 8.0 * m and st["far_mean"] <= 8.0 * k and st["far_max"] <= 12.0 * m)
     return st
 
 
 # ====================================================================== main
 def main():
-    t0 = time.time()
+    clock = HS.SuiteClock()
     from sentient.core import errors
     nerr = len(errors._seen)
     register()
@@ -1908,9 +1919,7 @@ def main():
     finally:
         forget()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
-    dt = time.time() - t0
-    extra = B6_RETRY_S[0]                       # (B6's extra rounds on a busy machine are the machine's, not the suite's)
-    check(dt - extra < 20.0, "the suite ran in %.2f s (< 20 s%s)" % (dt, ", %.1f s of it B6's extra rounds" % extra if extra else ""))
+    clock.judge(check, 20.0, extra=B6_RETRY_S[0])     # (B6's extra rounds on a busy machine are the machine's, not the suite's)
     if XFAILS:
         print("\n%d expected failure(s) - another package's fix, not this suite's (report.md routes them):"
               % sum(1 for x in XFAILS if x[0] == "XFAIL"))

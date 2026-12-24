@@ -15,7 +15,7 @@ DEFAULT_KEYS = {
     "forward": ["KeyW", "ArrowUp"], "back": ["KeyS", "ArrowDown"], "left": ["KeyA", "ArrowLeft"], "right": ["KeyD", "ArrowRight"],
     "jump": ["Space", ""], "sprint": ["ShiftLeft", ""], "crouch": ["KeyC", "AltLeft"], "interact": ["KeyE", "Mouse2"],
     "attack": ["Mouse0", ""], "use": ["Mouse2", "KeyF"], "waypoint_show": ["KeyO", ""], "waypoint_tp": ["KeyL", ""], "inventory": ["Tab", "KeyI"], "drop": ["KeyQ", ""],
-    "map": ["KeyM", ""], "chat": ["KeyT", "Enter"], "inspect_npc": ["F2", ""], "admin": ["F6", ""], "debug": ["F7", ""], "npc_debug": ["F10", ""], "creative": ["F4", ""], "capsule": ["KeyJ", ""],
+    "map": ["KeyM", ""], "chat": ["KeyT", "Enter"], "inspect_npc": ["F2", ""], "admin": ["F6", ""], "debug": ["F7", ""], "npc_debug": ["F10", ""], "touch_zones": ["F1", ""], "creative": ["F4", ""], "capsule": ["KeyJ", ""],
     "capsule_prev": ["PageUp", ""], "capsule_next": ["PageDown", ""],
     "party": ["KeyP", ""], "journal": ["KeyJ", ""], "market": ["KeyK", ""], "thoughts": ["KeyR", ""], "pause": ["Escape", ""],
     "screenshot": ["F9", ""], "hotbar1": ["Digit1", ""], "hotbar2": ["Digit2", ""], "hotbar3": ["Digit3", ""],
@@ -31,17 +31,19 @@ DEFAULT_SETTINGS = {
                  "npc_detail": "high", "max_fps": 0, "pixel_ratio": 1.0, "fog": True},
     "gameplay": {"aging": True, "bright_night": False, "time_scale": 1.0, "season_lock": None, "season": None,
                  "difficulty": "normal", "autosave_minutes": 5, "show_thoughts": True, "subtitles": True, "gore": True,
-                 "romance": True, "show_names": True, "skinny": False, "grave_zombies": False,
+                 "romance": True, "show_names": True, "show_bubbles": True, "skinny": False, "grave_zombies": False,
                  "strong_language": True,        # (18+, ai/rating.py): rougher words and rawer distress, once the notice is accepted
                  "appearance": {"sex": "m", "skin": "#e6bc98", "hair": "#3a2a1a", "style": "crew", "eye": "#4a6a8a", "facial": "none", "form": None}},
     "audio": {"master": 0.8, "music": 0.5, "effects": 0.8, "voices": 0.8},
     "llm": {"enabled": True, "endpoint": "http://10.0.0.125:5080/v1", "api_key": "", "model": "", "context": 8192,
             "max_tokens": 320, "max_thinking_tokens": None, "temperature": None, "top_p": None, "top_k": None, "min_p": None, "repeat_penalty": None,
-            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2},
+            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2,
+            "true_mode": False, "true_rate": 20, "true_people": 10, "weigh": True},       # (True LLM Mode, and the scales: ai/agent.py)
 }
 # the look of the world (web/js/env.js, world.js, clouds.js, particles.js, glow.js): each effect can be switched off
 DEFAULT_SETTINGS["graphics"].update({"cloud_shadows": True, "ambient_particles": True, "glow": True, "biome_colors": True,
-                                     "ground_fx": True, "sun_shadows": False})
+                                     "ground_fx": True, "sun_shadows": False,
+                                     "distant_range": "far"})       # (the horizon: web/js/far/, sim/farland.py)
 
 
 def deep_merge(base, over):
@@ -246,8 +248,9 @@ class App:
         if path == "state":
             with self.lock:
                 job = dict(self.job) if self.job else None
-            return 200, {"title": GAME_TITLE, "version": VERSION, "session": self.session is not None,
-                         "world": self.session.meta["name"] if self.session else None, "job": job,
+            sess = self.session
+            return 200, {"title": GAME_TITLE, "version": VERSION, "session": sess is not None,
+                         "world": sess.meta["name"] if sess else None, "job": job,
                          "last_world": self.profile.get("last_world")}, "json"
         if path == "saves":
             return 200, {"saves": self.list_saves()}, "json"
@@ -260,6 +263,10 @@ class App:
         if path == "world_options":
             from .world import options as WO
             return 200, WO.schema(), "json"
+        if path.startswith("skin/") and path.endswith(".png"):
+            from .life import skinfile as SKIN                 # (a skin file somebody wears)
+            png = SKIN.read(self.data_dir, path[5:-4])
+            return (200, png, "image/png") if png else (404, {"error": "no such skin"}, "json")
         if path == "preview.png":
             # a quick low-resolution look at the world a seed and options would make (the New World screen)
             from .world.preview import preview_png
@@ -272,26 +279,38 @@ class App:
         if path == "llm/probe":
             return 200, self.llm.probe(force=q.get("force") == "1"), "json"
         if path == "worldmap.png":
-            if not self.session:
+            sess = self.session
+            if not sess:
                 return 404, {"error": "no world"}, "json"
-            return 200, self.session.map_png(), "image/png"
+            return 200, sess.map_png(), "image/png"
         if path == "worldmap.json":
-            if not self.session:
+            sess = self.session
+            if not sess:
                 return 404, {"error": "no world"}, "json"
-            return 200, self.session.map_info(), "json"
+            return 200, sess.map_info(), "json"
         if path == "npc":
-            if not self.session:
+            sess = self.session
+            if not sess:
                 return 404, {"error": "no world"}, "json"
-            with self.session.lock:
-                return 200, self.session.npc_detail(q.get("id")), "json"
-        if self.session:
-            with self.session.lock:
-                res = self.session.http_get(path, q)
+            with sess.lock:
+                return 200, sess.npc_detail(q.get("id")), "json"
+        # (the world can be put away while a browser is still asking about it - a far tile, a map: held on to by its own name here, not looked
+        # up again after waiting for its lock)
+        sess = self.session
+        if sess:
+            with sess.lock:
+                res = sess.http_get(path, q)
             if res is not None:
                 return res
         return 404, {"error": "unknown endpoint " + path}, "json"
 
     def http_post(self, path, body):
+        if path == "skin":
+            from .life import skinfile as SKIN
+            try:
+                return 200, {"id": SKIN.store(self.data_dir, body.get("png"))}, "json"
+            except ValueError as e:
+                return 400, {"error": str(e)}, "json"
         if path == "new":
             ok, d = self.new_world(body)
             return (200 if ok else 409), {"ok": ok, "dir": d}, "json"
@@ -329,21 +348,26 @@ class App:
             return 200, self.settings, "json"
         if path == "menu_npc/talk":
             return 200, self.menu_talk(body.get("text", "")), "json"
-        if self.session:
-            with self.session.lock:
-                res = self.session.http_post(path, body)
+        sess = self.session
+        if sess:
+            with sess.lock:
+                res = sess.http_post(path, body)
             if res is not None:
                 return res
         return 404, {"error": "unknown endpoint " + path}, "json"
 
     def registry(self):
         from .world import blocks as B
+        from .world import kit as KIT
         from .items import items as I
         from .items import clothing as C
         from .items import crafting as K
+        from .items import weapongen as WG
         from .sim.creatures import SPECIES
         from .sim.player import SKILLS, REP_TAGS
         from .sim.clock import MONTHS, SEASONS
+        from .androids import catalog as AK, livery as AL, machines as AM
+        from .androids.plant import stations as PS
         stations = [{"key": k, "label": lab, "prof": prof, "store": store, "color": "#%02x%02x%02x" % tuple(col), "motif": motif}
                     for (k, lab, prof, store, col, motif) in B.STATION_DEFS]
         species = {k: {"w": v[0], "h": v[1], "speed": v[2], "temper": v[5], "model": v[6], "color": "#%02x%02x%02x" % tuple(v[7])}
@@ -351,7 +375,12 @@ class App:
         return {"blocks": B.client_registry(), "items": I.client_registry(), "clothes": C.client_templates(),
                 "recipes": K.client_recipes(), "upgrades": [{"station": k[0], "tier": k[1], "need": v} for k, v in K.UPGRADES.items()],
                 "stations": stations, "species": species, "skills": SKILLS, "rep_tags": REP_TAGS, "slots": C.SLOTS,
-                "months": MONTHS, "seasons": SEASONS, "palettes": C.PALETTES, "version": VERSION}
+                "months": MONTHS, "seasons": SEASONS, "palettes": C.PALETTES, "version": VERSION,
+                "weapon_demos": WG.demo_specs(),
+                # the furnishings and carved pieces: what their variants mean (world/kit.py, web/js/kit/)
+                "kit": KIT.client_tables(),
+                # the androids: their classes and models by name, the machines a head can be put into (sentient/androids/)
+                "androids": {**AK.client_catalog(), "machines": AM.client(), "plant": PS.client(), **AL.client()}}
 
     # ------------------------------------------------------------------ favourite NPC on the menu
     def profile_view(self):
@@ -374,8 +403,9 @@ class App:
         with self.lock:
             if conn in self.clients:
                 self.clients.remove(conn)
-        if self.session:
-            self.session.on_disconnect(conn)
+        sess = self.session
+        if sess:
+            sess.on_disconnect(conn)
 
     def broadcast(self, msg):
         from .net.websocket import dumps
@@ -387,8 +417,13 @@ class App:
 
     def on_message(self, conn, msg):
         t = msg.get("t")
+        if t == "ack":                             # (it has been through a list of messages: net/websocket.py)
+            return conn["ws"].ack()
+        if t == "hi":
+            return conn["ws"].bundles(bool(msg.get("bundle")))
         if t == "ping":
             conn["ws"].send_json({"t": "pong", "c": msg.get("c"), "s": time.time()})
             return
-        if self.session:
-            self.session.on_message(conn, msg)
+        sess = self.session
+        if sess:
+            sess.on_message(conn, msg)

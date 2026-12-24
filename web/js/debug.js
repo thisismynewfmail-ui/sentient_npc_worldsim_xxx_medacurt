@@ -8,6 +8,32 @@ import { apiGet } from './net.js';
 import { makeExplorerParts, updateExplorerParts, disposeExplorerParts, explorerLabel } from './explorers_debug.js';   // explorers v2
 
 const GREEN = 0x5aff8a, AMBER = 0xffc04a, RED = 0xff4a3d, CYAN = 0x56d6e8;
+const PINK = 0xff5fae;     // an intimate zone (body.PARTS' flag): chest, pelvis, buttocks
+
+// The body's touch zones, mirroring sentient/life/body.py PARTS (19 zones, 3 intimate).  Each maps a zone to the
+// skeleton joint it rides (person.js's hierarchy) with the box's centre offset and size in skin pixels, resolved
+// against the person's own measures B so the highlight fits whatever body it is.  F1 lights them over every NPC.
+const TOUCH_ZONES = [
+  { part: 'head', joint: 'head', off: () => [0, 4, 0], size: () => [8, 8, 8], intimate: false },
+  { part: 'neck', joint: 'neck', off: () => [0, 1, 0], size: (B) => [B.chestW * 0.5, 2, B.chestD * 0.5], intimate: false },
+  { part: 'chest', joint: 'chest', off: (B) => [0, B.chestH / 2, 0], size: (B) => [B.chestW, B.chestH, B.chestD], intimate: true },
+  { part: 'abdomen', joint: 'spine', off: (B) => [0, B.waistH / 2, 0], size: (B) => [B.waistW, B.waistH, B.waistD], intimate: false },
+  { part: 'pelvis', joint: 'hips', off: (B) => [0, B.hipsH / 2, B.hipsZ], size: (B) => [B.hipsW, B.hipsH, B.hipsD], intimate: true },
+  { part: 'back', joint: 'chest', off: (B) => [0, B.chestH / 2, B.chestD / 2], size: (B) => [B.chestW * 0.7, B.chestH * 0.8, B.chestD * 0.4], intimate: false },
+  { part: 'l_upper_arm', joint: 'shoulderL', off: (B) => [0, 1.5 - B.upperArm / 2, 0], size: (B) => [B.armW, B.upperArm, B.armD], intimate: false },
+  { part: 'r_upper_arm', joint: 'shoulderR', off: (B) => [0, 1.5 - B.upperArm / 2, 0], size: (B) => [B.armW, B.upperArm, B.armD], intimate: false },
+  { part: 'l_forearm', joint: 'elbowL', off: (B) => [0, -B.lowerArm / 2, 0], size: (B) => [B.armW, B.lowerArm, B.armD], intimate: false },
+  { part: 'r_forearm', joint: 'elbowR', off: (B) => [0, -B.lowerArm / 2, 0], size: (B) => [B.armW, B.lowerArm, B.armD], intimate: false },
+  { part: 'l_hand', joint: 'wristL', off: () => [0, -1, 0], size: (B) => [B.armW, 2, B.armD], intimate: false },
+  { part: 'r_hand', joint: 'wristR', off: () => [0, -1, 0], size: (B) => [B.armW, 2, B.armD], intimate: false },
+  { part: 'l_thigh', joint: 'hipL', off: (B) => [0, -B.thighLen / 2, 0], size: (B) => [B.legW, B.thighLen, B.legD], intimate: false },
+  { part: 'r_thigh', joint: 'hipR', off: (B) => [0, -B.thighLen / 2, 0], size: (B) => [B.legW, B.thighLen, B.legD], intimate: false },
+  { part: 'l_shin', joint: 'kneeL', off: (B) => [0, -B.shinLen / 2, 0], size: (B) => [B.shinW, B.shinLen, B.shinD], intimate: false },
+  { part: 'r_shin', joint: 'kneeR', off: (B) => [0, -B.shinLen / 2, 0], size: (B) => [B.shinW, B.shinLen, B.shinD], intimate: false },
+  { part: 'l_foot', joint: 'ankleL', off: () => [0, -1, 0], size: (B) => [B.legW, 2, B.legD], intimate: false },
+  { part: 'r_foot', joint: 'ankleR', off: () => [0, -1, 0], size: (B) => [B.legW, 2, B.legD], intimate: false },
+  { part: 'buttocks', joint: 'hips', off: (B) => [0, B.hipsH / 2, B.hipsD / 2], size: (B) => [B.hipsW * 0.7, B.hipsH * 0.8, B.hipsD * 0.4], intimate: true },
+];
 
 // translucent animated fan for the field of view: a spherical sector spanning +-fov/2 in yaw
 function fanGeometry(fov, range, rows = 5, cols = 18) {
@@ -67,6 +93,64 @@ export class Debug {
     this.perf = null;
     this.nn = null;
     this.panelT = 0;
+    // F1: the body's touch zones lit over every NPC (mirrors body.PARTS); markers ride the skeleton joints
+    this.touchZones = false;
+    this.tzItems = new Map();
+    this._tzMatNon = null;
+    this._tzMatInt = null;
+  }
+
+  // F1: light the contact areas.  Independent of the F7 panel and the F10 overlay - it just needs the frame loop.
+  setTouchZones(on) {
+    this.touchZones = on;
+    if (!on) { for (const it of this.tzItems.values()) this._tzDispose(it); this.tzItems.clear(); }
+  }
+
+  _tzMat(intimate) {
+    if (!this._tzMatNon) {
+      this._tzMatNon = new THREE.MeshBasicMaterial({ color: CYAN, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      this._tzMatInt = new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    }
+    return intimate ? this._tzMatInt : this._tzMatNon;
+  }
+
+  _tzDispose(it) {
+    for (const { mesh } of it.marks) { this.group.remove(mesh); mesh.geometry.dispose(); }
+  }
+
+  _updateTouchZones() {
+    const g = this.game;
+    const seen = new Set();
+    for (const e of g.entities.map.values()) {
+      const s = e.last;
+      if (!s || s.type !== 'npc') continue;
+      const model = e.model;
+      if (!model || !model.j || !model.B || !model.s) continue;   // a person with a built skeleton
+      seen.add(e.id);
+      let it = this.tzItems.get(e.id);
+      if (!it) {
+        it = { marks: [] };
+        for (const z of TOUCH_ZONES) {
+          const sz = z.size(model.B);
+          const geo = new THREE.BoxGeometry(sz[0] * model.s, sz[1] * model.s, sz[2] * model.s);
+          const mesh = new THREE.Mesh(geo, this._tzMat(z.intimate));
+          mesh.renderOrder = 21;
+          mesh.userData.tzpart = z.part;
+          this.group.add(mesh);
+          it.marks.push({ z, mesh });
+        }
+        this.tzItems.set(e.id, it);
+      }
+      for (const { z, mesh } of it.marks) {
+        const joint = model.j[z.joint];
+        if (!joint) { mesh.visible = false; continue; }
+        mesh.visible = true;
+        joint.getWorldPosition(mesh.position);
+        const off = z.off(model.B);
+        mesh.position.x += off[0] * model.s; mesh.position.y += off[1] * model.s; mesh.position.z += off[2] * model.s;
+      }
+    }
+    for (const [id, it] of this.tzItems) if (!seen.has(id)) { this._tzDispose(it); this.tzItems.delete(id); }
   }
 
   toggle() { this.enabled ? this.disable() : this.enable(); }
@@ -114,6 +198,10 @@ export class Debug {
     this.npcDebug = false;
     for (const it of this.items.values()) this._dispose(it);
     this.items.clear();
+    this.touchZones = false;
+    for (const it of this.tzItems.values()) this._tzDispose(it);
+    this.tzItems.clear();
+    this._tzMatNon = this._tzMatInt = null;
     this._dropOverlay();
     for (const el of document.querySelectorAll('#debugscan, .ss2label')) el.remove();
   }
@@ -151,6 +239,7 @@ export class Debug {
     b.appendChild(h('h4', {}, 'render'));
     b.appendChild(h('div', {}, `fps ${g.fps ? g.fps.toFixed(0) : '?'}  calls ${r.render.calls}  tris ${(r.render.triangles / 1000).toFixed(0)}k  geo ${r.memory.geometries}  tex ${r.memory.textures}`));
     b.appendChild(h('div', {}, `chunks ${w.chunks.size} loaded / ${w.meshedCount()} meshed / ${w.loading.size} fetching  mesh ${w.stats.meshMs.toFixed(1)} ms  workers ${w.workers.length}`));
+    if (g.far && g.far.base) { const f = g.far.stats(), q = (this.perf && this.perf.far) || [0, 0, 0]; b.appendChild(h('div', {}, `horizon ${f.tiles.join(' + ')} tiles, ${f.towns} towns, ${(f.boxes / 1000).toFixed(0)}k boxes  making ${q[2]} waiting ${q[1]}`)); }
     b.appendChild(h('h4', {}, 'server'));
     if (this.perf) b.appendChild(h('div', {}, `tick ${this.perf.tick_ms} ms  ticks ${this.perf.ticks}  chunks ${this.perf.chunks}  pending ${this.perf.pending}  gen ${this.perf.gen} @ ${this.perf.gen_ms} ms (${this.perf.pool})`));
     b.appendChild(h('div', {}, `ws in ${g.link.stats.in} out ${g.link.stats.out}  ${(g.link.stats.bytesIn / 1048576).toFixed(1)} MB  rtt ${g.link.rtt.toFixed(0)} ms`));
@@ -165,6 +254,15 @@ export class Debug {
     b.appendChild(h('h4', {}, 'population in range'));
     b.appendChild(h('div', {}, `npcs ${count('npc')}  creatures ${count('creature')}  items ${count('item')}  party ${ents.filter((e) => e.last && e.last.party).length}`));
     if (g.mapInfo) b.appendChild(h('div', {}, `towns ${g.mapInfo.towns.length} (${g.mapInfo.towns.filter((t) => t.destroyed).length} ruined)  realms ${(g.mapInfo.civs || []).length}  people ${g.mapInfo.towns.reduce((a, t) => a + (t.pop || 0), 0)} in loaded towns`));
+    const tn = this.perf && this.perf.town;
+    if (tn) {
+      // the town one stands in: its hours of trade, who is shutting up, where the evening is, and what it is building
+      b.appendChild(h('h4', {}, 'town: ' + tn.name));
+      b.appendChild(h('div', {}, `open ${tn.open}  shut ${tn.shut}` + (tn.closing && tn.closing.length ? `  shutting up: ${tn.closing.join(', ')}` : '') + (tn.lamps ? `  lamps to see to ${tn.lamps}` : '')));
+      if (tn.late && tn.late.length) b.appendChild(h('div', {}, `open late: ${tn.late.join(', ')}`));
+      for (const [k, p, why] of tn.sites || []) b.appendChild(h('div', {}, `building a ${String(k).replace(/_/g, ' ')} ${Math.round(p * 100)}%` + (why ? `  - ${why}` : '')));
+      for (const [n, st, i, l] of tn.ways || []) b.appendChild(h('div', {}, `${n}: ${st} ${i}/${l}`));
+    }
     b.appendChild(h('h4', {}, 'neural networks'));
     if (this.nn) {
       for (const [key, label] of [['habit', 'habit net' + (this.nn.habit_npc ? ' — ' + this.nn.habit_npc : '')], ['aesthetic', 'architecture beauty net'], ['market', 'market analyst net'],
@@ -194,6 +292,7 @@ export class Debug {
       this.panelT += dt;
       if (this.panelT > 0.5) { this.panelT = 0; this.render(); }
     }
+    if (this.touchZones) this._updateTouchZones();
     if (!this.npcDebug || !this.labels) return;
     const g = this.game;
     const cam = g.admin.camOn ? g.admin.camera : g.camera;
@@ -223,10 +322,11 @@ export class Debug {
         this.labels.appendChild(it.label);
         this.items.set(e.id, it);
       }
-      const eyeY = e.pos[1] + (d.eye || 1.62);
-      // vision fan follows the head direction
-      it.fan.position.set(e.pos[0], eyeY, e.pos[2]);
-      it.fan.rotation.set(0, d.hy ?? s.yaw, 0);
+      // the vision fan: out of the very eyes that are drawn, the way they are turned (head and eyes together); of whoever has a
+      // figure that cannot say (an android, a true form), from the height and the bearing the server sees with
+      const S = e.model && e.model.sight && !s.dead && !s.sleep && !s.uncon ? e.model.sight() : null;
+      const eyeY = S ? S.at.y : e.pos[1] + (d.eye || 1.62);
+      if (S) { it.fan.position.copy(S.at); it.fan.rotation.set(S.pitch, S.yaw, 0, 'YXZ'); } else { it.fan.position.set(e.pos[0], eyeY, e.pos[2]); it.fan.rotation.set(0, d.hy ?? s.yaw, 0, 'YXZ'); }
       it.fan.material.uniforms.uTime.value = this.t + e.id.length;
       it.fan.material.uniforms.uAlert.value = clamp(((d.sp || 0) - 0.4) * 1.6);   // the fan glows when it has spotted you
       // hearing ring breathes with sensitivity
@@ -325,7 +425,8 @@ export class Debug {
           if (bd) {
             // the builder's plan: progress, what they are doing, the next blocks, why they are here, waits and substitutes
             const dn = bd.done || [0, 1];
-            it.label.appendChild(h('div', { class: 'bld' }, `BUILD ${(bd.kind || '').toUpperCase()} ${dn[0]}/${dn[1]} (${Math.round(dn[0] / Math.max(1, dn[1]) * 100)}%)  ${bd.state || ''}`));
+            it.label.appendChild(h('div', { class: 'bld' }, `${/^(lane|road)/.test(bd.kind || '') ? 'MAKING A' : 'BUILD'} ${(bd.kind || '').toUpperCase()} ${dn[0]}/${dn[1]} (${Math.round(dn[0] / Math.max(1, dn[1]) * 100)}%)  ${bd.state || ''}`));
+            if (/^(lane|road)/.test(bd.kind || '') && bd.plan) it.label.appendChild(h('div', { class: 'muted' }, bd.plan));
             if ((bd.next || []).length) it.label.appendChild(h('div', {}, `NEXT ${bd.next.length}: ${[...new Set(bd.next.map((n) => n[3]))].slice(0, 3).join(', ')}  CARRY ${bd.carry ?? 0}`));
             if ((bd.crew || []).length) it.label.appendChild(h('div', {}, `CREW ${bd.crew.map((c) => c[1]).join(', ')}`));
             if (bd.why) it.label.appendChild(h('div', { class: 'muted' }, `WHY ${bd.why}`));
@@ -342,6 +443,7 @@ export class Debug {
               it.label.appendChild(h('div', {}, `BEAUTY ${f2(dg.b)} FIT ${f2(dg.f)} ARCH ${f2(dg.p)} BUDGET ${f2(dg.$)} = ${f2(dg.sc)}`));
               it.label.appendChild(h('div', {}, `CONSENSUS ${f2(dg.s)} (${dg.v || 0} voted)  CREW SO FAR ${bd.crew_ever || 0}  SIGNAL ${f2(bd.signal)}`));
               if (bd.knows) it.label.appendChild(h('div', { class: 'muted' }, `KNOWS ${bd.knows} designs, best: ${bd.best || '-'}`));
+              if (bd.site) it.label.appendChild(h('div', { class: 'muted' }, `HERE BECAUSE ${bd.site.why} (1 of ${bd.site.of} lots, for a ${bd.site.use})`));
             }
           }
           const pv = d.bplan;
