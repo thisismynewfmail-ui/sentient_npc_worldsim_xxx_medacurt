@@ -119,6 +119,17 @@ class Staff:
         from .. import livery as AL
         AL.paint(d["android"], AL.BRANDS["scrap"][0], rng.randint(1, 999))
 
+    # ------------------------------------------------------------------ ... and those who are put together in the house (stations2.py Recruit)
+    def wanted(self, p):
+        """Which of them is missing: its beat;  None: nobody."""
+        return next(iter(p.gap), None)
+
+    def enlisted(self, p, s, beat):
+        """Off the bench, and to its place."""
+        if beat:
+            p.gap.pop(beat, None)
+            self.hire(p, (beat,))
+
     # ------------------------------------------------------------------ who is about
     def here(self, p):
         return [n for n in self.s.npcs.active.values() if is_android(n) and (n.ad.get("works") or (None,))[0] == p.key and not n.thing and not n.body.unconscious]

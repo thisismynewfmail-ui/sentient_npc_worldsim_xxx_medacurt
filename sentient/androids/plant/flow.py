@@ -49,6 +49,9 @@ class Plant:
         self.holes = []                          # [[x, y, z, block, meta], ...]: what of it has been broken out
         self.count_ = {"in": 0, "ended": 0, "cubes": 0, "ingots": 0, "freed": 0}
         self.near = False
+        self.judge = "rule"
+        self.bar = 9.0                           # how much metal there is to a bar
+        self.parts_most = 26                     # loose arms and legs: when there are so many about, no more are tipped in
         self.rng = random.Random(hash64(m.s.seed, "plant", key))
         self.said = []                           # events since the last send
         self.wait = 8.0
@@ -60,6 +63,7 @@ class Plant:
         self.spoke = 0.0                         # when anybody on the line last said something of their own accord
         self.lately = []                         # ... and what: nobody says it again straight after
         self.again = 30.0                        # until the bench at the back makes the next one
+        self.sp = {}                             # edge -> how fast it has been set to go, beside what it goes at by itself
 
     # ------------------------------------------------------------------ small things
     def _new(self, sid):
@@ -198,6 +202,14 @@ class Plant:
             return 0.34 if k == "unit" or c["part"]["s"] != "torso" else 0.5
         return c.get("sz", 0.6) * 0.6 if k == "cube" else 0.62 if k == "flat" else 0.3
 
+    # ---- what a machine calls its ways out, and whoever works with it: where there is one of each kind those are their names (layout.py: link)
+    def io(self, s, role):
+        return (self.lay.st[s["id"]].get("io") or {}).get(role, role)
+
+    def mate(self, s, kind):
+        """The one of that kind that goes with this one: {} if there is none."""
+        return self.st.get(self.lay.st[s["id"]].get(kind, kind)) or {}
+
     def room_on(self, eid):
         q = self.e.get(eid)
         if q is None:
@@ -218,6 +230,9 @@ class Plant:
 
     def out(self, c, s, eid):
         """Out of a machine: onto an edge as soon as there is room."""
+        eid = self.io(s, eid)
+        if eid not in self.e:
+            return self.astray(c, s, eid)
         c["at"] = ["s", s["id"], "out"]
         s["out"].append([c["id"], eid])
 
@@ -226,7 +241,7 @@ class Plant:
         if not q:
             return
         ed = self.lay.ed[eid]
-        rail, v = ed["k"] == "rail", ed["v"] * dt
+        rail, v = ed["k"] == "rail", ed["v"] * dt * self.sp.get(eid, 1.0)
         cut = self.cut.get(eid)
         ahead = None
         for cid in list(q):
@@ -248,6 +263,13 @@ class Plant:
                     q.remove(cid)
                     self.put_on(c, "g2")
                     continue
+            for to, f, what, k in ed.get("forks") or ():
+                if c["k"] == what and s < f <= ns and self.room_on(to) and len(self.e[to]) < 2 and self.rng.random() < k:
+                    q.remove(cid)
+                    self.put_on(c, to)
+                    break
+            if c["at"][1] != eid:
+                continue
             if ns != s:
                 c["at"][2] = round(ns, 3)
             if ahead is None and ns >= ed["len"] - 1e-3 and self._arrive(c, ed):
@@ -259,8 +281,33 @@ class Plant:
         s = self.st.get(ed["b"])
         return s is not None and s["on"] and not s.get("jam") and not s.get("broken") and S.WORK[s["k"]].takes(self, s, c, ed["port"])
 
+    def astray(self, c, s, eid):
+        """There is no such way out of it here: what nobody wants is gone, and whoever is somebody stands on the floor."""
+        if c.get("aid"):
+            self.free(c)
+        else:
+            self.gone(c)
+
+    def turnout(self, c, ed):
+        """Which way at a switch, of those there is room on: the one with the least on it, if it leads somewhere that is running."""
+        L = [q for q in ed["split"] if self.room_on(q)]
+        if not L:
+            return None
+        return min(L, key=lambda q: (self._dead(q), len(self.e[q]) + self.rng.random()))
+
+    def _dead(self, eid):
+        b = self.st.get(self.lay.ed[eid].get("b"))
+        return bool(b) and (not b["on"] or bool(b.get("broken")))
+
     def _arrive(self, c, ed):
         """At the end of it.  True: it has gone on."""
+        if ed.get("split") or ed.get("by"):
+            to = self.turnout(c, ed) if ed.get("split") else ed["by"].get(c["k"]) or next(iter(ed["by"].values()))
+            if to is None or not self.room_on(to):
+                return False
+            self.e[ed["id"]].remove(c["id"])
+            self.put_on(c, to)
+            return True
         j = ed.get("join")
         if j:
             at, rail = ed["js"], self.lay.ed[j]["k"] == "rail"
@@ -292,10 +339,11 @@ class Plant:
         s["hold"].append([c["id"], port])
         c["at"] = ["s", sid, "in"]
         self.tell("at", c["id"], c["at"])
+        S.WORK[s["k"]].entered(self, s, c, port)
 
     # ------------------------------------------------------------------ machines
     def start(self, s, cid, port, name, dur, beats):
-        r = {"c": cid, "port": port, "name": name, "t": 0.0, "dur": round(dur, 2), "b": [[round(t, 2), w, a] for t, w, a in beats], "i": 0, "seed": self.rng.randrange(1 << 20)}
+        r = {"c": cid, "port": port, "name": name, "t": s.pop("t0", 0.0), "dur": round(dur, 2), "b": [[round(t, 2), w, a] for t, w, a in beats], "i": 0, "seed": self.rng.randrange(1 << 20)}
         s["runs"].append(r)
         s["n"] += 1
         self.tell("run", s["id"], self.view_run(r))
@@ -309,8 +357,16 @@ class Plant:
         if not s["on"] or s.get("broken"):
             return
         W = S.WORK[s["k"]]
+        pace = s.get("pace", 1.0) * self.force(s)
         for r in list(s["runs"]):
-            r["t"] += dt
+            if W.holds(self, s, r):
+                continue
+            r["t"] += dt * pace
+            if s.get("hand") and r["i"] < len(r["b"]) and r["t"] > r["b"][r["i"]][0] - 0.02:                     # (by hand: it waits before the next thing it does, till it is told)
+                if s.get("go"):
+                    s["go"] = 0
+                else:
+                    r["t"] = max(0.0, r["b"][r["i"]][0] - 0.02)
             c = self.c.get(r["c"]) if r["c"] else None
             if r["c"] and c is None:
                 s["runs"].remove(r)
@@ -356,6 +412,10 @@ class Plant:
             W.idle(self, s, dt)
         except Exception:
             errors.report("a plant's %s, by itself" % s["k"], who=self.key)
+
+    def force(self, s):
+        """How much of what drives it a machine has (grandflow.py: steam)."""
+        return 1.0
 
     def step(self, dt):
         if not self.run:
@@ -517,7 +577,7 @@ class Plant:
     def goods_out(self, s):
         for k, kind, eid, nm in (("keep", "goods", "t2", "what they had on them"), ("rags", "rags", "t1", "rags")):
             L = s.pop(k, None)
-            if L and eid in self.e:
+            if L and self.io(s, eid) in self.e:
                 self.out(self.make(kind, items=L, nm=nm), s, eid)
             elif L and kind == "goods":
                 self.lost += L
@@ -685,10 +745,22 @@ class Plant:
         elif not on and cur == B.PLANT_CUBE:
             w.set(c[0], c[1], c[2], 0, 0, CAUSE)
 
+    # ------------------------------------------------------------------ what one says who is on the way
+    def murmur(self, c):
+        return ("p_over" if c["at"][1] in ("x", "x0") else "p_line") if c.get("hung") else "p_belt" if c.get("strap") else None
+
     # ------------------------------------------------------------------ in
+    def scale_at(self, frm=None):
+        """Which weighbridge."""
+        return "scale"
+
+    def way_in(self, form):
+        """By which belt they come who come from the back room."""
+        return "in" if form == "whole" else "in2"
+
     def hand_in(self, aid=None, part=None, by=None, at=None, frm=None):
         """Over the counter.  aid: somebody; part: something.  frm: where they are standing (the machine reaches out for them)."""
-        s = self.st["scale"]
+        s = self.st[self.scale_at(frm)]
         if aid:
             w = C.Who(self.m, aid)
             if not w:
@@ -713,7 +785,7 @@ class Plant:
             self.put_on(c, at)
         else:
             s["hold"].append([c["id"], "in"])
-            c["at"] = ["s", "scale", "in"]
+            c["at"] = ["s", s["id"], "in"]
             self.tell("at", c["id"], c["at"])
         self.count_["in"] += 1
         self.tell("ch", C.show(c, self.m))
@@ -789,7 +861,7 @@ class Plant:
         d["android"]["hist"].append([round(self.now(), 1), rng.choice(("brought in by whoever owned %s, who had bought a new one", "left at the counter with a note pinned on", "sold by weight, on a wet day", "handed over in part exchange")).replace("%s", "it")])
         d["android"]["pl"] = [self.key, "k0"]
         self.m.register(d, list(self.pl.p(10, 0.5, 12)))
-        return self.hand_in(aid=d["id"], by="town", at="in" if form == "whole" else "in2")
+        return self.hand_in(aid=d["id"], by="town", at=at if at in self.e else self.way_in(form))
 
     # ------------------------------------------------------------------ as it is when the world is new
     def stock_up(self):
@@ -896,11 +968,15 @@ class Plant:
             return self.pl.p(x, 1.2 + (i // 4) * 1.55, z), 0.0
         if at[0] == "s" and at[1] in self.lay.st:
             q = self.lay.st[at[1]]
-            if c.get("from") and at[1] == "scale":
-                r = next((r for r in self.st["scale"]["runs"] if r["c"] == c["id"]), None)
+            if c.get("from") and q["k"] == "scale":
+                r = next((r for r in self.st[at[1]]["runs"] if r["c"] == c["id"]), None)
                 if r is None or r["t"] < 1.0:
                     return tuple(c["from"]), 0.0
-            up = {"rigger": 1.6, "scale": 0.3, "arbiter": 5.0, "unmaker": 1.4, "vault": 2.0, "crucible": 6.5, "shredder": 3.2, "jaw": 1.1, "compactor": 1.0, "stacker": 2.0, "drop": 2.2}.get(q["k"], 2.0 if c.get("hung") else 0.95)
+            up = {"rigger": 1.6, "scale": 0.3, "arbiter": 5.0, "unmaker": 1.4, "vault": 2.0, "crucible": 6.5, "shredder": 3.2, "jaw": 1.1, "compactor": 1.0, "stacker": 2.0, "drop": 2.2, "chandelier": 0.8, "assize": 2.6, "rosette": 1.3, "wheel": 1.2,
+                  "facelift": 1.2, "magpie": 1.0, "calender": 1.1, "spreader": 1.2, "quorum": 1.0}.get(q["k"], 2.0 if c.get("hung") else 0.95)
+            if q["k"] == "chandelier" and any(c["id"] in [r["c"]] + (self.st[at[1]].get("with") or []) for r in self.st[at[1]]["runs"]):
+                r = self.st[at[1]]["runs"][0]
+                up -= 12.6 * max(0.0, min(1.0, (r["t"] - 2.2) / 11.4))
             return self.pl.p(q["x"], q["h"] + up, q["z"]), 0.0
         return self.pl.p(self.lay.w / 2.0, 1.0, 14.5), 0.0
 
@@ -993,8 +1069,13 @@ class Plant:
         for k in ("broken", "shows", "full", "off_by"):
             if s.get(k):
                 out[k] = s[k]
-        if s["k"] == "crucible":
+        if s["k"] in ("crucible", "well"):
             out["bath"] = round(s.get("bath", 30.0))
+        k = s.get("pace", 1.0) * self.force(s)
+        if abs(k - 1.0) > 0.01:
+            out["pace"] = round(k, 2)
+        if s.get("hand"):
+            out["hand"] = 1
         if s["k"] == "compactor" and s.get("with"):
             out["with"] = s["with"]
         if s["k"] == "resurrector":                                                    # (what hangs behind the bench, waiting to be somebody's)
@@ -1004,11 +1085,11 @@ class Plant:
     def full(self):
         """All of it, for a browser that has just come by."""
         return {"t": "plant", "a": "full", "key": self.key, "name": self.name, "lay": self.pl.to_client(), "run": 1 if self.run else 0, "toks": [[C.show(c, self.m), c["at"]] for c in self.c.values()],
-                "st": {k: self.view_st(s) for k, s in self.st.items()}, "runs": [[k, self.view_run(r)] for k, s in self.st.items() for r in s["runs"]], "cut": self.cut}
+                "st": {k: self.view_st(s) for k, s in self.st.items()}, "runs": [[k, self.view_run(r)] for k, s in self.st.items() for r in s["runs"]], "cut": self.cut, "sp": self.sp}
 
     def to_json(self):
         return {"name": self.name, "lay": self.lay.name, "c": self.c, "n": self.n, "e": self.e, "st": self.st, "run": self.run, "off": [self.off_by, self.off_t], "policy": self.policy, "stock": self.stock, "lost": self.lost, "spare": self.spare,
-                "tick": self.tick, "tags": self.tags, "cut": self.cut, "holes": self.holes, "count": self.count_, "wait": round(self.wait, 1), "over": round(self.over, 1), "hatched": self.hatched}
+                "tick": self.tick, "tags": self.tags, "cut": self.cut, "holes": self.holes, "count": self.count_, "wait": round(self.wait, 1), "over": round(self.over, 1), "hatched": self.hatched, "sp": self.sp}
 
     def load(self, d):
         self.c, self.n = d.get("c") or {}, int(d.get("n") or 0)
@@ -1025,6 +1106,7 @@ class Plant:
         self.wait = float(d.get("wait") or 20.0)
         self.over = float(d.get("over") or 20.0)
         self.hatched = [int(q) for q in d.get("hatched") or ()]
+        self.sp = {k: float(v) for k, v in (d.get("sp") or {}).items() if k in self.e}
         if self.policy.get("good") == "hang":
             self.policy["good"] = "unmake"
         # (whoever was going round under the roof when that was how it was done: the same hooks go to the Drop now)
@@ -1039,6 +1121,11 @@ class Plant:
         for c in stray:
             if "arbiter" in self.st and "x0" in self.e and c["k"] in ("unit", "part"):
                 self.out(c, self.st["arbiter"], "x0")
+
+    def _in(self, cid, sid):
+        """Is it (still) in that machine?  (Some are out of it before it has done.)"""
+        at = (self.c.get(cid) or {}).get("at") or ["s", sid]
+        return at[0] in ("s", "b") and at[1] == sid and at[-1] != "out"
 
     def sound(self):
         """Is every piece of cargo in exactly one place, and that one where it says it is?  [what is wrong]  (tests, and once after a load)"""
@@ -1057,13 +1144,13 @@ class Plant:
                 last = c["at"][2]
                 seen[cid] = seen.get(cid, 0) + 1
         for sid, s in self.st.items():
-            for cid in [h[0] for h in s["hold"]] + [r["c"] for r in s["runs"] if r["c"] and (self.c.get(r["c"]) or {"at": ["s"]})["at"][0] in ("s", "b")] + [o[0] for o in s["out"]] + [v[0] for v in (s.get("shelf") or {}).values() if not any(r["c"] == v[0] for r in s["runs"])] + \
+            for cid in [h[0] for h in s["hold"]] + [r["c"] for r in s["runs"] if r["c"] and self._in(r["c"], sid)] + [o[0] for o in s["out"]] + [v[0] for v in (s.get("shelf") or {}).values() if not any(r["c"] == v[0] for r in s["runs"])] + \
                     [v for v in (s.get("bays") or {}).values() if not any(r["c"] == v for r in s["runs"])]:
                 seen[cid] = seen.get(cid, 0) + 1
         for cid, k in seen.items():
             if k != 1:
                 bad.append("%s is in %d places" % (cid, k))
-        inside = {q for s in self.st.values() for q in list((s.get("held") or {}).values()) + [s.get("trunk"), s.get("body"), s.get("got")] + list(s.get("lets") or ()) + list(s.get("with") or ())}
+        inside = {q for s in self.st.values() for q in list((s.get("held") or {}).values()) + [s.get(k) for k in ("trunk", "body", "got", "face", "vox", "cord", "shell")] + list(s.get("lets") or ()) + list(s.get("with") or ()) + list(s.get("load") or ()) if isinstance(q, str)}
         for cid in self.c:
             if self.c[cid]["at"][0] == "h":                                   # (in the hands of one of those who work here: staff.py)
                 n = self.m.mgr.active.get(self.c[cid]["at"][1])

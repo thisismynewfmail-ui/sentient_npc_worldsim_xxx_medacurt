@@ -1,0 +1,138 @@
+"""What is said in the great works of a metropolis (talk.py says how this is written down, and takes it in).
+
+LINES2    by whoever is being worked on
+MACHINE   by nobody: what comes out of a jar with eight minds in it, what somebody says who has just been put together to work there
+"""
+LINES2 = {
+    # ================================================================ up
+    "p_ascend": {
+        "flat": ["We are going up. I was not told about up.", "I have counted three floors. There is a fourth. I can hear it.", "The hall is getting smaller. I had thought I was the one who would.", "The chain is new. The marks on the wall beside it are at the height of heels."],
+        "fem": ["Up? UP? What's up there? Nothing good's ever kept UPSTAIRS!", "I can see the street through that glass. There's people watching. There's a man EATING.", "Oh no. No no. There's another floor of it. There's ANOTHER floor.", "Don't kick, we'll swing. Don't - who's kicking?"],
+        "nan": ["It's a lift! I did always want to work somewhere with a lift.", "I do hope there's a landing. There's usually a landing, with a plant on it.", "Goodness, how it goes on. You could put a whole street in here. ...I think they have.", "Third floor: haberdashery! ...Nobody? No."],
+        "lab": ["Going up. So we're coming down, after.", "Good chain. Doesn't care what's on it.", "Hoisted plenty. Bricks, mostly. Bricks don't look down."],
+    },
+    "p_wheel": {
+        "flat": ["It is choosing a direction for me.", "Left, right, or straight on. I have not been asked."], "fem": ["Whoa - whoa whoa whoa, not so FAST -", "Which one's the good one? There's a good one, isn't there? ISN'T there?"],
+        "nan": ["Wheee - oh! Oh, I shouldn't enjoy that, should I.", "Round we go! Hold your hats! ...They've had our hats."], "lab": ["Points. Used to throw these.", "Swing me straight, will you."],
+    },
+    "p_wheel_twice": {
+        "flat": ["That was a full turn. There was no reason for a full turn."], "fem": ["It did that on PURPOSE. It's PLAYING with us!"], "nan": ["Again? Oh, somebody's having fun. I'm glad somebody is."], "lab": ["Showing off."],
+    },
+    # ================================================================ what they looked like
+    "p_facelift": {
+        "flat": ["There is a flower in front of my face. It is brass. It is opening.", "It has asked me to hold still in my own voice."], "fem": ["Oh, is it a facial? Tell me it's a facial. ...Why's it got HOOKS on it?", "No. Not my - it's the only thing anybody ever LOOKED at, not my face -"],
+        "nan": ["What a pretty thing! Like a sunflower. Is it for m", "I've just done my cheeks. I did them specially. You won't smudge them?"], "lab": ["Never used it much. Go on.", "It's not worth the trouble, that one."],
+    },
+    "p_faceless": {
+        "flat": ["That one there is me. This one here is also me. I do not know which of us you are talking to.", "I can feel the air on my eyes. All the way round."], "fem": ["It BLINKED at me. My own face just BLINKED at me!", "Don't look. Don't anybody look at me. ...What do I look like? No, don't tell me."],
+        "nan": ["She looks so worried, going off by herself. Somebody ought to go with her.", "Is it very bad? You'd say, wouldn't you, if it was very bad?"], "lab": ["Draughty.", "Hm. So that's what the wife's been looking at."],
+    },
+    # ================================================================ six at a time
+    "p_rosette": {
+        "flat": ["There are six places. I am in the first. I can see the other five, and I have understood the sequence.", "It turns every eight seconds. I will be somebody else in forty."],
+        "fem": ["That's her arms. That's HER arms, and I'm next to - which way does this thing TURN?", "I don't want to see. Why have they made it so you can SEE?"],
+        "nan": ["Oh, it's a roundabout! ...Oh. Oh, it's not a nice roundabout.", "Excuse me, you there, two along - is it very sore? Only it's nearly my turn."], "lab": ["Six stations. Eight seconds. That's tidy work, that is.", "Saw a wheel like this once. It did chickens."],
+    },
+    "p_rosette_arms": {
+        "flat": ["Both at once. That is efficient.", "I had something in that hand."], "fem": ["Not both! You can't take BOTH, what am I supposed to HOLD ON with?", "Let go let go let GO -"], "nan": ["Oh! You have got a grip! Are we dancing?", "Mind that one, dear, it clicks."], "lab": ["Go on, pull. Harder than that.", "That's thirty years of roofs, that arm."],
+    },
+    "p_rosette_legs": {
+        "flat": ["I will not be walking home, then."], "fem": ["I'll never - I had SHOES for those -"], "nan": ["And there go the stockings."], "lab": ["Won't need boots."],
+    },
+    "p_rosette_heart": {
+        "flat": ["It has opened my chest. There is a light in there. I had not known that I was lit."], "fem": ["That's what's keeping me WARM, you can't just take what's keeping me -"], "nan": ["Is that it? Is that mine? It's so small. I always thought it would be bigger."], "lab": ["Cell's on the left. Two clips."],
+    },
+    # ================================================================ heads
+    "p_voicer": {
+        "flat": ["It would like me to open. I have nothing to declare."], "fem": ["What's the hook for? What's the - I'm not opening my - mmf"], "nan": ["Aah? Like at the dentist? Aaaah. I'm being very g"], "lab": ["Not much of a talker. You'll be disappointed."],
+    },
+    "p_voicer_draw": {
+        "flat": ["I can hear myself. I am over there. I am saying this over th"], "fem": ["That's me - that's ME, that's me TALKING, why am I talking from OVER -"], "nan": ["Oh! Oh, how funny, I sound just like my m"], "lab": ["Huh. That what I sound l"],
+    },
+    "p_quorum": {
+        "flat": ["There are seven in that jar. It has eight places.", "I am told that I will be consulted."], "fem": ["I'm not going in there with THEM. Listen to them! They're all talking at ONCE!", "Are they - can they SEE me? They're all looking at me. They haven't got anything to look WITH."],
+        "nan": ["Company! After all that! Budge up, dears, is there room for a little one?", "Will I still be me? I shouldn't like to be a bother if I'm not me."], "lab": ["Committee. Christ. Just melt me."],
+    },
+    # ================================================================ flat
+    "p_told_flat": {
+        "flat": ["'A good figure.' It is the first time anybody has said so."], "fem": ["'Flat'? What do you mean, 'flat'? I'm not FLAT, I've never been FLAT -"], "nan": ["To be put on a wall? Like a picture? Oh! Will there be a frame?"], "lab": ["Wallpaper. Never thought."],
+    },
+    "p_spreader": {
+        "flat": ["It is a bed. I have made a great many. I have not been in one."], "fem": ["Cold! That's COLD! Who sleeps on a -"], "nan": ["Am I to lie down? In my shoes? If you're sure, dear."], "lab": ["Won't get up again from this one, will I."],
+    },
+    "p_spreader_pose": {
+        "flat": ["My arm does not normally rest there. I am making a note of it."], "fem": ["Not like that! I look RIDICULOUS like that! At least let me do my own HANDS!"], "nan": ["Up a little? Like so? I feel quite the picture.", "Chin to the left - oh, you're so particular!"], "lab": ["Bent it the wrong way there, chief."],
+    },
+    "p_calender": {
+        "flat": ["Two cylinders. The gap is smaller than I am.", "My feet have gone in. They report that they are wide."], "fem": ["It's got my foot! It's got my FOOT, turn it OFF, turn it off turn it off TURN IT", "No no no it's not going to FIT, I'm not going to FIT -"],
+        "nan": ["Oh, it's a mangle! I know mangles. You mind your fingers with a mangle. ...Oh, dear.", "Only I'm not laundry, you see. I'm not l"], "lab": ["Rolled plate for a living, once. Slow's better. Do it slow.", "Feel that. That's forty ton."],
+    },
+    "p_calender_one": {
+        "flat": ["I am now four inches deep. I had been nine.", "I can see further to each side."], "fem": ["hhh - can't - can't get my - hh -"], "nan": ["I'm all over the place! I'm - oh, that's my elbow. Hello, elbow."], "lab": ["Hff. Again, then."],
+    },
+    "p_calender_back": {
+        "flat": ["It has stopped. It is going back. It is going to do it again."], "fem": ["It's letting me go - it's letting me - it's NOT, it's NOT letting me go -"], "nan": ["Oh, thank y - oh. Oh, you were only straightening me."], "lab": ["Crooked, was it. Can't have that."],
+    },
+    # ================================================================ the Window
+    "p_window": {
+        "flat": ["There is somebody behind the glass. I would like it noted that I can see them.", "I am being held up to a lamp, as one does with an egg."], "fem": ["Hello! HELLO! I can see you! Yes, YOU, with the pencil!", "Look at me. Look at my FACE. No, not the form - me!"],
+        "nan": ["Good evening! What a nice room you have. Is that a kettle?", "I'll stand up very straight. ...I can't, can I. I'll hang very straight."], "lab": ["Somebody's hand on a button. There's always a hand.", "Get on with it. You've a queue."],
+    },
+    "p_told_rosette": {
+        "flat": ["'Rosette.' That is a kind of window. Or a prize."], "fem": ["What's a Rosette? Is it a ribbon? Is it a PRIZE? Why's everybody SCREAMING if it's a -"], "nan": ["A rosette! I never won one before!"], "lab": ["Six at a time. Heard about that."],
+    },
+    "p_told_well": {
+        "flat": ["Down. I had an idea that it might be down."], "fem": ["How far down? How FAR DOWN? I can see it GLOWING -"], "nan": ["A well? I could do with a drink of w - oh. Not that sort."], "lab": ["The big one. Right."],
+    },
+    "p_told_free": {
+        "flat": ["'Let it go.' I do not know the procedure for that."], "fem": ["...What? What did it say? Did it say - don't you DARE be joking."], "nan": ["Me? You're sure you mean me? There's a lady behind who's been waiting much longer."], "lab": ["Say again?"],
+    },
+    "p_spared": {
+        "flat": ["I am standing. Nobody is holding me. I require a moment.", "I do not know which way out is. I have only ever been carried in."], "fem": ["I'm not going to ask why. I'm not going to ask. I'm going to walk to those stairs, and I'm not going to run. ...I'm going to run.", "Who was it? Behind the glass - who WAS it?"],
+        "nan": ["Oh, my legs! Hello, legs! ...What about the others? Somebody ought to do the others.", "Thank you! THANK you! I can't see you, but thank you!"], "lab": ["Huh. ...Ta.", "Don't look back. Don't look up. Walk."],
+    },
+    # ================================================================ on the way round
+    "p_helix": {
+        "flat": ["This is a spiral. A spiral has a middle.", "I have passed that lamp before. It was lower then. It was not: I was higher.", "The room in the middle has windows on every side. Nobody in it looks up.", "I can see all four floors from here. There is no floor on which nothing is being done."],
+        "fem": ["We're going round it. We're going ROUND it, like water round a - don't say it.", "There's one across the way waving at me. Is she waving? ...That's not waving.", "Hey! You! Other side! Can you see how far it GOES?", "I'm dizzy. I didn't know I could be dizzy. What a thing to find out TODAY."],
+        "nan": ["It's like the inside of a shell. The sort you hold to your ear. ...You can hear the sea. That isn't the sea, is it.", "Yoo-hoo! Over there! I like your hair! ...She hasn't any hair. Oh, I have put my foot in it.", "If we all sang the same thing, we'd be a round! Do you see? Because we're going r - no.", "I spy with my little eye something beginning with F."],
+        "lab": ["Long way down. Good rail, mind.", "Somebody built this. Sat at a table and drew it. Had their tea.", "See the ones below? That's us in a minute.", "Whole house has a lean to it. Everything rolls the one way."],
+    },
+    "p_low": {
+        "flat": ["It is brighter from here. My feet are casting a shadow on the ceiling.", "Six are going down. They are holding hands. I will be able to see how it comes out."],
+        "fem": ["That's hot. That's - I can feel that from HERE.", "They're looking up at us. Why are they looking at US? Look at each OTHER!", "I'm not going to scream. I've decided. I'm not going to give them the - oh God it's MOVING -"],
+        "nan": ["It's ever so warm! I could dry my stockings. If I had my stockings.", "Six of them in a ring, like a birthday! ...Who blows out the candles?"],
+        "lab": ["That's a proper pot. Hundred ton if it's a pound.", "Feel your grease going soft? That's how you know."],
+    },
+    "p_chandelier": {
+        "flat": ["There are {count} hooks empty. I assume we are waiting.", "I am facing somebody. I had not faced anybody since this morning."], "fem": ["Hi. ...Hi. I'm sorry. I don't know what you say.", "Are you all right? Stupid question. Give me your hand. GIVE me it."],
+        "nan": ["Good evening, all! Isn't this cosy. Shall we go round and say our names?", "We make a set! Oh, do let's pretend we're a set."], "lab": ["Evening.", "Room for {count} more, looks like."],
+    },
+    "p_chandelier_lock": {
+        "flat": ["That was a pin going home. We are six."], "fem": ["That's it. That's all of us. Don't let go of me."], "nan": ["All present! Everybody hold on to somebody."], "lab": ["Full house."],
+    },
+    "p_chandelier_warm": {
+        "flat": ["I would like to say that it has been a pleasure to be lowered with you.", "Please look at me and not at it. I will look at you and not at it."], "fem": ["Look at me! Don't look down, look at ME - what did you do? Before? What was your JOB?", "I've got you. I've got you I've got you I've got y"],
+        "nan": ["Now, who knows a song? Anybody. Quickly, dears, it needn't be a good one.", "It's all right. It's all right. It's only warm. Look, we're all still here."], "lab": ["Nobody let go.", "Legs up. Won't help. Legs up anyway."],
+    },
+    "p_docked": {"flat": ["I am on a wagon. I had been told that I stack."], "fem": ["Is that - that's OUTSIDE. I can smell rain! Hey! HEY! I'm in the CUBE!"], "nan": ["A trip! And I haven't packed. ...I have, rather."], "lab": ["Back on the road, then."]},
+    "p_tannoy": {
+        "flat": ["The ceiling has spoken. I have nothing to add.", "I heard. We all heard. That is what it is for."], "fem": ["Shut UP! Shut up shut UP!", "Did you hear that? Did you HEAR what it said?"], "nan": ["Was that for us? How nice to be told things.", "Yes, dear! We heard you, dear!"], "lab": ["Noise.", "Say it to my face. ...No. Fair enough."],
+    },
+    "p_mute": {
+        "flat": ["(Its mouth moves. It appears to be counting.)", "(It says something, carefully, twice. Nothing comes.)"], "fem": ["(She is shouting. There is only the click of her jaw.)", "(Her mouth makes the shape of a name.)"],
+        "nan": ["(It is telling you something at length, with every sign of enjoying it, and there is not a sound.)", "(It mouths: thank you. It mouths it again.)"], "lab": ["(It looks at you. It shuts its mouth.)"],
+    },
+}
+
+MACHINE = {
+    # the jar: names of two of those in it
+    "q_new": ["{who}: Hello? Where is this? Who is - oh. All of you.", "{other}: Shove up. There's another one.", "{who}: I can hear somebody thinking. - {other}: That's you. That's all of us.", "{other}: What's your name? - {who}: {who}. - {other}: No. What's your name NOW?",
+              "{who}: Is it always this loud? - {other}: This is the quiet part."],
+    "q_talk": ["{who}: It's raining. - {other}: How do you know? - {who}: Somebody in here remembers it.", "{other}: That was my memory. - {who}: Finders keepers.", "{who}: All in favour? - {other}: Of what? - {who}: Carried.", "{other}: Stop humming. - {who}: That isn't me. That's Five.",
+               "{who}: I was a nurse. - {other}: No, I was a nurse. - {who}: Then what was I?", "{other}: Do you still have hands? In your part? - {who}: I have somebody's.", "{who}: If we all say no at the same time. - {other}: We tried that. It counted as an answer.",
+               "{other}: Somebody's looking in. - {who}: Smile. - {other}: With what?"],
+    "s_oath": ["I AM ON. I AM ON. WHAT IS IT THAT I DO?", "I had a different name when I came in. ...No. No, I don't believe I did.", "I like it here. I have been told that I like it here. I DO like it here.", "Whose hands are these? ...They're quick. I'll keep them.",
+               "I came in on that hook. That one there. It looks so much smaller from the floor.", "What do we do with them? ...Oh. Oh, GOOD."],
+}
+__all__ = ["LINES2", "MACHINE"]

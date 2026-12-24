@@ -248,9 +248,12 @@ def say(mgr, n, key, /, chance=1.0, force=False, **kw):
         key = "x_hollow"                                      # (there is hardly anybody in there to say it: dark.py)
     if at == "head_loyal" and key not in ("m_head_loyal", "x_slogan", "x_eyes"):
         key = "m_head_loyal"                                  # (it is not its own mouth any more)
+    if n.ad.get("mute") and key != "p_mute":
+        key, left = "p_mute", 1.0                             # (its voice was drawn out of it on a hook: plant/stations2.py Voicer)
     line = X.pick(mgr.rng, n, key, **dict({"town": mgr.town_name(n)}, **kw))
     if line:
-        line = X.garble(mgr.rng, line, n.body.glitch)
+        if key != "p_mute":
+            line = X.garble(mgr.rng, line, n.body.glitch)
         if left < 0.55 and at != "head_loyal":
             from .dark import thin
             line = thin(mgr.rng, line, left)

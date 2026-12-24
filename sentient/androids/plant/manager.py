@@ -19,13 +19,14 @@ from .. import parts as P
 from .. import persona as AP
 from . import cargo as C
 from . import flow as F
+from . import grandflow as GF
 from . import layout as LY
 from . import stations as S
 from . import trade as TR
 from . import staff as SF
 
 NEAR, FAR = 96.0, 116.0                   # metres round the middle of it: watched from here, let go of there
-ARCH = {"great_reclaim": "big"}
+ARCH = {"great_reclaim": "big", "grand_reclaim": "grand"}
 MAX_AWAKE = 15                            # of those on the line or shelved, how many are people in the world at once, the nearest ones
 
 
@@ -66,7 +67,8 @@ class Plants:
         key = e["key"]
         if key in self.all or e.get("arch") not in ARCH:
             return self.all.get(key)
-        p = self.all[key] = F.Plant(self.m, key, e.get("name") or "The Reclamation Works", LY.get(ARCH[e["arch"]]), LY.get(ARCH[e["arch"]]).placed(e["x0"], e["y"], e["z0"], int(e.get("rot") or 0)))
+        lay = LY.get(ARCH[e["arch"]])
+        p = self.all[key] = {"grand": GF.Grand}.get(lay.name, F.Plant)(self.m, key, e.get("name") or "The Reclamation Works", lay, lay.placed(e["x0"], e["y"], e["z0"], int(e.get("rot") or 0)))
         if stock:
             p.stock_up()
         return p
@@ -379,6 +381,8 @@ class Plants:
     def speak(self, p, n, key, **kw):
         """A line for the moment that nobody in here has said just now."""
         from .. import lines as X
+        if n.ad.get("mute"):
+            key = "p_mute"
         for _ in range(5):
             line = X.pick(self.m.rng, n, key, **dict({"who": self.s.player.name}, **{k: v for k, v in kw.items() if v is not None}))
             if line and line not in p.lately:
@@ -390,7 +394,7 @@ class Plants:
         p.lately.append(line)
         del p.lately[:-26]
         p.spoke = self.m.now()
-        self.m.mgr.say(n, X.garble(self.m.rng, line, n.body.glitch))
+        self.m.mgr.say(n, line if key == "p_mute" else X.garble(self.m.rng, line, n.body.glitch))
         return line
 
     def chatter(self, n, now, blind):
@@ -429,7 +433,7 @@ class Plants:
                 o.next_word = now + rng.uniform(2.6, 4.2)
                 n.look = ("ent", o.id)
                 return rng.uniform(14.0, 34.0) / nerve
-        key = "p_cube" if n.form() == "cube" else "p_shelf" if at[0] == "b" else "p_over" if c.get("hung") and at[1] in ("x", "x0") else "p_line" if c.get("hung") else "p_belt" if c.get("strap") else None
+        key = "p_cube" if n.form() == "cube" else "p_shelf" if at[0] == "b" else p.murmur(c) if at[0] == "e" else "p_line" if c.get("hung") else "p_belt" if c.get("strap") else None
         if key and rng.random() < 0.6:
             self.speak(p, n, key, count=int(at[2]) + 1 if at[0] == "b" else None)
         return rng.uniform(11.0, 38.0) / nerve
@@ -506,6 +510,10 @@ class Plants:
             out += " A machine has graded you %s." % c["grade"]
         if n.ad.get("blind"):
             out += " Your lenses have been taken out: you see nothing at all."
+        if n.ad.get("faceless"):
+            out += " Your face has been taken off, in one piece, to be worn by somebody else: there is only what was under it."
+        if n.ad.get("mute"):
+            out += " Your voice has been drawn out on a hook. You can move your mouth, and no sound comes: answer only with what your mouth and eyes do, in brackets."
         return out
 
     def unit_acts(self, n):

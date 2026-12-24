@@ -627,6 +627,11 @@ _g("great_reclaim", "Reclamation Works", "factory", "great_reclaim", (57, 51), N
    labels={"neo": "Android Reclamation Hall", "meridian": "Android Recycling Center", "iron": "Reclamation Works", "ashen": "The Pit", "elder": "House of Unmaking", "aurelian": "Foundry of the Used"})
 
 
+# ... and the one a metropolis has: the Descent (arch4/reclaim2.py, androids/plant/grand.py)
+_g("grand_reclaim", "Central Reclamation", "factory", "grand_reclaim", (101, 89), None, store="android_recycler", stations=["recycler_press"], districts=("industrial",), tech=(0.3, 1.0), least=(101, 89),
+   labels={"neo": "The Reclamation Spire", "meridian": "Central Reclamation Exchange", "iron": "Grand Reclamation Mill", "ashen": "The Maw", "elder": "The House of a Thousand Endings", "aurelian": "Imperial Foundry of the Used"})
+
+
 def catalogue_for(culture, tech=None, era=None, gen=3):
     out = [a for a in _LIST if a.allowed(culture, era=era)]
     if gen >= 4:

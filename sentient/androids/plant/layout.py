@@ -32,6 +32,39 @@ SIZE = {
 }
 
 
+# where things come in and go out of each, in its own frame: (x, h, z).  What goes out has the name of what the machine calls it by; what comes in,
+# the name of the mouth (stations.py: begin(..., port, ...)).  In the first of the works they are written out by hand, below.
+PORTS = {
+    "scale": {"in": (0, 0.25, 0), "in2": (0, 0.25, 0)},
+    "rigger": {"in": (0, 0.25, -1), "r1": (0, HR, 0.6)},
+    "strapper": {"in2": (0, 0.9, -1.1), "b1": (0, 0.9, 1.1)},
+    "turnout": {"r1": (0, HR, 0), "r2": (0, HR, 0), "t1": (-2.6, 5.4, 0), "t2": (2.6, 5.4, -0.6)},
+    "bleeder": {"r2": (0, HR, 0), "r3": (0, HR, 0)},
+    "assessor": {"r3": (0, HR, 0), "r4": (0, HR, 0)},
+    "peeler": {"r4": (0, HR, 0), "r5": (0, HR, 0), "sh": (3.3, 1.2, 0.6)},
+    "separator": {"b1": (0, 0.9, 0), "b2": (0, 0.9, 0)},
+    "tip": {"tp": (0, 4.6, 0)},
+    "unmaker": {"ru": (0, HR, 0), "u1": (1.0, 1.3, -3.7), "u2": (-2.0, 1.3, -3.7), "u3": (0, 1.4, 3.1), "u4": (3.7, 1.0, 0)},
+    "gutter": {"u4": (0, 1.0, 0), "v1": (0, 1.0, 2.0), "v2": (2.1, 3.8, 0)},
+    "points": {"tr": (-0.6, 0.3, 0.5), "s1": (-0.5, 0.3, -0.6), "s2": (0.6, 0.3, -0.5)},
+    "oculist": {"m1": (0, 0.9, 0), "m2": (0, 0.9, 0)},
+    "reader": {"m2": (0, 0.9, 0), "m3": (0, 0.9, 0)},
+    "lattice": {"m3": (0, 0.9, 0), "m4": (0, 0.9, 0)},
+    "jaw": {"m4": (0, 1.9, 0), "f1": (0, 1.1, 0)},
+    "shredder": {"top": (0, 7.3, 0.7), "k0": (-2.1, 1.2, 0)},
+    "compactor": {"top": (0, 4.9, -0.6), "q1": (0, 0.6, 2.4)},
+    "stacker": {"q1": (1.0, 0.6, -4.4), "q2": (4.5, 0.9, 3.5)},
+    "drop": {"hook": (0, 4.3, 0)},
+    "magnet": {"k0": (1.6, 2.4, -0.1), "k1": (-2.2, 0.9, 0), "k4": (0, 2.8, 1.3)},
+    "elevator": {"k1": (0.5, 0.9, 1.0), "k2": (0, 0.8, 0)},
+    "crucible": {"feed": (1.9, 6.6, -1.5), "hook": (0, 11.9, 0)},
+    "caster": {"n1": (0, 1.4, 3.7)},
+    "quench": {"n1": (0, 1.2, -0.4), "n2": (2.1, 1.0, -0.5)},
+    "hoist": {"n2": (0, 1.0, -0.5), "n3": (0, 1.0, 0)},
+    "forge": {"g2": (1.4, 1.3, 0.5), "g3": (0.6, 1.3, -2.1)},
+}
+
+
 def _posts(w, d, h, xs=None, zs=None):
     return [(x, 0, z, x, h - 1, z) for x in (xs or (0, w - 1)) for z in (zs or (0, d - 1))]
 
@@ -97,6 +130,23 @@ class Layout:
         self.st[sid] = dict({"id": sid, "k": k, "x": float(x), "h": float(h), "z": float(z), "f": f, "w": w, "d": d, "hi": hi}, **kw)
         self.order.append(sid)
 
+    # ---- by the names of a machine's own mouths (PORTS), wherever it stands and however it is turned
+    def port(self, sid, name):
+        """Where a mouth of a station is, in the building's frame."""
+        s = self.st[sid]
+        x, h, z = PORTS[s["k"]][name]
+        x, z = turn((x, z), s["f"])
+        return (s["x"] + x, s["h"] + h, s["z"] + z)
+
+    def link(self, eid, k, a, role, way, b=None, port=None, join=None, **kw):
+        """An edge from a mouth of one machine to a mouth of another, by way of these points.  The first knows it by its role (`io`), the
+        second by the name of the mouth it comes to."""
+        pts = ([self.port(a, role)] if a else []) + list(way) + ([self.port(b, port)] if b in self.st else [])
+        self.e(eid, k, pts, a, b, port=port or eid, join=join, **kw)
+        if a:
+            self.st[a].setdefault("io", {})[role] = eid
+        return self.ed[eid]
+
     def e(self, eid, k, pts, a=None, b=None, port=None, join=None, v=None, gap=None, **kw):
         v0, g0 = EDGE[k]
         pts = [tuple(float(q) for q in p) for p in pts]
@@ -152,6 +202,13 @@ class Layout:
         x0, h0, z0, w, d = self.corner(s)
         H = HULL[s["k"]]
         out = set()
+        if H == "well":                                                                   # (the same, for a great many at a time)
+            for x in range(13):
+                for z in range(13):
+                    r = math.hypot(x - 6, z - 6)
+                    if r <= 6.6:
+                        out |= {(x0 + x, h0 + h, z0 + z) for h in range(0, 7 if r > 5.3 else 4)}
+            return out
         if H == "round":                                                                   # the pot: a wall of it, full to under the brim
             for x in range(7):
                 for z in range(7):
@@ -172,6 +229,8 @@ class Layout:
     def bath(self, sid):
         """The cells of a pot in which there is metal."""
         x0, h0, z0, w, d = self.corner(self.st[sid])
+        if self.st[sid]["k"] == "well":
+            return {(x0 + x, h0 + h, z0 + z) for x in range(13) for z in range(13) for h in (4, 5) if math.hypot(x - 6, z - 6) <= 5.3}
         return {(x0 + x, h0 + h, z0 + z) for x in range(7) for z in range(7) for h in (4, 5) if math.hypot(x - 3, z - 3) <= 2.3}
 
     def belts(self):
@@ -244,7 +303,7 @@ class Placed:
         L = self.lay
         rnd = lambda q: [round(v, 3) for v in q]                                                                                   # noqa: E731
         return {"name": L.name, "box": rnd(self.p(0, 0, 0)) + rnd(self.p(L.w, 0, L.d)),
-                "st": [{"id": s["id"], "k": s["k"], "p": rnd(self.p(s["x"], s["h"], s["z"])), "f": self.face(s["f"]), **({"bays": [rnd(self.p(*b)) for b in L.bays[s["id"]]]} if s["id"] in L.bays else {})} for s in L.st.values()],
+                "st": [{"id": s["id"], "k": s["k"], "p": rnd(self.p(s["x"], s["h"], s["z"])), "f": self.face(s["f"]), **({"io": s["io"]} if s.get("io") else {}), **({"bays": [rnd(self.p(*b)) for b in L.bays[s["id"]]]} if s["id"] in L.bays else {})} for s in L.st.values()],
                 "ed": [{"id": e["id"], "k": e["k"], "pts": [rnd(self.p(*q)) for q in e["pts"]], "v": e["v"], "len": e["len"], "a": e["a"], "b": e["b"], "port": e["port"], **({"hide": 1} if e.get("hide") else {})} for e in L.ed.values()],
                 "stops": [rnd(self.p(x + 0.5, h, z + 0.5)) + [self.face(f)] for x, h, z, f in L.stops]}
 
@@ -380,10 +439,15 @@ def big():
 LAYOUTS = {}
 
 
+def _grand():
+    from . import grand
+    return grand.make()
+
+
 def get(name):
     if name not in LAYOUTS:
-        LAYOUTS[name] = {"big": big}[name]()
+        LAYOUTS[name] = {"big": big, "grand": _grand}[name]()
     return LAYOUTS[name]
 
 
-__all__ = ["Layout", "Placed", "get", "along", "SIZE", "HULL", "EDGE", "BIG", "YARD", "HR", "HW", "NECK", "turn"]
+__all__ = ["Layout", "Placed", "get", "along", "SIZE", "HULL", "EDGE", "PORTS", "BIG", "YARD", "HR", "HW", "NECK", "turn"]

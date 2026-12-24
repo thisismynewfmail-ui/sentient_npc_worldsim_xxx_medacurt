@@ -1599,6 +1599,11 @@ class Builder(Great):
         from . import reclaim
         reclaim.build(self)
 
+    def _b_grand_reclaim(self):
+        """... in a metropolis: three times the ground, and down through five floors (reclaim2.py)."""
+        from . import reclaim2
+        reclaim2.build(self)
+
     def _b_great_works(self):
         """Where they come from.  An office with flowers in the window, and behind it the hall."""
         w, d, bp, cult = self.w, self.d, self.bp, self.cult

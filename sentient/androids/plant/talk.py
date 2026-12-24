@@ -398,4 +398,6 @@ def staff(rng, key, manner, /, _said=(), **kw):
         return line
 
 
-__all__ = ["LINES", "STAFF", "FOLK", "MANNERS", "staff"]
+from .talk2 import LINES2, MACHINE                                     # noqa: E402  (... and what is said in the great works of a metropolis)
+LINES.update(LINES2)
+__all__ = ["LINES", "STAFF", "FOLK", "MACHINE", "MANNERS", "staff"]
