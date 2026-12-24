@@ -376,8 +376,9 @@ class Session:
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=5)
         gc.unfreeze()                  # what this world kept out of the collector's way can be collected again (see _gc_settle)
-        # the map's last view and marker, sent as the map closed just before "Save & quit", go into the save too (the
-        # other messages wait in the inbox as they were; never wait long for a wedged game thread's lock)
+        # the map's last view and marker, sent as the map closed just before "Save & quit", go into the save too, and so does
+        # the last thing moved into a chest or a pocket (the other messages wait in the inbox as they were; never wait long for
+        # a wedged game thread's lock)
         if self.lock.acquire(timeout=2.0):
             try:
                 keep = []
@@ -387,7 +388,7 @@ class Session:
                     except queue.Empty:
                         break
                     msg = item[1]
-                    if isinstance(msg, dict) and msg.get("t") in ("map_view", "map_marker", "map_bookmark"):
+                    if isinstance(msg, dict) and msg.get("t") in ("map_view", "map_marker", "map_bookmark", "inv"):
                         try:
                             self._handle(item[0], msg)
                         except Exception:
