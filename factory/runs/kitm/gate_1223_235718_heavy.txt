@@ -13,3 +13,7 @@ SKIP (not there yet) tests/test_hollow_factory_world.py
 [tests/test_hollow_safety.py] test_hollow_safety rc=0 375s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18320_test_hollow_safety.log
 [tests/test_hollow_minds2.py] test_hollow_minds2 rc=0 39s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18415_test_hollow_minds2.log
 [tests/test_hollow_kind.py --live --world] test_hollow_kind rc=1 933s fails=44 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18398_test_hollow_kind.log
+[tests/test_npc_life.py] test_npc_life rc=124 2700s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18432_test_npc_life.log
+[tests/test_map_creative.py] test_map_creative rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18418_test_map_creative.log
+[tests/test_hollow_ufo.py] test_hollow_ufo rc=0 73s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18334_test_hollow_ufo.log
+[tests/test_hollow_plan_msg.py] test_hollow_plan_msg rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18349_test_hollow_plan_msg.log
