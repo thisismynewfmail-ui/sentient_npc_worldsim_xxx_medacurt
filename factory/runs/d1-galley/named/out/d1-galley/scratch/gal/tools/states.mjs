@@ -211,7 +211,7 @@ function serve() {
 async function pageSetup({ data, opt }) {
   const THREE = await import('three');
   const DV = await import('/js/hollow/devices.js');
-  const PM = await import('/js/person.js');
+  const PM = await import('/js/person.js'); await import('/js/folk/index.js');
   const { setReg } = await import('/js/reg.js');
   const icons = await import('/js/icons.js');
   const PZ = await import('/js/hollow/poses_all.js');
