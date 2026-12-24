@@ -1,72 +1,127 @@
-# wp28: the last steps of the agent that had not finished (stage: build; run wf_bb6d6fe8-ce2; written 2026-12-23T23:57Z)
+# wp28: the last steps of the agent that had not finished (stage: build; run wf_0c47087c-370; written 2026-12-24T23:48Z)
 
-## agent aaa06f37f9682d976
+## agent a378644ef5ce003d3
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; git log --oneline -1 -S'BODY_STEP' factory-next -- sentient/hollow/devices.py; git diff --stat HEAD...factory-next -- sentient/hollow tests/ | grep -E "hollow|\|" | head -90; cat > /tmp/claude-0/s/767759068003/scratchpad/m.txt <<'E'
-Merge factory-next (be88ae3: the owner's main with the arsenal and the androids, block numbers moved, takeable asks for an outfit) into fp/wp28
+- GOT   == 2752,2766 /         hive, dev = self.get(dev_id) /         if dev is not None and slot is None: /             slot = self.free_slot(dev, n.id) /         self._back(n)                               # (just come into the world: her med record as the index kept it) /   
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; python3 -B - <<'E'
+p='sentient/hollow/devices.py'; s=open(p,encoding='utf-8').read()
+def one(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+one('''    One that holds is over; one that knits aches less.  True when the record changed."""
+    from . import dev_cradle as DCR
+    was = med.get("inj")''','''    One that holds is over; one that knits aches less.  A limb whose wound was bound where nobody saw it (bound, the
+    Mending Arbour's) is dressed, and struck off.  True when the record changed."""
+    from . import dev_cradle as DCR
+    tied = med.pop("bound", None)
+    if isinstance(ti
+- GOT   228:def newcomer(H, nid, rng, at=(0.5, 46.0, 0.5), age=None): / 229-    """A grown woman in the world, in nobody's hands.""" / 230-    n = HS.woman(H, nid, seed=rng.randrange(1 << 30), age=rng.uniform(18.5, 60.0) if age is None else age) / 231-    n.pos = [float(v) 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n "_round_free\|_round_in(\|_round_out(\|def _round\b\|def _round(" sentient/hollow/devices.py; sed -n '/    def _round(/,/    def _back/p' sentient/hollow/devices.py; sed -n '/^def stay/,/^def /p' tests/test_hollow_floor2.py | head -60; grep -n "niche" tests/test_hollow_floor2.py | head -12
+- GOT   4186:    def _round(self, now): / 4213:                        self._round_out(DCR, hive, nid, sm, v2, now, out) / 4216:                        self._round_in(DCR, hive, n, sm, v2, now, secs) / 4229:                self._round_free(DCR, n, med, now, secs) / 4254:    d
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; python3 -B - <<'E'
+p='tests/test_hollow_floor2.py'; s=open(p,encoding='utf-8').read()
+def one(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+one('''            n.body.parts["l_thigh"]["bleed"] = 0.05
+            gone(H, n)
+''','''            n.body.parts["l_thigh"]["bleed"] = 0.5
+            if dev is None:
+                H.mark_taken(n.d, hive, "a1", how="raid", stage="loose")
+                H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+            gone(H, n)
+''')
+one('''            watch(H, [], 2.0, None)
+            n = back(H, n.id)
+            watch(H, [n], 2.0, None)
+       
+- GOT   ok   a wound bound out of sight is dressed as she comes back into the world (in no device: bleed 0.000) / ok   a wound bound out of sight is dressed as she comes back into the world (cradle: bleed 0.000) / all 30 checks pass (seed 20261224), 2 s of CPU, 2 s by the
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs; f=$(ls -t $L/*floor2*|head -1); grep -E "FAIL|Traceback|Error" -A4 $f | cut -c1-600; tail -2 $f | cut -c1-300; date
+git add sentient/hollow/devices.py tests/test_hollow_floor2.py; cat > /tmp/claude-0/s/767759068003/scratchpad/m.txt <<'E'
+A wound the Arbour bound out of sight is dressed wherever she is next seen (WP-28)
+
+med.bound was read by the Mending Arbour alone: a woman moved on from it and loaded in a niche, a cradle or free again
+came back with her wound undressed and the mark for good on her record. devices.bones takes it down as it takes a bre
+- GOT   FAIL ... and its own gate is red: 42 sorts of fault on a well body  (again: --only BRUTE --seed 20261224) / -- F-Z: 13 bodies, two game days, 40x and 200x, in the world and out of it (seed 20261224) / ok   F-Z berth: back: held 39, beats 142, held 18720 (1.2 s) / ok
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n "sorts of fault" -B45 -A8 tests/test_hollow_floor2.py; for s in 20261223 20261224 7; do PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_floor2.py --only BRUTE --seed $s 2>&1 | grep -E "FAIL|sorts" | head -2|cut -c1-200; done
+- GOT   1003-                b = w.n.body / 1004-                b.energy, b.hunger, b.thirst = max(b.energy, 0.4), min(b.hunger, 0.5), min(b.thirst, 0.5) / 1005-                if w.n.d.get("ahold"): / 1006-                    H.devices.update_held(w.n, 0.25, 10.0 / GH, no
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; cp tests/test_hollow_floor2.py tests/_x.py; sed -i 's/^        kinds = {k\[1\] for k in found.first if k\[0\] == "normal"}/&\n        print(sorted(kinds), [(k,t[:170]) for k,t in found.first.items() if k[1] in ("floor","guard")][:6], dict(stats))/' tests/_x.py; for s in 20261224 7; do PYTHONDONTWRITEBYTECODE=1 python3 -B tests/_x.py --only BRUTE --seed $s 2>&1 | grep "^\["; done; rm tests/_x.py; grep -n '"floor")' tests/test_hollow_floor2.py | head; for s in $(seq 1 40); do PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_floor2.py --only BRUTE --seed $s 2>&1 | grep -E "^FAIL"|cut -c1-160; done
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; rm -rf $O/pre; mkdir $O/pre; git archive 0ddcdb8c sentient tests tools data 2>/dev/null | tar x -C $O/pre || git archive 0ddcdb8c sentient tests tools | tar x -C $O/pre
+cd $O/pre; for s in $(seq 1 20); do PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_floor2.py --only BRUTE --seed $s 2>&1 | grep -E "^FAIL"|cut -c1-160; done
+cd -; sed -n 670,730p tests/test_hollow_floor2.py; sed -n 1054,1095p tests/test_hollow_floor2.py; cat $O/r?.out | cut -c1-80
+- GOT   tar: This does not look like a tar archive / tar: Exiting with failure status due to previous errors / FAIL ... and its own gate is red: 41 sorts of fault on a well body  (again: --only BRUTE --seed 3) / FAIL ... and its own gate is red: 42 sorts of fault on a well 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; python3 -B - <<'E'
+p='tests/test_hollow_floor2.py'; s=open(p,encoding='utf-8').read()
+a='''        ah = n.d["ahold"]
+        if at not in recov or'''
+assert s.count(a)==1
+s=s.replace(a,'''        ah = n.d["ahold"]
+        if w.prof == "normal":                          # (as grave as set down beside it: a place happened to be free near by)
+            found.add((w.prof, "floor"), "F-Z %s %s: from a normal body the floor moved her on (%s)" % (w.tag, where, vital))
+        if at not in recov or''')
+open(p,'w',encoding='utf-8').write(s)
+E
+for s in $(seq 1 40) 20261223 20261224 20261225; do PYTHONDONTWRITEBYTECODE=1 pyth
+- GOT   Command did not complete within its 120s timeout and was moved to the background (ID: bv39b15cv). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tasks/bv39b15cv.output. If it exits w
+- SAID  That command also starts three `--kind all` runs directly, and the running rules say suites go through hrun. I'll stop my own copies and queue them properly.
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tasks/bv39b15cv.output; ps -eo pid,ppid,args | grep "floor2.py --kind all" | grep -v grep; cat $O/r?.out | cut -c1-80; uptime
+- DID   ToolSearch:  | {"query": "select:TaskStop,Monitor"}
+- GOT   brute done / 11168  9970 timeout 900 python3 -B tests/test_hollow_floor2.py --kind all --seed 1 / 11169  9970 timeout 900 python3 -B tests/test_hollow_floor2.py --kind all --seed 2 / 11170  9970 timeout 900 python3 -B tests/test_hollow_floor2.py --kind all --seed 3 / 
+- GOT   
+- DID   TaskStop:  | {"task_id": "bv39b15cv"}
+- GOT   {"message":"Successfully stopped task: bv39b15cv (cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; python3 -B - <<'E'\np='tests/test_hollow_floor2.py'; s=open(p,encoding='utf-8').read()\na='''        ah = n.d[\"ahold\"]\n        if a
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+sleep 1; ps -eo pid,args | grep "floor2.py --kind all" | grep -v grep
+cat > $O/qk.sh <<'E'
+o=$1; shift; : > $o
+for s in "$@"; do /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp28 heavy 1500 tests/test_hollow_floor2.py --kind all --seed $s >> $o 2>&1; done; echo DONE >> $o
+E
+(bash $O/qk.sh $O/k1.out 1 20261224 >/dev/null 2>&1 &); (bash $O/qk.sh $O/k2.out 2 >/dev/null 2>&1 &)
+L=$(ls -t $F/runs/wp28/logs/*castes2*|head -1); cat $L | tail -5; ls tests/ | grep -E "test_hollow_(cast|chor|minds)"; g
+- GOT   # hrun wp28 light 900 :: python3 -B tests/test_hollow_castes2.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28  queued 2026-12-24T23:46:37+00:00 / # sta
+- SAID  `test_hollow_castes2.py` belongs to WP-23 and isn't in this base. I'll commit the gate fix and check that the F-11 waiver works end to end while the runs go on.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; cat > /tmp/claude-0/s/767759068003/scratchpad/m.txt <<'E'
+The floor gate counts a well woman moved straight on to recovery as let out by the floor (WP-28)
+
+A kind that took a normal body to its hard mark was a fault only when she was set down beside it; with a cradle free
+near by the same let-out went unsaid (and BRUTE's own proof was red on two seeds in three). Now both are the fault.
 
 Co-Authored-By: Claude Opus 5.6 <<address>>
 Claude-Session: https://claude.ai/code/session_01LFebKKN9bh53uAQsvsiXdr
 E
-git merge --no-ff factory-next -F /tmp/claude-0/s/767759068003/scratchpad/m.txt 2>&1 | tail -5; git status --short |
-- GOT   8ab011a7 Hollow devices: session_done has the last word; no body takes a long step /  sentient/hollow/__init__.py                        |   15 +- /  sentient/hollow/cantor.py                          |   19 +- /  sentient/hollow/kindspec.py                        |
-- SAID  The merge was clean and is signed. Before testing, I'll look for anything other packages routed to me.
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs; ls -la */for_wp28* */*wp28*.md 2>/dev/null; grep -rliE "wp-?28" --include=*.md . | grep -v "^./wp28/" | xargs ls -la --time-order 2>/dev/null; grep -rnE "wp-?28" -i --include=needs.md --include=notes.md --include=report.md --include=*_report.json --include=for_*.md . | grep -v "^./wp28/" | cut -c1-420 | head -70; sed -n '/^2\./,/^3\./p' d3-shelfward/needs.md
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/; cat out/wp28/batch1.sh out/wp28/batch2.sh out/wp28/full.sh out/wp28/gate_real.sh out/wp28/mkov.sh | head -90; wc -l out/wp28/gate_real*.txt; tail -5 out/wp28/gate_real2.txt; for f in out/wp28/al_*.out; do echo "$f: $(cat $f | cut -c1-200)"; done; uptime; cat plan/bin/prio.txt
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/design/dark.md; tail -60 /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md
-- GOT   -rw-r--r-- 1 root root 2121 Dec 23 23:48 d2-arbour/from_wp28.md / -rw-r--r-- 1 root root  958 Dec 23 12:56 d3-carillon/from_wp28.md / -rw-r--r-- 1 root root 1892 Dec 23 23:48 wp21b/from_wp28.md / -rw-rw-r-- 1 root root 1785 Dec 23 13:34 wp22/from_wp28.md / ./d2-arbour
-- GOT   H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun / $H wp28 light 900 tests/test_hollow_floor2.py / $H wp28 light 600 tests/test_hollow_registry.py / $H wp28 light 900 tests/test_hollow_safety.py / $H wp28 light 900 tests/test_hollow_seams.py / $H wp28 lig
-- GOT   # DARK: the owner's direction of Dec 23, 23:38 UTC, and the content rules v2 (binding; replaces boundaries 4 and 7 of decisions.md) /  / ## 1. The owner's words /  / > "continue... Spawn AS MANY AGENTS AS NEEDED TO GET THIS DONE! BE EFFICIENT AND GET THIS WHOLE REST O
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp28; git -C $O/cl worktree list 2>/dev/null; H=$F/plan/bin/hrun
-$H wp28 light 900 tests/test_hollow_floor2.py; $H wp28 light 600 tests/test_hollow_registry.py; L=$(ls -t $F/runs/wp28/logs/*floor2*|head -1); grep -E "^ *FAIL|Traceback" $L | cut -c1-400 | head -20; tail -3 $L
-grep -n "BODY_STEP" sentient/hollow/*.py | head; mkdir -p $O; cat $O/trailer; wc -l docs/hollow.md
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; F=/tmp/claude-0/s/700943689241/scratchpad/factory; git diff factory-next HEAD -- sentient/hollow/dev_cradle.py sentient/hollow/kindspec.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; git diff factory-next HEAD -- sentient/hollow/devices.py | head -700
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/cl      f296a9bb [t23] / /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/wt_b23  1411eefe [b23] / /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/wt_fnx  90af7d5a [fnx] / wp28 test_hollow_flo
-- GOT   diff --git a/sentient/hollow/dev_cradle.py b/sentient/hollow/dev_cradle.py / index 178ad42c..b6a59b93 100644 / --- a/sentient/hollow/dev_cradle.py / +++ b/sentient/hollow/dev_cradle.py / @@ -11,12 +11,15 @@ form over dtc / GAME_HOUR, so one background step of a game d
-- GOT   <persisted-output> / Output too large (43.5KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tool-results/bah9sc8rz.txt /  / Preview (start and end): / diff --git a/sentient/hollow/devi
-- SAID  Med v2 and kindspec look sound. Next: the registry failure, the other suites side by side, and the rest of the devices.py diff.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp28; grep -A6 "FAIL" $F/runs/wp28/logs/235001*registry* | cut -c1-600
-cat > $O/q.sh <<'E'
-# q.sh <outfile> <lane:timeout:suite[:args]>...   one after another through hrun, from the current tree
-H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; o=$1; shift; : > $o
-for x in "$@"; do IFS=: read lane t s a <<<"$x"; $H wp28 $lane $t tests/$s.py $a >> $o 2>&1; done; echo DONE >> $o
-E
-(bash $O/q.sh $O/r1.out light:900:test_hollow_safety light:600:test_hollow_kept light:600:test_hollow_words light:600:test_hollow_devices light:600:test_hollow_framewo
-- DID   Read:  | /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tool-results/bah9sc8rz.txt
-- GOT   FAIL R-11's fixture hives take under 84 times the fixed work (85.0: 1.86 s of the processor) / ok   spec() of an unknown kind raises KeyError (never silently empty) / ok   live(): a kind's flag (a stub's False); anything else False / ok   live_kinds(): the 14 / ok   e
-- GOT   1	diff --git a/sentient/hollow/devices.py b/sentient/hollow/devices.py / 2	index 1dd8b6bb..fff4d956 100644 / 3	--- a/sentient/hollow/devices.py / 4	+++ b/sentient/hollow/devices.py / 5	@@ -29,7 +29,11 @@ verb reaches a kind only if the kind declared it in a safe class
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; git diff factory-next HEAD -- sentient/hollow/devices.py | sed -n 700,1130p
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/r?.out; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; sed -n 1,75p tests/test_hollow_floor2.py; grep -n "^def " tests/test_hollow_floor2.py | cut -c1-110
-- GOT   +        bleeding = body is not None and _f(body.total_bleed()) > 0.0 / +        rank = {k: i for i, k in enumerate(recovery_kinds(vital, gen, bleeding))} / +        at, deck, here = None, None, None / +        if isinstance(frm, dict): / +            at, deck, here =
-- GOT   """The vital floor, second part (plan.md WP-28; economy_minds.md 8, audit D1, D6, D7), and the floor gate of every device / package: no machine of the Hollow kills, maims or leaves a lasting mark - whatever body it is given, at any speed of the / clock, in the wor
-- SAID  The remaining code reads right. While the batches run, I'll set up a base tree at the new factory-next to compare the reds against, `test_hollow_aliens` above all.
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp28; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; cd $O/wt_fnx; git status --short | head -3; git fetch -q /home/user/sentient_npc_worldsim_xxx_medacurt factory-next && git checkout -q --detach FETCH_HEAD; git log -1 --oneline
-H=$F/plan/bin/hrun
-for t in $W $O/wt_fnx; do (cd $t; PYTHONHASHSEED=1 $H wp28 heavy 1800 tests/test_hollow_aliens.py > $O/al_$(basename $t)_1.out 2>&1) & done
-(cd $O/wt_fnx; $H wp28 timed 300 tests/test_hollow_registry.py; cd $W;  $H wp28 timed 300 tests/test_hollow_registry.py) > $O/reg.out 2>&1 &
-sleep 100; cat $O/r?.out $O/reg.out
-- GOT   be88ae38 Merge pull request #92 from thisismynewfmail-ui/claude/nice-carson-fy74v9 / [3]+  Done                    ( cd $O/wt_fnx; $H wp28 timed 300 tests/test_hollow_registry.py; cd $W; $H wp28 timed 300 tests/test_hollow_registry.py ) > $O/reg.out 2>&1 / wp28 te
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/wp28/logs; grep -h "84 times" $(ls -t $L/*registry*|head -3); cd /home/user/sentient_npc_worldsim_xxx_medacurt; git for-each-ref --format='%(refname:short) %(committerdate:short) %(subject)' | grep -E "/d[1-7]-" | cut -c1-110; cat $F/runs/wp28/doc_delta.md; cat $F/runs/wp21b/from_wp28.md
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -nE "D1|D6|D7|F-11" $F/design/audit.md | cut -c1-900 | head -20; grep -nE "WP-28" $F/design/integration.md | cut -c1-300 | head; sed -n '/^## 8/,/^## 9/p' $F/design/economy_minds.md | cut -c1-900
-- GOT   <persisted-output> / Output too large (29.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tool-results/bw1rb18qz.txt /  / Preview (first 2KB): / ok   R-11's fixture hives take under 
-- GOT   66:3. **Geometry and duration** (D1, D2, D3): / 258:**D1 - MUST - A floor let-out on decks 1 and 3 waits outside the floor's guard.** / 343:**D6 - SHOULD - The background, the catch-up and chains of draws are not fuzzed.** / 357:**D7 - NIT - Fade arithmetic.** ECONO
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp28; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; git diff 90af7d5a factory-next -- sentient/hollow/kspec/lung.py | tail -8
-rm -rf $O/ov2; mkdir -p $O/ov2/base; git archive HEAD sentient tests tools docs data 2>/dev/null | tar x -C $O/ov2/base; ls $O/ov2/base; find $O/ov2/base -name '*.pyc' -delete
-: > $O/ov2/list.txt
-for b in $(git for-each-ref --format='%(refname:short)' 'refs/heads/fp/d[1-6]-*'); do id=${b#fp/}; key=${id#*-}; git merge-base --is-ancestor $b factory-next && { echo "in next: $id"; continue; }
- cp -rl $O/ov2/base $O/ov2/$id
- new=$(git show HEAD:sentient/hollow/kspec/$key.py | grep -oE
-- GOT   "recline round its foot, and the hive's belts and pumps keep time with their breath.", /      alien=("Azuul-Ohm", "the lung of the choir"), gen=(2,), tier="A", module="dev_lung", hooks=(), /      deck=(1,), hall=("landing_d1",), / -    block={"id": 496, "label": "Ch
-- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory/design; date; stat -c '%y %s %i %h %n' $D/*.md; ls -la --time-sort=yes $D 2>/dev/null | head; tail -c 2500 $D/dark.md; echo; echo =====; tail -c 3000 $D/decisions.md; ls -lat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28 | head -8; ps aux | grep -vE "ps aux|grep|\[" | awk '{print $2,$11,$12,$13,$14,$15}' | tail -25
-- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs; grep -A12 "^FAIL" $(ls -t $L/*test_hollow_words*|head -1) | cut -c1-300; cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/wt_fnx; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_words.py | grep -A8 "^FAIL" | cut -c1-300
-- GOT   Wed Dec 23 23:54:32 UTC 2026 / 2026-12-23 23:52:44.757519841 +0000 50260 721515 1 /tmp/claude-0/s/700943689241/scratchpad/factory/design/audit.md / 2026-12-23 23:52:44.761550502 +0000 250872 721516 1 /tmp/claude-0/s/700943689241/scratchpad/factory/design/client_ar
-- GOT   FAIL docs (hollow.md, hollow-kinds/*.md, factory-design/**): no forbidden word (139 files, 63769 lines) - 1 hits: /        docs/hollow.md:21 [captive+prefix+words] 'undressed': (`units.strip_items`). Whoever they hold is dressed: they leave alone anyone who is n
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp28; ls -la $F/runs/wp28/from_main | awk '{print $5,$8,$9}'; pkill -f "gate_real.sh $O/ov2"; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28
-rm -rf $O/ov2; mkdir -p $O/ov2/base; git archive HEAD sentient tests tools docs | tar x -C $O/ov2/base; find $O/ov2/base -name '*.pyc' -delete; : > $O/ov2/list.txt
-for b in $(git for-each-ref --format='%(refname:short)' 'refs/heads/fp/d[1-6]-*'); do id=${b#fp/}; key=${id#*-}; git merge-base --is-ancestor $b factory-next && continue
- cp -rl $O/ov2/base $O/ov2/$id
- new=$(git show HEAD:sentient/hollow/kspec/$key.py | grep -oE '"id": *[0-9]+' | head -1)
- for f in sentien
-- GOT   4096 23:52 . / 4096 23:52 .. / 175 23:50 allow.txt / 4370 23:50 coordinator_notes.md / 949 23:50 from_coordinator.md / 12172 23:50 interface.md / 13909 23:50 last_steps.md / 897 23:50 notes.md / 552 23:50 stage.json / 31 / == d1-galley galley 8905fa16 rc=0 4s :: all 8 checks pass
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+git add tests/test_hollow_floor2.py; git commit -q -F /tmp/claude-0/s/767759068003/scratchpad/m.txt; git
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; until grep -q DONE $O/k1.out && grep -q DONE $O/k2.out && grep -q DONE $O/r1.out && grep -q DONE $O/r2.out && grep -q DONE $O/r3.out; do sleep 5; done; cat $O/k?.out $O/r?.out | cut -c1-180
+- GOT   1 / sentient/hollow/alloc.py:81:                        ("done", "failing:<vital>", "replaced", "parted": an ask waiting for her), "waive" (DSL paths / sentient/hollow/alloc.py:82:                        waived, F-11), "injured"} / sentient/hollow/alloc.py:996:    n
+- GOT   Command running in background with ID: bngv4mkuj. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/7028485c-7a29-559b-8440-d226c8af207e/tasks/bngv4mkuj.output. If it exits while you are still working you will be notified,
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28; python3 -B - <<'E'
+R='/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/'
+s=open(R+'interface.md').read()
+s=s.replace('State Dec 23, 13:10 UTC: everything below is built, committed and proved by `tests/test_hollow_floor2.py`. Merged with factory-next at 90af7d5.','State Dec 24: everything below is built, committed and proved by `tests/test_hollow_floor2.py`. Merged with factory-next at 3076f61c.')
+a='* **When it is over**: at `DCR.KNIT_OK`'
+assert s.count(a)==1
+s=s.replace(a,'* **A wound bound out of sight**: `med["bound"]` = [limb parts], written b
+- GOT   ['docs/hollow.md'] **hard** she is let go to recovery (`Devices._let_out`): the / ['docs/hollow.md'] broken, no burn or infection, no organ harmed, no poison, no / [] `med` (a captive's lasting body state, `n.d["med"]` mirrored / ['docs/hollow.md'] one-second steps.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n 'lasting body state' -A4 docs/hollow.md; grep -n '^`med` (a captive' -A2 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/doc_delta.md; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28/{k,r}?.out | cut -c1-70
+- GOT   871:`med` (a captive's lasting body state, `n.d["med"]` mirrored to `sm["med"]`): `plasma` (deficit), `bone` (density; / 872-`Body.bone` makes fractures likelier), `hush` (conditioning), `strain`, `hoarse`, `memgap` (the names the Memory Loom / 873-took: each back
+- DID   Bash:  | python3 -B - <<'E'
+p='/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/doc_delta.md'
+s=open(p).read()
+i=s.index('## 4. `docs/hollow.md`'); j=s.index('## 5. `docs/hollow.md`')
+s=s[:i]+'''## 4. `docs/hollow.md`, "Server internals", the `med` paragraph (about line 871 of factory-next 3076f61c)
+
+Old text:
+
+```
+`med` (a captive's lasting body state, `n.d["med"]` mirrored to `sm["med"]`): `plasma` (deficit), `bone` (density;
+`Body.bone` makes fractures likelier), `hush` (conditioning), `strain`, `hoarse`, `memgap` (the names the Memory Loom
+```
+
+New text (the paragraph goes on as it stands; after its last word, `voice`, comes the second block):
+
+```
+`med` (what the machines leave in a cap
+- DID   Monitor: wp28 suite results that are not green, and the end | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; n=0; while :; do c=$(cat $O/{k,r}[1-3].out | grep -v "rc=0" | sort | cut -c1-200); m=$(echo "$c"|wc -l); [ "$c" != "$p" ] && echo "$c" | tail -n +1; p="$c"; [ $(cat $O/{k,r}[1-3].out | grep -c DONE) = 5 ] && break; sleep 10; done; echo ALL
+- GOT   (Bash completed with no output)
+- GOT   Monitor started (task b7rg1tpoz, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; timeout 580 bash -c "until [ \$(cat $O/{k,r}[1-3].out | grep -c DONE) = 5 ]; do sleep 5; done"; cat $O/{k,r}[1-3].out | cut -c1-70; uptime

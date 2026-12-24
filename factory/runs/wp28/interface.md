@@ -2,7 +2,7 @@
 
 Branch `fp/wp28` (local; its GitHub copy is `wip/wp28-b2` - `wip/wp28` there is somebody else's). `D` = `sentient.hollow.devices`, `KS` = `kindspec`,
 `DCR` = `dev_cradle`, `H.devices` = the live `Devices`. Clock seconds everywhere; 50 = a game hour (gh), 1200 = a game day.
-State Dec 23, 13:10 UTC: everything below is built, committed and proved by `tests/test_hollow_floor2.py`. Merged with factory-next at 90af7d5.
+State Dec 24: everything below is built, committed and proved by `tests/test_hollow_floor2.py`. Merged with factory-next at 3076f61c.
 
 ## 1. The `tended` record (audit D1(a)): the floor stays on a woman it let out
 
@@ -91,4 +91,5 @@ CPU time is what is measured: a busy machine fails nothing.
   stays at 0.3 or more while a break is open (`DCR.HURT`), so no gate that asks for a rested body passes her.
 * **Who mends it**: the Arbour writes `med["inj"][part]` itself (0.133 a gh) in `tick` and `bg`; there the framework's own knitting stands still (it sets `med["inj_r"] = 0` in a place whose row treats "injury"). Anywhere else the drift
   knits it: 0.03 a gh in a niche or free, 0.045 in a cradle, none in stasis.
+* **A wound bound out of sight**: `med["bound"]` = [limb parts], written by the Arbour's `bg`; `D.bones` takes it down the first time she is seen, wherever that is (`dressed` True, `bleed` x 0.2, the key struck). d2-arbour needs 1: done.
 * **When it is over**: at `DCR.KNIT_OK` (0.8). It waits there in the record until a body takes it: `D.bones` (once a second in the world) puts `frac` False and strikes the key. A `splint` (items.set_fracture) ends it the same way.

@@ -1,7 +1,7 @@
 # WP-28 doc delta (plan 4.6) - for the I-E closer; nothing here is applied by the builder
 
 Branch `fp/wp28`. Targets: `docs/hollow.md` (five places), `docs/testing.md` (one new row), `docs/hollow-kinds/carillon.md` (one sentence).
-Line numbers are those of factory-next 90af7d5.
+Line numbers are those of factory-next 90af7d5 (section 4: 3076f61c); every old text was found word for word in 3076f61c.
 
 ## 1. `docs/hollow.md`, "The safety layer", **The vital floor**: where the hard mark sends her (about line 599)
 
@@ -61,23 +61,27 @@ cradle), and no labour takes her ("hurt") until it holds. `med["inj"]` = {part: 
 or free, 18 in a cradle, 6 in the Arbour. A bone broken elsewhere is taken down at the first look, and mends the same way.
 ```
 
-## 4. `docs/hollow.md`, "Server internals", the `med` paragraph (about line 546)
+## 4. `docs/hollow.md`, "Server internals", the `med` paragraph (about line 871 of factory-next 3076f61c)
 
 Old text:
 
 ```
 `med` (a captive's lasting body state, `n.d["med"]` mirrored to `sm["med"]`): `plasma` (deficit), `bone` (density;
-`Body.bone` makes fractures likelier), `hush` (conditioning), `strain`, `hoarse`, `memgap`, `mark`, `voice`.
+`Body.bone` makes fractures likelier), `hush` (conditioning), `strain`, `hoarse`, `memgap` (the names the Memory Loom
 ```
 
-New text:
+New text (the paragraph goes on as it stands; after its last word, `voice`, comes the second block):
 
 ```
-`med` (what the machines leave in a captive, `n.d["med"]` mirrored to `sm["med"]`; none of it lasts): `plasma`, `hb`, `plt`
-(deficits: blood plasma, haemoglobin, platelets), `bone` (density; `Body.bone` makes fractures likelier), `inj` (broken
-bones, how far knit), `tone` (muscle, 0.8 as she is taken), `hush` (conditioning), `calls` (the bells' patterns she knows),
-`titre` and `dose` (the Fever Thorn's course), `strain`, `hoarse`, `memgap`, `mark`, `voice`; `draw_t` (her last draw). While
-they last, thin blood tires her (energy at most 1 - 0.6 `hb`) and few platelets let a wound bleed longer (x (1 + `plt`)).
+`med` (what the machines leave in a captive, `n.d["med"]` mirrored to `sm["med"]`): `plasma`, `hb`, `plt` (deficits: blood
+plasma, haemoglobin, platelets), `bone` (density; `Body.bone` makes fractures likelier), `inj` (broken bones, how far knit),
+`bound` (limbs whose wounds the Arbour dressed out of sight), `tone` (muscle, 0.8 as she is taken), `hush` (conditioning),
+`calls` (the bells' patterns she knows), `titre` and `dose` (the Fever Thorn's course), `draw_t` (her last draw), `strain`,
+`hoarse`, `memgap` (the names the Memory Loom
+```
+
+```
+While they last, thin blood tires her (energy at most 1 - 0.6 `hb`) and few platelets let a wound bleed longer (x (1 + `plt`)).
 ```
 
 ## 5. `docs/hollow.md`, "What the kinds of the first hives do" (about line 1290)

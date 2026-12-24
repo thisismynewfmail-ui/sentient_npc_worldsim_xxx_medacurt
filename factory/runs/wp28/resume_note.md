@@ -1,7 +1,7 @@
 # wp28: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **build** (state of 2026-12-23T13:14Z).
-- Branch fp/wp28: 02d0d9bb The record of a let-out keeps the vital the floor let her go on, its words pass the scan (WP-28). Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **build** (state of 2026-12-23T23:57Z).
+- Branch fp/wp28: 0ddcdb8c Merge factory-next (be88ae3: the owner's main with the arsenal and the androids, block numbers moved, takeable asks for an outfit) . Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.

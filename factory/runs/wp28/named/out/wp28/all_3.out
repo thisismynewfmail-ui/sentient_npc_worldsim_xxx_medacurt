@@ -1,0 +1,58 @@
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+seed 3 (again: --seed 3); the floor gate of berth, frame, cocoon, loom, memory, cradle, organ, dynamo, maw, vine, echo, skinvat, rest, nexus, carousel, tally, shelfward, censer, carillon, lavage, drover, consoler, mimic, lexicon, ignition, lung, orrery, spinneret, thorn, bellows, bloom, orchard, arbour, inmost, lattice, murmur, galvanic, stepmill, galley, yoke, palate, somnarium, mindseye, mirrorhands, throatway, vigil, ganglion
+-- F-L: the ladder from the registry - stop, session end, exit, soft, hard, lethal
+ok   the floor's marks for blood rise: clear 0.33, soft 0.36, hard 0.4, lethal 0.5 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for water rise: clear 0.15, soft 0.25, hard 0.5, lethal 1 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for food rise: clear 0.15, soft 0.25, hard 0.5, lethal 1 (a let-out woman held 0.02 short of it)
+ok   the floor's marks for air rise: clear 10, soft 13, hard 23, lethal 48 (a let-out woman held 2 short of it)
+ok   the floor's marks for cold rise: clear 1.5, soft 2, hard 3, lethal 9 (a let-out woman held 2 short of it)
+ok   the floor's marks for heat rise: clear 2, soft 2.5, hard 3.5, lethal 6 (a let-out woman held 1.5 short of it)
+ok   F-L berth: 0 stop(s), 4 exit(s), its session and caps in the ladder's order
+ok   F-L frame: 4 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L cocoon: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L loom: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L memory: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L cradle: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L organ: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L dynamo: 2 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L maw: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L vine: holds nobody
+ok   F-L echo: 0 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L skinvat: holds nobody
+ok   F-L rest: holds nobody
+ok   F-L nexus: holds nobody
+ok   F-L carousel: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L tally: holds nobody
+ok   F-L shelfward: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L censer: holds nobody
+ok   F-L carillon: holds nobody
+ok   F-L lavage: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L drover: 1 stop(s), 1 exit(s), its session and caps in the ladder's order
+ok   F-L consoler: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L mimic: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L lexicon: 1 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L ignition: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L lung: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L orrery: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L spinneret: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L thorn: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L bellows: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L bloom: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L orchard: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L arbour: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L inmost: 1 stop(s), 1 exit(s), its session and caps in the ladder's order
+ok   F-L lattice: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L murmur: 1 stop(s), 2 exit(s), its session and caps in the ladder's order
+ok   F-L galvanic: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L stepmill: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L galley: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L yoke: 1 stop(s), 1 exit(s), its session and caps in the ladder's order
+ok   F-L palate: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L somnarium: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L mindseye: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L mirrorhands: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L throatway: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L vigil: 0 stop(s), 0 exit(s), its session and caps in the ladder's order
+ok   F-L ganglion: 1 stop(s), 1 exit(s), its session and caps in the ladder's order
+-- F-Z: 13 bodies, two game days, 40x and 200x, in the world and out of it (seed 3)
