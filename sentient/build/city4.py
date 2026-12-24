@@ -1768,7 +1768,7 @@ class TownPlanner4(TownPlanner3):
                 "hearth": "maple_red"}.get(self.culture)
         modern = self.tech > 0.62
         old = ["bench", "flower_tub", "notice_board", "trough", "signpost", "handcart", "bench", "goods_bin"]
-        new = ["bench", "litter_bin", "flower_tub", "post_box", "bicycle", "hydrant", "news_stand", "vendor", "bollard", "call_box", "bench", "litter_bin"]
+        new = ["bench", "litter_bin", "flower_tub", "post_box", "flower_tub", "hydrant", "news_stand", "vendor", "bollard", "call_box", "bench", "litter_bin"]
         lst = new if modern else old
         if self.culture == "ashen":
             lst = ["fire_barrel", "bin_bags", "bench", "goods_bin", "part_heap"]
@@ -1784,7 +1784,7 @@ class TownPlanner4(TownPlanner3):
                 kind = rng.choice(lst)
                 if not big and K.BY_KIND[kind]["tall"] or kind in ("trough", "handcart", "vendor", "news_stand") and self.size < 2 and kind != "trough":
                     kind = "bench"
-                vv = {"flower_tub": lambda: rng.randrange(8), "bicycle": lambda: rng.randrange(16), "handcart": lambda: rng.choice((1, 2, 14, 26)), "goods_bin": lambda: rng.randrange(6)}.get(kind)
+                vv = {"flower_tub": lambda: rng.randrange(8), "handcart": lambda: rng.choice((1, 2, 14, 26)), "goods_bin": lambda: rng.randrange(6)}.get(kind)
                 add(self._kit(kind, c[0], c[1], face, vv() if vv else v))
         # tables before the places one sits down in
         for pl in self.plots:

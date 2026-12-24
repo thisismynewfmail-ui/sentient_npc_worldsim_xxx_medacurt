@@ -490,7 +490,7 @@ class Place(Great):
             self.piece(cx + 5, 1, "vendor" if self.c in ("neo", "meridian") else "news_stand", S_, front=True)
             self.piece(cx - 6, 1, "call_box", S_, front=True)
             for k in (0, 1, 2):
-                self.piece(cx + 7 + k, 1, "bicycle", S_, self.rr.randrange(8))
+                self.piece(cx + 7 + k, 1, "flower_tub", S_, self.rr.randrange(8))
         if self.old and self.tier < 4 and self.c in ("hearth", "iron", "aurelian", "frost", "stone") and self.w >= 15 and self.rr.random() < 0.7:
             self.piece(*self.near(cx + 5, cz - 5), "stocks", N_, front=True)
         if seats:

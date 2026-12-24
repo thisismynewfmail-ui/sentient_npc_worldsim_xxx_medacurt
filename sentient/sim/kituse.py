@@ -28,21 +28,10 @@ FOOD_AT = {k: i for i, (k, _s) in enumerate(K.FOODS)}
 SMALL = {"candle": "candles", "book": "books", "book_blank": "writing_set", "newspaper": "newspaper", "wine": "bottles", "spirits": "bottles"}     # other things one sets down
 
 LOOK = {
-    "weapon_rack": ("Blades that have been sharpened more often than they have been drawn.", "One hook is empty. The dust under it is not."),
-    "tool_rack": ("Every tool has its outline painted on the board behind it.", "The handles are worn to somebody's hand."),
     "place_setting": ("Laid for somebody. The knife is on the wrong side.",),
     "trophy": ("Glass eyes. They have been set a little too far forward.", "It looks surprised, as they all do."),
     "wall_hanging": ("Thread by thread, somebody's whole winter.", "The story in it goes from right to left."),
     "bust": ("The nose has been broken off and put back.", "Nobody remembers whose face it was. Everybody dusts it."),
-    "coat_stand": ("A coat that has kept the shape of whoever wore it.",),
-    "crib": ("Empty. The blanket is folded back.",),
-    "mannequin": ("It has no face, and is turned toward the door.", "Somebody has pinned a hem and not come back to it."),
-    "clothes_rail": ("The hangers all point the same way.",),
-    "price_board": ("Chalk over chalk. Yesterday's prices show through, and they were lower.",),
-    "bicycle": ("The chain is oiled. The bell works.",),
-    "trough": ("Water, straw, a drowned moth.",),
-    "monument": ("Names, and more names. The newest are cut shallower.",),
-    "trade_sign": ("It creaks a little, even without wind.",),
     "vat": ("Something turns over in it, slowly, like a sleeper.", "The level drops as you watch, and comes back."),
     "specimen_tube": ("It is suspended by the wires. The wires are doing the breathing.", "A hand, still wired. When you lean closer the fingers spread."),
     "breathing_vent": ("Warm air, in and out. It keeps your time for a while, then its own.",),
@@ -78,7 +67,6 @@ LOOK = {
     "rune_stone": ("The marks are warm. The stone is not.", "You can read one word of it. You had rather not have.", "It is deeper in the ground than it is high."),
     "scarecrow": ("Its head has come round. There is no wind.", "The coat has a name sewn in at the collar.", "The birds are not afraid of it. They are waiting with it."),
     "topiary": ("Clipped this morning. The clippings are still warm.", "From the side it is only a bush."),
-    "niche_wall": ("Name, year, year. The last door is open, and swept.", "One of the lights is not steady. It is counting."),
     "rail_track": ("They hum, a long way off, before anything comes.",),
     "sea_anemone": ("It takes hold of your finger, thinks about it, and lets go.",),
 }
@@ -93,6 +81,24 @@ BIRD = ("It says a name. Not yours.", "It puts its head on one side and does the
 
 
 LINES = ("belt", "hook_line", "shredder", "dissector", "nerve_loom", "turntable")
+
+
+def draw(w, x, y, z, shut, cause):
+    """The curtain that hangs at a cell, with all that hangs together with it, drawn or opened.  How many cells of it changed."""
+    was, to = KID["curtain" if shut else "curtain_shut"], KID["curtain_shut" if shut else "curtain"]
+    if w.get(x, y, z) != was:
+        return 0
+    m = w.get_meta(x, y, z)
+    dx, dz = (1, 0) if m & 1 == 0 else (0, 1)
+    todo, seen = [(x, y, z)], set()
+    while todo and len(seen) < 40:
+        q = todo.pop()
+        if q in seen or w.get(*q) != was or w.get_meta(*q) & 3 != m & 3:
+            continue
+        seen.add(q)
+        w.set(q[0], q[1], q[2], to, w.get_meta(*q), cause)
+        todo += [(q[0] + dx, q[1], q[2] + dz), (q[0] - dx, q[1], q[2] - dz), (q[0], q[1] + 1, q[2]), (q[0], q[1] - 1, q[2])]
+    return len(seen)
 
 
 class KitUse:
@@ -325,7 +331,7 @@ class KitUse:
         b = c.p.body
         b.thirst = max(0.0, b.thirst - 0.35)
         self.noise(c, 0.2, "water")
-        self.say(c, "You drink. It tastes of the pipe." if c.kind in ("hydrant", "water_butt") else "You drink the cool water.", "eat")
+        self.say(c, "You drink. It tastes of the pipe." if c.kind in ("hydrant", "water_butt") else "You drink with your hands, as the horses watch." if c.kind == "trough" else "You drink the cool water.", "eat")
 
     # ================================================================== washing, rest, health
     def v_wash_hands(self, c):
@@ -449,6 +455,13 @@ class KitUse:
             self.say(c, "It fills, shudders, and starts to turn.")
         elif base in ("reclaimer", "stamping_press", "work_arm") and on:
             self.say(c, self.pick(c, ("It wakes with its arms already moving.", "Somewhere under the floor a belt takes up the slack.", "It waits a moment, for something to be put in it."), base))
+
+    def v_draw(self, c):
+        """A curtain: drawn, or opened, the whole width and height of the window."""
+        pair = c.d["pair"]
+        n = draw(c.w, c.x, c.y, c.z, pair == "curtain_shut", ("player", c.p.id))
+        self.noise(c, 0.08, "cloth")
+        self.say(c, "You draw the curtain." if pair == "curtain_shut" else "You open the curtain." if n else "It will not move.")
 
     def _line(self, c, pair, on, base):
         """A belt, a hook line, a row of shredders is one machine: all of it starts, or stops, with the piece that was switched."""
@@ -728,6 +741,86 @@ class KitUse:
     def v_signpost(self, c):
         ts = sorted(self.s.known_towns(), key=lambda q: math.hypot(q["x"] - c.x, q["z"] - c.z))[:6]
         self.read(c, "Signpost", "\n".join("%s  %d m  %s%s" % (q["name"], math.hypot(q["x"] - c.x, q["z"] - c.z), _way(q["x"] - c.x, q["z"] - c.z), "  (struck out)" if q["destroyed"] else "") for q in ts))
+
+    # ================================================================== boards, signs and stones that say what is so
+    def _shop(self, c):
+        e, _ = self.i._anchor_at(c.x, c.y, c.z)
+        e = e or self.s.townreg.building_at(c.x, c.z)
+        if e is None:                                                    # (a sign hangs out over the street)
+            for dx, dz in ((0, 1), (0, -1), (1, 0), (-1, 0), (0, 2), (0, -2), (2, 0), (-2, 0)):
+                e = self.s.townreg.building_at(c.x + dx, c.z + dz)
+                if e is not None:
+                    break
+        return e
+
+    def v_prices(self, c):
+        """The board over a counter: what there is today, and what it costs."""
+        e = self._shop(c)
+        st = self.s.economy.store(e["key"]) if e is not None and getattr(self.s, "economy", None) is not None else None
+        seen, out = set(), []
+        for q in (st or {}).get("inv") or ():
+            if not q or q["k"] in seen or len(out) >= 14:
+                continue
+            seen.add(q["k"])
+            out.append("%s   %.2f" % (I.name_of(q) if not q["k"].startswith("cloth:") else (q.get("name") or q["k"].split(":")[-1].replace("_", " ")).capitalize(), self.s.economy.price(st["tid"], q)))
+        if not out:
+            return self.say(c, "Wiped clean. You can still read yesterday, if you hold your head right.")
+        self.read(c, st["name"], "\n".join(out))
+
+    def v_hours(self, c):
+        """The sign over a door: whose it is, and when one is let in."""
+        e = self._shop(c)
+        if e is None or not e.get("store"):
+            return self.say(c, "It creaks a little, even without wind.")
+        L = self.s.life
+        shut = L.hours(e) is not None and not L.is_open(e)
+        self.say(c, "%s. %s.%s" % (e.get("name") or e.get("label") or "A shop", L.says(e).capitalize(), " Shut now; it opens again %s." % L.opens(e) if shut else " Open."))
+
+    def v_history(self, c):
+        """A statue: whom it stands for, and what this town remembers."""
+        t = c.w.get_tile(c.x, c.y, c.z) or {}
+        town = self.s.townreg.town_at(c.x, c.z)
+        if town is None:
+            return self.read(c, c.d["label"], t["text"]) if t.get("text") else self.say(c, "Whoever it was, the face has gone, and the hand still points.")
+        H = self.s.hist
+        ev = [H.events[i] for i in town.get("events") or () if isinstance(i, int) and i < len(H.events) and not H.events[i].get("secret")]
+        ev = sorted(sorted(ev, key=lambda q: -q.get("imp", 1))[:5], key=lambda q: q["y"])
+        head = t.get("text") or "The people of %s" % town["name"]
+        self.read(c, head.split("\n")[0][:60], "\n\n".join(([head] if "\n" in head else []) + ["%s, founded in the year %d." % (town["name"], town["founded"])] + ["%d.  %s" % (q["y"], q["text"]) for q in ev]
+                                                              or ["The stone has been left blank for what comes next."]))
+
+    def v_dead(self, c):
+        """The little doors of a wall of ashes: those of this town who have died, and older names between them."""
+        from ..world import names as NM
+        town = self.s.townreg.town_at(c.x, c.z)
+        cult = (town or {}).get("culture", "hearth")
+        rng = random.Random(hash64(self.s.seed, "niche", c.x, c.y, c.z))
+        now = self.s.clock.year
+        real = [q.get("name") for q in self.s.npcs.index.values() if town and q.get("town") == town["id"] and not q.get("alive") and q.get("name")]
+        real = [real[(hash64("niche", c.x, c.y, c.z) + k) % len(real)] for k in range(min(2, len(real)))] if real else []
+        out = ["%s, this year" % n for n in dict.fromkeys(real)]
+        while len(out) < 4:
+            born = now - rng.randint(40, 240)
+            out.append("%s %s, %d - %d" % (NM.given_name(rng, cult, rng.choice("mf")), NM.surname(rng, cult), born, min(now - 1, born + rng.choice((3, 19, 34, 48, 61, 70, 77, 83)))))
+        self.read(c, "Behind the little doors", "\n".join(out))
+
+    def v_trough(self, c):
+        """Feed goes in, and whoever eats feed comes for it; else one drinks, as they do."""
+        held = c.p.held()
+        if held and held["k"] in ("animal_feed", "wheat", "hay", "carrot", "apple", "barley", "b:hay"):
+            self.i._take_one(held)
+            n = 0
+            for a in self.s.creatures.near(c.at, 24.0):
+                if a.spec.get("diet") in ("grazer", "browser", "omnivore"):
+                    a.hunger = a.thirst = 0.0
+                    n += 1
+            self.s.push_inventory(c.conn)
+            return self.say(c, "They come before you have stepped back." if n else "You fill the trough. Something will come for it.", "item")
+        self.v_drink_water(c)
+
+    def v_rock(self, c):
+        self.calm(c, 0.12, 90.0)
+        self.say(c, self.pick(c, ("You rock it. It goes on a little after you have stopped.", "Empty. The blanket is folded back, and still smells of milk.")))
 
     def v_travel(self, c):
         """The departures: what is called next, and the map to choose a journey on."""

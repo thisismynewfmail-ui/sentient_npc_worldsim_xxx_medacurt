@@ -55,6 +55,29 @@ WRECK = ("scrap_metal", "scrap_metal", "scrap_metal", "gear", "gear", "spring", 
          "battery_pack", "cell_core", "copper_nugget", "steel_ingot", "ammo_scrap", "chitin_plate")      # (a "wreck" container: _loot)
 
 
+# what a rack, a rail or a hook of the kit holds when it is first looked over: [(least tech, most tech, [items])], or "clothes",
+# or "goods": whatever hangs there (kit.GOODS)
+RACKS = {
+    "weapon_rack": [(0.0, 0.5, ("spear", "bow", "short_sword", "dagger", "wooden_shield", "club")), (0.25, 0.7, ("long_sword", "mace", "war_axe", "crossbow", "musket")),
+                    (0.55, 1.1, ("wpn_baton", "wpn_shockstick", "revolver", "shotgun", "crowbar", "ammo_pistol"))],
+    "tool_rack": [(0.0, 0.35, ("stone_hammer", "stone_saw", "bronze_axe", "bronze_knife", "rope")), (0.2, 0.75, ("iron_hammer", "iron_saw", "iron_shears", "iron_axe", "nails", "rope")),
+                  (0.6, 1.1, ("steel_hammer", "steel_saw", "steel_shears", "wire", "spring", "gear", "nails", "crowbar"))],
+    "pot_rack": [(0.0, 1.1, ("clay_pot", "jug", "plate", "bucket", "iron_knife"))],
+    "spice_rack": [(0.0, 1.1, ("spices", "salt", "sugar", "tea_leaves", "coffee_beans", "honey_jar", "flour"))],
+    "coat_stand": "clothes", "clothes_rail": "clothes", "mannequin": "clothes", "hanging_goods": "goods",
+}
+GOODS_HUNG = {
+    "bread": ("bread", "rye_bread", "sweet_roll"), "vegetables": ("onion", "carrot", "cabbage", "pumpkin_slice"), "fruit": ("apple", "pear", "grapes"), "fish": ("raw_trout", "raw_cod", "raw_eel"),
+    "meat": ("raw_beef", "raw_pork", "raw_mutton", "raw_venison", "raw_rabbit"), "cheese": ("cheddar", "brie", "goat_cheese"), "sweets": ("sweet_roll", "honey_jar", "sugar"), "cans": ("canned_beans", "ration"),
+    "bottles": ("wine", "ale", "cider", "glass_bottle"), "jars": ("honey_jar", "spices", "salt"), "cloth": ("cloth_linen", "cloth_wool", "cloth_cotton", "thread"), "books": ("book", "book_blank", "newspaper"),
+    "tools": ("iron_hammer", "iron_saw", "iron_knife", "rope"), "pots": ("clay_pot", "jug", "bucket"), "flowers": ("bouquet", "wreath", "seed_flower"), "herbs": ("tea_leaves", "spices", "healing_salve"),
+    "jewels": ("ring_silver", "pendant", "necklace"), "clocks": ("pocket_watch", "clockwork", "spring"), "hats": ("cloth_wool", "feather"), "shoes": ("leather", "thread"), "toys": ("toy_doll", "toy_horse", "dice"),
+    "candles": ("candle", "beeswax", "tallow"), "paper": ("paper", "ink", "parchment"), "guns": ("ammo_pistol", "ammo_rifle", "gunpowder"), "gears": ("gear", "spring", "wire"), "spices": ("spices", "salt", "sugar"),
+    "grain": ("wheat", "barley", "flour"), "wool": ("wool", "thread", "cloth_wool"), "leather": ("leather", "hide"), "crockery": ("plate", "jug", "goblet"), "medicine": ("bandage", "splint", "healing_salve"),
+    "radios": ("wire", "battery_pack", "spring"), "limbs": ("android_part", "wire", "servo_core"), "scrap": ("scrap_metal", "wire", "gear"),
+}
+
+
 def _maxs(item):
     return 1 if item["k"].startswith("cloth:") else I.stack_size(item["k"])
 
@@ -499,7 +522,7 @@ class Interact:
             print("on_lock error", e)
 
     # ------------------------------------------------------------------ containers
-    def _loot(self, e, bid, tile, rng):
+    def _loot(self, e, bid, tile, rng, meta=0):
         """What a container holds the first time anyone opens it."""
         furn = B.FURNITURE[bid]
         kind = (e or {}).get("kind")
@@ -529,6 +552,26 @@ class Interact:
                 add(rng.choice(WRECK), rng.randint(1, 3))
             if rng.random() < 0.18:
                 add(rng.choice(["gem_ruby", "gold_nugget", "ring_silver", "map_scroll", "lockpick", "pocket_watch"]))
+            return out
+        rack = RACKS.get(B.BLOCKS[bid].get("kit"))
+        if rack is not None and rack != "clothes":
+            t = self.s.town_by_id.get(str((e or {}).get("key", "")).split(":")[0]) or {}
+            tech = float(t.get("tech", 0.4) or 0.4)
+            if rack == "goods":
+                pool = GOODS_HUNG.get(KIT.GOODS[meta >> 2] if meta >> 2 < len(KIT.GOODS) else "", ("rope", "candle"))
+            else:
+                pool = [k for lo, hi, ks in rack for k in ks if lo <= tech <= hi]
+            for k in rng.sample(list(pool), min(len(pool), rng.randint(1, max(1, B.CONTAINER[bid] - 1)))):
+                add(k, rng.randint(1, min(4, I.stack_size(k))))
+            return out
+        if rack == "clothes":
+            # coats and hats by the door; on a rail or a tailor's dummy what one wears over everything else
+            culture = (self.s.world.plot_culture(e["key"]) if e and e.get("key") else None) or "hearth"
+            slots = ("jacket", "hat", "jacket") if B.BLOCKS[bid]["kit"] == "coat_stand" else ("outer_top", "outer_bottom", "jacket", "hat", "outer_top", "jacket")
+            for slot in slots[:max(1, min(len(slots), B.CONTAINER[bid] - 1))]:
+                key = C.pick(slot, rng, rng.choice("mf"), {"casual": 0.6, "practical": 0.5, "formal": 0.25 * tier}, None, culture, min(4, tier), "autumn")
+                if key:
+                    out.append(C.garment(key, rng, rng.randint(1, 3)))
             return out
         if furn == "wardrobe":
             wealth = min(4, tier)
@@ -587,7 +630,7 @@ class Interact:
             rng = random.Random(hash64(self.s.seed, x, y, z, "loot"))
             size = B.CONTAINER[bid]
             inv = [None] * size
-            for i, it in enumerate(self._loot(e, bid, tile, rng)[:size]):
+            for i, it in enumerate(self._loot(e, bid, tile, rng, w.get_meta(x, y, z))[:size]):
                 inv[i] = it
             nt = dict(tile or {})
             nt.pop("loot", None)
