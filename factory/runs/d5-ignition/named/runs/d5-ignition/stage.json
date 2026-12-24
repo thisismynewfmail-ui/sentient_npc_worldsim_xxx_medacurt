@@ -11,8 +11,8 @@
   }
  },
  "id": "d5-ignition",
- "run": "wf_fb27e759-512",
- "started": "2026-12-23T23:50:34.970Z",
+ "run": "wf_977896ac-a79",
+ "started": "2026-12-24T23:40:34.045Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "ab0490c209291b747",
+   "a804e5c158350fd5c",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d5-ignition",
- "head": "8dfd36d04bc30821c266d4c5b31afc91e4a644c4",
- "uncommitted": 0,
- "as_of": "2026-12-23T23:59Z"
+ "head": "4bbf0e022f5d42878d511a304c3db962a8b88336",
+ "uncommitted": 2,
+ "as_of": "2026-12-24T23:49Z"
 }

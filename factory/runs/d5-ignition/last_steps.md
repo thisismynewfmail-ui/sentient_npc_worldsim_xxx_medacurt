@@ -1,63 +1,92 @@
-# d5-ignition: the last steps of the agent that had not finished (stage: repair 1; run wf_fb27e759-512; written 2026-12-23T23:59Z)
+# d5-ignition: the last steps of the agent that had not finished (stage: repair 1; run wf_977896ac-a79; written 2026-12-24T23:49Z)
 
-## agent ab0490c209291b747
+## agent a804e5c158350fd5c
 
-- GOT   ======= /     block={"id": 573, "label": "Spark Gallery", "shape": "stool", "rgb": (196, 150, 70), "light": 5}, /     slots=4, holds=True, capacity=True, pose="ignition", crowned=False, care=False, free_label="Lift the straps", /     draw=0.01, idle=0.0, shed=2, /    
-- GOT   <persisted-output> / Output too large (35.1KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tool-results/bbksd7f3u.txt /  / Preview (start and end): / // kind_ignition.js - the Spark G
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; git -C $W worktree list | grep d5-ign; cd $S/wt && git status --short | head; mv tools/_i_* $S/ 2>/dev/null; git checkout -q -- . ; git checkout -q --detach fp/d5-ignition && git log -1 --oneline && W=$W T=$S/wt timeout 110 python3 -B $S/mut.py; git status --short
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; $F/plan/bin/hrun 2>&1 | head; uptime; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; ls tests/test_hollow_*.py | xargs -n1 basename | tr '\n' ' '; git show-ref | grep -E "wp23|wp28|wp30|wp29"; ls $F/runs/devkit/demo/client; grep -n "check_fit\|check_pose" -r $F/runs/devkit/05_client.md | head -6; tail -80 $F/runs/devkit/LESSONS.md | cut -c1-420
-- GOT   /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition     8dfd36d0 [fp/d5-ignition] / /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/base                           90af7d5a (detached HEAD) / /tmp/claude-0/s/700943689241/scratchpad/d5-
-- GOT   usage: hrun <package> <light|heavy|timed|browser> <timeout_s> <script.py|cmd> [args...] /  23:52:56 up 5 min,  0 user,  load average: 12.71, 4.54, 1.65 / test_hollow_aliens.py test_hollow_background.py test_hollow_biomech.py test_hollow_body_devices.py test_hollow
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; sed -i 's#suites.txt#suites2.txt#' $S/suites.sh; bash $S/suites.sh; cat $S/suites2.txt | sed 's/log=.*//'
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; bash $S/pics.sh r6; cd $S/wt; git status --short
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W; ls -la $F/out/d5-ignition/r5; sed -n 400,560p sentient/hollow/dev_ignition.py | cut -c1-230; cat $F/runs/d5-ignition/report.md | tail -40; git log -1 --format='%h %cd %s' fp/wp28; git log -1 --format='%h %cd %s' fp/wp28-b2; ls $F/runs/devkit/demo/look
-- GOT   Command running in background with ID: bthgxqnep. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks/bthgxqnep.output. If it exits while you are still working you will be notified,
-- GOT   Command running in background with ID: bqm8w98q0. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks/bqm8w98q0.output. If it exits while you are still working you will be notified,
-- GOT   total 15980 / drwxr-xr-x  2 root root    4096 Dec 23 12:48 . / drwxr-xr-x 34 root root    4096 Dec 23 12:47 .. / -rw-r--r--  1 root root  636460 Dec 23 12:49 fx.png / -rw-r--r--  1 root root 6579898 Dec 23 12:49 ignition.png / -rw-r--r--  1 root root  848794 Dec 23 12:4
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cat $S/world.txt; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs; grep -v "^ok" $L/125854_7201_test_hollow_kind.log | cut -c1-600; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; sed -n 3578,3615p sentient/hollow/panel.py; git log --oneline -3 -- tests/kinds/__init__.py tests/kinds/_world.py; grep -n '"a"\]' tests/kinds/__init__.py tests/kinds/_world.py | head; grep -n "def _near" -A22 sentient/hollow/devices.py sentient/hollow/panel.py | head -60
-- DID   Bash:  | sleep 100; S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; sed 's/log=.*//' $S/suites2.txt; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r6; uptime
-- GOT   d5-ignition test_hollow_kind rc=1 63s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/125854_7201_test_hollow_kind.log / # hrun d5-ignition heavy 1800 :: python3 -B tests/test_hollow_kind.py --kind ignition --world / # cwd /home/u
-- GOT   [test_hollow_registry.py ] d5-ignition test_hollow_registry rc=0 14s fails=0  / [test_hollow_panel_kind.py --kind ignition] d5-ignition test_hollow_panel_kind rc=1 34s fails=2  / [test_hollow_factory_client.py ] d5-ignition test_hollow_factory_client rc=0 51s fail
-- DID   Bash:  | tail -40 /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/cc450fce-a19c-5799-9cf6-baf8ccb7bf95/tasks/bqm8w98q0.output | cut -c1-300; cat /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/suites2.txt | grep panel_kind; grep -h "FAIL\|a pass <=" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/*panel_kind.log | tail -4 | cut -c1-400; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs | grep -i gallery | head -3; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/verify; grep -n "q0\|q'\|out/" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/verify/patch_gal.py | head
-- GOT   d5-ignition node rc=1 47s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/235306_3976_node.log / total 11212 / drwxr-xr-x  2 root root    4096 Dec 23 23:53 . / drwxr-xr-x 35 root root    4096 Dec 23 23:53 .. / -rw-r--r--  1 root root 
-- DID   Bash:  | tail -15 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/235306_3976_node.log | cut -c1-500; grep -n "q\d\|q\${\|'q'\|/q" /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/wt/tools/_i_gallery.mjs | head; tail -25 /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/pics.py | head -5; diff <(git -C /home/user/sentient_npc_worldsim_xxx_medacurt show 90af7d5a:tools/hollow_devices_gallery.mjs) <(git -C /home/user/sentient_npc_worldsim_xxx_medacurt show factory-next:tools/hollow_devices_gallery.mjs) | head -40
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r6/ignition.png
-- GOT   # cwd /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/wt  root /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/wt  queued 2026-12-23T23:53:06+00:00 / # start 2026-12-23T23:53:06+00:00 on browser3 / out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d
+- DID   Bash: Inspect the stale checkers and run chores on the base | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; D=$F/runs/devkit/demo
+ls $D/look; grep -n "128\|32768\|H =" $S/dk/check.mjs $D/look/*.mjs | cut -c1-200 | head; grep -n "'js'\|\"js\"\|glob\|copy\|hollow\"" $D/look/check_fit.py $D/look/check_pose.py | cut -c1-240; sed -n 1,37p $D/look/check_pose.py | cut -c1-200
+(cd $S/base && git checkout -q --detach factory-next && $F/plan/bin/hrun d5-ignition heavy 1500 tests/test_hollow_chores.py | tail -1 | cut -c1-60; grep "^FAIL" $(ls -t $F/runs/d5-ignition/logs/*hollow_chores.log | head -1) | cut -c1-140)
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/a.png
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/b.png
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/c.png
+- GOT   _device.mjs / _mods.py / check_fit.mjs / check_fit.py / check_pose.mjs / check_pose.py / kind_look.js / pose_demo.js / sketch.mjs / sketch.py / /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/dk/check.mjs:28:const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H)
 - GOT   
-- DID   Bash:  | cd /tmp/claude-0/s/532679847384/scratchpad; python3 -B - <<'E'
-from PIL import Image
-im=Image.open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r6/ignition.png'); print(im.size)
-def c(i): r,k=divmod(i,6); return im.crop((k*512,r*384,k*512+512,r*384+384))
-ids=[0,1,8,32,33,34,36,27,56 if 0 else 28,64,30,31]
-o=Image.new('RGB',(1536,384*4))
-for n,i in enumerate(ids): o.paste(c(i),((n%3)*512,(n//3)*384))
-o.save('crop.png')
+- GOT   
+- GOT   
+- DID   Bash: Find the shaft socket geometry | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; grep -n -i "socket\|shaft" web/js/hollow/kind_ignition.js | cut -c1-420; F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; grep -n "shot = \|const look = " $S/wt/tools/_i_gallery.mjs | cut -c1-300
+- DID   Bash: Update scratch copies of the checkers and run the client gate | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; mkdir -p $S/lk; cp $F/runs/devkit/demo/look/* $S/lk/ 2>/dev/null; sed -i 's/const H = 128/const H = 192/' $S/lk/*.mjs $S/dk/check.mjs; cat $S/lk/_mods.py; cd $S; for a in "$S/dk/run.py --kind ignition --tree $W"; do o=$($F/plan/bin/hrun d5-ignition light 580 $a 2>&1 | tail -1); echo "$o" | sed 's/log=.*//'; l=${o##*log=}; grep -v "^#" $l | tail -22 | cut -c1-240; done; sed 's/log=.*//' $S/suites2.txt | tail -16
+- GOT   3:// hall's shaft. Round its foot stand four pedestals of stacked resin, a globe before each, a hand of light in every globe. / 5:// WHAT EACH PART SHOWS: the shaft that comes up out of the floor, the drums and the belt - st.bs (their pace), st.slip (the / 93:// E
+- GOT   """Shared by check_pose.py, check_fit.py and sketch.py: the browser's modules copied out of a checkout as .mjs (three.js from its / web/lib), a pose module of your own laid over them, and Node run on a script beside them. Reads the checkout, never writes it.""" / 
+- DID   Bash: Read the socket code; run the updated fit and pose checkers | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; sed -n 88,118p web/js/hollow/kind_ignition.js; sed -n 222,250p web/js/hollow/kind_ignition.js; grep -n "strands come up" -B12 tests/kinds/ignition.py | cut -c1-260; cd /tmp/claude-0/s/700943689241/scratchpad/d5-ignition; python3 - <<'E'
+s=open('lk/_mods.py').read()
+a=s.index('    for sub in ("", "hollow"):'); b=s.index('    for f in extra:')
+s=s[:a]+'''    root = os.path.join(repo, "web", "js")
+    for d, _, fs in os.walk(root):
+        sub = os.path.relpath(d, root); sub = "" if sub == "." else sub
+        for fn in fs:
+            if fn.endswith(".js"):
+                src[(sub, fn)] = os.path.join(d, fn)
+''
+- GOT   const g = new THREE.BufferGeometry(); /   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); /   g.setIndex(idx); / 
+- DID   Bash: Read helper signatures and the client check harness | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; grep -n "^const LO\|^const UP\|LO = \|const DR\|rootFlare" web/js/hollow/kind_ignition.js | cut -c1-330; grep -n "export function rootFlare" -B12 -A6 web/js/hollow/biomech.js | cut -c1-260; grep -n "export function sweep" -B8 web/js/hollow/biomech.js | cut -c1-260; sed -n 60,117p tests/kinds/ignition.py | cut -c1-260
+- GOT   25:const BEADS = 3, HALO = 4, CORES = 5 + DISCS + 4 * BEADS + HALO;       // soft lights: the globes, the insulators, the floor's veins, the bolt's air / 57:const LONG = [1, 0.93, 1.05, 0.88]; / 65:const DR = 0.2, LO = [0.56, -1.42], UP = [3.14, -1.08], BW = 0.44;
+- DID   Bash: Turn the socket down into the floor | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; grep -n "beltA" web/js/hollow/kind_ignition.js | head -5 | cut -c1-300; python3 - <<'E'
+p='web/js/hollow/kind_ignition.js'; s=open(p).read()
+a="""      const mouth = latheX([[0, -0.5], [0.12, -0.32], [0.19, -0.05], [0.135, 0.16],"""
+b="""      const mouth = latheX([[0.15, 0.08], [0.135, 0.16],"""
+assert s.count(a)==1; s=s.replace(a,b)
+a="""      for (const [c, l, u, w] of [[-1, 0.5, 0.3, 0.06]"""
+b="""      // (behind the mouth it turns down and goes under, wider as it goes: no end of it lies on the floor)
+      drive.push(sweep([[DIVE[0] + dir.x * 0.17, DIVE[1] + dir.y * 0.17, DIVE[2] + dir.z * 0.17], DIVE, [
+- GOT   152:    const far = q < 0.7, { p: [a0, R, beltA, up, off], sp, own } = plan(variant); / 212:      if (own && !far && k !== 2) { const a = beltA + Math.PI / 2 * (k === 3 ? 3 : k + 1); chitin.push(sweep(spurPath(a, [1, 0.8, 0, 0.93][k]), (t) => 0.075 * Math.pow(1 
+- SAID  Now the check. It measures how deep the chitin goes near where the shaft dives, and it should fail on the old model.
+- DID   Bash: Add the socket check, find the belt angle | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; sed -n 26,56p web/js/hollow/kind_ignition.js | cut -c1-260 | grep -n "plan\|axis\|A0\|beltA" ; grep -n "const plan\|function plan" -A8 web/js/hollow/kind_ignition.js | cut -c1-260; sed -n 245,330p web/js/hollow/kind_ignition.js | grep -n "translate\|return {" | cut -c1-260 | tail -8
+python3 - <<'E'
+p='tests/kinds/ignition.py'; s=open(p).read()
+a="console.log(JSON.stringify(out));"
+b="""// (the socket of the hive's shaft: the lowest chitin round the place where it goes under, from the belt's side: 2.56 m out, 0.52 beside)
+{ const P = K.parts(1, 'inner13').base.chitin, A = AXIS, c = Math.cos(-A), s = Math.sin(-A
+- GOT   5:const plan = (variant) => { const m = /^(inner|outer)(\d*)$/.exec(variant || ''); return { p: POLE[m ? m[1] : 'inner'], own: !m || m[1] === 'inner', sp: m && m[2] ? +m[2] : SP0 }; }; / 10:// spire's foot at FOOT. tile.g.ax names the spire, so both plans find i
+- DID   Bash: Find the belt's angle and the drive's frame | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; grep -n "POLE = " web/js/hollow/kind_ignition.js | cut -c1-300; grep -n "origin" web/js/hollow/kind_ignition.js | head -3 | cut -c1-200; grep -n "ignShaft, S.m" -B8 web/js/hollow/kind_ignition.js | cut -c1-220
+- GOT   29:const POLE = { inner: [Math.PI / 4, 2 * Math.SQRT2, Math.PI, 0, 0], outer: [0, 4, 3 * Math.PI / 8, 0.36, 0.16] }; / 34:// The frame is the ANCHOR's, as the services' points are: the first pedestal of the inner ring stands at the origin and the / 130:  tier: 'he
+- DID   Bash: Prove the check red then green, render again | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; python3 - <<'E'
+import re
+p='tests/kinds/ignition.py'; s=open(p).read()
+a=s.index("// (the socket of the hive's shaft"); b=s.index("console.log(JSON.stringify(out));")
+s=s[:a]+"""// (the socket of the hive's shaft, where that goes under on the belt's side: the lowest of its chitin)
+let low = 9;
+for (const g of K.parts(1, 'inner13').base.chitin) { const P = g.attributes.position; for (let i = 0; i < P.count; i++) if (Math.hypot(P.getX(i) - K.origin[0] + 0.52, P.getZ(i) - K.origin[2] - 2.8) < 0.25) low = Math.min(low, P.getY(i)); }
+out.mouth = +low.toFixed(2);
+"""+s[b:]
+open(p,'w').write(s)
 E
-sed 's/log=.*//' /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/suites2.txt
-- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/crop.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r6/panel_ignition_failing.png
-- GOT   (3072, 4608) / [test_hollow_registry.py ] d5-ignition test_hollow_registry rc=0 14s fails=0  / [test_hollow_panel_kind.py --kind ignition] d5-ignition test_hollow_panel_kind rc=1 34s fails=2  / [test_hollow_factory_client.py ] d5-ignition test_hollow_factory_client 
+export PYTHONDONTWR
+- GOT   NEW / ok   OWN  the shaft's socket goes down into the floor: no end of it lies there (-0.63 m) / ok   ignition (seed 1120275368): 71 ok, 0 failed, 0 skipped, 0.8 s (OWN 0.82) / OLD / FAIL OWN  the shaft's socket goes down into the floor: no end of it lies there (-0.23
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/d.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r9o/ignition.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r9/panel_ignition_failing.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r9/panel_ignition.png
 - GOT   
 - GOT   
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/wt; grep -n "failing" tools/hollow_devices_gallery.mjs tools/*.py | cut -c1-260 | head -20; grep -n "demo" web/js/hollow/kind_ignition.js | cut -c1-300; grep -n "FAIL" -A3 $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/*hollow_chores.log | head -1) | cut -c1-600
-cd /tmp/claude-0/s/532679847384/scratchpad; python3 -B - <<'E'
+- GOT   
+- GOT   
+- SAID  The socket now widens as it goes down, but no cell shows it from behind, where the free end was. I'll take that view before I commit.
+- DID   Bash: Render the socket from three sides | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; python3 - <<'E'
+p='/tmp/claude-0/s/700943689241/scratchpad/d5-ignition/pics.py'; s=open(p).read()
+s=s.replace("add(shot(c, 2.6, Math.PI - 0.5, 0.6, 30), 'shaft from above');","add(shot(c, 2.6, Math.PI - 0.5, 0.6, 30), 'shaft from above'); { const e = [SP[0] - 0.5, SP[1] + 0.15, SP[2] + 2.7]; [0.2, 1.3, 2.4].forEach((q, i) => add(shot(e, 2.4, Math.PI + q - 1.2, 0.45, 30), 'socket ' + i)); }",1)
+open(p,'w').write(s)
+E
+bash $S/pics.sh r10 | tail -1; python3 - <<'E'
 from PIL import Image
-D='/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r6/'
-im=Image.open(D+'ignition.png')
-def c(i): r,k=divmod(i,6); return im.crop((k*512,r*384,k*512+512,r*384+384))
-o=Image.new('RGB',(1536,768))
-o.paste(c(35).resize((1024,768)),(0,0)); o.paste(c(24),
-- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/crop2.png
-- GOT   tools/hollow_devices_gallery.mjs:15://                       day and at night (attachments); the hive's power failing (pw 0.1); a chore (a true-form Wright at the / tools/hollow_devices_gallery.mjs:22://                       (tests/hollowstand.py) with a woman 
+im=Image.open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d5-ignition/r10/ignition.png')
+c=lambda i:im.crop((i%6*512,i//6*384,i%6*512+512,i//6*384+
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/e.png
+- GOT   -rw-r--r--  1 root root   81893 Dec 24 23:48 together.png
 - GOT   
-- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/d5-ignition; cd $S/base; git status --short|head -3; git checkout -q --detach factory-next && git log -1 --format=%h; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $H d5-ignition heavy 1500 tests/test_hollow_chores.py | tail -1 | cut -c1-80; grep "^FAIL" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d5-ignition/logs/*hollow_chores.log | head -1) | cut -c1-120
-cd $S/wt; F=/tmp/claude-0/s/700943689241/scratchpad/factory; for k in check_fit check_pose; do echo "== $k"; python3 -B $F/runs/devkit/demo/look/$k.py --help 2>&1 | head -12; done; cat $S/m2 | head -20; grep -n "check_fit\|check_pose" $S/*.sh $F/runs/d5-ignition
-- DID   Bash:  | sed 's/log=.*//' /tmp/claude-0/s/700943689241/scratchpad/d5-ignition/suites2.txt
-- GOT   be88ae38 / d5-ignition test_hollow_chores rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241 / FAIL on her side in the Hush Cradle (her whole figure turned) the floor rule is off: a long skirt and a gown hang as the / == check_fit / usage: check_fit.py [-h] [--repo REP
-- GOT   [test_hollow_registry.py ] d5-ignition test_hollow_registry rc=0 14s fails=0  / [test_hollow_panel_kind.py --kind ignition] d5-ignition test_hollow_panel_kind rc=1 34s fails=2  / [test_hollow_factory_client.py ] d5-ignition test_hollow_factory_client rc=0 51s fail
-- SAID  Chores red reproduces on plain factory-next: not this package's. Next the devkit gates on the merged tree, both rings.
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H="$F/plan/bin/hrun d5-ignition light 580"; cd $W
-D=$F/runs/devkit/demo
-for a in "$D/client/run.py --kind ignition --tree $W" "$D/look/check_fit.py ignition --repo $W" "$D/look/check_fit.py ignition --repo $W --slot 2" "$D/look/check_pose.py ignition --repo $W" "$D/mind/check_mind.py --kind ignition"; do o=$($H $a 2>&1 | tail -1); echo "$o" | sed 's/log=.*//'; l=${o##*log=}; grep -v "^#" $l | tail -14 | cut -c1-260; done; git status --short
-- GOT   d5-ignition run rc=0 16s fails=0  /      no `out` (where the finished piece lies): a machine that makes or eats something solid gives it (LESSONS.md 138) /      no `in` (where supplies go in): a machine that makes or eats something solid gives it (LESSONS.md 138) / 
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+- DID   Bash: Rebuild the mouth, prove the check, render it | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-ignition; python3 - <<'E'
+p='web/js/hollow/kind_ignition.js'; s=open(p).read()
+a=s.index("      // (the mouth it comes up through: a socket of chitin laid along"); b=s.index("    } else arms.push(sweep([GEAR, DIVE], 0.07")
+s=s[:a]+"""      // (the mouth it comes up through: a ribbed rim round a hole in the floor, low where the shaft lies over it, standing up like a
+      // cowl behind it, and held down by roots; nothing of it lies on the floor with an end of its own)
+      const cowl = (a) => 0.3 + 0.7 * (0.5 + 0.5 * Math.cos(a));                       // its height round about: a 0 behind the shaft
+      const mouth =
+- DID   Read:  | /tmp/claude-0/s/532679847384/scratchpad/e.png
