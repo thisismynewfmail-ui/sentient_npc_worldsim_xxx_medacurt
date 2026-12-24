@@ -1,0 +1,34 @@
+# hrun wp31s-v timed 900 :: python3 -B tests/test_hive_gen2.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  queued 2026-12-24T23:41:01+00:00
+# start 2026-12-24T23:41:02+00:00 on heavy01
+the layout variants of day 20811: 13 small/labor, 9 medium/harvest, 5 large/labor
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+     small/harvest     the queue stamped 56 loaded chunks in 27 steps of 3 ms
+     small/harvest     grid 106 x 99 x 61 = 1.9 MB; compile rot 0 0.027s 56 chunks 14448 runs 4.4 MB, worst chunk 2.15 ms (its runs 0.005 ms, 132 cells); rot 1 0.036s 56 chunks 14448 runs 4.4 MB, worst chunk 2.21 ms (its runs 0.015 ms, 324 cells)
+ok   small/harvest     build 0.71s (41 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14816 full 14665 (nav 0.29s, walkcheck 0.17s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+ok   small/labor       build 0.72s (42 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14816 full 14665 (nav 0.28s, walkcheck 0.17s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+ok   small/archive     build 0.71s (44 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14816 full 14665 (nav 0.33s, walkcheck 0.17s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+ok   small/transport   build 0.79s (48 fixed works)  145 devices (33 of the 33 new kinds)  22 growth slots  capacity 180  walked today 14789 full 14638 (nav 0.31s, walkcheck 0.17s)  per deck [5757, 2744, 2869, 3268]  110284 cells
+ok   small/choir       build 0.76s (43 fixed works)  133 devices (33 of the 33 new kinds)  22 growth slots  capacity 168  walked today 14816 full 14665 (nav 0.32s, walkcheck 0.18s)  per deck [5757, 2771, 2869, 3268]  110275 cells
+     medium/harvest    the queue stamped 56 loaded chunks in 28 steps of 3 ms
+     medium/harvest    grid 124 x 111 x 61 = 2.5 MB; compile rot 0 0.033s 62 chunks 17198 runs 5.1 MB, worst chunk 3.53 ms (its runs 0.262 ms, 5712 cells); rot 1 0.046s 56 chunks 17198 runs 5.1 MB, worst chunk 2.13 ms (its runs 0.006 ms, 158 cells)
+ok   medium/harvest    build 1.00s (57 fixed works)  194 devices (33 of the 33 new kinds)  48 growth slots  capacity 253  walked today 18113 full 17932 (nav 0.44s, walkcheck 0.22s)  per deck [5737, 3298, 3951, 4946]  148155 cells
+ok   medium/labor      build 1.04s (57 fixed works)  187 devices (33 of the 33 new kinds)  55 growth slots  capacity 261  walked today 18099 full 17907 (nav 0.44s, walkcheck 0.22s)  per deck [5737, 3300, 3966, 4904]  148155 cells
+ok   medium/archive    build 1.09s (46 fixed works)  187 devices (33 of the 33 new kinds)  57 growth slots  capacity 242  walked today 18113 full 17947 (nav 0.39s, walkcheck 0.25s)  per deck [5737, 3297, 3967, 4946]  148155 cells
+ok   medium/transport  build 1.05s (46 fixed works)  191 devices (33 of the 33 new kinds)  57 growth slots  capacity 263  walked today 18103 full 17936 (nav 0.38s, walkcheck 0.22s)  per deck [5737, 3289, 3965, 4945]  148159 cells
+ok   medium/choir      build 1.58s (60 fixed works)  186 devices (33 of the 33 new kinds)  56 growth slots  capacity 241  walked today 18111 full 17945 (nav 0.57s, walkcheck 0.32s)  per deck [5737, 3299, 3964, 4945]  148155 cells
+     large/harvest     the queue stamped 56 loaded chunks in 36 steps of 3 ms
+     large/harvest     grid 129 x 111 x 61 = 2.6 MB; compile rot 0 0.036s 62 chunks 17778 runs 5.3 MB, worst chunk 2.13 ms (its runs 0.009 ms, 273 cells); rot 1 0.046s 56 chunks 17778 runs 5.3 MB, worst chunk 2.17 ms (its runs 0.021 ms, 161 cells); rot 2 0.047s 62 chunks 17778 runs 5.3 MB, worst chunk 2.12 ms (its runs 0.006 ms, 273 cells); rot 3 0.048s 56 chunks 17778 runs 5.3 MB, worst chunk 2.12 ms (its runs 0.004 ms, 161 cells)
+ok   large/harvest     build 1.41s (50 fixed works)  244 devices (33 of the 33 new kinds)  51 growth slots  capacity 337  walked today 19113 full 18897 (nav 0.41s, walkcheck 0.23s)  per deck [5737, 3674, 4236, 5250]  155683 cells
+ok   large/labor       build 1.10s (59 fixed works)  238 devices (33 of the 33 new kinds)  57 growth slots  capacity 353  walked today 19099 full 18852 (nav 0.38s, walkcheck 0.22s)  per deck [5737, 3675, 4252, 5188]  155683 cells
+ok   large/archive     build 1.06s (58 fixed works)  237 devices (33 of the 33 new kinds)  60 growth slots  capacity 326  walked today 19113 full 18912 (nav 0.40s, walkcheck 0.22s)  per deck [5737, 3672, 4253, 5250]  155683 cells
+ok   large/transport   build 1.04s (61 fixed works)  248 devices (33 of the 33 new kinds)  59 growth slots  capacity 357  walked today 19091 full 18884 (nav 0.45s, walkcheck 0.22s)  per deck [5737, 3647, 4250, 5250]  155691 cells
+ok   large/choir       build 1.09s (60 fixed works)  236 devices (33 of the 33 new kinds)  59 growth slots  capacity 325  walked today 19111 full 18910 (nav 0.45s, walkcheck 0.25s)  per deck [5737, 3673, 4251, 5249]  155683 cells
+ok   variant 13 SCWR/GNLC small/labor    build 0.73s (39)  133 devices  walked today 14804 full 14653  a spoke shows 26 cells or more  the Long Throat 3.0 or wider  a hall at most 1.09 as far as in the first plan  (11.0 s)
+ok   variant  9 SCRW/LNGC medium/harvest build 1.02s (61)  194 devices  walked today 17995 full 17814  a spoke shows 25 cells or more  the Long Throat 3.0 or wider  a hall at most 1.15 as far as in the first plan  (12.0 s)
+ok   variant  5 WRCS/GNLC large/labor    build 1.13s (58)  238 devices  walked today 19007 full 18760  a spoke shows 25 cells or more  the Long Throat 3.0 or wider  a hall at most 1.23 as far as in the first plan  (13.1 s)
+ok   PD-1: the table builds every one of the 33 new kinds in every size x doctrine (3 x 5); the plans above each built all 33
+ok   the table of 16 layout variants; seeds 1234, 77, 7, 3 are the first plan, 15 more what they were founded as
+
+all v2 blueprint checks passed (30 plans of the first plan, 3 of its variants, 244.2 s)
+# rc=0  244s (after 1s in the queue)

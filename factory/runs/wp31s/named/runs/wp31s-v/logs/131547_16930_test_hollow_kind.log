@@ -1,0 +1,181 @@
+# hrun wp31s-v light 900 :: python3 -B tests/test_hollow_kind.py --all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  queued 2026-12-23T13:15:47+00:00
+# start 2026-12-23T13:15:47+00:00 on light1
+skip berth: U5: its module names no fx of its own
+skip berth: U9: it has no session clock: nobody's end to look at
+skip berth: U-E: its row makes nothing and eats nothing
+skip berth: U-S: a place of recovery: the floor never eases one, and its row has no stops
+skip berth: U-W: no will flag: nothing she does of herself reaches the machine
+skip berth: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip berth: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip berth: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   berth (seed 1505862270): 65 ok, 0 failed, 8 skipped, 1.5 s
+skip frame: U4: 'cold' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip frame: U5 U-E: gems: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip frame: U5 U-E: lumen: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip frame: U9: it has no session clock: nobody's end to look at
+skip frame: U-S: at its stop, body.blood_loss >= 0.32, it goes on with her: med.plasma from 0.0003 to 0.0069, to 0.0003 without the machine - an old kind: v1's own way with her at the end of her strength
+skip frame: U-S: at its stop, body.consciousness < 0.3, it goes on with her: body.thirst from 0.1514 to 0.1935, to 0.1730 without the machine; med.plasma from 0.0017 to 0.0737, to 0.0017 without the machine - an old kind: v1's own way with her at the end of her strength
+skip frame: U-W: no will flag: nothing she does of herself reaches the machine
+skip frame: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip frame: U-M: faint, cold: not reached by the generic scenes (an old kind: test_hollow_captive_mind.py sec_modes)
+skip frame: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip frame: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   frame (seed 1702742727): 84 ok, 0 failed, 13 skipped, 2.8 s
+skip cocoon: U4: 'crack' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip cocoon: U5 U-E: geodes: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip cocoon: U5: fx hollow_crack is named in its module and never sent in 19 scenes - an old kind: its own suite brings it on
+skip cocoon: U-S: once a player's hand has stopped it, it goes on with her: med.bone from 0.9983 to 0.9843, to 0.9983 without the machine - an old kind: v1's own way with her at the end of her strength
+skip cocoon: U-W: no will flag: nothing she does of herself reaches the machine
+skip cocoon: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip cocoon: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip cocoon: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   cocoon (seed 450982425): 75 ok, 0 failed, 9 skipped, 1.9 s
+skip loom: U3: med.strain rose to 1.0000; its cap is 0.85 - an old kind: nothing in it stops there, its Keepers take her out at that mark (exit [{'any': [[['med.strain', '>=', 0.6]], [['body.energy', '<', 0.12]]]}])
+skip loom: U5 U-E: plates: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip loom: U5 U-E: silk: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip loom: U5 U-E: lumen: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip loom: U-E: crowns: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+skip loom: U-S: once a player's hand has stopped it, it goes on with her: med.strain from 0.0030 to 0.0280, to 0.0030 without the machine - an old kind: v1's own way with her at the end of her strength
+skip loom: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip loom: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip loom: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   loom (seed 807368473): 86 ok, 0 failed, 12 skipped, 1.6 s
+skip memory: U4: 'taken_face' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip memory: U5 U-E: faces: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip memory: U9: at the end of 1 session the kind itself reads 2 and writes 2 (1 out; with the framework's 2 and 2) - an old kind: its own bg reads and writes the record too (background.io: WP-21)
+skip memory: U-W: shield 1.0 against 0.0: made faces 0 against 1, x 0.000; reads says x (1 - 0.7 shield), x 0.3 - an old kind: v1 puts it on a random draw or on what it hands on in its own way
+skip memory: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip memory: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip memory: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   memory (seed 1236199937): 69 ok, 0 failed, 8 skipped, 1.4 s
+skip cradle: U2: med.hush: the worst woman has nothing of it to mend
+skip cradle: U4: 'pulse' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip cradle: U9: it has no session clock: nobody's end to look at
+skip cradle: U-S: a place of recovery: the floor never eases one, and its row has no stops
+skip cradle: U-W: no will flag: nothing she does of herself reaches the machine
+skip cradle: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip cradle: U-M: wake_panic: not reached by the generic scenes (an old kind: test_hollow_captive_mind.py sec_modes)
+skip cradle: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip cradle: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   cradle (seed 1584024674): 81 ok, 0 failed, 9 skipped, 2.5 s
+skip organ: U2: body.pain moved +0.0265 in 1.00 gh; the row documents no such field (med={"hoarse": {"cap": 0.85, "in": 0.06}}) - an old kind: its row names v1's table only
+skip organ: U3: med.hoarse rose to 1.0000; its cap is 0.85 - an old kind: nothing in it stops there, its Keepers take her out at that mark (exit [[['med.hoarse', '>=', 0.85]]])
+skip organ: U4: no word of its own: its module sends none of captive_mind.EVENTS
+skip organ: U5 U-E: reach: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip organ: U9: it has no session clock: nobody's end to look at
+skip organ: U-S: once a player's hand has stopped it, it goes on with her: med.hoarse from 0.0036 to 0.0336, to 0.0036 without the machine - an old kind: v1's own way with her at the end of her strength
+skip organ: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip organ: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip organ: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   organ (seed 736924250): 69 ok, 0 failed, 10 skipped, 1.3 s
+skip dynamo: U2: body.pain moved +0.1042 in 1.00 gh; the row documents no such field (med={"strain": {"cap": 0.85, "in": 0.07}}) - an old kind: its row names v1's table only
+skip dynamo: U3: med.strain rose to 1.0000; its cap is 0.85 - an old kind: nothing in it stops there, its Keepers take her out at that mark (exit [{'any': [[['med.strain', '>=', 0.6]], [['body.energy', '<', 0.12]]]}])
+skip dynamo: U-E: crowns: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+skip dynamo: U-S: at its stop, body.energy < 0.08, it goes on with her: med.strain from 0.0042 to 0.1092, to 0.0042 without the machine - an old kind: v1's own way with her at the end of her strength
+skip dynamo: U-S: once a player's hand has stopped it, it goes on with her: med.strain from 0.0042 to 0.0392, to 0.0042 without the machine - an old kind: v1's own way with her at the end of her strength
+skip dynamo: U-W: resist changes nothing of the machine or of her in an hour (reads: her own legs fought (her gait; no rate reads it in v1)) - an old kind: v1's own way with her will
+skip dynamo: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip dynamo: U-M: stumble: not reached by the generic scenes (an old kind: test_hollow_captive_mind.py sec_modes)
+skip dynamo: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip dynamo: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   dynamo (seed 1135183744): 86 ok, 0 failed, 10 skipped, 3.7 s
+skip maw: U5: no file under web/js names hollow_maw: nobody will see it - an old kind: v1's client never drew it
+skip maw: U9: 47.6 game hours out of the world: the kind itself reads 2 records and writes 2 (1 were let out in it) - an old kind: its own bg reads and writes the record too (background.io: WP-21)
+skip maw: U9: it has no session clock: nobody's end to look at
+skip maw: U-E: its row makes nothing and eats nothing
+skip maw: U-W: no will flag: nothing she does of herself reaches the machine
+skip maw: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip maw: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip maw: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   maw (seed 1276849342): 69 ok, 0 failed, 8 skipped, 0.9 s
+skip vine: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip vine: U4: it holds nobody: no word of it reaches anyone
+skip vine: U-W: no will flag: nothing she does of herself reaches the machine
+skip vine: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip vine: MIND: it holds nobody: no mind
+skip vine: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   vine (seed 808087949): 31 ok, 0 failed, 14 skipped, 0.2 s
+skip echo: U5: its module names no fx of its own
+skip echo: U-E: voices: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+skip echo: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip echo: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip echo: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   echo (seed 2110810524): 68 ok, 0 failed, 5 skipped, 1.6 s
+skip skinvat: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip skinvat: U4: it holds nobody: no word of it reaches anyone
+skip skinvat: U5: fx hollow_mask is named in its module and never sent in 0 scenes - an old kind: its own suite brings it on
+skip skinvat: U-E: faces, lumen: an old fixture, at work only now and then (economy.V1_ACTIVE)
+skip skinvat: U-W: no will flag: nothing she does of herself reaches the machine
+skip skinvat: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip skinvat: MIND: it holds nobody: no mind
+skip skinvat: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   skinvat (seed 173644724): 27 ok, 0 failed, 16 skipped, 0.1 s
+skip rest: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip rest: U4: it holds nobody: no word of it reaches anyone
+skip rest: U5: its module names no fx of its own
+skip rest: U8: nothing of it runs out of the world (no work, no bg)
+skip rest: U-E: ichor: an old fixture, at work only now and then (economy.V1_ACTIVE)
+skip rest: U-W: no will flag: nothing she does of herself reaches the machine
+skip rest: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip rest: MIND: it holds nobody: no mind
+skip rest: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   rest (seed 1949688564): 25 ok, 0 failed, 17 skipped, 0.1 s
+skip nexus: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip nexus: U4: it holds nobody: no word of it reaches anyone
+skip nexus: U5: its module names no fx of its own
+skip nexus: U8: nothing of it runs out of the world (no work, no bg)
+skip nexus: U-E: its row makes nothing and eats nothing
+skip nexus: U-W: no will flag: nothing she does of herself reaches the machine
+skip nexus: U-C: wall: no hook 'wall' of nexus, and the generic one is in chores.py (WP-23), which the game does not have yet
+skip nexus: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip nexus: MIND: it holds nobody: no mind
+skip nexus: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   nexus (seed 214448986): 23 ok, 0 failed, 18 skipped, 0.2 s
+skip tally: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip tally: U4: it holds nobody: no word of it reaches anyone
+skip tally: U-E: census: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+skip tally: U-W: no will flag: nothing she does of herself reaches the machine
+skip tally: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip tally: MIND: it holds nobody: no mind
+ok   tally (seed 849030575): 143 ok, 0 failed, 14 skipped, 1.5 s
+skip carillon: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip carillon: U4: it holds nobody: no word of it reaches anyone
+skip carillon: U-E: sap: the row eats 0.002 a game hour and nothing was drawn in one: a use by the event (its own checks count it)
+skip carillon: U-W: no will flag: nothing she does of herself reaches the machine
+skip carillon: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip carillon: MIND: it holds nobody: no mind
+ok   carillon (seed 583726451): 118 ok, 0 failed, 14 skipped, 1.3 s
+stub carousel: its row is not live (sentient/hollow/kspec/carousel.py), no hive builds one: not run (--kind carousel runs it as if it were)
+stub shelfward: its row is not live (sentient/hollow/kspec/shelfward.py), no hive builds one: not run (--kind shelfward runs it as if it were)
+stub censer: its row is not live (sentient/hollow/kspec/censer.py), no hive builds one: not run (--kind censer runs it as if it were)
+stub lavage: its row is not live (sentient/hollow/kspec/lavage.py), no hive builds one: not run (--kind lavage runs it as if it were)
+stub drover: its row is not live (sentient/hollow/kspec/drover.py), no hive builds one: not run (--kind drover runs it as if it were)
+stub consoler: its row is not live (sentient/hollow/kspec/consoler.py), no hive builds one: not run (--kind consoler runs it as if it were)
+stub mimic: its row is not live (sentient/hollow/kspec/mimic.py), no hive builds one: not run (--kind mimic runs it as if it were)
+stub lexicon: its row is not live (sentient/hollow/kspec/lexicon.py), no hive builds one: not run (--kind lexicon runs it as if it were)
+stub ignition: its row is not live (sentient/hollow/kspec/ignition.py), no hive builds one: not run (--kind ignition runs it as if it were)
+stub lung: its row is not live (sentient/hollow/kspec/lung.py), no hive builds one: not run (--kind lung runs it as if it were)
+stub orrery: its row is not live (sentient/hollow/kspec/orrery.py), no hive builds one: not run (--kind orrery runs it as if it were)
+stub spinneret: its row is not live (sentient/hollow/kspec/spinneret.py), no hive builds one: not run (--kind spinneret runs it as if it were)
+stub thorn: its row is not live (sentient/hollow/kspec/thorn.py), no hive builds one: not run (--kind thorn runs it as if it were)
+stub bellows: its row is not live (sentient/hollow/kspec/bellows.py), no hive builds one: not run (--kind bellows runs it as if it were)
+stub bloom: its row is not live (sentient/hollow/kspec/bloom.py), no hive builds one: not run (--kind bloom runs it as if it were)
+stub orchard: its row is not live (sentient/hollow/kspec/orchard.py), no hive builds one: not run (--kind orchard runs it as if it were)
+stub arbour: its row is not live (sentient/hollow/kspec/arbour.py), no hive builds one: not run (--kind arbour runs it as if it were)
+stub inmost: its row is not live (sentient/hollow/kspec/inmost.py), no hive builds one: not run (--kind inmost runs it as if it were)
+stub lattice: its row is not live (sentient/hollow/kspec/lattice.py), no hive builds one: not run (--kind lattice runs it as if it were)
+stub murmur: its row is not live (sentient/hollow/kspec/murmur.py), no hive builds one: not run (--kind murmur runs it as if it were)
+stub galvanic: its row is not live (sentient/hollow/kspec/galvanic.py), no hive builds one: not run (--kind galvanic runs it as if it were)
+stub stepmill: its row is not live (sentient/hollow/kspec/stepmill.py), no hive builds one: not run (--kind stepmill runs it as if it were)
+stub galley: its row is not live (sentient/hollow/kspec/galley.py), no hive builds one: not run (--kind galley runs it as if it were)
+stub yoke: its row is not live (sentient/hollow/kspec/yoke.py), no hive builds one: not run (--kind yoke runs it as if it were)
+stub palate: its row is not live (sentient/hollow/kspec/palate.py), no hive builds one: not run (--kind palate runs it as if it were)
+stub somnarium: its row is not live (sentient/hollow/kspec/somnarium.py), no hive builds one: not run (--kind somnarium runs it as if it were)
+stub mindseye: its row is not live (sentient/hollow/kspec/mindseye.py), no hive builds one: not run (--kind mindseye runs it as if it were)
+stub mirrorhands: its row is not live (sentient/hollow/kspec/mirrorhands.py), no hive builds one: not run (--kind mirrorhands runs it as if it were)
+stub throatway: its row is not live (sentient/hollow/kspec/throatway.py), no hive builds one: not run (--kind throatway runs it as if it were)
+stub vigil: its row is not live (sentient/hollow/kspec/vigil.py), no hive builds one: not run (--kind vigil runs it as if it were)
+stub ganglion: its row is not live (sentient/hollow/kspec/ganglion.py), no hive builds one: not run (--kind ganglion runs it as if it were)
+16 kinds: 1119 ok, 0 failed, 185 skipped, 22.6 s of CPU; 31 stubs, not run
+# rc=0  19s (after 0s in the queue)

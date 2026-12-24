@@ -1,0 +1,5 @@
+# hrun wp31s-v light 900 :: python3 -B tests/test_hive_v1_pin.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  queued 2026-12-23T13:15:43+00:00
+# start 2026-12-23T13:15:43+00:00 on light1
+ok   v1 frozen: 34 pinned digests match (build_hive over 2 seeds x 5 doctrines x 3 sizes, compile_hive at 4 rotations)
+# rc=0  4s (after 0s in the queue)

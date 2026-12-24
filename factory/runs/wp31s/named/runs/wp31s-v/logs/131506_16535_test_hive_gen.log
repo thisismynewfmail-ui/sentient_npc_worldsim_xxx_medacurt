@@ -1,0 +1,25 @@
+# hrun wp31s-v heavy 1800 :: python3 -B tests/test_hive_gen.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-wp31s  queued 2026-12-23T13:15:06+00:00
+# start 2026-12-23T13:15:06+00:00 on heavyY
+ok   30 hives built (slowest 85 ms), each twice: identical
+     harvest/small/1234       57 devices  capacity  52   8041 walkable cells (nav 0.58 s, walkcheck 0.14 s)  18274 open cells lined
+     harvest/medium/1234      86 devices  capacity  80   7980 walkable cells (nav 0.63 s, walkcheck 0.15 s)  18222 open cells lined
+     harvest/large/1234      112 devices  capacity 100   7947 walkable cells (nav 0.64 s, walkcheck 0.22 s)  18143 open cells lined
+     labor/small/1234         56 devices  capacity  53   8037 walkable cells (nav 0.84 s, walkcheck 0.23 s)  18271 open cells lined
+     labor/medium/1234        85 devices  capacity  81   7976 walkable cells (nav 0.85 s, walkcheck 0.23 s)  18219 open cells lined
+     labor/large/1234        111 devices  capacity 101   7943 walkable cells (nav 0.76 s, walkcheck 0.21 s)  18140 open cells lined
+     archive/small/1234       56 devices  capacity  51   8040 walkable cells (nav 0.63 s, walkcheck 0.17 s)  18272 open cells lined
+     archive/medium/1234      85 devices  capacity  79   7979 walkable cells (nav 0.73 s, walkcheck 0.19 s)  18220 open cells lined
+     archive/large/1234      111 devices  capacity  99   7946 walkable cells (nav 0.73 s, walkcheck 0.22 s)  18141 open cells lined
+     transport/small/1234     65 devices  capacity  60   8014 walkable cells (nav 0.73 s, walkcheck 0.16 s)  18197 open cells lined
+     transport/medium/1234    88 devices  capacity  82   7968 walkable cells (nav 0.70 s, walkcheck 0.18 s)  18188 open cells lined
+     transport/large/1234    120 devices  capacity 108   7923 walkable cells (nav 0.62 s, walkcheck 0.18 s)  18077 open cells lined
+     choir/small/1234         55 devices  capacity  50   8041 walkable cells (nav 0.75 s, walkcheck 0.22 s)  18272 open cells lined
+     choir/medium/1234        83 devices  capacity  77   7980 walkable cells (nav 0.75 s, walkcheck 0.31 s)  18220 open cells lined
+     choir/large/1234        108 devices  capacity  96   7947 walkable cells (nav 0.80 s, walkcheck 0.18 s)  18141 open cells lined
+     PathSearch harvest/small from the gate (4.7 s): nexus 7094 nodes/91 steps, berth 6712 nodes/110 steps, cradle 10460 nodes/115 steps, stand 6475 nodes/92 steps, echo 4149 nodes/86 steps, memory 4146 nodes/87 steps, frame 8101 nodes/104 steps, pen 34 nodes/26 steps, dynamo 3681 nodes/75 steps, rest 400 nodes/28 steps, loom 5472 nodes/92 steps
+     PathSearch harvest/medium from the gate (5.3 s): nexus 7069 nodes/91 steps, berth 6690 nodes/110 steps, cradle 10440 nodes/115 steps, stand 6474 nodes/92 steps, echo 4130 nodes/86 steps, memory 4124 nodes/87 steps, frame 8081 nodes/104 steps, pen 34 nodes/26 steps, dynamo 3681 nodes/75 steps, rest 400 nodes/28 steps, loom 5452 nodes/92 steps
+     PathSearch harvest/large from the gate (5.6 s): nexus 7069 nodes/91 steps, berth 6656 nodes/110 steps, cradle 10431 nodes/115 steps, stand 6474 nodes/92 steps, echo 4336 nodes/87 steps, memory 4411 nodes/88 steps, frame 8070 nodes/104 steps, pen 34 nodes/26 steps, dynamo 3681 nodes/75 steps, rest 400 nodes/28 steps, loom 5452 nodes/92 steps
+
+all hive blueprint checks passed (81.2 s)
+# rc=0  81s (after 0s in the queue)
