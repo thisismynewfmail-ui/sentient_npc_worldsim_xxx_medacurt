@@ -765,30 +765,30 @@ class Kin:
             yield 1.6
 
     # ------------------------------------------------------------------ asked, by a person
-    TELL = re.compile(r"\b(?i:tell|say to|let)\s+([A-Z][\w'-]+(?:\s+\d+\b)?)\s*(?:know\s+)?(?:that\s+|to\s+say\s+|,\s*|:\s*)?[\"\u201c]?(.{3,160}?)[\"\u201d]?\s*$")
-    GO = re.compile(r"\b(?i:visit|go and see|go see|look in on)\s+([A-Z][\w'-]+(?:\s+\d+\b)?)")
-
-    def named(self, n, nm):
-        """The nearest who goes by that name: the whole of it ("Nova 67"), or what they are called by ("Nova")."""
-        nm = " ".join(nm.lower().split())
-        about = sorted((q for q in self.mgr.active.values() if q is not n and q.alive), key=lambda q: math.dist(q.pos, n.pos))
-        return next((q for q in about if q.d["first"].lower() == nm), None) or next((q for q in about if q.d["first"].lower().split()[:1] == [nm]), None)
+    TELL = re.compile(r"\b(?i:tell|say to|let)\s+(\x00)\s*(?:know\s+)?(?:that\s+|to\s+say\s+|,\s*|:\s*)?[\"\u201c]?(.{3,160}?)[\"\u201d]?\s*$")
+    GO = re.compile(r"\b(?i:visit|go and see|go see|look in on)\s+(\x00)(?!\w)")
 
     def heard(self, n, who, text, now):
         """"Tell Dorothea I'm coming back", "go and see Tess": {"say", ...} or None (it was not that)."""
         if not able(n):
             return None
-        m1, m2 = self.TELL.search(text or ""), self.GO.search(text or "")
-        nm = (m1 or m2).group(1) if (m1 or m2) else None
-        if not nm:
-            return None
-        o, words = self.named(n, nm), m1.group(2).strip() if m1 else ""
-        if o is None and nm[-1].isdigit():                     # ("Tell Nova 2 more are coming": the number is no part of the name)
-            nm, k = nm.rsplit(None, 1)
-            o, words = self.named(n, nm), k + " " + words
+        # (by name, and a name can be two words: "Nova 56", "Edith and Others".  The longest that fits, then the nearest of that name -
+        # and if nobody's whole name is in it, whoever is called that for short: "Nova")
+        m1 = m2 = o = None
+        about = sorted((q for q in self.mgr.active.values() if q is not n and q.alive and q.d["first"]), key=lambda q: (-len(q.d["first"]), math.dist(q.pos, n.pos)))
+        for q, nm in [(q, q.d["first"]) for q in about] + [(q, q.d["first"].split()[0]) for q in about if " " in q.d["first"]]:
+            i = (text or "").lower().find(nm.lower())
+            if i < 0:
+                continue
+            t = text[:i] + "\x00" + text[i + len(nm):]
+            m1, m2 = self.TELL.search(t) if not t[i + 1:i + 2].isalnum() else None, self.GO.search(t)
+            if m1 or m2:
+                o = q
+                break
         if o is None:
             return None
         if m1:
+            words = m1.group(2).strip()
             n.ad.setdefault("words", []).append([o.id, who, words.rstrip("."), round(now, 1)])
             del n.ad["words"][:-4]
             n.d["kin_due"] = 0

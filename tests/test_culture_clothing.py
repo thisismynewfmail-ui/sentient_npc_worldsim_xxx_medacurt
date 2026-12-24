@@ -5,7 +5,8 @@ and checks that
 
   * every new garment is well formed: a real slot, sex, wealth range, warmth, formality and palette, body coverage
     that fits its cut (a yukata covers chest, belly, back, pelvis, buttocks and thighs), kits and uniforms that
-    make sense - and a shape the browser can paint (the kinds, styles and options are looked up in web/js/skin.js);
+    make sense - and a shape the browser can paint (the kinds, styles and options are looked up in web/js/skin.js, and in
+    web/js/folk/, which draws the people);
   * neo and elder people of either sex, every wealth tier (0-4), every age (child, teen, adult, old) and every
     season always get a complete outfit - every base slot filled, or a one-piece robe or dress in place of the
     trousers - that covers what a public place expects covered, and is warm enough in winter;
@@ -29,9 +30,12 @@ and checks that
     and work, and are dressed exactly the same after a save and a reload; then a night with the clock running forward:
     everyone in bed in nightwear, everyone up dressed by mid-morning, every change of clothes sent, nothing doubled
     (skip this part with "quick");
-  * the older peoples are unchanged: they never wear a neo or elder garment, and their outfits are exactly what
-    they were before the generation-2 clothes were added (a fingerprint of thousands of seeded outfits,
-    tests/golden_clothes.json; re-record with "record" only when their clothes are changed on purpose).
+  * the older peoples never wear a neo or elder garment, and the ordinary tailoring their outfits begin with is exactly what
+    it was before the generation-2 clothes were added (a fingerprint of thousands of seeded outfits,
+    tests/golden_clothes.json; re-record with "record" only when that is changed on purpose);
+  * every people has clothes of its own (clothing.py FOLK) that nobody else wears: all of them are worn by somebody, what is put
+    on over the ordinary outfit leaves it complete and decent, work clothes stay work clothes, a child's stay a child's, and the
+    same person is always dressed the same; the trims they name exist in the browser (web/js/folk/deco.js).
 
     python3 tests/test_culture_clothing.py           (check, about 2-3 minutes)
     python3 tests/test_culture_clothing.py quick     (without the live simulation, about 15 s)
@@ -108,7 +112,16 @@ def canon(outfit):
 
 
 def fingerprint(culture, n=400):
-    """Seeded outfits, wardrobes, nightwear and shop picks of one people, hashed."""
+    """Seeded outfits, wardrobes, nightwear and shop picks of one people, hashed - as the ordinary tailoring gives them (what their own
+    people make goes on over that: dress_own)."""
+    own, C.dress_own = C.dress_own, lambda outfit, *a, **k: outfit
+    try:
+        return _fingerprint(culture, n)
+    finally:
+        C.dress_own = own
+
+
+def _fingerprint(culture, n):
     rng = random.Random("clothes-of-" + culture)
     rec = []
     for _ in range(n):
@@ -209,7 +222,7 @@ def people(culture, n, seed):
 # ------------------------------------------------------------------ the checks
 def check_catalogue():
     # the words the skin painter knows: quoted names, option reads (s.obi), keys of its lookup tables (hip: 10)
-    skin = open(os.path.join(ROOT, "web", "js", "skin.js"), encoding="utf-8").read()
+    skin = "\n".join(open(os.path.join(ROOT, "web", "js", *f), encoding="utf-8").read() for f in (("skin.js",), ("folk", "wear.js"), ("folk", "hats.js"), ("folk", "deco.js")))
     known = set(re.findall(r"'([a-z_]+)'", skin)) | set(re.findall(r"\b(?:s|o)\.([a-z_]+)\b", skin)) | \
         set(re.findall(r"[{,]\s*([a-z_]+)\s*:", skin))
     # ... and what its default paths draw: tees and shirts, any socks, trousers, shoes, a plain jacket of any cut
@@ -279,10 +292,56 @@ def check_catalogue():
           "the homespun robe is what the Remnant's poor wear")
 
 
+def check_own_dress():
+    """Each people's own dress, over the ordinary outfit."""
+    js = open(os.path.join(ROOT, "web", "js", "folk", "deco.js"), encoding="utf-8").read()
+    names = {n for t in C.FOLK.values() for n in t["shape"].get("deco", ())} | {t["shape"]["hem"] for t in C.FOLK.values() if t["shape"].get("hem")}
+    gone = sorted(n for n in names if not re.search(r"\b%s(\(|: \()" % n, js))
+    check(not gone, "every trim a garment names is drawn by the browser (%d of them%s)" % (len(names), "; missing: %s" % gone if gone else ""))
+    rng, bad, worn, share = random.Random(77), [], collections.Counter(), collections.Counter()
+    N = 260
+    for c in OLD_CULTURES + NEW_CULTURES:
+        for i in range(N):
+            sex, age, wt = rng.choice("mf"), rng.choice([3, 8, 13, 17, 24, 38, 55, 72]), rng.randint(0, 4)
+            occ, tags, st = rng.choice(PROFESSIONS + [None] * 20), fp_tags(rng), rng.getstate()
+            wd = C.wardrobe_for(rng, sex, tags, occ, c, wt, age=age)
+            again = random.Random()
+            again.setstate(st)
+            if canon(C.wardrobe_for(again, sex, tags, occ, c, wt, age=age)["casual"]) != canon(wd["casual"]):
+                bad.append("%s: not dressed the same twice" % c)
+            for kind in ("work", "casual"):
+                o = wd[kind]
+                folk = [key_of(g) for g in o.values() if tmpl(g).get("folk")]
+                worn.update(folk)
+                share[c] += bool(folk)
+                bad += ["%s wears %s" % (c, k) for k in folk if C.CLOTHES[k]["folk"] != c]
+                bad += ["a %d-year-old wears %s" % (age, k) for k in folk if not C.age_ok(k, age)]
+                bad += ["%s: a %s wears %s" % (c, sex, k) for k in folk if C.CLOTHES[k]["g"] not in ("u", sex)]
+                if complete(o, sex):
+                    bad.append("%s %s %d %s: incomplete %s" % (c, sex, age, kind, sorted(o)))
+                if C.modesty_state(o) > 0.25:
+                    bad.append("%s %s %d %s: not decent (%.2f) %s" % (c, sex, age, kind, C.modesty_state(o), [key_of(g) for g in o.values()]))
+    never = sorted(set(C.FOLK) - set(worn))
+    check(not bad, "what a people makes itself is worn by that people alone, by whom it is made for, and leaves everybody fully and decently dressed, always the same%s" % (": %s" % bad[:6] if bad else ""))
+    low = {c: round(share[c] / (2 * N), 2) for c in share if share[c] / (2 * N) < 0.2}
+    check(not never and not low, "all of it is worn by somebody, and every people is known by it (%s%s)" % (", ".join("%s %.0f%%" % (c, 50.0 * share[c] / N) for c in share), "; never: %s" % never if never else ""))
+    r2 = random.Random(5)
+    bad = []
+    for occ in ("guard", "priest", "doctor", "baker", "blacksmith"):
+        for c in ("hearth", "iron", "aurelian", "frost"):
+            for _ in range(12):
+                base = C.make_outfit(r2, r2.choice("mf"), {}, occ, c, 2, "spring", True, age=30)
+                had = {s: key_of(g) for s, g in base.items() if occ in tmpl(g)["occ"]}
+                C.dress_own(base, "f", {}, occ, c, 2, "spring", True, 30, 1)
+                bad += ["%s %s lost %s" % (c, occ, k) for s, k in had.items() if key_of(base.get(s) or {"k": "cloth:apron"}) != k and s in base]
+    check(not bad, "the clothes of a trade stay on at work%s" % (": %s" % bad[:4] if bad else ""))
+
+
 def check_old_cultures():
     gold = json.load(open(GOLDEN)) if os.path.exists(GOLDEN) else {}
     diff = [c for c in OLD_CULTURES if fingerprint(c) != gold.get(c)]
-    check(not diff, "the older peoples' outfits are exactly what they were%s" % (" (changed: %s)" % ", ".join(diff) if diff else ""))
+    check(not diff, "the older peoples' ordinary tailoring is exactly what it was%s" % (" (changed: %s)" % ", ".join(diff) if diff else ""))
+    check_own_dress()
     only_new = {k for k, t in C.CLOTHES.items() if t["cult"] and set(t["cult"]) <= set(NEW_CULTURES)}
     rng = random.Random(9)
     worn = collections.Counter()
@@ -497,8 +556,21 @@ def check_saves():
     n5 = NPC(copy.deepcopy(d5))
     d6 = make_npc(rng, "o6", None, None, culture="hearth", age=25.0)
     n6 = NPC(copy.deepcopy(d6))
-    check(canon(n4.outfit) == canon(d4["outfit"]) and canon(n5.outfit) == canon(d5["outfit"]) and canon(n6.outfit) == canon(d6["outfit"])
-          and "dress_v" not in n6.d, "the dead, people dressed by this version and the older peoples are not touched")
+    check(canon(n4.outfit) == canon(d4["outfit"]) and canon(n5.outfit) == canon(d5["outfit"]) and canon(n6.outfit) == canon(d6["outfit"]),
+          "the dead and people dressed by this version are not touched")
+    # the older peoples, from a save made before they had anything of their own: some of what they have is their people's now, once and for good
+    n_own, ok, own_, C.dress_own = 0, True, C.dress_own, lambda outfit, *a, **k: outfit
+    try:
+        olds = [make_npc(rng, "p%d" % i, None, None, culture=OLD_CULTURES[i % 9], age=30.0) for i in range(45)]
+    finally:
+        C.dress_own = own_
+    for d in olds:
+        d.pop("dress_v", None)
+        a, b_ = NPC(copy.deepcopy(d)), NPC(copy.deepcopy(d))
+        n_own += any(tmpl(g).get("folk") for o in ("work", "casual") for g in a.d["wardrobe"][o].values())
+        back = NPC(json.loads(json.dumps(a.to_json())))
+        ok &= canon(a.outfit) == canon(b_.outfit) == canon(back.outfit) and not complete(a.outfit, a.d["sex"]) and C.modesty_state(a.outfit) <= C.modesty_state(d["outfit"]) + 0.2
+    check(ok and n_own > 24, "people of the older peoples from an older save find their own people's clothes in the wardrobe (%d of 45), once and for good" % n_own)
     d7 = old_record("elder", "o7", age=0.6)
     d7["outfit"] = C.newborn_outfit(rng, d7["sex"], "hearth")
     d7["wardrobe"] = {"work": d7["outfit"], "casual": d7["outfit"], "extra": []}

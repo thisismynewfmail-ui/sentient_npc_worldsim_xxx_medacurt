@@ -766,6 +766,15 @@ export class Player {
       ey += Math.sin(this.bobPhase * 2) * 0.045 * amt;
       roll += Math.sin(this.bobPhase) * 0.006 * amt;
     }
+    // talking with somebody (panels.js NPCMenu): the eyes go to their face, which is framed above the window for as long as it is open
+    let near = 0;
+    if (this.focus && !this.sleeping && !this.dead) {
+      const e = this.game.entities.map.get(this.focus), S = e && e.model && e.model.sight ? e.model.sight() : null;
+      if (S) {
+        const H = clamp(S.at.y - e.obj.position.y, 0.45, 2.4), dx = S.at.x - ex, dy = S.at.y - 0.46 * H - ey, dz = S.at.z - ez, d = Math.hypot(dx, dz), k = 1 - Math.exp(-dt * 7);
+        if (d > 0.3) { this.yaw += (((Math.atan2(-dx, -dz) - this.yaw) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) * k - Math.PI * k; this.pitch += (clamp(Math.atan2(dy, d), -1.2, 1.2) - this.pitch) * k; yaw = this.yaw; pitch = this.pitch; near = 2 * Math.atan((0.84 * H) / Math.hypot(d, dy)) * 180 / Math.PI; }
+      }
+    }
     const hud = this.game.hud || {};
     if (hud.bac > 0.05) { roll += Math.sin(performance.now() / 900) * hud.bac * 0.6; pitch += Math.sin(performance.now() / 1300) * hud.bac * 0.3; }
     cam.position.set(ex, ey, ez);
@@ -787,7 +796,8 @@ export class Player {
     const hw = this.heldItem();
     const adsZoom = hw && hw.w && hw.w.st ? (hw.w.st.zoom || 1.25) : 1;
     if (this.wvm && this.wvm.adsF > 0.01) fov /= 1 + (adsZoom - 1) * this.wvm.adsF;
-    this.fovCur = lerp(this.fovCur || fov, fov, 1 - Math.exp(-dt * 10));
+    if (near) fov = clamp(near, 14, fov);
+    this.fovCur = lerp(this.fovCur || fov, fov, 1 - Math.exp(-dt * (near ? 6 : 10)));
     if (Math.abs(cam.fov - this.fovCur) > 0.01) { cam.fov = this.fovCur; cam.updateProjectionMatrix(); }
     // viewmodel
     const held = this.heldItem();

@@ -110,6 +110,11 @@ unlock it, and it is a wall to anyone without the key - people still let themsel
 workplace and lock up behind them. Someone locked in a room works it out: they try the door, shout through it,
 call for help, and the brave or the desperate kick a wooden door in or break through a thin wall.
 
+**Talking** to somebody (E) stops the world: nobody moves and no blow falls until the window is shut. Whoever is coming for you can be
+talked down, paid, threatened - or talked into it; what you say has its effect at once, on them, on their friends and on whoever stands
+by, and the town hears of it. You can turn from one to the next, hire people (*Hire...*), sell them things, take the jobs on a notice
+board or pin up your own, and ring the people you know from a telephone.
+
 **The NPC Collar** starts in hotbar slot 8. Right-click a grown-up with it to put a steel collar on them and take
 hold of its chain (it never goes on a child); right-click them again to take it off. On the chain they come along,
 plead, dig their heels in, panic or turn on you, each as they are; past the chain's length they are dragged
@@ -160,7 +165,7 @@ water, on a roof, up a tree or in a pit - with the land loaded and the people th
 
 Field of view defaults to 90°. *Bright Night*, *Skinnier bodies* (everyone one body form slimmer), seasons
 (set / pause on a season), ageing (off = adults stop at 25), time speed, NPC thoughts, subtitles, your own
-look (body, body form, skin, hair, eyes), Strong language and the LLM endpoint (with its reply length, thinking level and
+look (body, body form, skin, hair, eyes, or a skin file of your own), Strong language and the LLM endpoint (with its reply length, thinking level and
 thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in Settings.
 
 ## What is simulated
@@ -228,7 +233,10 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   parts that feed emotions with their source and context. Minds have needs, 23 emotions with reasons,
   memories, thoughts, relationships, moral weighing of drives against self-control, and a small habit
   network that learns from outcomes; an optional LLM refines decisions and writes their words, notes
-  and books. Sight cones, light and foliage-aware stealth, directional hearing, shame and modesty
+  and books. In **True LLM Mode** (Settings > AI / LLM, off by default) it is the mind of the people near you: they
+  plan, refuse, hire each other - to somebody's face, by a notice on the board, over the telephone - buy, sell (an
+  android too, which is then the buyer's) and remember, and what they decided stays with them when it is off again.
+  Sight cones, light and foliage-aware stealth, directional hearing, shame and modesty
   awareness, festivals and tavern dancing, courtship and family life (adults only, consensual),
   pregnancy and birth with inheritance of looks, persona, belongings and home.
   Feelings fit the person: temperament sets how strongly each one is felt, opposite feelings push each

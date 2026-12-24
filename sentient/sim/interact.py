@@ -728,6 +728,8 @@ class Interact:
                 nid, _, slot = k.partition(":")
                 n = self.s.npcs.active.get(nid)
                 # (a child's clothes, and those of somebody the Hollow holds, stay as they are: npcs._clothes_stay)
+                if n is not None and n.d.get("android") and not self.s.androids.menu.takes_on(n, slot):
+                    return None                              # (a labour robot, a head by itself: a hat, and that is all)
                 return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS and not self.s.npcs._clothes_stay(n) else None
         except (TypeError, ValueError):
             return None

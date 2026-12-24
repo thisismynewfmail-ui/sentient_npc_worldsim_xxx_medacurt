@@ -122,11 +122,6 @@ def main():
         check(nid not in mgr.active, "and they aren't back in the world")
 
         # ---- J at a spot: set down there, dazed
-        cell = next((c for c in (nav.nearest_standable(w, int(p.pos[0]) + dx, int(p.pos[1]), int(p.pos[2]) + dz, 2)
-                                 for dx, dz in ((3, 0), (0, 3), (-3, 0), (0, -3), (0, 0))) if c), None)      # (a wall may stand on one side)
-        check(cell is not None, "there is a place to stand near the player (at %s)" % [round(v, 1) for v in p.pos])
-        if cell is None:
-            return 1
         s._handle(conn, {"t": "capsule", "op": "release", "x": cell[0], "y": cell[1], "z": cell[2]})
         n = mgr.active.get(nid)
         check(n is not None and math.dist(n.pos, (cell[0] + 0.5, cell[1], cell[2] + 0.5)) < 2.5 and not p.capsules,

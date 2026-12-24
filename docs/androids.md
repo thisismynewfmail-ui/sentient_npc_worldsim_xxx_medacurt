@@ -133,7 +133,7 @@ own kind (`kin.KinFree`).
 they think of you; the way), a pack frame that looks backwards, a crier's horn, a dowsing fork, a kite, a reckoner (better prices); a
 censer, a whisperer sewn to the shoulder (what people are really thinking), a shield with a face on the front of it (some cannot strike
 at a face), a drip, a man-trap (which will not close on a child), a hand puppet. The item is `rig_<key>`; fitted to a head with nothing
-under it, it is `ad["rig"]`. It works in the hand and anywhere on the belt - in the bag it is dark - and `sits` says which go on working
+under it, it is `ad["rig"]`. It works in the hand, and only there - anywhere else in the pack it is in the bag, dark, seen by nobody - and `sits` says which go on working
 where they are set down. Townspeople have them too, by trade and temper (`rig_folk.HAS`, `lot`): the snapshot has `rg` on whoever wears
 one, the head can be talked to on them, and taken off them.
 

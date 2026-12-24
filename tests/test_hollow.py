@@ -1072,6 +1072,7 @@ def main():
             ws.sent.clear()
             s._handle(conn, {"t": "npc_interact", "id": woman})
             mm = [m for m in ws.sent if m.get("t") == "npc_menu"]
+            s._handle(conn, {"t": "npc_bye"})               # (the window shut again: the world goes on)
             check(bool(mm) and "free" in mm[-1]["menu"] and "device" in mm[-1]["menu"] and (mm[-1].get("labels") or {}).get("free"),
                   "her menu offers 'free' and 'device' (%s)" % ((mm[-1].get("labels") if mm else None),))
             # the device panel

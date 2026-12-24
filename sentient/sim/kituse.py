@@ -736,7 +736,10 @@ class KitUse:
                 out += ["WANTED: somebody to keep a %s." % m.replace("_", " ") for m in miss]
             except Exception:
                 pass
-        self.read(c, "Notices", "\n\n".join(out) if out else "Rusted pins, and the corners of things that were torn off.")
+        text = "\n\n".join(out) if out else "Rusted pins, and the corners of things that were torn off."
+        if t is not None and getattr(self.s, "hire", None) is not None:
+            return self.s.hire.show_board(c.conn, t, text)              # (... and what people want done, and pay for: econ/hire.py)
+        self.read(c, "Notices", text)
 
     def v_signpost(self, c):
         ts = sorted(self.s.known_towns(), key=lambda q: math.hypot(q["x"] - c.x, q["z"] - c.z))[:6]
@@ -895,6 +898,12 @@ class KitUse:
         like = lambda n: (n.mind.rel.get(p.id) or {}).get("like", 0)                                      # noqa: E731
         got = [n for n in self.s.npcs.active.values() if n.alive and not n.sleeping and n.age >= 14 and like(n) > 0.15]
         self.noise(c, 0.35, "phone")
+        known = [n for n in self.s.npcs.active.values() if n.alive and n.age >= 12 and not n.d.get("android") and not n.d.get("species") and (n.mind.rel.get(p.id) or {}).get("n", 0) > 0]
+        if known and getattr(self.s, "hire", None) is not None:
+            # everybody the player has ever spoken to, and who might pick up: whom to ring (econ/hire.py phone_call)
+            self.s.send(c.conn, {"t": "phone", "people": [{"id": n.id, "name": n.name, "what": "asleep" if n.sleeping else n.d.get("activity") or "", "like": round(like(n), 2), "prof": (n.profession or "").replace("_", " ")}
+                                                          for n in sorted(known, key=like, reverse=True)[:24]]})
+            return None
         if not got:
             return self.say(c, self.pick(c, ("It rings, and rings.", "A recorded voice reads you the number you have just dialled.", "Somebody picks up, listens, and puts it down again."), int(self.s.clock.t // 60)))
         n = max(got, key=like)

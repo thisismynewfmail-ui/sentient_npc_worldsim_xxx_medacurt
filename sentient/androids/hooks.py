@@ -68,8 +68,12 @@ def update(mgr, n, dt, gh, now):
 
 
 def eye_of(n, crouched=False):
-    """How high its eyes are off its feet (a person: 1.62, crouched 1.25)."""
-    return n.eye_h if is_android(n) else (1.25 if crouched else 1.62)
+    """How high its eyes are off its feet (a person's: life/npc.py eye_height; one of the Hollow in its true form: 1.62, crouched 1.25)."""
+    if is_android(n):
+        return n.eye_h
+    if n.d.get("species"):
+        return 1.25 if crouched else 1.62
+    return n.eye_height(crouched)
 
 
 # ====================================================================== the brain
@@ -159,6 +163,13 @@ def percept(mgr, n, o, pc):
     pc["worn"] = round(1.0 - o.body.health(), 2)
     if o.ad.get("carried"):
         pc["held_by"] = o.ad["carried"]
+    st = o.ad.get("stolen")
+    if st and str(st[0]) == n.id and pc.get("dist", 99.0) < 12.0 and mgr.brains.get(n.id) is not None:
+        # one's own, that was taken: that stops anybody in their tracks, whatever they were on their way to (recall.py: once in a day or so)
+        from . import recall
+        if recall.would_ask(n, o, mgr.now()):
+            n.recall_t = 0.0
+            n.next_think = min(getattr(n, "next_think", 0.0), mgr.now())
 
 
 def snapshot(mgr, n, o):
@@ -226,15 +237,36 @@ def rig_item(mgr, n):
     return "Talk to the %s" % RIGS[w[2]]["label"].lower()
 
 
+def shown(mgr, o, n):
+    """Is that head out in the open on whoever has it - in their hands, or in what they have about them?  (Everything else they carry is in a bag.)"""
+    m, i = M(mgr), n.id
+    w = m.rigs.wearers.get(o.id) if m is not None else None
+    if w and w[0] == i:
+        return True
+    return o.held == HEAD and in_hand(o, w) is not None and in_hand(o, w).get("aid") == i
+
+
+def in_hand(o, worn=None):
+    """Which of the heads and parts they have it is that they are holding."""
+    return next((it for it in o.inv.slots if it and it.get("k") == o.held and it.get("look") and not (worn and it.get("aid") == worn[0])), None)
+
+
+def stowed(n):
+    """A head that is shut up in somebody's bag, or in a box: nobody sees it, and it is not drawn (npcs.py: who is looked at, and what the browsers
+    are sent)."""
+    c = n.ad.get("carried") if is_android(n) else None
+    return bool(c) and (c == "box" or bool(n.ad.get("dark")))
+
+
 def held_look(mgr, n, o):
     """Somebody with a part or a head in their hands: what it looks like (the browser draws it there)."""
     k = n.held
     if k not in (HEAD, "android_part"):
         return
-    for it in n.inv.slots:
-        if it and it.get("k") == k and it.get("look"):
-            o["hh"] = [it.get("aid"), it["look"], it.get("body")]
-            return
+    m = M(mgr)
+    it = in_hand(n, m.rigs.wearers.get(n.id) if m is not None else None)
+    if it is not None:
+        o["hh"] = [it.get("aid"), it["look"], it.get("body")]
 
 
 # ====================================================================== blows
@@ -468,5 +500,5 @@ def client_item(it):
     return out
 
 
-__all__ = ["make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "bounds", "instead", "human", "percept", "snapshot", "held_look", "after_hit", "saw", "shoved", "held", "spoken_to", "owned_here", "detail", "chat_act",
+__all__ = ["shown", "stowed", "make", "kept", "summary", "update", "eye_of", "schedule", "brain", "own", "bounds", "instead", "human", "percept", "snapshot", "held_look", "after_hit", "saw", "shoved", "held", "spoken_to", "owned_here", "detail", "chat_act",
            "small_talk", "death", "refused", "client_item", "is_android", "SLOT_NAMES"]

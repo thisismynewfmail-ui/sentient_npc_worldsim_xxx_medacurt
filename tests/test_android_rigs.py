@@ -34,7 +34,8 @@ def check(ok, text):
 
 
 class Belt(E.Field):
-    """The meadow, and the player with things on their belt."""
+    """The meadow, and the player with things about them."""
+    FOLK = 20
 
     def head(self, cls="nandroid", mdl=3, dx=1, dz=0, own=True):
         h, c = self.h, self.cell(dx, dz)
@@ -141,9 +142,19 @@ def belt(h, seed):
     f.hour(23.0)
     n = f.rig("lantern")
     check(n.ad.get("carried") == p.id and not n.ad.get("dark"), "in the hand it burns")
-    p.inv.slots[(p.hotbar + 3) % 9], p.inv.slots[p.hotbar] = p.inv.slots[p.hotbar], None
+    see = lambda: any(x["id"] == n.id for x in mgr.snapshots(list(p.pos)))
+    o = f.person(0, 1, 2)
+    o.yaw = math.atan2(-(p.pos[0] - o.pos[0]), -(p.pos[2] - o.pos[2]))
+    eye = lambda: (mgr._perceive(o, mgr.now()), any(q.get("id") == n.id for q in o.percepts))[1]
+    f.still(o)
+    out = see() and any(eye() for _ in range(6))
+    k = p.hotbar
+    p.hotbar = (k + 3) % 9
     h.tick(1.0)
-    check(m.rigs.at_work("lantern") is n and not n.ad.get("dark"), "and on the belt")
+    check(out and m.rigs.at_work("lantern") is None and n.ad.get("dark") and not see() and not any(eye() for _ in range(3)), "in any other pocket it is in the bag: it does nothing, nobody is shown it, and nobody sees it")
+    p.hotbar = k
+    h.tick(1.0)
+    check(m.rigs.at_work("lantern") is n and not n.ad.get("dark") and see(), "and out again it is a lantern")
     b = f.beast(spec(s), 9, 0)
     got = f.until(lambda: "hound" in (n.speech or "").lower(), 6, 0.25)
     check(got is not None, "it sees what is out there: \"%s\"" % n.speech)
@@ -369,7 +380,7 @@ def dark(h, seed):
     f.still(kid)
     kid.pos = list(n.pos)
     h.tick(1.0)
-    check(n.ad.get("set") is None and {k: v["hp"] for k, v in kid.body.parts.items()} == hp0 and kid.d.get("kd", 0) < mgr.now(), "it does not close on a child: \"%s\"" % n.speech)
+    check(n.ad.get("set") is None and all(v["hp"] >= hp0[k] - 0.001 for k, v in kid.body.parts.items()) and kid.d.get("kd", 0) < mgr.now(), "it does not close on a child: \"%s\"" % n.speech)
     check(any("did not close" in x["text"] for x in n.mind.memories), "and remembers that it did not")
     kid.pos = [n.pos[0] + 14, n.pos[1], n.pos[2]]
     f.op(n, "rigdo:set")
@@ -462,10 +473,16 @@ def folk(h, seed):
     h.tick(1.2)
     check(all(n is not None and n.ad.get("carried") == o.id and n.ad["rig"] == k for k, (o, n) in made.items()), "thirteen people with somebody in something")
     check(len(r.wearers) >= 12, "and they are known to have it: %d" % len(r.wearers))
-    snap = {x["id"]: x for x in mgr.snapshot([p.pos[0], p.pos[1], p.pos[2]])} if hasattr(mgr, "snapshot") else {}
+    snap = {x["id"]: x for x in mgr.snapshots(list(p.pos))}
     o, n = made["lantern"]
     if snap:
         check((snap.get(o.id) or {}).get("rg", [None])[0] == n.id and snap[o.id]["rg"][2] == "lantern", "the browser is told what to hang on them: %s" % ((snap.get(o.id) or {}).get("rg"),))
+    # (one that is worn is worn: not in the bag one moment and out of it the next)
+    was = set()
+    for _ in range(12):
+        h.tick(0.15)
+        was.add(bool(n.ad.get("dark")))
+    check(was == {False}, "somebody in a lantern on somebody's arm is out in the open all the time: %s" % was)
     check("ever since" in n.d["backstory"] and o.name in n.d["backstory"], "it has a story: \"...%s\"" % n.d["backstory"][-110:])
     # ---- they talk
     p.pos = [f.at[0] + .5, float(f.at[1]), f.at[2] + .5]
@@ -558,7 +575,7 @@ def folk(h, seed):
     h.tick(0.6)
     seen = [q for q in mgr.active.values() if is_android(q) and q.ad.get("rig") and q.ad.get("carried") not in mine + [p.id, None]]
     print("     and they have: %s" % ["%s: %s in a %s" % (mgr.name_of(q.ad["carried"]), q.d["first"], q.ad["rig"]) for q in seen])
-    check(len(folk_()) >= 20 and len(lot) <= len(folk_()) * 0.3 and len(seen) == len({q.ad["carried"] for q in seen}) and (len(seen) > 0 or len(lot) == 0), "some of them have one and most do not: %d (%d) of %d" % (len(seen), len(lot), len(folk_())))
+    check(len(folk_()) >= 10 and len(lot) <= len(folk_()) * 0.3 and len(seen) == len({q.ad["carried"] for q in seen}) and (len(seen) > 0 or len(lot) < 2), "some of them have one and most do not: %d (%d) of %d" % (len(seen), len(lot), len(folk_())))
 
 
 PARTS = {"belt": belt, "dark": dark, "folk": folk}

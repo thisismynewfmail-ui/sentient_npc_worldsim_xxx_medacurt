@@ -332,7 +332,7 @@ export class UI {
     // the game in between - that would lock the pointer just as the new window opens)
     this.game.input.uiMode = true;
     if (!opts.stack) { this._swapping = true; try { this.closeAll(true); } finally { this._swapping = false; } }
-    const dim = opts.dim === false ? null : h('div', { class: 'dimmer', onmousedown: () => { if (!opts.sticky) this.close(win); } });
+    const dim = opts.dim === false ? null : h('div', { class: 'dimmer' + (opts.veil ? ' ' + opts.veil : ''), onmousedown: () => { if (!opts.sticky) this.close(win); } });
     const win = { el, dim, onclose: opts.onclose, kind: opts.kind };
     el.classList.add('win');
     if (dim) this.root.appendChild(dim);

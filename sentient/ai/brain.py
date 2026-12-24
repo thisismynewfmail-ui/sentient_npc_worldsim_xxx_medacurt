@@ -44,8 +44,15 @@ GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure
           "travel", "worship"]
 GI = {g: i for i, g in enumerate(GROUPS)}
 # what is pushed aside while someone believes they are held captive (see ai/situation.py: life_on_hold)
+# what a body asks for, whatever its owner has in mind: these take somebody even from what they have decided to do, once they press
+BODILY = {"eat", "drink", "sleep", "hygiene"}
 LIFE_GROUPS = {"work", "shop", "social", "leisure", "travel", "curiosity", "chores", "worship", "dress"}
 N_FEAT = 16
+
+
+def _bodily(c):
+    """Whether a candidate [score, class, reason, kwargs] is the body asking: food and drink however they are come by, sleep, a fire."""
+    return c[1].group in BODILY or c[1] is A.WarmUp or c[3].get("want") in ("food", "drink")
 
 THOUGHTS = {
     "sleep": ["I can barely keep my eyes open.", "Time for bed.", "A good night's sleep would fix me right up."],
@@ -76,6 +83,7 @@ class Brain:
         self.start_state = None
         self.last_scores = []
         self.moral_cache = {}
+        self.tilt = {}                         # what the model said things are worth to them just now: name -> (factor, until)
         self.cooldown = {}
         self.interrupt = None
         self.cur_score0 = 0.0          # the score the current action was chosen with
@@ -141,6 +149,9 @@ class Brain:
             return out
         if n.d.get("android") and ANDROIDS.brain(self, ctx, n, out, add, sch):
             return out                                         # (in its pod, on its dock with an empty cell: androids/acts.py)
+        H = getattr(ctx.s, "hire", None) if hasattr(ctx, "s") else None
+        if H is not None and not n.sleeping:
+            H.candidates(self, n, add)                         # (what they have given their word on, and are paid for: econ/hire.py)
         # --- emergencies -------------------------------------------------
         fear = m.emotions.get("fear", 0.0)
         threat = ctx.threat_of(n)
@@ -677,12 +688,20 @@ class Brain:
             cd = self.cooldown.get(c[1].name)
             if cd and ctx.now() < cd:
                 c[0] *= 0.25
+            w = self.tilt.get(c[1].name) if self.tilt else None
+            if w is not None:
+                c[0] *= w[0] if ctx.now() < w[1] else 1.0      # (what the model said it is worth to them: ai/agent.py weigh)
         cands.sort(key=lambda c: -c[0])
         self.last_scores = [(round(c[0], 3), c[1].name, c[2]) for c in cands[:8]]
         best = cands[0]
         cur = self.current
         if cur is not None and getattr(cur, "pinned", False):
             return cur                          # (held still from F6 or a harness: Stay)
+        if cur is not None and getattr(cur, "meant", False) and (type(cur) is best[1] or best[0] < (0.95 if _bodily(best) else 1.55)):
+            return cur                          # (their own decision - True LLM Mode, ai/agent.py: only what is urgent takes them from it, or a body that can't wait)
+        M = getattr(ctx.s, "minds", None) if hasattr(ctx, "s") else None
+        if M is not None and not force:
+            M.weigh(n, self, cands)
         if cur is not None and force:
             # an interrupt (a scream, a gunshot, a blow): only something urgent replaces an action that can't be
             # dropped, and only something clearly better replaces one that can
@@ -756,6 +775,8 @@ class Brain:
             pass
         if ok is not None and not interrupted and hasattr(ctx, "on_action_end"):
             ctx.on_action_end(n, act, ok)              # what worked (or didn't) is remembered
+        if getattr(act, "meant", False):
+            ctx.s.minds.ended(n, act, bool(ok), interrupted)       # (and thought about: ai/agent.py)
         if self.start_state is not None and act.group in GI:
             r = self.reward(self.start_state, self.snapshot_state())
             if interrupted:

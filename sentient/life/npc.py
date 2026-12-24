@@ -18,6 +18,7 @@ from .genome import Genome, human_phenotype
 from .persona import derive_tags, derive_values, derive_stats, derive_interests, skills_for
 from .body import Body
 from .mind import Mind
+from . import culture as CULTURE
 
 YEAR = 1200.0 * 36  # seconds per in-game year (20 min days, 36 days a year)
 
@@ -65,7 +66,7 @@ def choose_hair(rng, sex, tags, culture, age, phen):
         style = "bald"
     elif phen.get("bald", 0) > 0.35 and sex == "m":
         style = "receding"
-    return {"style": style, "length": length, "facial": facial}
+    return CULTURE.hair_of({"style": style, "length": length, "facial": facial}, sex, culture, tags, age, phen)       # (as it is worn among their people)
 
 
 def age_of(npc):
@@ -125,6 +126,7 @@ class NPC:
         self.on_ground = True
         self.crouch = False
         self.duck = False
+        self.crawl = False          # on hands and knees (ai/nav.py: a place too low to walk through)
         self.sitting = None
         self.sleeping = False
         self.target = None
@@ -182,6 +184,15 @@ class NPC:
 
     def is_god(self):
         return self.d.get("god", False)
+
+    def eye_height(self, crouched=None):
+        """How high their eyes really are off their feet, standing, ducked or on hands and knees: the figure's own proportions
+        (web/js/folk/measure.js: a child's head is a larger part of them), so what they see is seen from where they are drawn."""
+        h = float((self.phen or {}).get("height") or 1.7)
+        up = h * (0.72 + 0.096 * clamp(self.age / 18.0) ** 0.85)
+        if self.crawl:
+            return max(0.3, h * 0.38)
+        return up * 0.76 if (self.crouch if crouched is None else crouched) else up
 
     def walk_speed(self):
         """Blocks per second when walking: agility, age, injuries, intoxication and exhaustion all matter."""
@@ -248,7 +259,10 @@ class NPC:
         app = {"sex": p["sex"], "age": round(self.age, 1), "h": p["height"], "w": p["weight"], "fat": p["body_fat"],
                "build": p["build"], "skin": p["skin"], "eye": p["eye"], "hair": p["hair"], "hairtex": p["hair_texture"],
                "hairstyle": self.d.get("hair", {}), "face": p["face"], "traits": p["traits"], "outfit": self.outfit,
-               "makeup": self.d.get("makeup"), "seed": hash64(self.id) % 100000, "form": p.get("form")}
+               "makeup": self.d.get("makeup"), "seed": hash64(self.id) % 100000, "form": p.get("form"),
+               "cu": self.d.get("culture"), "tier": int(self.d.get("wealth_tier", 2) or 0), "hairthick": round(p.get("hair_thick", 0.5), 2)}
+        if self.d.get("skinfile"):
+            app["skinfile"] = self.d["skinfile"]     # (they look like a skin file: life/skinfile.py, web/js/folk/suit.js)
         if self.d.get("species") == "hollow":
             from ..hollow import hooks as HOLLOW
             app = HOLLOW.appearance(self, app)       # the true form (web/js/hollow/alien.js), or a Mask's tell
@@ -322,8 +336,7 @@ def make_npc(rng, nid, town, hist, sex=None, age=None, last=None, profession=Non
     wardrobe = C.wardrobe_for(rng, sex, tags, profession, culture, wt, age=age)
     d["wardrobe"] = wardrobe
     d["outfit"] = wardrobe["casual"]
-    if culture in C.OWN_DRESS:
-        d["dress_v"] = C.DRESS_V
+    d["dress_v"] = C.DRESS_V
     inv = Inventory(24)
     _starting_items(rng, inv, d, wt, town)
     d["inv"] = inv.to_json()

@@ -1867,7 +1867,7 @@ class Socialize(Action):
             self.t = 0.0
             self.lines += 1
             cont = ctx.conversation_turn(npc, self.other)
-            if not cont or self.lines > 6:
+            if not cont or self.lines > (18 if "asked" in (getattr(ctx, "convos", {}).get(npc.id) or ()) else 6):
                 ctx.end_conversation(npc, self.other)
                 return "done"
         return "run"

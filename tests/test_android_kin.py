@@ -292,7 +292,8 @@ def go(h, seed):
     lamp.d["called"] = {}
     t = None
     for i in range(12):                                        # (it has a life of its own: back past the sign it comes)
-        f.stand(soft, 4, 1)
+        KN.seen(lamp, soft)["t"] = KN.seen(soft, lamp)["t"] = -1e9    # (and one that went by once is called to again)
+        f.stand(soft, 2, -5)                                   # (in front of it: a head that is fastened down has no eyes behind)
         t = f.until(lambda: kin.talking(lamp), 8, 0.25)
         if t is not None:
             t += 8 * i
@@ -317,7 +318,7 @@ def go(h, seed):
         c = mgr.brains[soft.id].current
         print("     (it does not come: %s %s, %s, due %s of %s, fear %s, %.0f m)" % (c and c.name, getattr(c, "phase", None), "able" if KN.able(soft) else "not able", k.get("due"), mgr.now(), soft.mind.emotions.get("fear"), math.dist(soft.pos, lamp.pos)))
     f.until(lambda: not kin.talking(lamp), 60, 0.25)
-    check(t is not None and lamp.mind.rel_of(soft.id)["trust"] > trust0 and any(" had said " in x["text"] for x in lamp.mind.memories), "and it comes: %s" % [x["text"] for x in lamp.mind.memories if x["kind"] == "kin"][-2:])
+    check(t is not None and lamp.mind.rel_of(soft.id)["trust"] > trust0 and any(" had said " in x["text"] and "came to see me" in x["text"] for x in lamp.mind.memories), "and it comes: %s" % [x["text"] for x in lamp.mind.memories if x["kind"] == "kin"][-2:])
     # ---- and one that is not
     k["due"], w["wait"] = None, mgr.now() - 0.6 * DAY
     trust0 = lamp.mind.rel_of(soft.id)["trust"]
@@ -408,7 +409,10 @@ def folk(h, seed):
     # ---- in the course of an afternoon
     st = PE.Notice(target=n.id)
     f.still()
-    m.fit(n, "torso", P.make("nandroid", 6, "torso", 4, "777777700000", "BB-1", 1990), quiet=True)
+    # (with legs to it: one that cannot stand is picked up off the ground, and that is another conversation)
+    bd = P.make("nandroid", 6, "torso", 4, "777777700000", "BB-1", 1990)
+    bd["on"] = {q: P.make("nandroid", 6, q, 4, "777777700000", "BB-1", 1990) for q in ("l_arm", "r_arm", "l_leg", "r_leg")}
+    m.fit(n, "torso", bd, quiet=True)
     f.stand(warm, 1, 0)
     n.pos = [warm.pos[0] + 1.2, warm.pos[1], warm.pos[2]]
     mgr.engaged.pop(warm.id, None)
@@ -464,11 +468,12 @@ def folk(h, seed):
     good = f.person(3, 6, -3)
     good.tags.update({"kind": 1.0, "empathetic": 1.0, "greedy": 0.0, "proud": 0.3})
     good.stats["courage"] = 0.9
+    good0 = good.mind.rel_of(p.id)["like"]                      # (whatever they have heard about the last one)
     x = taken(good, loves=True)
     x.mind.adjust(good.id, like=-0.4)
     t = f.until(lambda: x.id in m.claims, 40, 0.5)
     f.until(lambda: x.id not in m.claims, 45, 0.5)
-    check(t is not None and x.ad["own"] == p.id and not x.ad.get("stolen") and good.mind.rel_of(p.id)["like"] > 0, "somebody honest lets it be: \"%s\"" % good.speech)
+    check(t is not None and x.ad["own"] == p.id and not x.ad.get("stolen") and good.mind.rel_of(p.id)["like"] > good0, "somebody honest lets it be: \"%s\" (came %s, %s, %.2f then %.2f)" % (good.speech, t, x.ad["own"], good0, good.mind.rel_of(p.id)["like"]))
     f.clear(x)
     # ---- what is on your belt
     head = f.one("fembot", 2, 1, 0, "me", form="head")

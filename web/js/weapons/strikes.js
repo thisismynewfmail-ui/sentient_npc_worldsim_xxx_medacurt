@@ -201,7 +201,7 @@ export class Strike {
     }
     // (short of it, they go in further; on top of them, they give a little ground)
     const short = Math.min(this._land(H1, from, T, C), this.room);
-    if (this.go < P.hit && !this.free) this.extra = clamp(this.extra + short * (1 - Math.exp(-this.dt * 34)), -2.5 - P.step * 0.62, 6.5);
+    if (this.go < P.hit && !this.free) this.extra = clamp(this.extra + short * (1 - Math.exp(-this.dt * 34)), -2.5 - P.step * 0.62, 6.5 + (C.k < 1 ? 8.9 - C.R : 0));
     H1.b[IN] += this.extra; H1.b[(P.cross ? !P.left : P.L !== undefined || P.left) ? LZ : RZ] -= this.extra * 0.9;
     if (this.go < P.hit) {                                                                // in: slow to start, then all at once
       const u = this.go / P.hit, k = u * u * (1.7 - 0.7 * u);
@@ -260,7 +260,7 @@ export class Strike {
     if (deep && !P.low) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
     T = this._there(o, T, C);
     // (their faces do not meet over it: how much further in they could go)
-    const w1 = o.b[BOW]; this.room = y0 < -8 || !C.b ? 99 : 2.2 * Math.cos(w1) - (Math.max(y0, 10.7) - y0) * Math.sin(w1) - T.z - 10.2;
+    const w1 = o.b[BOW], nr = C.k < 1 ? (8.9 - C.R) * 0.75 : 0; this.room = y0 < -8 || !C.b ? 99 : nr + 2.2 * Math.cos(w1) - (Math.max(y0, 10.7) - y0) * Math.sin(w1) - T.z - 10.2;
     // from the shoulder it is struck with to the place
     const s = P.left ? -1 : 1;
     _S.set(s * C.sx, C.sy, 0);

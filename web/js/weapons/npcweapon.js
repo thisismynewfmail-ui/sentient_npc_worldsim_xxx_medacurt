@@ -322,7 +322,8 @@ export class NpcArms {
     this.kickV -= this.kick * 150 * dt; this.kickV *= Math.exp(-dt * 14); this.kick += this.kickV * dt;
     this.shot = (this.shot || 0) * Math.exp(-dt * 7);
     // who they are, in this one's measures
-    C.M = this.M; C.cW = B.chestW; C.cH = B.chestH; C.cD = B.chestD; C.bu = (B.bust || 0) * 1.1; C.R = (B.upperArm - 1.5) + Math.hypot(B.lowerArm - 1.3, 0.3) - 0.1;
+    C.M = this.M; C.cW = B.chestW; C.cH = B.chestH; C.cD = B.chestD; C.bu = (B.bust || 0) * 1.1; C.R = (B.upperArm - 1.5) + Math.hypot(B.lowerArm - (B.grip || 1.3), 0.3) - 0.1;
+    C.k = B.grip ? clamp(C.R / 8.9, 0.6, 1) : 1;                      // (a person's arms, against the ones the holds were written for)
     C.long = this.kind === 'long' || this.kind === 'heavy'; C.sx = m.j.shoulderR.position.x; C.sy = B.chestH - 1.5; C.t = this.t; C.hipH = m.j.hips.position.y + B.hipsH + B.waistH;
     const sp = s.speed || 0; C.move = sp < 0.25 ? 0 : sp < 2.7 ? 1 : 2; C.step = Math.sin(m.phase || 0);
     if (this.guard) { this.guard.t += dt; if (this.guard.t >= this.guard.dur || out || !this.w) this.guard = null; }
@@ -862,7 +863,8 @@ export class NpcArms {
       // (over toward that shoulder, as far as the other arm lets it - eased, as it comes and goes)
       const need = placed && !(this.kind === 'long' && this.aiming && this.name === 'aim');
       if (e < 0.05 || !need || pass === 2) { _v.copy(N.F).sub(F0); if (!need) _v.set(0, 0, 0); if (_v.lengthSq() < 1e-6 && sh.lengthSq() < 1e-6) break; _v.multiplyScalar(ease(this.lt) * ease(this.bt)); sh.lerp(_v, 1 - Math.exp(-dt * 16)); N.F.copy(F0).add(sh); pass = 2; continue; }
-      const SR = this.m.j.shoulderR.position; N.F.addScaledVector(_v.copy(SL).sub(p).normalize(), e); const d = N.F.distanceTo(SR); if (d > R) N.F.sub(SR).multiplyScalar(R / d).add(SR);
+      const SR = this.m.j.shoulderR.position; N.F.addScaledVector(_v.copy(SL).sub(p).normalize(), e); const C = this.C, zf = -C.cD / 2 - 0.9 - C.bu * 0.5; if (C.k < 1 && C.long && Math.abs(N.F.x) < C.cW / 2 + 0.4 && N.F.y < C.cH && N.F.z > zf && N.F.z < 2) N.F.z = zf;      // (round them, not into them)
+      const d = N.F.distanceTo(SR); if (d > R) N.F.sub(SR).multiplyScalar(R / d).add(SR);
      }
     }
     if (key !== 'n' && key !== 'fore' && this.sh.lengthSq() > 1e-6) { this.sh.multiplyScalar(Math.exp(-dt * 16)); if (placed) N.F.add(this.sh); }

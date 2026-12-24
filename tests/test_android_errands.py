@@ -36,6 +36,7 @@ def check(ok, text):
 class Field:
     """A level meadow at the edge of a town, the player in the middle of it."""
     R = 21
+    FOLK = 16                         # so many grown people at the least, fetched if need be
 
     def __init__(self, h, seed):
         from sentient.androids import is_android
@@ -44,16 +45,20 @@ class Field:
         self.e, self.t = D.near_place(h, "library")
         s = h.s
         s.clock.t = ((s.clock.day + 11 / 24.0) - 0.25) * 1200.0
-        grown = lambda: sum(1 for o in h.mgr.active.values() if o.alive and not is_android(o) and o.age >= 18)      # noqa: E731
+        grown = lambda: sum(1 for o in h.mgr.active.values() if o.alive and not is_android(o) and not o.d.get("species") and o.age >= 18)        # noqa: E731
         for _ in range(50):
-            if grown() >= 16:
+            if grown() >= self.FOLK:
                 break
             h.tick(0.5)
-        for nid, sm in list(h.mgr.index.items()):              # (whoever else lives here, if too few are about just now)
-            if grown() >= 16:
+        # (a small town, a quiet hour: whoever else lives hereabouts is fetched, for there are things to hand to thirteen different people)
+        px, pz = h.p.pos[0], h.p.pos[2]
+        away = sorted((math.hypot(q["pos"][0] - px, q["pos"][2] - pz), i) for i, q in h.mgr.index.items() if q.get("alive") and q.get("pos") and not q.get("andr") and q.get("state") not in ("capsule", "dead", "travel") and i not in h.mgr.active)
+        for _, i in away[:60]:
+            if grown() >= self.FOLK:
                 break
-            if sm.get("town") == self.t["id"] and sm.get("alive") and not sm.get("andr") and 18 <= sm.get("age", 0) < 70 and sm.get("state") == "background" and nid not in h.mgr.active:
-                h.mgr.activate(nid, at=[h.p.pos[0] + 2.0, h.p.pos[1], h.p.pos[2] + 2.0])
+            o = h.mgr.activate(i, at=list(h.p.pos))
+            if o is not None and (is_android(o) or o.d.get("species")):
+                h.mgr.active.pop(i, None)
         self.folk = [o for o in h.mgr.active.values() if o.alive and not is_android(o) and not o.d.get("species")]
         self.folk.sort(key=lambda o: o.id)
         o0 = h.p.pos
@@ -61,7 +66,8 @@ class Field:
         for a in range(24):
             for d in (58, 74, 92, 114, 138):
                 x, z = int(o0[0] + math.sin(a * math.tau / 24) * d), int(o0[2] + math.cos(a * math.tau / 24) * d)
-                near = min((max(abs((e.get("outside") or [1e9, 0, 1e9])[0] - x), abs((e.get("outside") or [1e9, 0, 1e9])[2] - z)) for e in s.townreg.buildings.get(self.t["id"], ()) if e.get("outside")), default=99)
+                # (how far it is to the nearest plot, whoever's it is: not to its door)
+                near = min((max(e["x0"] - x, x - e["x1"], e["z0"] - z, z - e["z1"], 0) for e in s.townreg.buildings.get(self.t["id"], ()) if e.get("x0") is not None), default=99)
                 if not 80 < x < s.wm.size - 80 or not 80 < z < s.wm.size - 80:
                     continue
                 q = range(-self.R, self.R + 1, 7)                  # (and nobody's ground under it: a road is not laid over a plot)
@@ -168,7 +174,16 @@ class Field:
             o.age = age
         return o
 
+    def here(self, o):
+        """Whoever has gone off home meanwhile, out of the world for want of anybody near: back in it, the same one, with their wits about them."""
+        from sentient.ai.brain import Brain
+        mgr = self.h.mgr
+        if mgr.active.get(o.id) is not o or o.id not in mgr.brains:
+            mgr.active[o.id], mgr.brains[o.id] = o, Brain(o)
+            mgr.index[o.id]["state"] = "active"
+
     def stand(self, o, dx, dz):
+        self.here(o)
         c = self.cell(dx, dz)
         o.pos, o.vel, o.sleeping, o.sitting = [c[0] + .5, float(c[1]), c[2] + .5], [0.0, 0.0, 0.0], False, None
         br = self.h.mgr.brains.get(o.id)
@@ -647,7 +662,10 @@ def stone(h, seed):
             break
         m.errands.yard.passes(n, o, "bearer", mgr.now())
     check(any("Clementine" in x["text"] for x in o.mind.memories) and o.mind.emotions.get("grief", 0) > 0.1, "one that knew the back sees it go by: \"%s\"" % o.speech)
-    m.errands.yard.passes(n, a, "bearer", mgr.now())
+    for _ in range(12):                                                          # (there are those who shrug)
+        m.errands.yard.passes(n, a, "bearer", mgr.now())
+        if a.speech:
+            break
     check(any(x["kind"] == "saw" for x in a.mind.memories) or a.speech, "and people have an opinion: \"%s\"" % a.speech)
     k = f.robot("knacker", 4, -6)
     hd = unit_near(f, "nandroid", 5, -7, 23, form="head")

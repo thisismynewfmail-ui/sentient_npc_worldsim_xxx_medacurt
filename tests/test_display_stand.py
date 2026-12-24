@@ -2126,6 +2126,7 @@ def sec_conversation():
     ws.out.clear()
     s._handle(conn, {"t": "npc_interact", "id": aid})
     menu = [m for m in ws.out if m.get("t") == "npc_menu" and m.get("id") == aid]
+    s._handle(conn, {"t": "npc_bye"})                       # (the window shut again: the world goes on)
     mm = menu[-1]["menu"] if menu else []
     check(menu and "release" in mm and "field" in mm and not ({"ask_follow", "flirt", "hug", "give", "trade", "touch_arm", "push"} & set(mm)),
           "their menu: Release from the field and Field settings - no follow, flirt, hug, give or trade (%s)" % mm)

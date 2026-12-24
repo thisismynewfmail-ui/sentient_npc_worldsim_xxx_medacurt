@@ -1,7 +1,7 @@
 """Machines that are not in a place: a head in something one carries on a belt, holds up, straps on, or leaves lying in the grass.
 
 A rig is a thing (an item, `rig_<key>`) with a collar on it.  Fitted to a head that has nothing else under it, it is part of that head
-till it is taken out again: android["rig"].  It works while it is in the hand or anywhere in the belt - not in the bag, where it is
+till it is taken out again: android["rig"].  It works while it is in the hand - not in the bag, where it is
 dark - and most of them where they have been set down as well.
 
   lantern   a real light, and an eye out for what is drawn to it (the nervous ones see a good deal that is not there)
@@ -75,7 +75,7 @@ class Rigs(Folk):
         self.held = {}                          # creature id -> (until, where): what a trap has hold of
         self.traps = []                         # the ones lying about
         self.tail = {}                          # who has been behind the player, and for how long
-        self.belt = {}                          # which rigs are at work on the player just now: key -> the head in it
+        self.belt = {}                          # the rig at work in the player's hand just now: key -> the head in it
         self.wearers = {}                       # ... and on other people: who -> [head, look, rig, how it stands] (rig_folk.py; the browser draws them)
 
     @property
@@ -238,7 +238,7 @@ class Rigs(Folk):
         return best[1] if best else None
 
     def at_work(self, k):
-        """The head that is that, on the player's belt - or None."""
+        """The head that is that, in the player's hand - or None."""
         n = self.belt.get(k)
         return n if n is not None and n.ad.get("rig") == k and n.ad.get("carried") == self.s.player.id and not n.body.unconscious else None
 
@@ -258,7 +258,7 @@ class Rigs(Folk):
             return
         tick, self.t = self.t, 0.0
         p, belt = self.s.player, {}
-        for it in p.inv.slots[:9]:
+        for it in (p.held(),):
             if it and it.get("k") == HEAD and it.get("aid"):
                 n = self.mgr.active.get(it["aid"])
                 k = n.ad.get("rig") if n is not None else None
@@ -376,7 +376,7 @@ class Rigs(Folk):
         n.__dict__["_hum_d"] = d
         hand = self.s.player.held()
         if d > 4.0 and n.ad.get("carried") == self.s.player.id and not (hand and hand.get("aid") == n.id):
-            return                                            # (on the belt it only hums)
+            return                                            # (in anybody else's it only hums)
         if d < 2.6:
             if self.every(n, "here", 14.0, now):
                 self.say(n, "y_here")

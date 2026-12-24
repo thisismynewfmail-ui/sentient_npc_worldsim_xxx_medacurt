@@ -173,7 +173,7 @@ export class Game extends Emitter {
     return { sex: a.sex || 'm', age: 28, h: a.height || 1.78, w: 72, fat: a.fat ?? 0.18, build: 0, skin: a.skin || '#e6bc98', eye: a.eye || '#4a6a8a',
       hair: a.hair || '#3a2a1a', hairtex: 'straight', hairstyle: { style: a.style || (a.sex === 'f' ? 'shoulder' : 'crew'), facial: a.facial || 'none' },
       face: a.sex === 'f' ? { hips: 0.4, shoulders: -0.3, jaw: -0.3, bust: 0.4, eye_size: 0.4 } : { shoulders: 0.3, jaw: 0.3 }, traits: [], outfit: this.inv.outfit || {}, seed: 4242,
-      form: a.form || null };
+      form: a.form || null, skinfile: a.skinfile || null, layers: a.layers || null };
   }
 
   // ------------------------------------------------------------------ messages
@@ -285,7 +285,18 @@ export class Game extends Emitter {
     on('andw', (m) => { if (this.androids) this.androids.onWorks(m); });
     on('andw_close', () => { if (this.androids) this.androids.onWorksClose(); });
     on('andw_sure', (m) => { if (this.androids) this.androids.onSure(m); });
-    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
+    // a word with somebody: everything else stands still until the last window is shut (sentient/ai/parley.py)
+    on('parley', (m) => { this.parley = m.on ? m : null; const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.id && w.obj.parley) w.obj.parley(m); });
+    on('board', (m) => { const w = this.ui.find('board'); if (w && w.obj) w.obj.refresh(m); else this.openWin(new P.BoardWindow(this, m)); });
+    on('offer', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.who && w.obj.offer) w.obj.offer(m); });
+    on('deal_over', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.offerOver) w.obj.offerOver(m.id); });
+    on('phone', (m) => this.openWin(new P.PhoneWindow(this, m)));
+    // (somebody else who is in it speaks up: in the same window)
+    on('parley_say', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.addLog) w.obj.addLog('o', m.name + ': ' + m.text); });
+    // (they have had enough, and end it themselves: a blow, a run, a turned back)
+    on('parley_over', (m) => { this.parley = null; const w = this.ui.find('npc'); setTimeout(() => { if (w && w.obj && w.obj.id === m.id) this.ui.close(w); }, m.why === 'leave' ? 1100 : 450); });
+    on('sheathe', () => { this.player.drawn = false; this.player.wTold = 0; });
+    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m), { veil: 'talk' }); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
       const w = this.ui.find('npc');
@@ -586,6 +597,7 @@ export class Game extends Emitter {
   }
 
   onUIClosed() {
+    if (this.parley) { this.parley = null; this.link.send({ t: 'npc_bye' }); }
     this.input.uiMode = false;
     // (after Escape, the pointer comes back once the key is up: input.js lockSoon)
     if (this.running && !this.admin.active && !this.player.dead) this.input.lockSoon();

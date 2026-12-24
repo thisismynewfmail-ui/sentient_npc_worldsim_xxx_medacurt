@@ -322,10 +322,11 @@ export class Debug {
         this.labels.appendChild(it.label);
         this.items.set(e.id, it);
       }
-      const eyeY = e.pos[1] + (d.eye || 1.62);
-      // vision fan follows the head direction
-      it.fan.position.set(e.pos[0], eyeY, e.pos[2]);
-      it.fan.rotation.set(0, d.hy ?? s.yaw, 0);
+      // the vision fan: out of the very eyes that are drawn, the way they are turned (head and eyes together); of whoever has a
+      // figure that cannot say (an android, a true form), from the height and the bearing the server sees with
+      const S = e.model && e.model.sight && !s.dead && !s.sleep && !s.uncon ? e.model.sight() : null;
+      const eyeY = S ? S.at.y : e.pos[1] + (d.eye || 1.62);
+      if (S) { it.fan.position.copy(S.at); it.fan.rotation.set(S.pitch, S.yaw, 0, 'YXZ'); } else { it.fan.position.set(e.pos[0], eyeY, e.pos[2]); it.fan.rotation.set(0, d.hy ?? s.yaw, 0, 'YXZ'); }
       it.fan.material.uniforms.uTime.value = this.t + e.id.length;
       it.fan.material.uniforms.uAlert.value = clamp(((d.sp || 0) - 0.4) * 1.6);   // the fan glows when it has spotted you
       // hearing ring breathes with sensitivity

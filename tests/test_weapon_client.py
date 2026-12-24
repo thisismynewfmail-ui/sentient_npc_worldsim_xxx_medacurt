@@ -113,6 +113,7 @@ Ctx2D.prototype._d = function () { const c = this.c, n = c.width * c.height * 4;
 Ctx2D.prototype.getImageData = function (x, y, w, h) { const D = this._d(), W = this.c.width, H = this.c.height, o = new Uint8ClampedArray(w * h * 4); for (let r = 0; r < h; r++) for (let q = 0; q < w; q++) { const X = x + q, Y = y + r; if (X >= 0 && Y >= 0 && X < W && Y < H) for (let k = 0; k < 4; k++) o[(r * w + q) * 4 + k] = D[(Y * W + X) * 4 + k]; } return { data: o, width: w, height: h }; };
 Ctx2D.prototype.putImageData = function (img, x = 0, y = 0) { const D = this._d(), W = this.c.width, H = this.c.height; if (!x && !y && img.width === W && img.height === H) { D.set(img.data); return; } for (let r = 0; r < img.height; r++) for (let q = 0; q < img.width; q++) { const X = x + q, Y = y + r; if (X >= 0 && Y >= 0 && X < W && Y < H) for (let k = 0; k < 4; k++) D[(Y * W + X) * 4 + k] = img.data[(r * img.width + q) * 4 + k]; } };
 const THREE = await import('three');
+const { footBlocks } = await import('./folk/body.mjs');
 const P = await import('./person.mjs'), NW = await import('./weapons/npcweapon.mjs'), ST = await import('./weapons/strikes.mjs');
 const HO = await import('./weapons/holds.mjs'), HA = await import('./weapons/handling.mjs'), RL = await import('./weapons/reload.mjs');
 const PO = await import('./weapons/poses.mjs'), MV = await import('./weapons/moves.mjs'), RX = await import('./weapons/reactions.mjs'), WM = await import('./weapons/wmodel.mjs');
@@ -123,8 +124,14 @@ const O = new THREE.Vector3(), v = new THREE.Vector3(), u = new THREE.Vector3(),
 const body = (app, seed) => { const m = new P.HumanModel(seed === undefined ? app : { ...app, seed }); m.t = 3; m.fidgetT = 1e9; return m; };
 const go = (m, s, secs, fps = 60, each = null, pos = O) => { const n = Math.round(secs * fps); for (let i = 0; i < n; i++) { m.update(1 / fps, s, { worldPos: pos, dist: 4 }); if (each) each(i / fps); } };
 const BOX = new Map(), box = (mesh) => { let b = BOX.get(mesh.uuid); if (!b) { mesh.geometry.computeBoundingBox(); b = mesh.geometry.boundingBox; BOX.set(mesh.uuid, b); } return b; };
+// the body as solids, [joint, what it hangs on, box]: a person's own boxes (folk/model.js _boxes), with the two blocks of each foot on their joints;
+// the meshes of whoever is made of those
+const B3 = (c, s) => new THREE.Box3(new THREE.Vector3(c[0] - s[0] / 2, c[1] - s[1] / 2, c[2] - s[2] / 2), new THREE.Vector3(c[0] + s[0] / 2, c[1] + s[1] / 2, c[2] + s[2] / 2));
+const solids = (m) => { if (m._solid) return m._solid; if (!m._boxes) return (m._solid = Object.entries(m.meshes).map(([k, mesh]) => [k, mesh, box(mesh)]));
+  const L = m._boxes().map((b) => [b.j, m.j[b.j], B3(b.c, b.s)]), q = footBlocks(m.B); for (const e of L) if (e[0].startsWith('knee')) e[2].min.y = -m.B.shinLen + q.heel[1][1];
+  for (const s of ['L', 'R']) L.push(['ankle' + s, m.j['ankle' + s], B3(q.heel[0], q.heel[1])], ['toe' + s, m.j['toe' + s], B3(q.toe[0], q.toe[1])]); return (m._solid = L); };
 // the lowest point of the body (its own boxes: no skirt, cape or hair)
-const lowest = (m) => { let low = 9, who = ''; for (const [k, mesh] of Object.entries(m.meshes)) { const b = box(mesh); for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(mesh.matrixWorld); if (!(v.y >= low)) { low = v.y; who = k; } } } return [low, who]; };
+const lowest = (m) => { let low = 9, who = ''; for (const [k, mesh, b] of solids(m)) { for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(mesh.matrixWorld); if (!(v.y >= low)) { low = v.y; who = k; } } } return [low, who]; };
 const JO = ['head', 'gripL', 'gripR', 'elbowL', 'elbowR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'hips'];
 const places = (m) => { const a = []; for (const k of JO) { m.j[k].getWorldPosition(u); a.push(u.x, u.y, u.z); } return a; };
 const apart = (a, b) => { let d = 0, w = 0; for (let i = 0; i < a.length; i += 3) { const q = Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); if (!(q <= d)) { d = q; w = i / 3; } } return [d, JO[w]]; };
@@ -301,6 +308,7 @@ Object.assign(out, R);
 
 # what is measured of somebody with a weapon in their hands: where the hands are on it, the weapon and the hands through them, the floor
 LOOK = r"""
+const TRUNK = new Set(['chest', 'spine', 'hips', 'head']);
 function look(m, R, at, o = {}) {
   const A = m.arms, g = A.w && A.w.group, j = m.j; m.group.updateMatrixWorld(true);
   const ch = j.chest, L = (q) => ch.worldToLocal(q), sc = m.group.getWorldScale(new THREE.Vector3()).y;
@@ -310,11 +318,11 @@ function look(m, R, at, o = {}) {
     if (!((A.now.air || 0) > 0.05) && !A.draw && !o.loose) worst(R, 'right', Math.min(dist(r, Q(Math.min(0, M.b)), Q(M.f)), dist(r, Q(Math.min(0, M.b), ay), Q(M.f, ay))), at);
     if (A.lon && A.lt >= 1 && !A.draw && A.Lkey !== 'feed' && !o.loose) { let d = dist(l, Q(M.b), Q(M.f)); const F = A.w.anchors.fore; if (F) d = Math.min(d, dist(l, Q(0), L(v.copy(F.position).applyMatrix4(g.matrixWorld)).clone())); worst(R, 'left', d, at); R.two = (R.two || 0) + 1; }
     const x1 = A.lash ? Math.min(M.f, 5.7) : M.f;
-    for (const k of ['chest', 'spine', 'hips', 'head']) { const mesh = m.meshes[k]; if (!mesh) continue; const b = box(mesh); INV.copy(mesh.matrixWorld).invert();
+    for (const [k, mesh, b] of solids(m)) { if (!TRUNK.has(k)) continue; INV.copy(mesh.matrixWorld).invert();
       for (let x = A.now.at + 2; x <= x1; x += 0.5) { v.set(x / TX, 0, 0).applyMatrix4(g.matrixWorld).applyMatrix4(INV); worst(R, 'through', Math.min(v.x - b.min.x, b.max.x - v.x, v.y - b.min.y, b.max.y - v.y, v.z - b.min.z, b.max.z - v.z), `${k} ${at}`); } }
     if (!A.lash) for (const x of [M.f, M.b]) { v.set(x / TX, 0, 0).applyMatrix4(g.matrixWorld); worst(R, 'ground', -v.y, at); }
   }
-  for (const s of ['L', 'R']) for (const k of ['chest', 'spine', 'hips', 'head']) { const mesh = m.meshes[k]; if (!mesh) continue; const b = box(mesh); INV.copy(mesh.matrixWorld).invert(); j['grip' + s].getWorldPosition(v).applyMatrix4(INV);
+  for (const s of ['L', 'R']) for (const [k, mesh, b] of solids(m)) { if (!TRUNK.has(k)) continue; INV.copy(mesh.matrixWorld).invert(); j['grip' + s].getWorldPosition(v).applyMatrix4(INV);
     worst(R, 'hand', Math.min(v.x - b.min.x, b.max.x - v.x, v.y - b.min.y, b.max.y - v.y, v.z - b.min.z, b.max.z - v.z), `${s} in ${k} ${at}`); }
   const [low, who] = lowest(m); worst(R, 'under', -low, `${who} ${at}`);
   const cur = places(m); if (m._pv) { const [d, w] = apart(cur, m._pv); worst(R, 'fast', d * (o.fps || 60), `${w} ${at}`); } m._pv = cur;
@@ -363,15 +371,15 @@ R.names = [...R.names]; Object.assign(out, R);
 """
 
 # what they wear of it
-SECTIONS["worn"] = r"""
-const R = { n: 0 }, one = {}, grown = IN.apps.slice(0, 4);
+SECTIONS["worn"] = LOOK + r"""
+const R = { n: 0 }, one = {};
 for (const w of IN.weapons) for (const b of [0, 1, 2, 3]) {
   const m = body(grown[b]), s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', hw: null, hol: [w.id] }, pos = new THREE.Vector3(); one[w.a] = (one[w.a] || 0) + 1; if (one[w.a] > 8) { m.dispose(); continue; }
   for (const [an, sp] of [['idle', 0], ['walk', 1.4], ['run', 4.5]]) for (let i = 0; i < 40; i++) {
     Object.assign(s, { anim: an, speed: sp, mv: sp ? [sp, 0] : null }); pos.z -= sp / 40; m.update(1 / 40, s, { worldPos: pos, dist: 4 }); if (i < 14) continue; m.group.position.copy(pos); m.group.updateMatrixWorld(true);
     const h = m.arms && m.arms.hol.get(w.id); if (!h) { worst(R, 'nowhere', 1, w.a); break; }
     const M = HO.measures(h.w, 0.2), at = `${w.a} ${an} body${b}`, x1 = h.w.lash ? Math.min(M.f, 5.7) : M.f;
-    for (const k of ['chest', 'spine', 'hips', 'head', 'hipL', 'hipR', 'kneeL', 'kneeR']) { const mesh = m.meshes[k]; if (!mesh) continue; const q = box(mesh); INV.copy(mesh.matrixWorld).invert();
+    for (const [k, mesh, q] of solids(m)) { if (!TRUNK.has(k) && !/^(hip|knee)/.test(k)) continue; INV.copy(mesh.matrixWorld).invert();
       for (let x = M.b; x <= x1; x += 0.5) { v.set(x / TX, 0, 0).applyMatrix4(h.w.group.matrixWorld).applyMatrix4(INV); worst(R, 'through', Math.min(v.x - q.min.x, q.max.x - v.x, v.y - q.min.y, q.max.y - v.y, v.z - q.min.z, q.max.z - v.z), `${k} ${at}`); } }
     for (const x of [M.b, x1]) { v.set(x / TX, 0, 0).applyMatrix4(h.w.group.matrixWorld); worst(R, 'ground', 0.05 - v.y, at); }
   }
@@ -545,27 +553,27 @@ tell({ del: [1, 2, 3, 99] }); step(0.4); R.page.left = [S.size, meshes()]; tell(
 # ------------------------------------------------------------------------------------------------ what a wound goes on doing
 SECTIONS["wounds"] = STAGE + r"""
 const KIN = ['bruise', 'welt', 'cut', 'stab', 'gsw', 'exit', 'pellet', 'burn', 'shock', 'flare', 'frost', 'chem', 'bite', 'scar_line', 'scar_dot', 'scar_round', 'scar_burn'], NUM = (k) => (k.startsWith('scar') ? 100 + ['scar_line', 'scar_dot', 'scar_round', 'scar_burn'].indexOf(k) : KIN.indexOf(k));
-const ST = { shape: 'open', gx: 0, gy: 0, lid: 0, brow: [0, 0], mouth: 'neutral', blush: 0, tears: false }, look = (m, st = {}) => { m.face.draw({ ...ST, ...st }); return Array.from(m.face.img.data); };
-const other = (a, b, ok = () => true, least = 18) => { let n = 0; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; if (ok(x, y) && Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > least) n++; } return n; };
+// the face as it is painted (folk/face.js: 64 x 64), with what a blow has left of it; what differs is counted in texels of the 16 x 16 a wound is painted on
+const look = (m, st = {}) => { const F = m.face; F.st = { expr: [st.expr || 'neutral', st.expr ? 0.9 : 0], open: 1, talk: 0, blush: 0, hurt: st.hurt || {} }; F.t = 1; F.key = ''; F.show(4, null); return Array.from(F.img.data); };
+const other = (a, b, ok = () => true, least = 18) => { let n = 0; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const i = (y * 64 + x) * 4; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > least && ok(x, y)) n++; } return n / 16; };
 // ---- the face: every kind of mark, wherever it is, fresh or going: there to be seen, gone when it has healed, and no eye lost to a wound beside it
 {
-  const R = out.face = { n: 0, least: [99, ''] }, SPOT = { brow: [0.5, 0.37], eyeR: null, eyeL: null, nose: [0.5, 0.68], lip: [0.5, 0.88], cheek: [0.8, 0.82], chin: [0.42, 0.98] };
+  const R = out.face = { n: 0, least: [99, ''] }, SPOT = { brow: [0.5, 0.37], eyeR: [0.28, 0.615], eyeL: [0.72, 0.615], nose: [0.5, 0.76], lip: [0.5, 0.88], cheek: [0.8, 0.82], chin: [0.42, 0.98] };
   IN.apps.forEach((app, b) => {
-    const m = body(app), F = m.face, W = F.eyeW, xL = 8 - F.gapH - W, xR = 8 + F.gapH, eyes = (x, y) => y >= F.top && y < F.top + F.eyeH && ((x >= xL && x < xL + W) || (x >= xR && x < xR + W)), clean = look(m);
-    SPOT.eyeR = [(xL + W / 2 - 0.5) / 15, (F.top + F.eyeH / 2) / 15]; SPOT.eyeL = [(xR + W / 2 - 0.5) / 15, (F.top + F.eyeH / 2) / 15];
+    const m = body(app), F = m.face, eyes = (x, y) => { const q = Math.abs(x - 31.5); return y >= F.T && y < F.bot && q >= F.gap && q < F.gap + F.W; }, clean = look(m), bare = !(app.hairstyle || {}).facial || app.hairstyle.facial === 'none';
     for (const [sp, uv] of Object.entries(SPOT)) for (const k of KIN) for (const [stage, bleeding, dressed] of [[0, 1, 0], [0, 0, 0], [0.5, 0, 0], [0.4, 0, 1]]) {
       m.setMarks([[0, NUM(k), 0.7, 0, uv[0], uv[1], 0.4, stage, bleeding, dressed]], R.n + 1); const p = look(m), d = other(p, clean), at = `${k} ${sp} body${b} ${stage}${bleeding ? ' bleeding' : ''}${dressed ? ' dressed' : ''}`; R.n++;
-      if (!k.startsWith('scar') && d < R.least[0]) R.least = [d, at]; const I = (Math.round(uv[1] * 15) * 16 + Math.round(uv[0] * 15)) * 4, bare = [0, 1, 2].every((i) => m.skin.brow[I + i] === F.base[I + i]);      // (not under a beard)
+      if (!k.startsWith('scar') && d < R.least[0]) R.least = [d, at];
       if (k.startsWith('scar') && !sp.startsWith('eye') && bare && !other(p, clean, undefined, 5)) worst(R, 'scar', 1, at);
       if (!sp.startsWith('eye') && !bleeding && (dressed ? sp !== 'brow' : k === 'bruise' || k === 'stab' || k === 'gsw')) worst(R, 'eyes', other(p, clean, eyes), at);
     }
     m.setMarks([], 0); worst(R, 'left', other(look(m), clean), `body${b}`);
     // the eyes swollen shut, the jaw broken, blood out of the nose and the mouth
-    for (const [e, ok] of [['l', (x) => x < 8], ['r', (x) => x > 7]]) { const p = look(m, { shut: e }); worst(R, 'side', other(p, clean, ok), `${e} body${b}`); if (!(R.shut && R.shut[0] <= other(p, clean))) R.shut = [other(p, clean), `${e} body${b}`]; }
-    for (const [nm, st, was] of [['hang', { mouth: 'hang' }, {}], ['gape', { mouth: 'gape' }, { mouth: 'scream' }], ['nose', { wet: 'n' }, {}], ['mouth', { wet: 'm' }, {}]]) { const d = other(look(m, st), look(m, was)); if (!(R[nm] && R[nm][0] <= d)) R[nm] = [d, `body${b}`]; }
+    for (const [e, ok] of [['l', (x) => x < 32], ['r', (x) => x > 31]]) { const p = look(m, { hurt: { e } }); worst(R, 'side', other(p, clean, ok), `${e} body${b}`); if (!(R.shut && R.shut[0] <= other(p, clean))) R.shut = [other(p, clean), `${e} body${b}`]; }
+    for (const [nm, st, was] of [['hang', { hurt: { j: 1 } }, {}], ['gape', { expr: 'scream', hurt: { j: 1 } }, { expr: 'scream' }], ['nose', { hurt: { f: 'n' } }, {}], ['mouth', { hurt: { f: 'm' } }, {}]]) { const d = other(look(m, st), look(m, was)); if (!(R[nm] && R[nm][0] <= d)) R[nm] = [d, `body${b}`]; }
     // (and through the snapshot, as it comes)
-    const s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', bd: { e: 'lr', j: 1, f: 'nm' } }; go(m, s, 0.3); if (!/\\|lr\\|/.test(F.key) || !/hang|gape/.test(F.key) || !/nm/.test(F.key)) worst(R, 'told', 1, `body${b}: ${F.key}`);
-    go(m, { ...s, dead: true, bd: null }, 0.3); if (!/\\|lr\\|/.test(F.key)) worst(R, 'dead', 1, F.key); m.dispose();
+    const s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', bd: { e: 'lr', j: 1, f: 'nm' } }; go(m, s, 0.3); if (!/,lr,1,(nm|mn),/.test(F.key)) worst(R, 'told', 1, `body${b}: ${F.key}`);
+    go(m, { ...s, dead: true, bd: null }, 0.3); if (!/,lr,/.test(F.key)) worst(R, 'dead', 1, F.key); m.dispose();
   });
 }
 // ---- a place on the skin is the same place to the eye that aims at it and to the mark that is left there

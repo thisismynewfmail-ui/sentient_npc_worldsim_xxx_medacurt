@@ -37,7 +37,8 @@ DEFAULT_SETTINGS = {
     "audio": {"master": 0.8, "music": 0.5, "effects": 0.8, "voices": 0.8},
     "llm": {"enabled": True, "endpoint": "http://10.0.0.125:5080/v1", "api_key": "", "model": "", "context": 8192,
             "max_tokens": 320, "max_thinking_tokens": None, "temperature": None, "top_p": None, "top_k": None, "min_p": None, "repeat_penalty": None,
-            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2},
+            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2,
+            "true_mode": False, "true_rate": 20, "true_people": 10, "weigh": True},       # (True LLM Mode, and the scales: ai/agent.py)
 }
 # the look of the world (web/js/env.js, world.js, clouds.js, particles.js, glow.js): each effect can be switched off
 DEFAULT_SETTINGS["graphics"].update({"cloud_shadows": True, "ambient_particles": True, "glow": True, "biome_colors": True,
@@ -247,8 +248,9 @@ class App:
         if path == "state":
             with self.lock:
                 job = dict(self.job) if self.job else None
-            return 200, {"title": GAME_TITLE, "version": VERSION, "session": self.session is not None,
-                         "world": self.session.meta["name"] if self.session else None, "job": job,
+            sess = self.session
+            return 200, {"title": GAME_TITLE, "version": VERSION, "session": sess is not None,
+                         "world": sess.meta["name"] if sess else None, "job": job,
                          "last_world": self.profile.get("last_world")}, "json"
         if path == "saves":
             return 200, {"saves": self.list_saves()}, "json"
@@ -261,6 +263,10 @@ class App:
         if path == "world_options":
             from .world import options as WO
             return 200, WO.schema(), "json"
+        if path.startswith("skin/") and path.endswith(".png"):
+            from .life import skinfile as SKIN                 # (a skin file somebody wears)
+            png = SKIN.read(self.data_dir, path[5:-4])
+            return (200, png, "image/png") if png else (404, {"error": "no such skin"}, "json")
         if path == "preview.png":
             # a quick low-resolution look at the world a seed and options would make (the New World screen)
             from .world.preview import preview_png
@@ -273,26 +279,38 @@ class App:
         if path == "llm/probe":
             return 200, self.llm.probe(force=q.get("force") == "1"), "json"
         if path == "worldmap.png":
-            if not self.session:
+            sess = self.session
+            if not sess:
                 return 404, {"error": "no world"}, "json"
-            return 200, self.session.map_png(), "image/png"
+            return 200, sess.map_png(), "image/png"
         if path == "worldmap.json":
-            if not self.session:
+            sess = self.session
+            if not sess:
                 return 404, {"error": "no world"}, "json"
-            return 200, self.session.map_info(), "json"
+            return 200, sess.map_info(), "json"
         if path == "npc":
-            if not self.session:
+            sess = self.session
+            if not sess:
                 return 404, {"error": "no world"}, "json"
-            with self.session.lock:
-                return 200, self.session.npc_detail(q.get("id")), "json"
-        if self.session:
-            with self.session.lock:
-                res = self.session.http_get(path, q)
+            with sess.lock:
+                return 200, sess.npc_detail(q.get("id")), "json"
+        # (the world can be put away while a browser is still asking about it - a far tile, a map: held on to by its own name here, not looked
+        # up again after waiting for its lock)
+        sess = self.session
+        if sess:
+            with sess.lock:
+                res = sess.http_get(path, q)
             if res is not None:
                 return res
         return 404, {"error": "unknown endpoint " + path}, "json"
 
     def http_post(self, path, body):
+        if path == "skin":
+            from .life import skinfile as SKIN
+            try:
+                return 200, {"id": SKIN.store(self.data_dir, body.get("png"))}, "json"
+            except ValueError as e:
+                return 400, {"error": str(e)}, "json"
         if path == "new":
             ok, d = self.new_world(body)
             return (200 if ok else 409), {"ok": ok, "dir": d}, "json"
@@ -330,9 +348,10 @@ class App:
             return 200, self.settings, "json"
         if path == "menu_npc/talk":
             return 200, self.menu_talk(body.get("text", "")), "json"
-        if self.session:
-            with self.session.lock:
-                res = self.session.http_post(path, body)
+        sess = self.session
+        if sess:
+            with sess.lock:
+                res = sess.http_post(path, body)
             if res is not None:
                 return res
         return 404, {"error": "unknown endpoint " + path}, "json"
@@ -383,8 +402,9 @@ class App:
         with self.lock:
             if conn in self.clients:
                 self.clients.remove(conn)
-        if self.session:
-            self.session.on_disconnect(conn)
+        sess = self.session
+        if sess:
+            sess.on_disconnect(conn)
 
     def broadcast(self, msg):
         from .net.websocket import dumps
@@ -399,5 +419,6 @@ class App:
         if t == "ping":
             conn["ws"].send_json({"t": "pong", "c": msg.get("c"), "s": time.time()})
             return
-        if self.session:
-            self.session.on_message(conn, msg)
+        sess = self.session
+        if sess:
+            sess.on_message(conn, msg)

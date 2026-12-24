@@ -24,6 +24,7 @@ from ..world.chunk import CS, H
 from ..items import items as I
 from ..items import clothing as C
 from ..items import weapongen as WG
+from ..ai import parley as PARLEY
 from ..ai import spoils as SPOILS
 from .world import World
 from .clock import Clock
@@ -151,6 +152,7 @@ class Session:
         self.running = False
         self.thread = None
         self.tick_n = 0
+        self.parley = PARLEY.Parley(self)          # a word with somebody, while the world waits (ai/parley.py)
         self.rng = random.Random(hash64(self.seed, "session"))
         self.outbox_blocks = []
         self.lock = threading.RLock()
@@ -225,6 +227,15 @@ class Session:
         from ..androids.manager import AndroidManager
         self.androids = AndroidManager(self)
         self.subsystems.append(self.androids)
+        # work for hire, notices on the boards, bargains (see econ/hire.py)
+        from ..econ.hire import Hire
+        self.hire = Hire(self)
+        self.call = None                       # (the one the player has on the telephone)
+        # True LLM Mode: the language model as the mind of the people near the player (see ai/agent.py)
+        from ..ai.agent import Minds
+        self.minds = Minds(self)
+        self.subsystems.append(self.minds)
+        self.subsystems.append(self.hire)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})
@@ -476,6 +487,20 @@ class Session:
                 p = self.player
                 self.app.broadcast({"t": "hud", "hud": p.hud(), "clock": self.clock.state(), "weather": self.weather.state(p.pos)})
             return
+        pl = self.parley
+        if pl.on:
+            # a word with somebody: nothing else in the world moves until the window is shut (ai/parley.py)
+            try:
+                pl.step(dt)
+            except Exception:
+                errors.report("a conversation")
+                pl.on = False
+            if self.outbox_blocks:
+                blocks, self.outbox_blocks = self.outbox_blocks, []
+                self.app.broadcast({"t": "blocks", "list": blocks})
+            if self.tick_n % 2 == 0:
+                self._send_entities()
+            return
         self.clock.advance(dt)
         p = self.player
         # player physiology
@@ -534,7 +559,16 @@ class Session:
         self.inbox.put((conn, msg))
 
     def on_disconnect(self, conn):
-        pass
+        if self.parley.on and self.parley.conn is conn:
+            self.inbox.put((None, {"t": "npc_bye"}))        # (the window went with the browser: the world is not left holding its breath)
+
+    def _m_npc_bye(self, conn, msg):
+        """The conversation is over: every window is shut."""
+        n = self.npcs.active.get(self.parley.id) if self.parley.on else None
+        self.parley.close()
+        if n is not None:
+            self.minds.talk_over(n)
+        self.call = None
 
     def send(self, conn, msg):
         if conn and conn.get("ws"):

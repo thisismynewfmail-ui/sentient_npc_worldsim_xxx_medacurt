@@ -41,6 +41,7 @@ from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..ai import shocked as SK                # ... a current through somebody: the stammer it leaves, the sound of it
 from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
+from ..life import culture as CULTURE
 from ..ai import gunpoint as GP              # ... and seen from the other end: held on them, on someone else, heard, carried
 from ..ai import law as LAW                  # what a guard does about it: told to stop, covered, fined, run after - or shot at
 from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
@@ -49,6 +50,7 @@ from ..ai import spoils as SP                # ... what the dead leave lying, an
 from ..ai import outofreach as OOR           # ... somebody behind a fence, up on a wall: over it, at it, a stone - or left at that
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..ai import chase as CH                 # ... somebody runs, and somebody runs after them
+from ..ai import parley as PARLEY             # ... a word with somebody, while everything else stands still
 from ..ai import roadgang as RG              # the lanes and roads the builders make (generation 4)
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
@@ -169,6 +171,8 @@ class NPCManager:
         self.bg_lock = threading.Lock()
         self.vendors = {}        # building key -> npc id currently serving
         self.engaged = {}        # npc id -> until time (stopped to talk to the player)
+        self.truce = {}          # npc id -> until when they hold off, just after a word with the player (ai/parley.py)
+        self.snub = {}           # ... and until when they want nothing to do with the player, for what was said to them
         self.player_chat = {}
         self.events = []
         self.light_cache = {}
@@ -588,7 +592,7 @@ class NPCManager:
         n.d["loc"] = self._loc_of(n)
         n.d["ctx"] = self._context(n)
         # (somebody whose place is partly inside something - an android in its dock, one leaning over a counter - stood there: activate)
-        if nav.embedded(self.s.world, n.pos):
+        if nav.embedded(self.s.world, n.pos, h=nav.height_of(n)):
             n.d["emb"] = True
         else:
             n.d.pop("emb", None)
@@ -1378,7 +1382,14 @@ class NPCManager:
         if STRUCK.reeling(self, n, dt, now):
             n.expression = n.mind.expression()     # (a blow has them: nothing else for a moment)
             return
-        if self.engaged.get(n.id, 0) > now and (HOLLOW.player_hidden(self.s, n) or self.wont_stop_for_player(n)):
+        tr = self.truce.get(n.id)
+        if tr is not None:
+            if tr > now:
+                self.engaged[n.id] = max(self.engaged.get(n.id, 0), tr)      # (what was said is still in the air: nobody strikes yet)
+            else:
+                del self.truce[n.id]
+                self.engaged[n.id] = 0
+        elif self.engaged.get(n.id, 0) > now and (HOLLOW.player_hidden(self.s, n) or self.wont_stop_for_player(n)):
             self.engaged[n.id] = 0                 # something more pressing than the player: back to it
         if self.engaged.get(n.id, 0) > now:
             # stopped to talk to the player: face them
@@ -1406,7 +1417,7 @@ class NPCManager:
             elif not n.sitting and not n.sleeping:
                 n.vel[0] *= 0.5
                 n.vel[2] *= 0.5
-                p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt, h=nav.DUCK_H if n.crouch else nav.STAND_H)
+                p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt, h=nav.height_of(n))
                 if og and n.fall_start is not None:
                     self._landed(n)
                 if not og and nav.is_ladder(self.s.world, int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2]))):
@@ -1426,8 +1437,15 @@ class NPCManager:
         c = (int(math.floor(n.pos[0])), int(math.floor(n.pos[1] + 0.05)), int(math.floor(n.pos[2])))
         s_ = n.pos[1]
         hr = nav.headroom(self.s.world, c[0], c[1], c[2], s_)
-        n.duck = hr < nav.STAND_H
-        if n.duck:
+        # (and on hands and knees where there is no room for that either: for as long as they are in there)
+        moving = br.current is not None and br.current.mover is not None
+        if hr < nav.DUCK_H and hr >= nav.CRAWL_H - 0.05 and not n.sitting and not n.sleeping:
+            n.crawl = True
+        elif n.crawl and not moving:
+            n.crawl = False
+            n.crouch = False
+        n.duck = hr < nav.STAND_H and not n.crawl
+        if n.duck or n.crawl:
             n.crouch = True
         if n.speech and now - n.speech_t > 6:
             n.speech = None
@@ -1470,7 +1488,7 @@ class NPCManager:
         if n.sitting or n.sleeping or n.body.unconscious or not n.alive:
             n.stuck_in = 0
             return
-        if nav.embedded(self.s.world, n.pos):
+        if nav.embedded(self.s.world, n.pos, h=nav.height_of(n)):
             n.stuck_in = getattr(n, "stuck_in", 0) + 1
             if n.stuck_in >= 3:                      # about a second inside geometry
                 c = self._free_place(n)
@@ -1537,7 +1555,7 @@ class NPCManager:
         # the player
         # (a head on a shelf, in a lamp, on the ground is no figure in the street: it is noticed from close by, not from across it)
         targets = ([] if hide_p else [(p.id, p.pos, "player")]) + \
-            [(o.id, o.pos, "npc") for o in self.active.values() if o is not n and not (o.d.get("android") and o.thing and math.dist(o.pos, n.pos) > 13.0)]
+            [(o.id, o.pos, "npc") for o in self.active.values() if o is not n and not (o.d.get("android") and o.thing and (math.dist(o.pos, n.pos) > 13.0 or ANDROIDS.stowed(o)))]
         for c in self.s.creatures.near(n.pos, 64):
             targets.append((c.id, c.pos, "creature"))
         old_aware = n.d.get("aware") or {}
@@ -1998,7 +2016,7 @@ class NPCManager:
                 continue
             if culprit == self.s.player.id and HOLLOW.player_hidden(self.s, n):
                 continue                           # creative mode: the Hollow see nothing the player does
-            eye = (n.pos[0], n.pos[1] + (1.25 if n.crouch else 1.62), n.pos[2])
+            eye = (n.pos[0], n.pos[1] + ANDROIDS.eye_of(n, n.crouch), n.pos[2])
             daylight = self.s.clock.daylight()
             tl = P.light_at(self.s.world, pos, daylight, self.light_cache)
             v, _, _ = P.view_check(self.s.world, eye, self._view_yaw(n),
@@ -3690,6 +3708,8 @@ class NPCManager:
         hd, why = HOLLOW.wont_stop(self, n)
         if hd:
             return why                            # held by the Hollow (they answer), or one of them (it does not)
+        if self.s.parley.on and self.s.parley.id == n.id or self.truce.get(n.id, 0.0) > self.now():
+            return None                           # (the world stands still for it: whatever they were at can wait)
         br = self.brains.get(n.id)
         cur = br.current if br else None
         if cur is not None and cur.group in ("safety", "combat"):
@@ -4455,7 +4475,27 @@ class NPCManager:
                 return c + (0.0 if ROADWAY[g] or "road" in B.BLOCKS[g]["tags"] else 4.0)
             return c + 0.45 if ROADWAY[g] else c
         cost.keys = keys                       # locked doors: only their own home's and workplace's
+        cost.crawl = self.crawl_cost(n)
         return cost
+
+    def crawl_cost(self, n):
+        """What each cell on hands and knees is worth going round for (nav.PathSearch): a child thinks nothing of it, somebody in
+        their best clothes a good deal - and with something after them, or somebody they love to get to, nobody thinks of their
+        clothes.  None: they can't, or won't (heavy with child, old and stiff, a broken arm or leg, both arms full, a machine)."""
+        if n.d.get("android") or n.d.get("species") or getattr(n, "preg", 0.0) > 0.55 or n.age < 2.0 or n.age > 82.0:
+            return None
+        if n.body.mobility() < 0.45 or n.sitting:
+            return None
+        c = 1.0 if n.age < 13 else 2.4 + max(0.0, (n.age - 50.0) * 0.06)
+        t = n.tags
+        c += 1.6 * t.get("vain", 0) + 1.0 * t.get("proud", 0) - 0.9 * t.get("adventurous", 0)
+        try:
+            c += 2.2 * clamp(C.outfit_formality(n.outfit))
+        except Exception:
+            pass
+        if n.combat or n.mind.emotions.get("fear", 0.0) > 0.45 or self.threat_of(n):
+            c *= 0.35
+        return max(0.4, c)
 
     def door_occupied(self, x, y, z, who=None):
         """Is anyone (other than who) standing in or right by this doorway?"""
@@ -5208,6 +5248,8 @@ class NPCManager:
         if text:
             self.hear_noise(n.pos, 0.8, "voice", n.id)
             ANDROIDS.said(self, n.id, n.name, text, n.pos)
+            if getattr(self.s, "minds", None) is not None:
+                self.s.minds.hear(n.id, n.d["first"], text, n.pos, getattr(n, "_to", None))
             self.s.app.broadcast({"t": "say", "id": n.id, "text": text, "name": n.d["first"]})
 
     def shout(self, n, text, kind="shout"):
@@ -5223,7 +5265,8 @@ class NPCManager:
 
     def begin_conversation(self, a, bid_):
         if bid_ == self.s.player.id:
-            self.say(a, self.rng.choice(["Hello there!", "Hi! Got a minute?", "Oh, it's you!"]))
+            self.say(a, CULTURE.greet(self.rng, a, self.s.player.name if a.mind.rel_of(bid_)["n"] > 1 else None))
+            GP.overlay(a, CULTURE.of(a)["hands"], 2.0, 0.0, self.now())
             return True
         bb = self.active.get(bid_)
         if bb is None or not bb.alive or bb.sleeping or bb.body.unconscious:
@@ -5241,6 +5284,12 @@ class NPCManager:
             return False                          # hiding, scared, freezing...: in no state for small talk
         self.convos[a.id] = {"with": bid_, "turn": 0}
         bb.look = ("ent", a.id)
+        if a.mind.rel_of(bid_).get("met", 0) < self.now() - 900.0:
+            # (they have not met today: each greets as their own people do)
+            a.mind.rel_of(bid_)["met"] = round(self.now(), 1)
+            for x, y in ((a, bb), (bb, a)):
+                if not x.d.get("android") and not x.d.get("species"):
+                    GP.overlay(x, CULTURE.of(x)["hands"], 1.8, 0.0, self.now())
         return True
 
     def conversation_turn(self, a, bid_):
@@ -5255,6 +5304,10 @@ class NPCManager:
             return False
         if any(getattr(q, "bout", None) is not None or getattr(q, "wp", None) is not None or HD.busy_with(self, q) is not None for q in (a, bb)):
             return False                          # (at blows by now, or with a weapon on them, or seeing to one: no time for small talk)
+        cv = self.convos.setdefault(a.id, {"with": bid_, "turn": 0})
+        own = self.s.minds.turn(a, bb, cv)                       # (True LLM Mode: what they say to each other is their own - ai/agent.py)
+        if own is not None:
+            return own
         speaker, listener = (a, bb) if self.convos.get(a.id, {}).get("turn", 0) % 2 == 0 else (bb, a)
         now = self.now()
         # topics from memory and intentions (news, a crime to report, something to buy) compete with small talk
@@ -5349,7 +5402,7 @@ class NPCManager:
             self.index[mother.id]["preg"] = mother.body.pregnant
             self.events.append({"t": now, "kind": "pregnancy", "ids": [mother.id, father.id]})
 
-    def player_talk(self, n, text, conn):
+    def player_talk(self, n, text, conn, kind=None, amount=0.0):
         """The player says something to an NPC: LLM brain if available, otherwise the template engine."""
         p = self.s.player
         if not n.alive:
@@ -5364,10 +5417,20 @@ class NPCManager:
             return                                  # (switched off, flat, broken: the dark answers - androids/menu.py)
         if GP.hears(self, n, text, conn, self.now()):
             return                                  # (a weapon on them: an order, or an answer from where they stand)
+        pl = self.s.parley
+        res0 = pl.hears(n, text, conn, kind, amount)      # (something between them: how the words land - ai/parley.py)
+        if res0 is not None and (not self.llm_ok() or res0.get("action")):        # (they have had enough: no words for that are needed)
+            n.mind.adjust(p.id, familiarity=0.02)
+            self._chat_log(n, "you", text)
+            self._chat_log(n, "npc", res0["say"])
+            self.say(n, res0["say"])
+            pl.show("talk", 1.8)
+            self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": res0["say"], "action": res0.get("action") or ("stand_down" if res0["down"] else "none"), "emotion": None, "rel": self.rel_view(n)})
+            return
         why = self.wont_stop_for_player(n)
         if why and n.d.get("android"):
             why = "need"                            # (an android always answers, whatever it is in the middle of: it just doesn't stop for it)
-        if why in ("hide", "flee", "busy"):
+        if why in ("hide", "flee", "busy") and not (pl.on and pl.id == n.id):         # (with the window on them the world waits: then they do answer)
             # running or hiding: a word over the shoulder, no conversation, no stopping
             line = self.brush_off(n, why)
             self._chat_log(n, "you", text)
@@ -5387,8 +5450,14 @@ class NPCManager:
         def apply(res):
             if HOLLOW.player_hidden(self.s, n):
                 return                              # (an answer still on its way when F4 went on: never given)
+            if (not res or not res.get("say")) and res0 is not None:
+                res = {"say": res0["say"], "action": "stand_down" if res0["down"] else "none"}
             if not res or not res.get("say"):
                 res = SOC.template_reply(self.rng, n, text, self, p.id)
+            if res.get("action") == "stand_down":
+                pl.settled(n)
+            if pl.on and pl.id == n.id:
+                pl.show({"none": "talk", None: "talk", "shake_hands": "reach", "hug": "embrace"}.get(res.get("action"), res["action"] if res.get("action") in ("wave", "nod", "cry", "laugh", "dance") else "talk"))
             # stage directions are acted out, never spoken: '*waves* Hi!' becomes a wave and "Hi!"
             spoken, acts = SOC.stage_directions(res["say"])
             res["say"] = spoken or "..."
@@ -5403,8 +5472,13 @@ class NPCManager:
             if len(hist) > 12:
                 del hist[:len(hist) - 12]
             self._chat_log(n, "npc", res["say"])
+            for q in res.get("others") or ():                       # (somebody else who is in it with them has something to say: ai/parley.py)
+                o = next((o for o in self.active.values() if o is not n and str(q.get("name", "")).lower().split(" ")[0] == o.d["first"].lower() and pl.on and (o.id in pl.near or o.id in pl.sides)), None)
+                if o is not None and q.get("say"):
+                    pl.speaks(o, str(q["say"])[:220])
             if res.get("emotion"):
                 n.mind.feel(res["emotion"], res.get("intensity", 0.3), p.id, "talking with %s" % p.name, None, self.now())
+                n.mind.linger(res["emotion"], 0.5 * n.mind.emotions.get(res["emotion"], 0.0), 360.0, p.id, "talking with %s" % p.name)      # (it stays with them)
             if res.get("like"):
                 n.mind.adjust(p.id, like=res["like"])
             act = res.get("action")
@@ -5435,12 +5509,21 @@ class NPCManager:
                     br.switch(A.Flee(threat=p.id), self)
             self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": res["say"], "action": act, "emotion": res.get("emotion"),
                                   "rel": self.rel_view(n)})
-        if self.llm_ok():
+        if self.s.minds.speaks_for(n):
             self.stats["llm"] += 1
-            msgs = SOC.llm_reply_payload(n, text, self, p.name, p.id)
-            self.s.app.llm.request(msgs, lambda r: self.s.inbox.put((None, {"t": "_llm_reply", "id": n.id, "res": SOC.parse_llm_reply(r),
-                                                                             "text": text})), max_tokens=200, tools=SOC.TOOLS)
+            n._pending_apply = None
+            self.s.minds.talk(n, text, conn, apply, res0)            # (True LLM Mode: they make up their own mind, and act on it - ai/agent.py)
+        elif self.llm_ok():
+            self.stats["llm"] += 1
+            try:
+                msgs = SOC.llm_reply_payload(n, text, self, p.name, p.id)
+            except Exception:
+                errors.report("what a language model is told of somebody", who=n.id)
+                apply(None)                         # (they have been spoken to, and answer: out of their own head)
+                return
             n._pending_apply = apply
+            self.s.app.llm.request(msgs, lambda r: self.s.inbox.put((None, {"t": "_llm_reply", "id": n.id, "res": SOC.parse_llm_reply(r),
+                                                                             "text": text})), max_tokens=200, tools=SOC.TOOLS, priority=0)
         else:
             apply(None)
 
@@ -5759,6 +5842,8 @@ class NPCManager:
             return 1.0
         now = self.now()
         an = self.active.get(a["id"])
+        if a["id"] == self.s.player.id and target_id in self.active:
+            self.s.parley.struck(self.active[target_id], now)     # (talked down, and then struck: that is remembered)
         if target_id == self.s.player.id and an is not None and ANDROIDS.spares(self, an, now):
             return 1.6                                       # (there is a face on the front of that shield)
         inst = a.get("held")
@@ -6579,7 +6664,7 @@ class NPCManager:
         seen = {}
         for n in self.active.values():
             d = math.dist(n.pos, ppos)
-            if d > 72:
+            if d > 72 or n.d.get("android") and ANDROIDS.stowed(n):       # (a head in a bag is nowhere to be seen)
                 continue
             shown = self._shown_anim(n, prev.get(n.id), tick)
             seen[n.id] = (tick, n.pos[0], n.pos[2])
@@ -6590,7 +6675,7 @@ class NPCManager:
                     tp = self.known_pos(n, val, 6.0)
                     if tp:
                         lo = self.active.get(val)
-                        look = [round(tp[0], 2), round(tp[1] + (lo.eye_h if lo is not None and lo.d.get("android") else 1.55), 2), round(tp[2], 2)]
+                        look = [round(tp[0], 2), round(tp[1] + (ANDROIDS.eye_of(lo, lo.crouch) if lo is not None else 1.25 if val == self.s.player.id and self.s.player.crouch else 1.55), 2), round(tp[2], 2)]
                 elif kind == "pos":
                     look = [round(val[0], 2), round(val[1], 2), round(val[2], 2)]
                 elif kind == "yaw":
@@ -6603,6 +6688,10 @@ class NPCManager:
                         "v": n.d.get("app_v", 0), "act": br.current.label if br and br.current and n.alive else None,
                         "uncon": n.body.unconscious, "party": bool(n.d.get("party")), "fav": bool(n.d.get("favorite")),
                         "god": n.is_god(), "age": round(n.age, 1), "sex": n.sex})
+            if self.s.parley.on and self.s.parley.awake(n.id):
+                out[-1]["lv"] = 1                                # (everything stands still, but this one has just heard something: ai/parley.py)
+            if n.alive and not n.sitting and not n.sleeping and not n.d.get("android"):
+                self._snap_way(n, out[-1])
             if n.d.get("collar"):
                 out[-1]["collar"] = 1
                 if self.s.player.leash == n.id:
@@ -6662,6 +6751,19 @@ class NPCManager:
                 out[-1]["dbg"] = self._debug_view(n, br)
         self._snap_last = seen
         return out
+
+    def _snap_way(self, n, o):
+        """How they are getting along, when it is not on their feet: crawl (hands and knees), climb (a ladder, a scaffold), swim
+        (web/js/folk/ways.js has the movement for each)."""
+        if n.crawl:
+            o["crawl"] = 1
+            return
+        w = self.s.world
+        x, y, z = int(math.floor(n.pos[0])), n.pos[1], int(math.floor(n.pos[2]))
+        if nav.is_water(w, x, int(math.floor(y + 0.9)), z):
+            o["swim"] = 1
+        elif not n.on_ground and nav.is_ladder(w, x, int(math.floor(y + 0.05)), z):
+            o["climb"] = 1
 
     def _snap_arms(self, n, o, now, tick):
         """The arsenal in a snapshot: hw (the weapon in hand, drawn), hol (up to two carried: holstered, slung), wst (the
@@ -6740,7 +6842,7 @@ class NPCManager:
             path = [[c[0], c[1], c[2]] for c in mv.path[mv.i:mv.i + 32]]
         look_yaw = self._view_yaw(n)
         sens = 1.0 + n.tags.get("anxious", 0) * 0.4 + n.mind.stress * 0.5 + (0.35 if self.s.clock.is_night() else 0.0)
-        out = {"fov": 120, "vr": SIGHT_FAR, "hy": round(look_yaw, 3), "eye": round(1.25 if n.crouch else 1.62, 2),
+        out = {"fov": 120, "vr": SIGHT_FAR, "hy": round(look_yaw, 3), "eye": round(ANDROIDS.eye_of(n, n.crouch), 2),
                 "aw": round(getattr(n, "watched", 0.0), 2), "sp": round(n.d.get("aware", {}).get(p.id, 0.0), 2),
                 "wb": [("you" if oid == p.id else self.name_of(oid).split(" ")[0], round(wt, 2)) for oid, wt in getattr(n, "watched_by", [])[:3]],
                 "sens": round(sens, 2), "path": path,
@@ -6903,7 +7005,7 @@ class NPCManager:
                 "collar": bool(n.d.get("collar")), "captive": n.d.get("captive"),
                 "display": self.s.displays.debug(n) if n.d.get("display") and getattr(self.s, "displays", None) is not None else None,
                 "watched_by": [self.name_of(oid) for oid, _ in getattr(n, "watched_by", [])[:4]],
-                "role": n.d.get("role"), "favorite": bool(n.d.get("favorite")), "genome_summary": {"sex": n.genome.sex_chr},
+                "role": n.d.get("role"), "favorite": bool(n.d.get("favorite")), "genome_summary": {"sex": n.genome.sex_chr}, "agent": self.s.minds.view(n),
                 **(ANDROIDS.detail(self, nid, n) if n.d.get("android") else {}), **self._hollow_detail(nid, n)}
 
     def _hollow_detail(self, nid, n):
@@ -6920,10 +7022,17 @@ class NPCManager:
 
     def on_message(self, conn, msg):
         t = msg.get("t")
+        if t == "_weights" and conn is None:
+            self.s.minds.weights(msg)
+            return True
         if t == "_llm_reply":
             n = self.active.get(msg["id"])
             if n and hasattr(n, "_pending_apply"):
-                n._pending_apply(msg.get("res"))
+                try:
+                    n._pending_apply(msg.get("res"))
+                except Exception:
+                    errors.report("a language model's answer", who=n.id)
+                    self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": n.speech or "...", "action": "none", "emotion": None, "rel": self.rel_view(n)})
             return True
         if t == "_sign_text":
             line = self.sign_line(msg.get("line"))
@@ -6945,79 +7054,7 @@ class NPCManager:
             AF.lies(self, msg.get("id"), msg.get("at"))      # (the browser lets them fall, and says how they have come to lie)
             return True
         if t == "npc_interact":
-            n = self.active.get(msg.get("id"))
-            if not n:
-                return True
-            p = self.s.player
-            if math.dist(n.pos, p.pos) > 6 and not (n.d.get("android") and math.dist(n.pos, p.pos) <= 7):
-                return True
-            if n.d.get("android") and getattr(self.s, "androids", None) is not None:
-                self.s.androids.menu.show(conn, n)          # its own window, whatever state it is in (androids/menu.py)
-                return True
-            if not n.alive:
-                self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s is dead." % n.name})
-                return True
-            if HOLLOW.player_hidden(self.s, n):
-                # creative mode (F4): one of the Hollow does not perceive the player - no greeting, no stopping, nothing
-                # kept of it.  The window opens all the same with the player's own tools (UNAWARE_ACTS: read its
-                # thoughts, inspect it, a favourite, a blow - and a Display Stand's own controls) and no word to say:
-                # "unaware" (web/js/panels.js NPCMenu: "<name> doesn't notice you." where the talk row would be)
-                hm = None if n.d.get("display") else HOLLOW.menu(self, n)
-                own = self.UNAWARE_ACTS if n.d.get("display") else (hm[0] if hm is not None else ())
-                self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": HOLLOW.name_for(n) or n.name,
-                                   "menu": [m for m in self.UNAWARE_ACTS if m in own], "rel": self.rel_view(n),
-                                   "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
-                                   "store": None, "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
-                                   "log": n.d.get("chat_log", [])[-40:], "unaware": True})
-                return True
-            gm = GP.menu(self, n)
-            if gm is not None:
-                # the player has a weapon on them: what they can be told to do (ai/gunpoint.py)
-                self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": n.name, "menu": gm[0], "labels": gm[1], "rel": self.rel_view(n),
-                                   "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"), "store": None,
-                                   "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-40:]})
-                return True
-            why = self.wont_stop_for_player(n)
-            if why:
-                # hiding, running, fighting, scared or ashamed: the player comes second
-                if self.now() - getattr(n, "brushed_t", -99.0) > 4.0:
-                    n.brushed_t = self.now()
-                    self.say(n, self.brush_off(n, why))
-                self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s won't stop to talk right now." % n.d["first"]})
-                return True
-            self.engaged[n.id] = self.now() + 15
-            n.mind.adjust(p.id, familiarity=0.02)
-            first = n.mind.rel_of(p.id)["n"] <= 1
-            if n.d.get("display"):
-                # held in a Display Stand's field: they answer from it, and only what reaches them through it is offered
-                if not n.body.unconscious:
-                    self.say(n, DL.pick(self, "greet", n))
-                menu = ["talk", "compliment", "insult", "thoughts", "inventory", "favorite", "release", "field", "attack"]
-            elif HOLLOW.menu(self, n) is not None:
-                menu, labels = HOLLOW.menu(self, n)     # held by the Hollow, or one of them (hollow/hooks.py)
-                if n.d.get("ahold") or n.d.get("tether") or n.d.get("crown"):
-                    if not n.body.unconscious:
-                        self.say(n, HOLLOW.greet(self, n))
-            else:
-                self.say(n, self.rng.choice(["Yes?", "Hello there.", "Can I help you?", "Hm?"]) if first else
-                         self.rng.choice(["Oh, hello again!", "What can I do for you?", "Good to see you."]))
-                menu = ["talk", "trade" if (n.d.get("job") or {}).get("store") else None, "give", "compliment", "insult",
-                        "flirt" if n.adult() else None, "ask_follow" if n.id not in p.party else "dismiss", "hug", "touch_arm",
-                        "push", "attack", "thoughts", "inventory", "favorite"]
-            mm = {"t": "npc_menu", "id": n.id, "name": n.name, "menu": [m for m in menu if m], "rel": self.rel_view(n),
-                  "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
-                  "store": (n.d.get("job") or {}).get("key") if (n.d.get("job") or {}).get("store") else None,
-                  "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
-                  "log": n.d.get("chat_log", [])[-40:]}
-            hl = HOLLOW.menu(self, n)
-            if hl is not None and hl[1]:
-                mm["labels"] = hl[1]                    # the menu's own words for "free" and "device" (hollow/hooks.py)
-            rig = ANDROIDS.rig_item(self, n)
-            if rig:
-                mm["menu"].insert(1, "their_rig")       # (whoever is in the lantern they carry: androids/rig_folk.py)
-                mm["labels"] = dict(mm.get("labels") or {}, their_rig=rig)
-            self.s.send(conn, mm)
-            return True
+            return self.open_talk(conn, self.active.get(msg.get("id")))
         if t == "npc_action":
             self._player_action(conn, msg)
             return True
@@ -7075,12 +7112,116 @@ class NPCManager:
             return True
         return False
 
+    def open_talk(self, conn, n, call=False):
+        """The window on somebody: standing before them, turning to them out of another conversation - or on the telephone (call)."""
+        if not n:
+            return True
+        p = self.s.player
+        pl = self.s.parley
+        if not call and math.dist(n.pos, p.pos) > 6 and not (n.d.get("android") and math.dist(n.pos, p.pos) <= 7) \
+                and not (pl.on and (n.id in pl.sides or pl.near.get(n.id, 0.0) > 0.1)):        # (or whoever else is in this conversation)
+            return True
+        if n.d.get("android") and getattr(self.s, "androids", None) is not None:
+            self.s.androids.menu.show(conn, n)          # its own window, whatever state it is in (androids/menu.py)
+            return True
+        if not n.alive:
+            self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s is dead." % n.name})
+            return True
+        if HOLLOW.player_hidden(self.s, n):
+            # creative mode (F4): one of the Hollow does not perceive the player - no greeting, no stopping, nothing
+            # kept of it.  The window opens all the same with the player's own tools (UNAWARE_ACTS: read its
+            # thoughts, inspect it, a favourite, a blow - and a Display Stand's own controls) and no word to say:
+            # "unaware" (web/js/panels.js NPCMenu: "<name> doesn't notice you." where the talk row would be)
+            hm = None if n.d.get("display") else HOLLOW.menu(self, n)
+            own = self.UNAWARE_ACTS if n.d.get("display") else (hm[0] if hm is not None else ())
+            self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": HOLLOW.name_for(n) or n.name,
+                               "menu": [m for m in self.UNAWARE_ACTS if m in own], "rel": self.rel_view(n),
+                               "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
+                               "store": None, "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
+                               "log": n.d.get("chat_log", [])[-40:], "unaware": True})
+            return True
+        pl = self.s.parley
+        why = self.wont_stop_for_player(n) if not pl.on else None
+        side = pl.open(conn, n)                  # (from here on nothing moves but the one who is spoken to: ai/parley.py)
+        gm = GP.menu(self, n)
+        if gm is not None:
+            # the player has a weapon on them: what they can be told to do (ai/gunpoint.py)
+            self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": n.name, "menu": gm[0], "labels": gm[1], "rel": self.rel_view(n),
+                               "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"), "store": None,
+                               "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-40:]})
+            return True
+        if (side is not None or why in ("flee", "hide")) and not n.body.unconscious:
+            # coming for the player, running from them, hiding, in a bad way: caught in the middle of it, they answer - and may be
+            # talked out of it
+            line = pl.greeting(n, side, why)
+            self.say(n, line)
+            n.mind.adjust(p.id, familiarity=0.02)
+            self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": n.name, "menu": ["talk"] + pl.menu(side) + [q for q in self.s.hire.menu(n) if q in ("job_done", "tell_word")] + ["give", "thoughts", "inventory", "favorite", "attack"],
+                               "rel": self.rel_view(n), "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"), "store": None, "line": line,
+                               "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-40:], "parley": pl.view()})
+            return True
+        self.engaged[n.id] = self.now() + 15
+        n.mind.adjust(p.id, familiarity=0.02)
+        first = n.mind.rel_of(p.id)["n"] <= 1
+        line = None
+        if n.d.get("display"):
+            # held in a Display Stand's field: they answer from it, and only what reaches them through it is offered
+            if not n.body.unconscious:
+                self.say(n, DL.pick(self, "greet", n))
+            menu = ["talk", "compliment", "insult", "thoughts", "inventory", "favorite", "release", "field", "attack"]
+        elif HOLLOW.menu(self, n) is not None:
+            menu, labels = HOLLOW.menu(self, n)     # held by the Hollow, or one of them (hollow/hooks.py)
+            if n.d.get("ahold") or n.d.get("tether") or n.d.get("crown"):
+                if not n.body.unconscious:
+                    self.say(n, HOLLOW.greet(self, n))
+        elif call:
+            line = self.rng.choice(["Hello? ...Oh, it's you, %s." % p.name, "%s! What is it?" % p.name, "Yes, speaking. Who's this? %s?" % p.name])
+            self.say(n, line)
+            menu = ["talk", "hire", "come", "thoughts", "favorite"]
+        else:
+            r = n.mind.rel_of(p.id)
+            line = CULTURE.greet(self.rng, n, None if first or r["like"] < -0.2 else p.name)          # (as their people do: life/culture.py)
+            GP.overlay(n, CULTURE.of(n)["hands"], 2.0, 0.0, self.now())
+            if why:
+                line = pl.greeting(n, side, why)
+            if pl.scene(n)[1] and self.rng.random() < 0.5:
+                line = "%s %s" % (line, pl.scene_words(n))              # (they are in the middle of something, and not alone)
+            self.say(n, line)
+            menu = ["talk", "trade" if (n.d.get("job") or {}).get("store") else None, "give", "compliment", "insult",
+                    "flirt" if n.adult() else None, "ask_follow" if n.id not in p.party else "dismiss", "hug", "touch_arm",
+                    "push", "attack", "thoughts", "inventory", "favorite"]
+            menu[3:3] = self.s.hire.menu(n)                      # (work, and wares: econ/hire.py)
+        mm = {"t": "npc_menu", "id": n.id, "name": n.name, "menu": [m for m in menu if m], "rel": self.rel_view(n),
+              "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
+              "store": (n.d.get("job") or {}).get("key") if (n.d.get("job") or {}).get("store") else None,
+              "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
+              "log": n.d.get("chat_log", [])[-40:]}
+        hl = HOLLOW.menu(self, n)
+        if hl is not None and hl[1]:
+            mm["labels"] = hl[1]                    # the menu's own words for "free" and "device" (hollow/hooks.py)
+        if "sell" in mm["menu"]:
+            mm["wares"] = self.s.hire.wares()
+        if not n.d.get("species") and not n.d.get("display"):
+            mm["parley"] = pl.view()
+        mm["offers"] = self.s.hire.standing(n)
+        mm["line"] = line
+        mm["call"] = bool(call)
+        rig = ANDROIDS.rig_item(self, n)
+        if rig:
+            mm["menu"].insert(1, "their_rig")       # (whoever is in the lantern they carry: androids/rig_folk.py)
+            mm["labels"] = dict(mm.get("labels") or {}, their_rig=rig)
+        self.s.send(conn, mm)
+        return True
+
     def _player_action(self, conn, msg):
         n = self.active.get(msg.get("id"))
         p = self.s.player
-        if not n or not n.alive or math.dist(n.pos, p.pos) > 6:
-            return
         a = msg.get("a")
+        near = n is not None and math.dist(n.pos, p.pos) <= 6
+        # (across a street in the same conversation, or down a telephone wire: words get there, hands do not)
+        if not n or not n.alive or not near and not ((self.s.call == n.id or self.s.parley.on and self.s.parley.id == n.id)
+                                                     and a not in ("give", "hug", "touch_arm", "touch", "push", "attack", "sell", "buy_android", "job_done", "release", "free")):
+            return
         now = self.now()
         if a == "their_rig":
             ANDROIDS.open_rig(self, conn, n)
@@ -7088,6 +7229,20 @@ class NPCManager:
         hid = HOLLOW.player_hidden(self.s, n)
         if hid and a not in self.UNAWARE_ACTS:
             return                                  # creative mode: nothing the player says or does reaches one of the Hollow
+        said = PARLEY.words(a) if isinstance(a, str) else None
+        if said is not None:
+            kind, line = said
+            if kind == "away":
+                p.weapon_drawn = False
+                self.s.send(conn, {"t": "sheathe"})
+            try:
+                amount = clamp(float(msg.get("n") or 0.0), 0.0, 1e6)
+            except (TypeError, ValueError):
+                amount = 0.0
+            self.player_talk(n, line or "(puts the weapon away)", conn, kind=kind, amount=amount)
+            return
+        if a in ("push", "attack"):
+            self.s.parley.struck(n, now)            # (that is the end of talking)
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             # held in a Display Stand's field (sim/display.py): nothing gets through the field to them but words and
             # blows - and a crafted message can't get round the held menu
@@ -7132,7 +7287,14 @@ class NPCManager:
             return
         if not hid and not self.wont_stop_for_player(n):
             self.engaged[n.id] = now + 12
-        if a == "compliment":
+        if a in ("hire", "hire_yes", "job_done", "buy_android", "sell", "tell_word", "come"):
+            res = self.s.hire.act(conn, n, a, msg)               # (work and wares: econ/hire.py)
+            if res is not None and not res.get("later"):
+                self._chat_log(n, "npc", res["say"])
+                self.say(n, res["say"])
+                self.s.parley.show(res.get("action") or "talk", 1.8)
+                self.s.app.broadcast(dict({k: v for k, v in res.items() if k in ("answer", "ask", "job", "deal", "wares")}, t="npc_reply", id=n.id, text=res["say"], action="none", emotion=None, rel=self.rel_view(n)))
+        elif a == "compliment":
             self.player_talk(n, "You look wonderful today.", conn)
         elif a == "insult":
             self.player_talk(n, "You're an idiot.", conn)
@@ -7223,7 +7385,12 @@ class NPCManager:
             return
         op = msg.get("op")
         now = self.now()
-        if op == "set_age":
+        if op == "skinfile":
+            # a skin file to look like, or None: their own looks again (life/skinfile.py)
+            from ..life import skinfile as SKIN
+            if not n.d.get("android") and not n.d.get("species"):
+                SKIN.wear(n, msg.get("file") or None, msg.get("slim") if isinstance(msg.get("slim"), bool) else None)
+        elif op == "set_age":
             try:
                 age = max(0.0, min(120.0, float(msg.get("age"))))
             except (TypeError, ValueError):

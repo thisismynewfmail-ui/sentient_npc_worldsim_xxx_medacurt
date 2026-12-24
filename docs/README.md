@@ -7,6 +7,8 @@ the architecture page, then read the page for the system you want to change.
 |------|----------------|
 | [architecture.md](architecture.md) | Processes and threads, the 20 Hz game tick, the lock, subsystems and their hooks, how the browser is fed |
 | [npc-mind.md](npc-mind.md) | How a person thinks: senses, needs, emotions, the brain, actions, company and personal space, emotional body language; captivity, the collar, the NPC Display Stand (a person held in its field, the people who see them, its safety rules), trauma and the 18+ rating |
+| [people.md](people.md) | People from their genes to their pixels: loci and ancestry, body forms, the clothes a people makes itself, hair and greetings, how they are drawn, skin files |
+| [conversation.md](conversation.md) | A word with somebody while the world waits; jobs, notice boards, the telephone, bargains; True LLM Mode and its tools |
 | [memory.md](memory.md) | Episodic memory (sketch vectors), the map of places, intentions; adding memory kinds and using recall |
 | [society.md](society.md) | Conversations, news and gossip, trade between people, crime reporting and guards, player chat and the LLM |
 | [body.md](body.md) | The body model: heat balance, hunger and thirst, wounds and bleeding, consciousness, death |
