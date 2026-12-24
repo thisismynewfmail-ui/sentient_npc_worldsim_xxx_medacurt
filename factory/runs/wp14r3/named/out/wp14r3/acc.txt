@@ -1,3 +1,5 @@
 HS=1
 wp14r3 test_hollow_town_watch rc=124 1500s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/000538_6030_test_hollow_town_watch.log
 HS=2
+wp14r3 test_hollow_town_watch rc=124 1500s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/003038_8033_test_hollow_town_watch.log
+HS=3
