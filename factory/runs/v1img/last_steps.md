@@ -1,9 +1,7 @@
-# v1img: the last steps of the agent that had not finished (stage: repair 1; run wf_91d839a4-592; written 2026-12-23T23:57Z)
+# v1img: the last steps of the agent that had not finished (stage: repair 1; run wf_91d839a4-592; written 2026-12-24T00:09Z)
 
 ## agent a35e3eb80824b29ae
 
-- SAID  The unfinished edit adds test cases for the restless modes and widens the test's window. I'll read the rest of the notes and settle that edit with a run.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; S=/tmp/claude-0/s/700943689241/scratchpad/factory; $S/plan/bin/hrun v1img light 900 tests/test_hollow_people.py --no-browser 2>&1 | tail -3; L=$(ls -t $S/runs/v1img/logs/*people*|head -1); grep -E "^FAIL" $L | cut -c1-1200; grep -i -A0 "head following\|as it swings\|clear of her head" $L | cut -c1-900; tail -12 $S/runs/v1img/logs/summary.txt
 - DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $S/runs/v1img; sed -n 40,400p report.md; ls -la repair logs from_main/repair | head -80; ls -d $S/out/v1img/repair/* $S/out/v1img/repair/gallery/*
 - DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $S/runs/v1img/doc_delta.md; cat $S/runs/v1img/repair/handoff_text.py | head -150; for b in fp/v1txt fp/clip factory-next; do git -C /home/user/sentient_npc_worldsim_xxx_medacurt log --oneline -2 $b; done; git -C /home/user/sentient_npc_worldsim_xxx_medacurt worktree list | head -60
 - GOT   v1img test_hollow_people rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/logs/234850_1473_test_hollow_people.log / ok   ... nor wherever she looks: her head following someone who walks round behind her from one side to the other, 
@@ -69,3 +67,5 @@ python3 -B $S/runs/v1img/repair/handoff_text.py $PWD | grep "^ok"
 - GOT   Monitor started (task b0k3wyb65, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
 - GOT   Command running in background with ID: bu0d0mi41. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/6c441485-c0c4-5954-b5e7-0da83059ebbd/tasks/bu0d0mi41.output. If it exits while you are still working you will be notified,
 - DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; for i in $(seq 110); do [ "$(grep -l "^# rc=" $(grep -l "mut_fin_" $S/runs/v1img/logs/*mutate.log) | wc -l)" -ge 5 ] && break; sleep 5; done; grep -hE "checks green|^# rc" $(grep -l "mut_fin_" $S/runs/v1img/logs/*mutate.log) | sed 's/\/tmp[^ ]*\///g'; tail -4 $S/runs/v1img/logs/summary.txt
+- GOT   M5 the whole inner face 8.5 cm forward (the verifier's mutation, on this shape): 16 checks green, 3 RED  (66 s) / M6 the lips turning forward 9 cm further in (a hem, the arms): 18 checks green, 1 RED  (97 s) / M7 the towers' faces not dished away toward the notch 
+- SAID  You've hit your weekly limit · resets 11pm (UTC)

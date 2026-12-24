@@ -1,11 +1,12 @@
 {
  "launch": {
   "script": "fp_packages.js",
-  "base": "factory",
+  "base": "factory-next",
   "item": {
    "id": "v1img",
    "title": "WP-V1IMG v1 imagery under the content gate: the Lithic Cocoon opened (CLIENT, I-C closer)",
-   "notes": true
+   "notes": true,
+   "extra": "FIRST STEP after reading the resume note and settling the unfinished edits: merge the newest factory-next into fp/v1img (git merge --no-edit factory-next, signed, never a rebase or force); it now holds the owner's main (arsenal, androids) and block numbers moved. Your base for owncheck and regressions is factory-next, not factory. Findings that rest only on the old no-gore/no-skulls rules are void (design/dark.md 3); 'no person inside a fleshy sac, pod or cocoon of flesh' stands. Never touch the owner's own Breeder files."
   }
  },
  "id": "v1img",
@@ -30,5 +31,5 @@
  "branch": "fp/v1img",
  "head": "2c353b8bb1dd3d5c3e0628d3cac82ec07e53e00e",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:57Z"
+ "as_of": "2026-12-24T00:09Z"
 }

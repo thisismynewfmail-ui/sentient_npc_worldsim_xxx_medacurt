@@ -3,7 +3,7 @@
 Three deltas: a row in `docs/testing.md`'s suite table, a paragraph in its "Looking at it" section, and the "Checks"
 bullet of `docs/client.md`; the last lines of the paragraph are the four conventions the tools read from kind modules (for
 the wave builders' docs, D-4). Written again by the repair: the earlier text claimed more than the tools did. The anchors
-were checked on `fp/wp27` and on `factory-next` (2d3f924).
+were checked on `fp/wp27` and on `factory-next` (90af7d5a).
 
 ---
 

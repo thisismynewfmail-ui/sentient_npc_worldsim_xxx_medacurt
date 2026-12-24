@@ -1,9 +1,7 @@
-# clip: the last steps of the agent that had not finished (stage: build; run wf_67a7ed1e-b1a; written 2026-12-23T23:57Z)
+# clip: the last steps of the agent that had not finished (stage: build; run wf_67a7ed1e-b1a; written 2026-12-24T00:09Z)
 
 ## agent a504b22905b743d6d
 
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip && cat resume_note.md coordinator_notes.md allow.txt notes.md stage.json resume_args.json; cat uncommitted_base.txt from_main/uncommitted_base.txt; for f in allow.txt coordinator_notes.md last_steps.md notes.md stage.json; do cmp $f from_main/$f && echo same $f; done; diff <(sed 's/^/ /' uncommitted.patch) <(sed 's/^/ /' from_main/uncommitted.patch) | wc -l; grep '^diff' uncommitted.patch from_main/uncommitted.patch; find named
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip && cat last_steps.md
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; ls ..; git diff --stat; git diff | cut -c1-260; git show --stat ebec42ab 90af7d5a c2126d95 | grep -v pyc | head -60; ls /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin
 - GOT   # clip: you go on where another agent was stopped /  / It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **build** (state of 2026-12-23T13:14Z). / - Branch fp/clip: ebec42ab Hollow people suite: the fit judges 
 - GOT   # clip: the last steps of the agent that had not finished (stage: build; run wf_14f3955d-333; written 2026-12-23T13:19Z) /  / ## agent adff56a060381ef29 /  / - GOT   }; /  / // --- cradle: the Hush Cradle - an open cradle hung from the ceiling on three fleshy cords: a
@@ -82,3 +80,5 @@ cut("        if k in FIT_V1:\n","        check(not r[\"errors\"] and n > 0 and n
 a="  * the machine and her body: no solid part of any kind inside her or through her skirt, at every seat of it.\n"
 assert s.count(a)==1
 s=s.replace(a,"""  * the machine a
+- GOT   tests/test_hollow_people.py | 16 ++-------------- /  web/js/hollow/devices.js    |  6 +++--- /  2 files changed, 5 insertions(+), 17 deletions(-) / [1]-  Exit 1                  $H clip light 560 tests/test_hollow_people.py --kind berth,frame,cocoon,loom,memory,crad
+- SAID  You've hit your weekly limit · resets 11pm (UTC)

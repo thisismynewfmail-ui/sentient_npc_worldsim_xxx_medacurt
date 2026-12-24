@@ -5,7 +5,8 @@
   "item": {
    "id": "clip",
    "title": "CLIP The v1 kinds' models clear of their occupants (coordinator client package)",
-   "notes": true
+   "notes": true,
+   "extra": "FIRST STEP after reading the resume note and settling the unfinished edits: merge the newest factory-next into fp/clip (git merge --no-edit factory-next, signed, never a rebase or force); it now holds the owner's main (arsenal, androids) and block numbers moved. The cocoon's own model is being repaired in fp/v1img at the same time: leave its parts to that package. Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files."
   }
  },
  "id": "clip",
@@ -26,5 +27,5 @@
  "branch": "fp/clip",
  "head": "6481036eb0357584a81a6edaeb300ad4029d00c2",
  "uncommitted": 2,
- "as_of": "2026-12-23T23:57Z"
+ "as_of": "2026-12-24T00:09Z"
 }

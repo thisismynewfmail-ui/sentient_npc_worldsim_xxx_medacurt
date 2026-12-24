@@ -1,0 +1,1 @@
+clip test_hollow_people rc=1 317s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/clip/logs/235217_4466_test_hollow_people.log
