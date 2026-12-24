@@ -4,7 +4,7 @@
 
   * the building as it is built, in four directions: every lamp hangs from something and in nothing, over the machine it is there for, and lights it; a deck throws its shadow;
     between the lamps it is dark; what is not the works (the public hall) is left as it is;
-  * the red button: the lamps go out one after the other, from the mains on, every third comes back red - and all of them when it goes on;
+  * the red button: the lamps go out one after the other, from the mains on, whoever is under one starts, every third comes back red - and all of them when it goes on;
   * somebody carried out from under a lamp goes dark; the metal that was on its way down comes down;
   * every block the server has an answer for - the button, a machine, a belt, a machine with a head in it, whatever its shape - is one the browser says it was touched.
 """
@@ -47,10 +47,10 @@ for (const w of IN.works) {
   // whoever is carried out from under a lamp
   const L = h.lamps.filter((l) => l.hi && l.st === 1)[0]; o.inn = v.lit(3, 8, L.x, L.z, h.at(L.x, 1e3, L.z))[0]; o.beside = v.lit(3, 8, L.x, L.z, h.at(L.x + L.r * 1.5, 1e3, L.z))[0]; o.world = v.lit(3, 8)[0];
   // stopped
-  const seq = [], warm = shared.uHallC.value.clone(); v.onEv([['pw', 0]]); const out = new Map(); for (let t = 0; t < 7; t += 0.05) { v.update(0.05); for (const l of h.lamps) if (l.st === 1 && l.k < 0.3 && !out.has(l.i)) out.set(l.i, t); if (Math.abs(t - 1.5) < 0.026) o.half = h.lamps.filter((l) => l.st === 1 && l.k > 0.5).length; if (t > 3.95 && t < 4.0) o.gone = h.lamps.filter((l) => l.k > 0.3 && l.turn % 3).length; }
+  const seq = [], warm = shared.uHallC.value.clone(), heard = v.loud.bind(v); v.loud = (p, k, by) => { seq.push(p[0]); heard(p, k, by); }; v.onEv([['pw', 0]]); const out = new Map(); for (let t = 0; t < 7; t += 0.05) { v.update(0.05); for (const l of h.lamps) if (l.st === 1 && l.k < 0.3 && !out.has(l.i)) out.set(l.i, t); if (Math.abs(t - 1.5) < 0.026) o.half = h.lamps.filter((l) => l.st === 1 && l.k > 0.5).length; if (t > 3.95 && t < 4.0) o.gone = h.lamps.filter((l) => l.k > 0.3 && l.turn % 3).length; }
   o.order = [...h.lamps].filter((l) => out.has(l.i)).sort((a, b) => a.far - b.far).map((l) => +out.get(l.i).toFixed(2)); o.red = [shared.uHallC.value.r, shared.uHallC.value.g]; o.back = h.lamps.filter((l) => l.k > 0.3).length; o.thirds = h.lamps.filter((l) => l.k > 0.3 && l.turn % 3 === 0).length; o.tint = HOT.uLampC.value.g;
   // and on again
-  v.onEv([['pw', 1]]); run(7); o.again = h.lamps.filter((l) => l.st === 1 && l.k > 0.8).length; o.alive = h.lamps.filter((l) => l.st === 1).length; o.warm = [shared.uHallC.value.r, shared.uHallC.value.g]; void warm; void seq; o.tint1 = HOT.uLampC.value.g;
+  v.onEv([['pw', 1]]); run(7); o.again = h.lamps.filter((l) => l.st === 1 && l.k > 0.8).length; o.alive = h.lamps.filter((l) => l.st === 1).length; o.warm = [shared.uHallC.value.r, shared.uHallC.value.g]; void warm; o.starts = seq.length; o.tint1 = HOT.uLampC.value.g;
   // somebody puts a floor in: it is dark below it
   const l0 = h.lamps.find((l) => l.hi && l.st === 1), y = Math.floor(l0.f) + 6; for (let i = -7; i <= 7; i++) for (let j = -7; j <= 7; j++) V.set((Math.floor(l0.x) + i) + ',' + y + ',' + (Math.floor(l0.z) + j), IN.stone); const was = h.at(l0.x, l0.f + 0.2, l0.z), up0 = h.at(l0.x, 1e3, l0.z); run(14); o.built = [was, h.at(l0.x, l0.f + 0.2, l0.z), up0, h.at(l0.x, 1e3, l0.z)];
   o.mist = shared.uMist.value; v.dispose(); o.left = [shared.uHallK.value.x, shared.uFireN.value, shared.uMist.value, HOT.uMist.value]; all.push(o);
@@ -115,6 +115,7 @@ def hall():
         check(o["inn"] > o["beside"] + 0.25 and o["beside"] < o["world"], t + "whoever is carried out from under a lamp goes dark: %.2f, %.2f" % (o["inn"], o["beside"]))
         order = o["order"]
         check(len(order) >= 10 and sum(1 for a, b in zip(order, order[1:]) if b >= a - 0.01) >= len(order) - 2 and order[-1] - order[0] > 1.0 and 0 < o["half"] < o["alive"], t + "stopped, they go out one after the other: %s" % order)
+        check(1.5 * len(order) <= o["starts"] <= 3.5 * len(order), t + "and whoever is under one starts, as it goes and as it comes (%d times)" % o["starts"])
         check(o["gone"] == 0 and o["red"][1] < 0.3 * o["red"][0] and 0 < o["back"] == o["thirds"] and o["tint"] < 0.5, t + "and %d come back, red" % o["back"])
         check(o["again"] >= o["alive"] - 1 and o["warm"][1] > 0.6 * o["warm"][0] and o["tint1"] > 0.9, t + "started again, all that still burn do, as before")
         a, b, c, e = o["built"]

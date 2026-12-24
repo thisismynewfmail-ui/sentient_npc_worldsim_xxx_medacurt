@@ -108,7 +108,9 @@ export class Hall {
     for (const l of this.lamps) {
       const mine = 0.25 + l.turn * (run ? 0.1 : 0.13); let w = 1; if (l.st === 0) w = 0; else if (l.st === 2) { const n = rnd(Math.floor(this.t * 13) + l.i * 57), long = rnd(Math.floor(this.t / 5.3 + l.i * 0.37) + l.i * 19); w = long > 0.78 ? (n > 0.93 ? 0.4 : 0.03) : n > 0.12 ? 0.62 + 0.2 * n : 0.1; } else w = 0.96 + 0.04 * Math.sin(this.t * 7.3 + l.i);
       if (!run) w = this.off < mine ? w : red && l.turn % 3 === 0 && l.st ? 0.5 + 0.45 * Math.max(0, Math.sin(this.t * 2.4)) : 0; else if (this.off < 6) { const q = this.off - mine; w = q < 0 ? 0 : q < 0.1 ? w * 0.7 : q < 0.24 ? 0.05 : q < 0.32 ? w * 0.9 : q < 0.42 ? 0.2 : w; }
-      const was = l.k; l.k += (w - l.k) * (1 - Math.exp(-dt * (w < l.k ? 26 : 34))); if (Math.abs(l.k - w) < 0.004) l.k = w; this.k[l.i] = l.k; if (!run && was > 0.3 && l.k <= 0.3 && this.off < 8 && cam && !red) play(a, 'clamp', 0.5 / (1 + 0.12 * Math.hypot(l.x - cam.x, l.y - cam.y, l.z - cam.z)));
+      const was = l.k; l.k += (w - l.k) * (1 - Math.exp(-dt * (w < l.k ? 26 : 34))); if (Math.abs(l.k - w) < 0.004) l.k = w; this.k[l.i] = l.k; 
+      // (a clack for each, and whoever is under it starts: the dark goes through the hall from one to the next, and so does that)
+      if (cam && this.off < 8 && (!run && !red && was > 0.3 && l.k <= 0.3 || run && l.st === 1 && was < 0.45 && l.k >= 0.45 && this.off > mine + 0.3)) { play(a, 'clamp', 0.5 / (1 + 0.12 * Math.hypot(l.x - cam.x, l.y - cam.y, l.z - cam.z))); v.loud([l.x, l.f, l.z], run ? 0.3 : 0.5, null); }
       if (Math.abs(l.k - this.drawn[l.i]) > 0.045) this.dirty = true;
     }
     this.dust += dt; if (this.dirty && this.dust > 0.06) this.map();

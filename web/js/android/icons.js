@@ -2,10 +2,15 @@
 // wherever a thing has an icon - a slot, the hotbar, a drag, a shop's shelf - through sprites.js setLookIcons.
 import * as THREE from 'three';
 import { loose } from './model.js';
-import { androidMaterial } from './mat.js';
-import { still } from '../portrait.js';
+import { androidMaterial, HOT } from './mat.js';
+import { still, notInStudio } from '../portrait.js';
 import { setLookIcons, setBlockPictures } from '../sprites.js';
 import { posed, known } from './pieces.js';
+
+// a picture is not taken by the light of the furnace one happens to stand at
+const put = [0, 0, 0, 0, 0];
+notInStudio(() => { HOT.uHot.value.forEach((q, i) => { put[i] = q.w; q.w = 0; }); put[3] = HOT.uMist.value; put[4] = HOT.uAbove.value; HOT.uMist.value = HOT.uAbove.value = 0; },
+  () => { HOT.uHot.value.forEach((q, i) => { q.w = put[i]; }); HOT.uMist.value = put[3]; HOT.uAbove.value = put[4]; });
 
 const done = new Map();
 const HOLD = { torso: [2.72, 0.12, 0], head: [2.62, 0.1, 0], l_arm: [2.5, 0.05, 0.62], r_arm: [3.7, 0.05, -0.62], l_leg: [2.4, 0.05, 0.5], r_leg: [3.8, 0.05, -0.5] };      // how each is held up to be looked at
