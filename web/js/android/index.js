@@ -10,6 +10,8 @@ import { AndroidWindow, LimbBoard, partCard } from './panel.js';
 import { WorksWindow } from './works.js';
 import { Fixtures } from './fixtures.js';
 import { PlantView } from './plant/view.js';
+import { HOT } from './mat.js';
+import { DIRT } from './plant/hall.js';
 import { PlantPanel, IntakeWindow, StoreWindow } from './plant/windows.js';
 import { uiConfirm } from '../dialog.js';
 import { setSeen, lying, inHand, lookOf } from './held.js';
@@ -36,6 +38,11 @@ export class Androids {
   }
   _plants(dt) { let air = null; for (const p of this.plants.values()) { try { p.update(dt); } catch (e) { p.fail('a frame', e); } if (p.air.k > (air ? air.k : 0)) air = p.air; } this.air = air; }
   // somebody on a hook, a belt, a shelf: [x, y, z, how tall, how wide, are they to be seen], from their snapshot's ad.pl
+  // how light it is somewhere, s and b: of the day and of the building's own light.  In the hall of a works that is the lamps' doing, and the fire's (plant/hall.js).  -> [s, b]
+  glow(x, y, z, s, b) {
+    for (const p of this.plants.values()) { const h = p.hall; if (!h || p.far > 1 || !h.has(x, z)) continue; let f = 0; for (const q of HOT.uHot.value) if (q.w > 0.02) f += q.w / (1 + 0.09 * ((q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2)); return [s * DIRT, Math.min(1.1, h.left(b) + 0.66 * h.at(x, y, z) + 0.06 + 0.16 * f)]; }
+    return [s, b];
+  }
   whereIn(pl, id) { const p = pl && this.plants.get(pl[0]); return p ? p.where(id) : null; }
   // what takes whoever stands there with it: a running belt
   carry(pos) { for (const p of this.plants.values()) { const v = p.far < 1 ? p.carry(pos) : null; if (v) return v; } return null; }
