@@ -8,7 +8,7 @@ ROW = dict(
              "instruments of the people who were taken. The hive keeps a list of whose. The list is always right.",
     alien=("Azoureth-Oss", "the wall that keeps"), gen=(2,), tier="B", module="dev_stacks", hooks=(),
     deck=(3,), hall=("yard",),
-    block={"id": 600, "label": "Ossuary Stacks", "shape": "cube", "rgb": (178, 166, 138), "light": 3},
+    block={"id": 996, "label": "Ossuary Stacks", "shape": "cube", "rgb": (178, 166, 138), "light": 3},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.002, needs_power=False, shed=2,
     # the stacker needs torque 0.3; what lies in the bays needs nothing

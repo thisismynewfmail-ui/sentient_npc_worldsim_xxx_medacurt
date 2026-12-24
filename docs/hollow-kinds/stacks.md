@@ -34,7 +34,7 @@ never in a heap with the rest, and it is never the clothes off anyone's back.
 
 | | |
 |---|---|
-| block | 600 `hdev_stacks` "Ossuary Stacks", cube, light 3 |
+| block | 996 `hdev_stacks` "Ossuary Stacks", cube, light 3 |
 | decks, halls | 3: `yard` |
 | tier | B |
 | places | none: a fixture |

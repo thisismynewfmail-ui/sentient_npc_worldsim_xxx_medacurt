@@ -18,8 +18,8 @@ This page is both the developer documentation and the contract between the serve
 * The Hollow take **adult women only**: `sex == "f"` and `age >= 18` (`hollow.target_ok`). Checked at target choice, at every
   device entry, at the F6 button and in background missions. Anyone made younger than 18 while held is let go at once.
 * They take **items, never clothing**: inventory slots, the held item and money. Outfit and wardrobe are never touched
-  (`units.strip_items`). Whoever they hold is dressed: they leave alone anyone who is not (`hollow.undressed`, asked by
-  `takeable`), and the F6 panel takes no garment off a woman in their hands (`npcs._clothes_stay`).
+  (`units.strip_items`). Whoever they hold is dressed: they leave alone anyone who is not fully clothed (asked by
+  `hollow.takeable`), and the F6 panel takes no garment off a woman in their hands (`npcs._clothes_stay`).
 * Device poses are fixed and neutral: supine with the arms at the sides, upright with the wrists at the sides, seated
   (the Echo Cistern's captive upright on a low bone bench, hands in her lap, head level), curled on the side - never
   kneeling. Alien-placed NPC Display Stands go through the stand's own cleaned settings and envelope, and a stand
@@ -128,7 +128,7 @@ Device anchors (one block per device; its tile `hdev` carries what the browser d
 ("The device kinds" lists them all). All carry the tag `hollow_device` (the browser treats them as interactive).
 `B.HOLLOW_DEVICE[kind]` and `B.DEVICE_KIND[bid]` map kinds and ids. Ids are never reordered: a saved hive keeps them.
 `hollow_socket` "Hollow Socket" (596, a stool) stands at a device's further places and at its console, under the device's
-own mesh; its tile `{"type": "hpart", "dev": id}` names the device. The Works' nine kinds came after it: 597-605, found by
+own mesh; its tile `{"type": "hpart", "dev": id}` names the device. The Works' nine kinds came later: 993-1001, found by
 name like every later kind's.
 
 A carpet's top is a socket plate, a ring of bone round black chitin, with the kind's sigil lit in it (`HDEV_SIGIL` in
@@ -1873,15 +1873,15 @@ has, a range where the doctrine decides. A passing place is not counted as room 
 | [`throatway`](hollow-kinds/throatway.md) | Throatway Station | Kheissa-Tesh | 593 carpet | 0, 1, 2, 3: `courtyard`, `intake`, `hub`, `bell_well`, `landing_d2`, `recovery`, `sanguine`, `landing_d3`, `coil_hall` | 1 (passing) | 4 / 6-8 / 8-10 | - | planned |
 | [`vigil`](hollow-kinds/vigil.md) | Vigil Lantern | Ithirn-Esk | 594 carpet | 0, 1, 2, 3: `courtyard`, `vestibule`, `spoke1_w`, `spoke1_s`, `spoke_d2_n`, `spoke_d2_e`, `spoke_d2_s`, `spoke_d2_w`, `spoke_d3_n`, `spoke_d3_e`, `spoke_d3_s`, `spoke_d3_w` | 1 | 6 / 10-14 / 14-18 | - | planned |
 | [`ganglion`](hollow-kinds/ganglion.md) | Ganglion | Sseitesh-Esk | 595 stool | 1, 2, 3: `landing_d1`, `shelf_s`, `landing_d2`, `sanguine`, `landing_d3`, `galley_hall`, `coil_hall` | 1 | 3 / 3-5 / 5-7 | choir | planned |
-| [`shunt`](hollow-kinds/shunt.md) | Shunt | Eshourn-Tesh | 597 cube | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `racks`, `throat_d2`, `sanguine`, `recovery`, `warm_gallery`, `root_hall`, `throat_d3`, `loom_hall`, `coil_hall`, `well_hall`, `galley_hall`, `yard` | none | - | - | planned |
-| [`hoist`](hollow-kinds/hoist.md) | Marrow Hoist | Ouraeth-Kael | 598 cube | 3: `yard` | none | - | - | planned |
-| [`reacher`](hollow-kinds/reacher.md) | Reacher | Khaerak-Venn | 599 cube | 1, 3: `yard`, `loom_hall`, `flight_works` | none | - | - | planned |
-| [`stacks`](hollow-kinds/stacks.md) | Ossuary Stacks | Azoureth-Oss | 600 cube | 3: `yard` | none | - | - | planned |
-| [`decanter`](hollow-kinds/decanter.md) | Decanter | Morauhl-Ulm | 601 cube | 2, 3: `yard`, `sanguine`, `gut_annex` | none | - | - | planned |
-| [`sorter`](hollow-kinds/sorter.md) | Sorting Crown | Ithaersk-Varr | 602 cube | 3: `yard` | none | - | - | planned |
-| [`packer`](hollow-kinds/packer.md) | Packer | Zhoukaer-Rau | 603 cube | 3: `yard` | none | - | - | planned |
-| [`press`](hollow-kinds/press.md) | Husk Press | Vouraek-Seth | 604 cube | 3: `loom_hall`, `wright_studio` | none | - | - | planned |
-| [`litter`](hollow-kinds/litter.md) | Litter | Kheirael-Nai | 605 carpet | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `throat_d2`, `recovery`, `throat_d3`, `yard` | 1 (passing) | - | - | planned |
+| [`shunt`](hollow-kinds/shunt.md) | Shunt | Eshourn-Tesh | 993 cube | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `racks`, `throat_d2`, `sanguine`, `recovery`, `warm_gallery`, `root_hall`, `throat_d3`, `loom_hall`, `coil_hall`, `well_hall`, `galley_hall`, `yard` | none | - | - | planned |
+| [`hoist`](hollow-kinds/hoist.md) | Marrow Hoist | Ouraeth-Kael | 994 cube | 3: `yard` | none | - | - | planned |
+| [`reacher`](hollow-kinds/reacher.md) | Reacher | Khaerak-Venn | 995 cube | 1, 3: `yard`, `loom_hall`, `flight_works` | none | - | - | planned |
+| [`stacks`](hollow-kinds/stacks.md) | Ossuary Stacks | Azoureth-Oss | 996 cube | 3: `yard` | none | - | - | planned |
+| [`decanter`](hollow-kinds/decanter.md) | Decanter | Morauhl-Ulm | 997 cube | 2, 3: `yard`, `sanguine`, `gut_annex` | none | - | - | planned |
+| [`sorter`](hollow-kinds/sorter.md) | Sorting Crown | Ithaersk-Varr | 998 cube | 3: `yard` | none | - | - | planned |
+| [`packer`](hollow-kinds/packer.md) | Packer | Zhoukaer-Rau | 999 cube | 3: `yard` | none | - | - | planned |
+| [`press`](hollow-kinds/press.md) | Husk Press | Vouraek-Seth | 1000 cube | 3: `loom_hall`, `wright_studio` | none | - | - | planned |
+| [`litter`](hollow-kinds/litter.md) | Litter | Kheirael-Nai | 1001 carpet | 1, 2, 3: `vault_hall`, `flight_works`, `intake`, `hub`, `shelf_n`, `shelf_s`, `throat_d2`, `recovery`, `throat_d3`, `yard` | 1 (passing) | - | - | planned |
 <!-- /kinds -->
 
 What each draws, makes and uses in a factory hive (`kindspec.field(kind, name, 2)`; economy.py reads it), by the game hour. A

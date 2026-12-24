@@ -31,7 +31,7 @@ lane.
 
 | | |
 |---|---|
-| block | 603 `hdev_packer` "Packer", cube, light 5 |
+| block | 999 `hdev_packer` "Packer", cube, light 5 |
 | decks, halls | 3: `yard` |
 | tier | B |
 | places | none: a fixture |

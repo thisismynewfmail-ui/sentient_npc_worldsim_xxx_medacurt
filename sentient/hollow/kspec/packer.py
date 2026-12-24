@@ -8,7 +8,7 @@ ROW = dict(
              "its own: when the ways stand still, it still walks.",
     alien=("Zhoukaer-Rau", "the walker under load"), gen=(2,), tier="B", module="dev_packer", hooks=(),
     deck=(3,), hall=("yard",),
-    block={"id": 603, "label": "Packer", "shape": "cube", "rgb": (44, 48, 46), "light": 5},
+    block={"id": 999, "label": "Packer", "shape": "cube", "rgb": (44, 48, 46), "light": 5},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.0, needs_power=False, shed=None,
     # a cell of its own every fifty game hours: it walks when the decks are dark

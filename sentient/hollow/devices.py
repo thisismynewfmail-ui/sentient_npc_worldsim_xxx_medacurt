@@ -40,6 +40,7 @@ import re
 from ..core import errors
 from ..core.rng import clamp
 from ..world import blocks as B
+from ..world.chunk import H as CHUNK_H
 from ..items import clothing as C
 from ..ai import nav
 from ..ai import actions as A
@@ -2260,7 +2261,7 @@ class Devices:
                 continue
             a = dev["a"]
             try:
-                t = ch.get_tile(a[0] & 15, a[1], a[2] & 15) if hasattr(ch, "get_tile") else ch.tiles.get(((((a[0] & 15) << 4) | (a[2] & 15)) * 128) + a[1])
+                t = ch.get_tile(a[0] & 15, a[1], a[2] & 15) if hasattr(ch, "get_tile") else ch.tiles.get(((((a[0] & 15) << 4) | (a[2] & 15)) * CHUNK_H) + a[1])
             except Exception:
                 t = None
             if not t or t.get("type") != "hdev" or int(t.get("v", 0)) != int(dev.get("v", 1)) or \

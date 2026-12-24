@@ -8,7 +8,7 @@ ROW = dict(
              "with it. Now and then a plate comes out with the print of a hand in it. It is used like the others.",
     alien=("Vouraek-Seth", "one blow, one breath"), gen=(2,), tier="B", module="dev_press", hooks=(),
     deck=(3,), hall=("loom_hall", "wright_studio"),
-    block={"id": 604, "label": "Husk Press", "shape": "cube", "rgb": (62, 46, 34), "light": 4},
+    block={"id": 1000, "label": "Husk Press", "shape": "cube", "rgb": (62, 46, 34), "light": 4},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.002, needs_power=False, shed=2,
     # one slow blow a breath of the Lung

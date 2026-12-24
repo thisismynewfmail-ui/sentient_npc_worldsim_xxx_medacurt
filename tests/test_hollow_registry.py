@@ -9,7 +9,7 @@ nine are live today: every check holds whatever their rows say.
     not one a slot, a stub missing what a stub must give, a v2 override where it may not be;
   * audit 3.2's pin: 597 block ids by name (tests/data/block_ids_v2.json) - the 563 of every world saved since the Breeder
     and the androids came, the factory's 34 behind them (563-595 the kinds' anchors, 596 the console socket) - the Works'
-    nine after those (597-605, found by name), and every kind's anchor block where its row says (label, shape, colour,
+    nine behind all the rest (993-1001, found by name), and every kind's anchor block where its row says (label, shape, colour,
     light);
   * the factory's 33 in every shared registry (WP-31): each kind's row, class, word module, test module, client entry,
     pose and page are there and say the same, and so do the generator's table (hive2/table.py: shape, places, tier, at
@@ -87,7 +87,7 @@ FACTORY = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "dr
            "ignition", "lung", "orrery", "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "inmost", "lattice",
            "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye", "mirrorhands",
            "throatway", "vigil", "ganglion")
-# the Works' nine (the design of the factory's transport): their anchor blocks are 597-605 in this order.  Never reordered
+# the Works' nine (the design of the factory's transport): their anchor blocks are 993-1001 in this order.  Never reordered
 WORKS = ("shunt", "hoist", "reacher", "stacks", "decanter", "sorter", "packer", "press", "litter")
 LATER = FACTORY + WORKS             # what no first hive has: a stub until its package sets it live
 ALL_KINDS = V1_KINDS + LATER
@@ -266,8 +266,8 @@ def rows_validate():
         for v, c in list(row["verbs"].items()):
             check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
     check([K.SPECS[k]["block"]["id"] for k in K.BLOCK_ORDER] ==
-          list(range(472, 486)) + list(range(563, 596)) + list(range(597, 606)),
-          "block ids in KINDS order: 472-485 the 14 of v1, 563-595 the factory's 33, 597-605 the Works' nine (596 is the "
+          list(range(472, 486)) + list(range(563, 596)) + list(range(993, 1002)),
+          "block ids in KINDS order: 472-485 the 14 of v1, 563-595 the factory's 33, 993-1001 the Works' nine (596 is the "
           "console socket's)")
     check([K.block_id(i) for i in range(47)] == [K.SPECS[k]["block"]["id"] for k in K.BLOCK_ORDER[:47]] and
           not any(K.block_id(i) for i in range(47, 60)), "the rule by place holds for the first 47 kinds and gives none of the "
@@ -301,9 +301,9 @@ def block_pin():
     check(not moved, "every one of the 597 blocks keeps its id (%s)" % (", ".join(moved[:5]) or "all"))
     check(names[563:] == ["hdev_" + k for k in FACTORY] + ["hollow_socket"],
           "the factory's 34 are its last: 563-595 the 33 anchors in the selection's order, 596 the console socket")
-    moved = [n for i, n in enumerate(["hdev_" + k for k in WORKS], 597) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n
+    moved = [n for i, n in enumerate(["hdev_" + k for k in WORKS], 993) if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n
              or B.bid(n) != i]
-    check(not moved and len(B.BLOCKS) >= 606, "the Works' nine anchors after the socket: 597-605, found by name (%s)"
+    check(not moved and len(B.BLOCKS) >= 1002, "the Works' nine anchors behind the kit and the plants: 993-1001, found by name (%s)"
           % (", ".join(moved) or "every one"))
     from sentient.sim import explorers as EX            # (a block's tags are read all over the game: "litter" is a wood's floor)
     plants = sorted(k for k, b in B.HOLLOW_DEVICE.items() if b in EX.PLANTS)

@@ -32,7 +32,7 @@ them.
 
 | | |
 |---|---|
-| block | 601 `hdev_decanter` "Decanter", cube, light 5 |
+| block | 997 `hdev_decanter` "Decanter", cube, light 5 |
 | decks, halls | 2, 3: `yard`, `sanguine`, `gut_annex` |
 | tier | B |
 | places | none: a fixture |

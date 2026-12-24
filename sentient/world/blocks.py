@@ -4,7 +4,9 @@ Every block has a numeric id (uint16 in chunk storage) plus a per-block meta
 byte whose meaning depends on the block shape:
 
   stairs  : bits0-1 facing (0=N,1=E,2=S,3=W, the side the stairs ascend to),
-            bit2 upside-down
+            bit2 upside-down, bits3-5 corner (0 straight, 1/2 inner: the step
+            also runs back along the left/right side, 3/4 outer: only the
+            left/right quarter of it) - as seen climbing
   door    : bits0-1 facing, bit2 open, bit3 hinge-right, bit4 upper half,
             bit5 locked (crouch + use; on both halves - see DOOR_LOCKED)
   bed     : bits0-1 facing (towards head), bit2 head part
@@ -23,10 +25,14 @@ byte whose meaning depends on the block shape:
   gate/floodgate : bit2 open, bit0 axis for gates
   carpet/wool/neon : colour is in the block id itself
   plate   : (the NPC Display Stand) no meta; its settings live in its tile (sim/display.py)
+  kit     : bits0-1 facing, bits2-7 variant (sentient/world/kit.py)
+  a cube tagged "build" (a wall, a floor): 0, or how its room side is finished
+            - bits0-1 the side that is a room, bits2-7 the finish (FINISHES)
 
 Collision shapes are expressed in local block space [0,1]^3 and must match the
-client implementation in web/js/blockshapes.js exactly.
+client implementation in web/js/shapes.js exactly.
 """
+from . import kit as KIT          # (the kit's table: it imports nothing of the game)
 
 BLOCKS = []
 BY_NAME = {}
@@ -1044,8 +1050,76 @@ HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pa
                          tex={"top": "hdev_top:socket", "side": "hdev_side:socket", "bottom": "hollow_deck"},
                          hardness=6, tool="pickaxe", mat="metal", light=2, color=(36, 40, 38), furniture="hdev", bare=True,
                          tags=["hollow", "alien", "hollow_socket"]))
+
+# --------------------------------------------------------------------------
+# The kit (sentient/world/kit.py, docs/kit.md): one block a kind, whose meta carries its facing and which of its variants it
+# is.  Appended, in the order of its table: a new kind goes at the end there.
+KIT_ID = {}              # kind -> block id
+GONE = []                # block ids of kinds that were taken out again: air, wherever one is still met
+
+
+def _kit(defs):
+    for d in defs:
+        if d.get("gone"):                 # (its number alone is kept: kit.py gone())
+            GONE.append(_add("k_" + d["kind"], "", shape="none", solid=False, opaque=False, **{"pass": "none"}, tex="stone", hardness=0, mat="air", color=(0, 0, 0), replaceable=True, tags=["gone"]))
+            continue
+        KIT_ID[d["kind"]] = _add("k_" + d["kind"], d["label"], shape="kit", solid=bool(d["boxes"]), opaque=False, **{"pass": "opaque"},
+                                 tex=d["tex"], hardness=d["hardness"], tool=d["tool"], mat=d["mat"], light=d["light"], color=d["color"],
+                                 furniture=d["furniture"], container=d["container"], value=d["value"], climb=False,
+                                 tags=list(d["tags"]) + ["kit"], kit=d["kind"], vt=d["vt"], boxes=d["boxes"], use=d["use"],
+                                 mount=d["mount"], seat=d["seat"], tall=d["tall"], top=d["top"], conn=d["conn"], walk=d["walk"], **({"wet": True} if d["wet"] else {}))
+
+
+_kit(KIT.DEFS[:KIT.FIRST])
+# A wall inside a building: plastered, and finished on every side it shows (kit.py finish(): its meta's face says nothing)
+INNER_WALL = _add("inner_wall", "Inner Wall", tex="plaster:white", hardness=1.2, tool="pickaxe", mat="stone", color=(232, 228, 218), tags=["build", "plaster"])
+_kit(KIT.DEFS[KIT.FIRST:KIT.SECOND])
+# Half steps of the ground and of every paving: streets climb by them (build/city4.py).  STEP_OF: a paving -> its half step
+STEP_OF = {}
+for _m in ("asphalt", "sidewalk", "cobble_road", "gravel", "path", "sandstone", "sandstone_bricks", "stone_bricks", "limestone_bricks", "mossy_cobblestone", "cracked_earth",
+           "metal_plate", "basalt_bricks", "ancient_tiles", "marble_tiles", "polished_granite", "coarse_dirt", "grass", "planks_oak", "planks_dark", "bricks", "moss_block", "podzol",
+           "sand", "dirt", "dry_grass", "snow_block", "mosaic_tiles"):
+    _q = BLOCKS[BY_NAME[_m]["id"]]
+    STEP_OF[_q["id"]] = _add("step_" + _m, _q["label"] + " Step", shape="slab", **{"pass": "opaque"}, tex=dict(_q["tex"]) if isinstance(_q["tex"], dict) else _q["tex"], hardness=_q["hardness"],
+                             tool=_q["tool"], mat=_q["mat"], color=_q["color"], tint=_q["tint"], tags=[t_ for t_ in _q["tags"] if t_ in ("natural", "road")] + ["slab", "step"])
+# The machine blight (world/blight4.py): ground that has turned to plate and gristle, ribs of it, veins of what still burns in it
+_add("blight_hide", "Blighted Hide", tex="blight:hide", hardness=2.4, tool="pickaxe", mat="stone", color=(46, 44, 46), tags=["natural", "blight"])
+_add("blight_sinew", "Blighted Sinew", tex="blight:sinew", hardness=1.4, tool="shovel", mat="cloth", color=(104, 52, 46), tags=["natural", "blight"])
+_add("blight_bone", "Blighted Bone", tex="blight:bone", hardness=2.6, tool="pickaxe", mat="stone", color=(176, 164, 138), tags=["natural", "blight"])
+_add("blight_vein", "Burning Vein", tex="blight:vein", hardness=2.4, tool="pickaxe", mat="stone", light=7, color=(214, 96, 34), tags=["natural", "blight"])
+_kit(KIT.DEFS[KIT.SECOND:KIT.THIRD])
+# what is painted on a road goes on over its steps (the browser turns the paint along the street: mesher_worker.js roadTurn)
+for _m in ("asphalt_line_yellow", "asphalt_line_white", "asphalt_zebra"):
+    _q = BLOCKS[BY_NAME[_m]["id"]]
+    STEP_OF[_q["id"]] = _add("step_" + _m, _q["label"] + " Step", shape="slab", **{"pass": "opaque"}, tex=dict(_q["tex"]) if isinstance(_q["tex"], dict) else _q["tex"], hardness=_q["hardness"],
+                             tool=_q["tool"], mat=_q["mat"], color=_q["color"], tags=["road", "slab", "step"])
+_kit(KIT.DEFS[KIT.THIRD:KIT.FOURTH])
+# --------------------------------------------------------------------------
+# The reclamation plants (sentient/androids/plant, docs/recycling.md): what their machines are as far as a body is concerned.  The machine
+# itself, its belts and whatever is on them are drawn by web/js/android/plant/ from the plant's own layout, so none of these is drawn as a
+# block ("amount").  shape "hull": the boxes are given here and go to the browser with the registry; `walk`: people step over it
+PLANT_BLOCKS = []
+
+
+def _pl(name, label, boxes, **kw):
+    q = _add(name, label, shape="hull" if boxes else "none", solid=bool(boxes), opaque=False, **{"pass": "cutout" if boxes else "none"}, tex="metal_plate", mat="metal", tool="pickaxe",
+             furniture="amount", boxes=tuple(boxes), **dict({"hardness": 22.0, "color": (84, 72, 62), "value": 4, "drops": "scrap_metal", "tags": ["plant", "metal", "machine"]}, **kw))
+    PLANT_BLOCKS.append(q)
+    return q
+
+
+PLANT_HULL = _pl("plant_hull", "Machine", [(0.0, 0.0, 0.0, 1.0, 1.0, 1.0)])
+PLANT_BELT = _pl("plant_belt", "Conveyor Belt", [(0.0, 0.0, 0.0, 1.0, 0.9, 1.0)], hardness=9.0, color=(60, 60, 64))
+PLANT_SILL = _pl("plant_sill", "Conveyor Bed", [(0.0, 0.0, 0.0, 1.0, 0.25, 1.0)], hardness=9.0, color=(60, 60, 64), walk=True)
+# a belt on trestles: how high its top is in its cell, in quarters
+PLANT_SLAT = tuple(_pl("plant_slat_%d" % _i, "Conveyor Belt", [(0.0, max(0.0, _i * 0.25 - 0.3), 0.0, 1.0, _i * 0.25, 1.0)], hardness=9.0, color=(60, 60, 64)) for _i in (1, 2, 3, 4))
+PLANT_CUBE = _pl("plant_cube", "Cube", [(0.03, 0.0, 0.03, 0.97, 0.96, 0.97)], hardness=16.0, color=(120, 112, 104))
+PLANT_STOP = _pl("plant_stop", "Emergency Stop", [(0.31, 0.0, 0.31, 0.69, 1.0, 0.69)], hardness=5.0, color=(214, 60, 40), light=3)
+PLANT_LIGHT = _pl("plant_light", "Glow", (), hardness=0.0, light=14, replaceable=True, color=(255, 170, 90), value=0)
+PLANT_BATH = _pl("plant_bath", "Molten Metal", (), hardness=0.0, light=15, replaceable=True, color=(255, 120, 30), value=0, damage=8)
+_kit(KIT.DEFS[KIT.FOURTH:KIT.FIFTH])
 # the Works (docs/hollow-kinds/): the eight machines of the factory's transport and the litters' steps, in the registry's order,
-# ids 597-605 - after the socket, so their ids follow no rule: a kind's block is HOLLOW_DEVICE[kind], or bid("hdev_" + kind).
+# ids 993-1001 - behind all there was when they came, so their ids follow no rule: a kind's block is HOLLOW_DEVICE[kind], or bid("hdev_" + kind).
 # Their tag is "works", never the kind's own key as above: "litter" is what lies on a wood's floor (sim/explorers.PLANTS)
 HOLLOW_WORKS_DEFS = [
     ("shunt",       "Shunt",                 "cube",   (186, 176, 150), 5),
@@ -1060,6 +1134,10 @@ HOLLOW_WORKS_DEFS = [
 ]
 for _k, _label, _shape, _col, _light in HOLLOW_WORKS_DEFS:
     _hdev(_k, _label, _shape, _col, _light, tag="works", bare=True)
+_kit(KIT.DEFS[KIT.FIFTH:])
+for _d in KIT.DEFS:
+    if _d["pair"]:
+        BLOCKS[KIT_ID[_d["kind"]]]["pair"] = KIT_ID[_d["pair"]]
 
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
@@ -1072,7 +1150,9 @@ LIGHT = [b["light"] for b in BLOCKS]
 HARDNESS = [b["hardness"] for b in BLOCKS]
 REPLACEABLE = [b["replaceable"] for b in BLOCKS]
 CLIMB = [b["climb"] for b in BLOCKS]
-IS_LIQUID = [b["shape"] == "liquid" for b in BLOCKS]
+IS_LIQUID = [b["shape"] == "liquid" or bool(b.get("wet")) for b in BLOCKS]       # (what grows under water stands in it: its cell is water)
+WET = [bool(b.get("wet")) for b in BLOCKS]
+WATERY = frozenset([BY_NAME["water"]["id"]] + [b["id"] for b in BLOCKS if b.get("wet")])
 IS_LEAVES = ["leaves" in b["tags"] for b in BLOCKS]
 IS_COVER = [("cover" in b["tags"] or "foliage" in b["tags"]) for b in BLOCKS]
 IS_DOOR = [b["shape"] == "door" for b in BLOCKS]
@@ -1081,10 +1161,43 @@ IS_FENCE_LIKE = [b["shape"] in ("fence", "wall", "pane", "gate") for b in BLOCKS
 CONTAINER = [b["container"] for b in BLOCKS]
 FURNITURE = [b["furniture"] for b in BLOCKS]
 COLOR = [b["color"] for b in BLOCKS]
+IS_KIT = [b["shape"] == "kit" for b in BLOCKS]
+TALL = [bool(b.get("tall")) for b in BLOCKS]                     # two cells high from its own: nothing goes in the cell above it
+# furniture nobody walks over, however low it is (a low table, a grate of embers): navigation goes round it (ai/nav.py)
+NO_STEP = [b["shape"] in ("kit", "hull") and bool(b["boxes"]) and not b.get("walk") for b in BLOCKS]
+FLAT = [b["shape"] == "kit" and bool(b.get("walk")) for b in BLOCKS]          # ... and what one does walk over: rugs, mats, cables, cushions
+SEAT = [b.get("seat") for b in BLOCKS]                           # how high one sits on it (kit seats; the older shapes: sim/interact.py SEAT_H)
+PAIR = [b.get("pair") or 0 for b in BLOCKS]                      # what it turns into when switched, 0: nothing
+
+
+# a wall whose room side can be finished, a floor whose underside can be a ceiling (kit.py finish(), ceiling()): the browser draws that
+# side in the finish
+_FLOORS = ("parquet", "marble_tiles", "checker_tiles", "ceramic_tiles", "terrazzo", "mosaic_tiles", "ancient_tiles", "polished_granite", "porcelain", "stone_bricks", "wood_panel",
+           "concrete_gray", "metal_plate", "jade_block", "planks_oak", "planks_pine", "planks_dark", "planks_birch", "planks_acacia", "planks_jungle", "planks_redwood", "planks_cherry")
+FINISHABLE = [b["shape"] == "cube" and b["opaque"] and ("build" in b["tags"] or b["name"] in _FLOORS) and "log" not in b["tags"] and "front" not in b["tex"]
+              and not b["station"] and b["furniture"] is None and not b["container"] for b in BLOCKS]
 
 
 def bid(name):
     return BY_NAME[name]["id"]
+
+
+def stair_corner(f, up, get):
+    """How stairs facing f (their high side there; up: hung upside down) turn at a corner: 0 straight, 1 / 2 an inner corner to the left /
+    right, 3 / 4 an outer one - bits 3-5 of their meta.  get(dx, dz) -> (block id, meta) beside them."""
+    def st(d):
+        i, m = get(*DIRS[d & 3])
+        return (m & 3) if i and SHAPE[i] == "stairs" and bool(m & 4) == bool(up) else None
+
+    def other(d):
+        return st(d) != f
+    a = st(f)
+    if a is not None and (a - f) & 1 and other(a + 2):
+        return 3 if a == (f + 3) & 3 else 4
+    c = st(f + 2)
+    if c is not None and (c - f) & 1 and other(c):
+        return 1 if c == (f + 3) & 3 else 2
+    return 0
 
 
 def block_name(i):
@@ -1109,6 +1222,21 @@ def _side_box(side, thick):
     return (0.0, 0.0, 0.0, thick, 1.0, 1.0)
 
 
+def _half(side, y0, y1):
+    """The half of a cell against one of its sides."""
+    if side == N:
+        return (0.0, y0, 0.0, 1.0, y1, 0.5)
+    if side == S:
+        return (0.0, y0, 0.5, 1.0, y1, 1.0)
+    if side == E:
+        return (0.5, y0, 0.0, 1.0, y1, 1.0)
+    return (0.0, y0, 0.0, 0.5, y1, 1.0)
+
+
+def _meet(a, b_):
+    return (max(a[0], b_[0]), max(a[1], b_[1]), max(a[2], b_[2]), min(a[3], b_[3]), min(a[4], b_[4]), min(a[5], b_[5]))
+
+
 def _connects(nid):
     if nid <= 0 or nid >= NUM_BLOCKS:
         return False
@@ -1123,6 +1251,10 @@ def collision_boxes(block_id, meta, neighbor=None):
         return ()
     if shape in ("cube", "station"):
         return ((0.0, 0.0, 0.0, 1.0, 1.0, 1.0),)
+    if shape == "kit":
+        return KIT.kit_boxes(BLOCKS[block_id], meta)
+    if shape == "hull":
+        return BLOCKS[block_id]["boxes"]
     if shape == "slab":
         if meta & 1:
             return ((0.0, 0.5, 0.0, 1.0, 1.0, 1.0),)
@@ -1133,15 +1265,14 @@ def collision_boxes(block_id, meta, neighbor=None):
         y0, y1 = (0.5, 1.0) if up else (0.0, 0.5)
         sy0, sy1 = (0.0, 0.5) if up else (0.5, 1.0)
         base = (0.0, y0, 0.0, 1.0, y1, 1.0)
-        if f == N:
-            step = (0.0, sy0, 0.0, 1.0, sy1, 0.5)
-        elif f == S:
-            step = (0.0, sy0, 0.5, 1.0, sy1, 1.0)
-        elif f == E:
-            step = (0.5, sy0, 0.0, 1.0, sy1, 1.0)
-        else:
-            step = (0.0, sy0, 0.0, 0.5, sy1, 1.0)
-        return (base, step)
+        step = _half(f, sy0, sy1)
+        corner = (meta >> 3) & 7
+        if corner == 0 or corner > 4:
+            return (base, step)
+        side = _half((f + (3 if corner & 1 else 1)) & 3, sy0, sy1)
+        if corner > 2:                                                   # an outer corner: the quarter both halves share
+            return (base, _meet(step, side))
+        return (base, step, _meet(_half((f + 2) & 3, sy0, sy1), side))   # an inner one: the step and the quarter behind it
     if shape in ("farmland",):
         return ((0.0, 0.0, 0.0, 1.0, 15.0 / 16.0, 1.0),)
     if shape == "carpet":
@@ -1262,4 +1393,18 @@ def client_registry():
         })
         if b.get("bare"):
             out[-1]["bare"] = 1
+        if FINISHABLE[b["id"]]:
+            out[-1]["fin"] = 2 if b["id"] == INNER_WALL else 1
+        if b["shape"] == "hull":
+            out[-1]["boxes"] = b["boxes"]
+        if b["shape"] == "kit":
+            out[-1].update({k: b[k] for k in ("kit", "vt", "boxes", "mount", "conn", "top") if b[k]})
+            if b.get("tall"):
+                out[-1]["tall"] = 1
+            if b.get("pair"):
+                out[-1]["pair"] = b["pair"]
+            if b.get("use"):
+                out[-1]["use"] = b["use"]
+            if b.get("wet"):
+                out[-1]["wet"] = 1
     return out

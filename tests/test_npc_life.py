@@ -297,6 +297,7 @@ def main():
         n.pos = [p.pos[0] + 2.0, p.pos[1], p.pos[2]]
         s.npcs.on_message(conn, {"t": "npc_interact", "id": n.id})
         menus = [m for m in ws.out if m.get("t") == "npc_menu"]
+        s._handle(conn, {"t": "npc_bye"})                   # (the window shut again: the world goes on)
         check(bool(menus) and len(menus[-1].get("log", [])) >= 4, "the chat history comes back when the window reopens")
         # --- warming up: shoved off the spot only out of its room (indoors) or well away from it (outdoors)
         warm_checks(s, alive)

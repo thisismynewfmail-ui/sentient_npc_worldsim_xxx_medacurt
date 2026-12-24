@@ -278,6 +278,7 @@ def main():
         if captive is not None:
             captive.pos = [p.pos[0] + 1.5, p.pos[1], p.pos[2]]
             s.npcs.collar_on(captive, conn)
+            p.bounty = 0.0                         # (a guard may have been looking on: nothing is owed yet - that is tested above)
         left_behind = [nid for nid in s.npcs.active if nid not in p.party and (captive is None or nid != captive.id)]
         pets = [c_ for c_ in s.creatures.items.values() if c_.owner == p.id]
         for c_ in pets:
@@ -415,7 +416,7 @@ def main():
             st_shop["inv"] = []
             st_shop["restock_t"] = 0.0
         # the weather
-        ages0 = sum(m_.age for m_ in s.weather.masses)
+        masses0 = [(m_, m_.age, m_.life) for m_ in s.weather.masses]
         snow0, wet0 = list(s.weather.snow), list(s.weather.wet)
         season0 = s.clock.season
         day0 = s.clock.day
@@ -457,7 +458,7 @@ def main():
                             break
         it_old = s.entities.drop({"k": "stick", "n": 1}, (p.pos[0] + 1, p.pos[1] + 0.5, p.pos[2]))
         it_old.age = 1000.0
-        it_new = s.entities.drop({"k": "rock", "n": 1}, (p.pos[0] - 1, p.pos[1] + 0.5, p.pos[2]))
+        it_new = s.entities.drop({"k": "rock", "n": 1, "fav": True}, (p.pos[0] - 1, p.pos[1] + 0.5, p.pos[2]))
         # the player and a companion
         p.body.hunger, p.body.thirst, p.body.energy = 0.5, 0.3, 0.9
         meals0 = sum(sl["n"] for sl in p.inv.slots if sl and T._meal_ok(sl))
@@ -490,9 +491,12 @@ def main():
             check(mb != mate_b0 and any("travelled with" in (m_.get("text") or "") for m_ in mate.mind.mem.items[-8:]),
                   "so did %s's: %s -> %s, and they remember the journey" % (mate.d.get("first"), [round(v, 2) for v in mate_b0], [round(v, 2) for v in mb]))
         # the weather
-        ages1 = sum(m_.age for m_ in s.weather.masses)
         changed = sum(1 for a_, b_ in zip(snow0 + wet0, list(s.weather.snow) + list(s.weather.wet)) if abs(a_ - b_) > 1e-6)
-        check(max(m_.age for m_ in s.weather.masses) >= gdt * 0.9 or ages1 > ages0 + gdt, "the weather lived through it: the air masses aged %.0f s" % (ages1 - ages0))
+        # (each of the air masses is older by the journey - or has lived its time and blown over, and another is there)
+        now_ = {id(m_) for m_ in s.weather.masses}
+        aged = sum(1 for m_, a_, l_ in masses0 if id(m_) in now_ and m_.age > a_ + min(gdt, l_) * 0.25)
+        over = sum(1 for m_, a_, l_ in masses0 if id(m_) not in now_ and a_ + gdt >= l_ * 0.5)
+        check(aged + over == len(masses0), "the weather lived through it: %d of %d air masses are older, %d have blown over" % (aged, len(masses0), over))
         check(changed > 0, "... and the ground under it changed (snow and wet in %d cells)" % changed)
         # the markets
         hist1 = len(econ.companies[0]["hist"])

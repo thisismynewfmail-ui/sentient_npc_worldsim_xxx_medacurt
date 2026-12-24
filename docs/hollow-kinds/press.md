@@ -31,7 +31,7 @@ it up.
 
 | | |
 |---|---|
-| block | 604 `hdev_press` "Husk Press", cube, light 4 |
+| block | 1000 `hdev_press` "Husk Press", cube, light 4 |
 | decks, halls | 3: `loom_hall`, `wright_studio` |
 | tier | B |
 | places | none: a fixture |

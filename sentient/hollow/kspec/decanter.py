@@ -9,7 +9,7 @@ ROW = dict(
              "fails.",
     alien=("Morauhl-Ulm", "the wheel of stopped glass"), gen=(2,), tier="B", module="dev_decanter", hooks=(),
     deck=(2, 3), hall=("yard", "sanguine", "gut_annex"),
-    block={"id": 601, "label": "Decanter", "shape": "cube", "rgb": (84, 104, 82), "light": 5},
+    block={"id": 997, "label": "Decanter", "shape": "cube", "rgb": (84, 104, 82), "light": 5},
     slots=0, holds=False, capacity=False, pose=None, crowned=False, care=False,
     draw=0.0, idle=0.004, needs_power=True, shed=3,
     # its pumps; what it bottles is moved, never used up, and the tray is its wheel of 24 flasks

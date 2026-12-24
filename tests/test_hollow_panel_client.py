@@ -1679,7 +1679,7 @@ def main():
     fixtures["cocoonModes"] = sorted(cocoon_words)
     tmp = tempfile.mkdtemp(prefix="hollow_panel_client_")
     try:
-        for sub in ("", "hollow", "weapons"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):

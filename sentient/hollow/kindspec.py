@@ -86,7 +86,7 @@ FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage"
                 "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
                 "mirrorhands", "throatway", "vigil", "ganglion")
 # the Works: the eight machines of the factory's transport (they hold nobody and touch nobody) and the litters, in block
-# order behind the console's socket (597-605); a tuple of its own, so that what is said of the 33 stays true of the 33
+# order behind all other blocks (993-1001); a tuple of its own, so that what is said of the 33 stays true of the 33
 WORKS_KEYS = ("shunt", "hoist", "reacher", "stacks", "decanter", "sorter", "packer", "press", "litter")
 # the parts of her a device may touch (docs/hollow.md, the hard rules): life/body.PARTS' names but those it marks as never
 # to be touched - this module reads nothing of the game, so test_hollow_kept.py holds the two together
@@ -94,7 +94,7 @@ TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l
              "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
 # the anchor blocks' ids (audit 3.2; world/blocks.py), each run in KINDS order: the OLD_KINDS kinds of the first hives from
 # FIRST_ID, the factory's from FACTORY_ID - apart, for the androids' blocks came between and ids never move.  A kind behind
-# those 47 (the Works' nine, after the console's socket) has no rule: its block is found by its name (block_id)
+# those 47 (the Works' nine, behind the kit and the plants) has no rule: its block is found by its name (block_id)
 OLD_KINDS = 14
 FIRST_ID = 472                      # berth
 FACTORY_ID = 563                    # carousel
