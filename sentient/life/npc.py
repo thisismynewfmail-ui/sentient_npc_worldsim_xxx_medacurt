@@ -124,6 +124,7 @@ class NPC:
         self.busy_until = 0.0
         self.on_ground = True
         self.crouch = False
+        self.headroom = 9.0                   # (how much there is over them where they are: sim/npcs.py)
         self.duck = False
         self.crawl = False          # on hands and knees (ai/nav.py: a place too low to walk through)
         self.sitting = None
