@@ -11,8 +11,8 @@
   }
  },
  "id": "d3-carousel",
- "run": "wf_51bc5243-bda",
- "started": "2026-12-23T23:49:27.192Z",
+ "run": "wf_f748ebac-395",
+ "started": "2026-12-24T23:40:27.148Z",
  "now": "repair 1",
  "have": {
   "build": true,
@@ -23,14 +23,14 @@
   [
    "repair",
    null,
-   "ac4ac5e3749693f24",
+   "a0b1f4789b1d012a5",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d3-carousel",
- "head": "bc4cfc5b565495b8adbd7a3140c6ebafe7069742",
- "uncommitted": 0,
- "as_of": "2026-12-23T23:58Z"
+ "head": "f50928ea66cc1c6b8432ebef1557fdd5240b6ded",
+ "uncommitted": 3,
+ "as_of": "2026-12-24T23:49Z"
 }

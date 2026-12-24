@@ -1,74 +1,98 @@
-diff --git a/sentient/hollow/dev_carousel.py b/sentient/hollow/dev_carousel.py
-index 31fc51ab..1d43f38c 100644
---- a/sentient/hollow/dev_carousel.py
-+++ b/sentient/hollow/dev_carousel.py
-@@ -60,7 +60,7 @@ GATE_OF = dict([(k, "blood") for k in ("orrery", "spinneret", "thorn", "bellows"
-                + [(k, "atelier") for k in ("mimic", "lexicon", "mirrorhands", "palate")] + [("shelfward", "ward")])
- READS = ("hb", "plt", "plasma", "titre", "tone", "hush")
- NEWCOMER = {"towndust": 0.2, "reflex": 0.04, "anatomy": 0.06}  # what one new subject leaves
--AT = ("at the plate", "at the lancets", "at the horn", "at the bell", "at the pane", "at the bander")
-+AT = ("at the plate", "the lancets", "at the horn", "at the bell", "at the pane", "at the clamp")      # (the slot map shows twelve letters)
- SPARED = "The floor is sparing her: the wheel carries her on, and the arms stay folded while she passes."
- GUESS_CF = 0.3                          # how sure a reading is that nobody could take (no record of her): under a half, so none
- PH_MAX = 1e9                            # (no wheel has turned this far: a phase past it is junk)
-@@ -197,7 +197,7 @@ VALUES = {
-     "eased": lambda v: bool(v.nid) and not v.p["done"] and v.k._spared(v.H, v.p, v.nid, v.n, v.sm),
-     "stn": _at,
-     "bound": lambda v: v.k.bound(v.H, v.hive, v.nid) if v.nid else ("shelfward", False),
--    "gate": lambda v: "for the %s gate" % GATE_LABEL[gate_of(v["bound"][0])] if v.nid else "",
-+    "gate": lambda v: "%s gate" % GATE_LABEL[gate_of(v["bound"][0])] if v.nid else "",
-     "vial": lambda v: v.k._vial(v.hive, v.nid, (v.n.d if v.n is not None else v.sm or {}).get("med")),
+diff --git a/sentient/hollow/klines/carousel.py b/sentient/hollow/klines/carousel.py
+index ff865184..5b80acb3 100644
+--- a/sentient/hollow/klines/carousel.py
++++ b/sentient/hollow/klines/carousel.py
+@@ -111,20 +111,20 @@ LINES = {
  }
  
+ THOUGHTS = {
+-    "carousel.enter": ["There's a gap where the last one stood. Her heel marks are still in the dust.", "Don't look up at the arms.", "Six plates. Three of us are crying. I'm not going to be the fourth."],
++    "carousel.enter": ["There's a gap where the last one stood. Her heel marks are still in the dust.", "This rail is worn to a grip. Somebody held it like this before me. Hard.", "Don't look up at the arms.", "Six plates. Three of us are crying. I'm not going to be the fourth."],
+     "carousel.endure": ["It doesn't hate me. That's the worst of it.", "I was judged at the fair once, for jam. Second prize.", "Knees soft. Eyes level. Let it go by."],
+     "carousel.panic": ["Where's the floor going -", "It's behind me it's behind me it's behind me", "Small breaths. No. Any breaths."],
+     "carousel.plead": ["Things that measure can be argued with. Can't they?", "If I'm useless, do they let you go? What do they do?", "Somebody built this. Somebody has a face."],
+     "carousel.watch": ["Clack, clack, clack, and then the hiss. Seven beats.", "The strong ones went down the stairs. The quiet ones didn't.", "That bar moves the whole wheel. One bar."],
+-    "carousel.falter": ["Not too weak. Weak enough to be dull.", "Aunt Pell sold a lame horse as sound. I can sell a sound one lame.", "Let it write a stranger down and send her in my place."],
++    "carousel.falter": ["Not too weak. Weak enough to be dull.", "Aunt Pell sold a lame horse as sound. I can sell a sound one lame.", "Let it write a stranger down and send her in my place.", "Too strong and they use you up. Too weak and... where do the too weak go?"],
+     "carousel.whisper": ["Her fingers are freezing. So are mine.", "If two of us say it, it's a plan.", "I know her hand better than her face."],
+     "carousel.weigh": ["I've lost some since the raid. It knows that before I do.", "Flour, wool, me.", "It sank a finger's breadth. That's all I come to."],
+-    "carousel.lancet": ["Five drops. I've given more to a rose bush.", "Don't watch the threads. Watch the gate.", "It'll know my blood before it knows my name."],
++    "carousel.lancet": ["Five drops. I've given more to a rose bush.", "Don't watch the threads. Watch the gate.", "It'll know my blood before it knows my name.", "How many before me in that cup? Nobody wiped it."],
+     "carousel.horn": ["Breathe like an old woman. Breathe like Gran.", "Cold rim. Smells of other people's fear.", "It would have liked my high C."],
+     "carousel.bell": ["Everybody jumps. Everybody.", "It waited till I'd stopped waiting.", "It learned something just then. I wish I knew what."],
+     "carousel.pane": ["There you are. You've been in there all this time.", "It beats faster when I look. Don't look.", "Crooked, but it healed."],
+     "carousel.bander": ["It's light. It weighs less than the ring they took.", "If it goes out, will they think I'm gone?", "Soft as a cuff. I hate how soft it is."],
+-    "carousel.gate": ["Left, I think. The others went left.", "It will never know what I left out.", "Remember her: brown plait, from the ferry, holds on tight."],
++    "carousel.gate": ["Left, I think. The others went left.", "It will never know what I left out.", "Remember her: brown plait, from the ferry, holds on tight.", "Nobody says which gate is for the ones who read as nothing."],
+     "carousel.still": ["Hold on to this quiet.", "One hand could do that. One hand out there.", "Even it can be made to wait."],
+     "sight.carousel": ["None of them can see the arm coming.", "Somebody down there is squeezing back.", "I hope she breathes small."],
+ }
 diff --git a/tests/kinds/carousel.py b/tests/kinds/carousel.py
-index f4cfc333..cdf3fb3d 100644
+index cdf3fb3d..e1537284 100644
 --- a/tests/kinds/carousel.py
 +++ b/tests/kinds/carousel.py
-@@ -363,6 +363,8 @@ def checks(ctx):
-     b9.k.ease(b9.H, b9.hive, b9.dev, h9.slot, h9.n, h9.ah, 20.0, b9.now)
-     c(p9["dw"] == was[0] and h9.med.get("strain", 0.0) == was[1] and p9["p"] > 2.0, "while the floor spares her the wheel reads nothing of her (%.2f swings on)" % p9["p"])
+@@ -1,6 +1,8 @@
+ """The Grading Carousel's own checks (WP-D3.1; written against tests/kinds/__init__.py)."""
+ import json
++import os
+ import random
++import re
  
-+    words = CAR.AT + tuple("%s gate" % w for w in CAR.GATE_LABEL.values())
-+    c(max(map(len, words)) <= 12, "what the map of the six plates says fits its cells (%s)" % (max(words, key=len),))
-     c(len(CM._modes("carousel")) >= 6, "her modes are registered (%d)" % len(CM._modes("carousel")))
-     c(CAR.gate_of("orrery") == "blood" and CAR.gate_of("shelfward") == "ward", "the gates lead where the halls lie")
-     return ctx.results
+ from sentient.hollow import alloc as AL
+ from sentient.hollow import cantor as CANTOR
+@@ -240,8 +242,18 @@ def _heals(ctx, c):
+     c(not bad, "junk in the wheel's record heals (%d cases)%s" % (17 * len(JUNK), "" if not bad else ": %d bad: %s" % (len(bad), "; ".join(bad[:4]))))
+ 
+ 
++def _by_plate(ctx, c):
++    """The model asks who stands at a plate by the plate (dev.slots): f.occ is the list of who is there, whatever her plate,
++    and read by its number the arms went to the wrong woman's hand on every wheel that was not full."""
++    here = os.path.dirname(os.path.abspath(__file__))
++    with open(os.path.join(here, "..", "..", "web", "js", "hollow", "kind_carousel.js"), encoding="utf-8") as f:
++        src = re.sub(r"//[^\n]*", "", f.read())
++    c("f.occ[" not in src and "dev.slots[" in src, "the model finds a woman by her plate, not by her turn in a list")
++
++
+ def checks(ctx):
+     c, near = ctx.check, ctx.near
++    _by_plate(ctx, c)
+     _returning(ctx, c)
+     _far_truth(ctx, c)
+     _spared(ctx, c)
 diff --git a/web/js/hollow/kind_carousel.js b/web/js/hollow/kind_carousel.js
-index 74049c61..527e573d 100644
+index 527e573d..b1da8b11 100644
 --- a/web/js/hollow/kind_carousel.js
 +++ b/web/js/hollow/kind_carousel.js
-@@ -89,7 +89,7 @@ function plate(q, k, bone, chitin) {
-   for (const [y, r, w] of far ? [[0.5, 0.53, 0.05], [1.06, 0.49, 0.05]] : [[0.44, 0.54, 0.046], [0.8, 0.51, 0.05], [1.2, 0.51, 0.04]]) rib(y, r, w);
-   put(bone, sweep([[0, -0.02, 0.49], [0, 0.4, 0.58], [0, 0.95, 0.52], [0, 1.36, 0.6], [0, 1.68 + tall, 0.82]], (t) => 0.06 - 0.045 * t * t, { q: 1, radial: far ? 4 : 6, segs: far ? 3 : 7, knot: far ? 0 : 0.17, cap: true }));
-   if (!far) for (const s of [-1, 1]) put(bone, ribBand([[s * 0.5, 0.82, 0.3], [s * 0.6, 0.84, 0.17], [s * 0.605, 0.81, 0.03], [s * 0.545, 0.79, -0.05]], 0.024, { q: 0.7, segs: 10, radial: 6, tip: 0.6, keelSide: s, up: [0, 1, 0] }));
--  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.72, 0.42], [s * 0.135, 0.85, PAD], [s * 0.14, 0.98, PAD + 0.02], [s * 0.155, 1.14, 0.46]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
-+  if (!far) for (const s of [-1, 1]) put(chitin, sweep([[s * 0.13, 0.72, 0.42], [s * 0.135, 0.85, PAD], [s * 0.14, 0.98, PAD + 0.04], [s * 0.155, 1.12, 0.475]], (t) => (0.115 - 0.035 * Math.abs(2 * t - 1)) * (1 + 0.1 * Math.cos(Math.PI * 8 * t)), { q: 1, radial: 5, nseg: 8, up: [1, 0, 0], profile: PADS }));
-   // the rail between her and the next: a low bow of bone from this plate's edge to that one's, on a foot of its own
-   put(bone, sweep([[0.42, 0.74, 0.32], [0.66, 0.68, 0.42], [0.95, 0.63, 0.42], [1.21, 0.615, 0.51], [1.413, 0.63, 0.687], [1.558, 0.68, 0.938], [1.765, 0.74, 1.096]], (t) => 0.026 + 0.012 * Math.abs(2 * t - 1), { q: 1, radial: far ? 3 : 4, nseg: far ? 5 : 9 }));
-   if (!far) put(bone, sweep([[1.21, 0.62, 0.51], [1.25, 0.3, 0.46], [1.22, -0.03, 0.5]], (t) => 0.02 + 0.03 * t * t, { q: 1, radial: 4, nseg: 3 }));
-@@ -212,6 +212,7 @@ const BEAD0 = new THREE.Vector3(0.045, 0, 0.045), DISH = new THREE.Vector3(0, -0
- // ================================================================================================= the frame, in its parts
- // (each small enough for the engine to keep its numbers unboxed; what one leaves for the next is in v and v.s)
- 
-+const reaching = (un) => { for (let i = 0; i < N; i++) if (un[i] > 0.03) return true; return false; };
- // 1. the swing. A new k: the arms draw back first, then the disc goes round sixty degrees and stops hard - a creep, even
- // and slow, when a Keeper turns it
- function swing(dev, v, f) {
-@@ -221,7 +222,7 @@ function swing(dev, v, f) {
-     s.dur = st.tq >= 0.3 ? 1.2 : 3.6; v.k = k; v.mark = 1;
+@@ -271,7 +271,7 @@ function treadles(dev, v, f) {
+   const A = v.tread.instanceMatrix.array, st = dev.st;
+   let moved = 0;
+   for (let i = 0; i < N; i++) {
+-    const w = (i + v.k) % 6 === WEIGH && !v.going && f.occ[i] ? 0.022 * v.un[WEIGH] : 0, want = (st.cuf | 0) >> i & 1 ? 0.028 : w, d = want - v.dip[i];
++    const w = (i + v.k) % 6 === WEIGH && !v.going && dev.slots[i] ? 0.022 * v.un[WEIGH] : 0, want = (st.cuf | 0) >> i & 1 ? 0.028 : w, d = want - v.dip[i];
+     if (Math.abs(d) > 0.0002) { v.dip[i] += d * (1 - Math.exp(-f.dt * 5)); A[i * 16 + 13] = TOP - v.dip[i]; moved = 1; }
    }
-   let settle = 0;
--  if (s.wait > 0) s.wait -= dt;
-+  if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0 && reaching(v.un)) s.wait = 0.01; }      // (never under an arm that is still out)
-   else if (v.mark) {
-     s.u += dt / s.dur;
-     const u = s.u < 1 ? s.u : 1;
-@@ -313,7 +314,7 @@ function bulb(v, f) {
- function reach(v) {
-   if (v.going) return;
-   for (let j = 0; j < 3; j++) {
--    const i = GOES[j], slot = (i - v.k + 6) % 6, w = v.work[i], u = v.via[i], o = v.out[i], c = v.un[i] < 0.3 ? 0.995 : 0.12, h = v.seen[slot] ? v.wrist[slot] : v.home[i];
-+    const i = GOES[j], slot = (i - v.k + 6) % 6, w = v.work[i], u = v.via[i], o = v.out[i], c = v.un[i] < 0.3 ? 0.995 : i === BAND ? 0.45 : 0.12, h = v.seen[slot] ? v.wrist[slot] : v.home[i];
-     if (i === HORN) { w.y += (WORK[HORN][1] + TOP + (h.y - TOP - WRIST) * 1.6 - w.y) * c; continue; }
-     const kx = REACH[j * 4], ky = REACH[j * 4 + 1], kz = REACH[j * 4 + 2], x = REACH[j * 4 + 3];
-     w.x += (h.x - o.z * kx - o.x * kz - w.x) * c; w.y += (h.y + ky - w.y) * c; w.z += (h.z + o.x * kx - o.z * kz - w.z) * c;
+   if (moved) v.tread.instanceMatrix.needsUpdate = true;
+@@ -351,7 +351,7 @@ function beads(D, dev, v, f) {
+       if (i < N) { p.copy(BEAD0).applyMatrix4(B[12 + i]); want = (0.15 + 0.9 * v.un[i]) * v.s.armK; }
+       else if (i < 12) {
+         const a = s.turn + (i - 6) * STEP; p.x = Math.cos(a) * 2.985; p.y = 0.315; p.z = Math.sin(a) * 2.985;
+-        z.y = 0.007; z.x = z.z = 0.026; want = f.occ[i - 6] || (dev.occ && dev.occ[i - 6]) ? 0.9 : 0.12;
++        z.y = 0.007; z.x = z.z = 0.026; want = dev.slots[i - 6] || (dev.occ && dev.occ[i - 6]) ? 0.9 : 0.12;
+       } else if (i === 12) { p.copy(DISH).applyMatrix4(B[12 + WEIGH]); z.x = z.z = 0.105; z.y = 0.006; want = 0.75 * v.un[WEIGH] * v.s.armK; }
+       else if (i === 13) { p.copy(HEART).applyMatrix4(B[12 + PANE]); z.x = z.z = 0.019 + 0.006 * s.beat; z.y = z.x * 1.25; want = v.show * (0.7 + 0.3 * s.beat); kind = 1; }
+       else if (i < LB) { p.copy(v.pawlAt); kind = 2; if (i === 14) { p.y += 0.13; z.x = z.y = z.z = 0.02; } else { p.y -= 0.02; z.x = z.z = 0.03 + 0.03 * s.hot; z.y = 0.02 + 0.02 * s.hot; } want = 0.1 + 0.8 * s.warm; if (s.hot > want) want = s.hot; }
+@@ -373,11 +373,12 @@ function beads(D, dev, v, f) {
+   v.beads.instanceMatrix.needsUpdate = true; v.beads.instanceColor.needsUpdate = true;
+ }
+ // 6. the bracelets: round her sleeves where her model is here; let go (st.cuf), or with nobody there, they hang open from their
+-// brackets. Her right wrist is kept for what reaches for it. Then the stack on its horn: one ring a band the hive has ready
++// brackets. Her right wrist is kept for what reaches for it. (who stands at plate i is dev.slots[i]: f.occ only lists who is
++// here, in no order.) Then the stack on its horn: one ring a band the hive has ready
+ function bracelets(D, dev, v, f) {
+   const p = v.p, q = v.q, z = v.scl, M = v.m;
+   for (let i = 0; i < N; i++) {
+-    const m = D._model(f.occ[i]), held = (f.occ[i] || (dev.occ && dev.occ[i])) && !((dev.st.cuf | 0) >> i & 1) ? 1 : 0;
++    const m = D._model(dev.slots[i]), held = (dev.slots[i] || (dev.occ && dev.occ[i])) && !((dev.st.cuf | 0) >> i & 1) ? 1 : 0;
+     v.shut[i] += (held - v.shut[i]) * 0.08;
+     const at = m ? D._cuffPoints(m, v.pts6[i]) : null, pts = v.shut[i] > 0.5 ? at : null, a = v.s.turn + i * STEP, c = Math.cos(a), n = Math.sin(a), op = 1 - v.shut[i];
+     v.seen[i] = at ? 1 : 0;
