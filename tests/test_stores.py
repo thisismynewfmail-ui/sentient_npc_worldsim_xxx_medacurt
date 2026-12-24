@@ -46,18 +46,33 @@ def main():
         print(('ok   ' if cond else 'FAIL ') + msg)
         ok = ok and cond
     cx, cz = int(p.pos[0]) >> 4, int(p.pos[2]) >> 4
-    for dx in range(-4, 5):
-        for dz in range(-4, 5):
+    for dx in range(-5, 6):
+        for dz in range(-5, 6):
             w.request(cx + dx, cz + dz)
-    for dx in range(-4, 5):
-        for dz in range(-4, 5):
+    for dx in range(-5, 6):
+        for dz in range(-5, 6):
             w.wait_chunk(cx + dx, cz + dz, 30)
     for _ in range(5):
         s._tick(0.05)
     tid = reg.town_at(p.pos[0], p.pos[2])['id']
     # ---- 1) a house becomes a butchery when a butcher's block goes in
-    houses = [e for e in reg.buildings[tid] if e['kind'] in ('house', 'farmhouse') and e['status'] == 'built' and not e.get('store')
-              and math.hypot((e['x0'] + e['x1']) / 2 - p.pos[0], (e['z0'] + e['z1']) / 2 - p.pos[2]) < 55]
+    away = lambda e: math.hypot((e['x0'] + e['x1']) / 2 - p.pos[0], (e['z0'] + e['z1']) / 2 - p.pos[2])
+    houses = sorted([e for e in reg.buildings[tid] if e['kind'] in ('house', 'farmhouse') and e['status'] == 'built' and not e.get('store')], key=away)
+    if houses and away(houses[0]) > 60:
+        # (a town whose middle is all shops and halls: over to where people live)
+        e = houses[0]
+        c = reg.outside(e) if hasattr(reg, 'outside') else None
+        p.pos = [c[0] + 0.5, c[1], c[2] + 0.5] if c else [(e['x0'] + e['x1']) / 2, e['y'] + 1.0, e['z0'] - 1.5]
+        cx, cz = int(p.pos[0]) >> 4, int(p.pos[2]) >> 4
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
+                w.request(cx + dx, cz + dz)
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
+                w.wait_chunk(cx + dx, cz + dz, 30)
+        for _ in range(5):
+            s._tick(0.05)
+    houses = [e for e in houses if away(e) < 74]
     check(bool(houses), 'a house near the start (%d)' % len(houses))
     e = houses[0]
     # a free floor cell inside, with room to stand beside it
@@ -106,7 +121,18 @@ def main():
         rec = s.npcs.active[worker].d if worker in s.npcs.active else s.npcs.load_record(worker)
         check(not rec.get('job'), 'the worker lost that job')
     # ---- 4) a player-built room with a door becomes a store
-    ox, oz = int(p.pos[0]) + 30, int(p.pos[2]) + 30
+    def free_ground():
+        """A piece of land of 18 by 6 near here that belongs to no building of the town."""
+        for r in range(12, 76, 4):
+            for dx, dz in [(a, b) for a in range(-r, r + 1, 4) for b in range(-r, r + 1, 4) if max(abs(a), abs(b)) == r]:
+                x0, z0 = int(p.pos[0]) + dx, int(p.pos[2]) + dz
+                if any(reg.building_at(x, z) is not None for x in range(x0 - 2, x0 + 21, 2) for z in range(z0 - 2, z0 + 9, 2)):
+                    continue
+                hs = [w.surface_y(x, z) for x in (x0, x0 + 5, x0 + 12, x0 + 17) for z in (z0, z0 + 5)]
+                if all(hs) and max(hs) - min(hs) <= 3 and min(hs) > 48:
+                    return x0, z0
+        return int(p.pos[0]) + 30, int(p.pos[2]) + 30
+    ox, oz = free_ground()
     gy = w.surface_y(ox + 2, oz + 2)
     plank = B.bid('planks_oak')
     door = 'door_wood'

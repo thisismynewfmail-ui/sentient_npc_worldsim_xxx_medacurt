@@ -1038,6 +1038,8 @@ class Aid(A.Action):
         if not low(v) or self.spot is None or self.pt > 6.0 or math.dist(npc.pos, v.pos) > 5.0:
             return self._there()
         self._stand(npc, ctx, v)
+        if self.spot is None:                              # (they were moved, and there is no room beside them now)
+            return self._there()
         npc.wp_on = None
         npc.anim, npc.pose = "idle", None
         x, z = self.spot[0], self.spot[2]

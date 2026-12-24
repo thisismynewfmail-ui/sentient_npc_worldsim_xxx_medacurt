@@ -193,7 +193,7 @@ def main():
 
         # ---- underdressed in public
         keep = ("inner_top", "inner_bottom", "feet", "feet_outer", "feet_inner")
-        cand = [x for x in people if x.age >= 18 and x not in (woman, g, f) and x.alive and not x.sleeping]
+        cand = [x for x in people if x.age >= 18 and x not in (woman, g, f) and x.alive and not x.sleeping and x.id in mgr.brains]
         bare = max(cand, key=lambda x: C.modesty_state({k: v for k, v in x.outfit.items() if k in keep}))   # down to their underwear
         c0 = nav.nearest_standable(w, int(p.pos[0]) + 6, int(p.pos[1]), int(p.pos[2]), 3)
         bare.pos = [c0[0] + 0.5, c0[1], c0[2] + 0.5]
@@ -235,6 +235,9 @@ def main():
         import random as _r
         bare2 = next((x for x in cand if x is not bare and x.alive and not x.sleeping), None)
         if bare2 is not None:
+            s.clock.t = (s.clock.day + 10.0 / 24.0 - 0.25) * 1200.0            # (in the morning, and rested: nobody goes to bed over it)
+            bare2.body.energy = 0.95
+            bare2.d["wardrobe"], bare2.wallet = {}, 0.0                         # (nothing at home, nothing to buy it with)
             c2 = nav.nearest_standable(w, int(bare2.pos[0]), int(bare2.pos[1]), int(bare2.pos[2]), 2)
             for slot in list(bare2.outfit):
                 if slot not in keep:                     # down to their underwear, as above: they need something on
@@ -244,7 +247,10 @@ def main():
                     bare2.inv.slots[i] = None
             tmpl = "tshirt" if "tshirt" in C.CLOTHES else next(k for k, t in C.CLOTHES.items() if t["slot"] == "outer_top" and t["g"] == "u")
             shirt = C.garment(tmpl, _r.Random(5), q=3)
-            ent = s.entities.drop(shirt, [c2[0] + 2.5, c2[1] + 0.2, c2[2] + 0.5], delay=0.0)
+            by = next((q for q in (nav.nearest_standable(w, c2[0] + dx, c2[1], c2[2] + dz, 0) for dx, dz in ((2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (-1, 1), (1, -1), (-1, -1)))
+                       if q and abs(q[1] - c2[1]) <= 1 and nav.segment_clear(w, (c2[0] + .5, c2[1] + 1, c2[2] + .5), (q[0] + .5, q[1] + 1, q[2] + .5))), (c2[0] + 2, c2[1], c2[2]))
+            bare2.pos = [c2[0] + 0.5, float(c2[1]), c2[2] + 0.5]
+            ent = s.entities.drop(shirt, [by[0] + 0.5, by[1] + 0.2, by[2] + 0.5], [0.0, 0.0, 0.0], delay=0.0)
             errs = []
             orig_decide = mgr.brains[bare2.id].decide
 
@@ -255,7 +261,16 @@ def main():
                     errs.append(repr(ex))
                     raise
             mgr.brains[bare2.id].decide = decide
-            ticks(s, 40)
+            mgr.brains[bare2.id].finish(mgr, interrupted=True)
+            mgr.brains[bare2.id].switch(A.Idle(dur=2.0), mgr)
+            for _ in range(40):
+                bare2.next_perceive = 0
+                if ent.id not in s.entities.items:
+                    break
+                bare2.yaw = math.atan2(-(ent.pos[0] - bare2.pos[0]), -(ent.pos[2] - bare2.pos[2]))      # (it lies before their eyes)
+                ticks(s, 1)
+                if (mgr.clothes_source(bare2) or ("",))[0] == "ground":
+                    break
             src = None
             try:
                 src = mgr.clothes_source(bare2)
