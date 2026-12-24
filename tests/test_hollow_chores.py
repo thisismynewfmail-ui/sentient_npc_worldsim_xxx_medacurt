@@ -1684,6 +1684,8 @@ def main():
               "at every seat (%d; %s)" % (Rw["points"], Rw["onHer"][:12]))
         check(Rw["faced"] >= 8 and not Rw["unnamed"] and not Rw["close"], "... and a unit turned to it, 0.6 m before it, brings no hand nor tool tip within 0.3 m of her (%d cases, nearest %.3f m; %s)"
               % (Rw["faced"], Rw["fworst"], (Rw["unnamed"] + Rw["close"])[:12]))
+        idle = [r for r in Rw["idle"] if r[3] == 0]
+        check(not idle, "... and before every row's point there is a place where a unit can stand: the point in the frame its row says (the model's, or the anchor cell's own), its floor under it (%s)" % idle[:8])
         if Rw["idle"]:
             print("     (rows that no unit beside them can work, by this suite's places to stand - only ever watched: %s)" % Rw["idle"][:12])
 
