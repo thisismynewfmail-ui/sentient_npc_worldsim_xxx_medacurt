@@ -5,9 +5,11 @@
 //   figure(S, ...) the body built from them, in blocks: a trunk that goes in and out as a trunk does, limbs that taper from joint to
 //                  joint and bend there, hands that are an arm's plain end until they close on something, feet with toes to push off from
 //   underskin(ctx) the skin painted: patches of a few close tones, warm where blood is near, shade that goes to rose and not to
-//                  grey - and where bone and muscle lie near the surface, a line of light or two. More than that is never bare:
-//                  smallclothes(ctx) puts a plain base layer on whoever has none of their own, so a body with every garment taken
-//                  off it stands there in its underwear. (A child has a vest and shorts: always.)
+//                  grey - and where bone and muscle lie near the surface, a line of light or two. An adult woman's body is not a
+//                  mannequin: femaleAnatomy paints her breasts, her vulva and her anus into the skin, and smallclothes defers to it.
+//                  smallclothes(ctx) puts a plain base layer on whoever has none of their own (a child has a vest and shorts:
+//                  always), so a body with every garment taken off it stands there in its underwear - unless it is an adult
+//                  woman painted as herself.
 import { boxFaces, U } from '../skin.js';
 import { Profile, clamp, lerp } from './mesh.js';
 import { band, faceIter, ramp, noise, patch, mix, hexToRgb, cloth, lum } from './paint.js';
@@ -136,6 +138,7 @@ export function underskin(ctx) {
   }
   // freckles go with the face's: over the shoulders and the arms
   if ((ctx.app.traits || []).includes('freckles')) { const dot = mix(sk, [158, 92, 58], 0.5); for (const [part, r0, r1] of [[L.body, 0, 2.5], [L.rarm, 0, 5], [L.larm, 0, 5]]) band(part, 'base', r0, r1, (c) => { if (noise(c.sx, c.sy, seed + 77) < 0.06) P.tint(c.x, c.y, dot, 0.42); }); }
+  if (B.adultF >= 1 && ctx.app.sex === 'f') femaleAnatomy(ctx);
   if (B.masc > 0.5 && (seed % 5) < 3 && ctx.app.age > 19) {
     const hair = hexToRgb(ctx.app.hair || '#3a2a1a');
     for (const a of ['rarm', 'larm']) band(L[a], 'base', 6.5, 9.5, (c) => { if (noise(c.sx, c.sy >> 1, seed + 8) < 0.26) P.tint(c.x, c.y, hair, 0.2); });
@@ -143,16 +146,47 @@ export function underskin(ctx) {
   }
 }
 
+// ------------------------------------------------------------------------------------------------- the female form
+// An adult woman's body is not a mannequin: two breasts with a nipple at each apex, the mons and the vulva at the belly's
+// floor, and behind, the cleft a whisper of an indent with the anus at its foot. The house's own tones: light that turns
+// warm, shade that turns rose, and a solid point where a feature is a feature. The guard is the measure's own adultF, so a
+// child is never painted with a grown woman's body, and a man is the plain mannequin he always was.
+function femaleAnatomy(ctx) {
+  const { P, L, sk, seed } = ctx, warm = ctx.warm, rose = ctx.rose;
+  const deep = mix(rose, [140, 60, 72], 0.55);                       // the slit and the anus: the darkest on her
+  const F = (face) => boxFaces(L.body.base, L.body.w, L.body.h, L.body.d)[face];
+  const put = (f, x, y, col) => P.set(f[0] * U + x, f[1] * U + y, col);
+  const lit = (f, x, y, k) => P.lit(f[0] * U + x, f[1] * U + y, k);
+  const flush = (f, x, y, col, t) => P.tint(f[0] * U + x, f[1] * U + y, col, t);
+  const FR = F('front'), BK = F('back'), CX = 7.5;
+  // the chest: two mounds of light, each with its nipple dead centre, and no dark shading anywhere about them
+  for (const s of [-1, 1]) {
+    const cx = CX + s * 3.5, cy = 6;
+    for (let y = 2; y < 11; y++) for (let x = 1; x < 15; x++) { const d = Math.hypot(x - cx, (y - cy) * 1.1); if (d < 3.1) lit(FR, x, y, d < 1.7 ? 0.16 : 0.09); }
+    put(FR, cx, cy, warm);                                            // the nipple, at the apex of its own mound
+  }
+  // the belly's floor: the mons a light mound, the vulva below it, the slit the deepest thing on her front
+  for (let y = 17; y < 20; y++) for (let x = 3; x < 12; x++) { const d = Math.hypot((x - CX) * 0.8, (y - 18) * 1.4); if (d < 2.6) lit(FR, x, y, 0.09); }
+  for (let y = 20; y < 24; y++) for (const x of [5, 6, 9, 10]) flush(FR, x, y, rose, 0.5);   // the labia, each side of the middle
+  for (let y = 20; y < 24; y++) for (const x of [7, 8]) put(FR, x, y, deep);
+  // behind: the cheeks left plain, the cleft a whisper down the middle of the buttock, the anus at its foot
+  for (let y = 14; y < 20; y++) for (const x of [7, 8]) lit(BK, x, y, -0.05);
+  for (let y = 21; y < 24; y++) for (const x of [7, 8]) put(BK, x, y, deep);
+  ctx.anatomy = true;                                                 // (smallclothes: nothing of ours goes over this)
+}
+
 // ------------------------------------------------------------------------------------------------- the base layer
 // What is worn next to the skin (inner_bottom, inner_top), painted on it. Whoever has nothing of their own there has something
-// plain: nobody's body is ever drawn with less on it than this.
+// plain: nobody's body is ever drawn with less on it than this. An adult woman painted as herself (femaleAnatomy) is the
+// exception the game asks for: her body is the point, so the plain layer does not go over it.
 const PLAIN = { hearth: '#d8ccb4', iron: '#c8c4ba', sun: '#e6d8bc', frost: '#cfc8bc', verdant: '#b8a47e', aurelian: '#e8e0ce', meridian: '#3c4048', ashen: '#5a544c', stone: '#c2b69c', neo: '#2e3038', elder: '#a9c0be' };
 export function smallclothes(ctx, shapeOf) {
-  const { app } = ctx, o = ctx.o, young = !(app.age >= 18), col = PLAIN[app.cu] || '#c9c0ae';
+  const { app } = ctx, o = ctx.o, young = !(app.age >= 18), col = PLAIN[app.cu] || '#c9c0ae', bare = !!ctx.anatomy;
   let bottom = o.inner_bottom, top = o.inner_top;
-  if (!bottom) bottom = { k: 'plain', col, q: 1, seed: 3, shape: { kind: young ? 'boxers' : app.sex === 'f' ? 'briefs' : 'boxers' } };
-  if (!top && (young || app.sex === 'f')) top = { k: 'plain', col, q: 1, seed: 4, shape: { kind: young ? 'tank' : 'sportsbra' } };
-  lower(ctx, bottom, bottom.shape || shapeOf(bottom)); if (top) upper(ctx, top, top.shape || shapeOf(top), young);
+  if (!bottom && !bare) bottom = { k: 'plain', col, q: 1, seed: 3, shape: { kind: young ? 'boxers' : app.sex === 'f' ? 'briefs' : 'boxers' } };
+  if (!top && (young || app.sex === 'f') && !bare) top = { k: 'plain', col, q: 1, seed: 4, shape: { kind: young ? 'tank' : 'sportsbra' } };
+  if (bottom) lower(ctx, bottom, bottom.shape || shapeOf(bottom));
+  if (top) upper(ctx, top, top.shape || shapeOf(top), young);
 }
 function lower(ctx, inst, s) {
   const { P, L } = ctx, cp = cloth(inst, { span: [48, 10], noHoles: true, y0: 8 }), kind = s.kind || 'briefs', put = (c) => { const col = cp(c); if (col) P.set(c.x, c.y, s.lace && (c.sx + c.sy) % 3 === 0 ? ramp(col, 0.25) : col); }, long = kind === 'boxers' || kind === 'loincloth', top = long ? 9 : 9.4;
