@@ -1,13 +1,12 @@
-diff --git a/sentient/hollow/kspec/consoler.py b/sentient/hollow/kspec/consoler.py
-index 5a3c6201..035d7c47 100644
---- a/sentient/hollow/kspec/consoler.py
-+++ b/sentient/hollow/kspec/consoler.py
-@@ -37,7 +37,7 @@ ROW = dict(
-     chores=[
-         {"job": "clear", "caste": ("wright",), "when": {"any": [[["dev.jam", "is", True], ["dev.broken", "is", False]]]},
-          "w": 1.1, "dur": 5.0, "anim": "work", "needs": {}, "fn": "restart", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
--        {"job": "attune", "caste": ("wright", "keeper"), "when": [["dev.proc.eased", "is", True], ["dev.broken", "is", False]],
-+        {"job": "attune", "caste": ("wright", "keeper"), "when": [["dev.proc.eased", "is", True], ["dev.occ", "==", 0], ["dev.broken", "is", False]],
-          "w": 0.6, "dur": 6.0, "anim": "work", "needs": {}, "fn": "attune", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0},
-     ],
-     # (as the panel compiles them: dev_consoler.py's Controls)
+diff --git a/tests/kinds/consoler.py b/tests/kinds/consoler.py
+index 3f56a592..9514459e 100644
+--- a/tests/kinds/consoler.py
++++ b/tests/kinds/consoler.py
+@@ -208,6 +208,7 @@ def checks(ctx):
+ 
+     # ---- the hive puts everything back once she has gone
+     ctx.check(not k.attune(bed.H, bed.hive, bed.dev, bed.unit("wright")), "nobody of the hive changes it while she sits there")
++    ctx.check(k.is_eased(bed.dev) and "attune" not in bed.open_chores(), "... and no Wright is called to do it in vain (%s)" % (bed.open_chores(),))
+     bed.let_out(her, "freed")
+     bed.run(5)
+     ctx.check("attune" in bed.open_chores(), "she has gone: a Wright's job is open (%s)" % (bed.open_chores(),))
