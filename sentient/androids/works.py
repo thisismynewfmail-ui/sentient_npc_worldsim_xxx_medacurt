@@ -447,7 +447,7 @@ class Works:
             secs = round((REPAIR_SECS[0] + REPAIR_SECS[1] * max(0, to - q["q"])) * (0.45 if len(refs) > 1 else 1.0), 1)
             end += secs
             self.jobs.append({"ref": ref, "to": to, "end": end, "secs": secs, "key": self.open["key"], "pos": list(self.open["pos"]), "name": P.name(q), "pid": id(q)})
-            self.m.devices.later(max(0.0, end - secs - now), lambda c=tuple(int(v) for v in self.open["pos"]), k=P.look(q), a=q["q"], s=secs, i=n.id if n else None: self.m.devices.ops.tell(c, "assembly_cradle", "repair", i, p.id, dur=s, look=k, q0=a, to=to))
+            self.m.devices.later(max(0.0, end - secs - now), lambda c=tuple(int(v) for v in self.open["pos"]), k=P.look(q), a=q["q"], s=secs, i=n.id if n else None: self.m.devices.ops.tell(c, "assembly_cradle", "repair", i, self.s.player.id, dur=s, look=k, q0=a, to=to))
             self.s.app.broadcast({"t": "fx", "kind": "andr", "a": "weld", "id": n.id if n else None, "pos": [self.open["pos"][0] + 0.5, self.open["pos"][1] + 1.0,
                                                                                                                  self.open["pos"][2] + 0.5], "secs": round(end - now, 1)})
         self.s.push_inventory(conn)
