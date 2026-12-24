@@ -8,10 +8,13 @@ export const LEAN = 0.42;                              // how far the fork leans
 
 // Where her hands lie on the two rib rests, in HER SEAT'S FRAME (metres; x to her right, y up from the seat, z to her back):
 // kind_thorn.js grows its ribs through the same points, so a short woman's hand and a tall one's come to the same bone.
-export const REST = Object.freeze({ x: 0.45, y: 0.24, z: -0.1 });
+export const REST = Object.freeze({ x: 0.34, y: 0.235, z: 0.0 });
+// Where her soles stand on the root-rail, in the same frame: her knees come up as far as her legs are long.
+export const SOLE = Object.freeze({ y: -0.075, z: -0.59 });
 
 // ---- a hand on a point -----------------------------------------------------------------------------------------------
-// Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
+// Closed form for her arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set: folk/model.js's, whose
+// shoulder sits a little lower and nearer (B.grip: how far her grip lies up her forearm), or person.js's own. HAND[0..2]:
 // the point for the GRIP (the middle of the closed hand) in the seat's frame, turned back here by the lean of the fork;
 // HAND[3]: how far the elbow stands out (rad); HAND[4]: how far the grip stays from the point (m). side -1 her left, 1 her
 // right. (A Float64Array in and out: a computed number passed to a helper is boxed, and a pose allocates nothing per frame.)
@@ -23,9 +26,9 @@ function reach(p, o, C, side) {
   const dx = HAND[0] / S, hy = HAND[1] / S - o.hipsY, hz = HAND[2] / S;
   const dy = hy * CL + hz * SL - B.hipsH - B.waistH * Math.cos(sx), dz = hz * CL - hy * SL - B.waistH * Math.sin(sx);
   const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+  const folk = B.grip > 0, tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * ((B.chestW + B.armW) / 2 - (folk ? 0.05 : 0)), ty = y1 - B.chestH + (folk ? 1.62 : 1.5), tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
   // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
+  const A = B.upperArm - 1.5, L = B.lowerArm - (folk ? B.grip : 1.3), b = Math.sqrt(L * L + 0.09);
   const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
   let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
   if (e < 0.02) e = 0.02;
@@ -55,11 +58,21 @@ function reach(p, o, C, side) {
 const PALM = 0.7;                                     // half her hand's thickness more than her arm's, skin px
 const CL = Math.cos(LEAN), SL = Math.sin(LEAN);
 
+// ---- her soles on the rail: the thigh raised and the knee bent for the legs she has (the fork's lean carries both of them back)
+function stand(p, o, C) {
+  const B = C.B, S = C.S, T = B.thighLen, K = B.shinLen, f = -SOLE.z / S, h = o.hipsY - SOLE.y / S;
+  let d = Math.sqrt(f * f + h * h); if (d > (T + K) * 0.985) d = (T + K) * 0.985;
+  const a = (T * T + d * d - K * K) / (2 * T * d), b = (T * T + K * K - d * d) / (2 * T * K);
+  p.hipLX = p.hipRX = Math.PI / 2 - LEAN - Math.atan2(h, f) + Math.acos(a > 1 ? 1 : a < -1 ? -1 : a);
+  p.knL = p.knR = Math.acos(b > 1 ? 1 : b < -1 ? -1 : b) - Math.PI;
+}
+
 registerPose('thorn', {
   seat: 'couch', seatH: SEATS.couch.h, origin: 'seat',
   pose(p, o, C) {
     const h = C.hold, f = c01(h.tmp), t = C.t, ph = C.ph;
     recline(p, C.B, o, C.px, LEAN, 0.2, 0.75);
+    stand(p, o, C);
     p.spineX -= 0.08 * C.sa + 0.1 * C.sg; p.chestX -= 0.05 * C.sa;       // worn out: she sinks forward a little; fighting: her back comes off the scutes
     p.chestY = 0.1 * C.sg * Math.sin(t * 2.6 + ph);                     // fighting the thorns: shoulder after shoulder
     // the forearms along the rests; pulling away, one arm and then the other lifts off its rest and comes back

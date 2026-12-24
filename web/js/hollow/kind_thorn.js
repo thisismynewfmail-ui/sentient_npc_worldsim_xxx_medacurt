@@ -39,7 +39,7 @@ const SHOULDER = [[-0.2, 2.66, 0.94], [0.2, 2.62, 0.94]], L1 = 1.02, L2 = 0.98, 
 const HIGH = [[-0.98, 2.62, -0.16], [0.92, 2.78, -0.3]];           // where the boughs' wrists hang when nothing is wanted,
 const CROSS = [[0.5, 3.0, 0.16], [-0.52, 2.92, 0.3]], SLACK = [[-1.12, 1.62, 0.5], [1.2, 1.5, 0.36]];   // bound: one hauled over the other; broken: how they fall
 const MARK = [0.02, 2.04, 1.0];                                  // the glyph, over her head, on the trunk's face
-const LINE_AT = [-0.7, 0.4, 0.62], GUIDE = [-0.72, 1.02, -0.02];   // the root's mouth her line comes out of, and the claw outside her arm it runs over
+const LINE_AT = [-0.7, 0.4, 0.62], GUIDE = [-0.6, 0.97, 0.02];   // the root's mouth her line comes out of, and the claw outside her arm it runs over
 const COLD = [0.5, 0.5, 0.47], GOLD = [1.0, 0.7, 0.24], AMBER = [1.0, 0.52, 0.12], DUST = [0.4, 0.27, 0.16], CLEAR = [0.34, 0.36, 0.33];
 const FRONDS = 12, VIALS = 12, EMBER = '#ff5a1a';
 const G_TIP = FRONDS + VIALS, G_RIPE = G_TIP + 2, G_DUST = G_TIP + 3, G_DROP = G_TIP + 4, GEMS = G_TIP + 5;   // the spindles: twigs, vials, two thorns, the ripening one, the dust, a spilled drop
@@ -103,8 +103,8 @@ const ROOTS = [
 // a root's radius: thick at the trunk, knuckled, thin where it goes into the floor
 const RAIL = [[-0.86, -0.06, -0.3], [-0.8, 0.2, -0.5], [-0.62, 0.41, -0.71], [-0.25, 0.432, -0.738], [0.25, 0.436, -0.742], [0.6, 0.42, -0.72], [0.8, 0.22, -0.56], [0.93, -0.06, -0.42]];
 // the bough behind her back: how far back its scutes stand at the height y (she leans by LEAN), and its way out of the trunk and in again
-const STAY_Z = (y) => SEAT[2] + 0.215 + Math.tan(LEAN) * (y - SEAT[1]);
-const STAY = [[0, 0.5, 0.95], [0, 0.56, 0.56], [0.01, 0.74, STAY_Z(0.74) + 0.075], [0, 0.92, STAY_Z(0.92) + 0.09], [-0.01, 1.06, 0.58], [0.02, 1.2, 1.02]];
+const STAY_Z = (y) => SEAT[2] + 0.145 + Math.tan(LEAN) * (y - SEAT[1]);
+const STAY = [[0, 0.5, 0.95], [0, 0.56, 0.56], [0.01, 0.74, STAY_Z(0.74) + 0.075], [0, 0.89, STAY_Z(0.89) + 0.09], [-0.01, 1.02, 0.58], [0.02, 1.18, 1.02]];
 const rootR = (r) => (t, a) => r * (1 - 0.62 * t) * (1 + 0.16 * Math.cos(3 * a + 5 * t)) * (1 + 0.2 * Math.pow(Math.max(0, Math.cos(t * 19)), 8));
 // the seam of light along a root's side: the same path, just proud of its skin
 const seam = (path, r, s, q) => sweep(path.map((p, i) => { const t = i / (path.length - 1), k = r * (1 - 0.62 * t) * 1.02; return [p[0] + s[0] * k, p[1] + s[1] * k, p[2] + s[2] * k]; }),
@@ -232,7 +232,7 @@ function boughs(D, dev, v, f) {
     const sg = i ? 1 : -1, w = v.wrist[i], h = v.high[i], c = v.cross[i], a = v.arm[i], held = i ? s.bind : s.latch, free = run * (1 - held);
     if (m && k > 0) {
       const j = i ? m.j.shoulderR : m.j.shoulderL;
-      V0.x = sg * (m.B.armW * 0.5 + 0.4); V0.y = -3; V0.z = 0; j.localToWorld(V0); D._toLocal(dev, V0, a);
+      V0.x = sg * (m.B.armW * 0.5 + 0.12); V0.y = 1.5 - m.B.upperArm * 0.55; V0.z = 0; j.localToWorld(V0); D._toLocal(dev, V0, a);
     }
     const t = f.t * (i ? 0.31 : 0.27) + dev.seed, e = 1 - (1 - held) * (1 - held);
     const pull = i ? 0 : 0.2 * s.strain * Math.sin(s.strain * 9);           // (the latched one strains at its latch, once)
@@ -357,10 +357,10 @@ function ties(D, dev, v, f) {
   if (m) {
     const cu = D._cuffPoints(m, v);
     for (let i = 0; i < 2; i++) {
-      // (a hoop of tendon: up from the rest's outer edge, over her sleeve's end, down to its inner edge)
+      // (a hoop of tendon: up from the rest's outer edge, over her sleeve's end, down between her arm and her hip to its inner edge)
       const c = cu[i], a = v.a, b = v.b, w = v.c;
       w.x = c.pos.x; w.y = c.pos.y; w.z = c.pos.z; D._toLocal(dev, w, w);
-      a.x = w.x - c.r - 0.035; b.x = w.x + c.r + 0.035; a.y = b.y = Math.min(0.83, w.y - 0.02); a.z = b.z = w.z;
+      a.x = w.x - c.r - (i ? -0.025 : 0.03); b.x = w.x + c.r + (i ? 0.03 : -0.025); a.y = b.y = Math.min(0.83, w.y - 0.02); a.z = b.z = w.z;
       v.rise.y = w.y + c.r * 1.35 - a.y; D._toWorld(dev, a); D._toWorld(dev, b);   // (the hoop's height as a vector)
       T.set(i, a, b, -1, 0.011, v.rise);
     }
@@ -457,7 +457,7 @@ const KIND = {
     // shoulders, and across it five scutes like a beetle's belly, each riding on the next, the lower ones giving way at their ends
     chitin.push(tubeGrid(STAY, (t, a) => (0.05 + 0.05 * Math.pow(Math.abs(2 * t - 1), 3)) * (1 + 0.18 * Math.cos(3 * a)), { radial: far ? 4 : 6, nseg: far ? 6 : 9, q: 1 }));
     for (let i = 0; i < 5; i++) {
-      const y = 0.665 + 0.07 * i, z = STAY_Z(y) + [0.018, 0.007, 0.005, 0.012, 0.058][i], b = i < 3 ? 0.014 : -0.006, w = 0.19 - 0.014 * Math.abs(i - 2) - (i === 3 ? 0.03 : 0);
+      const y = 0.655 + 0.056 * i, z = STAY_Z(y) + [0.018, 0.007, 0.005, 0.012, 0.075][i], b = i < 3 ? 0.014 : -0.006, w = 0.19 - 0.014 * Math.abs(i - 2) - (i === 3 ? 0.03 : 0);
       chitin.push(tubeGrid([[-w, y + 0.035, z + b], [-w * 0.5, y + 0.005, z + b * 0.3], [0.01 * (i % 2), y - 0.012, z], [w * 0.5, y + 0.005, z + b * 0.3], [w * 0.96, y + 0.03, z + b]],
         (t, a) => 0.062 * (0.3 + 0.7 * Math.sin(Math.PI * t)) / Math.sqrt(Math.cos(a) ** 2 + (Math.sin(a) / 0.3) ** 2) * (1 + 0.12 * Math.cos(4 * a)), { radial: 6, nseg: far ? 3 : 5, q: 1, up: [0, 1, 0], cap: true }));
     }
@@ -470,13 +470,13 @@ const KIND = {
     for (const s of [-1, 1]) {
       // one long rib a side: out of the trunk, along her arm at its outside, up under her wrist and over in a claw
       const x = REST.x, y = SEAT[1] + REST.y - 0.004, z = SEAT[2] + REST.z;                 // (its keel stands over its middle line)
-      bone.push(ribBand([[s * 0.17, 0.74, 1.0], [s * 0.52, 0.76, 0.68], [s * 0.58, 0.72, 0.26], [s * (x + 0.06), y - 0.03, z + 0.24], [s * x, y, z], [s * (x - 0.01), y - 0.03, z - 0.13], [s * x, y - 0.12, z - 0.18]], 0.05, { q: h, tip: 0.18, keel: 0, up: [0, 1, 0], head: 1.5, segs: far ? 6 : 10 }));
-      chitin.push(sweep([[s * 0.78, 0.2, 0.06], [s * 0.66, 0.42, 0.04], [s * 0.565, 0.62, 0.05], [s * 0.535, 0.735, 0.06]], (t) => 0.036 + 0.05 * Math.pow(Math.abs(2 * t - 1), 2.4), { radial: far ? 4 : 6, nseg: far ? 3 : 7 }));
+      bone.push(ribBand([[s * 0.17, 0.74, 1.0], [s * 0.5, 0.76, 0.7], [s * 0.53, 0.73, 0.36], [s * (x + 0.08), y - 0.03, z + 0.24], [s * x, y, z], [s * (x - 0.01), y - 0.03, z - 0.13], [s * x, y - 0.12, z - 0.18]], 0.05, { q: h, tip: 0.18, keel: 0, up: [0, 1, 0], head: 1.5, segs: far ? 6 : 10 }));
+      chitin.push(sweep([[s * 0.78, 0.2, 0.06], [s * 0.64, 0.42, 0.05], [s * 0.5, 0.62, 0.09], [s * 0.425, 0.735, 0.1]], (t) => 0.036 + 0.05 * Math.pow(Math.abs(2 * t - 1), 2.4), { radial: far ? 4 : 6, nseg: far ? 3 : 7 }));
     }
     // the claw her line runs over, outside her left arm, and the ruff the line comes out of
     if (!far) {
       const g = GUIDE;
-      bone.push(ribBand([[-0.76, 0.3, 0.12], [-0.83, 0.62, 0.09], [-0.8, 0.9, 0.02], [g[0] - 0.02, g[1] + 0.005, g[2] - 0.012], [g[0] + 0.05, g[1] - 0.03, g[2] - 0.03]], 0.024, { q: 0.6, tip: 0.3, keel: 0.3, up: [0, 0, 1], segs: 10 }));
+      bone.push(ribBand([[-0.76, 0.3, 0.12], [-0.77, 0.6, 0.1], [-0.69, 0.87, 0.05], [g[0] - 0.02, g[1] + 0.005, g[2] - 0.012], [g[0] + 0.05, g[1] - 0.03, g[2] - 0.03]], 0.024, { q: 0.6, tip: 0.3, keel: 0.3, up: [0, 0, 1], segs: 10 }));
       bone.push(ridged([LINE_AT[0], LINE_AT[1] + 0.005, LINE_AT[2]], 0.055, 0.07, 5, 0.8));
     }
     // the crown: a knuckled collar of bone the boughs hang from, a stalk and three fingers a fan
