@@ -363,6 +363,7 @@ export class Environment {
     sh.uMinLight.value = bright ? 0.32 : 0.035;
     // how many windows are lit, seen from afar: from dusk, most of them in the evening, few after midnight, some again before dawn
     const hour = tod * 24, late = hour > 12 ? smoothstep(21.5, 24, hour) : 1 - smoothstep(4.5, 6.5, hour) * 0.4;
+    if (sh.uHour) sh.uHour.value = hour;
     sh.uWindowLit.value = clamp(1 - day * 1.9 + overcast * 0.3) * (0.68 - 0.5 * late);
     sh.uFogColor.value.copy(fogCol);
     // haze: gentle with distance, thick in fog, heavier in rain and snow; warm toward a low sun

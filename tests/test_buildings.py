@@ -31,7 +31,7 @@ sys.path.insert(0, HERE)
 
 # open-air layouts may have no entrance; their entrance, if any, need not face a street (nor a market hall's)
 NO_DOOR = {"plaza", "field", "camp", "garden", "graveyard"}
-DOOR_ANYWHERE = NO_DOOR | {"market_hall"}
+DOOR_ANYWHERE = NO_DOOR | {"market_hall", "mine"}         # (a mine has its yard before it)
 CULTURES = ("hearth", "meridian", "iron", "sun", "frost", "stone", "aurelian", "verdant", "ashen")
 
 

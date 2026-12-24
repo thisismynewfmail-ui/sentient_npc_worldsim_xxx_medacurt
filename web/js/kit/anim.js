@@ -2,6 +2,7 @@
 // kind of motion alone, so a whole town of turning gears, breathing walls and swinging lamps costs its triangles and nothing
 // else.  Shared by the world's shader (world.js), the shadow pass (shadows.js) and the pieces drawn on their own (held, dropped).
 export const ANIM_GLSL = /* glsl */`
+uniform float uHour;                 // (the hour of the day, for the hands of clocks)
 vec3 kRot(vec3 v, int ax, float a) {
   float c = cos(a), s = sin(a);
   if (ax == 0) return vec3(v.x, v.y * c - v.z * s, v.y * s + v.z * c);
@@ -69,5 +70,14 @@ void kitMove(inout vec3 p, inout vec3 n, vec4 a, float t, float ph, float wind, 
   else if (k == 55) { float b = sin(t * 0.83 + ph + piv.x * 9.0 + piv.y * 5.0); d.y *= b > 0.985 ? 1.0 : 0.12; }
   else if (k == 56) { float b = pow(max(0.0, sin(p.y * 5.0 - t * 3.4 + ph)), 6.0); d.xz *= 1.0 + 0.55 * b; }
   else if (k == 57) { float w = 0.30 * max(0.0, sin(t * 2.6 + ph + piv.x * 11.0)) * step(0.0, sin(t * 0.37 + ph + piv.y * 7.0)); d.y -= w * 0.32; }
+  else if (k == 58 || k == 59) { float w = t * 0.42 + 0.5 * wind * sin(t * 0.23 + ph) + ph; d = kRot(d, k == 58 ? 0 : 2, w); n = kRot(n, k == 58 ? 0 : 2, w); }
+  else if (k == 60 || k == 63) { float w = t * 0.55; d = kRot(d, 1, w); n = kRot(n, 1, w); }
+  else if (k == 61 || k == 62) { float w = (0.10 + 0.26 * smoothstep(-0.2, 1.0, sin(t * 0.11 + ph))) * sin(t * 1.9 + ph); d = kRot(d, k == 61 ? 0 : 2, w); n = kRot(n, k == 61 ? 0 : 2, w); }
+  else if (k >= 64 && k <= 75) {
+    int q = k - 64, wh = q / 4, f = q - wh * 4;
+    float w = fract(wh == 0 ? uHour / 12.0 : wh == 1 ? uHour : floor(t) / 60.0) * 6.283185 * (f == 0 || f == 3 ? 1.0 : -1.0);
+    int ax = f == 1 || f == 3 ? 0 : 2;
+    d = kRot(d, ax, w); n = kRot(n, ax, w);
+  }
   p = piv + d;
 }`;

@@ -17,7 +17,7 @@ const SPRITE = [0, 1, 2, 2, 3, 3, 2];          // atlas cell per kind: leaf, pet
 const F = 24;                                // floats per particle in the pool
 
 // how far away an emitter kind still gives off particles (blocks) and how many per second
-const RANGE = { [EK.cup]: 16, [EK.kitchen]: 20, [EK.chimney]: 80, [EK.campfire]: 60, [EK.brazier]: 28, [EK.maple]: 30, [EK.golden]: 30,
+const RANGE = { [EK.cup]: 16, [EK.kitchen]: 20, [EK.chimney]: 80, [EK.campfire]: 60, [EK.brazier]: 28, [EK.fountain]: 34, [EK.maple]: 30, [EK.golden]: 30,
   [EK.autumn]: 30, [EK.blossom]: 30, [EK.deciduous]: 26 };
 const COLORS = {
   [EK.maple]: [[0.86, 0.22, 0.1], [0.94, 0.42, 0.12], [0.76, 0.14, 0.09], [0.96, 0.56, 0.16]],
@@ -252,6 +252,7 @@ export class Particles {
         case EK.chimney: rate = 1.25 * smokeK; break;
         case EK.campfire: rate = 1.4; rate2 = d < 26 ? 3.0 : 0; break;
         case EK.brazier: rate2 = d < 26 ? 2.0 : 0; break;
+        case EK.fountain: rate = 26; break;
         case EK.maple: case EK.golden: case EK.autumn: rate = 0.08 * (1 + env.wind01 * 1.5); break;
         case EK.blossom: rate = 0.08 * spring * (1 + env.wind01 * 1.5); break;
         case EK.deciduous: rate = 0.05 * autumn * (1 + env.wind01 * 1.5); break;
@@ -338,7 +339,11 @@ export class Particles {
     p[o + ROT] = r() * 6.28;
     p[o + FLIP] = 1;
     p[o + HX] = 0; p[o + HZ] = 0; p[o + GROUND] = -999;
-    if (kind === EK.cup || kind === EK.kitchen) {
+    if (kind === EK.fountain) {                                // (up the middle, over, and down about a block out)
+      const a = r() * 6.283, v = 0.35 + r() * 0.75;
+      p[o + KIND] = DROP; p[o + X] = x; p[o + Y] = y + 1.25 + r() * 0.2; p[o + Z] = z; p[o + VX] = Math.cos(a) * v; p[o + VZ] = Math.sin(a) * v; p[o + VY] = 1.6 + r() * 1.5; p[o + LIFE] = 0.8 + r() * 0.45;
+      p[o + S0] = 0.05 + r() * 0.05; p[o + S1] = 0.04; p[o + ROTV] = 0; p[o + GROUND] = y + 0.02; p[o + R] = 0.84; p[o + G] = 0.94; p[o + B] = 1; p[o + A] = 0.8; p[o + LIT] = this._light(x, y + 1, z, env);
+    } else if (kind === EK.cup || kind === EK.kitchen) {
       const cup = kind === EK.cup;
       p[o + KIND] = STEAM;
       p[o + X] = x + (r() - 0.5) * (cup ? 0.1 : 0.5); p[o + Y] = y + (cup ? 0.3 : 1.02); p[o + Z] = z + (r() - 0.5) * (cup ? 0.1 : 0.5);

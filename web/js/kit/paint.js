@@ -85,6 +85,8 @@ const M = {
   liquid: (t) => { const a = fbm(t.r, 3, 3), b = fbm(t.r, 2, 2); return paint(t, F((x, y, k) => 0.48 + Math.sin((a[k] * 2.4 + b[k]) * 6.2832) * 0.16 + (Math.abs(a[k] - 0.62) < 0.035 ? 0.34 : 0)), { lo: 150, hi: 255, d: 0.3 }); },
   water: (t) => { M.liquid(t); for (let k = 0; k < N; k++) t.d[k * 4 + 3] = t.d[k * 4] > 236 ? 226 : 158; return t; },
   glow: (t) => { for (let k = 0; k < N; k++) { const g = 214 + (((k & W) + (k >> 5)) & 3 ? 0 : 6); t.px(k & W, k >> 5, [g, g, g]); } return level(t); },
+  // light in the air: bright at its foot (below) and along its middle, gone at its end
+  beam: (t) => { for (let k = 0; k < N; k++) { const x = k & W, y = k >> 5, u = 1 - Math.abs(x - 15.5) / 15.5, f = y / 31; t.px(x, y, [252, 252, 250], Math.round(150 * Math.pow(u, 1.3) * Math.pow(f, 0.8))); } return t; },
   steam: (t) => { const a = fbm(t.r, 3, 3, 0.55, 1.4, 0.6); for (let k = 0; k < N; k++) { const x = k & W, y = k >> 5, u = 1 - Math.abs(x - 15.5) / 15.5, f = Math.sin((y / 31) * 3.1416); const v = clamp((a[k] - 0.42) * 2.4) * u * f; t.px(x, y, [248, 250, 252], Math.round(v * 118)); } return t; },
   mirror: (t) => { for (let k = 0; k < N; k++) { const x = k & W, y = k >> 5, d = (x * 1.2 + y) % 40; const g = 196 + (y / 31) * -34 + (d > 9 && d < 15 ? 44 : d > 17 && d < 19 ? 30 : 0); t.px(x, y, [g * 0.96, g, g * 1.03]); } return level(t); },
   tile: (t) => { const tn = []; for (let i = 0; i < 16; i++) tn.push(t.r() * 0.16 - 0.08); return paint(t, F((x, y) => { const u = x & 7, w = y & 7; return u === 7 || w === 7 ? 0.12 : 0.6 + tn[(y >> 3) * 4 + (x >> 3)] + (u === 0 || w === 0 ? 0.2 : u === 6 || w === 6 ? -0.12 : 0) + (u === 2 && w === 2 ? 0.2 : 0); }), { lo: 118, hi: 252, d: 0.1 }); },

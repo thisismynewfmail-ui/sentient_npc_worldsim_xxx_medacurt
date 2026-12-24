@@ -70,6 +70,16 @@ LOOK = {
     "vein_mat": ("Sixty to the minute, warm through your soles.", "It goes a long way down, and it has somewhere to be."),
     "hanging_gut": ("Something is on its way up it.", "A drip, and a wait, and a drip."),
     "spore_stack": ("A chimney. Nobody built it, and nobody is at home, and it is lit.", "The soot comes off on your hand. It has fingerprints in it already."),
+    # squares, mills, gardens and burial grounds
+    "mill_sails": ("Round, and round. The shadow goes over you like a hand.", "They were stopped once, for a funeral. It took four men."),
+    "sheave_wheel": ("It is winding something up. It has been for some time.", "It turns a little when nobody is at the engine."),
+    "beacon_lens": ("The light goes out over the water and comes back with nothing.", "In the glass you are upside down, and very small, and eleven times over."),
+    "stocks": ("The middle hole is worn smooth.", "The board says for how long. It does not say for what.", "Somebody has scratched a face on the inside, where only one person could see it."),
+    "rune_stone": ("The marks are warm. The stone is not.", "You can read one word of it. You had rather not have.", "It is deeper in the ground than it is high."),
+    "scarecrow": ("Its head has come round. There is no wind.", "The coat has a name sewn in at the collar.", "The birds are not afraid of it. They are waiting with it."),
+    "topiary": ("Clipped this morning. The clippings are still warm.", "From the side it is only a bush."),
+    "niche_wall": ("Name, year, year. The last door is open, and swept.", "One of the lights is not steady. It is counting."),
+    "rail_track": ("They hum, a long way off, before anything comes.",),
     "sea_anemone": ("It takes hold of your finger, thinks about it, and lets go.",),
 }
 GAUGES = ("PRESSURE 11.2  FEED 0.4  LOAD 86%", "SHAFT 3 SEIZED - 214 DAYS", "INTAKE: 41 UNITS  RECLAIMED: 38  REMAINDER: 3", "TEMP NORMAL. TEMP NORMAL. TEMP", "CYCLE 88 206  NEXT SERVICE: OVERDUE",

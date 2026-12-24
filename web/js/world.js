@@ -83,6 +83,7 @@ void main() {
   vec3 p = position, n = aNor.xyz / 127.0;
   vec3 cell = (modelMatrix * vec4(floor(aAnim.yzw / 128.0), 1.0)).xyz;
   kitMove(p, n, aAnim, uTime, fract(sin(dot(cell, vec3(12.9898, 4.1414, 78.233))) * 437.5453) * 6.2832, uWind, cameraPosition - modelMatrix[3].xyz);
+  if (aAnim.x > 59.5 && aAnim.x < 60.5) p = mix(aAnim.yzw / 128.0, p, smoothstep(0.0, 0.06, uWindowLit));      // (a beam of light is there by night)
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vWorld = wp.xyz;
   vec4 mv = viewMatrix * wp;
@@ -505,7 +506,7 @@ export function makeChunkMaterials(atlasTex) {
     uFogSun: { value: new THREE.Color(0, 0, 0) }, uHazeDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 0.002 },
     // the regional snow depth around the player (4 x 4 weather cells: x0, z0, cells across the world, cell size)
     uSnowField: { value: new Float32Array(16) }, uSnowWin: { value: new THREE.Vector4(0, 0, 16, 128) }, uSnowMax: { value: 0 }, uAltSnowY: { value: 96 },
-    uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 },
+    uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 }, uHour: { value: 12 },
     // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
     uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
     // sun shadows (shadows.js; off by default)
@@ -529,9 +530,9 @@ export function makeChunkMaterials(atlasTex) {
     depthWrite: !transparent,
     side: side || THREE.FrontSide,
   });
-  const kit = mk(0.5, false, THREE.FrontSide, true);
+  const kit = mk(0.5, false, THREE.FrontSide, true), kitBlend = mk(0.02, true, THREE.DoubleSide, true);
   return { shared, opaque: mk(0.0, false), cutout: mk(0.5, false), blend: mk(0.02, true, THREE.DoubleSide),
-    kit, kitNear: kit, kitLod: kit, kitBlend: mk(0.02, true, THREE.DoubleSide, true) };
+    kit, kitNear: kit, kitLod: kit, kitBlend, kitBeam: kitBlend };      // (kitBeam: a lighthouse's beam, seen from any distance)
 }
 
 // a one-texel layer array standing in until there is lettering to show
@@ -935,7 +936,7 @@ export class World {
     let faces = 0;
     c.nearMeshes = null;
     const [ccx, ccz] = this.center;
-    for (const pass of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod']) {
+    for (const pass of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) {
       const d = m[pass];
       if (!d) continue;
       const g = new THREE.BufferGeometry(), kit = pass.startsWith('kit'), u = kit ? 1 : 16;      // (the kit's corners are in blocks, the rest in sixteenths)
@@ -954,7 +955,7 @@ export class World {
       mesh.scale.setScalar(1 / u);
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
-      mesh.renderOrder = pass === 'blend' ? 10 : pass === 'kitBlend' ? 11 : 0;
+      mesh.renderOrder = pass === 'blend' ? 10 : pass === 'kitBlend' || pass === 'kitBeam' ? 11 : 0;
       if (pass === 'kitNear' || pass === 'kitBlend' || pass === 'kitLod') { mesh.userData.lod = pass === 'kitLod'; (c.nearMeshes || (c.nearMeshes = [])).push(mesh); mesh.visible = ((c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT) !== mesh.userData.lod; }
       mesh.userData.chunk = c;
       faces += d.idx.length / 6;

@@ -105,9 +105,50 @@ def _great(spec, arch):
     return None
 
 
+def _place(spec):
+    """A square, a garden, a mill... (places.py), walked before it is let in - or None."""
+    from . import places, roofs4
+    ruined = bool(spec.get("ruined"))
+    sp = dict(spec)
+    sp.pop("ruined", None)
+    stations = list(sp.get("stations") or [])
+    for k in range(4):
+        try:
+            bp, eng = places.build(dict(sp, seed=int(sp.get("seed", 1)) + k * 7919))
+        except Exception:                                         # noqa: BLE001
+            _note("%s %s\n%s" % (spec.get("kind"), spec.get("culture"), traceback.format_exc()))
+            continue
+        for _ in range(3):
+            loose = V.floating(bp) + _unhung(bp)
+            if not loose:
+                break
+            for c in loose:
+                del bp.blocks[c]
+        errs = V.check(bp, stations)
+        if errs:
+            _note("%s %s (%s) %dx%d: %s" % (spec.get("kind"), spec.get("culture"), eng.extra.get("design"), eng.w, eng.d, "; ".join(errs[:3])))
+            continue
+        STATS["built"] += 1
+        STATS["retried"] += 1 if k else 0
+        roofs4.turn_stairs(bp)
+        bp.meta["gen"] = 4
+        bp._ordered = None
+        if ruined:
+            from ..ruins import collapse
+            collapse(bp, eng.rng, max(1, bp.top))
+        return bp
+    STATS["fallback"] += 1
+    return None
+
+
 def _build(spec):
     from . import dress
+    from .places import BUILDERS
     kind = spec.get("kind")
+    if kind in BUILDERS and not spec.get("arch"):
+        bp = _place(spec)
+        if bp is not None:
+            return bp
     if spec.get("arch"):
         from ..structures import catalogue as C
         a0 = C.get(spec["arch"])

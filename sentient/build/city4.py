@@ -84,7 +84,7 @@ class TownPlanner4(TownPlanner3):
     def _megas(self, blocks):
         """Generation 3's great buildings, and before them the great works: the one its people is known by in every capital and city, a
         figure over some of the towns, several over a metropolis - and the works, where androids are made."""
-        big, special = super()._megas(blocks)
+        big, special = self._open_places(*super()._megas(blocks))
         t, cap, tech = self.type, bool(self.t.get("capital")), self.tech
         if self.ruined and t != "metropolis" or t in ("ruins", "camp", "hamlet", "farm", "fishing", "mining", "village", "monastery"):
             return big, special
@@ -107,6 +107,24 @@ class TownPlanner4(TownPlanner3):
             big = [q for q in big if q[0] != "android_factory"]
         pref = {"great_station": "commercial", "great_works": "industrial", "great_tower": "financial", "great_twins": "financial"}
         return [(k, pref.get(k, "civic"), {}) for k in want if k in ok or k == "great_colossus" and k in self.cat] + big, special
+
+    def _open_places(self, big, special):
+        """What every town has besides houses (arch4/places.py): somewhere to bury people, a garden, a mill where there is grain - and
+        a park of its own in a city."""
+        t = self.type
+        if self.ruined or t in ("camp", "ruins", "hamlet"):
+            return big, special
+        r = random.Random(hash64(self.seed, "openplaces", self.t["id"]))
+        have = {q[0] for q in special}
+        if "graveyard" not in have and t != "monastery":
+            special.append(("graveyard", "outskirts", {}))
+        if "windmill" not in have and t in ("village", "farm", "town", "fishing") and r.random() < {"farm": 1.0, "village": 0.7}.get(t, 0.5):
+            special.append(("windmill", "outskirts", {}))
+        if "garden" not in have and t in ("village", "farm", "fishing", "town", "city", "metropolis", "fortress", "industrial") and r.random() < (0.6 if self.size < 2 else 0.9):
+            special.append(("garden", "rich", {}))
+        if t in ("city", "metropolis"):
+            big.insert(next((i for i, q in enumerate(big) if q[0] == "market_hall"), len(big) - 1) + 1, ("garden", "residential", {}))
+        return big, special
     def __init__(self, town, seed):
         super().__init__(town, seed)
         self.rng = random.Random(hash64(seed, "townplan4", town["id"]))
@@ -452,7 +470,7 @@ class TownPlanner4(TownPlanner3):
     def _outskirts(self, blocks):
         """The far side of the outermost streets: a town does not end in a street with houses on one side.  Strips one lot deep, wherever
         there is dry, free ground along a street - the country roads keep their way in."""
-        if self.type not in URBAN or self.ruined:
+        if self.type in ("camp", "hamlet", "ruins") or self.ruined:
             return []
         inner = set()
         for bl in blocks:
@@ -690,7 +708,7 @@ class TownPlanner4(TownPlanner3):
         return self._great(bl, max(wh, dh) + 5 + self._mega_setback(bl, a), lambda: super(TownPlanner4, self)._mega_block3(bl, a, extra))
 
     def _mega_block(self, bl, kind, extra):
-        need = {"graveyard": 17, "garden": 19, "field": 21, "market_hall": 25, "windmill": 13, "lighthouse": 13, "mine": 15, "deep_hall": 15, "warehouse_big": 21, "longhall": 27,
+        need = {"graveyard": 17, "garden": 29, "field": 21, "market_hall": 25, "windmill": 13, "lighthouse": 13, "mine": 15, "deep_hall": 15, "warehouse_big": 21, "longhall": 27,
                 "stables": 17, "barracks": 28, "hospital": 29, "apartment": 28, "office": 28, "bank_hq": 28, "hotel": 28, "factory": 29, "cathedral": 32, "palace": 28}.get(kind, 30)
         return self._great(bl, need, lambda: super(TownPlanner4, self)._mega_block(bl, kind, extra) is not False)
 
@@ -870,6 +888,33 @@ class TownPlanner4(TownPlanner3):
         r = a.residents if a.residents is not None else (1, 4)
         pl["residents"] = rng.randint(r[0], r[1]) if isinstance(r, (tuple, list)) else int(r)
         pl["assigned"] = True
+
+    SMALL = ("village", "farm", "fishing", "mining", "fortress", "monastery")
+    _squared = False
+
+    def _allocate(self, blocks):
+        """The square of a village is the whole of its middle, as a town's is."""
+        center = next((bl for bl in blocks if bl.get("district") == "plaza"), None)
+        self._squared = False
+        if center is not None and center.get("square") and self.type in self.SMALL and not self.ruined:
+            self._squared = bool(self._mega_block(center, "plaza", {"stations": self._plaza_stalls()}))
+        super()._allocate(blocks)
+
+    def _assign_specials(self, plots, special):
+        """Mills, lights, mines, gardens: as large as their lots allow (arch4/lone.py, arch4/grounds.py)."""
+        if self._squared:
+            special = [q for q in special if q[0] != "plaza"]
+        super()._assign_specials(plots, special)
+        for pl in plots:
+            if not pl.get("special"):
+                continue
+            k, w, d = pl["kind"], pl["front_w"] - 2, pl["front_d"] - 3
+            if k in ("windmill", "lighthouse"):
+                pl["bw"] = pl["bd"] = 9 if min(w, d) >= 9 else 7
+            elif k == "mine":
+                pl["bw"], pl["bd"] = max(9, min(w, 17)), max(9, min(d, 15))
+            elif k in ("garden", "graveyard"):
+                pl["bw"], pl["bd"] = max(7, min(w, 21)), max(7, min(d, 18))
 
     # ------------------------------------------------------------------ rows wall to wall
     def _assign_stores(self, plots, demand):
@@ -1345,7 +1390,7 @@ class TownPlanner4(TownPlanner3):
         fixed = {c: s >> 1 for c, s in sy.items() if c in streets}
         for c, y in ring.items():
             fixed.setdefault(c, y)
-        lim, cx, cz = (self.R + 18) ** 2, self.cx, self.cz
+        lim, cx, cz = (self.R * 1.2 + 24) ** 2, self.cx, self.cz
 
         def cone(sign):
             """How high (sign 1) or low (-1) the ground may lie at a cell and still be a bank from everything laid near it."""

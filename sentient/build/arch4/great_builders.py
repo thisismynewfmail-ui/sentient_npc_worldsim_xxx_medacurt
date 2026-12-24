@@ -841,13 +841,12 @@ class Builder(Great):
         bp.phase = PH_ROOF
         for f in (N_, E_, S_, W_):
             dx, dz = NEIGH[f]
-            for (u, v) in disc(0, 0, 4):
+            for (u, v) in disc(0, 0, 4):                                   # (a clear wall for the clock: its rim, and light behind the dial)
                 x, z = (cx + u, 5 + dz * 5) if f in (0, 2) else (cx + dx * 5, 5 + u)
                 y = Yt - 6 + v
-                r = math.hypot(u, v)
-                bp.set(x, y, z, self.gold if r > 3.4 or r < 0.6 else b("concrete_dark") if u == 0 and 0 < v < 3 or v == 0 and 0 < u * (1 if f in (0, 1) else -1) < 3 else b("concrete_white"))
-                for c_ in ((x + dx, y, z + dz),):                      # (nothing hung over the dial)
-                    bp.blocks.pop(c_, None)
+                bp.set(x, y, z, self.gold if math.hypot(u, v) > 3.4 else b("concrete_white"))
+                bp.blocks.pop((x + dx, y, z + dz), None)
+            self.kit(cx + dx * 6, Yt - 6, 5 + dz * 6, "great_clock", f, mat=K.variant(self.cult, max(3, self.tier)))
         for (ax, az) in ((-4, -4), (4, -4), (-4, 4), (4, 4), (0, -4), (0, 4), (-4, 0), (4, 0)):
             for y in range(Yt + 1, Yt + 5):
                 if bp.blocks.get((cx + ax, y, 5 + az), (0,))[0] == 0:
