@@ -459,6 +459,11 @@ class TownLife:
             self.set_locks(e, True)
             self.told.pop(e["key"], None)
 
+    def just_shut(self, e):
+        """Within three hours of closing time: late, but not so late that nobody would go back for it."""
+        o = self.hours(e)
+        return o is not None and o != ALWAYS and (self.s.clock.hour - o[1]) % 24.0 < 3.0
+
     def _long_shut(self, o):
         """Is it an hour and more since closing time?"""
         return (self.s.clock.hour - o[1]) % 24.0 > 1.2
