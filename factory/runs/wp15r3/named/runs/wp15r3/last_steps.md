@@ -1,9 +1,7 @@
-# wp15r3: the last steps of the agent that had not finished (stage: build; run wf_fb6404ac-468; written 2026-12-23T23:53Z)
+# wp15r3: the last steps of the agent that had not finished (stage: build; run wf_fb6404ac-468; written 2026-12-24T00:09Z)
 
 ## agent ab30640d263a80806
 
-- GOT   gem_ruby", 2)] / +    hall(H, hive) / +    H.logi.mirror(hive) / +    L.hoard_route(hive, 10) / +    got = take_all(tile_of(H, v[4]), "gem_ruby") / +    with Alarms(): / +        H.logi.mirror(hive) / +    left = {s["k"]: int(s["n"]) for s in tile_of(H, v[0])["inv"] if s} / +
-- GOT   Exit code 2 / # wp15r3: the last steps of the agent that had not finished (stage: build; run wf_1d2325fb-709; written 2026-12-23T13:19Z) /  / ## agent a489dd51fcda3059d /  / - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp15r3; s
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp15r3; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/wp15r3; uptime; free -g | head -2; git rev-parse factory-next
 cat > $O/accept4.sh <<EOF
 H=$F/plan/bin/hrun
@@ -142,3 +140,5 @@ text below was checked to stand there once. `docs/hollow.md` (two edits), `docs/
 ### 1a. 
 - DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp15r3; for i in $(seq 110); do grep -q "AB4 DONE" $O/ab4.txt && break; sleep 5; done; tail -3 $O/accept4.txt; cat $O/ab4.txt; uptime
 - GOT   1 1 1 a fallen stock written at the next tick, a care reserve that rises with the ches / wp15r3 r3b_wired_run rc=0 35s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235001_2838_r3b_wired_run.log / wp15r3 r3b_wired_run rc=0 27s fails=
+- GOT   wp15r3 test_hollow rc=0 237s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/234954_2690_test_hollow.log / wp15r3 test_hollow_creative rc=0 52s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235351_5303_
+- SAID  You've hit your weekly limit · resets 11pm (UTC)

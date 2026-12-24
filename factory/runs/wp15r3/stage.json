@@ -1,11 +1,12 @@
 {
  "launch": {
   "script": "fp_packages.js",
-  "base": "factory",
+  "base": "factory-next",
   "item": {
    "id": "wp15r3",
    "title": "WP15R3 Logistics: the third post-merge fix (coordinator package)",
-   "notes": true
+   "notes": true,
+   "extra": "Dec 23, 23:50: the base is now factory-next (it was factory): be88ae38 was merged into fp/wp15r3 (047cfef2, signed, no conflicts). The acceptance runs of the earlier agent were cut off or made on the older tree and are no results: run the whole acceptance list again on this merged head. Run owncheck with --base factory-next."
   }
  },
  "id": "wp15r3",
@@ -26,5 +27,5 @@
  "branch": "fp/wp15r3",
  "head": "8c4c6c62e87a2fecb7520c293d603b42bdab8e73",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:53Z"
+ "as_of": "2026-12-24T00:09Z"
 }

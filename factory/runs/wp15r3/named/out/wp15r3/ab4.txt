@@ -7,3 +7,8 @@ wp15r3 test_hollow_background rc=1 26s fails=4 log=/tmp/claude-0/s/700943689241/
 == 2 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp15r3/base
 wp15r3 test_hollow_background rc=1 26s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235606_5628_test_hollow_background.log
 == 3 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp15r3
+wp15r3 test_hollow_background rc=1 27s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235632_5678_test_hollow_background.log
+== 3 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp15r3/base
+wp15r3 test_hollow_background rc=1 27s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235659_6208_test_hollow_background.log
+wp15r3 test_hollow_words rc=1 7s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235726_6310_test_hollow_words.log
+AB4 DONE
