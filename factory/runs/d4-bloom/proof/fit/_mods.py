@@ -10,18 +10,24 @@ import sys
 REPO = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next"
 
 
+def subs(repo):
+    """Every folder under web/js (main keeps adding some)."""
+    d = os.path.join(repo, "web", "js")
+    return sorted(x for x in os.listdir(d) if os.path.isdir(os.path.join(d, x)))
+
+
 def copy(repo, tmp, extra=()):
     """web/js (and hollow/) as .mjs in tmp; extra: files laid over hollow/ (pose_<key>.js, kind_<key>.js of a draft)."""
     three = os.path.join(repo, "web", "lib", "three.module.min.js")
     src = {}
-    for sub in ("", "hollow", "weapons", "android"):
+    for sub in [""] + subs(repo):
         d = os.path.join(repo, "web", "js", sub)
         for fn in os.listdir(d):
             if fn.endswith(".js"):
                 src[(sub, fn)] = os.path.join(d, fn)
     for f in extra:
         src[("hollow", os.path.basename(f))] = f
-    for sub in ("hollow", "weapons", "android"):
+    for sub in subs(repo):
         os.makedirs(os.path.join(tmp, sub), exist_ok=True)
     for (sub, fn), path in src.items():
         with open(path, encoding="utf-8") as f:

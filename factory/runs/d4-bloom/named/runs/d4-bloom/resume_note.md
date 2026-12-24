@@ -1,7 +1,7 @@
 # d4-bloom: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 2** (state of 2026-12-23T13:20Z).
-- Branch fp/d4-bloom: 210ac310 Merge factory-next into fp/d4-bloom: the crowd's elbow room leaves a held woman in her place. Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 2** (state of 2026-12-23T23:57Z).
+- Branch fp/d4-bloom: c077909a Root Bloom: a cut flask is carried from its hook to the rack by a sinew of the arch, and its neck is a neck. Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.

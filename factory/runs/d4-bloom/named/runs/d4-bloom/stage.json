@@ -11,8 +11,8 @@
   }
  },
  "id": "d4-bloom",
- "run": "wf_7c333073-e90",
- "started": "2026-12-23T23:49:08.531Z",
+ "run": "wf_6011a7fb-59d",
+ "started": "2026-12-24T23:40:23.253Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a5fe360002eccadae",
+   "a65e54a102ad1f1df",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-bloom",
- "head": "c077909aedf9a72cad72a70ebf149e7c2633af7e",
+ "head": "338577e191fee01e148e727723c0509158307e83",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:57Z"
+ "as_of": "2026-12-24T23:49Z"
 }

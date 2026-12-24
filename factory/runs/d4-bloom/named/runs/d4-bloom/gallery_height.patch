@@ -1,0 +1,5 @@
+--- a/tools/hollow_devices_gallery.mjs
++++ b/tools/hollow_devices_gallery.mjs
+@@ -248 +248 @@
+-  const H = 128, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
++  const H = 192, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
