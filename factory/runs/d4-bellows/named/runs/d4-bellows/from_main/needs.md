@@ -41,3 +41,11 @@
 17. `tests/test_hollow_cantor2.py` "purity: alloc in a clean interpreter" is red for the reason of 13.
 
 **NEW, Dec 23 12:03 UTC, binding: read the last part of `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md`** (merge factory-next ecde7dd before the last gate; blocks under the models are no longer drawn).
+
+## Added by the second repair
+18. `tests/test_hollow_kind.py` U-S `player_after`: it compares each act's copy with the nearest sample of a 1 s track, so up to 0.5 s apart. A blood pressure written to 94.9 climbs back to 118 on its own (body.py: 0.4 a second), and
+    after 12.5 s it still moves by 0.007 in half a second, over the bound of 0.005. Red line here: "body.sys_bp < 95, after the player's puncture: 117.9733, 117.9799 without it". A probe in a scratch copy shows 117.97325169865522 after EVERY act
+    (cam, dials, drip, puncture, retlast, rings, seat, speak, tap, valve); the puncture alone ends at 12.51 s instead of 12.50 and so is held against the sample at 13.0 instead of 12.0. Fix: interpolate the track, or sample it every 0.1 s.
+    Every kind with a stop on `body.sys_bp` and a sabotage of an odd duration can meet it.
+19. `tests/test_hollow_kind.py` U-S meets the stops on thirst and pressure by writing the body from outside; for a fed kind both are gone before the machine's next second. `med.plasma` is therefore in GOES_ON beside ichor and lumen;
+    marks() in tests/kinds/bellows.py proves the three stops at the machine itself.
