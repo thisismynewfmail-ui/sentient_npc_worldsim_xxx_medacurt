@@ -57,6 +57,16 @@ export function fillet(pts, loop) {
   return { n: kind.length, len: s, loop, kind: Uint8Array.from(kind), s0: F(s0), l: F(l), p: F(p), t: F(t), c: F(c), r: F(r), b: F(b) };
 }
 
+// Where on an open line somebody stands who travels it to and fro and has gone S metres: out for one length, back for the next. Within
+// TURN metres of an end it slows, stands and comes back (a parabola: no jump of its place or its speed), so it turns TURN / 2 short of the end.
+// S and S + len are the same place on the way out and on the way back: the server sends S modulo len, whoever draws it keeps the direction it had
+export const TURN = 0.8;
+export function fro(S, len) {
+  const a = Math.min(TURN, len / 4); let u = S % (2 * len); if (u < 0) u += 2 * len; if (u > len) u = 2 * len - u;
+  if (u < a) return (u * u + a * a) / (2 * a);
+  if (len - u < a) { u = len - u; return len - (u * u + a * a) / (2 * a); }
+  return u;
+}
 // metres brought onto a way: round a loop, held at an open way's ends
 export function wrap(s, len, loop) {
   if (!(len > 0) || !fin(s)) return 0;

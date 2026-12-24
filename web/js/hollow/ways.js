@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { APPLY, makeMaterials, makeUniforms, deviceTextures } from './bmat.js';
 import { T as BLOCKS } from '../shapes.js';
-import { atI, fillet, metres, mix32, shown, slotRes, slotU, speed, wrap } from './ways_math.js';
+import { atI, fillet, fro, metres, mix32, shown, slotRes, slotU, speed, wrap } from './ways_math.js';
 import { EMPTY, LOADS, RACK, SEG, VESSELS, bladeGeo, loadIndex, midVessels, places, rackGeo, rackMid, railGeo, railMid, hatchGeo, returnGeo, vesselGeo, wheelGeo } from './vessels.js';
 
 const TAU = Math.PI * 2, H = 128;
@@ -26,6 +26,8 @@ const NEAR_R = 160, FREE_R = 230, BUILD_MS = 2.5, BIN = 2, INSIDE = 0.72;       
 const WAVE = 12;                                                                  // m/s: how fast a lurch runs down a line
 const W0 = 2.55, DAMP = 0.34, G = 9.8;                                            // the pendulum: its rate, its damping
 const EASE = 0.8, KEEP = 0.8, CREEP = 0.25;                                       // s: a correction of S fades by e; at most KEEP of the line's own metres, and CREEP m/s forward
+const HUNG = 0.545, LIFT = 0.613, CHAIN = 0.42;                                      // a hoist's crate: the rack at this size, hung round the line itself (0.5 m over and under it are kept free), its chain so far to its side
+const CRANES = 4, GIRD = -0.15;                                                   // cranes drawn whole; the girder's height about its line
 const GLOW = 1.5;                                                                 // a rack's light moves at most this much a second (and 0.045 a frame)
 // a way's numbers (Float64Array W.z), so a frame writes no number into an object
 const S0 = 0, V0 = 1, V1 = 2, TAUS = 3, AGE = 4, ERR = 5, S = 6, V = 7, WV0 = 8, WV1 = 9, WTAU = 10, WAGE = 11, WAT = 12, PW = 13, WR = 14, WG = 15, WB = 16, WK = 17, NZ = 18;
@@ -86,9 +88,12 @@ class Way {
     this.bl = this.len / nb;
     this.bp = new Float32Array(nb * 3); this.bL = new Float32Array(nb * 2); this.bT = new Float32Array(nb * 2).fill(0.4); this.bk = new Float32Array(nb); this.vis = new Uint8Array(nb).fill(1); this.off = new Float32Array(nb);
     // an upright way's racks all face one way: across the plane its chain runs in
+    // (where it is seen: inside the rock it may run any way; a hive is laid square to the grid)
     let hx = 0, hz = 0;
-    if (this.up) for (let k = 0; k < F.n; k++) { const x = Math.abs(F.t[k * 3]), z = Math.abs(F.t[k * 3 + 2]); if (x + z > Math.abs(hx) + Math.abs(hz)) { hx = F.t[k * 3]; hz = F.t[k * 3 + 2]; } }
-    const hl = Math.hypot(hx, hz); this.face = hl > 1e-3 ? [hx / hl, hz / hl] : [0, 1];
+    if (this.up) for (let s = 0, a = new Float64Array(6), q = new Float64Array(1); s < F.len; s += 0.25) { q[0] = s; if (this.inRock(s)) continue; atI(F, q, 0, a, 0); hx += Math.abs(a[3]); hz += Math.abs(a[5]); }
+    this.face = hx > hz ? [1, 0] : [0, 1];
+    // a crane: an open line its girder travels to and fro, `span` metres of it to each side; its grab goes along the girder, so many times a round
+    this.span = w.m === 'bridge' && !this.loop && fin(w.span) && w.span > 0.5 ? Math.min(12, w.span) : 0; this.trips = Math.max(1, Math.round(this.len * 0.1));
     this.box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
     this.hat = []; this.shown = 0;                                       // (shown: racks of it drawn in the last frame)
   }
@@ -153,13 +158,15 @@ class Net {
     const run = [];
     for (const c of cuts) { if (c[0] - s0 > 1e-6) run.push([s0, c[0], 0]); run.push(c); s0 = c[1]; }
     if (A.len - s0 > 1e-6) run.push([s0, A.len, 0]);
+    const lanes = A.span ? [-(A.span - 0.2), A.span - 0.2] : [0];                  // (a crane's girder rides on two rails, one at each of its ends)
     let n = 0;
     for (const r of run) n += r[3] = Math.max(r[2] ? 2 : 1, Math.round((r[1] - r[0]) / SEG));
+    n *= lanes.length;
     const M = new Float32Array(n * 12), bin = new Uint16Array(n), segW = new Uint8Array(n), e = new Float64Array(6);
     let i = 0;
     // (the vault over a point: how far up its rock begins, or d)
     const vault = (x, y, z, d) => { if (W && W.get) { const cx = Math.floor(x), cy = Math.floor(y + 0.5), cz = Math.floor(z); for (let j = 0; j < 7; j++) if (W.get(cx, cy + j, cz) > 0) return Math.max(0.3, cy + j - y); } return d; };
-    for (const [a, b, round, m] of run) for (let j = 0, step = (b - a) / m; j < m; j++, i++) {
+    for (const lane of lanes) for (const [a, b, round, m] of run) for (let j = 0, step = (b - a) / m; j < m; j++, i++) {
       s1[0] = a + j * step; atI(F, s1, 0, scr, 0);
       s1[0] = A.loop && a + (j + 1) * step >= A.len - 1e-9 ? 0 : a + (j + 1) * step; atI(F, s1, 0, e, 0);
       let fx = e[0] - scr[0], fy = e[1] - scr[1], fz = e[2] - scr[2];
@@ -171,7 +178,7 @@ class Net {
       const mid = wrap(a + (j + 0.5) * step, A.len, A.loop), hide = A.inRock(mid, 0.4);
       bin[i] = hide ? 0xffff : Math.min(A.nb - 1, Math.floor(mid / A.bl)); segW[i] = round;
       // (an upright way's chain runs beside its racks, not through them)
-      const ox = A.up ? rx * 0.52 : 0, oz = A.up ? rz * 0.52 : 0;
+      const ox = A.up ? rx * CHAIN : rx * lane, oz = A.up ? rz * CHAIN : rz * lane;
       M.set([rx, ry, rz, ux, uy, uz, fx * k, fy * k, fz * k, (scr[0] + e[0]) / 2 + ox, (scr[1] + e[1]) / 2, (scr[2] + e[2]) / 2 + oz], i * 12);
       if (!A.up && !hide && !round && i % 3 === 1 && !A.inRock(mid)) {  // two sinews to the vault over it
         const x = M[i * 12 + 9], y = M[i * 12 + 10], z = M[i * 12 + 11], top = vault(x, y, z, 0.55);
@@ -179,7 +186,7 @@ class Net {
       }
       if ((i & 63) === 63) yield;
     }
-    A.seg = M; A.segN = n; A.segBin = bin; A.segW = segW; A.segL = A.len / n;
+    A.seg = M; A.segN = n; A.segBin = bin; A.segW = segW; A.segL = A.len / (n / lanes.length);
     // the sinews' blades: from the vault down to the rail's back, leaning in
     const B = [], bb = [], put = (b, w, t, wx, wy, wz, tx, ty, tz, top, foot) => { B.push(wx * w, wy * w, wz * w, top[0] - foot[0], top[1] - foot[1], top[2] - foot[2], tx * t, ty * t, tz * t, ...top); bb.push(b); };
     bl.forEach(([b, x, y, z, rx, rz, fx, fz, sd, top], j) => {
@@ -191,7 +198,8 @@ class Net {
     A.wheels = [];
     if (A.up) for (let k = 0; k < F.n; k++) if (F.kind[k] && F.r[k] > 0.35) {
       const j = k * 3, rx = -A.face[1], rz = A.face[0], dir = Math.sign((F.b[j + 1] * F.t[j + 2] - F.b[j + 2] * F.t[j + 1]) * rx + (F.b[j] * F.t[j + 1] - F.b[j + 1] * F.t[j]) * rz) || 1;
-      if (!A.inRock(F.s0[k] + F.l[k] / 2)) A.wheels.push({ p: [F.c[j] + rx * 0.52, F.c[j + 1], F.c[j + 2] + rz * 0.52], r: F.r[k], dir, flat: false, bin: Math.min(A.nb - 1, Math.floor((F.s0[k] + F.l[k] / 2) / A.bl)) });
+      // (the two arcs of a half turn go round one wheel)
+      if (!A.inRock(F.s0[k] + F.l[k] / 2) && !A.wheels.some((w) => Math.abs(w.r - F.r[k]) < 0.05 && Math.hypot(w.p[0] - F.c[j] - rx * CHAIN, w.p[1] - F.c[j + 1], w.p[2] - F.c[j + 2] - rz * CHAIN) < 0.1)) A.wheels.push({ p: [F.c[j] + rx * CHAIN, F.c[j + 1], F.c[j + 2] + rz * CHAIN], r: F.r[k], dir, flat: false, bin: Math.min(A.nb - 1, Math.floor((F.s0[k] + F.l[k] / 2) / A.bl)) });
     }
     for (const { q, k } of turns) {
       const j = k[0] * 3, r = F.r[k[0]], x = F.c[j], y = F.c[j + 1], z = F.c[j + 2], dir = F.b[j] * F.t[j + 2] - F.b[j + 2] * F.t[j] >= 0 ? 1 : -1, sm = F.s0[k[0]] + F.l[k[0]] / 2, b = Math.min(A.nb - 1, Math.floor(sm / A.bl));
@@ -315,7 +323,7 @@ export class Ways {
     const m = this.m, bone = m.mv('bone', 'BATCH'), chitin = m.mv('chitin', 'BATCH'), horn = m.mv('sinew', 'BATCH') || bone, soft = m.mv('glowSoft', 'BATCH'), R = rackGeo();
     this.vLL = new THREE.Vector3(0.1, 0.4, 1);
     const cr = { uLL: this.vLL, uColor: new THREE.Color(1, 1, 1), uI: 1 }, dv = {};
-    this.trolley = this._inst(R.trolley, chitin, dv, NEAR_CAP, 'batch', 'trolley');
+    this.trolley = this._inst(R.trolley, chitin, dv, NEAR_CAP + CRANES * 3, 'batch', 'trolley');
     this.rack = this._inst(R.rack, bone, dv, NEAR_CAP, 'batch', 'rack');
     this.mid = this._inst(rackMid(), bone, dv, MID_CAP, 'batch', 'mid');
     const g3 = midVessels();
@@ -365,7 +373,8 @@ export class Ways {
       const a = own(w, A.id) ? w[A.id] : null, z = A.z;
       if (Array.isArray(a) && fin(a[0])) {
         const v0 = fin(a[1]) ? Math.max(-8, Math.min(8, a[1])) : 0, v1 = fin(a[2]) ? Math.max(-8, Math.min(8, a[2])) : 0, tau = fin(a[3]) ? Math.max(0.05, Math.min(60, a[3])) : 1, st = typeof a[4] === 'string' && own(ST, a[4]) ? a[4] : 'run';
-        const S1 = metres(a[0], v0, v1, tau, late);
+        let S1 = metres(a[0], v0, v1, tau, late), turn = 0;
+        if (A.span && A.told) { turn = Math.round((z[S] - S1) / A.len) * A.len; S1 += turn; }          // (S comes modulo the line's length: a crane goes on the way it was going)
         let err = 0;
         if (A.told) { err = z[S] - S1; if (A.loop) err -= Math.round(err / A.len) * A.len; if (!(Math.abs(err) < A.pitch * 1.5)) err = 0; }
         // a new target (or a new state): a lurch that runs down the line from where it is driven
@@ -373,7 +382,7 @@ export class Ways {
           z[WV0] = z[V]; z[WV1] = v1; z[WTAU] = tau; z[WAGE] = 0; z[WAT] = A.st.length ? wrap(A.st[0].s, A.len, A.loop) : 0;
           if (this.jolt.length < 8) this.jolt.push({ way: A, st, from: z[V], to: v1 });
         }
-        z[S0] = a[0]; z[V0] = v0; z[V1] = v1; z[TAUS] = tau; z[AGE] = late; z[ERR] = err; z[S] = S1 + err; z[V] = speed(v0, v1, tau, late); A.state = st; A.told = true;
+        z[S0] = a[0] + turn; z[V0] = v0; z[V1] = v1; z[TAUS] = tau; z[AGE] = late; z[ERR] = err; z[S] = S1 + err; z[V] = speed(v0, v1, tau, late); A.state = st; A.told = true;
       }
       A.rl.fill(RIDE_NONE);
     }
@@ -403,11 +412,11 @@ export class Ways {
   slotAt(hive, id, k, out) {
     const A = this.way(hive, id);
     if (!A || !(k >= 0) || k >= A.slots) return false;
-    this._s1[0] = k * A.pitch + A.z[S]; atI(A.F, this._s1, 0, out, 0);
+    this._s1[0] = A.span ? fro(k * A.pitch + A.z[S], A.len) : k * A.pitch + A.z[S]; atI(A.F, this._s1, 0, out, 0);
     return true;
   }
   // seconds until slot k next reaches s metres of its way (Infinity: it does not move)
-  slotIn(hive, id, k, s) { const A = this.way(hive, id), v = A ? A.z[V1] : 0; if (!A || !(v > 0.02)) return Infinity; return wrap(s - k * A.pitch - A.z[S], A.len, true) / v; }
+  slotIn(hive, id, k, s) { const A = this.way(hive, id), v = A ? A.z[V1] : 0; if (!A || A.span || !(v > 0.02)) return Infinity; return wrap(s - k * A.pitch - A.z[S], A.len, true) / v; }
   // an arm's work done in sight: slot k carries n of res from this moment (kept until the next message says otherwise)
   setLoad(hive, id, k, res, n) {
     const A = this.way(hive, id), l = res === null ? EMPTY : loadIndex(res);
@@ -563,7 +572,11 @@ export class Ways {
       const dv = z[WV1] - z[WV0], wtau = z[WTAU], wage = z[WAGE], wave = dv !== 0 && wage < len / WAVE / (A.loop ? 2 : 1) + wtau * 6;
       const vq = z[V] * z[V] / G * 1.4;
       A.shown = 0;
-      for (let k = 0; k < n; k++) {
+      if (A.span) {                                                      // a crane: _crane draws it; its load changes while its grab is out of sight
+        if (!A.on) { A.cl[0] = A.wl[0]; A.cn[0] = A.wn[0]; continue; }
+        A.shown = 1; this._grab(A);
+        if (A.fresh[0] || A.vis[Math.min(A.nb - 1, s1[0] / A.bl | 0)] === 0 || !this._inView()) { A.cl[0] = A.wl[0]; A.cn[0] = A.wn[0]; A.fresh[0] = 0; }
+      } else for (let k = 0; k < n; k++) {
         let s = k * A.pitch + z[S];
         if (A.loop) { s %= len; if (s < 0) s += len; } else { s %= len; if (s < 0) s += len; }
         let out = !A.on, hid = false;
@@ -646,14 +659,22 @@ export class Ways {
       M[4] = -rx * ss + fx * cs * sf; M[5] = cs * cf; M[6] = -rz * ss + fz * cs * sf;
       M[8] = fx * cf; M[9] = -sf; M[10] = fz * cf;
       M[12] = p[0]; M[13] = p[1]; M[14] = p[2];
+      if (A.up) { for (let c = 0; c < 11; c++) M[c] *= HUNG; M[13] = p[1] + LIFT; }
       const full = L_N[l] > 0 && l !== EMPTY ? cn / L_N[l] : 0, G_ = A.gl, gk = Math.max(G_[k * 3], G_[k * 3 + 1], G_[k * 3 + 2]), gi = gk > 1e-4 ? 1 / gk : 0, gr = G_[k * 3] * gi, gg = G_[k * 3 + 1] * gi, gb = G_[k * 3 + 2] * gi;
-      if (lod === 1) {
+      if (A.up && lod < 3) {                                             // two horn arms from the chain to the crate
+        const X = this._v; g[0] = L0; g[1] = L1; g[2] = pw;
+        for (let c = -1; c < 2; c += 2) {
+          X[0] = 0; X[1] = 0.09; X[2] = 0; X[3] = rx * (CHAIN - 0.1); X[4] = 0.05; X[5] = rz * (CHAIN - 0.1); X[6] = fx * 0.05; X[7] = 0; X[8] = fz * 0.05;
+          X[9] = p[0] + rx * CHAIN; X[10] = p[1] + 0.3 * c + 0.03; X[11] = p[2] + rz * CHAIN; this._blade(X, 0);
+        }
+      }
+      if (lod === 1 && !A.up) {
         near++;
         const Q = this.trolley, q = Q.n++, B = Q.M, u = q * 16;
         B[u] = rx; B[u + 1] = 0; B[u + 2] = rz; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = 1; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = fx; B[u + 9] = 0; B[u + 10] = fz; B[u + 11] = 0; B[u + 12] = p[0]; B[u + 13] = p[1]; B[u + 14] = p[2]; B[u + 15] = 1;
         Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.25 * z[WK]; Q.C[q * 3] = z[WR]; Q.C[q * 3 + 1] = z[WG]; Q.C[q * 3 + 2] = z[WB];
         g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; g[4] = gr; g[5] = gg; g[6] = gb; this._put(this.rack);
-      } else if (lod === 2) { mid++; g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; g[4] = gr; g[5] = gg; g[6] = gb; this._put(this.mid); } else far++;
+      } else if (lod === 1) { near++; g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; g[4] = gr; g[5] = gg; g[6] = gb; this._put(this.rack); } else if (lod === 2) { mid++; g[0] = L0; g[1] = L1; g[2] = pw; g[3] = gk * 0.3; g[4] = gr; g[5] = gg; g[6] = gb; this._put(this.mid); } else far++;
       // the vessels
       const n = l >= 0 ? L_N[l] : 0, P = PLACES[l], back = L_BACK[l] === 1, whole = l === EMPTY, step = this.low ? 2 : 1;
       if (lod < 3 && P) {
@@ -686,9 +707,9 @@ export class Ways {
       if (gk > 0.01 && Q.n < Q.cap) {
         const e = d > 1 ? 0.55 / d : 0.5, gx = M[12] + M[4] * -1.35, gy = M[13] + M[5] * -1.35, gz = M[14] + M[6] * -1.35;
         p[0] = gx + (f[0] - gx) * e; p[1] = gy + (f[1] - gy) * e; p[2] = gz + (f[2] - gz) * e;
-        { g[0] = 2.3 + 0.7 * Math.min(1, gk); g[1] = 2.7; g[2] = gk * 0.95 * smooth(1.2, 6, d); g[3] = gr; g[4] = gg; g[5] = gb; this._glow(); }
+        { const e1 = A.up ? HUNG : 1; g[0] = (2.3 + 0.7 * Math.min(1, gk)) * e1; g[1] = 2.7 * e1; g[2] = gk * 0.95 * smooth(1.2, 6, d); g[3] = gr; g[4] = gg; g[5] = gb; this._glow(); }
       }
-      if (d < 45 && Q.n < Q.cap) {
+      if (d < 45 && !A.up && Q.n < Q.cap) {
         const sd = (f[0] - M[12]) * fx + (f[2] - M[14]) * fz > 0 ? 1 : -1;
         p[0] = M[12] + fx * 0.39 * sd; p[1] = M[13] - 0.165; p[2] = M[14] + fz * 0.39 * sd;
         { g[0] = 0.2; g[1] = 0.06; g[2] = z[WK] * 1.5; g[3] = z[WR]; g[4] = z[WG]; g[5] = z[WB]; this._glow(); }
@@ -749,7 +770,7 @@ export class Ways {
       const A = net.ways[i], z = A.z, S_ = A.seg, n = A.segN, up = A.up, pw = z[PW];
       if (!A.on || !S_) continue;
       // the seam: dim, dying with the deck's power, breathing with nothing
-      const glow = (0.1 + 0.9 * pw) * pw * 0.8, run = z[S] / A.segL, slip = (run - Math.floor(run)) * A.segL;
+      const glow = (0.1 + 0.9 * pw) * pw * 0.8, run = (A.span ? fro(z[S], A.len) : z[S]) / A.segL, slip = (run - Math.floor(run)) * A.segL;
       for (let j = 0; j < n; j++) {
         const b = A.segBin[j];
         if (b === 0xffff || A.vis[b] === 0) continue;
@@ -787,6 +808,7 @@ export class Ways {
         if (dx * dx + dz * dz > 900 || !this._inView()) continue;
         g[0] = A.bL[b * 2]; g[1] = A.bL[b * 2 + 1]; g[2] = pw; this._blade(A.sin, o);
       }
+      if (A.span) this._crane(A);
       for (let j = 0; j < A.hat.length; j++) { const h = A.hat[j]; if (A.vis[h.bin] !== 0) this._hatch(A, h, X); }
       for (let j = 0; j < A.wheels.length; j++) {
         const w = A.wheels[j], Q = w.flat ? this.turn : this.wheel;
@@ -799,6 +821,53 @@ export class Ways {
       }
     }
     this.stat[5] = this.rail.n + this.railM.n; this.stat[6] = this.blade.n;
+  }
+  // where a crane's grab hangs now: _p = its place on the girder and the way the crane travels, _s1 = the girder's metre of the line.
+  // Both only from the metres it has run, so it stands when the line stands
+  _grab(A) {
+    const p = this._p, S_ = A.z[S], o = (A.span - 1) * 0.8 * Math.sin(S_ / A.len * Math.PI * A.trips);
+    this._s1[0] = fro(S_, A.len); atI(A.F, this._s1, 0, p, 0);
+    const h = Math.sqrt(p[3] * p[3] + p[5] * p[5]) || 1; p[3] /= h; p[5] /= h;
+    p[6] = o; p[0] += p[5] * o; p[2] -= p[3] * o;
+  }
+  // a crane: a girder of the rail's own bone across the hall, a trolley at each end on its rail and one on the girder with a grab of
+  // four horn claws drawn up under it, that holds one vessel of what it carries (all of it within 0.6 m under the line: racks run below)
+  _crane(A) {
+    const p = this._p, g = this._g, X = this._v, f = this._fr, z = A.z; this._grab(A);
+    const fx = p[3], fz = p[5], rx = fz, rz = -fx, o = p[6], cx = p[0] - rx * o, cz = p[2] - rz * o, gx = p[0], gz = p[2], y = p[1], yg = y + GIRD, w = A.span - 0.2, n = Math.max(1, Math.round(2 * w / SEG)), l = 2 * w / n, b = Math.min(A.nb - 1, this._s1[0] / A.bl | 0), L0 = A.bL[b * 2], L1 = A.bL[b * 2 + 1], pw = z[PW];
+    if (A.vis[b] === 0) return;
+    const dx = cx - f[0], dz = cz - f[2], Q = dx * dx + dz * dz < LOD.rail * LOD.rail && this.rail.n + n < SEG_NEAR ? this.rail : this.railM;
+    for (let i = 0; i < n; i++) {
+      const t = -w + (i + 0.5) * l, k = l / SEG * 1.004;
+      p[0] = cx + rx * t; p[1] = yg; p[2] = cz + rz * t;
+      if (Q.n >= Q.cap || !this._inView()) continue;
+      const q = Q.n++, u = q * 16, B = Q.M;
+      B[u] = -fx; B[u + 1] = 0; B[u + 2] = -fz; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = 1; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = rx * k; B[u + 9] = 0; B[u + 10] = rz * k; B[u + 11] = 0; B[u + 12] = p[0]; B[u + 13] = yg; B[u + 14] = p[2]; B[u + 15] = 1;
+      Q.A[q * 4] = L0; Q.A[q * 4 + 1] = L1; Q.A[q * 4 + 2] = pw; Q.A[q * 4 + 3] = 0.1 * pw; Q.C[q * 3] = 0.36; Q.C[q * 3 + 1] = 1; Q.C[q * 3 + 2] = 0.6;
+    }
+    const T_ = this.trolley;
+    for (let i = -1; i < 2 && T_.n < CRANES * 3; i++) {                  // the ends' trolleys along the rails, the middle one along the girder
+      const mid = i === 0, ax = mid ? rx : fx, az = mid ? rz : fz; p[0] = mid ? gx : cx + rx * w * i; p[1] = mid ? yg : y; p[2] = mid ? gz : cz + rz * w * i;
+      if (!this._inView()) continue;
+      const q = T_.n++, u = q * 16, B = T_.M;
+      B[u] = az; B[u + 1] = 0; B[u + 2] = -ax; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = 1; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = ax; B[u + 9] = 0; B[u + 10] = az; B[u + 11] = 0; B[u + 12] = p[0]; B[u + 13] = p[1]; B[u + 14] = p[2]; B[u + 15] = 1;
+      T_.A[q * 4] = L0; T_.A[q * 4 + 1] = L1; T_.A[q * 4 + 2] = pw; T_.A[q * 4 + 3] = 0.25 * z[WK]; T_.C[q * 3] = z[WR]; T_.C[q * 3 + 1] = z[WG]; T_.C[q * 3 + 2] = z[WB];
+    }
+    p[0] = gx; p[1] = yg; p[2] = gz;
+    if (!this._inView()) return;
+    const load = A.cl[0], held = load >= 0 && load !== EMPTY && A.cn[0] > 0, top = y - 0.24, foot = y - 0.6, wide = held ? 0.17 : 0.07;
+    g[0] = L0; g[1] = L1; g[2] = pw;
+    for (let i = 0; i < 4; i++) {
+      const a = (i + 0.5) / 4 * TAU, c = Math.cos(a), s = Math.sin(a);
+      X[0] = -s * 0.08; X[1] = 0; X[2] = c * 0.08; X[3] = c * (0.13 - wide); X[4] = top - foot; X[5] = s * (0.13 - wide); X[6] = c * 0.045; X[7] = 0; X[8] = s * 0.045; X[9] = gx + c * 0.13; X[10] = top; X[11] = gz + s * 0.13;
+      this._blade(X, 0);
+    }
+    if (!held) return;
+    const V_ = L_MID[load] === 1 ? this.midB : this.midT;
+    if (V_.n >= V_.cap) return;
+    const k = Math.min(0.24 / Math.max(L_SZ[load * 3], L_SZ[load * 3 + 2]), 0.3 / L_SZ[load * 3 + 1]), q = V_.n++, u = q * 16, B = V_.M, sx = L_SZ[load * 3] * k, sy = L_SZ[load * 3 + 1] * k, sz = L_SZ[load * 3 + 2] * k;
+    B[u] = rx * sx; B[u + 1] = 0; B[u + 2] = rz * sx; B[u + 3] = 0; B[u + 4] = 0; B[u + 5] = sy; B[u + 6] = 0; B[u + 7] = 0; B[u + 8] = fx * sz; B[u + 9] = 0; B[u + 10] = fz * sz; B[u + 11] = 0; B[u + 12] = gx; B[u + 13] = foot + 0.02; B[u + 14] = gz; B[u + 15] = 1;
+    V_.C[q * 3] = L_COL[load * 3]; V_.C[q * 3 + 1] = L_COL[load * 3 + 1]; V_.C[q * 3 + 2] = L_COL[load * 3 + 2];
   }
   // a hatch: its frame, and nine leaves of baleen that a rack pushes aside and that fall back after it
   _hatch(A, h, X) {

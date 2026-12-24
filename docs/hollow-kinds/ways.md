@@ -42,20 +42,20 @@ wheel: it lies flat, a ribbed crown of bone held from the vault by a claw of fiv
 
 | load | look | in a rack |
 |---|---|---|
-| haem | blood-dark flasks, two reds winding, turning slowly in their claws | 8 |
-| ichor | gold-green flasks, turning the other way | 8 |
-| serum | combs of five pale vials | 12 |
-| clotsilk, silk | bobbins of rust and ivory; violet-black reels on their axles | 10, 6 |
-| plates | stacks of seven glossy plates, tied | 8 |
-| lumen | blue-white cells in six black ribs | 6 |
-| gems, geodes | trays of cut stones; split stones in slatted crates | 12, 6 |
-| salt, resin, gel | grooved cones; amber blocks; milky canisters in hoops | 6, 8, 6 |
-| bloom | black flasks with one red thread | 8 |
-| designs | slates in a row, lines of light cut in them | 10 |
-| tools, medicine, food, water | an open case of hafts; pale cases with a green band; crocks; hooped casks | 6, 8, 6, 8 |
+| haem | blood-dark flasks, two reds winding, turning slowly in their claws | 9 |
+| ichor | gold-green flasks, turning the other way | 9 |
+| serum | combs of five pale vials | 9 |
+| clotsilk, silk | bobbins of rust and ivory; violet-black reels on their axles | 9, 6 |
+| plates | stacks of seven glossy plates, tied | 6 |
+| lumen | blue-white cells in six black ribs | 12 |
+| gems, geodes | trays of cut stones; split stones in slatted crates | 6, 6 |
+| salt, resin, gel | grooved cones; amber blocks; milky canisters in hoops | 9, 9, 9 |
+| bloom | black flasks with one red thread | 9 |
+| designs | slates in a row, lines of light cut in them | 6 |
+| tools, medicine, food, water | an open case of hafts; pale cases with a green band; crocks; hooped casks | 6, 6, 6, 9 |
 | crowns | bone crowns on pegs, their tips awake | 6 |
 | hoard | books, a bag, a fiddle, whole and clean, tagged, under a net | 6 |
-| empties | the same glass, dark | 8 |
+| empties | the same glass, dark | 9 |
 
 The counts are the server's (`VESSELS` in `sentient/hollow/ways.py`: what `load_of` and `take` answer for); the test compares the two tables.
 Only goods hang on a rack. To add a load: a shape in `make`, a row in `VESSELS` (vessels, middle shape, colour, glow).

@@ -10,6 +10,7 @@
 //             halt    a halted line in the dark                                 jam      a jam, half a second after it
 //             loads   every load at 2 m (one sheet)                             film     eight pictures 0.25 s apart (one sheet)
 //             rail    the rail and a trolley close by                           wheel    a ring's return wheel (four looks)
+//             crane   a crane's girder and grab (plans that have one)
 //             time    seconds of script a frame, budgets (no picture)
 //   --hide    meshes left out (ways.js's names without 'ways-': light, hatch, rack ...; all: none of them)
 //   --synth   lay the tool's own lines (each deck's ring, a hall loop, a hoist) even where the plan has ways; without ways in the
@@ -41,7 +42,7 @@ if (args['dry-run']) process.exit(0);
 const one = (k, d, L) => { const v = typeof args[k] === 'string' ? args[k] : d; if (!L.includes(v)) fail(`--${k} ${v}: one of ${L.join(', ')}`); return v; };
 const SIZE = one('size', 'medium', ['small', 'medium', 'large']), DOC = one('doctrine', 'harvest', ['harvest', 'labor', 'archive', 'transport', 'choir']), SEED = Math.floor(+(args.seed || 1234)) || 0;
 const [W, H] = String(typeof args.res === 'string' ? args.res : '1280x720').split('x').map((v) => Math.max(64, Math.min(2560, +v | 0 || 720)));
-const ALL = ['ring', 'gallery', 'rail', 'hall', 'hatch', 'hoist', 'night', 'halt', 'jam', 'wheel', 'loads', 'film', 'time'];
+const ALL = ['ring', 'gallery', 'rail', 'hall', 'hatch', 'hoist', 'night', 'halt', 'jam', 'wheel', 'crane', 'loads', 'film', 'time'];
 const VIEWS = typeof args.views === 'string' && args.views !== 'all' ? args.views.split(',') : ALL;
 for (const v of VIEWS) if (!ALL.includes(v)) fail(`--views ${v}: ${ALL.join(', ')}`);
 fs.mkdirSync(out, { recursive: true });
@@ -259,11 +260,15 @@ async function main() {
     // (the first hatch of a deck the tool looks at, and the ring's first wheel: of the plan's own ways, or the tool's)
     const ring = ways.find((w) => w.id === 'd2.ring'), wh = ring && ring.wheels && ring.wheels[0], ha = ways.filter((w) => w.m === 'rack').flatMap((w) => w.hatch || [])[0];
     const wa = wh && Math.atan2(wh[2] - mz, wh[0] - mx), wd = ring && wh && ring.pts.some((q) => { const d = Math.atan2(q[2] - mz, q[0] - mx) - wa, e = d - Math.round(d / 2 / Math.PI) * 2 * Math.PI; return e > 0.02 && e < 0.6; }) ? -1 : 1;
+    // (the plan's own hoist, from beside its lowest wheel, and its crane, from under one end)
+    const ho = ways.find((w) => w.m === 'hoist' && (w.wheels || []).length), hp = ho && ho.pts.reduce((a, q) => (q[1] < a[1] ? q : a)), hn = ho && ho.pts[(ho.pts.indexOf(hp) + 1) % ho.pts.length], ax = hn && Math.abs(hn[0] - hp[0]) > Math.abs(hn[2] - hp[2]) ? [0, 1] : [1, 0];
+    const sg = hp && (mx - hp[0]) * ax[0] + (mz - hp[2]) * ax[1] > 0 ? 1 : -1, br = ways.find((w) => w.m === 'bridge' && w.span), b0 = br && br.pts[0], b1 = br && br.pts[1];
     const V = {
       ring: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], gallery: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], rail: [ringP(0.62, 28.0, 4.9), ringP(0.68, 28.6, 5.4)],
       night: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], halt: [ringP(0.62, 27.9, 1.62), ringP(0.98, 28.15, 4.1)], jam: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], film: [ringP(0.6, 27.9, 2.4), ringP(0.98, 28.15, 4.3)], time: [ringP(0.6, 28.0, 4.7), ringP(0.98, 28.1, 4.4)], loads: [ringP(0.6, 28, 4), ringP(1, 28, 4)],
       hall: hb && [[hb[0] + 7, hf + 1.62, hb[2] + 14], [hb[3] - 3, hy - 0.9, hb[2] + 3]], wheel: wh && [ringP(wa + wd * 0.09, 27.8, 4.9), ringP(wa, 28, 5.6)],
-      hatch: ha ? [[ha.p[0] + ha.n[0] * 3.4 + ha.n[1] * 1.5, ha.p[1] - 1.9, ha.p[2] + ha.n[1] * 3.4 - ha.n[0] * 1.5], [ha.p[0], ha.p[1] - 1.0, ha.p[2]]] : hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], hoist: hb && ways.some((w) => w.m === 'hoist') && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
+      hatch: ha ? [[ha.p[0] + ha.n[0] * 3.4 + ha.n[1] * 1.5, ha.p[1] - 1.9, ha.p[2] + ha.n[1] * 3.4 - ha.n[0] * 1.5], [ha.p[0], ha.p[1] - 1.0, ha.p[2]]] : hb && [[hb[3] - 2.2, hy - 1.7, hb[2] + 5.6], [hb[3] + 0.6, hy - 1.0, hb[2] + 3]], crane: br && [[b0[0] + (b1[0] - b0[0]) * 0.05, b0[1] - 3.2, b0[2] + (b1[2] - b0[2]) * 0.05], [b0[0] + (b1[0] - b0[0]) * 0.7, b0[1] - 0.3, b0[2] + (b1[2] - b0[2]) * 0.7]],
+      hoist: ho ? [[hp[0] + ax[0] * 4.5 * sg, hp[1] + 2.6, hp[2] + ax[1] * 4.5 * sg], [hp[0], hp[1] + 3.2, hp[2]]] : hb && ways.some((w) => w.m === 'hoist') && [[hb[0] + 11.5, hf + 2, (hb[2] + hb[5]) / 2 + 3.4], [hb[0] + 6, hf + 4.8, (hb[2] + hb[5]) / 2]],
     };
     for (const v of VIEWS) {
       if (!V[v]) { console.log(v + ': no place for it in this hive'); continue; }

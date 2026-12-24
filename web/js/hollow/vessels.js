@@ -242,33 +242,33 @@ const make = {
 };
 
 // Every load: n the vessels a full rack holds - the server's own table (sentient/hollow/ways.py VESSELS: what `take` and `load_of`
-// count by; anything it does not name holds 8), so what is seen is what is there - s how much larger than its shape it is made (a
+// count by; anything it does not name holds 9), so what is seen is what is there - s how much larger than its shape it is made (a
 // rack of six holds larger ones), mid what it is at middle distance (0 a flask, 1 a block, 2 a reel) with its size and mean
 // colour, glow the light a full rack gives off [colour, strength], turn how fast its vessels turn in their claws (rad/s), back what
 // stands in an unfilled place (dark glass, or nothing), long whether it is longer than wide (it lies across its shelf, or two by two)
 const V = (n, s, mid, size, col, glow, k, turn = 0, back = 0) => Object.freeze({ n, s, mid, size: size.map((v) => v * s), col, glow, k, turn, back, long: size[2] > size[0] * 1.3 });
 export const VESSELS = Object.freeze({
-  haem: V(8, 1.15, 0, [0.112, 0.33, 0.112], [0.52, 0.02, 0.035], [1, 0.07, 0.08], 0.42, 0.35, 1),
-  ichor: V(8, 1.15, 0, [0.094, 0.345, 0.094], [0.55, 0.7, 0.11], [0.85, 1, 0.25], 0.6, -0.28, 1),
-  serum: V(12, 1.12, 1, [0.1, 0.26, 0.31], [0.85, 0.62, 0.36], [1, 0.76, 0.42], 0.42, 0, 0),
-  clotsilk: V(10, 1.15, 2, [0.1, 0.3, 0.1], [0.5, 0.24, 0.13], [0.9, 0.42, 0.2], 0.16),
+  haem: V(9, 1.15, 0, [0.112, 0.33, 0.112], [0.52, 0.02, 0.035], [1, 0.07, 0.08], 0.42, 0.35, 1),
+  ichor: V(9, 1.15, 0, [0.094, 0.345, 0.094], [0.55, 0.7, 0.11], [0.85, 1, 0.25], 0.6, -0.28, 1),
+  serum: V(9, 1.25, 1, [0.1, 0.26, 0.31], [0.85, 0.62, 0.36], [1, 0.76, 0.42], 0.42, 0, 0),
+  clotsilk: V(9, 1.15, 2, [0.1, 0.3, 0.1], [0.5, 0.24, 0.13], [0.9, 0.42, 0.2], 0.16),
   silk: V(6, 1.25, 2, [0.14, 0.32, 0.15], [0.17, 0.07, 0.32], [0.5, 0.2, 1], 0.24),
-  plates: V(8, 0.93, 1, [0.29, 0.27, 0.39], [0.08, 0.11, 0.095], [0.4, 0.75, 0.6], 0.1),
-  lumen: V(6, 1.25, 0, [0.078, 0.33, 0.078], [0.85, 1.45, 2.1], [0.45, 0.78, 1], 1.0),
-  gems: V(12, 0.92, 1, [0.32, 0.13, 0.43], [0.42, 0.42, 0.55], [0.8, 0.6, 1], 0.3),
+  plates: V(6, 1.1, 1, [0.29, 0.27, 0.39], [0.08, 0.11, 0.095], [0.4, 0.75, 0.6], 0.1),
+  lumen: V(12, 1.1, 0, [0.078, 0.33, 0.078], [0.85, 1.45, 2.1], [0.45, 0.78, 1], 1.0),
+  gems: V(6, 1.2, 1, [0.32, 0.13, 0.43], [0.42, 0.42, 0.55], [0.8, 0.6, 1], 0.3),
   geodes: V(6, 1.25, 1, [0.32, 0.21, 0.43], [0.27, 0.19, 0.36], [0.75, 0.4, 1], 0.32),
-  salt: V(6, 1.25, 2, [0.1, 0.3, 0.1], [0.55, 0.58, 0.61], [0.8, 0.9, 1], 0.18),
-  resin: V(8, 1.05, 1, [0.2, 0.25, 0.24], [0.75, 0.3, 0.04], [1, 0.5, 0.1], 0.5),
-  gel: V(6, 1.25, 0, [0.104, 0.325, 0.104], [0.45, 0.6, 0.5], [0.6, 1, 0.8], 0.36, 0, 1),
-  bloom: V(8, 1.15, 0, [0.098, 0.34, 0.098], [0.2, 0.05, 0.05], [1, 0.12, 0.16], 0.26, 0.22, 1),
-  designs: V(10, 1, 1, [0.27, 0.26, 0.4], [0.13, 0.3, 0.29], [0.35, 1, 0.9], 0.34),
+  salt: V(9, 1.15, 2, [0.1, 0.3, 0.1], [0.55, 0.58, 0.61], [0.8, 0.9, 1], 0.18),
+  resin: V(9, 1.05, 1, [0.2, 0.25, 0.24], [0.75, 0.3, 0.04], [1, 0.5, 0.1], 0.5),
+  gel: V(9, 1.15, 0, [0.104, 0.325, 0.104], [0.45, 0.6, 0.5], [0.6, 1, 0.8], 0.36, 0, 1),
+  bloom: V(9, 1.15, 0, [0.098, 0.34, 0.098], [0.2, 0.05, 0.05], [1, 0.12, 0.16], 0.26, 0.22, 1),
+  designs: V(6, 1.2, 1, [0.27, 0.26, 0.4], [0.13, 0.3, 0.29], [0.35, 1, 0.9], 0.34),
   tools: V(6, 1.25, 1, [0.25, 0.22, 0.42], [0.15, 0.13, 0.11], [0.9, 0.55, 0.25], 0.1),
-  medicine: V(8, 1.1, 1, [0.24, 0.25, 0.37], [0.36, 0.5, 0.4], [0.4, 1, 0.65], 0.24),
+  medicine: V(6, 1.2, 1, [0.24, 0.25, 0.37], [0.36, 0.5, 0.4], [0.4, 1, 0.65], 0.24),
   food: V(6, 1.25, 0, [0.14, 0.27, 0.14], [0.38, 0.19, 0.08], [1, 0.55, 0.25], 0.12),
-  water: V(8, 1.15, 0, [0.12, 0.3, 0.12], [0.11, 0.33, 0.48], [0.3, 0.75, 1], 0.24),
+  water: V(9, 1.15, 0, [0.12, 0.3, 0.12], [0.11, 0.33, 0.48], [0.3, 0.75, 1], 0.24),
   crowns: V(6, 1.25, 2, [0.13, 0.3, 0.13], [0.28, 0.5, 0.34], [0.35, 1, 0.55], 0.26),
   hoard: V(6, 1.25, 1, [0.31, 0.24, 0.43], [0.26, 0.19, 0.12], [1, 0.75, 0.45], 0.1),
-  empty: V(8, 1.15, 0, [0.1, 0.32, 0.1], [0.045, 0.055, 0.055], [0.3, 0.42, 0.4], 0.0),
+  empty: V(9, 1.15, 0, [0.1, 0.32, 0.1], [0.045, 0.055, 0.055], [0.3, 0.42, 0.4], 0.0),
 });
 export const LOADS = Object.freeze(Object.keys(VESSELS));
 export const EMPTY = LOADS.indexOf('empty');
@@ -277,15 +277,15 @@ export const vesselGeo = (i) => { const s = VESSELS[LOADS[i]].s; return make[LOA
 
 // where the vessels of load l stand: Float32Array [x, y, z, yaw] a place, the middle shelf filled first, then the lowest. Four on a
 // shelf stand two by two, three in a bent row; two stand one behind the other - what is longer than wide lies across the shelf
-const SHELVES = Object.freeze({ 6: [2, 2, 2], 8: [3, 3, 2], 10: [4, 3, 3], 12: [4, 4, 4] }), SHELVES_LONG = Object.freeze({ 6: [2, 2, 2], 8: [4, 2, 2], 10: [4, 4, 2], 12: [4, 4, 4] });
+const SHELVES = Object.freeze({ 6: [2, 2, 2], 9: [3, 3, 3], 12: [4, 4, 4] });
 export function places(l) {
   const { n, long } = VESSELS[LOADS[l]], r = seeded(n * 31 + (long ? 7 : 0)), out = new Float32Array(n * 4), q = (k) => (r() - 0.5) * k;
   let j = 0;
-  (long ? SHELVES_LONG : SHELVES)[n].forEach((c, i) => {
+  SHELVES[n].forEach((c, i) => {
     for (let v = 0; v < c; v++) {
       const side = (v + i) & 1 ? 1 : -1, x = c === 4 ? (v & 1 ? 0.166 : -0.166) : long ? 0 : c === 3 ? side * 0.115 : side * 0.09, z = c === 4 ? (v < 2 ? -0.232 : 0.232) : c === 3 ? (v - 1) * 0.31 : (v - 0.5) * 0.47;
       out[j++] = x + (long ? 0 : q(0.02)); out[j++] = RACK.shelf[[1, 2, 0][i]] + 0.016; out[j++] = z;
-      out[j++] = long ? (c === 2 ? Math.PI / 2 : 0) + q(0.05) : q(0.5);
+      out[j++] = long ? (c < 4 ? Math.PI / 2 : 0) + q(0.05) : q(0.5);
     }
   });
   return out;

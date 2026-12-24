@@ -10,6 +10,8 @@ tests/hollow_ways_client.mjs over a small hive and a world of walls made there:
     more);
   * no shader program the devices have not got; nothing made on the heap in a frame; the script time with 220 racks in view;
   * every slot drawn where the server has it, a correction eased, no line ever backwards; no load changed in sight;
+  * a crane that goes to and fro without a jump, its girder on two rails and nothing deeper under it than its room; a hoist's crates
+    clear of each other;
   * a ring's return wheels where the plan has them, turning with the line, no rail round them; a forgotten hive's racks gone;
   * a jam's lurch running down the line and dying away, a hatch's curtain parting for each rack;
   * the light rule: nothing that glows moves by more than 0.05 a frame (goods hung in sight too), the racks glowing on when the power
@@ -35,6 +37,14 @@ def check(ok, what):
     if not ok:
         FAILS.append(what)
     return ok
+
+
+def to_and_fro(S, ln):
+    """A crane's metre of its open line (hive2/ways.py: its girder travels the line to and fro): out, back, and a soft turn at each end."""
+    a, u = min(0.8, ln / 4.0), S % (2 * ln)
+    u = min(u, 2 * ln - u)
+    soft = lambda x: (x * x + a * a) / (2 * a) if x < a else x
+    return soft(u) if u < ln / 2 else ln - soft(ln - u)
 
 
 def real_plans(judge, node):
@@ -74,8 +84,11 @@ def real_plans(judge, node):
             n, pitch = WP.slots(path["len"], w["pitch"])
             rows = []
             for k in range(w["slots"]):
-                p = WP.at(path, WP.slot_s(k, pitch, S, path["len"]))
-                s = WP.slot(i, k, w["mix"], q, {r: table.get(r, 8) for r, _ in w["mix"]})
+                s = WP.slot_s(k, pitch, S, path["len"])
+                if w["m"] == "bridge" and not w["loop"]:
+                    s = to_and_fro(k * pitch + S, path["len"])
+                p = WP.at(path, s)
+                s = WP.slot(i, k, w["mix"], q, {r: table.get(r, 9) for r, _ in w["mix"]})
                 rows.append([p[0], p[1], p[2], s["gap"], None if s["empties"] else s["res"], s["n"]])
             want.append({"id": w["id"], "len": w["len"], "slot": rows})
         fd, path = tempfile.mkstemp(suffix=".json")
@@ -97,7 +110,7 @@ def main(argv):
     r = subprocess.run([node, "--expose-gc", judge] + [a for a in argv if a == "--timing"], cwd=ROOT, capture_output=True, text=True, timeout=600)
     print(r.stdout, end="")
     n = sum(1 for line in r.stdout.splitlines() if line.startswith("ok   "))
-    check(r.returncode == 0 and n >= 62, "the judge: %d checks passed, exit %d%s" % (n, r.returncode, (": " + r.stderr[-1500:]) if r.returncode and r.stderr else ""))
+    check(r.returncode == 0 and n >= 69, "the judge: %d checks passed, exit %d%s" % (n, r.returncode, (": " + r.stderr[-1500:]) if r.returncode and r.stderr else ""))
     real_plans(judge, node)
     tool = os.path.join(ROOT, "tools", "hollow_ways_gallery.mjs")
     before = set(os.listdir(ROOT))
