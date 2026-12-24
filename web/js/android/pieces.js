@@ -10,6 +10,7 @@ import { setPieces } from '../itemmesh.js';
 
 // what a bin and a stand have in them when one looks at a picture of one
 const SHOWN = { limb_bin: ['n.3.la.3.777777700000', 'b.4.ra.3.777777700000', 'f.7.la.2.777777700000', 'l.2.ra.3.777777700000'], limb_heap: ['b.9.ll.2.777777700000', 'n.6.ra.2.777777700000', 'f.2.rl.1.777777700000'], body_stand: ['n.2.t.4.777777700000+n.2.la.4.777777700000'] };
+export const known = (name) => !!DEV[name] || KINDS.includes(name);
 export function posed(name) {
   if (DEV[name]) {
     const D = new Device(name, { seed: 3, raw: true }); for (let i = 0; i < 6; i++) D.step(0.1, { light: 1, torch: 0, on: 1, level: 0.5, d: 3 }); for (const f of D.fxs) if (!f.isMesh || !f.material.isMeshBasicMaterial) D.group.remove(f);
@@ -21,7 +22,7 @@ export function posed(name) {
 
 const COLS = [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 3], ['aFx', 4], ['aPat', 4], ['aPt', 4]], KEEP = 12, FINE = 0.1, made = new Map();
 function shape(name) {
-  let s = made.get(name); if (s) { made.delete(name); made.set(name, s); return s; } const p = posed(name); if (!p) return null; p.group.updateMatrixWorld(true);
+  if (!known(name)) return null; let s = made.get(name); if (s) { made.delete(name); made.set(name, s); return s; } const p = posed(name); if (!p) return null; p.group.updateMatrixWorld(true);
   const out = COLS.map(() => []), idx = [], box = new THREE.Box3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), N = new THREE.Matrix3(), M = new THREE.Matrix4(), big16 = new THREE.Matrix4().makeScale(16, 16, 16); let n = 0;
   p.group.traverse((o) => {
     if (!o.isMesh || !o.geometry.attributes.aCol || !o.geometry.index) return; for (let q = o; q && q !== p.group; q = q.parent) if (!q.visible) return; const A = COLS.map(([k]) => o.geometry.attributes[k]), I = o.geometry.index.array; if (A.some((q) => !q)) return;

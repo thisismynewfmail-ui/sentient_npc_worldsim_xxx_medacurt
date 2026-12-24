@@ -5,7 +5,7 @@ import { loose } from './model.js';
 import { androidMaterial } from './mat.js';
 import { still } from '../portrait.js';
 import { setLookIcons, setBlockPictures } from '../sprites.js';
-import { posed } from './pieces.js';
+import { posed, known } from './pieces.js';
 
 const done = new Map();
 const HOLD = { torso: [2.72, 0.12, 0], head: [2.62, 0.1, 0], l_arm: [2.5, 0.05, 0.62], r_arm: [3.7, 0.05, -0.62], l_leg: [2.4, 0.05, 0.5], r_leg: [3.8, 0.05, -0.5] };      // how each is held up to be looked at
@@ -52,4 +52,4 @@ export function partCanvas(look, body, px = 96, on = true, cube = null, seed = 0
 setLookIcons((inst) => (inst.look && !inst.rig ? partCanvas(inst.look, inst.body || null, 96, !inst.dark, inst.cube || null, inst.cube ? strSeed(inst.aid || 'x') % 9973 : 0) : rigCanvas(inst.rig || inst.k.slice(4), inst.look || null, !inst.dark)));
 
 // the machines, the bins, the pods as things in a pack (blocks that are drawn by fixtures.js have no cube to show): as they stand (pieces.js)
-setBlockPictures((name) => { warm(); const p = posed(name); if (!p) return null; const c = still(p.group, { w: 96, h: 96, fit: 0.95, yaw: Math.PI - 0.62, pitch: p.pitch }); p.free(); return c; });
+setBlockPictures((name) => { warm(); const p = posed(name); if (!p) return null; const c = still(p.group, { w: 96, h: 96, fit: 0.95, yaw: Math.PI - 0.62, pitch: p.pitch }); p.free(); return c; }, known);

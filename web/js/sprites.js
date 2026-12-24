@@ -386,8 +386,10 @@ export function setDemoSpecs(m) { for (const [k, v] of Object.entries(m || {})) 
 let LOOKS = null;
 export function setLookIcons(fn) { LOOKS = fn; }
 // and the blocks that are not made of cubes' faces but of a model of their own (android/machines.js): (block name) -> canvas, or null
-let PICTURES = null;
-export function setBlockPictures(fn) { PICTURES = fn; }
+let PICTURES = null, OWN = null;
+// fn(name): its picture; has(name): is it one of those that have one of their own (android/icons.js) - whatever else there may be of it
+export function setBlockPictures(fn, has) { PICTURES = fn; OWN = has; }
+const own = (bid) => { const b = REG.blocks[bid]; return !!(OWN && b && OWN(b.name)); };
 const lookCanvas = (inst) => { if (!LOOKS) return null; try { return LOOKS(inst); } catch (e) { console.error('icon:', e); return null; } };
 
 // the furnishings (kit/picture.js, handed in by itemmesh.js): each its own model's picture.  A few are drawn at once; where hundreds
@@ -424,7 +426,7 @@ export function itemIcon(inst) {
   // ammunition and its makings: their own little models too (weapons/ammo.js)
   if (ammoSpec(k)) { const u = weaponIcon(ammoSpec(k)); if (u) return u; }
   const d = REG && REG.items[k];
-  if (KIT && d && d.sprite && d.sprite.t === 'block' && KIT.has(d.sprite.b)) { try { return kitUrl(d.sprite.b, inst.v | 0); } catch (e) { console.warn('picture of', k, e.message); } }
+  if (KIT && d && d.sprite && d.sprite.t === 'block' && !own(d.sprite.b) && KIT.has(d.sprite.b)) { try { return kitUrl(d.sprite.b, inst.v | 0); } catch (e) { console.warn('picture of', k, e.message); } }
   const key = 'i:' + k + ':' + (inst.col || '') + ':' + (inst.hue ?? '');
   if (cache.has(key)) return cache.get(key);
   let canvas;
@@ -459,7 +461,7 @@ export function drawSprite(sp) {
 // isometric cube from the block's own textures (64 px: each 32 px face is drawn 1:1, no pixels dropped)
 export function blockIcon(bid) {
   const b = REG.blocks[bid];
-  if (PICTURES && b && b.furniture === 'amount') { try { const q = PICTURES(b.name); if (q) return q; } catch (e) { console.error('icon:', e); } }
+  if (PICTURES && b && (b.furniture === 'amount' || b.station)) { try { const q = PICTURES(b.name); if (q) return q; } catch (e) { console.error('icon:', e); } }
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -605,6 +607,6 @@ export function itemCanvas(inst) {
   if (w) { try { const c = weaponIconCanvas(w); if (c) return c; } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
   if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
-  if (d && d.sprite && d.sprite.t === 'block') { if (KIT && KIT.has(d.sprite.b)) { try { return KIT.picture(d.sprite.b, inst.v | 0); } catch (e) { /* the cube below */ } } return blockIcon(d.sprite.b); }
+  if (d && d.sprite && d.sprite.t === 'block') { if (KIT && !own(d.sprite.b) && KIT.has(d.sprite.b)) { try { return KIT.picture(d.sprite.b, inst.v | 0); } catch (e) { /* the cube below */ } } return blockIcon(d.sprite.b); }
   return drawSprite(k === 'flower_item' && (inst.col || inst.hue !== undefined) ? { t: 'flower', c: [inst.col || hsvHex((inst.hue % 64) / 64)] } : (d ? d.sprite : { t: 'lump', c: ['#888'] }));
 }
