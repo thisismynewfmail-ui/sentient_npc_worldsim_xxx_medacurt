@@ -21,16 +21,22 @@ import threading
 import time
 from collections import deque
 
+from ..core import errors, pools
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
-from ..build.city_engine import plan_town, plot_blueprint, STORES, TownPlanner
+from ..build.city_engine import plan_town, plan_key, kept_plan, keep_plan, has_plan, plot_blueprint, STORES, TownPlanner
 from ..build.blueprint import rotate_xz, rotate_meta, substitutes, substituted, PH_INTERIOR, PH_FURNISH
 from ..build.aesthetics import Aesthetics
 from ..world.chunk import CS
+from ..world.lie import lie_of
 from ..ai import nav
 from ..ai import buildmind as BM
 from ..ai import buildmind3 as BM3
+from ..ai import buildmind4 as BM4
+from ..ai import buildschool as BS
 from ..persist import writer
+from .world import players_box
 
 RES = ["food", "wood", "stone", "ore", "cloth", "goods", "luxury", "fuel"]
 # The largest worlds (sentient/world/options.py LAZY_SIZE) keep most towns dormant: planned and on the map from the start,
@@ -69,6 +75,8 @@ def _anchor_world(a, ox, oy, oz, rot, w, d):
                 "crop", "down", "kind2", "audience", "student", "bar", "terrace", "supplies", "game", "exhibit", "natural", "mk"):
         if key in a:
             out[key] = a[key]
+    if "use" in a:
+        out["u"] = a["use"]                          # (a "prop": what it is for, build/arch4/props.py)
     return out
 
 
@@ -76,10 +84,10 @@ def town_directory(town, seed, aest_json=None):
     """Worker-safe: plan a town and describe all its buildings in world coordinates."""
     aest = Aesthetics.from_json(aest_json) if aest_json else None
     plan = plan_town(town, seed)
-    y = plan["y"]
     out = []
     for i, pl in enumerate(plan["plots"]):
         key = "%s:%d" % (town["id"], i)
+        y = pl.get("y", plan["y"])                    # (generation 4: every lot lies at a level of its own)
         entry = {"key": key, "kind": pl.get("kind"), "store": pl.get("store"), "label": pl.get("label"), "name": pl.get("name"),
                  "district": pl.get("district"), "tier": pl.get("tier", 1), "rot": pl.get("rot", 0), "x0": pl["x0"], "z0": pl["z0"],
                  "x1": pl["x1"], "z1": pl["z1"], "y": y, "owner_family": pl.get("owner_family"), "status": "built",
@@ -139,7 +147,7 @@ class TownRegistry:
         self.state = {}          # tid -> dynamic state
         self.aest = None
         self.grid = {}           # (x//32, z//32) -> [building keys]
-        self.timer = 0.0
+        self.timer = TURNS.start(0.3)            # (core/turns.py: not in the step everybody else falls due in)
         self.rng = random.Random(hash64(session.seed, "towns"))
         # the builders' guild mind (ai/buildmind.py): what to build next, and how each street looks
         self.planner = BM.PlannerNet(seed=session.seed)
@@ -151,6 +159,11 @@ class TownRegistry:
         self.dormant = set()     # the largest worlds: towns not surveyed yet (no buildings known, nobody living there yet)
         self.waking = {}         # tid -> future of the town's survey (a worker process)
         self.wake_pool = None
+        self.planning = {}           # town id -> the plan being drawn up for it in a worker process (planned)
+        self.ahead = TURNS.start(0.85)
+        self.schooling = {}      # tid -> future of what its builders are learning (ai/buildschool.py)
+        self.school_pool = None
+        self.school_t = 0.0
         self.wake_t = 0.0
         self.wake_fails = {}     # tid -> failed surveys (a town that keeps failing is left unsurveyed)
         self._dormant_saved = set()
@@ -159,8 +172,28 @@ class TownRegistry:
         hooks = getattr(session, "chunk_hooks", None)
         if hooks is not None:
             hooks.append(self.apply_constructions)
+        saving = getattr(self.s.world, "before_save", None)
+        if saving is not None:
+            saving.append(self.mark_sites)
 
     # ------------------------------------------------------------------ genesis
+    @staticmethod
+    def people_for(t, entries):
+        """Generation 4: how many live in a town as it stands - as many as it takes for somebody to be behind the counters of its shops
+        and at the benches of its workshops, and at least half the beds of its homes slept in (the rest is room to grow: for children,
+        settlers, whoever moves).  Never more than there are beds for."""
+        from .npcs import GENERIC_JOBS
+        jobs = places = beds = 0
+        for e in entries:
+            if e.get("status") != "built":
+                continue
+            k = sum(1 for a in e["anchors"] if a["k"] == "station") + len({GENERIC_JOBS.get(r["n"]) for r in e.get("rooms", ())} - {None}) + (e.get("kind") == "field")
+            jobs, places = jobs + k, places + (k > 0)
+            beds += sum(1 for a in e["anchors"] if a["k"] == "bed" and a.get("slot", 0) < 10)
+        old = int(t.get("sim_npcs", 0) or 0)
+        want = max((places + 0.5 * (jobs - places)) / 0.7, beds * 0.5)             # (seven in ten of a household are of an age to work)
+        return int(round(max(min(old, max(beds, 8)), min(want, beds * 0.9))))
+
     def genesis(self, progress, only=None):
         """Survey the towns (all of them; in the largest worlds only `only` - the rest stay dormant until woken)."""
         s = self.s
@@ -177,7 +210,7 @@ class TownRegistry:
         try:
             ctx = multiprocessing.get_context("spawn")
             n = max(1, min(4, (os.cpu_count() or 2) - 1))
-            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx) as ex:
+            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx, initializer=pools.watch_parent) as ex:
                 futs = [ex.submit(town_directory, t, s.seed, aj) for t in towns]
                 for f in cf.as_completed(futs):
                     tid, ent = f.result()
@@ -197,6 +230,8 @@ class TownRegistry:
                     progress("Surveying towns (%d/%d)" % (done, len(towns)), done / len(towns))
         for t in s.towns:
             self.buildings[t["id"]] = results.get(t["id"], [])
+            if self.buildings[t["id"]] and not t.get("destroyed") and int(t.get("gen", 1) or 1) >= 4:
+                t["sim_npcs"] = self.people_for(t, self.buildings[t["id"]])
             self.state[t["id"]] = self._new_state(t)
         self._index()
         self.save()
@@ -215,10 +250,19 @@ class TownRegistry:
         self.grid = {}
         for tid, lst in self.buildings.items():
             for e in lst:
-                self.by_key[e["key"]] = e
-                for gx in range(e["x0"] // 32, e["x1"] // 32 + 1):
-                    for gz in range(e["z0"] // 32, e["z1"] // 32 + 1):
-                        self.grid.setdefault((gx, gz), []).append(e["key"])
+                self._enter(e)
+
+    def _enter(self, e):
+        self.by_key[e["key"]] = e
+        for gx in range(e["x0"] // 32, e["x1"] // 32 + 1):
+            for gz in range(e["z0"] // 32, e["z1"] // 32 + 1):
+                self.grid.setdefault((gx, gz), []).append(e["key"])
+
+    def add_entry(self, tid, e):
+        """A plot the town did not have when it was planned (a lot along a new lane, a village's first houses)."""
+        self.buildings.setdefault(tid, []).append(e)
+        self._enter(e)
+        return e
 
     # ------------------------------------------------------------------ persistence
     def save(self):
@@ -228,6 +272,7 @@ class TownRegistry:
                                                                     "styles": {tid: st.to_json() for tid, st in self.styles.items()},
                                                                     "architects": {tid: a.to_json() for tid, a in self.architects.items()},
                                                                     "repertoire": self.repertoire,
+                                                                    "sites": {tid: n.to_json() for tid, n in self.__dict__.get("sites", {}).items()},
                                                                     "log": self.build_log[-40:]})
         for tid, lst in self.buildings.items():
             if tid in self.dormant:
@@ -255,6 +300,10 @@ class TownRegistry:
                 self.architects = {tid: BM3.ArchitectNet.from_json(d) for tid, d in (bm.get("architects") or {}).items()}
             except (KeyError, TypeError, ValueError):
                 self.architects = {}
+            try:
+                self.sites = {tid: BM4.SiteNet.from_json(d) for tid, d in (bm.get("sites") or {}).items()}
+            except (KeyError, TypeError, ValueError):
+                self.sites = {}
             rep = bm.get("repertoire") or {}
             self.repertoire = {str(k): [m for m in v if isinstance(m, dict)][:BM3.REPERTOIRE] for k, v in rep.items()
                                if isinstance(v, list)}
@@ -368,7 +417,7 @@ class TownRegistry:
 
     # what of a town record shapes its plan's streets and plazas (see build/city_engine.py TownPlanner): a change in any
     # of these (a town grown, ruined, re-centred) plans it afresh
-    _PLAN_KEYS = ("id", "gen", "x", "z", "h", "type", "r", "culture", "tech", "wealth", "era", "destroyed", "capital", "coast")
+    _PLAN_KEYS = ("id", "gen", "rev", "x", "z", "h", "type", "r", "culture", "tech", "wealth", "era", "destroyed", "capital", "coast")
 
     def spawn_point(self, town):
         """Where to stand in a town: the street cell nearest its centre.  Planning a whole town takes tens of ms, so
@@ -382,9 +431,16 @@ class TownRegistry:
         return hit
 
     def _spawn_point(self, town):
-        plan = plan_town(town, self.s.seed)
+        plan = kept_plan(town, self.s.seed)
         y = plan["y"]
         cx, cz = plan["cx"], plan["cz"]
+        if "sy" in plan:
+            # generation 4: the nearest whole step of a street or the square with room round it
+            sy, st = plan["sy"], plan["streets"]
+            c = min((c for c in st if sy.get(c, 1) & 1 == 0 and all((c[0] + dx, c[1] + dz) in st for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))),
+                    key=lambda c: (c[0] - cx) ** 2 + (c[1] - cz) ** 2, default=None)
+            if c is not None:
+                return c[0], (sy[c] >> 1) + 1, c[1]
         plaza = [p for p in plan["plots"] if p.get("kind") == "plaza"]
         best = None
         for (x, z) in plan["streets"]:
@@ -660,6 +716,11 @@ class TownRegistry:
     def step(self, dt):
         if self.dormant or self.waking:
             self._wake_step(dt)
+        self.ahead += dt
+        if self.ahead >= 1.0:
+            self.ahead = 0.0
+            for t in self._round_the_player(250.0):
+                self.planned(t)                    # (the towns one is coming to: their plans are ready before anybody there needs them)
         self.timer += dt
         if self.timer < 5.0:
             return
@@ -676,12 +737,18 @@ class TownRegistry:
             st["dev"] += pop * 0.002 * gdt * (0.5 + st["happiness"])
             if self._gen3(t):
                 self._tech_step(t, st, gdt, pop)
-            self._maybe_start_project(t, st)
+            if not st["projects"] and st["dev"] >= 60 + 25 * st["level"] and self.schooled(t) and self.planned(t):
+                self._maybe_start_project(t, st)
             for proj in st.get("projects", []):
                 self._unstick_front(proj)
         for tid, st in self.state.items():
             if st.get("clearing"):
                 self._clearings(tid, st)
+        if getattr(self.s.app, "clients", None):              # (where somebody is playing they learn before anybody asks them for a house)
+            p = self.s.player.pos
+            here = self.town_at(p[0], p[2])
+            if here is not None and here["id"] not in self.dormant and not here["destroyed"]:
+                self.schooled(here)
 
     # ------------------------------------------------------------------ dormant towns (the largest worlds)
     def is_dormant(self, tid):
@@ -704,7 +771,7 @@ class TownRegistry:
             if self.wake_pool is None:
                 try:
                     ctx = multiprocessing.get_context("spawn")
-                    self.wake_pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=ctx) if attempt == 0 \
+                    self.wake_pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=ctx, initializer=pools.watch_parent) if attempt == 0 \
                         else cf.ThreadPoolExecutor(max_workers=1)
                 except Exception:
                     self.wake_pool = cf.ThreadPoolExecutor(max_workers=1)
@@ -719,7 +786,6 @@ class TownRegistry:
     def _retire_wake_pool(self):
         pool, self.wake_pool = self.wake_pool, None
         if pool is not None:
-            from ..core import pools
             pools.retire(pool)
 
     def _woken(self, tid, ent):
@@ -729,6 +795,9 @@ class TownRegistry:
         self.dormant.discard(tid)
         self._dormant_saved.discard(tid)
         self.buildings[tid] = ent
+        t = self.s.town_by_id.get(tid)
+        if t is not None and ent and int(t.get("gen", 1) or 1) >= 4:
+            t["sim_npcs"] = self.people_for(t, ent)
         for e in ent:
             self.by_key[e["key"]] = e
             for gx in range(e["x0"] // 32, e["x1"] // 32 + 1):
@@ -780,45 +849,125 @@ class TownRegistry:
 
     def shutdown(self):
         self._retire_wake_pool()
+        self._shut_school()
 
     def style_net(self, t):
         """The town's StyleNet, trained on its standing buildings the first time it is needed."""
         sn = self.styles.get(t["id"])
         if sn is not None:
             return sn
-        sn = BM.StyleNet(seed=hash64(self.s.seed, "style", t["id"]) & 0xffff)
-        try:
-            from ..build.palettes import palette
-            plan = plan_town(t, self.s.seed)
-            ents = {e["key"]: e for e in self.buildings.get(t["id"], [])}
-            samples = []
-            for i, pl in enumerate(plan["plots"]):
-                spec = pl.get("spec") or {}
-                if spec.get("kind") not in ("house", "shop", "workshop", "tavern", "manor", "shack", "farmhouse", "cafe", "noodle",
-                                            "konbini", "lodge", "clinic", "school", "library", "bank", "guildhall"):
-                    continue
-                pal = palette(spec.get("culture", "hearth"), spec.get("tier", 1), spec.get("variant", 0), spec.get("tech", 0.5))
-                e = ents.get("%s:%d" % (t["id"], i)) or {}
-                tgt = BM.style_target(dict(spec, floors=e.get("floors", 1)), None, pal)
-                dist = pl.get("district") or "residential"
-                dist = "commercial" if dist == "plaza" else dist
-                samples.append((BM.style_input(spec.get("culture", "hearth"), dist, spec.get("tier", 1)), tgt))
-            sn.train(samples, epochs=25, seed=hash64(self.s.seed, "styletrain", t["id"]) & 0xffff)
-        except Exception as ex:                                     # a town without a plan keeps an untrained eye
-            print("style net for %s: %s" % (t["id"], ex))
+        mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
+        if mother is not None:                                      # (founded while the world ran: it looks to where its people came from)
+            sn = BM.StyleNet.from_json(self.style_net(mother).to_json())
+        else:
+            sn = BS.style(t, self.s.seed, self._floors(t))
         self.styles[t["id"]] = sn
         return sn
+
+    def _floors(self, t):
+        out = {}
+        for e in self.buildings.get(t["id"], []):
+            try:
+                out[int(e["key"].rsplit(":", 1)[1])] = e.get("floors", 1)
+            except (ValueError, IndexError):
+                pass
+        return out
+
+    def schooled(self, t):
+        """Do the builders of this town know yet what it looks like?  If not they are learning it (ai/buildschool.py): in a process of its own, for the
+        world is not to stand still while they do."""
+        tid = t["id"]
+        g3 = self._gen3(t)
+        if tid in self.styles and (not g3 or tid in self.architects):
+            return True
+        mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
+        if mother is not None:
+            return self.schooled(mother)
+        fut = self.schooling.get(tid)
+        if fut is None:
+            if len(self.schooling) > 1:
+                return False                                        # (one after another)
+            try:
+                if self.school_pool is None:
+                    self.school_pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"), initializer=pools.watch_parent)
+                self.schooling[tid] = self.school_pool.submit(BS.school, t, self.s.seed, self._floors(t), g3)
+            except Exception as e:                                  # (no processes to be had here: then at once, as ever)
+                print("the builders' school is shut (%s)" % e)
+                self._shut_school()
+                return True
+            return False
+        if not fut.done():
+            return False
+        self.schooling.pop(tid, None)
+        try:
+            style, arch = fut.result()
+            self.styles.setdefault(tid, BM.StyleNet.from_json(style))
+            if arch is not None:
+                self.architects.setdefault(tid, BM3.ArchitectNet.from_json(arch))
+        except Exception as e:
+            print("the builders of %s learned nothing (%s)" % (tid, e))
+            self._shut_school()
+        if not self.schooling:
+            self._shut_school()
+        return True
+
+    def planned(self, t):
+        """Is the plan of a town at hand (build/city_engine.py kept_plan)?  If not, one of the processes that make the land draws it up - a second or
+        two for a metropolis, and nothing in the world is to stand still for that - and it is there when somebody asks again."""
+        key = plan_key(t, self.s.seed)
+        if has_plan(key):
+            return True
+        tid = t["id"]
+        fut = self.planning.get(tid)
+        if fut is not None and not fut.done():
+            return False
+        w = self.s.world
+        pool = w.pool if getattr(w, "pool_kind", None) == "process" else None
+        if pool is None:
+            return True                                            # (no processes to be had here: then at once, as ever)
+        try:
+            fut = self.planning[tid] = pool.submit(plan_town, dict(t), self.s.seed)
+        except Exception:                                          # (the world is closing, or the pool has broken)
+            self.planning.pop(tid, None)
+            return True
+
+        def put_by(f):
+            try:
+                keep_plan(key, f.result())
+            except Exception as e:
+                print("the plan of %s could not be drawn up (%s)" % (tid, e))
+        fut.add_done_callback(put_by)
+        return False
+
+    def _round_the_player(self, reach):
+        p = self.s.player.pos
+        return [t for t in self.s.towns if not t.get("destroyed") and t["id"] not in self.dormant
+                and math.hypot(t["x"] - p[0], t["z"] - p[2]) < t.get("r", 40) * 1.3 + reach]
+
+    def plan_here(self):
+        """While the world is being opened: the plans of the towns the player wakes in or next to."""
+        for t in self._round_the_player(100.0):
+            try:
+                kept_plan(t, self.s.seed)
+            except Exception:
+                errors.report("the plan of a town", who=t["id"])
+
+    def _shut_school(self):
+        pool, self.school_pool = self.school_pool, None
+        self.schooling.clear()
+        if pool is not None:
+            pools.retire(pool)
 
     def architect(self, t):
         """The town's ArchitectNet (generation 3), trained on its standing buildings the first time it is needed."""
         a = self.architects.get(t["id"])
         if a is not None:
             return a
-        a = BM3.ArchitectNet(seed=hash64(self.s.seed, "architect", t["id"]) & 0xffff)
-        try:
-            BM3.train_architect(a, t, plan_town(t, self.s.seed), hash64(self.s.seed, "archtrain", t["id"]) & 0xffff)
-        except Exception as ex:                                     # an untrained eye still designs, only less sure
-            print("architect net for %s: %s" % (t["id"], ex))
+        mother = self.s.town_by_id.get(t.get("mother")) if t.get("born") else None
+        if mother is not None:                                      # (a young village builds as the town its people came from does)
+            a = BM3.ArchitectNet.from_json(self.architect(mother).to_json())
+        else:
+            a = BS.architect(t, self.s.seed)
         self.architects[t["id"]] = a
         return a
 
@@ -879,6 +1028,11 @@ class TownRegistry:
                 st["history"].append({"t": self.s.clock.t, "text": "The people of %s %s" % (t["name"], text)})
                 self._log(t, "%s: technology %.2f - %s" % (t["name"], new, text))
         st["tech"] = round(new, 6)
+
+    @staticmethod
+    def spec_gen(t):
+        """The generation of the library's buildings a town puts up (3; 4 where towns lie on the land and are dressed by arch4)."""
+        return 4 if int(t.get("gen", 1) or 1) >= 4 else 3
 
     def _gen3(self, t):
         try:
@@ -950,7 +1104,7 @@ class TownRegistry:
         spec = {"kind": arch.kind, "arch": arch.id, "culture": t["culture"], "tier": tier, "tech": round(self.tech_of(t), 4), "w": w, "d": dd,
                 "crew": True, "seed": self.rng.randint(0, 10 ** 8), "variant": self.rng.randint(0, 99),
                 "residents": self.rng.randint(r[0], r[1]) if isinstance(r, (tuple, list)) else int(r),
-                "stations": stations, "name": (info["label"] if info else arch.label_for(t["culture"], t.get("tech", 0.4))), "gen": 3,
+                "stations": stations, "name": (info["label"] if info else arch.label_for(t["culture"], t.get("tech", 0.4))), "gen": self.spec_gen(t),
                 "district": lot.get("district"), "quarter": quarter}
         if t.get("era") not in (None, "mixed"):
             spec["era"] = t["era"]
@@ -978,6 +1132,12 @@ class TownRegistry:
         if st["projects"] or st["dev"] < 60 + 25 * st["level"]:
             return
         lots = [e for e in self.buildings.get(t["id"], []) if e["status"] == "lot"]
+        RW = getattr(self.s, "roadworks", None)
+        g4 = RW is not None and RW.enabled and self.spec_gen(t) >= 4
+        if g4:
+            if len(lots) < 2:
+                RW.want_lots(t, st)                       # (no ground left to build on: the council looks for some)
+            lots = [e for e in lots if RW.reached(e)]     # (a lot at the end of a lane that has not got there yet has to wait)
         missing, have, people, homeless = self._town_needs(t, st)
         built = [e for e in self.buildings.get(t["id"], []) if e["status"] == "built" and e.get("door")]
         allowed = set()
@@ -994,6 +1154,9 @@ class TownRegistry:
                 allowed.add("civic")
         if built and self._near_player(t, 160):
             allowed.add("addition")                       # improving what stands is done where someone can see it
+        fields = sum(1 for e in self.buildings.get(t["id"], []) if e.get("kind") == "field" and e["status"] in ("built", "construction"))
+        if g4 and lots and fields < 1 + people // 14 and (t.get("born") or st["stock"].get("food", 0.0) < 6.0 * people) and t.get("type") not in ("city", "metropolis"):
+            allowed.add("field")                          # (a young place feeds itself, and a hungry one breaks new ground)
         if not allowed:
             return
         f = BM.town_features(t, st, people, homeless, missing, len(have))
@@ -1005,6 +1168,8 @@ class TownRegistry:
             return self._start_addition(t, st, built, f, kidx, reason)
         store = None
         kind = "house"
+        if choice == "field":
+            kind = "field"
         if choice in ("store", "workshop", "civic"):
             pool = [m for m in missing if (choice == "workshop" and STORES[m]["kind"] == "workshop") or
                     (choice == "civic" and m in BM.CIVIC) or (choice == "store" and STORES[m]["kind"] != "workshop" and m not in BM.CIVIC)]
@@ -1016,9 +1181,16 @@ class TownRegistry:
                 kind = STORES[store]["kind"]
         info = STORES.get(store) if store else None
         # the lot: commercial streets for stores, residential ones for homes, nearest the centre first
+        if not lots:
+            return                                        # (no ground for it)
         pref = ("commercial", "civic") if store else ("residential", "poor", "rich")
-        lot = min(lots, key=lambda e: (0 if e.get("district") in pref else 1,
-                                       math.hypot((e["x0"] + e["x1"]) / 2 - t["x"], (e["z0"] + e["z1"]) / 2 - t["z"])))
+        site = None
+        if g4:
+            lot, why, sf, use, table = BM4.choose_lot(self, t, lots, kind, store, self.rng)
+            site = {"why": why, "f": sf, "use": use, "of": len(lots), "best": table}
+        else:
+            lot = min(lots, key=lambda e: (0 if e.get("district") in pref else 1,
+                                           math.hypot((e["x0"] + e["x1"]) / 2 - t["x"], (e["z0"] + e["z1"]) / 2 - t["z"])))
         w = max(7, min(12, lot["x1"] - lot["x0"] - 1 if lot["rot"] in (0, 2) else lot["z1"] - lot["z0"] - 1))
         dd = max(7, min(11, (lot["z1"] - lot["z0"] + 1 if lot["rot"] in (0, 2) else lot["x1"] - lot["x0"] + 1) - 3))
         # what the purse allows: the district's tier, lowered when the town is poor
@@ -1026,7 +1198,15 @@ class TownRegistry:
         if t.get("wealth", 0.4) < 0.3 or st.get("treasury", 0) < 300:
             tier = max(0, tier - 1)
         arch3 = None
-        if self._gen3(t):
+        if kind == "field":
+            from ..build.city_engine import FIELD_CROPS
+            lw = (lot["x1"] - lot["x0"] + 1) if lot["rot"] in (0, 2) else (lot["z1"] - lot["z0"] + 1)
+            ld = (lot["z1"] - lot["z0"] + 1) if lot["rot"] in (0, 2) else (lot["x1"] - lot["x0"] + 1)
+            crop = self.rng.choice(FIELD_CROPS.get(t["culture"], ["wheat"]))
+            spec = {"kind": "field", "culture": t["culture"], "tier": tier, "tech": round(self.tech_of(t), 4), "w": max(9, lw - 1), "d": max(9, ld - 2), "crop": crop, "seed": self.rng.randint(0, 10 ** 8),
+                    "variant": self.rng.randint(0, 99), "residents": 0, "stations": None, "name": "%s field" % crop.replace("_", " ").capitalize(), "gen": self.spec_gen(t), "district": lot.get("district"), "quarter": "farmland"}
+            rep = []
+        elif self._gen3(t):
             res3 = self._start_project3(t, st, choice, store, kind, lot, info, reason, kidx, f, homeless)
             if res3 is None:
                 return
@@ -1049,6 +1229,8 @@ class TownRegistry:
         proj = {"key": lot["key"], "spec": spec, "progress": 0, "started": self.s.clock.t, "builders": [], "store": store,
                 "kind": kind, "plan": choice, "kidx": kidx, "f": [round(v, 4) for v in f], "reason": reason, "design": rep[:3],
                 "homeless0": homeless, "subst": {}, "wait": None, "ahead": [], "claims": {}, "order": "storey"}
+        if site is not None:
+            proj["site_why"] = site
         if arch3 is not None:
             proj["arch"] = spec.get("arch")
             proj["crew_ever"] = []
@@ -1078,7 +1260,7 @@ class TownRegistry:
 
     def _start_addition(self, t, st, built, f, kidx, reason):
         """Improve a standing building: a lamp by the door, a bench, flowers under the windows (its own front yard)."""
-        plan = plan_town(t, self.s.seed)
+        plan = kept_plan(t, self.s.seed)
         streets = plan["streets"]
         occupied = set()
         for e in self.buildings.get(t["id"], []):
@@ -1119,10 +1301,11 @@ class TownRegistry:
         have = [e for e in lst if e.get("edge") and e["status"] == "lot"]
         if len(have) >= want:
             return have
-        plan = plan_town(t, self.s.seed)
+        plan = kept_plan(t, self.s.seed)
         y, R, cx, cz = plan["y"], plan["R"], plan["cx"], plan["cz"]
         streets = plan["streets"]
         rng = random.Random(hash64(self.s.seed, "edgelots", tid, len(lst)))
+        lie = lie_of(t) if "sy" in plan else None
         out = list(have)
         W, D = 13, 14
         tries = 0
@@ -1143,9 +1326,15 @@ class TownRegistry:
                     continue
                 if any((x, z) in streets for x in range(x0, x1 + 1, 2) for z in range(z0, z1 + 1, 2)):
                     continue
-                hs = [self.s.wm.column(x, z)[0] for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1), (mx, mz))]
-                if max(abs(h - y) for h in hs) > 2:
-                    continue
+                if lie is not None:
+                    # (generation 4: a lot lies as the land lies, where it is dry and not too steep)
+                    if not lie.dry(x0, z0, x1, z1, 1) or lie.fall(x0, z0, x1, z1) > 4.0:
+                        continue
+                    y = lie.y(mx, mz)
+                else:
+                    hs = [self.s.wm.column(x, z)[0] for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1), (mx, mz))]
+                    if max(abs(h - y) for h in hs) > 2:
+                        continue
                 # a path to the nearest street in front of the door must exist
                 near_street = min(((sx - mx) ** 2 + (sz - mz) ** 2 for (sx, sz) in list(streets)[::7]), default=10 ** 9)
                 if near_street > (R * 0.5) ** 2:
@@ -1183,7 +1372,7 @@ class TownRegistry:
             arch = next((CAT.ARCHETYPES[a] for a in want if CAT.ARCHETYPES[a].allowed(t["culture"])
                          and CAT.ARCHETYPES[a].min_size[0] <= w and CAT.ARCHETYPES[a].min_size[1] <= dd), CAT.ARCHETYPES["cottage"])
             bkind = arch.kind
-            spec.update({"kind": bkind, "arch": arch.id, "gen": 3, "quarter": lot.get("quarter") or "residential", "crew": True})
+            spec.update({"kind": bkind, "arch": arch.id, "gen": self.spec_gen(t), "quarter": lot.get("quarter") or "residential", "crew": True})
         if t.get("era") not in (None, "mixed"):
             spec["era"] = t["era"]
         if style:
@@ -1222,6 +1411,8 @@ class TownRegistry:
     def _sync_override(self, tid, proj, lot):
         st = self.state[tid]
         plot = {"x0": lot["x0"], "z0": lot["z0"], "x1": lot["x1"], "z1": lot["z1"], "rot": lot["rot"], "spec": proj["spec"]}
+        level = {"y": lot["y"]} if int((proj["spec"] or {}).get("gen", 1) or 1) >= 4 and lot.get("y") is not None else {}      # (the lot's own level: city4.py)
+        plot.update(level)
         # lots keep their original footprint; the blueprint footprint is placed inside with a front setback
         bw, bd = proj["spec"]["w"], proj["spec"]["d"]
         fw, fd = (bw, bd) if lot["rot"] in (0, 2) else (bd, bw)
@@ -1237,14 +1428,14 @@ class TownRegistry:
             ox, oz = lot["x0"] + sb, lot["z0"] + (lot["z1"] - lot["z0"] + 1 - fd) // 2
         plot.update({"x0": ox, "z0": oz, "x1": ox + fw - 1, "z1": oz + fd - 1})
         proj["plot"] = plot
-        if lot.get("edge"):
-            # a lot the town sold at its edge: not part of the original plan
+        if lot.get("edge") or lot.get("lane") or lot.get("new"):
+            # a lot the town sold at its edge, or staked out along a new lane: not part of the original plan
             st["overrides"][proj["key"]] = {"new": True, "plot": {"spec": proj["spec"], "progress": proj["progress"], "x0": plot["x0"],
                                                                   "z0": plot["z0"], "x1": plot["x1"], "z1": plot["z1"], "rot": rot,
-                                                                  "kind": proj["kind"]}}
+                                                                  "kind": proj["kind"], **level}}
         else:
             st["overrides"][proj["key"]] = {"spec": proj["spec"], "progress": proj["progress"], "x0": plot["x0"], "z0": plot["z0"],
-                                            "x1": plot["x1"], "z1": plot["z1"], "rot": rot, "kind": proj["kind"]}
+                                            "x1": plot["x1"], "z1": plot["z1"], "rot": rot, "kind": proj["kind"], **level}
         self._sync_progress(tid, proj)                 # (the order its progress counts in, and its substitutes)
         self.s.world.town_overrides[tid] = st["overrides"]
 
@@ -1379,7 +1570,7 @@ class TownRegistry:
             plot = proj["plot"]
             y = proj.get("y")
             if y is None:
-                y = proj["y"] = plan_town(t, self.s.seed)["y"]
+                y = proj["y"] = self.project_y(t["id"], proj)
             rx, rz = rotate_xz(x, z, bp.w, bp.d, plot["rot"])
             wx, wy, wz = plot["x0"] + rx, y + yy, plot["z0"] + rz
         w = self.s.world
@@ -1548,6 +1739,13 @@ class TownRegistry:
             c["t"] = self.s.clock.t
 
     # ------------------------------------------------------------------ what builders need to know about a site
+    def project_y(self, tid, proj):
+        """The level a project's ground floor is laid at: its lot's own (in a town of one level, the town's)."""
+        e = self.by_key.get(proj.get("key"))
+        if e is not None and e.get("y") is not None:
+            return int(e["y"])
+        return kept_plan(self.town(tid), self.s.seed)["y"]
+
     def world_cell(self, tid, proj, i):
         """World cell of block i of the project's order (None past the end)."""
         order, bp = self.project_order(proj)
@@ -1559,7 +1757,7 @@ class TownRegistry:
         plot = proj["plot"]
         y = proj.get("y")
         if y is None:
-            y = proj["y"] = plan_town(self.town(tid), self.s.seed)["y"]
+            y = proj["y"] = self.project_y(tid, proj)
         rx, rz = rotate_xz(x, z, bp.w, bp.d, plot["rot"])
         return (plot["x0"] + rx, y + yy, plot["z0"] + rz)
 
@@ -1749,7 +1947,7 @@ class TownRegistry:
         plot = proj["plot"]
         _, bp = self.project_order(proj)
         door = bp.meta.get("door") or (bp.w // 2, 1, 0)
-        y = proj.get("y") or plan_town(self.town(tid), self.s.seed)["y"]
+        y = proj.get("y") or self.project_y(tid, proj)
         rot = plot["rot"]
         # two cells out from the front wall, two to the side of the door
         for (lx, lz) in ((door[0] + 2, -2), (door[0] - 2, -2), (door[0] + 3, -1), (door[0] - 3, -1)):
@@ -1813,7 +2011,7 @@ class TownRegistry:
             plot = proj["plot"]
             y0 = proj.get("y")
             if y0 is None:
-                y0 = proj["y"] = plan_town(self.town(tid), self.s.seed)["y"]
+                y0 = proj["y"] = self.project_y(tid, proj)
             rot, ox, oz = plot["rot"], plot["x0"], plot["z0"]
             wcells = []
             for (x, yy, z, bid, meta) in order:                 # (world_cell for every block, without its lookups)
@@ -2136,6 +2334,7 @@ class TownRegistry:
         self._planner_learn(proj, reward)
         if proj.get("arch") and t is not None:
             self._learn_design3(t, proj, bp, (lot or {}).get("beauty", 0.5))
+        self._learn_site4(t, st, proj, lot)
         self._log(t, "%s: finished %s (reward %.2f)" % (t["name"], (lot or {}).get("label") or proj["kind"], reward))
         if proj.get("owner") and lot is not None:
             lot["owner"] = proj["owner"]
@@ -2170,6 +2369,27 @@ class TownRegistry:
             self.architect(t).learn(x, bp.meta.get("massing"), bp.meta.get("roof"), bp.meta.get("floors", 1), beauty)
         except Exception as ex:
             print("architect learning for %s: %s" % (t["id"], ex))
+
+    def _learn_site4(self, t, st, proj, lot):
+        """Generation 4: what came of building there teaches the town where to build (ai/buildmind4.SiteNet), and the house gets its
+        step out to the lane."""
+        if t is None or lot is None:
+            return
+        try:
+            sw = proj.get("site_why")
+            if sw:
+                BM4.site_net(self, t).learn_lot(sw["f"], sw["use"], 0.35 + 0.65 * float(lot.get("beauty") or 0.4))
+            RW = getattr(self.s, "roadworks", None)
+            if RW is not None and lot.get("lane"):
+                RW.doorstep(t["id"], lot)
+                w = RW.find(t["id"], lot["lane"])
+                mine = [self.by_key.get(k) for k in (w or {}).get("lots") or ()]
+                if w is not None and mine and sum(1 for e in mine if e and e.get("status") == "built") * 2 >= len(mine) and not w.get("taught"):
+                    w["taught"] = True                          # (half its houses stand: it was good ground)
+                    fine = [float(e.get("beauty") or 0.4) for e in mine if e and e.get("status") == "built"]
+                    BM4.site_net(self, t).learn_lane(w["f"], 0.4 + 0.6 * sum(fine) / len(fine))
+        except Exception:
+            errors.report("what a town learns of its ground", what=(lot or {}).get("key"))
 
     def _word_signs(self, tid, proj, lot, bp, plot, y):
         """The sign over the door of a building the town has just finished is worded by whoever keeps it: the name
@@ -2214,8 +2434,6 @@ class TownRegistry:
         is served the moment it is read) are told of every block, and path searches forget what they knew of it."""
         self._apply_later(chunk)
         waiting = (chunk.cx, chunk.cz) in self._replay_index()
-        if not chunk.touched and not waiting:
-            return
         key = [chunk.cx, chunk.cz]
         here = (getattr(self.s.world, "chunks", None) or {}).get((chunk.cx, chunk.cz)) is chunk
         changed = []
@@ -2233,10 +2451,9 @@ class TownRegistry:
                     if not rec["chunks"]:
                         replay.remove(rec)
                     self.__dict__.pop("_replay_at", None)
-            if not chunk.touched:
-                continue
-            for proj in st.get("projects", []):
+            for proj in st.get("projects", []):       # (one just generated has what was built until its generator was asked)
                 changed += self._replay(chunk, proj)
+        chunk.sited = True
         if changed:
             self._tell(chunk, changed)
 
@@ -2251,9 +2468,29 @@ class TownRegistry:
 
     _SNOW = B.bid("snow_layer")
 
+    @classmethod
+    def _site_id(cls, proj):
+        return "%s|%s|%s" % (proj.get("key"), proj.get("started"), cls.order_of(proj))
+
+    def mark_sites(self, chunk):
+        """A chunk is about to be saved: how far the crews at work in it have got goes into its save, so that only what they build
+        after that is laid into it when it is read again (_replay) - what anybody has set down in an unfinished house, or
+        taken out of it, stays as it was."""
+        if not chunk.sited:
+            return                                    # (just arrived: what was built meanwhile is not in it yet - it keeps the marks it came with)
+        x0, z0 = chunk.cx * CS, chunk.cz * CS
+        marks = {}                                    # site: [how far, the blocks laid ahead of that]
+        for st in self.state.values():
+            for proj in st.get("projects", ()):
+                plot = proj.get("plot")
+                if plot and plot["x1"] + 20 >= x0 and plot["x0"] - 20 <= x0 + 15 and plot["z1"] + 20 >= z0 and plot["z0"] - 20 <= z0 + 15:
+                    marks[self._site_id(proj)] = [int(proj.get("progress") or 0), [int(i) for i in proj.get("ahead") or ()]]
+        chunk.marks = marks or None
+
     def _replay(self, chunk, proj):
         """Lay the part of a project's progress that falls in this chunk straight into it, where it is not as built
-        already.  Returns the cells changed [(lx, y, lz)]."""
+        already: what was built since the chunk was saved (mark_sites; a save from before those marks: all of it).
+        Returns the cells changed [(lx, y, lz)]."""
         x0, z0 = chunk.cx * CS, chunk.cz * CS
         plot = proj.get("plot")
         if not plot or plot["x1"] + 20 < x0 or plot["x0"] - 20 > x0 + 15 or plot["z1"] + 20 < z0 or plot["z0"] - 20 > z0 + 15:
@@ -2264,12 +2501,18 @@ class TownRegistry:
         out = []
         order, bp = self.project_order(proj)          # (in the order its progress counts in)
         subst = proj.get("subst") or {}
-        for (x, yy, z, bid, meta) in order[:proj["progress"]]:
+        marks = chunk.marks or {}
+        since, had = marks.get(self._site_id(proj)) or marks.get("gen:%s" % proj.get("key")) or (0, ())
+        done, had = min(len(order), int(proj["progress"])), set(had)
+        for i in [i for i in range(since, done) if i not in had] + [i for i in proj.get("ahead") or () if done <= i < len(order) and i not in had]:
+            x, yy, z, bid, meta = order[i]
             rx, rz = rotate_xz(x, z, bp.w, bp.d, plot["rot"])
             wx, wz = plot["x0"] + rx, plot["z0"] + rz
             if x0 <= wx < x0 + CS and z0 <= wz < z0 + CS:
                 lx, wy, lz = wx - x0, y + yy, wz - z0
                 cur = chunk.get(lx, wy, lz)
+                if B.CONTAINER[cur] and players_box(chunk.tile(lx, wy, lz), self.s.player.id):
+                    continue                          # (somebody keeps their things in it)
                 want = bid
                 if bid:
                     if cur in self._accepted(bid, proj):

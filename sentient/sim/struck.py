@@ -186,7 +186,7 @@ def down(mgr, n, now, secs):
         n.down_t = now
     n.d["kd"] = round(max(float(n.d.get("kd") or 0.0), now + secs), 2)
     n.sitting = None
-    n.crouch = False
+    n.crouch = n.crawl = False
 
 
 def goes_down(n, now):
@@ -237,7 +237,7 @@ def _moved(mgr, n, dt):
     """The shove carrying them on: how fast it still has them, and whether a wall stopped it."""
     p = getattr(n, "push_v", None)
     n.vel[0], n.vel[2] = (p[0], p[1]) if p else (0.0, 0.0)
-    pos, v, og, wall = nav.move_entity(mgr.s.world, n.pos, n.vel, dt, h=nav.DUCK_H if n.crouch else nav.STAND_H)
+    pos, v, og, wall = nav.move_entity(mgr.s.world, n.pos, n.vel, dt, h=nav.height_of(n))
     n.pos, n.vel, n.on_ground = pos, v, og
     if p:
         sp, f = math.hypot(*p), math.exp(-dt / PUSH_TAU)
