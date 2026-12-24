@@ -7,7 +7,7 @@
    "title": "WP-D6.4 `mindseye` - Mind's-Eye Lathe",
    "device": "mindseye",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye/from_coordinator.md in full, its newest entry first. The scratchpad /tmp/claude-0/s/066931837401/scratchpad is shared: use only a folder of your own name in it."
   }
  },
  "id": "d6-mindseye",
@@ -41,5 +41,5 @@
  "branch": "fp/d6-mindseye",
  "head": "25a012115dcdf22c055850c205a692c89360a2d9",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:58Z"
+ "as_of": "2026-12-24T00:11Z"
 }

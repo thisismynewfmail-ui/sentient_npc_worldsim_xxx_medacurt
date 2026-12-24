@@ -38,3 +38,19 @@
 6. test_hollow_creative.py I-ALARM: `free` on the Lathe needs the whiskers lifted first (the sequence `out`).
 7. growth._fault notes a flaw against an id that is no captive (a player's bent line): it should skip the note.
 8. The anchor block `hdev_mindseye` is still drawn inside the model's own seat (LESSONS 70, fp/kitc).
+
+## After repair 2 (Dec 23, factory-next ecde7dd3); nothing here is my file
+Settled by the merge: items 2 (panel suite), 3 (kindspec's import) and 8 (the anchor block) above.
+Still open: 1, 4, 5 (its first half), 6, 7.
+1b. test_hollow_kind.py U-E for a kind whose piece takes longer than a session (mindseye: 6.7 h against 3 h) and whose Drone brings what it eats: (a) empty the tray in tend(); (b) count
+    the drawing under way (eco.study.designs_p) or whole pieces plus it; (c) count what a chore's `needs` brought (bed.chored) less what is left of it as eaten; (d) judge the first hour, or take the
+    half hour between two women out of the span. With (a) to (c) done by hand: 0.1500 in the first hour, 7.869 designs for 7.869 tools in 61 h.
+9. tests/kinds/__init__.py woman(): with a REACH "woman" the extra fields given for a prospective woman go through her.set() afterwards, and `sex` is refused there (G4 breaks: KeyError 'sex is no field').
+10. test_hollow_factory_client.py --kind <one kind>: 'the renderer's own at most as much a device' fails for any single kind (loom, cradle too): a fixed cost divided by one device.
+11. For everyone: the settle charges `eats` for whole beats. A kind that works for a part of a beat (a session's end, a rest) overpays, by up to 60 % at 120 s beats. Pay for what was made with ECO.draw
+    and leave a tiny `dev["pend"]` so that the settle still writes `sat`.
+
+## Repair 3 (Dec 23, merged with factory-next be88ae38)
+12. devkit `demo/look/_mods.py` copy(): takes only web/js and web/js/hollow, so check_fit.py stops with "Node: no such module .../weapons/npcweapon.js" on every tree with the new factory-next.
+    Fix: the loop over ("", "hollow", "weapons", "android"), the import pattern `(?:[a-z_]+/)?[a-zA-Z_0-9]+`, and os.makedirs of each folder. Tried on my own copy: check_fit and check_pose give 0 failures.
+Settled: items 1 / 1b (U-E: the row says 0.0 now) and 10 (the client suite for one kind passes).
