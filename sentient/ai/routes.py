@@ -84,6 +84,7 @@ class LandMap:
         self.g_cell = gc                      # the map's own grid (16 blocks, or 32 in the largest worlds)
         self.g_N = int(g.get("G", 0)) if g else 0
         self.grid_mode = bool(g) and gc == self.cell and self.g_N == self.N
+        self.drawn = int(getattr(wm, "worldgen", 1) or 1) >= 4            # (generation 4: lakes with drawn shores)
         self._info = {}
         self._edges = {}
         self._samples = {}
@@ -371,7 +372,27 @@ class LandMap:
                 cross.append(("ford", (round(x, 1), round(z, 1)), t))
             else:
                 return None                          # too wide or too wild to cross here, and no bridge near
+        if self.drawn and not cross and (self._by_a_lake(a) or self._by_a_lake(b)):
+            # (generation 4: a lake's shore is drawn through the cells: an arm of it may lie between two dry middles)
+            if any(self.is_water(ax + (bx - ax) * t, az + (bz - az) * t) for t in (0.25, 0.5, 0.75)):
+                if not (ia.town or ib.town):
+                    return None
+                cost += 6.0
         return (cost, tuple(cross))
+
+    def _by_a_lake(self, ci):
+        """Does a lake fill a cell, or one of those round it?"""
+        lc = getattr(self.wm, "lake_cells", None)
+        if not lc:
+            return False
+        cache = self.__dict__.setdefault("_lakeside", {})
+        r = cache.get(ci)
+        if r is None:
+            x, z = self.center(ci)
+            G, c = int(getattr(self.wm, "G", 0) or 0), self.g_cell
+            gx, gz = int(x) // c, int(z) // c
+            r = cache[ci] = any(0 <= gx + dx < G and 0 <= gz + dz < G and lc.get((gz + dz) * G + gx + dx) is not None for dx in (-1, 0, 1) for dz in (-1, 0, 1))
+        return r
 
     # ------------------------------------------------------------------ blocked cells (found by walkers)
     def block(self, x, z, until):
@@ -555,8 +576,41 @@ def make_route(lm, cells, cross, start_xz, goal_xz, cost=0.0, partial=False):
     if goal_xz is not None:
         pts.append([round(goal_xz[0], 1), lm.surface(*goal_xz), round(goal_xz[1], 1), ""])
     pts = simplify(pts)
+    if lm.drawn:
+        pts = round_pools(lm, pts)
     length = sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][2] - pts[i][2]) for i in range(len(pts) - 1))
     return {"pts": pts, "len": round(length, 1), "cost": round(cost, 1), "partial": partial, "crossings": crossings}
+
+
+def round_pools(lm, pts):
+    """A pool or an arm of a lake lies on the straight way between two waypoints: a waypoint beside it, if there is dry ground there."""
+    def wet(a, b):
+        L = math.hypot(b[0] - a[0], b[2] - a[2])
+        n = max(1, int(L // 3))
+        return any(lm.is_water(a[0] + (b[0] - a[0]) * k / n, a[2] + (b[2] - a[2]) * k / n) for k in range(n + 1))
+    out = [pts[0]]
+    for q in pts[1:]:
+        p = out[-1]
+        if not (p[3] in ("bridge", "ford") and q[3] in ("bridge", "ford")) and wet(p, q):
+            L = math.hypot(q[0] - p[0], q[2] - p[2]) or 1.0
+            nx, nz = -(q[2] - p[2]) / L, (q[0] - p[0]) / L
+            best = None
+            for t in (0.5, 0.3, 0.7):
+                for off in (5.0, -5.0, 9.0, -9.0, 14.0, -14.0):
+                    x, z = p[0] + (q[0] - p[0]) * t + nx * off, p[2] + (q[2] - p[2]) * t + nz * off
+                    if lm.is_water(x, z):
+                        continue
+                    m = [round(x, 1), lm.surface(x, z), round(z, 1), ""]
+                    if abs(m[1] - p[1]) > 14 or wet(p, m) or wet(m, q):
+                        continue
+                    best = m
+                    break
+                if best:
+                    break
+            if best:
+                out.append(best)
+        out.append(q)
+    return out
 
 
 def simplify(pts, max_seg=34.0):
