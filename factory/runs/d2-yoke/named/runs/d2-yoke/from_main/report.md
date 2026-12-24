@@ -1,3 +1,44 @@
+# WP-D2.1 Twin Yoke: report after repair round 2
+
+Both findings of the re-verdict were real and are fixed. Her knees stay inside a long skirt at all three heights, and the wear forecast under an eased bias now has a check that catches its loss. A narrow robe can still show up to 1 cm of knee, and tall boots show through long skirts: that comes from the shared skirt code in person.js, and a tested one-line fix is routed in needs.md 26. Two suites are still red (ground and cantor2); both are explained below.
+
+## Acceptance (final head ddc66c88)
+- **test_hollow_kind --kind yoke**: PASS (U-E water and heat are green with the newest runner)
+- **test_hollow_kind --kind yoke --world**: PASS: 17 ok, a real session (first time this could be run)
+- **test_hollow_kind --live**: PASS
+- **panel_kind, panel, controls_fuzz, minds2 (--kind yoke), captive_mind --no-world**: PASS
+- **lines, words, devices, shaders, standins, registry, chores, economy, safety, nopreg, kept, seams, background, hive_gen, hive_gen2**: PASS
+- **test_hollow_people --kind yoke (browser), test_hollow_factory_client (all kinds)**: PASS. factory_client with --kind crashes on factory-next too (needs.md 27)
+- **Client check (run.py), check_mind, check_fit at both places, check_pose**: PASS. check_pose ran before the second merge; pose_yoke.js has not changed since
+- **test_hollow_cantor2 --kind yoke**: RED: 2. defy_with is wave order (no gentler rest kind is live yet). The A12 timing is 3.04 ms against 3.0 in the timed lane; factory-next gives 3.29
+- **test_hollow_ground**: RED: 5 lines; factory-next has 6, but not the same ones. With the Yoke live the medium harvest hive's lowest bank is 0.44 (it passes without the Yoke) and the archive hive's 0.26 (0.50 without). Cause not traced (needs.md 28)
+- **Mutations**: Bias taken out of the wear time: 'one step and 400: her strain' turns red. Awake test taken out of the drink's offer: 'the offer itself asks' turns red. Unmutated: green
+- **Pictures**: Read: the verifier's c8 sheet again (long skirt, 3 heights, 4 states), the device sheet on the final model, the holds sheet, panel sheets main, failing and seq. Not read: fx, together, the empty panel, stand-ins
+- **Ownership, signatures, worktree**: CLEAN (7 files); all commits carry a signature; worktree clean
+- **test_hollow_floor2, test_hollow_castes2, balance**: NOT RUN this round: not in factory-next
+
+## Deviations
+1. The verifier proposed a limit of 0.107; the deepest stroke is 0.080 of her leg (ordinary 0.068, let off 0.048) and the beam swings 0.006 rad, because at 0.107 robes and stockings still showed. The stroke is therefore smaller again, about 7 cm at each end; it can grow back once needs.md 26 is in. 2. No `in`/`out` points for the loading arm: the Yoke has no tray, its cisterns are lidded and caged, and its water leaves by the main through the floor. 3. As before: the beam moves in a dark hall (needs_power False), for the coordinator to confirm.
+
+## Blocked
+Nothing stops the branch. For others: needs.md 26 (shared skirt), 27 (suite crash), 28 (deck banks), and the coordinator's word on the beam in the dark.
+
+## Findings
+FINDING 1 (knees through the skirt): real. Skin pixels in the skirt, carrying / hanging: 30/31 before at 1.92 m, 1/3 now; 8/11 before at 1.67 m, 1/1 now; the 8 left at 1.50 m hanging lie in one row at the waistband, and the sheet shows no knee. Measured over 60 garments, the leg still stands before the cloth in some, by up to 1 cm of skin and 3 cm of boot in robes: Skirt.update leaves out the knee's lower front corner. With the one-line fix in a scratch copy none of the 60 shows anything, even at 0.107.
+FINDING 2 (no check for the eased bias in one long step): real. tests/kinds/yoke.py now compares one step with 400 for strain and water, within 1 %; the mutant fails on strain.
+THE VERIFIER'S SIDE NOTES: the drink's offer now has its own check; the false comment 'one tooth a stroke' is gone. Dim seams of light at 45-60 m: left, the far model's 4 draws are used up.
+ALSO: the page now names the clearer sign of who carries (the other hangs her head), since the knees differ less. LESSON 139 (a shader's speed summed up): already done in this kind.
+The work was begun by a stopped agent (the first two commits after the merge); I reviewed it, kept it, and re-ran its proofs. factory-next gained one commit (90af7d5a, society.py) after my last merge; it is not in the branch.
+
+## Commits of this round
+- 07bfefd2150962aeb3b2d419f8e708e71a0e9c72
+- 16447e7ced1cb387c59efcf215893be0f81b901c
+- a11726415e9f28c59317289dfa73fb9303cde856
+- 76b76316b10b424c5fca4c6fdf2c636ba3345197
+- f28b1425e0455b74f17b1439c676fb476e22818a
+- ddc66c88c286aa7b47de16cc485c06599659f63c
+
+# After repair round 1 (kept for the record; superseded above)
 # WP-D2.1 Twin Yoke: report after the repair round
 
 Every finding of the two verdicts was checked: all but one are fixed, and night legibility between about 45 and 60 m is only partly cured. The repair also found four faults no verdict had named; the worst laid the west bar on a woman standing alone at the east end. Not all suites are green: 7 suites and the client check still exit 1, for causes outside this package or, in the client check, by design.
