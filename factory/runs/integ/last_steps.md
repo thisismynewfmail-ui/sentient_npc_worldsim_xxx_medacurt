@@ -1,111 +1,80 @@
-# integ: the last steps of the agent that had not finished (stage: build; run wf_3241094e-0fc; written 2026-12-23T23:57Z)
+# integ: the last steps of the agent that had not finished (stage: build; run wf_554f3cb5-392; written 2026-12-24T23:48Z)
 
-## agent ab3a3f20d9258559c
+## agent a833e211a8255dd8e
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$S/runs/integ/logs; cat $L/*bigfound*.log | cut -c1-250; grep -n "hang as the cloth does" -B25 tests/test_hollow_chores.py; grep -n "zf\b\|long_skirt" tests/test_hollow_chores.py | head -20; grep -h "^FAIL on her side" $L/2349*chores* | cut -c1-2500; git log --oneline a6a77a1d..HEAD -- web/js/person.js web/js/hollow | head -20; cut -c1-60 $S/out/integ/tmp/light2.txt
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; git diff a6a77a1d HEAD --stat -- web/js | tail -30; git diff a6a77a1d HEAD -- web/js/person.js | head -400
-- GOT   # hrun integ heavy 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/bigfound.py 4242 / # cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/wt30  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/wt30  queued 20
-- GOT   <persisted-output> / Output too large (30.8KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/6abd2c86-d446-51ab-b4f5-58d96b7217a4/tool-results/b3xcj1zih.txt /  / Preview (first 2KB): /  web/js/weapons/barred.js       |  18
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; git diff a6a77a1d HEAD -- web/js/person.js web/js/clothes*.js web/js/character*.js web/js/outfit*.js | grep -n -i "skirt\|floor\|hang\|flare" | cut -c1-260; grep -n -i "skirt" web/js/person.js | cut -c1-220 | head -70; sed -n 455,500p tests/test_hollow_chores.py | cut -c1-330
-- GOT   36: // ----------------------------------------------------------------------------- skirts / 41: class Skirt { / 49:@@ -379,8 +394,8 @@ class Skirt { / 60:@@ -403,7 +418,7 @@ class Skirt { / 64:-  // a: { fwd, back, spread } leg angles (radians), sit 0..1, lie 0..1 (
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 383,505p web/js/person.js; sed -n 1590,1620p web/js/person.js; git diff a6a77a1d HEAD -- web/js/person.js | grep -n "class Skirt" -A115 | cut -c1-260 | head -120; git log --format='%h %an %s' -L421,460:web/js/person.js a6a77a1d..HEAD -s | head; sed -n 1109,1125p tests/test_hollow_chores.py
-- GOT   class Skirt { /   constructor(p, mat, B) { /     this.p = p; this.B = B; /     const segs = p.len - p.topY > B.thighLen + 0.6 ? 3 : 1; /     this.segs = segs; /     this.geo = new THREE.BufferGeometry(); /     const quads = 4 * segs * 2; /     this.pos = new Float32Array(qu
-- SAID  Main's skirt now goes round the kneecap (`legHalf * 0.8`) and its hem is computed from there. I'll measure where her knees really are, so I can tell whether the cloth is wrong or the bound is.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; git show 255cc457 --stat | tail -12; git show 255cc457 -- web/js/person.js tests/test_hollow_chores.py | head -80
-mkdir -p $S/out/integ/skirt; python3 - <<'EOF'
-import re
-s=open('tests/test_hollow_chores.py').read()
-s=s.replace("R.cradle.push({ cloth: bottom || top, h, md,","const kn=Math.min(m.j.kneeL.getWorldPosition(v).z,m.j.kneeR.getWorldPosition(v).z), an=Math.min(m.j.ankleL.getWorldPosition(v).z,m.j.ankleR.getWorldPosition(v).z);\n    console.error('CR',bottom||top,h,md,'zf',zf.toFixed(3),'zb',zb.toFixed(3),'knee',kn.toFixed(3),'ankle',an.toFixed(3),'fwd',m.cu
-- GOT   docs/testing.md                 |  4 ++-- /  sentient/hollow/__init__.py     | 15 +++++++++++++-- /  sentient/hollow/cantor.py       | 15 +++++++++++---- /  sentient/sim/interact.py        |  3 ++- /  sentient/sim/npcs.py            | 28 +++++++++++++++++++++++----- /  
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$S/out/integ/skirt/t.py; sed -n 895,932p tests/test_hollow_chores.py
-sed -i "s|^ROOT = .*|ROOT = os.getcwd()|" $T; python3 - <<EOF
-p="$T"; s=open(p).read()
-s=s.replace("        if r.returncode","        print(r.stderr[-9000:])\n        if r.returncode",1); open(p,'w').write(s)
-EOF
-PYTHONDONTWRITEBYTECODE=1 timeout 110 python3 -B $T 2>&1 | grep "^CR\|^FAIL\|Trace" | cut -c1-220; cut -c1-60 $S/out/integ/tmp/light2.txt | tail -5; cat $(ls -t $S/runs/integ/logs/*bigf*|head -1) | tail -n +4 | cut -c1-200
-- GOT   with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f: /         f.write(RUN_JS.replace("import('three')", "import('%s')" % three)) /  /  / def clothes(): /     from sentient.items import clothing /     return clothing.client_templates() /  /  / def main(): /     t0
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$S/out/integ/skirt/t.py; git log --format='%h %an %ad %s' -S'lap: !turned' HEAD -- web/js/person.js; git log --format='%h %s' -S'lap: !turned' -m --first-parent HEAD -- web/js/person.js; grep -rn "lap\b" docs/*.md tests/test_hollow_people.py tests/*.py 2>/dev/null | grep -i "skirt\|cloth" | cut -c1-240 | head
-cp web/js/person.js $S/out/integ/skirt/person.orig.js
-sed -i 's/lap: !turned }/lap: true }/' web/js/person.js; PYTHONDONTWRITEBYTECODE=1 timeout 100 python3 -B $T 2>&1 | grep "^FAIL" | grep -v "along the way" | cut -c1-420; PYTHONDONTWRITEBYTECODE=1 timeout 1
-- GOT   ecdb449a Claude Tue Dec 22 10:15:54 2026 +0000 Arsenal: people fight as well as they know how, and see it through / 4b44e368 Merge factory-next (be88ae38: the owner's main with the arsenal and the androids) into fp/integ / FAIL on her side in the Hush Cradle (her 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$S/out/integ/skirt/t.py
-python3 - <<EOF
-p="$T"; s=open(p).read()
-s=s.replace("'legD',","'body',(()=>{let b=Infinity;for(const J of ['kneeL','kneeR','hipL','hipR'])m.j[J].traverse((o)=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position&&!m.skirts.some((q)=>q.mesh===o)){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);b=Math.min(b,v.z);}}});return b.toFixed(3);})(),'legD',",1)
-s=s.replace("print(r.stderr[-9000:])","open(os.environ['CROUT'],'w').write(r.stderr)")
-open(p,'w').write(s)
-EOF
-ru
-- GOT   == asis / grep: /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/skirt/asis.txt: No such file or directory / == lap / grep: /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/skirt/lap.txt: No such file or directory / 47-         const sg = clamp(a.shi
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$S/out/integ/skirt/t.py; CROUT=$S/out/integ/skirt/asis.txt PYTHONDONTWRITEBYTECODE=1 timeout 110 python3 -B $T 2>&1 | grep -v "^ok" | tail -5 | cut -c1-400; grep -n "CROUT\|if r.returncode" $T; uptime
-- GOT   (the transit car's 0.11 m seat: the lowest hem [0.0421, 0.0468, 0.0519, 0.0141, 0.0157, 0.0173] m, her soles [0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003] m) / FAIL nothing failed along the way (['CR long_skirt 1.5 endure zf -0.430 zb 0.273 knee -0.269 ankle 
-- SAID  Her own knee front sits at -0.393 m at a height of 1.5 m, so the flat 0.45 m bound is about as small as her body. I'll get the whole table.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; T=$S/out/integ/skirt/t.py
-python3 - <<EOF
-import re
-p="$T"; s=open(p).read()
-s=s.replace("console.error('CR',","(R.dbg=R.dbg||[]).push(['CR',").replace("(m.B.legD/2*0.059).toFixed(3));","(m.B.legD/2*0.059).toFixed(3)].join(' '));")
-s=s.replace('        Sk = res["skirt"]\n','        Sk = res["skirt"]; print("\\\\n".join(Sk["dbg"]))\n',1)
-open(p,'w').write(s)
-EOF
-run(){ echo "== $1"; PYTHONDONTWRITEBYTECODE=1 timeout 100 python3 -B $T 2>/dev/null | grep "^CR" | awk '{print $2,$3,$4,"zf",$6,"zb",$8,"body",$18,"ahead of body",$18-$6}'; }
-run asis; sed -i 's/lap: !turned
-- GOT   == asis / long_skirt 1.5 endure zf -0.424 zb 0.264 body -0.389 ahead of body 0.035 / long_skirt 1.5 limp zf -0.426 zb 0.264 body -0.387 ahead of body 0.039 / long_skirt 1.5 panic zf -0.431 zb 0.274 body -0.393 ahead of body 0.038 / long_skirt 1.67 endure zf -0.474 zb 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory
-git show fp/wp26:tests/test_hollow_chores.py | grep -n 'zf"\] <' 
-python3 - <<'EOF'
-p="tests/test_hollow_chores.py"; s=open(p).read()
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 36,48p /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-drover/needs.md; grep -n "MED_DOWN\|def compare\|compare(\|def twin_check\|began\|start" tests/hivetwin.py; grep -n "def compare" -A75 tests/hivetwin.py; grep -rn "compare(" tests/*.py | grep -i "twin\|HT\." ; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp/*.out | grep "rc=[1-9]"; tail -2 /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp/lightA.out
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; grep -n "def twin_check" -A70 tests/hivetwin.py; grep -n "def self_test\|def selftest" -A60 tests/hivetwin.py | head -120
+- GOT   334:def self_test(seed=5): / 335-    from sentient.hollow import economy as ECO / 336-    from sentient.core import errors / 337-    t0 = time.time() / 338-    nerr = len(errors._seen) / 339-    print("-- the twin-hive harness: a harmful lever is caught, a neutral one i
+- GOT   ## Second half of the repair round (merged with factory-next of 12:43 and after; this replaces what is said above where they differ) / - Settled by the merge: test_hollow_safety, framework2, minds2, controls_fuzz (S4 runs), cantor2, kind --world are green with t
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 84,188p tests/hivetwin.py; sed -n 394,440p tests/hivetwin.py; grep -rn "HT\.\|hivetwin" tests/test_hollow_panel_kind.py tests/test_hollow_controls_fuzz.py tests/test_hollow_kind.py | head -20
+- GOT   took off the roster, a record lost).""" /     mgr = H.s.npcs /     sm = mgr.index.get(nid) /     n = mgr.active.get(nid) /     alive = sm is not None and bool(sm.get("alive", True)) and (n is None or bool(getattr(n.body, "alive", True))) /     if nid in (hive.get("capti
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; python3 - <<'E'
+p="tests/hivetwin.py"; s=open(p).read()
 def sub(a,b):
     global s
-    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
-sub("""zb = Math.max(zb, v.z); } }
-    R.cradle.push({ cloth: bottom || top, h, md, skirts: m.skirts.length, zf: +zf.toFixed(3), zb: +zb.toFixed(3) });""",
-"""zb = Math.max(zb, v.z); } }
-    let kf = Infinity;                                       // (how far her own legs reach before her, the shoes with them)
-    for (const J of ['hipL', 'hipR', 'knee
-- GOT   1546:        flare = [r for r in cr if r["zb"] > 0.40 or r["zf"] < -0.45] / integ test_hollow_chores rc=0 14s fails=0 log=/tmp/claude-0/ / ok   on her side in the Hush Cradle (her whole figure turned) the floor rule is off: a long skirt and a gown hang as the clot
-- SAID  The check is green, and red against the fault it guards (0.30 m past her knees). I'll commit it and tell WP-26, whose branch still carries the old bound.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory
-git add tests/test_hollow_chores.py; git commit -q -F - <<'EOF'
-Hollow chores suite: the cradle's skirt is judged against her own knees
+    assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+sub('''# lower is worse
+''','''# lower is worse
+FITNESS = ("tone",)                                                      # ... but a gain forgone is no harm: compare()
+''')
+sub('''    if lever is not None:
+        lever(H, hive)
+    worst =''','''    start = harm(H, hive, roster)                      # (everyone as the window finds her, before the lever)
+    if lever is not None:
+        lever(H, hive)
+    worst =''')
+sub('''    return {"end": end, "worst": worst, "power"''',''
+- GOT   integ hivetwin rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234445_12481_hivetwin.log / integ test_hollow_panel_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234449_12590_test_holl
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; git add tests/hivetwin.py; git commit -q -F - <<'E'
+Hollow twin harness: fitness a machine would have given her is no harm when it is stopped
 
-The owner's main draws a long skirt round the front of a bent knee, where it used to cut through the kneecap. Curled in the
-Hush Cradle her knees reach 0.39 m (at 1.50 m) to 0.48 m (at 1.85 m) before her, so the fixed 0.45 m failed the cloth for
-covering her. The flare is measured past her own legs now, 0.08 m allowed; with the floor rule on for a turned figure it is
-0.30 m and the check is red, as before.
+The Drover's Ring walks tone into its women, so any act of the player's that stopped the round (ease, lock, override) was called
+harm: her twin went on gaining. She is worse now only below the tone she had as the window began; every other field, a bone's
+mending too, is compared as before. The self-test holds all three.
 
-Co-Authored-By: Claude Op
-- GOT   1 / 522bd17d Hollow chores suite: the cradle's skirt is judged against her own knees /   // the build in small steps (CLIENT 3.8's budget: the frame gives it 3 ms and a step always runs): the same plan's /   // network made again a step at a time, each step timed /   
-- SAID  Decks times every build step by the wall clock, once. I'll give it the same treatment as B6: build the same network several times and count each step at its least.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory
-python3 - <<'EOF'
-p="tests/test_hollow_decks.py"; s=open(p).read()
-a="""  // network made again a step at a time, each step timed
-  { const HN = Object.getPrototypeOf(net).constructor, n2 = new HN(C, DECKS.plan('hs')), st = [];
-    while (n2.step) { const t0 = performance.now(); if (n2.step.next().done) n2.step = null; st.push(performance.now() - t0); }
-    n2.dispose(); st.sort((a, b) => a - b);
-"""
-b="""  // network made again a step at a time, each step timed - four times over, and a step counts at its least: what came on top
-  // of it was the shared machine's (t
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "10 s\|< 10\|time.time()" tests/test_hollow_tools.py | head; sed -n 1499,1550p tests/test_hollow_cantor2.py; cat $(ls -t $S/runs/integ/logs/*bigfound*|head -1)|tail -n +4 | cut -c1-220
-- GOT   integ test_hollow_decks rc=0 8s fails=0 log=/tmp/claude-0/s/ / ok   the network is built in small steps - a stretch's sheath, its vein, a merge's share each a step - none of them long ({'n': 219, 'median': 0.72, 'p90': 2.77, 'max': 7.3} ms) / integ test_hollow_dec
-- GOT   14:Node only, < 10 s; skipped with a printed line without Node. / 89:    t0 = time.time() / 165:    dt = time.time() - t0 / 166:    check(dt < 10.0, "the suite ran in %.1f s (< 10 s)" % dt) /     """A12 on the model: a decision at 60 candidates x 47 kinds within 3 ms 
-- SAID  Decks is green at load 11, with p90 stable at 2.8 ms. The tools suite gets the same processor clock, and then I'll commit both.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory
-sed -n 15,45p tests/test_hollow_tools.py; sed -n 85,100p tests/test_hollow_tools.py; sed -n 158,175p tests/test_hollow_tools.py; grep -n "SuiteClock" -r tests | head; tail -3 $S/out/integ/tmp/light2.txt | cut -c1-60
-- GOT   PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_tools.py / """ / import os / import re / import shutil / import subprocess / import sys / import tempfile / import time /  / ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) / FAILS = [] / TOOLS = ("hollow_devic
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory
-sed -n 50,75p tests/test_hollow_panel_math.py; grep -n "CLOCK\|C0\b\|PACE\|spent" tests/test_hollow_panel_math.py; git diff factory-next HEAD -- tests/test_hollow_panel_math.py tests/test_hollow_econz.py; sed -n 60,106p tests/hollowstand.py; grep -n "CLOCK\|clock\.\|Pace(" tests/test_hollow_growth.py tests/test_hollow_background.py tests/test_hollow_econz.py | head -20; grep -h "ran in" $S/runs/integ/logs/23*math*
-- GOT   ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) / sys.path.insert(0, ROOT) / sys.path.insert(0, os.path.join(ROOT, "tests")) / import hollowstand as HS                      # noqa: E402 /  / FAILS = [] /  /  / def kids(): /     """The finished children's (nod
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory
-python3 - <<'EOF'
-p="tests/test_hollow_tools.py"; s=open(p).read()
-def sub(a,b):
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKJ1oDPSYkiMYf4PJVy
+E
+git cat-file -p HEAD | grep
+- GOT   1 / FAIL OWN  lexicon: the check broke: Node.js v22.24.0 / FAIL lexicon (seed 542373320): 121 ok, 1 failed, 5 skipped, 5.2 s /  / FAIL the crowd agreement: a live woman and her crowd figure, posed by the same hold, within 2 cm at 12 joints for every v1 stand-in pose a
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; git log --oneline --no-merges be88ae38..HEAD -- web/js/person.js web/js/hollow/crowd*.js web/js/hollow/poses*.js| cat; git diff be88ae38 HEAD --stat -- web/js/person.js web/js/body*.js web/js/figure*.js web/js/hollow/crowd.js web/js/hollow/poses.js; git diff be88ae38 HEAD -- web/js/person.js | cut -c1-240 | head -500; grep -h "check broke" -A25 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234420*kind.log | cut -c1-300 | head -40
+- GOT   a4683360 Smooth in a crowd: nothing long in one step, nothing long in one frame / 82e04bf8 A machine begins and its window steps aside, so that one sees it; a machine in the hand or on the ground is that machine, small / 13c4312d Hands that reach: tending, taking 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; ls -la web/js/folk; wc -l web/js/folk/*; sed -n 1,140p web/js/folk/model.js | cut -c1-260; grep -rln "folk/\|new figure\|folk figure" $S/plan $S/runs/*.md $S/runs/*/coordinator_look.md $S/runs/*/coordinator_notes.md $S/design 2>/dev/null | head; tail -40 $S/runs/STATUS.md | cut -c1-500
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; git log --oneline -12 -- web/js/folk web/js/hollow/standin* web/js/hollow/people* | cat; grep -rn "folk" web/js --include=*.js -l; grep -rn "folk" web/js/hollow tests/test_hollow*.py docs/*.md | cut -c1-260 | head -40; ls web/js/hollow | tr '\n' ' '
+- GOT   total 388 / drwxr-xr-x 2 root root  4096 Dec 24 23:40 . / drwxr-xr-x 9 root root  4096 Dec 24 23:40 .. / -rw-r--r-- 1 root root 10786 Dec 24 23:40 adorn.js / -rw-r--r-- 1 root root 22654 Dec 24 23:40 body.js / -rw-r--r-- 1 root root  6810 Dec 24 23:40 chains.js / -rw-r--r
+- GOT   a4683360 Smooth in a crowd: nothing long in one step, nothing long in one frame / 32969fab Merge pull request #112 from thisismynewfmail-ui/skinfix / 70ecaba9 The female form, painted into the folk pipeline's base skin (body.js femaleAnatomy): two light breast mou
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; git show 25e9808b --stat | head -40; git show 25e9808b | grep -i -n "folk\|figure\|crowd agree\|people suite\|test_hollow_people" | cut -c1-500 | head -20; grep -rln "test_hollow_people" $S/runs/*/ --include=*.md -r | head -30; git log -3 --format='%h %ad %s' -- tests/test_hollow_people.py; grep -n "adultF" -r web/js | cut -c1-260 | head; ls $S/runs/wp19* $S/runs/wp19-r2 | head -60
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; cat web/js/folk/measure.js | cut -c1-260; sed -n 585,680p web/js/person.js | cut -c1-240; grep -n "measure\|_measure\|import\|HumanModel\|shoulder\|upperArm" web/js/hollow/standins.js | cut -c1-240 | head -60
+- GOT   commit 25e9808bda59ad25f2dcac3d1f9f0068308195af / Author: Claude <<address>> / Date:   Thu Dec 24 23:36:16 2026 +0000 /  /     One check, one repair, done; the new base; what is closed /      /     Co-Authored-By: Claude Opus 5.6 <<address>> /     Cl
+- GOT   // A person's measures, in skin pixels, out of their genes, their age and their body form (sentient/life/genome.py). / // / // The figure is a blocky one: four heads high, a square head, narrow shoulders, slight arms that hang a little out from the sides, / // a sho
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; S=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $S/runs/wp19/from_coordinator_dec24.md; echo ----; head -c 3000 $S/runs/wp19/from_wp18_dec24.md; echo ----; git branch -a --contains 61ef7b8b | head -20; git log -2 --format='%h %ad %s' fp/wp19 2>/dev/null; sed -n 14,60p $S/plan/cloud/continue_message.txt | cut -c1-900; cat $S/plan/cloud/closed.json | head -60
+- DID   Bash:  | S=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $S/out/integ/tmp/heavy.out; tail -n +4 $(ls -t $S/runs/integ/logs/*liveserver.log|head -1) | cut -c1-500; date
+- GOT   # From the coordinator, Dec 24, 00:00 UTC (binding; newer than everything else in this folder) /  / 1. **There is one line of work now: `factory-next`** (be88ae38 = the owner's `main`; the old trunk `factory` is inside it and is history). BEFORE you go on, merge i
+- GOT   Thu Dec 24 23:45:49 UTC 2026
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 1,60p web/js/hollow/standins.js; sed -n 80,460p web/js/hollow/standins.js
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 1,226p web/js/folk/body.js | cut -c1-230 | sed -n 1,135p; cat web/js/hollow/pose_lexicon.js; grep -n "upperArm\|lowerArm\|legLen\|\.B\b" web/js/hollow/pose_*.js web/js/hollow/poses.js web/js/hollow/anchors.js| cut -c1-200 | head -80
+- GOT   <persisted-output> / Output too large (29.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/6abd2c86-d446-51ab-b4f5-58d96b7217a4/tool-results/bqidke0dm.txt /  / Preview (first 2KB): / // The Hollow's crowd (CLIENT 4.1-4.4
+- GOT   // The body under the clothes: its shape and its skin. / // / //   profiles(B)    every part as rings by texture row, out of the measures (measure.js). The clothes are laid over the same rings / //                  (wear.js), so what fits one body fits them all, wha
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 148,345p web/js/hollow/standins.js
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 345,470p web/js/hollow/standins.js
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; grep -n "crowd's figure\|crowd agreement\|AGREE\|own phase\|nothing of \|its own:" tests/test_hollow_people.py | cut -c1-200; grep -n "HumanModel(" tests/test_hollow_people.py | cut -c1-220 | head -40; sed -n 160,255p web/js/folk/model.js | cut -c1-220; git diff fp/wp19-r2 -- web/js/hollow/standins.js 2>/dev/null | head -5; git branch -a | grep -E "wp1[89]"; date
+- GOT   L[112] = T[5]; L[113] = T[6]; L[114] = T[7]; L[115] = T[0]; L[116] = 0; L[117] = T[1]; L[118] = 1; /     L[119] = 0; L[120] = lie * (B.hipsD / 2 + B.hipsZ + 0.1) * S; L[121] = 0; L[122] = -lie * Math.PI / 2; L[123] = this.spinA + lie * Math.PI; L[124] = 0; L[125
+- GOT   return parseLook(L.str, null); / } /  / // ------------------------------------------------------------------------------------------------- the figure's body / // person.js's measures (_measure) for a slim adult woman with no shaping genes, her body fat 0.2 + 0.05 * 
+- GOT   26:  * the crowd agreement (CLIENT 11.3): a live woman and her crowd figure (standins.js), posed by the same hold from the / 28:  * the Sorting Maw keeps every solid part of it clear of her body (no feeler on her: audit A2), and nothing of the / 33:    her joints'
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; python3 - <<'E'
+p="web/js/hollow/standins.js"; s=open(p).read()
+def sub(a,b,n=1):
     global s
-    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
-sub("import re\nimport shutil","import re\nimport resource\nimport shutil")
-sub('ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\n','ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))\nsys.path.insert(0, ROOT)\nsys.path.insert(0, os.path.join(ROOT, "tests"))\nimport hollowstand as HS                      # noqa: E402\n\n')
-sub("def main():\n    t0 = time.time()\n",'''def kids():
-    
-- GOT   95:    return r.ru_utime + r.ru_stime / integ test_hollow_tools rc=0 5s fails=0 log=/tmp/claude-0/s/ / ok   the suite, node included, ran in 2.50 s of the processor (< 10 s on a quiet machine, this one 1.91 times as slow; 5.01 s by the clock on the wall) / 1 / integ t
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+    assert s.count(a)==n,(a,s.count(a)); s=s.replace(a,b)
+i=s.index("// person.js's measures (_measure) for a slim adult woman"); j=s.index("// the joints a figure poses, in person.js's order")
+s=s[:i]+'''// the measures of the people of the game (folk/measure.js) for a slim adult woman with no shaping genes, her body fat
+// 0.2 + 0.05 * the look's build (-3..3): the same skeleton as a live woman's (her joints), in skin pixels. One table of
+// seven builds.
+const BODIES = [];
+export function standinB(b) {
+  const i = clamp
+- GOT   14://  * The figure: 16 boxes (17 with a crown) on the joints of person.js's skeleton for a slim adult woman of the look's / 15://    height and build, posed by the same holdPose as a live woman (poses.js) and eased as person.js eases her, so a crowd / 162:// the 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; grep -rn 'for sub in (""' tests tools 2>/dev/null | cut -c1-170; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; $H integ light 900 tests/test_hollow_people.py --no-browser; L=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/*people.log|head -1); grep "^FAIL" $L | cut -c1-900; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp/heavy.out
+- GOT   tests/kinds/carillon.py:480:        for sub in ("", "hollow", "weapons", "android"): / tests/test_hollow_people.py:88:    for sub in ("", "hollow", "weapons", "kit", "fauna", "folk"): / tests/test_placement.py:297:        for sub in ("", "weapons", "kit", "far"): / 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; for t in standins factory_client devices chores panel_client decks; do $H integ light 900 tests/test_hollow_$t.py; done; L=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/*people.log|head -1); grep -n "through her skirt" -B3 -A12 $L | cut -c1-420; sed -n 2050,2230p tests/test_hollow_people.py
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-integ; sed -n 2345,2435p tests/test_hollow_people.py; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/integ/tmp/heavy.out | cut -c1-90

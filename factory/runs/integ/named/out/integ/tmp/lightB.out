@@ -1,0 +1,15 @@
+integ test_hollow_devices rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234110_7954_test_hollow_devices.log
+integ test_hollow_ufo_client rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234116_8125_test_hollow_ufo_client.log
+integ test_hollow_factory_client rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234117_8176_test_hollow_factory_client.log
+integ test_hollow_biomech rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234143_8680_test_hollow_biomech.log
+integ test_hollow_standins rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234154_8866_test_hollow_standins.log
+integ test_hollow_decks rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234158_8937_test_hollow_decks.log
+integ test_hollow_chores rc=1 11s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234209_9029_test_hollow_chores.log
+integ test_hollow_panel_client rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234221_9105_test_hollow_panel_client.log
+integ test_hollow_nopreg rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234225_9152_test_hollow_nopreg.log
+integ test_hollow_panel_demo rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234231_9258_test_hollow_panel_demo.log
+integ test_hollow_panel_kind rc=1 57s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234240_9343_test_hollow_panel_kind.log
+integ test_hollow_people rc=1 70s fails=40 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234337_10940_test_hollow_people.log
+integ test_hollow_panel rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234447_12549_test_hollow_panel.log
+integ test_hud rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234451_12639_test_hud.log
+DONE

@@ -1,0 +1,115 @@
+diff --git a/web/js/hollow/standins.js b/web/js/hollow/standins.js
+index 7807a77f..4333830e 100644
+--- a/web/js/hollow/standins.js
++++ b/web/js/hollow/standins.js
+@@ -27,6 +27,7 @@ import * as THREE from 'three';
+ import { holdPose, holdGroupMath, holdSpeedTo, holdPhase, poseOut, poseDef, MODES, KICKS, KICK_S, TAU } from './poses.js';
+ import { CROWD_VERT, CROWD_FRAG, shaderMaterial, makeUniforms } from './bmat.js';
+ import { REG } from '../reg.js';
++import { measure } from '../folk/measure.js';
+ 
+ const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
+ const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
+@@ -149,25 +150,13 @@ export function lookOfApp(app, reg) {
+ }
+ 
+ // ------------------------------------------------------------------------------------------------- the figure's body
+-// person.js's measures (_measure) for a slim adult woman with no shaping genes, her body fat 0.2 + 0.05 * the look's
+-// build (-3..3): the same skeleton as a live woman's (her joints), in skin pixels. One table of seven builds.
++// the measures of the people of the game (folk/measure.js) for a slim adult woman with no shaping genes, her body fat
++// 0.2 + 0.05 * the look's build (-3..3): the same skeleton as a live woman's (her joints), in skin pixels. One table of
++// seven builds.
+ const BODIES = [];
+ export function standinB(b) {
+   const i = clampN(Math.round(num(b, 0)), -3, 3) + 3;
+-  if (BODIES[i]) return BODIES[i];
+-  const D = 0.05 * (i - 3);
+-  const chestW = 7.55 + 1.6 * D, chestD = 3.8 + 2 * D, armW = 3 + 1.1 * D, armD = 4 + 1.1 * D, legW = 3.9 + 1.2 * D;
+-  const waistW = Math.max(6.85 + 3 * D, chestW * 0.62), waistD = 3.5 + 3.2 * D;
+-  const gap = 0.38 * (1 - clampN(D * 3, 0, 0.8));
+-  const thighW = legW + 0.15 + 0.2 * D, shinW = legW - 0.35;
+-  const hipsW = Math.max(7.9 + 2.8 * D, 2 * thighW + gap + 0.1), hipsD = 4.25 + 2.6 * D, hipsZ = (hipsD - chestD) * 0.4;
+-  const B = { chestW, chestD, chestH: 6, waistW, waistD, waistH: 2, hipsW, hipsD, hipsH: 4, hipsZ, armW, armD, upperArm: 6, lowerArm: 6,
+-    legW: thighW, legD: thighW, shinW, shinD: shinW, thighLen: 6, shinLen: 6, gap, head: 8, fem: 1, grow: 1, masc: 0 };
+-  B.legX = thighW / 2 + gap / 2;
+-  B.legLen = B.thighLen + B.shinLen;
+-  B.torsoH = B.chestH + B.waistH + B.hipsH;
+-  B.total = B.legLen + B.torsoH + B.head;
+-  return (BODIES[i] = Object.freeze(B));
++  return BODIES[i] || (BODIES[i] = Object.freeze(measure({ sex: 'f', age: 30, form: 'slim', fat: 0.2 + 0.05 * (i - 3) })));
+ }
+ 
+ // the joints a figure poses, in person.js's order of application (16 matrices; the wrists are read off the elbows)
+@@ -228,14 +217,15 @@ export function boxTable(B, L, t) {
+   put(0, 5, 0, 4, 0, 8, 8, 8);
+   put(1, 5, 0, 6.6, 0.3, 8.6, 3.2, 8.6);
+   put(2, 5, 0, 8 - hl / 2, 4.4, 8.2, hl, 1.6);
+-  put(3, 3, 0, 3, 0, B.chestW, 6, B.chestD);
+-  put(4, 2, 0, 1, 0, B.waistW, 2, B.waistD);
+-  put(5, 1, 0, 2, B.hipsZ, B.hipsW, 4, B.hipsD);
+-  put(6, 6, 0, -1.5, 0, B.armW, 6, B.armD); put(7, 7, 0, -1.5, 0, B.armW, 6, B.armD);
+-  put(8, 8, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2); put(9, 9, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2);
+-  put(10, 10, 0, -3, 0, B.legW, 6, B.legW); put(11, 11, 0, -3, 0, B.legW, 6, B.legW);
+-  put(12, 12, 0, -3, 0, B.shinW, 6, B.shinW); put(13, 13, 0, -3, 0, B.shinW, 6, B.shinW);
+-  put(14, 14, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8); put(15, 15, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8);
++  const ua = B.upperArm, la = B.lowerArm, th = B.thighLen, sh = B.shinLen, ft = B.ankleW * 0.55;     // (ft: the heel behind the ankle, as folk/body.js footOf)
++  put(3, 3, 0, (B.chestH + B.neckH) / 2, 0, B.chestW, B.chestH + B.neckH, B.chestD);                  // (up to the chin: her collar)
++  put(4, 2, 0, B.waistH / 2, 0, B.waistW, B.waistH, B.waistD);
++  put(5, 1, 0, B.hipsH / 2, B.hipsZ, B.hipsW, B.hipsH, B.hipsD);
++  put(6, 6, 0, 1.5 - ua / 2, 0, B.armW, ua, B.armD); put(7, 7, 0, 1.5 - ua / 2, 0, B.armW, ua, B.armD);
++  put(8, 8, 0, -la / 2, 0, B.armW * 0.96, la, B.armD * 0.96); put(9, 9, 0, -la / 2, 0, B.armW * 0.96, la, B.armD * 0.96);
++  put(10, 10, 0, -th / 2, 0, B.legW, th, B.legD); put(11, 11, 0, -th / 2, 0, B.legW, th, B.legD);
++  put(12, 12, 0, -sh / 2, 0, B.shinW, sh, B.shinD); put(13, 13, 0, -sh / 2, 0, B.shinW, sh, B.shinD);
++  put(14, 14, 0, 0.6, ft - B.foot / 2, B.ankleW, 1.2, B.foot); put(15, 15, 0, 0.6, ft - B.foot / 2, B.ankleW, 1.2, B.foot);
+   put(16, 5, 0, 8.4, 0, 8.8, 0.8, 8.8);
+   return t;
+ }
+@@ -246,7 +236,8 @@ const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vect
+ // a figure: a fake model for holdPose (its measures, clock, phase, carriage) and the eased joints, as person.js keeps them
+ export class Figure {
+   constructor() {
+-    this.M = { B: standinB(0), s: 1.65 / 32, t: 0, dt: 0, holdPh: 0, phase: 0, dims: { H: 1.65, s: 1.65 / 32, legLen: 12 * 1.65 / 32 }, app: null,
++    const B0 = standinB(0), s0 = 1.65 / B0.total;
++    this.M = { B: B0, s: s0, t: 0, dt: 0, holdPh: 0, phase: 0, dims: { H: 1.65, s: s0, legLen: B0.legLen * s0 }, app: null,
+       _ho: poseOut(), holdTurn: null, _hg: null, poseBroken: null };
+     this.p = {};
+     this.cur = new Float32Array(NC);
+@@ -292,7 +283,7 @@ export class Figure {
+   setLook(look) {
+     this.look = look;
+     const M = this.M;
+-    M.B = standinB(look.b); M.s = look.h / 3200; M.dims.H = look.h / 100; M.dims.s = M.s; M.dims.legLen = M.B.legLen * M.s;
++    M.B = standinB(look.b); M.s = look.h / 100 / M.B.total; M.dims.H = look.h / 100; M.dims.s = M.s; M.dims.legLen = M.B.legLen * M.s;
+     M.holdPh = holdPhase(look.seed);
+     boxTable(M.B, look, this.boxes);
+     this.lookSet = false;
+@@ -348,23 +339,23 @@ export class Figure {
+     link(R0, this.world.elements, L, 112, 0);
+     link(R0, R0, L, 119, 0);
+     const hipsY = this.hipsY + (this.M.dims.H * 0.09 / S - this.hipsY) * lie;
+-    const lean = this.lean, hp = this.headPitch, hy = this.headYaw, sx = B.chestW / 2 + B.armW / 2;
++    const lean = this.lean, hp = this.headPitch, hy = this.headYaw, sx = B.chestW / 2 + B.armW / 2 - 0.05, sy = B.chestH - 1.62;   // (folk/model.js's joints)
+     // hips (pelvisY, pelvisZ); spine; chest; neck; head
+     L[7] = 0; L[8] = hipsY; L[9] = 0; L[10] = 0; L[11] = c[23]; L[12] = c[24]; L[13] = 1;
+     L[14] = 0; L[15] = B.hipsH; L[16] = 0; L[17] = lean * 0.6 + c[1]; L[18] = -c[23] * 0.5; L[19] = c[2]; L[20] = 1;
+     L[21] = 0; L[22] = B.waistH; L[23] = 0; L[24] = lean * 0.4 + c[0]; L[25] = c[3]; L[26] = c[4]; L[27] = 1;
+     L[28] = 0; L[29] = B.chestH; L[30] = 0; L[31] = -hp * 0.35 + c[28]; L[32] = hy * 0.4; L[33] = 0; L[34] = 1;
+-    L[35] = 0; L[36] = 0; L[37] = 0; L[38] = -hp * 0.65; L[39] = hy * 0.6; L[40] = c[27] + Math.sin(this.M.t * 0.7) * 0.015; L[41] = 1;
++    L[35] = 0; L[36] = B.neckH; L[37] = 0; L[38] = -hp * 0.65; L[39] = hy * 0.6; L[40] = c[27] + Math.sin(this.M.t * 0.7) * 0.015; L[41] = 1;
+     // shoulders (ZXY); elbows
+-    L[42] = -sx; L[43] = B.chestH - 1.5; L[44] = 0; L[45] = c[5]; L[46] = c[6]; L[47] = c[7]; L[48] = 1;
+-    L[49] = sx; L[50] = B.chestH - 1.5; L[51] = 0; L[52] = c[8]; L[53] = c[9]; L[54] = c[10]; L[55] = 1;
++    L[42] = -sx; L[43] = sy; L[44] = 0; L[45] = c[5]; L[46] = c[6]; L[47] = c[7]; L[48] = 1;
++    L[49] = sx; L[50] = sy; L[51] = 0; L[52] = c[8]; L[53] = c[9]; L[54] = c[10]; L[55] = 1;
+     L[56] = 0; L[57] = -(B.upperArm - 1.5); L[58] = 0; L[59] = c[11]; L[60] = 0; L[61] = 0; L[62] = 1;
+     L[63] = 0; L[64] = -(B.upperArm - 1.5); L[65] = 0; L[66] = c[12]; L[67] = 0; L[68] = 0; L[69] = 1;
+     // hips L/R; knees; ankles
+     L[70] = -B.legX; L[71] = 0; L[72] = 0; L[73] = c[15]; L[74] = 0; L[75] = c[17]; L[76] = 1;
+     L[77] = B.legX; L[78] = 0; L[79] = 0; L[80] = c[16]; L[81] = 0; L[82] = c[18]; L[83] = 1;
+-    L[84] = 0; L[85] = -B.thighLen; L[86] = 0; L[87] = c[19]; L[88] = 0; L[89] = 0; L[90] = 1;
+-    L[91] = 0; L[92] = -B.thighLen; L[93] = 0; L[94] = c[20]; L[95] = 0; L[96] = 0; L[97] = 1;
++    L[84] = -B.kneeX; L[85] = -B.thighLen; L[86] = 0; L[87] = c[19]; L[88] = 0; L[89] = 0; L[90] = 1;
++    L[91] = B.kneeX; L[92] = -B.thighLen; L[93] = 0; L[94] = c[20]; L[95] = 0; L[96] = 0; L[97] = 1;
+     L[98] = 0; L[99] = -B.shinLen; L[100] = 0; L[101] = c[21]; L[102] = 0; L[103] = 0; L[104] = 1;
+     L[105] = 0; L[106] = -B.shinLen; L[107] = 0; L[108] = c[22]; L[109] = 0; L[110] = 0; L[111] = 1;
+     for (let q = 0; q < LINKS.length; q++) {

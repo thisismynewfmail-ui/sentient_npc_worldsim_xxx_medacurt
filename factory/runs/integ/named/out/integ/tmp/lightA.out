@@ -1,0 +1,22 @@
+integ test_hollow_registry rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234110_7955_test_hollow_registry.log
+integ test_hollow_words rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234114_8078_test_hollow_words.log
+integ test_hollow_panel_math rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234120_8272_test_hollow_panel_math.log
+integ test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234123_8335_test_hollow_lines.log
+integ test_hollow_economy rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234123_8369_test_hollow_economy.log
+integ test_hollow_logistics rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234127_8413_test_hollow_logistics.log
+integ test_hollow_cantor2 rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234128_8448_test_hollow_cantor2.log
+integ test_hollow_background rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234134_8587_test_hollow_background.log
+integ test_hollow_minds2 rc=0 102s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234152_8813_test_hollow_minds2.log
+integ test_hollow_tools rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234334_10610_test_hollow_tools.log
+integ test_hollow_econz rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234337_11023_test_hollow_econz.log
+integ test_hollow_seams rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234341_11100_test_hollow_seams.log
+integ test_hollow_panel_ground rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234347_11241_test_hollow_panel_ground.log
+integ test_hollow_devices_ground rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234352_11384_test_hollow_devices_ground.log
+integ test_hollow_ground rc=1 8s fails=7 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234355_11430_test_hollow_ground.log
+integ test_hollow_kept rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234403_11559_test_hollow_kept.log
+integ test_hollow_kind rc=1 48s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234420_12002_test_hollow_kind.log
+integ test_hollow_growth rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234508_12963_test_hollow_growth.log
+integ test_hive_v1_pin rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234511_13009_test_hive_v1_pin.log
+integ hivetwin rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234515_13064_hivetwin.log
+integ test_compat rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234519_13171_test_compat.log
+DONE
