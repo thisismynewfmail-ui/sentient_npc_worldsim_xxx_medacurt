@@ -6,7 +6,7 @@
    "title": "WP-D6.1 `lattice` - Reckoning Lattice",
    "device": "lattice",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one).",
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). GOING ON AFTER THE PAUSE: read /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/continue_message.txt. Before anything else merge the newest local factory-next into the package's branch (a signed merge, never a rebase): it now holds the owner's main (arsenal, androids); block numbers moved (the 33 kinds: 563-595, the socket 596); hollow.takeable refuses whoever is not dressed; suites that copy web/js also take the folders weapons and android. Never touch the owner's own Breeder files.",
    "have": {},
    "resume": true
   }

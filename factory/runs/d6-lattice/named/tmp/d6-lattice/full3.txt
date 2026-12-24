@@ -1,0 +1,16 @@
+tests/test_hollow_kind.py --kind lattice :: rc=0 11s fails=0
+tests/test_hollow_panel_kind.py --kind lattice :: rc=0 12s fails=0
+tests/test_hollow_minds2.py --kind lattice :: rc=0 3s fails=0
+tests/test_hollow_factory_client.py --kind lattice :: rc=0 7s fails=0
+tests/test_hollow_people.py --kind lattice :: rc=1 78s fails=2
+FAIL lattice: the crowd's figure within 2 cm of the live woman (worst 181.0 mm doze 1.86 shoulderR {"nt":1,"hp":0.1})
+FAIL nothing of lattice inside her body or through her skirt, at every seat (6; 918422 points of it within her reach)
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lattice/proofs/icare.py :: rc=0 9s fails=0
+tests/test_hollow_floor2.py --kind lattice :: rc=2 0s fails=0
+tests/test_hollow_castes2.py --kind lattice --unit :: rc=2 0s fails=0
+tests/test_hollow_shaders.py --kinds lattice :: rc=0 4s fails=0
+tests/test_hollow_kind.py --kind lattice --world :: rc=0 88s fails=0
+tests/test_hollow_registry.py :: rc=0 6s fails=0
+tests/test_hollow_captive_mind.py :: rc=0 92s fails=0
+tests/test_hollow_framework2.py :: rc=0 2s fails=0
+tests/test_hollow_minds2.py :: rc=0 83s fails=0
