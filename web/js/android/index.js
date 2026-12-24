@@ -51,6 +51,12 @@ export class Androids {
   poseOf(id) { return this.fixtures ? this.fixtures.pose(id) : null; }
   hidden(id) { return !!this.fixtures && this.fixtures.hidden(id); }
   // the name of the machine a cell is part of
+  // what one points at in a works: [its name, what a hand does there]
+  pointed(b, t) {
+    if (b.name === 'plant_stop') return ['Emergency Stop', 'press']; if (b.name === 'plant_cube') return ['Cube', 'look'];
+    if (/belt|slat|sill/.test(b.name)) { for (const p of this.plants.values()) { const q = p.far < 1 && t.point ? p.lies(t.point) : null; if (q && q.name) return [q.name, q.who ? 'take hold' : q.k === 'part' || q.k === 'ingot' ? 'take' : 'look']; } return [b.label, 'look']; }
+    return [this.machineAt(t.x, t.y, t.z) || b.label, 'look'];
+  }
   machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
 
   // its windows (plant/windows.js): a machine's own, the counter's, the shop's - and what is asked before somebody who is awake goes in

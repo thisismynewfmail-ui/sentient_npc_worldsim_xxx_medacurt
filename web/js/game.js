@@ -961,8 +961,8 @@ export class Game extends Emitter {
     }
     // blocks and things on the ground are not labelled under the crosshair - but for the furnishings one can use: what they are for
     const t = p.target, b = t && t.id && this.reg.blocks[t.id], w = b && b.use && USE_WORDS[b.use];
-    const works = b && String(b.name).startsWith('plant_') && this.androids ? b.name === 'plant_stop' ? 'Emergency Stop' : this.androids.machineAt(t.x, t.y, t.z) || b.label : null;
-    if (works) this.ui.setTarget(works, b.name === 'plant_stop' ? 'press' : 'look', '');
+    const works = b && String(b.name).startsWith('plant_') && this.androids ? this.androids.pointed(b, t) : null;
+    if (works) this.ui.setTarget(works[0], works[1], '');
     else if (w) this.ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
     else this.ui.setTarget('', '', '');
   }

@@ -224,6 +224,8 @@ export class PlantView {
   on(id) { const e = this.ed.get(id); return e ? e.on.filter((T) => T.obj) : []; }
   // what stands in a cell, for the crosshair
   label(x, y, z) { let best = null, bd = 1e9; for (const s of this.sta.values()) { if (!s.sph) continue; const d = Math.hypot(s.p[0] - x, s.p[2] - z) - (s.sph.radius > 6 ? 1.2 : 0); if (y > s.p[1] - 1.5 && y < s.p[1] + s.sph.radius * 2 && d < bd && d < Math.max(2, s.sph.radius)) { bd = d; best = s; } } return best; }
+  // what lies on a belt where one points (a hand goes to the nearest of it: manager.py under_hand)
+  lies(p, r = 0.95) { let b = null; for (const T of this.tok.values()) { if (T.at[0] !== 'e' || !T.obj || !T.obj.g.visible || T.ring) continue; const g = T.obj.g.position, d = Math.hypot(g.x - p[0], (g.y - p[1]) * 0.6, g.z - p[2]); if (d < r) { r = d; b = T; } } return b && { name: b.d.nm || '', who: !!b.d.aid, k: b.d.k }; }
   // a belt takes whoever stands on it with it
   carry(pos) { if (!this.run) return null; for (const e of this.ed.values()) { if (e.k !== 'belt' || e.v === 0 || this.cutAt[e.id] !== undefined) continue; const S = e.sph; if (Math.hypot(S.center.x - pos[0], S.center.y - pos[1], S.center.z - pos[2]) > S.radius) continue; for (let i = 0; i < e.pts.length - 1; i++) { const a = e.pts[i], b = e.pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L2 = dx * dx + dz * dz; if (L2 < 0.01) continue; const t = ((pos[0] - a[0]) * dx + (pos[2] - a[2]) * dz) / L2; if (t < 0 || t > 1) continue; const px = a[0] + dx * t, pz = a[2] + dz * t; if (Math.hypot(px - pos[0], pz - pos[2]) < 0.56 && Math.abs(a[1] + dy * t - pos[1]) < 0.4) { const L = Math.sqrt(L2); return [dx / L * e.v, dz / L * e.v]; } } } return null; }
 
