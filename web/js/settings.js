@@ -130,6 +130,7 @@ export class SettingsWindow {
 
   graphics(el) {
     el.appendChild(this.row('View distance', this.range('graphics.view_distance', 3, 14, 1, (v) => v + ' chunks'), 'Higher needs a faster PC and CPU for world generation'));
+    el.appendChild(this.row('Distant land', this.select('graphics.distant_range', [['off', 'Off'], ['near', 'Near (900 m)'], ['middle', 'Middle (1600 m)'], ['far', 'Far (2600 m)']]), 'Mountains, woods and the lights of towns beyond the view distance, out to the horizon'));
     el.appendChild(this.row('Render scale', this.range('graphics.pixel_ratio', 0.5, 1.5, 0.05, (v) => Math.round(v * 100) + '%')));
     el.appendChild(this.row('Frame limit', this.select('graphics.max_fps', [[0, 'Unlimited (vsync)'], [30, '30'], [60, '60'], [90, '90'], [144, '144']])));
     el.appendChild(this.row('Clouds', this.check('graphics.clouds'), 'Blocky clouds that follow the weather'));

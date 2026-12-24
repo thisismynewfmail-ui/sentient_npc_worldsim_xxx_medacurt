@@ -41,7 +41,8 @@ DEFAULT_SETTINGS = {
 }
 # the look of the world (web/js/env.js, world.js, clouds.js, particles.js, glow.js): each effect can be switched off
 DEFAULT_SETTINGS["graphics"].update({"cloud_shadows": True, "ambient_particles": True, "glow": True, "biome_colors": True,
-                                     "ground_fx": True, "sun_shadows": False})
+                                     "ground_fx": True, "sun_shadows": False,
+                                     "distant_range": "far"})       # (the horizon: web/js/far/, sim/farland.py)
 
 
 def deep_merge(base, over):

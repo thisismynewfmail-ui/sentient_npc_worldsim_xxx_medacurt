@@ -64,3 +64,16 @@ def worker_generate(cx, cz, overrides=None):
     ctx.overrides = overrides or {}
     ch = generate(ctx, cx, cz)
     return ch.to_worker()
+
+
+def far(ctx, what, *args):
+    """What of the land is seen from afar (farview.py): ("land", level, tx, tz, overrides) or ("town", id, overrides)."""
+    from . import farview
+    if what == "land":
+        ctx.overrides = args[3] or {}
+        return farview.land(ctx, *args[:3])
+    return farview.town(ctx, *args)
+
+
+def worker_far(what, *args):
+    return far(_CTX, what, *args)

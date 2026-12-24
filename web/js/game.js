@@ -4,6 +4,7 @@ import { Emitter, clamp, titleCase, h } from './util.js';
 import { Link, apiGet, apiPost } from './net.js';
 import { World } from './world.js';
 import { Environment } from './env.js';
+import { FarLand } from './far/index.js';
 import { Entities } from './entities.js';
 import { Player } from './player.js';
 import { UI } from './ui.js';
@@ -38,8 +39,8 @@ const USE_WORDS = {
   mirror: ['look at yourself'], switch: ['switch'], cook: ['cook'], wash_hands: ['wash'], brew: ['make tea'], brew_coffee: ['make coffee'], chop: ['cook'], tea: ['pour a cup'], pour: ['take a bottle'], relieve: ['use'],
   bathe: ['wash'], dry: ['dry off'], drink_water: ['drink'], play_music: ['play'], play_game: ['play a round'], throw_darts: ['throw'], paint: ['paint'], stargaze: ['look through it'], globe: ['turn it'],
   watch_fish: ['watch'], watch_bird: ['listen'], read: ['read'], news: ['read'], phone: ['ring somebody'], time: ['what time is it?'], smell: ['smell'], bin: ['look through it (crouch: throw away what you hold)', 'throw away what you hold'],
-  mend: ['sew'], spin: ['spin'], toys: ['play'], pray: ['pray'], train: ['practise'], buy: ['buy'], weigh: ['weigh what you carry'], vend: ['buy something'], post: ['post a letter'], notices: ['read'], signpost: ['read'],
-  car: ['try the door'], grave: ['read'], warm: ['warm yourself'], forage: ['gather', 'look'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
+  mend: ['sew'], spin: ['spin'], toys: ['play'], pray: ['pray'], train: ['practise'], buy: ['buy'], weigh: ['weigh what you carry'], vend: ['buy something'], post: ['post a letter'], notices: ['read'], signpost: ['read'], travel: ['choose a journey'],
+  grave: ['read'], warm: ['warm yourself'], forage: ['gather', 'look'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
 };
 function kitName(reg, b, meta) {
   const v = (meta || 0) >> 2, K = reg.kit || {}, L = b.vt === 'drink' ? K.drinks : b.vt === 'food' ? K.foods : null;
@@ -73,13 +74,15 @@ export class Game extends Emitter {
 
   async start() {
     const scene = this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(this.settings.controls.fov || 90, window.innerWidth / window.innerHeight, 0.05, 1200);
+    this.camera = new THREE.PerspectiveCamera(this.settings.controls.fov || 90, window.innerWidth / window.innerHeight, 0.05, 3400);
     this.world = new World(this);
     this.world.viewDist = this.settings.graphics.view_distance || 7;
     this.world.init(this.reg, this.tex, scene);
     this.world.signs = new SignBoards(this, this.world);       // the lettering on signs (signs.js)
     this.env = new Environment(this);
     this.env.init(scene, this.camera);
+    this.far = new FarLand(this);                              // the land and the towns beyond the loaded chunks (far/)
+    this.far.init(scene, this.reg, this.tex, this.env);
     this.entities = new Entities(this);
     this.entities.init(scene);
     this.arsenal.init(scene);
@@ -153,6 +156,7 @@ export class Game extends Emitter {
       () => { if (this.breeders) this.breeders.dispose(); this.breeders = null; },
       () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
       () => { if (this.androids) this.androids.dispose(); this.androids = null; },
+      () => { if (this.far) this.far.dispose(); this.far = null; },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
       () => { if (this.beacon) this.beacon.dispose(); this.beacon = null; this.marker = null; this.mapView = null; },
@@ -747,6 +751,7 @@ export class Game extends Emitter {
     // the camera drawn: the overseer's (F6) while in that view or flying between it and your eyes, else your own
     if (this.admin.camOn) this.admin.update(dt);
     const view = this.admin.camOn ? this.admin.camera : this.camera;
+    this.far.update(dt, view.position);
     this.env.update(dt, view.position);
     this.entities.update(dt, view);
     this.arsenal.update(dt);

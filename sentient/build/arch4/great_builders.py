@@ -904,7 +904,7 @@ class Builder(Great):
             for h in (1, 2):
                 for s in (-1, 1):
                     bp.set(cx + s * 5, f + h, 4, 0)
-        # tracks and trains
+        # the tracks
         for s in (-1, 1):
             tx = cx + s * 6
             bp.phase = PH_FLOOR
@@ -912,7 +912,8 @@ class Builder(Great):
                 for q in (-1, 0, 1):
                     bp.set(tx + q, 0, z, b("gravel"))
                 bp.set(tx, 0, z, b("monorail_track"))
-            self._train(tx, 22, min(zc1 - 3, 22 + 26), s)
+            for q in (-1, 0, 1):                                   # (the end of the line)
+                self.kit(tx + q, 1, 18, "iron_rail", N_, mat="cast_iron")
         # rooms
         inner = head - set(rim(head)) - tw
         for s, nm in ((-1, ("waiting", "restaurant", "office")), (1, ("market", "lounge", "archive"))):
@@ -939,38 +940,12 @@ class Builder(Great):
             for s in (-1, 1):
                 if self.standable(cx + s * 3, 1, z):
                     bp.set(cx + s * 3, 1, z, KID["street_light"], K.meta(0, K.variant(cult, 2)))
+        for z in (24, 34):                                             # (where to, and when: a journey is chosen at the board)
+            for x in (cx, cx + 1):
+                if all((bp.blocks.get((q, y, z)) or (0,))[0] == 0 for q in (cx, cx + 1) for y in (1, 2)) or x > cx and (bp.blocks.get((cx, 1, z)) or (0,))[0] == KID["departure_board"]:
+                    bp.set(x, 1, z, KID["departure_board"], K.meta(N_, K.variant(cult, 2)))
         self.lawn(rect(0, 0, w - 1, d - 1) - head - shed - tw)
         self.close(n, max(k[1] for k in bp.blocks))
-
-    def _train(self, tx, z0, z1, s):
-        """An engine and its carriages, a door open in each."""
-        bp, old = self.bp, self.cult in ("iron", "aurelian")
-        body, band = (b("iron_block"), b("brass_block")) if old else (b("white_composite"), b("led_panel"))
-        bp.phase = PH_WALL
-        z = z0
-        k = 0
-        while z + 7 <= z1:
-            L = 7
-            for q in range(L):
-                for x in range(tx - 1, tx + 2):
-                    bp.set(x, 1 if k else 1, z + q, b("metal_plate"))
-                    if k == 0 and old:                               # the engine: a boiler, a chimney, a cab
-                        for y in (2, 3):
-                            bp.set(x, y, z + q, body if q < 5 else (b("bricks_brown") if q == 6 and abs(x - tx) == 1 else 0))
-                    else:
-                        edge = abs(x - tx) == 1 or q in (0, L - 1)
-                        for y in (2, 3):
-                            bp.set(x, y, z + q, (self.glass if y == 3 and q % 3 and abs(x - tx) == 1 else body) if edge else 0)
-                        bp.set(x, 4, z + q, band if q in (0, L - 1) else body)
-            if k == 0 and old:
-                bp.set(tx, 4, z + 1, b("smokestack"))
-                bp.set(tx, 4, z + 3, b("brass_block"))
-                for x in range(tx - 1, tx + 2):
-                    for q in (5, 6):
-                        bp.set(x, 5, z + q, body)
-                bp.set(tx, 2, z - 1, self.lamp)
-            z += L + 1
-            k += 1
 
     # ================================================================================================ a stepped mountain
     def _b_great_ziggurat(self):

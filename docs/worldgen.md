@@ -3,8 +3,9 @@
 A new world is made in stages: the world map (land, rivers, biomes, sites), the history (peoples, towns, wars,
 trade, a lost age), roads and the sites of the lost age, then the towns' buildings and the people. Chunks are
 generated on demand from all of that, in worker processes, as a pure function of the seed, the world map, the
-town records and the towns' dynamic overrides. Worlds remember the generation they were made with: generation 1
-is frozen so old saves regenerate byte for byte; new worlds are generation 2.
+town records and the towns' dynamic overrides. Worlds remember the generation they were made with: generations 1 to 3
+are frozen so old saves regenerate byte for byte; new worlds are generation 4, which has a page of its own
+([generation4.md](generation4.md)) and shares with the older ones what is described here.
 
 ## Files
 
@@ -29,7 +30,7 @@ is frozen so old saves regenerate byte for byte; new worlds are generation 2.
 
 ### Versions
 
-`create_world(..., version=GEN_VERSION)` builds a world of the current generation (`GEN_VERSION = 3`); every town
+`create_world(..., version=GEN_VERSION)` builds a world of the current generation (`GEN_VERSION = 4`); every town
 record carries its `"gen"`, and `plot_blueprint` sends specs without it (generation 1) to `sentient/legacy`, generation 2
 to the house and mega engines and generation 3 to the structure library (docs/structures.md). `tests/golden_v1.py`
 regenerates a version-1 world and must print `ok   version-1 world generation is unchanged`, and `tests/golden_v2.py`

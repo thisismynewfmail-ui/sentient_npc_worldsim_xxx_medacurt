@@ -5,7 +5,7 @@ Every kind here is ONE block (shape "kit", name "k_<kind>").  Its meta byte says
     bits 0-1   facing: the way its front looks (N E S W), its back to whatever it stands against
     bits 2-7   variant, 0..63 - what the kind makes of it is its `vt`:
                  "style"  0 plain, else 1 + people * 5 + class (variant()): the same armchair is a rush-bottomed ladderback in a
-                          Hearthfolk cottage, buttoned oxblood leather on a magnate's landing, a car seat on breeze blocks in the ash
+                          Hearthfolk cottage, buttoned oxblood leather on a magnate's landing, a reaper's pan seat on breeze blocks in the ash
                  "mat"    the material a carved piece is cut from (MATS)
                  "color"  a dye (DYES)
                  "food" "drink" "goods" "pic" "book" "load"   which one of FOODS, DRINKS, GOODS, PICS, BOOKS, LOADS it is
@@ -137,6 +137,12 @@ def K(kind, label, boxes=(), **kw):
     DEFS.append(d)
     BY_KIND[kind] = d
     return d
+
+
+def gone():
+    """A kind that was taken out again.  Its place in the table stays, so no block after it changes its number, and nothing else
+    does: no piece, no item, no model; a chunk saved with one in it is read without it (chunk.py from_save)."""
+    DEFS.append({"kind": "gone_%d" % len(DEFS), "gone": True, "pair": None})
 
 
 def pair(kind, label, boxes, light, **kw):
@@ -326,7 +332,7 @@ K("flower_tub", "Flower Tub", [(1, 0, 1, 15, 8, 15)], vt="color", conn="x", use=
 K("window_box", "Window Box", mount="wall", vt="color", conn="x", value=5, tags=("beauty", "decor"), **_PLANT)
 K("bicycle", "Bicycle", [(1, 0, 6, 15, 15, 10)], vt="color", use="look", value=34, tags=("street", "mechanical"), **_MET)
 K("handcart", "Handcart", [(0, 0, 1, 16, 15, 15)], vt="goods", container=18, furniture="storage", use="open", value=22, tags=("street", "storage"), **_WOOD)
-K("motor_car", "Motor Car", [(0, 0, 0, 16, 20, 16)], tall=1, conn="xz", vt="color", use="car", value=120, tags=("street", "modern", "mechanical"), **_MET)
+gone()                                                                        # (parked cars: there are none any more)
 K("water_pump", "Water Pump", [(4, 0, 4, 12, 18, 12)], tall=1, furniture="water_source", use="drink_water", value=16, tags=("water", "street", "civic"), **_MET)
 K("well_head", "Well", [(0, 0, 0, 16, 13, 16)], tall=1, furniture="water_source", use="drink_water", value=24, tags=("water", "civic"), **_STONE)
 K("trough", "Trough", [(0, 0, 3, 16, 10, 13)], conn="x", furniture="trough", use="look", value=6, tags=("farm",), **_WOOD)
@@ -523,13 +529,14 @@ K("sundial", "Sundial", [(3, 0, 3, 13, 15, 13)], furniture="clock", use="time", 
 K("hedge", "Clipped Hedge", [(0, 0, 0, 16, 14, 16)], conn="xz", vt="form", value=4, tags=("street", "beauty", "plant"), **_PLANT)
 K("topiary", "Topiary", [(3, 0, 3, 13, 28, 13)], tall=1, vt="form", use="look", value=14, tags=("street", "beauty", "plant"), **_PLANT)
 K("bird_bath", "Bird Bath", [(4, 0, 4, 12, 15, 12)], furniture="water_source", use="drink_water", value=14, tags=("street", "beauty", "water"), **_STONE)
-K("coffin", "Coffin", [(3, 0, 0, 13, 9, 16)], container=9, furniture="storage", use="rummage", value=20, tags=("horror",), **_WOOD)
+K("coffin", "Coffin", [(3, 0, 0, 13, 9, 16)], conn="z", container=9, furniture="storage", use="rummage", value=20, tags=("horror",), **_WOOD)
 K("niche_wall", "Wall of Ashes", [(0, 0, 6, 16, 16, 16)], conn="xy", light=2, use="look", value=18, tags=("street", "holy", "horror"), **_STONE)
 K("rail_track", "Rails", [(0, 0, 0, 16, 1, 16)], walk=True, conn="xz", value=4, use="look", tags=("street", "industrial"), **_MET)
 K("ore_tub", "Ore Tub", [(1, 0, 1, 15, 15, 15)], container=18, furniture="storage", use="open", value=22, tags=("street", "industrial", "storage"), **_MET)
 K("tower_clock", "Tower Clock", (), mount="wall", light=6, furniture="clock", use="time", value=90, tags=("street", "civic", "mechanical"), **_MET)
 K("great_clock", "Great Clock", (), mount="wall", light=9, furniture="clock", use="time", value=300, tags=("street", "civic", "mechanical"), **_MET)
 K("camp_tripod", "Pot on its Tripod", [(4, 0, 4, 12, 12, 12)], tall=1, light=9, furniture="stove", use="cook", value=12, tags=("street", "warmth", "cook"), **_MET)
+K("departure_board", "Departures", [(0, 0, 6, 16, 32, 10)], tall=1, conn="x", light=6, furniture="reading", use="travel", value=60, tags=("street", "text", "civic", "mechanical"), **_MET)
 
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a

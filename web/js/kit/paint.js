@@ -111,6 +111,14 @@ function glyphs(t, n, k) { t.fill([34, 34, 40]); const cw = S / n; if (k === 0) 
 function glyph(t, x, y, w, h, c) { const m = Math.floor(w / 2), q = t.r.int(0, 5); const H = (yy) => t.hline(x, x + w - 1, yy, c), V = (xx, a = 0, b = h - 1) => t.vline(xx, y + a, y + b, c); if (q === 0) { H(y); H(y + h - 1); V(x + m); } else if (q === 1) { H(y + 1); V(x + 1); V(x + w - 2); H(y + h - 2); } else if (q === 2) { V(x); H(y); H(y + Math.floor(h / 2)); t.line(x + m, y + Math.floor(h / 2), x + w - 1, y + h - 1, c); } else if (q === 3) { V(x + m); H(y + 2); t.line(x + m, y + 3, x, y + h - 1, c); t.line(x + m, y + 3, x + w - 1, y + h - 1, c); } else { H(y); H(y + Math.floor(h / 2)); H(y + h - 1); V(x + (q === 4 ? 0 : w - 1)); if (t.r() < 0.5) V(x + m, 0, Math.floor(h / 2)); } }
 function disk(t, r, face, rim) { t.clearAll(); t.disc(16, 16, 16, C(rim)); t.disc(16, 16, r, C(face)); return t; }
 const D = {
+  // sixteen leaves of a departures board: capitals and figures, five by seven, in the ink of the piece
+  leaves: (t) => {
+    const G = ['01110100011000111111100011000110001', '11111100001000011110100001000011111', '10001100011000111111100011000110001', '11111001000010000100001000010011111', '10001100101010011000101001001010001', '10000100001000010000100001000011111', '10001110111010110101100011000110001', '10001110011010110011100011000110001',
+      '01110100011000110001100011000101110', '11110100011000111110101001001010001', '01111100001000001110000010000111110', '11111001000010000100001000010000100', '10001100011000110001100011000101110', '10001100011000110001100010101000100', '00100011000010000100001000010001110', '11111000010001000100010000100001000'];
+    t.fill([17, 18, 21], OWNTINT); const b = [240, 240, 240];
+    for (let q = 0; q < 16; q++) { const ox = (q % 4) * 8 + 1, oy = (q >> 2) * 8; for (let i = 0; i < 35; i++) if (G[q][i] === '1') t.px(ox + (i % 5), oy + Math.floor(i / 5), b); for (let x = 0; x < 8; x++) t.px((q % 4) * 8 + x, oy + 7, [6, 6, 8], OWNTINT); }
+    return t;
+  },
   glyphs: (t) => glyphs(t, 4, 2), glyphs2: (t) => glyphs(t, 4, 3), glyphs3: (t) => glyphs(t, 2, 0),
   pane: (t) => { for (let k = 0; k < N; k++) { const x = k & W, y = k >> 5, d = (x + y * 0.6) % 32, g = 1 - (y / 31) * 0.42 + (d > 8 && d < 13 ? 0.3 : d > 15 && d < 17 ? 0.16 : 0); t.px(x, y, [70 * g, 92 * g, 116 * g]); } t.rect(0, 0, 4, W, C('#6a6f78')); t.rect(27, 0, W, W, C('#5a5f6a')); for (const x of [1, 3, 28, 30]) for (let y = 0; y < S; y++) t.mulc(x, y, 0.84); return t; },
   stained: (t) => { const pal = R('#b02a3a', '#2f5fb0', '#e0a82c', '#2f8a5a', '#7a3a9a', '#e8dcb8'); const w = worley(t.r, 5, 0.85); for (let k = 0; k < N; k++) { const e = w.f2[k] - w.f1[k]; const c = pal[Math.floor(w.pts[w.id[k]][2] * 5.99)]; t.px(k & W, k >> 5, e < 0.9 ? [26, 24, 28] : mul(c, 0.86 + (1 - w.f1[k] / 5) * 0.4)); } return t; },

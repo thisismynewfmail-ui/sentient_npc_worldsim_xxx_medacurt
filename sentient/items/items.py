@@ -41,7 +41,7 @@ _NO_ITEM = {"air", "water", "lava", "bedrock", "farmland", "path", "snow_layer",
             "crop_flax", "crop_cabbage", "crop_grape", "crop_hops", "crop_cotton", "crop_barley", "crop_tomato", "crop_coffee",
             "crop_tobacco", "windmill_sail", "waterwheel"}
 for _b in B.BLOCKS:
-    if _b["name"] in _NO_ITEM:
+    if _b["name"] in _NO_ITEM or "gone" in _b["tags"]:
         continue
     col = "#%02x%02x%02x" % tuple(_b["color"])
     item("b:" + _b["name"], _b["label"], "block", block=_b["id"], value=max(0.5, _b["value"] * 1.0 + _b["hardness"] * 0.3),

@@ -17,10 +17,10 @@ def('chair', (k) => {
 });
 
 def('armchair', (k) => {
-  if (k.s === 'ashen') { // a car's seat on breeze blocks
+  if (k.s === 'ashen') { // a reaper's pan seat on breeze blocks, padded with what there was
     k.box(1.5, 0, 2, 5.5, 3, 14, 'stone'); k.box(10.5, 0, 2, 14.5, 3, 14, 'stone'); k.box(1.5, 3, 1.5, 14.5, 4, 14.5, 'rust');
-    const m = t('m_pleat', k.P.b.cloth[k.c]); k.box(2, 4, 1.2, 14, 7, 12.4, m); k.box(1.4, 4, 1.4, 2.6, 8.2, 12.4, 'black'); k.box(13.4, 4, 1.4, 14.6, 8.2, 12.4, 'black');
-    k.turned('x', 14, [8, 6, 12], () => { k.box(2, 6, 11.6, 14, 16, 14, m); k.box(4.6, 16.6, 12, 11.4, 19.4, 13.6, 'black'); k.box(6, 16, 12.5, 6.6, 16.6, 13, 'steel'); k.box(9.4, 16, 12.5, 10, 16.6, 13, 'steel'); });
+    const m = t('m_pleat', k.P.b.cloth[k.c]); k.box(1.6, 4, 1.4, 14.4, 5.4, 12.6, 'rust'); for (const x of [1.2, 13.6]) k.box(x, 4.6, 1.4, x + 1.2, 7.4, 12.6, 'rust'); k.box(2.4, 5.4, 1.2, 13.6, 7.2, 12, m); k.box(4.4, 7.2, 2.6, 11.6, 7.7, 10.6, 'cloth2');
+    k.turned('x', 14, [8, 6, 12], () => { for (const x of [2.2, 5.4, 8.6, 11.8]) k.box(x, 5, 12.6, x + 1.9, 17.4 - Math.abs(x - 7) * 0.24, 13.4, 'rust'); k.box(1.8, 14, 13.2, 14.2, 15.4, 14, 'steel'); k.box(3, 7, 11.4, 13, 14.2, 12.7, m); for (const x of [4.4, 11]) k.rod([x, 13.6, 11.6], [x, 15.6, 13.8], 0.35, 'cord'); });
     if (k.c < 2) { k.box(9, 7, 4, 12, 7.3, 7, enam('#d8c070', 0)); k.box(4, 7.05, 6, 8, 7.2, 10, 'cloth2', { ghost: 1 }); } return;
   }
   if (k.s === 'works') { // the chair they are put in

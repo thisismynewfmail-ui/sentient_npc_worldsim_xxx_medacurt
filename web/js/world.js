@@ -7,6 +7,7 @@ import { T, collisionBoxes, visualBoxes, WORLD_H, sinkInto } from './shapes.js';
 import { hexToRgb } from './util.js';
 import { CLOUD_GLSL, cloudUniforms } from './cloudfield.js';
 import { ANIM_GLSL } from './kit/anim.js';
+import { EDGE_GLSL } from './far/shaders.js';
 import { modelOf, connOf, setTables } from './kit/index.js';
 import { names as kitTextures } from './kit/paint.js';
 import { finishNames } from './kit/finish.js';
@@ -167,6 +168,7 @@ uniform vec3 uHazeDir;
 uniform float uHaze;
 uniform float uFogNear;
 uniform float uFogFar;
+uniform float uFarOn;            // the horizon is drawn (far/): the edge of what is loaded dissolves into it
 uniform float uSnow;
 uniform float uWet;
 uniform vec3 uGrass;
@@ -214,6 +216,7 @@ in float vDist;
 in float vCloudLit;
 flat in float vFlag;
 out vec4 fragColor;
+${EDGE_GLSL}
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
@@ -276,6 +279,7 @@ vec2 signInk(float L, vec2 uv, float fp, vec2 fw) {
 }
 void main() {
   if (vWorld.y > uCut) discard;
+  if (uFarOn > 0.5 && smoothstep(uFogNear, uFogFar, length(vWorld.xz - cameraPosition.xz)) > ign(gl_FragCoord.xy)) discard;
   vec4 tex = texture(uAtlas, vUv);
   float flag = vFlag;
   vec2 signFw = fwidth(vSign.xy);
@@ -487,8 +491,8 @@ void main() {
   // distance: a gentle haze that thickens with distance (warmer toward the sun), then the edge of the loaded world
   // fades out completely
   vec3 vdir = normalize(vWorld - cameraPosition);
-  float haze = (1.0 - exp(-vDist * uHaze)) * 0.88;
-  float fog = max(haze, smoothstep(uFogNear, uFogFar, vDist));
+  float haze = hazeOf(vDist, uHaze);
+  float fog = uFarOn > 0.5 ? haze : max(haze, smoothstep(uFogNear, uFogFar, vDist));
   vec3 fogC = uFogColor + uFogSun * pow(max(0.0, dot(vdir, uHazeDir)), 5.0);
   col = mix(col, fogC, fog);
   fragColor = vec4(col, alpha);
@@ -504,6 +508,8 @@ export function makeChunkMaterials(atlasTex) {
     uTime: { value: 0 }, uWind: { value: 0.3 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uFlash: { value: 0 }, uCut: { value: 9999 },
     // haze and fog: colour toward the horizon, extra (warm) haze toward the sun, density
     uFogSun: { value: new THREE.Color(0, 0, 0) }, uHazeDir: { value: new THREE.Vector3(0, 1, 0) }, uHaze: { value: 0.002 },
+    // the horizon beyond the loaded chunks (far/index.js): whether it is there, and how far it reaches
+    uFarOn: { value: 0 }, uFarEnd: { value: 2600 },
     // the regional snow depth around the player (4 x 4 weather cells: x0, z0, cells across the world, cell size)
     uSnowField: { value: new Float32Array(16) }, uSnowWin: { value: new THREE.Vector4(0, 0, 16, 128) }, uSnowMax: { value: 0 }, uAltSnowY: { value: 96 },
     uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 }, uHour: { value: 12 },
@@ -576,6 +582,7 @@ export class World {
     this.listeners = [];
     this.maxConcurrent = 6;
     this.emitVersion = 0;        // counts chunks (re)meshed: particles and glow refresh their emitter lists by it
+    this.shownVersion = 0;       // counts chunks that came to be drawn or went: the horizon stands in for the others (far/)
     this.bare = null;            // by block id: 1 where the block is not drawn (setBare), or null
   }
 
@@ -817,6 +824,7 @@ export class World {
     c.emit = null;
     this.chunks.delete(k);
     this.emitVersion++;
+    if (c.shown) { c.shown = false; this.shownVersion++; }
   }
 
   _markDirty(c, urgent) {
@@ -931,6 +939,7 @@ export class World {
     c.light = m.light;
     c.emit = m.emit || null;
     this.emitVersion++;
+    if (!c.shown) { c.shown = true; this.shownVersion++; }
     for (const mesh of c.meshes) { this.group.remove(mesh); mesh.geometry.dispose(); }
     c.meshes = [];
     let faces = 0;

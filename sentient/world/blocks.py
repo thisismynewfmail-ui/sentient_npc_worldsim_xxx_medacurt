@@ -1055,10 +1055,14 @@ HOLLOW_SOCKET = _hv(_add("hollow_socket", "Hollow Socket", shape="stool", **{"pa
 # The kit (sentient/world/kit.py, docs/kit.md): one block a kind, whose meta carries its facing and which of its variants it
 # is.  Appended, in the order of its table: a new kind goes at the end there.
 KIT_ID = {}              # kind -> block id
+GONE = []                # block ids of kinds that were taken out again: air, wherever one is still met
 
 
 def _kit(defs):
     for d in defs:
+        if d.get("gone"):                 # (its number alone is kept: kit.py gone())
+            GONE.append(_add("k_" + d["kind"], "", shape="none", solid=False, opaque=False, **{"pass": "none"}, hardness=0, mat="air", color=(0, 0, 0), replaceable=True, tags=["gone"]))
+            continue
         KIT_ID[d["kind"]] = _add("k_" + d["kind"], d["label"], shape="kit", solid=bool(d["boxes"]), opaque=False, **{"pass": "opaque"},
                                  tex=d["tex"], hardness=d["hardness"], tool=d["tool"], mat=d["mat"], light=d["light"], color=d["color"],
                                  furniture=d["furniture"], container=d["container"], value=d["value"], climb=False,
