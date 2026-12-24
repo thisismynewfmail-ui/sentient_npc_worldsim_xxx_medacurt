@@ -1,4 +1,4 @@
-# d2-vigil: the last steps of the agent that had not finished (stage: repair 2; run wf_744b7693-8aa; written 2026-12-23T23:50Z)
+# d2-vigil: the last steps of the agent that had not finished (stage: repair 2; run wf_744b7693-8aa; written 2026-12-24T00:09Z)
 
 ## agent a223d4b0450c46a1b
 
@@ -53,3 +53,5 @@ Claude-Session: https://claude.ai/code/session_01LFebKKwT4ttPuLwQENziDB" && git 
 R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/reverify2; head -20 $R/clue.py $R/fuzz_probe.py; for p in clue fuzz_probe; do PYTHONDONTWRITEBYTECODE=1 timeout 100 python3 -B $R/$p.py $PWD 2>&1 | tail -12; done; git log --format='%h %G? %s' factory-next..HEAD | head -5
 - DID   Bash:  | timeout 580 bash -c 'until grep -q DONE /tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2/batch.txt; do sleep 5; done'; cut -c1-75 /tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2/batch.txt
 - GOT   1 / ==> /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/reverify2/clue.py <== / import sys,os / sys.path.insert(0,os.getcwd()) / from tests import kinds as K / from tests.kinds import vigil as TV / from sentient.hollow import panel as P / for tag in ("as built
+- GOT   kind_1 | d2-vigil test_hollow_kind rc=0 9s fails=0 log=/tmp/claude-0/s/7009 / kind_2 | d2-vigil test_hollow_kind rc=0 14s fails=0 log=/tmp/claude-0/s/700 / kind_77 | d2-vigil test_hollow_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700 / kind_4242 | d2-vigil test_hollow
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
