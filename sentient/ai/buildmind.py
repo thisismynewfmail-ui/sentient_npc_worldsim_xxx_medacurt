@@ -379,15 +379,21 @@ def work_spots(world, cell, node_ok, avoid=(), radius=4, solid=None, key=None, w
                 c = (x + dx, y + dy, z + dz)
                 if c == cell or (c[0], c[1] + 1, c[2]) == cell or c in avoid or (c[0], c[1] + 1, c[2]) in avoid:
                     continue
-                d = eye_dist(c, cell)
+                if eye_dist(c, cell) > reach + 1.0:
+                    continue
+                ok = node_ok(world, c[0], c[1], c[2])
+                if not ok:
+                    continue
+                # (from where their feet really are: half a block of snow, or a slab, lifts them out of reach of a footing)
+                up = ok[0] if isinstance(ok, (tuple, list)) else float(c[1])
+                d = eye_dist((c[0], up, c[2]), cell)
                 if d > reach:
                     continue
-                if node_ok(world, c[0], c[1], c[2]):
-                    cand.append(((key(c) if key else d + abs(dy) * 0.3), c))
+                cand.append(((key(c) if key else d + abs(dy) * 0.3), c, up))
     cand.sort()
     out = []
-    for _, c in cand:
-        if solid is None or clear_line(world, (c[0] + 0.5, c[1] + EYE, c[2] + 0.5), cell, solid, passable):
+    for _, c, up in cand:
+        if solid is None or clear_line(world, (c[0] + 0.5, up + EYE, c[2] + 0.5), cell, solid, passable):
             out.append(c)
             if len(out) >= want:
                 break

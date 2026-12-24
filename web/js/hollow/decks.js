@@ -8,8 +8,9 @@
 //     the slab between two decks keeps the deck it came from, so a crouched eye stepping off a stair is on the new deck),
 //     the decks it sees (its own; both decks of a stair run whose box, grown by 3 m, holds it) and the wells it sees down
 //     or up (the Vital Column, the Bell-Well, the Paddock's light-shaft, the Spark spire: from inside a well's box grown
-//     by 2 m, from a deck the well lists within 9 m of its box, from the surface within 9 m of a well whose top reaches
-//     it);
+//     by 2 m, from a deck the well lists within 9 m of its box, from the surface within 9 m of a well open to it - its top
+//     at the surface's height, as the light-shaft's and the spire's are; the Vital Column ends under solid ground, so
+//     from the courtyard over it nothing of the decks is drawn);
 //   * visible(dev) for the device manager (devices.js: D.decks), deckOf(dev), wellOf(dev), deckSeen(deck) for its batches;
 //     a device is in a well when its anchor is in the well's box (grown by 3 m across, 1 m up and down) - or, for a kind
 //     that spans a well (KIND.span, CLIENT 3.1: the Drover's Ring under the Paddock's light-shaft, the Spark Gallery under
@@ -33,6 +34,7 @@ const EXT_PAD = 8;            // the camera's hive: its extent grown by this
 const PORTAL_PAD = 3;         // a stair run shows both its decks from inside its box grown by this
 const WELL_IN = 2;            // a well is seen from inside its box grown by this
 const WELL_NEAR = 9;          // ... or from a deck it lists (or the surface it reaches) within this of its box, across
+const WELL_OPEN = 1;          // a well is open to the surface when its top comes to within this of the surface's height
 const WELL_DEV = 3;           // a device belongs to a well when its anchor is inside the well's box grown by this, across
 const WELL_REACH = 4.5;       // below a well's box (down to its decks' floors): a span device or a person within this of
                               // its footprint is in it (the floor seen down a 2 m shaft from its top reaches about so far)
@@ -363,7 +365,7 @@ export class Decks {
     for (let i = 0; i < W.length; i++) {
       const w = W[i], b = w.box;
       let on = inBox(b, x, y, z, WELL_IN, WELL_IN);
-      if (!on && (w.decks[d] || (d === 0 && b[4] + 1 >= P.surf - 3))) {
+      if (!on && (w.decks[d] || (d === 0 && b[4] + 1 >= P.surf - WELL_OPEN))) {
         // (the distance across written out: a number a call returned would be made on the heap)
         const dx = x < b[0] ? b[0] - x : x > b[3] + 1 ? x - b[3] - 1 : 0, dz = z < b[2] ? b[2] - z : z > b[5] + 1 ? z - b[5] - 1 : 0;
         on = dx * dx + dz * dz <= WELL_NEAR * WELL_NEAR;

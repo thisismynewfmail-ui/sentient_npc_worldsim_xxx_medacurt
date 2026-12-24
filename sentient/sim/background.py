@@ -56,10 +56,12 @@ def _location(n, hour, rng):
     wake, bed = sch.get("wake", 6.5), sch.get("bed", 22.0)
     ws, we = sch.get("work", [8.0, 17.0])
     needs = n["needs"]
-    if hour >= bed % 24 or hour < wake:
-        return "home"
-    if n.get("prof") and n["age"] >= 16 and ws <= hour < we and n.get("job"):
+    late = bed > 24.0 and hour < bed - 24.0                  # (hours past 24 are the next morning's: sim/townlife.py)
+    hh = hour + 24.0 if late or we > 24.0 and hour < we - 24.0 else hour
+    if n.get("prof") and n["age"] >= 16 and ws <= hh < we and n.get("job"):
         return "work"
+    if not late and (hour >= bed or hour < wake):
+        return "home"
     if needs["hunger"] > 0.6 and rng.random() < 0.5:
         return "market"
     if 18 <= hour < bed and (n["tags"].get("outgoing", 0) + n["tags"].get("impulsive", 0) * 0.5) * rng.random() > 0.25 and n["age"] >= 16:

@@ -20,13 +20,14 @@
 // the back, a spear upright on the back, a prod at the hip.
 // How a body takes a blow is reactions.js (and moves.js, the library of what it does): it knocks the aim off (rx.gun) and
 // takes the other hand off the gun to where it hurts.
+import { renew } from '../matrices.js';
 import * as THREE from 'three';
 import { buildWeapon, poseLash, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
 import { feedOf, inHand, reloadAt, reloadSounds, trips } from './reload.js';
 import { ammoSpec, ammoMesh } from './ammo.js';
 import { solveArm, swivel } from './ik.js';
 import { hold, holdName, kindOf, measures, newHold, copyHold, clearHold, mixHold, INFIST, LONG, HEAVY, PISTOL, TW, BOW, SD, PW, LX, LZ, RX, RZ, DROP, FEET, NOD, LOOK, COCK, SHR, EYES, IN, LY, RY, NB } from './holds.js';
-import { Strike, strikeFor } from './strikes.js';
+import { Strike, strikeFor, BARE } from './strikes.js';
 import { Act } from './handling.js';
 import { footOf, legTo } from '../gait.js';
 
@@ -171,7 +172,7 @@ export class NpcArms {
 
   // where a holstered weapon is, in the chest's frame
   _where(g) {
-    this.m.group.updateMatrixWorld(true);
+    renew(this.m.group);
     _m.copy(this.m.j.chest.matrixWorld).invert().multiply(g.matrixWorld);
     const F = new THREE.Vector3(), Q = new THREE.Quaternion(); _m.decompose(F, Q, _v3);
     return { F, Q };
@@ -250,7 +251,8 @@ export class NpcArms {
       if (S.go < 0) S.strike(o.hit !== false); else S.hit = o.hit !== false;
       return S.until();
     }
-    const nm = o.name || strikeFor(kind, a, o.part), N = new Strike(nm, o.wind || 0.12, kind, !!o.wind && o.auto !== false);
+    // (what is in their hand by the server's account may not be there to be seen yet: it is a blow of their fists till it is)
+    const nm = this.w || BARE.has(o.name) ? o.name || strikeFor(kind, a, o.part) : strikeFor('none', null, o.part), N = new Strike(nm, o.wind || 0.12, kind, !!o.wind && o.auto !== false);
     N.told = !o.wind || !!o.sure; if (o.sure) N.hit = true; if (o.wall) { N.on = 1; N.wall = true; } N.parry = !!o.parry; N.where = o.where || null; N.n = this.nSwing = (this.nSwing || 0) + 1;
     N.from = this._asHold(newHold());
     this.swing = N; this.act = null;
@@ -285,7 +287,7 @@ export class NpcArms {
   // the world position of one of the drawn weapon's anchors
   anchor(name) {
     if (!this.w || !this.w.anchors[name]) return null;
-    this.m.group.updateMatrixWorld(true);
+    renew(this.m.group);
     return this.w.anchors[name].getWorldPosition(new THREE.Vector3());
   }
 
@@ -322,7 +324,8 @@ export class NpcArms {
     this.kickV -= this.kick * 150 * dt; this.kickV *= Math.exp(-dt * 14); this.kick += this.kickV * dt;
     this.shot = (this.shot || 0) * Math.exp(-dt * 7);
     // who they are, in this one's measures
-    C.M = this.M; C.cW = B.chestW; C.cH = B.chestH; C.cD = B.chestD; C.bu = (B.bust || 0) * 1.1; C.R = (B.upperArm - 1.5) + Math.hypot(B.lowerArm - 1.3, 0.3) - 0.1;
+    C.M = this.M; C.cW = B.chestW; C.cH = B.chestH; C.cD = B.chestD; C.bu = (B.bust || 0) * 1.1; C.R = (B.upperArm - 1.5) + Math.hypot(B.lowerArm - (B.grip || 1.3), 0.3) - 0.1;
+    C.k = B.grip ? clamp(C.R / 8.9, 0.6, 1) : 1;                      // (a person's arms, against the ones the holds were written for)
     C.long = this.kind === 'long' || this.kind === 'heavy'; C.sx = m.j.shoulderR.position.x; C.sy = B.chestH - 1.5; C.t = this.t; C.hipH = m.j.hips.position.y + B.hipsH + B.waistH;
     const sp = s.speed || 0; C.move = sp < 0.25 ? 0 : sp < 2.7 ? 1 : 2; C.step = Math.sin(m.phase || 0);
     if (this.guard) { this.guard.t += dt; if (this.guard.t >= this.guard.dur || out || !this.w) this.guard = null; }
@@ -533,7 +536,7 @@ export class NpcArms {
 
   _place(dt, s) {
     const m = this.m, j = m.j, C = this.C, B = m.B;
-    m.group.updateMatrixWorld(true);
+    renew(m.group);
     // where they aim: followed, not jumped to
     if (s.look && s.look[0] !== 'yaw' && !this.out) {
       _v.set(s.look[0], s.look[1] - 0.25, s.look[2]);
@@ -862,9 +865,11 @@ export class NpcArms {
       // (over toward that shoulder, as far as the other arm lets it - eased, as it comes and goes)
       const need = placed && !(this.kind === 'long' && this.aiming && this.name === 'aim');
       if (e < 0.05 || !need || pass === 2) { _v.copy(N.F).sub(F0); if (!need) _v.set(0, 0, 0); if (_v.lengthSq() < 1e-6 && sh.lengthSq() < 1e-6) break; _v.multiplyScalar(ease(this.lt) * ease(this.bt)); sh.lerp(_v, 1 - Math.exp(-dt * 16)); N.F.copy(F0).add(sh); pass = 2; continue; }
-      const SR = this.m.j.shoulderR.position; N.F.addScaledVector(_v.copy(SL).sub(p).normalize(), e); const d = N.F.distanceTo(SR); if (d > R) N.F.sub(SR).multiplyScalar(R / d).add(SR);
+      const SR = this.m.j.shoulderR.position; N.F.addScaledVector(_v.copy(SL).sub(p).normalize(), e); const C = this.C, zf = -C.cD / 2 - 0.9 - C.bu * 0.5; if (C.k < 1 && C.long && Math.abs(N.F.x) < C.cW / 2 + 0.4 && N.F.y < C.cH && N.F.z > zf && N.F.z < 2) N.F.z = zf; if (C.k < 1 && C.long && F0.x > 0 && N.F.x < 0.4) N.F.x = Math.min(F0.x, 0.4);      // (round them, not into them; and no further than the middle)
+      const d = N.F.distanceTo(SR); if (d > R) N.F.sub(SR).multiplyScalar(R / d).add(SR);
      }
     }
+    if (this.C.k < 1 && placed && this.C.long) { const SR = this.m.j.shoulderR.position, d = N.F.distanceTo(SR); if (d > R) N.F.sub(SR).multiplyScalar(R / d).add(SR); }
     if (key !== 'n' && key !== 'fore' && this.sh.lengthSq() > 1e-6) { this.sh.multiplyScalar(Math.exp(-dt * 16)); if (placed) N.F.add(this.sh); }
     const e = ease(this.lt);
     if (e < 1) p.lerpVectors(this.lfrm, _v3.copy(p), e);
@@ -894,7 +899,7 @@ export class NpcArms {
   loose(k) {
     const g = this.w && this.w.group, j = this.m.j, par = g && g.parent;
     if (!par || k <= 0.001) return;
-    this.m.group.updateMatrixWorld(true);
+    renew(this.m.group);
     const at = j.gripR.getWorldPosition(new THREE.Vector3()), x = at.clone().sub(j.elbowR.getWorldPosition(_v));
     x.y *= 0.12;
     if (x.lengthSq() < 1e-8) x.set(1, 0, 0);
@@ -911,7 +916,7 @@ export class NpcArms {
   // the handle, sways, and follows through a crack
   finish() {
     if (this.w && this.lash) {
-      this.m.group.updateMatrixWorld(true);
+      renew(this.m.group);
       const S = this.swing, wh = S && S.P.whip;
       let fwd = _v.set(0, 0, -1).applyQuaternion(this.m.group.getWorldQuaternion(_q));
       if (wh && S.where) { const p = S.where(); if (p) { const h = this.anchor('grip'); if (h) fwd = _v.copy(p).sub(h).normalize(); } }
@@ -1025,7 +1030,7 @@ export class NpcArms {
     if (!o) return;
     if (has === 'round' || has === 'rod') {
       // its nose the way the barrel points, whatever the forearm is doing
-      this.m.group.updateMatrixWorld(true);
+      renew(this.m.group);
       gun.getWorldQuaternion(o.quaternion).multiply(Q_NOSE);
       o.quaternion.premultiply(o.parent.getWorldQuaternion(_q).invert());
     } else if (has === 'powder') o.rotation.set(-1.2 * R.pour, 0, Math.PI);
