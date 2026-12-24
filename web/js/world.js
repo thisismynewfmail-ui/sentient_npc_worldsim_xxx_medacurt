@@ -1020,7 +1020,7 @@ export class World {
     c.jobCounter = c.changeCounter;
     w.idle = false;
     w.job = { c, t0: performance.now() };
-    w.postMessage({ type: 'mesh', key: this.key(c.cx, c.cz), cx: c.cx, cz: c.cz, pad: PAD, ids, meta, tiles, bio, signs, bare: this.bare, version: c.changeCounter },
+    w.postMessage({ type: 'mesh', key: this.key(c.cx, c.cz), cx: c.cx, cz: c.cz, pad: PAD, ids, meta, tiles, bio, signs, bare: this.bare, version: c.changeCounter, have: c.sums || null },
       [ids.buffer, meta.buffer, bio.buffer]);
   }
 
@@ -1041,18 +1041,26 @@ export class World {
       job.c.meshing = false;
     }
     if (!c) { this._schedule(); return; }
+    // the parts that are as they were stay as they are (mesher_worker.js sameAsBefore)
+    const keep = new Map();
+    if (m.same) {
+      for (const q of c.meshes) if (m.same[q.userData.pass] !== undefined) keep.set(q.userData.pass, q);
+      if (!job || job.c !== c || keep.size < Object.keys(m.same).length) { c.sums = null; c.dirty = true; this._schedule(); return; }     // (the chunk went and came back meanwhile: all of it, then)
+    }
+    c.sums = m.sum || null;
     this.stats.meshed++;
     c.light = m.light;
     c.emit = m.emit || null;
     this.emitVersion++;
     if (!c.shown) { c.shown = true; this.shownVersion++; }
-    for (const mesh of c.meshes) { this.group.remove(mesh); mesh.geometry.dispose(); }
+    for (const mesh of c.meshes) if (!keep.has(mesh.userData.pass)) { this.group.remove(mesh); mesh.geometry.dispose(); }
     c.meshes = [];
     let faces = 0;
     c.nearMeshes = null;
     const [ccx, ccz] = this.center;
     for (const pass of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) {
-      const d = m[pass];
+      const d = m[pass], was = keep.get(pass);
+      if (was) { if (pass === 'kitNear' || pass === 'kitBlend' || pass === 'kitLod') (c.nearMeshes || (c.nearMeshes = [])).push(was); faces += m.same[pass] / 6; c.meshes.push(was); continue; }
       if (!d) continue;
       const g = new THREE.BufferGeometry(), kit = pass.startsWith('kit'), u = kit ? 1 : 16;      // (the kit's corners are in blocks, the rest in sixteenths)
       if (d.anim) g.setAttribute('aAnim', new THREE.BufferAttribute(d.anim, 4));
@@ -1072,7 +1080,7 @@ export class World {
       mesh.updateMatrix();
       mesh.renderOrder = pass === 'blend' ? 10 : pass === 'kitBlend' || pass === 'kitBeam' ? 11 : 0;
       if (pass === 'kitNear' || pass === 'kitBlend' || pass === 'kitLod') { mesh.userData.lod = pass === 'kitLod'; (c.nearMeshes || (c.nearMeshes = [])).push(mesh); mesh.visible = ((c.cx - ccx) ** 2 + (c.cz - ccz) ** 2 <= NEAR_KIT * NEAR_KIT) !== mesh.userData.lod; }
-      mesh.userData.chunk = c;
+      mesh.userData.chunk = c; mesh.userData.pass = pass;
       faces += d.idx.length / 6;
       this.group.add(mesh);
       c.meshes.push(mesh);

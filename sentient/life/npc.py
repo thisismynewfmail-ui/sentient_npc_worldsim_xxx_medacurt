@@ -122,6 +122,7 @@ class NPC:
         self.p_seen = 0.0           # how long the player's view has been on them (smoothed)
         self.next_think = 0.0
         self.next_perceive = 0.0
+        self.moment = None                    # when in the common round of things their turn comes (npcs.NPCManager._moment)
         self.busy_until = 0.0
         self.on_ground = True
         self.crouch = False

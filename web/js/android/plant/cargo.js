@@ -27,7 +27,9 @@ export function kitGeo(key, fn, k = U) { return kept('k:' + key, () => { const K
 
 // ------------------------------------------------------------------------------------------------- pressed
 const V = new THREE.Vector3(), N = new THREE.Vector3();
-export function pressed(looks, dim, seed = 1, head = null) {
+export function pressed(looks, dim, seed = 1, head = null) { for (const g = pressing(looks, dim, seed, head); ;) { const q = g.next(); if (q.done) return q.value; } }
+// ... a piece at a time (yield: the rest of it may wait for the next frame - 'long': and had better), the geometry at the end
+export function* pressing(looks, dim, seed = 1, head = null) {
   const r = seeded(seed * 7 + 3), [w, h, d] = dim, hw = w / 2, hd = d / 2, L = [], own = [], flat = h < 0.3, s = 1 / U, all = looks.flatMap((q) => String(q).split('+')), front = head || all.some((q) => /\.h\./.test(q));
   // what fills it, to the edges: shell in the colours they were, plates, wire
   const hue = []; for (const q of all) { const p = parseLook(q), c = p && (p.col && p.col.s || p.d && p.d.pal && p.d.pal.s); if (c) hue.push(c); } const own_ = hue.length ? hue.map((c) => fin(shadeHex(c, 0.62 + r() * 0.3), { k: KIND.paint, gloss: 0.25 })) : [M.rust, M.old, M.cream, M.iron], col = [...own_, ...own_, M.dull, M.iron, M.rust];
@@ -39,11 +41,12 @@ export function pressed(looks, dim, seed = 1, head = null) {
   for (let i = 0; i < 6; i++) { const z = i < 2 && front ? 1 : r() < 0.5 ? -1 : 1, q = () => [(r() - 0.5) * w * s * 0.98, r() * h * s, z * d * s * 0.5]; K.tube([q(), q(), q()], 0.42, r() < 0.4 ? M.sinew : fin(['#b83a2e', '#2f5fae', '#d9b43a', '#d8d4c8'][Math.floor(r() * 4)], { k: KIND.rubber, gloss: 0.3 }), { seg: 4 }); }
   // (two bands of steel round it, or it would come open again)
   if (!flat) for (const e of [-1, 1]) { const x = e * w * s * (0.37 + r() * 0.05), y = h * s / 2, f = M.steel, W = 1.5; for (const [py, pz, sy, sz] of [[h * s - 0.1, 0, 0.5, d * s], [0.1, 0, 0.5, d * s], [y, d * s / 2 - 0.1, h * s, 0.5], [y, -d * s / 2 + 0.1, h * s, 0.5]]) K.box(x, py, pz, W, sy, sz, f, { ch: 0 }); K.box(x, h * s * 0.5, -d * s / 2, 2.4, 1.6, 0.9, M.iron, { ch: 0.2 }); }
-  const kg = K.build(); kg.scale(U, U, U); const km = new THREE.Mesh(kg, null); km.updateMatrixWorld(true); L.push(km); own.push(kg);
+  const kg = K.build(); kg.scale(U, U, U); const km = new THREE.Mesh(kg, null); km.updateMatrixWorld(true); L.push(km); own.push(kg); yield 'box';
   // each piece of them, by itself: folded, and pushed out through one of the sides - what stands out past it is pressed flat on it below
   const BX = new THREE.Box3(), put = (l, rot, at, k) => { const g = new THREE.Group(), q = new THREE.Group(); q.add(l.group); g.add(q); q.rotation.set(...rot, 'YXZ'); q.scale.set(...(Array.isArray(k) ? k : [k, k, k])); g.updateMatrixWorld(true); BX.setFromObject(g); BX.getCenter(V); g.position.set(at[0] - V.x, at[1] - V.y, at[2] - V.z); L.push(g); };
   const limbs = all.filter((q) => /\.(la|ra|ll|rl)\./.test(q)), sides = [0, 1, 2, 3, 4, 0, 1, 3]; let heads = 0, n = 0; for (let i = sides.length - 1; i > 0; i--) { const k = Math.floor(r() * (i + 1)); [sides[i], sides[k]] = [sides[k], sides[i]]; }
   for (const look of all) {
+    yield 'pressed in';
     if (/\.h\./.test(look)) { if (heads++ === 0 && !head) { const l = loose(look); if (l) { own.push(l); put(l, [(r() - 0.5) * 0.3, (r() - 0.5) * 0.4, (r() - 0.5) * 0.6], [(r() - 0.5) * w * 0.12, h * 0.56, -hd * 0.8], flat ? 1 : 1.25); } } continue; }
     if (/\.t\./.test(look)) { const l = loose(look); if (l) { own.push(l); put(l, flat ? [-Math.PI / 2, r() * TAU, 0] : [(r() - 0.5) * 0.9, r() * TAU, (r() - 0.5) * 1.2], [(r() - 0.5) * w * 0.2, h * 0.46, d * 0.14], flat ? 1 : [1.25, 1.1, 1.3]); } continue; }
     if (!limbs.includes(look)) continue; const l = loose(look, null, { bend: flat ? 0.6 + r() : 2.0 + r() * 0.7 }); if (!l) continue; own.push(l); const f = flat ? 2 : sides[n % sides.length], turn = r() * TAU, off = () => (r() - 0.5) * 0.24; n++;
@@ -51,13 +54,15 @@ export function pressed(looks, dim, seed = 1, head = null) {
   }
   // their face: on the front of it, spread by what pressed it there
   if (head) { const g = head.group, hh = head.head.h * head.s, kw = head.head.w * 2 * head.s, k = clamp(Math.min(h * 0.74 / hh, w * 0.7 / kw), 0.7, 1.65), kz = Math.min(k, 0.8); g.position.set((r() - 0.5) * w * 0.08, clamp(h * 0.55 - hh * k * 0.5, 0, Math.max(0, h - hh * k)), -hd + head.head.w * head.s * kz * 0.66); g.rotation.set((r() - 0.5) * 0.05, (r() - 0.5) * 0.05, (r() - 0.5) * 0.42); g.scale.set(k, k, kz); L.push(g); }
-  const geo = bake(L); for (const o of own) (o.dispose || (() => 0)).call(o); if (head) { head.group.position.set(0, 0, 0); head.group.rotation.set(0, 0, 0); head.group.scale.setScalar(1); }
+  yield 'long'; const geo = bake(L); for (const o of own) (o.dispose || (() => 0)).call(o); if (head) { head.group.position.set(0, 0, 0); head.group.rotation.set(0, 0, 0); head.group.scale.setScalar(1); }
+  yield 'long';
   // (whatever is outside the box is pressed onto its side, a finger deep - and what stood out furthest is still on top; the box itself is a little rumpled)
   const P = geo.attributes.position, Q = geo.attributes.normal, q = flat ? 0.02 : 0.034, sq = (v, lo, hi) => (v < lo + q ? lo + q * Math.exp((v - lo - q) / 0.11) : v > hi - q ? hi - q * Math.exp((hi - q - v) / 0.11) : v);
   for (let i = 0; i < P.count; i++) {
     V.fromBufferAttribute(P, i); N.fromBufferAttribute(Q, i); const e = (Math.sin(V.x * 9.7 + V.y * 13.3 + seed) + Math.sin(V.z * 11.1 - V.y * 7.3)) * 0.004, x = sq(V.x, -hw - e, hw + e), y = sq(V.y, 0, h - Math.abs(e)), z = sq(V.z, -hd - e, hd + e); let hit = false; if (Math.abs(x - V.x) > 1e-4) { N.x += Math.sign(V.x) * 1.4; hit = true; } if (Math.abs(y - V.y) > 1e-4) { N.y += (V.y > h / 2 ? 1 : -1) * 1.4; hit = true; } if (Math.abs(z - V.z) > 1e-4) { N.z += Math.sign(V.z) * 1.4; hit = true; }
     if (hit) { N.normalize(); P.setXYZ(i, x, y, z); Q.setXYZ(i, N.x, N.y, N.z); }
   }
+  yield 'long';
   // (what is inside it nobody will ever see, and what was pressed to nothing is nothing: a stack of these is a great many faces)
   const I = geo.index.array, keep = [], ix = hw * 0.915, iy0 = h * 0.045, iy1 = h * 0.955, iz = hd * 0.915, A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
   const deep = (v) => Math.abs(v.x) < ix && Math.abs(v.z) < iz && v.y > iy0 && v.y < iy1; for (let i = 0; i < I.length; i += 3) { A.fromBufferAttribute(P, I[i]); B.fromBufferAttribute(P, I[i + 1]); C.fromBufferAttribute(P, I[i + 2]); if (deep(A) && deep(B) && deep(C)) continue; V.copy(B).sub(A); N.copy(C).sub(A); if (V.cross(N).lengthSq() < 4e-10) continue; keep.push(I[i], I[i + 1], I[i + 2]); }
@@ -206,5 +211,5 @@ export class Cargo {
   free() { this._clear(); for (const m of this.mats || []) m.dispose(); this.mats = null; if (this.g.parent) this.g.parent.remove(this.g); }
 }
 export function drop() { for (const [k, v] of geos) if (v.refs <= 0) { geos.delete(k); if (v.geo) v.geo.dispose(); } }
-AndroidModel.pressed = pressed;             // (model.js: whoever came out of the compactor, anywhere else)
+AndroidModel.pressing = pressing;            // (model.js: whoever came out of the compactor, anywhere else)
 export { LOOK_PX };

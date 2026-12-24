@@ -89,7 +89,22 @@ export class AndroidModel extends HumanModel {
     return B;
   }
 
-  build(app) {
+  // a piece at a time (HumanModel.begin): what takes most of it are the parts, and those are kept (part) - each by itself, then all of it put together
+  *stages(app) {
+    const no = this._no = (this._no || 0) + 1, one = (p) => { if (p) part(p).used = 1; return p ? p.s : 'nothing'; };
+    if (app.cube) for (const q of (app.cube.of || []).flatMap((l) => String(l).split('+'))) yield one(parseLook(q));        // (what is in a cube: _cubing)
+    else {
+      const head = parseLook(app.head), body = parseLook(app.body); if (head) yield one(head);
+      if (body) { yield one(body); const t = part(body); for (const s of ['l_arm', 'r_arm', 'l_leg', 'r_leg']) if (body.on[s] && !(t.tracked && s.endsWith('leg'))) yield one(body.on[s]); }
+    }
+    if (this.gone || this._no !== no) return;
+    for (const q of this._make(app)) { yield q; if (this.gone || this._no !== no) return; }
+  }
+
+  build(app) { this._no = (this._no || 0) + 1; for (const q of this._make(app)) void q; }
+
+  // (yield: here it may be left for the next frame)
+  *_make(app) {
     this._dropTools(); this.toolMesh = null; this.toolKey = null;
     this._freeOwn();
     for (const ch of [...this.group.children]) this.group.remove(ch);
@@ -100,7 +115,7 @@ export class AndroidModel extends HumanModel {
     this.skin = { pieces: [], canvas: null, texture: null };
     this.cls = H.S.c;
     const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c); if (app.blind) { face.blind = true; face.draw(); }
-    this.face = { tex: face.tex, hl: face.hl, update: (st) => { face.update(st, this._fdt || 0.033); this.face.hl = face.hl; }, dispose: () => face.dispose() };
+    this.face = { tex: face.tex, hl: face.hl, update: (st) => { face.update(st, this._fdt || 0.033); this.face.hl = face.hl; }, dispose: () => face.dispose() }; yield 'face';
     const mat = this.mat = this.faceMat = androidMaterial({ face: face.tex });
     mat.userData.uDirt.value = Math.max(clamp(app.dirt || 0) * 0.9, P.torso && P.torso.errand ? 0.34 : 0);
     this.materials = [mat];
@@ -156,9 +171,10 @@ export class AndroidModel extends HumanModel {
         }
       }
     }
+    yield 'put together';
     // ---- what they have on
     try { dress(this, app.outfit || {}, put); } catch (e) { if (!AndroidModel._warned) { AndroidModel._warned = 1; console.warn('an android\'s clothes', e); } }
-    this.belly = null; this.pregF = 0;
+    yield 'dressed'; this.belly = null; this.pregF = 0;
     if (this.collar) this.collar.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     this.collar = null; if (this.collarOn) { this.collarOn = false; this.setCollar(true); }
     this.gearMats = []; this.crown = null; this.crownAnchor = null; this.markMesh = null; this.markKind = 0; this.clamp = null; this.clampAnchor = null; this.glint = null;
@@ -174,13 +190,13 @@ export class AndroidModel extends HumanModel {
     this.ball = { c: H.h * 0.49, e: [H.w + 0.35, H.h * 0.5 + 0.1, H.w * 0.96 + 0.3] };
     // (and how far it reaches each way, hair and hat and all: [left, right], [down, up], [front, back] of its middle - it lies on that)
     const bb = H.geos.head && H.geos.head.boundingBox, c0 = this.ball.c, E = this.ball.e; this.ball.r = bb ? [[-bb.min.x, bb.max.x], [c0 - bb.min.y, bb.max.y - c0], [-bb.min.z, bb.max.z]].map((v, i) => v.map((x) => clamp(x, E[i] * 0.9, E[i] * 1.7))) : E.map((x) => [x, x]);
-    this.cubeM = null; if (app.cube) this._cubed(app.cube);
+    this.cubeM = null; if (app.cube) { yield 'whole'; yield* this._cubing(app.cube); }
   }
 
   // through the compactor of a reclamation works (sentient/androids/plant): all of them, in a box - their own plates, their own hair, and on one side of it their
-  // own face, that still moves.  c: {sz: how long an edge, of: the looks of what went in}   (AndroidModel.pressed: plant/cargo.js)
-  _cubed(c) {
-    const f = AndroidModel.pressed; if (!f) return; const s = c.sz || 0.5; let geo = null; try { this.power = this.power ?? 1; geo = f(c.of || [], [s, s, s], (this.app.seed || 7) % 9973, this); } catch (e) { console.error('a cube:', e); } if (!geo) return;
+  // own face, that still moves.  c: {sz: how long an edge, of: the looks of what went in}   (AndroidModel.pressing: plant/cargo.js)
+  *_cubing(c) {
+    const f = AndroidModel.pressing; if (!f) return; const s = c.sz || 0.5; let geo = null; try { this.power = this.power ?? 1; geo = yield* f(c.of || [], [s, s, s], (this.app.seed || 7) % 9973, this); } catch (e) { console.error('a cube:', e); } if (!geo) return;
     this.own.push(geo); this.cubeM = new THREE.Mesh(geo, this.mat); this.cubeM.frustumCulled = true; this.group.add(this.cubeM); this.root.visible = false; this.dims.H = s; this.dims.eye = s * 0.55; this.dims.view = 1.5 * s + 0.35; const h = s / 2 / this.s; this.ball.c = h; this.ball.e = [h, h, h]; this.ball.r = [[h, h], [h, h], [h, h]];
   }
 
@@ -210,6 +226,7 @@ export class AndroidModel extends HumanModel {
   _add(o, K, mat = this.mat) { const g = K.build(); if (!g) return null; this.own.push(g); const m = new THREE.Mesh(g, mat); o.add(m); return m; }
   _freeOwn() { if (this.own) for (const g of this.own) g.dispose(); this.own = []; if (this.props) for (const k in this.props) for (const g of this.props[k].g) g.dispose(); this.props = null; if (this.face) this.face.dispose(); if (this.mat) this.mat.dispose(); }
   dispose() {
+    this.gone = true;
     if (this.arms) { this.arms.dispose(); this.arms = null; }
     this._dropTools();
     if (this.collar) this.collar.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });

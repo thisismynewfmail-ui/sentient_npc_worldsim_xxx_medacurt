@@ -85,14 +85,15 @@ const CUT = {
   aurelian: { top: () => ({ cuffs: 1 }), metal: BRASS, edge: 'gold' }, meridian: { top: () => ({}) }, ashen: { top: () => ({ ragged: 1 }), brace: [70, 60, 50], metal: [120, 108, 92] }, stone: { top: () => ({}), belt: [70, 58, 46], metal: [150, 140, 120], fur: [150, 132, 108], tuck: 1 }, neo: { top: () => ({}), glow: [70, 232, 240] }, elder: { top: () => ({}), metal: BRASS },
 };
 
-export function wear(C) {
+// (a garment at a time: yield, and the next one may wait for the next frame - model.js)
+export function* wear(C) {
   const o = C.o; C.cut = CUT[C.app.cu] || { top: () => ({}) }; C.kid = C.B.grow < 0.6;
   const S = (k) => (o[k] ? C.shapeOf(o[k]) : null), bt = S('outer_bottom'), tp = S('outer_top'), jk = S('jacket');
   C.gown = !!(tp && (['dress', 'robe'].includes(tp.kind) || tp.skirt)); C.shoes = S('feet_outer');
-  if (o.outer_bottom && !(C.gown && THIGHS[tp.length] > 1.2 && bt.kind !== 'pants')) bottom(C, o.outer_bottom, bt);
-  if (o.feet_outer) { shoes(C, o.feet_outer, C.shoes); shoeDeco(C, C.shoes.deco, 0.24); }
-  if (o.outer_top) top(C, o.outer_top, { ...(C.kid ? {} : C.cut.top(tp, tp.kind || 'shirt')), ...tp, ...(C.cut.top(tp, tp.kind || 'shirt').neck && !C.kid ? { neck: C.cut.top(tp, tp.kind || 'shirt').neck } : {}) }, jk);
-  if (o.jacket) { if (!jk.bare) jacket(C, o.jacket, jk); deco(C, jk.deco, { inst: o.jacket, s: jk, cp: cloth(o.jacket, { span: [48, 24] }), slot: 'jacket', g: jk.bare ? 0.36 : jk.kind === 'cloak' ? 0.95 : 0.6, len: 10.2 }); }
+  if (o.outer_bottom && !(C.gown && THIGHS[tp.length] > 1.2 && bt.kind !== 'pants')) { bottom(C, o.outer_bottom, bt); yield 'bottom'; }
+  if (o.feet_outer) { shoes(C, o.feet_outer, C.shoes); shoeDeco(C, C.shoes.deco, 0.24); yield 'shoes'; }
+  if (o.outer_top) { top(C, o.outer_top, { ...(C.kid ? {} : C.cut.top(tp, tp.kind || 'shirt')), ...tp, ...(C.cut.top(tp, tp.kind || 'shirt').neck && !C.kid ? { neck: C.cut.top(tp, tp.kind || 'shirt').neck } : {}) }, jk); yield 'top'; }
+  if (o.jacket) { if (!jk.bare) { jacket(C, o.jacket, jk); yield 'jacket'; } deco(C, jk.deco, { inst: o.jacket, s: jk, cp: cloth(o.jacket, { span: [48, 24] }), slot: 'jacket', g: jk.bare ? 0.36 : jk.kind === 'cloak' ? 0.95 : 0.6, len: 10.2 }); }
 }
 
 // ------------------------------------------------------------------------------------------------- the legs

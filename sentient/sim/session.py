@@ -32,6 +32,9 @@ from .player import Player
 from .entities import EntityManager
 
 TICK = 0.05
+GC_SOON, GC_LATE = 3000, 60000   # objects made since the last collection: seen to between ticks from here on; at once, in the middle of one (Session._gc_spare)
+GC_EVERY = 900.0                 # seconds between two settlings where no autosave brings one
+GC_USUAL = gc.get_threshold()
 b = B.bid
 
 
@@ -72,6 +75,7 @@ def create_session(app, save_dir, name, seed, size, options, progress):
     sess = Session(app, save_dir, meta, wm, hist, fresh=True)
     sess.lore = lore
     sess.genesis(options, progress)
+    sess.make_ready()
     sess.save()
     return sess
 
@@ -124,6 +128,8 @@ def load_session(app, save_dir, progress):
         sess.save_lore()                      # (from now on it is this world's lore)
     progress("Waking the world", 0.6)
     sess.restore(progress)
+    progress("Waking the world", 0.92)
+    sess.make_ready()
     progress("Ready", 1.0)
     return sess
 
@@ -158,6 +164,7 @@ class Session:
         self.lock = threading.RLock()
         self.perf = {"tick_ms": 0.0, "ticks": 0}
         self.last_save = time.time()
+        self._gc_t = time.time()      # when everything was last collected (_gc_settle)
         self.subsystems = []          # objects with step(dt) / to_json / etc. registered by later modules
         self.chunk_hooks = []         # callables(chunk) run in the game thread when chunks arrive
         self._chunk_q = queue.Queue()
@@ -293,6 +300,16 @@ class Session:
         self.save_lore()
         progress("World ready", 1.0)
 
+    def make_ready(self):
+        """What takes a second or two to work out and is wanted as soon as people look about them: now, while the world is being opened,
+        and not in the middle of a game that would stand still for it."""
+        from ..ai import landscape as LAND
+        for what, fn in (("the plans of the towns about", self.townreg.plan_here), ("the landmarks of the world", lambda: LAND.landmarks(self))):
+            try:
+                fn()
+            except Exception:
+                errors.report(what)
+
     def save_lore(self):
         """lore.json: written when the world is made (and when an older world first gets its lore); it never changes in
         play, so Session.save leaves it alone."""
@@ -387,6 +404,7 @@ class Session:
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=5)
         gc.unfreeze()                  # what this world kept out of the collector's way can be collected again (see _gc_settle)
+        gc.set_threshold(*GC_USUAL)
         # the map's last view and marker, sent as the map closed just before "Save & quit", go into the save too, and so does
         # the last thing moved into a chest or a pocket (the other messages wait in the inbox as they were; never wait long for
         # a wedged game thread's lock)
@@ -431,6 +449,18 @@ class Session:
         gc.unfreeze()
         gc.collect()
         gc.freeze()
+        gc.set_threshold(GC_LATE, 20, 1000000)
+
+    @staticmethod
+    def _gc_spare():
+        """The collections in between, in the time left over between two ticks and never in the middle of one: over what was made since
+        the last time only (a millisecond or so), and what is still wanted joins what the settling left out of the way.  (Left to itself
+        the collector soon walked everybody who had come into the world since the last settling, again and again - up to 150 ms with a
+        brawl going on - and found nothing: what the game drops is freed at once, by its count.  The odd ring of things that keep each
+        other alive waits for the next settling.)"""
+        if gc.get_count()[0] > GC_SOON:
+            gc.collect(0)
+            gc.freeze()
 
     def _loop(self):
         try:
@@ -441,7 +471,11 @@ class Session:
         while self.running:
             now = time.perf_counter()
             if now < nxt:
-                time.sleep(min(0.01, nxt - now))
+                if nxt - now > 0.004:
+                    self._gc_spare()
+                    now = time.perf_counter()
+                if now < nxt:
+                    time.sleep(min(0.01, nxt - now))
                 continue
             nxt += TICK
             if now - nxt > 0.5:
@@ -545,6 +579,10 @@ class Session:
                 self._gc_settle()              # the save has stopped the game a moment already: collect in the same pause
             except Exception:
                 errors.report("settling the garbage collector")
+            self._gc_t = time.time()
+        elif time.time() - self._gc_t > GC_EVERY:
+            self._gc_t = time.time()           # (no autosave: once in a long while all the same)
+            self._gc_settle()
 
     def _on_chunk(self, ch):
         self._chunk_q.put(ch)

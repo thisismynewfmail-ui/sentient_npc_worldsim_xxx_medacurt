@@ -22,9 +22,10 @@ import time
 from collections import deque
 
 from ..core import errors, pools
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
-from ..build.city_engine import plan_town, plot_blueprint, STORES, TownPlanner
+from ..build.city_engine import plan_town, plan_key, kept_plan, keep_plan, has_plan, plot_blueprint, STORES, TownPlanner
 from ..build.blueprint import rotate_xz, rotate_meta, substitutes, substituted, PH_INTERIOR, PH_FURNISH
 from ..build.aesthetics import Aesthetics
 from ..world.chunk import CS
@@ -146,7 +147,7 @@ class TownRegistry:
         self.state = {}          # tid -> dynamic state
         self.aest = None
         self.grid = {}           # (x//32, z//32) -> [building keys]
-        self.timer = 0.0
+        self.timer = TURNS.start(0.3)            # (core/turns.py: not in the step everybody else falls due in)
         self.rng = random.Random(hash64(session.seed, "towns"))
         # the builders' guild mind (ai/buildmind.py): what to build next, and how each street looks
         self.planner = BM.PlannerNet(seed=session.seed)
@@ -158,6 +159,8 @@ class TownRegistry:
         self.dormant = set()     # the largest worlds: towns not surveyed yet (no buildings known, nobody living there yet)
         self.waking = {}         # tid -> future of the town's survey (a worker process)
         self.wake_pool = None
+        self.planning = {}           # town id -> the plan being drawn up for it in a worker process (planned)
+        self.ahead = TURNS.start(0.85)
         self.schooling = {}      # tid -> future of what its builders are learning (ai/buildschool.py)
         self.school_pool = None
         self.school_t = 0.0
@@ -428,7 +431,7 @@ class TownRegistry:
         return hit
 
     def _spawn_point(self, town):
-        plan = plan_town(town, self.s.seed)
+        plan = kept_plan(town, self.s.seed)
         y = plan["y"]
         cx, cz = plan["cx"], plan["cz"]
         if "sy" in plan:
@@ -713,6 +716,11 @@ class TownRegistry:
     def step(self, dt):
         if self.dormant or self.waking:
             self._wake_step(dt)
+        self.ahead += dt
+        if self.ahead >= 1.0:
+            self.ahead = 0.0
+            for t in self._round_the_player(250.0):
+                self.planned(t)                    # (the towns one is coming to: their plans are ready before anybody there needs them)
         self.timer += dt
         if self.timer < 5.0:
             return
@@ -729,7 +737,7 @@ class TownRegistry:
             st["dev"] += pop * 0.002 * gdt * (0.5 + st["happiness"])
             if self._gen3(t):
                 self._tech_step(t, st, gdt, pop)
-            if not st["projects"] and st["dev"] >= 60 + 25 * st["level"] and self.schooled(t):
+            if not st["projects"] and st["dev"] >= 60 + 25 * st["level"] and self.schooled(t) and self.planned(t):
                 self._maybe_start_project(t, st)
             for proj in st.get("projects", []):
                 self._unstick_front(proj)
@@ -902,6 +910,47 @@ class TownRegistry:
         if not self.schooling:
             self._shut_school()
         return True
+
+    def planned(self, t):
+        """Is the plan of a town at hand (build/city_engine.py kept_plan)?  If not, one of the processes that make the land draws it up - a second or
+        two for a metropolis, and nothing in the world is to stand still for that - and it is there when somebody asks again."""
+        key = plan_key(t, self.s.seed)
+        if has_plan(key):
+            return True
+        tid = t["id"]
+        fut = self.planning.get(tid)
+        if fut is not None and not fut.done():
+            return False
+        w = self.s.world
+        pool = w.pool if getattr(w, "pool_kind", None) == "process" else None
+        if pool is None:
+            return True                                            # (no processes to be had here: then at once, as ever)
+        try:
+            fut = self.planning[tid] = pool.submit(plan_town, dict(t), self.s.seed)
+        except Exception:                                          # (the world is closing, or the pool has broken)
+            self.planning.pop(tid, None)
+            return True
+
+        def put_by(f):
+            try:
+                keep_plan(key, f.result())
+            except Exception as e:
+                print("the plan of %s could not be drawn up (%s)" % (tid, e))
+        fut.add_done_callback(put_by)
+        return False
+
+    def _round_the_player(self, reach):
+        p = self.s.player.pos
+        return [t for t in self.s.towns if not t.get("destroyed") and t["id"] not in self.dormant
+                and math.hypot(t["x"] - p[0], t["z"] - p[2]) < t.get("r", 40) * 1.3 + reach]
+
+    def plan_here(self):
+        """While the world is being opened: the plans of the towns the player wakes in or next to."""
+        for t in self._round_the_player(100.0):
+            try:
+                kept_plan(t, self.s.seed)
+            except Exception:
+                errors.report("the plan of a town", who=t["id"])
 
     def _shut_school(self):
         pool, self.school_pool = self.school_pool, None
@@ -1211,7 +1260,7 @@ class TownRegistry:
 
     def _start_addition(self, t, st, built, f, kidx, reason):
         """Improve a standing building: a lamp by the door, a bench, flowers under the windows (its own front yard)."""
-        plan = plan_town(t, self.s.seed)
+        plan = kept_plan(t, self.s.seed)
         streets = plan["streets"]
         occupied = set()
         for e in self.buildings.get(t["id"], []):
@@ -1252,7 +1301,7 @@ class TownRegistry:
         have = [e for e in lst if e.get("edge") and e["status"] == "lot"]
         if len(have) >= want:
             return have
-        plan = plan_town(t, self.s.seed)
+        plan = kept_plan(t, self.s.seed)
         y, R, cx, cz = plan["y"], plan["R"], plan["cx"], plan["cz"]
         streets = plan["streets"]
         rng = random.Random(hash64(self.s.seed, "edgelots", tid, len(lst)))
@@ -1695,7 +1744,7 @@ class TownRegistry:
         e = self.by_key.get(proj.get("key"))
         if e is not None and e.get("y") is not None:
             return int(e["y"])
-        return plan_town(self.town(tid), self.s.seed)["y"]
+        return kept_plan(self.town(tid), self.s.seed)["y"]
 
     def world_cell(self, tid, proj, i):
         """World cell of block i of the project's order (None past the end)."""

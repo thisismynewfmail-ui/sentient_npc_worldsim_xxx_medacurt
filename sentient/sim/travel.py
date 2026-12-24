@@ -687,9 +687,9 @@ class Travel:
     def _plan_of(self, t):
         pl = self._plans.get(t["id"])
         if pl is None:
-            from ..build.city_engine import plan_town
+            from ..build.city_engine import kept_plan
             try:
-                pl = plan_town(t, self.s.seed)
+                pl = kept_plan(t, self.s.seed)
             except Exception:
                 errors.report("fast travel")
                 pl = {"streets": {}, "plots": [], "y": int(t.get("h", 64) or 64), "cx": t["x"], "cz": t["z"]}

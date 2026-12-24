@@ -570,7 +570,15 @@ export class HumanModel {
     this._co = {}; this.chore = null; this._choreOn = false;
     this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false, face: NEAR_FACE };
     this._tA = { fwd: NaN, side: NaN };
-    this.build(app);
+    if (!opts.later) this.build(app);
+  }
+
+  // The body `new HumanModel(app)` makes, a piece at a time: {model, gen}, gen.next() until it is done - so that somebody coming into view does not
+  // hold up the frame they come into view in (entities.js). null: one who is only made in one go.
+  static begin(app, opts = {}) {
+    const K = !app ? null : app.android ? HumanModel.Android : HumanModel.Person && HumanModel.Person.takes(app) ? HumanModel.Person : null;
+    if (!K || !K.prototype.stages) return null;
+    const model = new K(app, { ...opts, later: true }); return { model, gen: model.stages(app) };
   }
 
   // body measures in skin pixels

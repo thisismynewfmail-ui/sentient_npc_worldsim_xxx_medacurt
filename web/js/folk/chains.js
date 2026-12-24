@@ -37,7 +37,7 @@ export class Chains {
   step(dt, s, ctx) {
     if (!this.list.length) return;
     const far = ctx.far || (ctx.dist ?? 0) > 22; this.t += dt;
-    if (far) { for (const c of this.list) if (c.on) { c.on = false; for (const b of c.bones) b.quaternion.identity(); } return; }
+    if (far) { for (const c of this.list) if (c.on) { c.on = false; for (const b of c.bones) b.quaternion.identity(); c.bones[0].updateWorldMatrix(false, true); } return; }
     const S = this.m.s, wind = ctx.wind || 0;
     for (const c of this.list) {
       const host = this.m.C.bones.get(c.parent).o; _a.copy(c.at3).applyMatrix4(host.matrixWorld); host.matrixWorld.decompose(_p, _q, _s);
