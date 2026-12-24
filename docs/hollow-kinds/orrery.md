@@ -76,7 +76,7 @@ No control starts the draw, speeds it or lengthens it.
 |---|---|---|---|
 | `sp` | 0.05 | the rings' speed, 0..1: the draw as a share of the hive's rate, a tenth when nothing is drawn | their turning, the spokes' light, the hum; at speed the dark cells part from the clear |
 | `bowl` | 0.05 | the bowl, 0..1 | the level in the caged glass over her |
-| `tilt` | 0.1 | the couch's lean, 0..1 | its back, and she with it |
+| `tilt` | 0.1 | the couch's lean, 0..1 | its back, and she with it: 10 to 27 degrees, never so far that a skirt leaves her lap |
 | `cw` | 0 | the counterweight shifted | the weight hangs low on the spine, its lever is down beside her, every ring sags to its own crooked angle and stands pale, drained of its blood |
 | `ln` | 0 | her two lines: 0 out of her, 1 in and still, 2 drawing, 3 running home | the lines themselves: red and at her elbows, or dark and hanging beside the rests; their blood stands, runs up out of one arm and back into the other, or runs home down both. The glass over her head does the same, up to the bowl and back; a third tube, from the hub to the chute, falls thin while the bowl goes home |
 | `fl` | 1 | flasks on the rack, 0..3 | the sealed flasks in the calyx on her right, as many as there are: a new one slides out of the chute, a taken one is lifted off |
