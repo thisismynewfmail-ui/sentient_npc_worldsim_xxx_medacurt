@@ -297,7 +297,7 @@ TOOLS = [
                                                                                   "affection", "embarrassment", "curiosity", "trust", "contentment"]},
                                           "intensity": {"type": "number"},
                                           "action": {"type": "string", "enum": ["none", "follow", "stop_following", "wait_here", "leave", "go_home",
-                                                                                 "trade", "give_gift", "attack", "flee", "hug", "shake_hands",
+                                                                                 "trade", "give_gift", "attack", "stand_down", "flee", "hug", "shake_hands",
                                                                                  "wave", "nod", "laugh", "cry", "dance", "sit_down"]},
                                           "like_change": {"type": "number", "description": "-0.2..0.2 change in how much you like them"}},
                                           "required": ["say"]}}}]
@@ -473,6 +473,9 @@ def template_reply(rng, npc, text, ctx, player):
 
 def llm_reply_payload(npc, text, ctx, player_name, player_id):
     system = persona_prompt(npc, ctx, player_name, player_id)
+    pl = getattr(getattr(ctx, "s", None), "parley", None)
+    if pl is not None and pl.on and pl.id == npc.id:
+        system += "\n" + pl.brief(npc)                  # (what stands between them, if anything does: ai/parley.py)
     hist = npc.d.get("chat_player", [])[-6:]
     msgs = [{"role": "system", "content": system}]
     for h in hist:

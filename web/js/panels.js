@@ -638,15 +638,26 @@ export class NPCMenu {
     if ((msg.log || []).length) this.log.push(['s', '— earlier —']);
     this.el = panel(msg.name, { style: { width: '760px' }, icon: 'chat' });
     // a full-length live view of them: whatever they do (wave, hug, cry, dance, walk off to follow you) shows here
+    this.pl = msg.parley || game.parley || null;
     this.canvas = h('canvas', { width: 150, height: 230, class: 'npc-live' });
     this.portrait = new Portrait(this.canvas, { mode: 'full', fov: 28 });
     this.app = game.entities.apps.get(msg.id) || null;
     if (this.app) this.portrait.setApp(this.app);
     this.render();
+    if (msg.line) this.addLog('n', msg.name + ': ' + msg.line);
     if (msg.thought && game.settings.gameplay.show_thoughts !== false) this.addLog('s', `(${msg.name} is thinking: "${msg.thought}")`);
     this.live = setInterval(() => this._mirror(), 100);
   }
   dispose() { clearInterval(this.live); this.portrait.dispose(); }
+  // the world holds its breath while this window is open (sentient/ai/parley.py): who has what against you, and how set they are on it
+  parley(m) { this.pl = m; this.renderParley(); }
+  renderParley() {
+    const box = this.plBox; if (!box) return; clear(box); const m = this.pl; if (!m || !m.on) return;
+    const HOW = { fight: 'coming for you', law: 'here to take you in', fear: 'afraid of you' }, bar = (r, wide) => h('div', { class: 'pl-bar' + (wide ? ' wide' : '') }, h('i', { style: { width: Math.round(clamp(r.heat) * 100) + '%', background: r.down ? '#79ffa0' : r.heat < 0.55 ? '#ffd166' : '#ff6a5a' } }));
+    box.appendChild(h('div', { class: 'pl-still' }, icon('clock'), 'Everything stands still while you talk.', m.ears ? h('span', { class: 'muted' }, `${m.ears} in earshot`) : null));
+    if (m.me) box.appendChild(h('div', { class: 'pl-row me' }, h('b', {}, this.msg.name), h('span', { class: 'muted' }, m.me.down ? 'has made up their mind to let it be' : HOW[m.me.how]), bar(m.me, true)));
+    if (m.others && m.others.length) box.appendChild(h('div', { class: 'pl-others' }, m.others.map((r) => h('div', { class: 'pl-row' + (r.hears > 0.08 ? '' : ' deaf'), title: r.hears > 0.08 ? 'can hear you' : 'too far off to hear you' }, h('span', {}, r.name), h('span', { class: 'muted' }, r.down ? 'lets it be' : HOW[r.how]), bar(r)))));
+  }
   _mirror() {
     const e = this.game.entities.map.get(this.id);
     const s = e && e.last;
@@ -668,7 +679,7 @@ export class NPCMenu {
       this.thinking = false;
       this.addLog('n', `${this.msg.name}: ${m.text}`);
       const did = { follow: 'falls in beside you', stop_following: 'stops following you', wait_here: 'waits here', leave: 'walks away', go_home: 'heads home',
-        give_gift: 'hands you something', hug: 'hugs you', shake_hands: 'shakes your hand', wave: 'waves', nod: 'nods', laugh: 'laughs', cry: 'starts to cry',
+        give_gift: 'hands you something', stand_down: 'lets it be', hug: 'hugs you', shake_hands: 'shakes your hand', wave: 'waves', nod: 'nods', laugh: 'laughs', cry: 'starts to cry',
         dance: 'starts dancing', sit_down: 'sits down', attack: 'attacks you!', flee: 'runs from you', trade: 'shows you their wares' }[m.action];
       if (m.action && m.action !== 'none') this.addLog('s', `(${this.msg.name} ${did || String(m.action).replace(/_/g, ' ')})`);
       if (m.rel) { this.msg.rel = m.rel; this.renderMeters(); }
@@ -683,19 +694,21 @@ export class NPCMenu {
     b.appendChild(h('div', { class: 'npc-head' }, this.canvas, h('div', { class: 'col grow' },
       h('div', { class: 'row' }, h('span', { class: 'npc-name' }, m.name), m.activity ? h('span', { class: 'muted' }, '— ' + m.activity) : null), this.meterBox)));
     this.renderMeters();
+    this.plBox = h('div', { class: 'parley' }); b.appendChild(this.plBox); this.renderParley();
     const acts = h('div', { class: 'npc-actions' });
     const label = { talk: 'Talk', trade: 'Trade', give: 'Give held item', compliment: 'Compliment', insult: 'Insult', flirt: 'Flirt', ask_follow: 'Ask to join', dismiss: 'Dismiss',
       hug: 'Hug', touch_arm: 'Touch arm', push: 'Push', attack: 'Attack', thoughts: 'Read thoughts', inventory: 'Inspect', favorite: 'Favourite',
-      release: 'Release from the field', field: 'Field settings' };
+      release: 'Release from the field', field: 'Field settings',
+      pl_calm: 'Talk them down', pl_sorry: 'Say you are sorry', pl_explain: 'Explain yourself', pl_yield: 'Give yourself up', pl_pay: 'Offer money', pl_threat: 'Threaten', pl_away: 'Put your weapon away' };
     const ic = { trade: 'scales', give: 'gift', compliment: 'laurel', insult: 'brand', flirt: 'hearts', ask_follow: 'party', dismiss: 'door', hug: 'hearts',
       touch_arm: 'hand', push: 'hand', attack: 'weapon', thoughts: 'thoughts', inventory: 'inspect', favorite: 'star', release: 'stand', field: 'settings',
-      free: 'unlock', device: 'hive', their_rig: 'lantern' };
+      free: 'unlock', device: 'hive', their_rig: 'lantern', pl_calm: 'chat', pl_sorry: 'hearts', pl_explain: 'thoughts', pl_yield: 'hand', pl_pay: 'scales', pl_threat: 'brand', pl_away: 'weapon' };
     // the server may name an entry itself (m.labels): someone held by the Hollow - "Open the pod", "Unclamp her", "Device"
     const own = m.labels && typeof m.labels === 'object' ? m.labels : {};
     for (const a of m.menu) {
       if (a === 'talk') continue;
       const named = typeof own[a] === 'string' && own[a], text = named ? own[a] : label[a] || titleCase(a);
-      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' ? ' danger' : (named && a !== 'their_rig') || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
+      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' || a === 'pl_threat' ? ' danger' : a.startsWith('pl_') ? ' primary' : (named && a !== 'their_rig') || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
         ic[a] ? icon(ic[a]) : null, text));
     }
     b.appendChild(acts);
@@ -742,6 +755,12 @@ export class NPCMenu {
     const g = this.game, m = this.msg;
     if (a === 'trade') { if (m.store) g.link.send({ t: 'shop_open', key: m.store }); return; }
     if (a === 'inventory') { g.link.send({ t: 'npc_inspect', id: m.id }); return; }
+    if (a === 'pl_pay' && !this.paying) {
+      // how much: a purse on the table
+      const max = Math.max(1, Math.floor((g.hud && g.hud.wallet) || 1)), n = h('input', { type: 'range', min: 1, max, value: Math.max(1, Math.round(max * 0.2)), style: { flex: 1 } }), t = h('b', {}, '¤' + n.value), row = h('div', { class: 'row pl-pay' }, n, t, h('button', { class: 'btn small primary', onclick: () => { row.remove(); this.paying = false; this.thinking = true; g.link.send({ t: 'npc_action', id: m.id, a, n: +n.value }); this.addLog('s', `(you put ¤${n.value} on the table)`); } }, 'Offer it'));
+      n.addEventListener('input', () => { t.textContent = '¤' + n.value; }); this.paying = true; this.plBox.appendChild(row); return;
+    }
+    if (a.startsWith('pl_')) { this.thinking = a !== 'pl_away'; g.link.send({ t: 'npc_action', id: m.id, a }); const said = { pl_calm: 'Easy. Nobody has to get hurt here.', pl_sorry: "I'm sorry. That was wrong of me.", pl_explain: 'This is a misunderstanding. Let me explain.', pl_yield: 'I yield. You win.', pl_threat: "Walk away. You won't like how this ends." }[a]; this.addLog(said ? 'p' : 's', said ? 'You: ' + said : '(you put your weapon away)'); return; }
     if (a === 'their_rig') { g.link.send({ t: 'npc_action', id: m.id, a }); const w = g.ui.windows.find((q) => q.obj === this); if (w) g.ui.close(w); return; }      // (its own window opens: android/panel.js)
     if (['compliment', 'insult', 'flirt', 'ask_follow', 'dismiss'].includes(a)) this.thinking = true;
     g.link.send({ t: 'npc_action', id: m.id, a, slot: g.inv.hotbar });

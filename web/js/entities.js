@@ -717,6 +717,9 @@ export class Entities {
     const world = this.game.world;
     this._modelFor(e);
     const st = this._place(e, rdt, now);
+    // somebody is being spoken to, and everything else in the world stands still where it was (parley.py; game.js parley): in the
+    // middle of a step, an arm raised, off the ground
+    const talk = this.game.parley; if (talk && talk.id !== e.id && e._posed && e.pos && !e.stale) { e.dist = Math.hypot(e.pos[0] - cam.x, e.pos[1] - cam.y, e.pos[2] - cam.z); st.pos = e.pos; return st; }
     // a head somebody is carrying: it is drawn in their hands (android/held.js), not where it is said to be
     const car = st.s && st.s.ad && st.s.ad.car;
     if (car || e._car) {
@@ -851,6 +854,7 @@ export class Entities {
     // poses the composed hold; at work at a device, an alien gets its service target)
     const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
     const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
+    e._posed = true;
     e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, mv: wheel === null ? e.mv : null, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
       s.fl ? { flinch: 1 } : null,
       hold ? { hold } : null, tendT ? { tendT } : null), ctx);

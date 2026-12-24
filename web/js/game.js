@@ -285,6 +285,9 @@ export class Game extends Emitter {
     on('andw', (m) => { if (this.androids) this.androids.onWorks(m); });
     on('andw_close', () => { if (this.androids) this.androids.onWorksClose(); });
     on('andw_sure', (m) => { if (this.androids) this.androids.onSure(m); });
+    // a word with somebody: everything else stands still until the last window is shut (sentient/ai/parley.py)
+    on('parley', (m) => { this.parley = m.on ? m : null; const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.id && w.obj.parley) w.obj.parley(m); });
+    on('sheathe', () => { this.player.drawn = false; this.player.wTold = 0; });
     on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
@@ -586,6 +589,7 @@ export class Game extends Emitter {
   }
 
   onUIClosed() {
+    if (this.parley) { this.parley = null; this.link.send({ t: 'npc_bye' }); }
     this.input.uiMode = false;
     // (after Escape, the pointer comes back once the key is up: input.js lockSoon)
     if (this.running && !this.admin.active && !this.player.dead) this.input.lockSoon();

@@ -60,6 +60,8 @@ class Menu:
         if not n.alive:
             return m.notify(conn, "%s is no more." % n.name)
         why = None
+        if greet:
+            self.s.parley.open(conn, n)                        # (everything stands still while the window is open: ai/parley.py)
         if not n.thing and not n.body.unconscious:
             why = mgr.wont_stop_for_player(n)
             br = mgr.brains.get(n.id)
