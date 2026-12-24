@@ -1,0 +1,156 @@
+d1-galvanic test_hollow_kind rc=1 17s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114738_25867_test_hollow_kind.log
+== galvanic (seed 1446029388)
+FAIL U-E  heat: 0.04892 a game hour (over 37 h); the row says 0.05 x 1 (the whole of it: its eco_units): off by -2.2 %, allowed 2 %; economy.made reads 0.05 now
+FAIL U-E  power: 0.42 a game hour (over 37 h); the row says 0.075 x 8 (a place): off by -30.0 %, allowed 2 %; economy.made reads 0.6 now
+FAIL U-E  it eats 0.01957 of salt a game hour; the row says 0.02 x 8: off by -87.8 %, allowed 2 %
+FAIL U-E  it takes 0.1 of water a game hour (what the women drink left out); the row says 0.1 x 8: off by -87.5 %, allowed 2 %
+skip U-E  charge: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+FAIL U-C  the check broke: KeyError: 'water'
+             fn(r)
+             ~~^^^
+           File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-galvanic/tests/test_hollow_kind.py", line 2115, in uc
+             one_chore(r, job, spec, CH)
+             ~~~~~~~~~^^^^^^^^^^^^^^^^^^
+d1-galvanic test_hollow_panel_kind rc=1 8s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114755_26181_test_hollow_panel_kind.log
+== galvanic (sentient.hollow.dev_galvanic), seed 1446029388
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 5a3fb236, 44 widgets: {'bars': 2, 'button': 3, 'curve': 1, 'dial': 1, 'flow': 1, 'gauge': 3, 'lamp': 3, 'list': 2, 'log': 1, 'meter': 7, 'note': 3, 'readout': 3, 'section': 4, 'seq': 3, 'series': 1, 'slotmap': 1, 'spark': 1, 'strip': 2, 'vitals': 1, 'wave': 1}
+     verbs: {'care': ['closec', 'cover', 'dial', 'lay'], 'hive': ['brine', 'restart', 'retune'], 'loot': ['tap'], 'release': ['free', 'lift', 'override'], 'sabotage': ['open', 'ov_open', 'ov_push']}
+     effects: {'open': 'stop', 'tap': 'take:lumen_cell:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+-- verbs
+[hollow] a panel verb refused on galvanic (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+     [verbs 0.4 s]
+-- words
+     [words 0.1 s]
+-- size
+     widgets whose value is None now (a dash): {}
+     [size 0.2 s]
+d1-galvanic test_hollow_registry rc=1 4s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114803_26402_test_hollow_registry.log
+seed 20261214
+     the tables' numbers: kinds is behind the rows in 2 line(s), state is behind the rows in 2 line(s), economy is behind the rows in 2 line(s), chores is behind the rows in 2 line(s) (tools/hollow_docs.py --out writes the page anew)
+FAIL kindspec in a clean interpreter loads nothing of the game but its rows (56 modules; extra: ['sentient.core', 'sentient.core.rng', 'sentient.life', 'sentient.life.memory', 'sentient.life.mind'])
+1 failure(s)  (3.5 s)
+d1-galvanic test_hollow_devices rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114807_26690_test_hollow_devices.log
+ALL OK in 3s
+d1-galvanic test_hollow_panel rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114810_26748_test_hollow_panel.log
+[hollow] a panel verb refused on tk_orrery (no panel of this device open): 'clamp' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_orrery (not a declared player's verb): 'drain_more' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_orrery (not offered): 'clamp' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_orrery (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_orrery (hold out of order): 'override' - and any more like it, counted in devices.REFUSED
+[hollow] a panel predicate failed (x.free): read as false
+[hollow] a panel verb refused on tk_lab (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (not offered): 'dial' - and any more like it, counted in devices.REFUSED
+[hollow] the player's 'misstep' on tk_rogue_breaks raised broken with her inside: undone and refused - the kind's bug (counted in panel.MONOTONE)
+[hollow] the player's 'misstep' on tk_rogue_dial_up raised dial lamp against its way: undone and refused - the kind's bug (counted in panel.MONOTONE)
+[hollow] the player's 'misstep' on tk_rogue_end_inf raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+[hollow] the player's 'misstep' on tk_rogue_end_nan raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+d1-galvanic test_hollow_panel_math rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114813_26817_test_hollow_panel_math.log
+the panel's shared maths: panel_math.py and panel_math.js
+all passed
+d1-galvanic test_hollow_panel_client rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114816_26881_test_hollow_panel_client.log
+ALL OK in 2.8s
+d1-galvanic test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114819_26928_test_hollow_lines.log
+     (captive: 166 keys, 960 pairs)
+     (alien: 41 keys, 247 pairs)
+0 failure(s)  (0.2 s)
+d1-galvanic test_hollow_saves rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114819_26968_test_hollow_saves.log
+0 failure(s)  (12.5 s)
+d1-galvanic test_hollow_standins rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114833_27156_test_hollow_standins.log
+     fuzz seed 20261218 (FUZZ_SEED to repeat)
+     sources by phase: [['nobody live', {'standin': 30}], ['live, no look yet', {'crowd': 30}], ['look came', {'live': 40}], ['between, from near (hysteresis)', {'live': 40}], ['far', {'crowd': 40}], ['between (hysteresis)', {'crowd': 40}], ['near again', {'live': 40}], ['near again, settled', {'live': 20}], ['left the snapshot'
+ALL OK in 2.9 s
+d1-galvanic test_hollow_words rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114836_27205_test_hollow_words.log
+     564 hit(s) let through by tests/data/words_allow.txt: code 18, pending 2, rules 509, superseded 35
+note 2 line(s) of v1 residue pass until the packages that own them fix them ([pending]): docs/hollow.md:530, sentient/hollow/dev_berth.py:6
+note 3 allow-list entries match nothing any more (remove when convenient): line 347 (sentient/hollow/captive_lines.py), line 349 (sentient/hollow/dev_basic.py), line 353 (web/js/hollow/devpanel.js)
+0 failure(s)  (5.9 s)
+d1-galvanic test_hollow_holds rc=0 91s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/114842_27265_test_hollow_holds.log
+ALL OK in 90s
+d1-galvanic test_hollow_factory_client rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115013_28003_test_hollow_factory_client.log
+     near / far (draws, triangles; batched: + the batch's): berth 7/2 6046/896, frame 7/2 7950/1742, cocoon 3/0 12894/3414, loom 2/0 3026/608, memory 14/4 3122/770, cradle 8/4 8350/2228, organ 6/3 5464/1188, dynamo 7/4 21824/5464, maw 7/3 6516/1514, echo 8/4 4736/1484, vine 7/3 2630/780, skinvat 7/4 4836/664, rest 0/0 3292/786, 
+     frame() ms a device (warm): berth 0.0003, frame 0.0020, cocoon 0.0006, loom 0.0026, memory 0.0122, cradle 0.0053, organ 0.0025, dynamo 0.0016, maw 0.0003, echo 0.0023, vine 0.0008, skinvat 0.0003, rest 0.0001, nexus 0.0003
+ALL OK in 8.7s
+d1-galvanic test_hollow_chores rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115022_28116_test_hollow_chores.log
+     (the worst steady reach over 162 runs: 0.225 m; tall Cantor 2.18 m, squat Drone 1.69 m)
+     (1 registered kinds carry service tables today: 3 rows; device packages add theirs, integration 2.4's jobs)
+     (the transit car's 0.11 m seat: the lowest hem [0.0421, 0.0468, 0.0519, 0.0141, 0.0157, 0.0173] m, her soles [0.0003, 0.0003, 0.0003, 0.0003, 0.0003, 0.0003] m)
+FAIL the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (8 named; [])
+     (milliseconds a section: {'unit': 0, 'alloc': 185, 'styles': 1596, 'props': 140, 'junk': 71, 'kinds': 29, 'fallback': 15, 'called': 78, 'skirt': 1050, 'landmarks': 13, 'landmarks2': 23, 'effects': 55, 'boundary': 2822, 'far': 84})
+1 checks failed (6.5 s)
+d1-galvanic test_hollow_economy rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115029_28171_test_hollow_economy.log
+-- E1 closed form: one 1200 s settle = 1200 x 1 s = 20 x 60 s
+-- E2 the power bands, per deck
+[hollow] the kind 'galvanic' goes without its own words (klines/galvanic.py): ValueError: klines/galvanic.py: WORDS names 'endure', not one of the kind's modes
+-- E3 lumen: the battery
+-- E4 rationing, care first, debts
+-- E5 heat: made, delivered by the Heart, shared by need; the comfort lamps
+-- E6 stored lines, the cisterns, fallbacks
+-- E7 multipliers
+-- E9 every effect key of integration 3.9, its tags (F1(1)), no alarm (F-5)
+-- E9 the effects' windows and undo paths (integration 3.9, 2.2; CONTROLS 3.5, 8.1)
+-- E10 no dead ends (ECONOMY 2.12)
+-- E11 the v1 beat unchanged (a recorded beat on a stand-in v1 hive, field for field)
+d1-galvanic test_hollow_work_devices rc=1 41s fails=8 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115031_28217_test_hollow_work_devices.log
+     [loom: 0.62 s]
+     [memory: 0.01 s]
+     [maw: 0.00 s]
+     [organ: 0.04 s]
+     [dynamo: 0.00 s]
+     [echo: 0.06 s]
+     [vine: 0.00 s]
+     [fixtures: 0.01 s]
+     [gallery cfg: 0.02 s]
+     [unit checks: 0.77 s]
+     [world and hive: 27.97 s]
+     [maw (2.0 s): 30.01 s]
+d1-galvanic test_hollow_safety rc=1 57s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115112_28418_test_hollow_safety.log
+-- the Cantor: a read woman is moved on from the Memory Loom only
+-- device tiles: chunk payloads, block edits and resyncs carry them as the devices push them
+-- restart: the kind's own hook, the hive's hand only
+-- every way out of a device: the kind's leftovers, and the crown off with a worker freed out of sight
+-- the pens: three a pen, for everyone who reads it
+-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, reaches the kind
+FAIL the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), the dynamo's unjam the hive's own, nothing on the fixtures
+FAIL every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind ({'arbour': ['free'], 'bellows': ['free'], 'berth': ['free'], 'bloom': ['free'], 'carousel': ['free'], 'cocoon': ['free'], 'consoler': ['free'], 'cradle': ['free'], 'drover': ['free'], 'dynamo': ['free', 'jam'], 'e
+[hollow] a panel verb refused on arbour (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on arbour (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on bellows (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on bellows (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+d1-galvanic test_hollow_people rc=0 30s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115209_29326_test_hollow_people.log
+0 failure(s)  (31 s)
+d1-galvanic test_hollow_controls_fuzz rc=1 12s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115240_29843_test_hollow_controls_fuzz.log
+fuzz: FUZZ_N=60, 30 steps a walk, kinds ['galvanic']
+seeds: {'galvanic': 1446029388, 'i-care': 1211189747}
+-- S0 the static rules: F-4, every live kind's table, F-8
+     [S0 0.3 s]
+-- S1 the walks: 60 walks of 30 steps a kind (I-MS, I-RX, I-GUARD, I-QUIET, I-TRAP, I-OUT)
+[hollow] a panel verb refused on galvanic (hold out of order): 'open' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on galvanic (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on galvanic (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+     [S1 8.8 s]
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+FAIL I-PREFIX: galvanic out after 2 of its steps (['cover', 'lay']): no worse ([])
+FAIL I-PREFIX: galvanic out after 3 of its steps (['cover', 'lay', 'closec']): no worse ([])
+d1-galvanic test_hollow_captive_mind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115252_30004_test_hollow_captive_mind.log
+-- every kind's modes, reachable; the signs within 0..1; hold.m one of the documented modes
+     for the machine itself: galvanic.share
+-- lines: rare, spaced, aloud, filled in
+     362 lines, 113 of them shouted for help; e.g. ["My blood - it's going up the tube into that... that bulb.", 'Roots - there are roots growing round my feet -', 'My hands are working. Why are my hands working?']
+-- the device's events change the mode; her will is written into the hold
+-- one voice: the Echo Cistern speaks for her, and her mind says nothing over it
+-- someone from outside: hope, and a call or a plea
+-- one of them close: by what it is, and by what it is doing
+-- a touch while held
+-- let go: how she takes it, and what she does next
+-- the persona and the template answers, in every situation
+     e.g.  You stand clamped upright in a Harvest Frame, black chitin ribs opened round you like a ribcage, cuffs at your wrists and ankles. Two barbed lines sit in the veins of your inner forearms: they draw your blood up into the Lumen Gland above you, where the plasma is separated and slowly sets into a ge...
+d1-galvanic test_hollow_minds2 rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/115257_30085_test_hollow_minds2.log
+-- every kind's modes, reachable; the signs within 0..1; hold.m one of the documented modes
+     for the machine itself: galvanic.share
+-- M2: every event word of the live factory kinds reaches her mind
+-- M7: the word scans over every new line, thought, rumour key, ambient word and memory
+ALL OK in 1s
+ok   LOG: 7 texts of at most 140 characters
+ok   the words suite over 6 files of the kind (0 hits let through by the allow list)
+
+galvanic: 0 failure(s), 2 note(s)

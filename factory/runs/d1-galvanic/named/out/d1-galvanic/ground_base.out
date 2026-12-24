@@ -1,0 +1,31 @@
+d1-galvanic test_hollow_ground rc=1 8s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/logs/112955_14684_test_hollow_ground.log
+== usable
+== jam_mask
+== unseen
+== locks
+[hollow] panel: tk_locks has no lock 'nosuch' to re-key
+== chosen
+[hollow] a panel verb refused on tk_veins (bad arg): 'cut' - and any more like it, counted in devices.REFUSED
+== days
+     labor small h12  {'berth': 10, 'frame': 2, 'organ': 3, 'galvanic': 6, 'loom': 2, 'cocoon': 2, 'pens': 22}  banks [1.0, 0.999, 1.0]
+     labor small h24  {'berth': 6, 'frame': 2, 'cradle': 2, 'organ': 3, 'galvanic': 1, 'dynamo': 2, 'pens': 19}  banks [1.0, 1.0, 1.0]
+     labor small h36  {'memory': 1, 'berth': 2, 'frame': 2, 'cradle': 2, 'organ': 3, 'galvanic': 6, 'dynamo': 2, 'pens': 12}  banks [1.0, 1.0, 1.0]
+     labor small h48  {'berth': 2, 'frame': 2, 'cradle': 1, 'organ': 3, 'dynamo': 2, 'loom': 2, 'pens': 5}  banks [1.0, 1.0, 1.0]
+     labor small h60  {'berth': 2, 'cradle': 2, 'organ': 3, 'galvanic': 3, 'dynamo': 1, 'pens': 0}  banks [1.0, 1.0, 1.0]
+     labor small h72  {'cradle': 1, 'organ': 2, 'dynamo': 2, 'loom': 1, 'pens': 0}  banks [0.999, 1.0, 1.0]
+     labor small h84  {'berth': 2, 'cradle': 1, 'organ': 1, 'loom': 1, 'pens': 0}  banks [0.998, 0.999, 0.999]
+     labor small h96  {'berth': 1, 'cradle': 2, 'organ': 1, 'pens': 0}  banks [0.951, 0.968, 0.986]
+     harvest medium h12  {'berth': 22, 'frame': 7, 'cradle': 2, 'organ': 4, 'galvanic': 6, 'cocoon': 5, 'pens': 32}  banks [0.949, 0.928, 0.969]
+     harvest medium h24  {'memory': 1, 'berth': 23, 'frame': 6, 'cradle': 2, 'organ': 1, 'dynamo': 1, 'cocoon': 4, 'pens': 30}  banks [0.873, 0.79, 0.936]
+     harvest medium h36  {'berth': 19, 'frame': 6, 'cradle': 3, 'organ': 4, 'galvanic': 1, 'dynamo': 3, 'cocoon': 3, 'pens': 25}  banks [0.708, 0.532, 0.843]
+     harvest medium h48  {'berth': 16, 'frame': 6, 'cradle': 3, 'organ': 2, 'galvanic': 1, 'dynamo': 2, 'cocoon': 2, 'pens': 22}  banks [0.65, 0.427, 0.817]
+     harvest medium h60  {'berth': 16, 'frame': 2, 'cradle': 3, 'organ': 4, 'dynamo': 1, 'pens': 20}  banks [0.486, 0.252, 0.717]
+     harvest medium h72  {'berth': 14, 'frame': 3, 'cradle': 2, 'organ': 4, 'galvanic': 4, 'pens': 13}  banks [0.537, 0.306, 0.784]
+     harvest medium h84  {'memory': 1, 'berth': 10, 'frame': 2, 'cradle': 2, 'organ': 4, 'galvanic': 1, 'cocoon': 1, 'pens': 10}  banks [0.5, 0.281, 0.768]
+     harvest medium h96  {'memory': 1, 'berth': 4, 'frame': 2, 'cradle': 2, 'organ': 4, 'galvanic': 3, 'dynamo': 1, 'cocoon': 2, 'pens': 5}  banks [0.587, 0.375, 0.88]
+FAIL days: a medium harvest hive (183 devices, 89 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.23)
+FAIL days: a medium harvest hive (183 devices, 89 women), nobody near, 4 game days: somebody at the looms at 0 of 37 looks
+     archive medium h12  {'berth': 20, 'frame': 3, 'cradle': 3, 'organ': 4, 'galvanic': 4, 'cocoon': 3, 'pens': 34}  banks [0.956, 0.949, 0.972]
+     archive medium h24  {'berth': 17, 'frame': 3, 'cradle': 1, 'organ': 2, 'galvanic': 1, 'dynamo': 1, 'cocoon': 2, 'pens': 31}  banks [0.957, 0.932, 0.989]
+     archive medium h36  {'memory': 1, 'berth': 7, 'frame': 3, 'cradle': 3, 'organ': 4, 'galvanic': 1, 'dynamo': 2, 'pens': 27}  banks [0.736, 0.695, 0.86]
+     archive medium h48  {'memory': 1, 'berth': 3, 'frame': 3, 'cradle': 3, 'organ': 3, 'galvanic': 2, 'dynamo': 1, 'pens': 22}  banks [0.761, 0.703, 0.883]

@@ -30,3 +30,10 @@ B. Only bug and boundary findings cause another round; minors go to /tmp/claude-
 C. FIRST merge the newest factory-next (be88ae38 or newer: the owner's main + all merged work) into the branch: a signed merge, no rebase. Block numbers moved: the 14 first machines 472-485, the 33 kinds 563-595, the socket 596, ways0 597-605:
    the merged registry wins over any number in your files, tests or page. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Suites that copy web/js take the folders weapons and android along.
    Never touch the owner's own Breeder files.
+
+# From the main coordinator, Dec 24 23:39 UTC (binding; NEWER than all above)
+D. Read /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/continue_message.txt and dark.md section 4 (new): one check, one repair, done. After a repair NO second verifier comes: prove every fix yourself (a check red before, green after) and read your own pictures; hand over nothing you
+   have not seen working. A short report (thirty lines).
+E. factory-next moved again (the owner's main 02e201de, six finished machines): merge the newest one into the branch before you go on. A conflict on the block number in kspec/<key>.py and the page: keep the package's text and take factory-next's number
+   (`python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/plan/tools/resolve_kind.py` during the merge). The world is 192 high (chunk.H). The transport stubs are 993-1001 (NOT 597-605), new blocks from 1002 at the end of the table. Suites that copy web/js take weapons, android and kit along.
+   Unfinished edits of a stopped agent are in the worktree: read and commit or drop them BEFORE the merge.
