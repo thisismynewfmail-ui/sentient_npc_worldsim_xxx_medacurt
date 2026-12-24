@@ -391,7 +391,8 @@ const P = await import('./js/person_boxes.js');
 (await import('./js/reg.js')).setReg({ clothes: DATA.clothes });
 const { DeviceVisuals, kindMeta } = await import('./js/hollow/devices.js');
 await import('./js/hollow/poses_all.js');
-const M = kindMeta('bellows'), H = 128, Y = 40, X0 = 8, chunks = new Map(), idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+const { WORLD_H: H } = await import('./js/shapes.js');
+const M = kindMeta('bellows'), Y = 40, X0 = 8, chunks = new Map(), idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 const key = (x, z) => (x >> 4) + ',' + (z >> 4), at = (x, z) => chunks.get(key(x, z));
 for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) { if (!at(x, z)) chunks.set(key(x, z), { cx: 0, cz: 0, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} }); at(x, z).ids[idx(x, Y - 1, z)] = 1; }
 const world = { chunks, listeners: [], chunk: (a, b) => chunks.get(a + ',' + b), get: (x, y, z) => (at(x, z) ? at(x, z).ids[idx(x, y, z)] : -1), getMeta: () => 0, getTile: (x, y, z) => (at(x, z) ? at(x, z).tiles[String(idx(x, y, z))] || null : null), lightAt: () => [15, 8] };
