@@ -736,7 +736,8 @@ class Meter:
     # rosters: whoever fits at all, as far as there are places free when the shift begins)
     WORDS = ("nobody free to go", "no mover left", "a poor fit for those who may", "barred, or together no one passes",
              "enough sent for one decision", "draws kept back: few recovery places free", "one may, not sent yet",
-             "no place free as the shift began", "no pair among those who may")
+             "no place free as the shift began", 
+             "no two of those who may are tied", "a woman alone at each beam", "only one who may")
 
     def __init__(self, w, dt):
         from sentient.hollow import economy as ECO
@@ -759,6 +760,7 @@ class Meter:
         self.heirs = []                                     # (the gh the Heart stood empty with a free woman who may be it)
         # kind -> [gh wanted with places left, women x gh asked, {why}, by a roster, [gh, want, fit] when that was poor, sent]
         self.empty, self.gate, self.t_dec = {}, {}, None
+        self.near = {}                                      # a kind worked by two -> the closest tie of those who might
         self.short = {}                                     # what this shift's roster could not fill: kind -> refusals' answer
         self.tag, self.hand, self.still = (), {}, 0.0       # the tags of the last decision; tag -> gh; gh nobody was sent for them
         self.blind = None                                   # why the gates could not be read, if they could not
@@ -855,17 +857,45 @@ class Meter:
         if not isinstance(want, dict):
             needs = snap.get("needs")
             want = AL.wants(needs if isinstance(needs, dict) else AL.need_vector(D.levels), snap)
-        want = {k: w for k, w in want.items() if w >= AL.THRESHOLD and D.plan.kinds[k].greedy and any(
-            q[3] > 0 for q in D.free.get(k, ()))}
+        want = {k: w for k, w in want.items() if w >= AL.THRESHOLD and any(q[3] > 0 for q in D.free.get(k, ()))}
+        gone, sent = {x.nid for x in moves}, {}
+        for k in D.plan.pairs if not D.rosters else ():
+            if k in want:
+                self.lack(k, self.unpaired(D, D.plan.kinds[k], gone, left), h)
+        want = {k: w for k, w in want.items() if D.plan.kinds[k].greedy}
         if not want:
             return
-        gone, sent = {x.nid for x in moves}, {}
         for x in moves:
             sent[x.kind] = sent.get(x.kind, 0) + 1
         N = AL._Need(D, [c for c in AL.top_candidates(D) if c.get("nid") not in gone])
         back = self.kept_back(D, moves, gone)
         for k in want:
             self.lack(k, self.refusals(D, N, D.plan.kinds[k], left, want[k], sent.get(k, 0), back), h)
+
+    def unpaired(self, D, kd, gone, left):
+        """refusals' answer for a kind worked by two (cantor._plan_pairs: the beams with both ends free take the best tied
+        pair of those its gate passes, never one woman): the gate's clauses for those it turns away, and for the others
+        that no two of them care for each other enough (alloc.PAIR_TIE; the closest tie there was is kept)."""
+        from sentient.hollow import alloc as AL, cantor as CT
+        if not any(q[3] >= 2 for q in D.free.get(kd.key, ())):
+            return 0, {self.WORDS[9]: 1.0}, 0, None
+        may = [c for c in D.women if c.get("nid") not in gone and CT._ready(D, c) and c.get("kind") not in D.plan.pairs]
+        ok = [c for c in may if AL._work_ok(D, kd, c, D.ctx(c))]
+        if len(ok) >= 2:
+            at = {c.get("nid"): c for c in ok}          # (only who is named in another's ties or kin can be tied to her)
+            near = max([AL.tie(a, at[n]) for a in ok for n in {*(a.get("ties") or ()), *(a.get("kin") or ())}
+                        if n in at and at[n] is not a and AL.paired_ok(a, at[n])] or [0.0])
+            self.near[kd.key] = max(near, self.near.get(kd.key, 0.0))
+            if near >= AL.PAIR_TIE:                     # (a pair the movers could not take, or not sent yet)
+                return len(may), {self.WORDS[1 if left < 2 else 6]: 1.0}, 0, None
+        who, no, _, _ = self.refusals(D, AL._Need(D, [c for c in may if c not in ok]), kd, left)
+        if len(ok) < 2:                                 # (one alone waits for another the gate lets by)
+            return len(may), no if who else {self.WORDS[10 if ok else 0]: 1.0}, 0, None
+        no = no if who else {}
+        share = len(ok) / float(len(may))
+        no = {t: v * (1.0 - share) for t, v in no.items()}
+        no[self.WORDS[8]] = share
+        return len(may), no, 0, None
 
     @staticmethod
     def kept_back(D, moves, gone):
@@ -889,8 +919,10 @@ class Meter:
         (m, relax), no, who, poor = N.gate_mask(kd), {}, bin(N.elig).count("1"), None
         if not who:
             no[self.WORDS[0]] = 1.0
+        elif m and want is None and kd.pair and D.psum(kd.key)[1]:
+            no[self.WORDS[8]] = 1.0
         elif m and want is None:
-            no[self.WORDS[8 if kd.pair else 7 if not D.psum(kd.key)[1] else 6 if N.fits(kd, m, relax)[0] else 2]] = 1.0
+            no[self.WORDS[7 if not D.psum(kd.key)[1] else 6 if N.fits(kd, m, relax)[0] else 2]] = 1.0
         elif m and left <= 0:
             no[self.WORDS[1]] = 1.0
         elif m:
@@ -1544,7 +1576,7 @@ def report(res, run, side=None):
     """The run read against the targets: res["checks"] - each with its value, its bound, pass or short, whether it decides
     under the rule, on what basis (live, or a line on its fallback), the first moment it went wrong and why - and what
     was made, used, moved and taken."""
-    from sentient.hollow import economy as ECO, kindspec as KS
+    from sentient.hollow import alloc as AL, economy as ECO, kindspec as KS
     m, w = run.m, run.w
     hive, eco = w.hive, w.hive["eco"]
     rule, T = res["rule"], max(m.T, 1e-9)
@@ -1742,6 +1774,8 @@ def report(res, run, side=None):
             t: round(v / h, 3) for t, v in sorted(e[2].items(), key=lambda x: -x[1])}}
         if e[4][0] > 0.0:
             res["empty"][k].update(want=round(e[4][1] / e[4][0], 3), fit=round(e[4][2] / e[4][0], 3))
+        if k in m.near:
+            res["empty"][k]["tie"] = [round(m.near[k], 3), AL.PAIR_TIE]
     res["end"] = ECO.view(hive)
     res["events"] = [e["text"] for e in w.H.events][-30:]
     if run.sc.note:
@@ -2087,12 +2121,15 @@ def page(res, width=118, plain=False):
                  "under way; why: %s" % (_f((mv["made"] + mv["short"]) / H), _f(mv["offered"] / H), _f(mv["landed"] / H), _f(
                      mv["trip_gh"][0]), _f(mv["trip_gh"][1]), mv["most"], ", ".join("%s %d" % (k, v) for k, v in sorted(
                          mv["why"].items(), key=lambda x: -x[1])[:7]) or "-"), width, 2, 6)
-    for k, e in list(res["empty"].items())[:4]:
+    # (the makers of what a check is short of first: they are why)
+    tell = " ".join(str(c.get("why")) for c in res["checks"] if not c["pass"])
+    for k, e in sorted(res["empty"].items(), key=lambda x: " %s " % x[0] not in tell.replace("(", " "))[:5]:
         if e["gh"] >= 0.1 * H:
+            more = {Meter.WORDS[2]: " (want %s x %s at best)" % (_f(e["want"]), _f(e["fit"])) if "want" in e else "",
+                    Meter.WORDS[8]: " (the closest tie %s, a pair takes %s)" % tuple(_f(x) for x in e["tie"]) if "tie" in e else ""}
             out += _wrap("%s wanted%s with places free %s gh, %s women asked: %s" % (
-                k, " by the shift" if e.get("shift") else "", _f(e["gh"]), _f(e["asked"]), ", ".join(
-                    "%s %d %%%s" % (t, round(100 * v), " (want %s x %s at best)" % (_f(e["want"]), _f(e["fit"])) if (
-                        t == Meter.WORDS[2] and "want" in e) else "") for t, v in list(e["why"].items())[:3])), width, 2, 6)
+                k, " by the shift" if e.get("shift") else "", _f(e["gh"]), _f(e["asked"]), ", ".join("%s %d %%%s" % (
+                    t, round(100 * v), more.get(t, "")) for t, v in list(e["why"].items())[:3])), width, 2, 6)
     if res["hand"]:
         out += _wrap("the player's hand on it, nobody sent to work for %s gh: %s" % (_f(res["hand"]["still"]), ", ".join(
             "%s %s gh" % (k, _f(v)) for k, v in res["hand"].items() if k != "still")), width, 2, 6)

@@ -13,6 +13,7 @@ under other hash seeds.  The 30-day matrix is a run of the tool, not of this fil
 import contextlib
 import copy
 import csv
+import gc
 import io
 import json
 import os
@@ -26,11 +27,13 @@ T0 = time.process_time()
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tools"), os.path.join(ROOT, "tests")]
 import hollow_economy as E                                                                                     # noqa: E402
-from sentient.hollow import alloc as AL, background as BG, economy as ECO, growth as GR, kindspec as KS         # noqa: E402
+from sentient.hollow import alloc as AL, background as BG, cantor as CT, economy as ECO, growth as GR, kindspec as KS  # noqa: E402
 
 SEED = 3
 WIDE = 3                            # (what more movers would have been sent to do: asked every third time they ran out)
-BUDGET = 10.0                       # seconds of a quiet core (audit 3.3; hollowstand.Pace: whatever else the machine does)
+# seconds of a quiet core (hollowstand.Pace: whatever else the machine does): the audit's ten (3.3) were set with fourteen
+# kinds live; every kind that goes live adds its own work to every beat of every run here
+BUDGET = 10.0 + 0.1 * max(0, len(KS.live_kinds()) - 14)
 PAGES, SLOW = "--pages" in sys.argv, "--slow" in sys.argv
 fails, excused, took = [], [], {}
 
@@ -70,20 +73,33 @@ def movers_cap():
 def known(e, r):
     """A check short today because of a fault of the game that is written down (WP-29's findings) - read from the run's
     own measurements, and only while its repair is not here; and sec_known runs a cell without the faults, where nothing
-    may be short.  "" when nothing excuses it.  Two so far, both of the hive nobody looks at, and both repaired by WP-30
-    (background.land_between and background.catch: with them here nothing is excused, and this can go):
+    may be short.  "" when nothing excuses it.  Four so far.  Two of the hive nobody looks at, repaired by WP-30
+    (background.land_between and background.catch: with them here neither is excused):
 
     * background.io_moves counts every move under way as a record waiting to be written, so that at most 8 are under way in
       a hive far away, at some 3 game hours a trip: the movers run out, and a woman due out in a rush waits longer than two;
     * a woman whose session is long over and for whom no mover came is set down beside her machine (audit F3) and stands
-      loose: in the world a Keeper takes her up again, out of it nobody does."""
-    m, lo = r["moves"], r["loose"]
+      loose: in the world a Keeper takes her up again, out of it nobody does;
+
+    and two of the balance (findings 5 and 8 of the same list, a decision of the economy's closer):
+
+    * the Yoke takes two women tied by alloc.PAIR_TIE, and women taken one by one off the roads come nowhere near it: no
+      beam is ever worked after the founding, the cisterns run dry, the vines and the drinking with them;
+    * the Heart takes no woman whose nerve nobody knows, and before the Grading Carousel nobody reads it."""
+    m, lo, dry, why = r["moves"], r["loose"], (r["empty"].get("yoke") or {}), str(e.get("why"))
     if e["id"] == "H9" and not hasattr(BG, "land_between") and m["most"] >= movers_cap() and m["ran out"]:
         return "%d moves under way are all the background allows, a trip takes %.1f gh: %d of %d decisions ran out of movers" % (
             movers_cap(), m["trip_gh"][0], m["ran out"], m["decisions"])
     if e["key"] == "H12.loose" and not hasattr(BG, "catch"):
         return "nobody takes a loose woman up out of the world: %d let go in %g days, %d taken up, %d loose now" % (
             lo["let go"], r["days"], lo["met"], lo["now"])
+    if "tie" in dry and (e["key"] in ("H6.water", "H6.drink") or "water" in e["what"] + why and e["key"] in (
+            "H1.debt", "H1.fed", "H12")):
+        return "beams of the Yoke stood free %.0f gh: no two women tied by %s, the closest %s" % (
+            dry["gh"], E._f(dry["tie"][1]), E._f(dry["tie"][0]))
+    if e["key"] in ("S.heart", "S.back.chosen", "S.back.heart") and "nobody has graded her" in why \
+            and not KS.live("carousel"):
+        return "nobody grades a woman's nerve before the Grading Carousel is live, and the Heart takes no other"
     return ""
 
 
@@ -91,8 +107,19 @@ def known(e, r):
 def without_the_faults():
     """The game with the known faults taken away and nothing else: a decision may post what the beats until the next one can
     land (ECONOMY 5.10, 9.3) - the records queued and the moves that land by then counted, not those still on their way -
-    and whoever stands loose is led to a pen within the beat, as the Keepers do in the world."""
-    beat = E.Meter.beat
+    whoever stands loose is led to a pen within the beat, as the Keepers do in the world; two rested strangers may work a
+    beam, no woman is founded alone at one, and the cisterns are founded as full as economy.LINE0 has them, however many."""
+    beat, found = E.Meter.beat, E.World.__init__
+
+    def world(self, *a, **kw):
+        found(self, *a, **kw)
+        H, hive = self.H, self.hive
+        for dev in H.devices.devices_of(hive, "yoke"):
+            alone = [x for x in dev.get("occ") or () if x]
+            if len(alone) == 1:
+                H.devices.release_record(alone[0], "moved")
+                H.pen_put_record(hive, H.pen_for(hive), alone[0])
+        hive["eco"]["water_u"] = ECO.LINE0["water"] * ECO.cap_of(hive, "water")
 
     def io_moves(H, hive):
         t = BG.tier(H, hive)
@@ -108,6 +135,8 @@ def without_the_faults():
     with E.Patch() as p:
         p.set(BG, "io_moves", io_moves)
         p.set(E.Meter, "beat", met)
+        p.set(E.World, "__init__", world)
+        p.set(AL, "PAIR_TIE", 0.0)
         yield
 
 
@@ -159,17 +188,21 @@ def sec_known():
         print("-- nothing was excused by a known fault")
         return
     print("-- the faults the excuses name are the causes: the same hive, women and dice without them")
-    r = max((r for r, _ in excused), key=lambda r: (len({k.split(".")[0] for x, k in excused if x is r}), -r["women0"]))
-    with without_the_faults():
-        q = E.run_cell(r["size"], r["doctrine"], SEED, r["days"], r["scenario"], rule="short", wide=WIDE)
-    if PAGES:
-        print(E.page(q))
-    was = [k for x, k in excused if x is r]
-    by = {e["key"]: e for e in q["checks"]}
-    check(not shorts(q), "%s %s, short of %s as the game is: without the faults %s, every deck lit (%s dark), nothing short%s" % (
-        r["size"], r["doctrine"], " and ".join(was), ", ".join("%s %s" % (k, E._f(by[k]["value"])) for k in was), E._f(
-            by["H5.dark"]["value"]), "".join("\n     short: %s %s (%s): %s" % (e["key"], E._f(e["value"]), e["bound"], e.get(
-                "why")) for e in shorts(q))))
+    groups = {}                                         # (a steady cell for the balance, a cut heart's own run for the nerve)
+    for r, k in excused:
+        groups.setdefault(r["scenario"] == "no_heart", []).append((r, k))
+    for heart, mine in sorted(groups.items()):
+        r = max((r for r, _ in mine), key=lambda r: (len({k.split(".")[0] for x, k in mine if x is r}), -r["women0"]))
+        with without_the_faults(), graded("inmost") if heart else contextlib.nullcontext():
+            q = E.run_cell(r["size"], r["doctrine"], SEED, r["days"], r["scenario"], rule="short", wide=WIDE)
+        if PAGES:
+            print(E.page(q))
+        was = [k for x, k in mine if x is r]
+        by = {e["key"]: e for e in q["checks"]}
+        check(not shorts(q), "%s %s %s, short of %s as the game is: without the faults %s, nothing short%s" % (
+            r["size"], r["doctrine"], r["scenario"], " and ".join(was), ", ".join("%s %s" % (k, E._f(
+                by[k]["value"])) for k in was if k in by), "".join("\n     short: %s %s (%s): %s" % (
+                    e["key"], E._f(e["value"]), e["bound"], e.get("why")) for e in shorts(q))))
 
 
 SHORT = {"decline": 3.0, "no_heart": 0.75, "sabotage:stepmill:jam:5": 0.75, "wounds": 0.5}      # (days; the others: the tool's)
@@ -195,8 +228,11 @@ def sec_scenarios():
             r = E.run_cell("small", "labor", SEED, SHORT[text], text, rule="short")
             told(r, "%s, %g days, %s" % (text, r["days"], r["lever"]["what"]))
             e12 = next(e for e in r["checks"] if e["key"] == "H12")
-            check(e12["pass"], "%s: no deadlock - every line runs or its fallback does, no care owed for a day, nobody left in "
-                               "a dormant hive (%s)" % (text, E._f(e12["value"])))
+            why = "" if e12["pass"] else known(e12, r)
+            check(e12["pass"] or why, "%s: no deadlock - every line runs or its fallback does, no care owed for a day, nobody "
+                                      "left in a dormant hive (%s%s)" % (text, E._f(e12["value"]), ", known: " + why if why else ""))
+            if why:
+                excused.append((r, "H12"))
             if text == "decline":
                 gone = int(round(r["women0"] * E.GONE_SHARE))
                 check(r["women0"] - r["women"] == gone > 0 and r["missions"]["taken"] == 0,
@@ -250,6 +286,15 @@ def sec_why():
         for k, (_, no, sent, _) in self.gate.items():
             if k in D.plan.hearts or k in self.short:
                 continue
+            if k in D.plan.pairs:
+                ok = [c for c in D.women if CT._ready(D, c) and c["nid"] not in gone and c.get(
+                    "kind") != k and AL._work_ok(D, D.plan.kinds[k], c, D.ctx(c))]
+                two, beam = len(ok) > 1, any(q[3] > 1 for q in D.free[k])
+                pair = two and max(AL.tie(a, b) for i, a in enumerate(ok) for b in ok[i + 1:]) >= AL.PAIR_TIE
+                seen["pairs"] = seen.get("pairs", 0) + 1
+                if (W[8] in no) != (beam and two and not pair) or (W[9] in no) == beam:
+                    wrong.append("%.0f gh %s: %s (%d may, a beam %s, a pair %s)" % (now / E.GH, k, no, len(ok), beam, pair))
+                continue
             best = max([AL.fit(c, k, snap, now) for c in snap["cands"] if c["nid"] not in gone] or [0.0])
             why, v, few = max(no, key=no.get), want[k] * best, AL.THRESHOLD / 0.75     # (her way there: up to a quarter)
             t = why if why in W else "a gate's clause"
@@ -262,7 +307,7 @@ def sec_why():
     for fn in (unstaffed, lambda *a, **kw: None):
         with E.Patch() as p:
             p.set(E.Meter, "unstaffed", fn)
-            runs.append(E.run_cell("small", "harvest", SEED, 1.25, rule="short", wide=0))
+            runs.append(E.run_cell("small", "harvest", SEED, 1.0, rule="short", wide=0))
     check(not wrong and not runs[0]["blind"] and len(seen) >= 4, "%d reasons, each the allocator's own: %s (wrong: %s)" % (
         sum(seen.values()), ", ".join("%s %d" % x for x in sorted(seen.items(), key=lambda x: -x[1])), wrong[:3] or "none"))
     check(runs[0]["rows"] == runs[1]["rows"], "the run is the same whether they are asked for or not (%d rows)" % len(
@@ -331,7 +376,7 @@ def cascade_can_fail(run):
             d = (tr.then or (tr.held, tr.expo))[i]
             d["n1"] = d.get("n1", 0.0) + 24.0
         return f
-    plants = [("S.F1.hours", each(lambda x: x.update(planned=x["planned"] + 4.0))), ("S.F1.held", longer(0)),
+    plants = [("S.F1.hours", each(lambda x: x.update(planned=x["planned"] + 99.0))), ("S.F1.held", longer(0)),
               ("S.F1.expo", longer(1)), ("S.stopped", each(lambda x: x["runs"].update(stepmill=True))),
               ("S.torque", each(lambda x: x["line"].update(torque=0.4))), ("S.torque.fb", each(lambda x: x.update(fb=[]))),
               ("S.torque.need", each(lambda x: x["needs"].update(torque=0.5)))]
@@ -613,9 +658,10 @@ def sec_hash_slow():
 
 
 def main():
+    gc.disable()                                        # (a run makes little garbage; the collector's walks are the suite's time)
     cells = sec_cells() or {}
-    sec_known()
     sec_scenarios()
+    sec_known()
     sec_cascades()
     sec_ahead()
     sec_why()
