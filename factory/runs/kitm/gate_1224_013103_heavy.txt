@@ -1,0 +1,13 @@
+SKIP (not there yet) tests/test_hollow_castes2.py
+SKIP (not there yet) tests/test_hollow_floor2.py
+SKIP (not there yet) tests/test_hollow_factory_world.py
+[tests/test_hollow_minds2.py] test_hollow_minds2 rc=0 39s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11959_test_hollow_minds2.log
+[tests/test_fast_travel.py] test_fast_travel rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11989_test_fast_travel.log
+[tests/test_hollow_work_devices.py] test_hollow_work_devices rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11904_test_hollow_work_devices.log
+[tests/test_creative.py] test_creative rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11988_test_creative.log
+[tests/test_hive_gen2.py] test_hive_gen2 rc=0 71s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11927_test_hive_gen2.log
+[tests/test_hollow_safety.py] test_hollow_safety rc=0 71s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11883_test_hollow_safety.log
+[tests/test_hive_gen.py] test_hive_gen rc=0 47s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11951_test_hive_gen.log
+[tests/test_hollow_captive_mind.py] test_hollow_captive_mind rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11908_test_hollow_captive_mind.log
+[tests/test_hollow_creative.py] test_hollow_creative rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_11910_test_hollow_creative.log
+[tests/test_town_safety.py] test_town_safety rc=0 214s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/013103_12003_test_town_safety.log
