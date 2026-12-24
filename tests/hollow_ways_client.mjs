@@ -20,7 +20,7 @@ const near = (a, b, e) => Math.abs(a - b) <= e;
 // the page's modules beside a plain three.js, as the other suites stage them
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ways-judge-'));
 process.on('exit', () => fs.rmSync(tmp, { recursive: true, force: true }));
-for (const sub of ['', 'hollow']) {
+for (const sub of ['', ...fs.readdirSync(path.join(WEB, 'js'), { recursive: true, withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => path.relative(path.join(WEB, 'js'), path.join(e.parentPath || e.path, e.name)))]) {
   fs.mkdirSync(path.join(tmp, 'js', sub), { recursive: true });
   for (const f of fs.readdirSync(path.join(WEB, 'js', sub))) if (f.endsWith('.js')) fs.writeFileSync(path.join(tmp, 'js', sub, f), fs.readFileSync(path.join(WEB, 'js', sub, f), 'utf8').replaceAll("from 'three'", `from '${pathToFileURL(path.join(WEB, 'lib', 'three.module.min.js')).href}'`));
 }
@@ -56,7 +56,7 @@ function loopWay(id, z0, z1, mix) {
 const plan = (ways) => ({ t: 'hollow', kind: 'plan', hive: 'h', gen: 2, rot: 0, surf: 64, ext: [160, 140, 330, 240], decks: [{ id: 2, y0: Y2, y1: Y2 + 9 }, { id: 3, y0: Y3, y1: Y3 + 9 }], wells: [], portals: [], halls: [{ id: 'great', deck: 2, kind: 'hall', box: HALL }], runs: [], ways });
 const WAYS = () => [ringLoop('ring2', 2, 2.2, MIX.concat(MIX2)), ringLoop('ring3', 3, 4, MIX2.concat(MIX)), loopWay('a', 156, 176, MIX), loopWay('b', 160, 172, MIX2), loopWay('c', 180, 204, MIX.concat(MIX2)), loopWay('d', 184, 200, MIX2),
   { id: 'hoist', m: 'hoist', deck: 2, decks: [2, 3], loop: true, pts: [[260, 42.6, 189, 0.95], [260, 48, 189, 0.95], [260, 48, 191, 0.95], [260, 42.6, 191, 0.95]], pitch: 2.4, rock: [], mix: MIX, st: [], k: 0.6 }];
-const H = 128;
+const H = SH.WORLD_H;
 const air = (x, y, z) => {
   const d = Math.hypot(x + 0.5 - MX, z + 0.5 - MZ);
   if (((y >= Y2 && y < Y2 + 7) || (y >= Y3 && y < Y3 + 7)) && d > 26 && d < 30) return true;

@@ -13,11 +13,11 @@
 // Sight: the camera's decks (decks.js), its picture, and per stretch of a way a ray over the deck's floor plan (Net.wall).
 import * as THREE from 'three';
 import { APPLY, makeMaterials, makeUniforms, deviceTextures } from './bmat.js';
-import { T as BLOCKS } from '../shapes.js';
+import { T as BLOCKS, WORLD_H as H } from '../shapes.js';
 import { atI, fillet, fro, metres, mix32, shown, slotRes, slotU, speed, wrap } from './ways_math.js';
 import { EMPTY, LOADS, RACK, SEG, VESSELS, bladeGeo, loadIndex, midVessels, places, rackGeo, rackMid, railGeo, railMid, hatchGeo, returnGeo, vesselGeo, wheelGeo } from './vessels.js';
 
-const TAU = Math.PI * 2, H = 128;
+const TAU = Math.PI * 2;
 export const LOD = Object.freeze({ near: 12, mid: 28, far: 72, rail: 17, chain: 15 });
 export const DRAWN = Object.freeze({ rack: 1, bridge: 1, hoist: 2 });             // the modes this file draws (2: upright, on a chain)
 const MAX_WAYS = 96, MAX_SLOTS = 4000, MAX_LEN = 6000, NK = LOADS.length, KINDS = 8;
