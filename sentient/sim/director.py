@@ -153,12 +153,15 @@ class Director:
                      "A letter sealed with %s's ring was found in the tavern." % v.get("first", "a stranger")]
             self.post(lines[stage % len(lines)], "plot", sc.get("barony"))
             s.meta["plot_stage"] = stage + 1
+        elif kind == "settlers" and rng.random() < 0.6 and getattr(s, "founding", None) is not None and s.founding.enabled and len(s.founding.born()) < 2 + s.wm.size // 1024 and s.founding.send() is not None:
+            pass                                       # (people set out to begin a village where there was none: sim/founding.py)
         elif kind == "settlers":
             ruins = [x for x in s.towns if x["destroyed"] and not x.get("precursor") and not x.get("hidden")] or \
                     [x for x in s.towns if x["destroyed"] and not x.get("hidden")]
             if ruins:
                 r = min(ruins, key=lambda x: math.hypot(x["x"] - p.pos[0], x["z"] - p.pos[2]) + rng.random() * 300)
                 src = max(living, key=lambda x: len(s.npcs.by_town.get(x["id"], [])))
+                r.setdefault("as_made", {k: r.get(k) for k in ("destroyed", "type", "culture", "tech", "wealth", "r", "h", "x", "z", "era", "capital", "coast")})   # (its streets stay where they lay: plan_town)
                 r["destroyed"] = False
                 r["type"] = "hamlet"
                 r["refounded"] = s.clock.year
@@ -170,11 +173,7 @@ class Director:
                     movers = [nid for nid in s.npcs.by_town.get(src["id"], []) if idx.get(nid, {}).get("alive") and idx[nid].get("age", 0) >= 20
                               and nid not in s.npcs.active][:3]
                 for nid in movers:
-                    sm = idx[nid]
-                    s.npcs.by_town[src["id"]].remove(nid)
-                    s.npcs.by_town.setdefault(r["id"], []).append(nid)
-                    sm["town"] = r["id"]
-                    sm["home"] = None
+                    s.founding.move(nid, r["id"])
                 st = s.townreg.state.get(r["id"])
                 if st is not None:
                     st["dev"] = st.get("dev", 0) + 200

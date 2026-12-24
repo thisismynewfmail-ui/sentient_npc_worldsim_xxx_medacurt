@@ -110,6 +110,11 @@ unlock it, and it is a wall to anyone without the key - people still let themsel
 workplace and lock up behind them. Someone locked in a room works it out: they try the door, shout through it,
 call for help, and the brave or the desperate kick a wooden door in or break through a thin wall.
 
+**Talking** to somebody (E) stops the world: nobody moves and no blow falls until the window is shut. Whoever is coming for you can be
+talked down, paid, threatened - or talked into it; what you say has its effect at once, on them, on their friends and on whoever stands
+by, and the town hears of it. You can turn from one to the next, hire people (*Hire...*), sell them things, take the jobs on a notice
+board or pin up your own, and ring the people you know from a telephone.
+
 **The NPC Collar** starts in hotbar slot 8. Right-click a grown-up with it to put a steel collar on them and take
 hold of its chain (it never goes on a child); right-click them again to take it off. On the chain they come along,
 plead, dig their heels in, panic or turn on you, each as they are; past the chain's length they are dragged
@@ -160,7 +165,7 @@ water, on a roof, up a tree or in a pit - with the land loaded and the people th
 
 Field of view defaults to 90°. *Bright Night*, *Skinnier bodies* (everyone one body form slimmer), seasons
 (set / pause on a season), ageing (off = adults stop at 25), time speed, NPC thoughts, subtitles, your own
-look (body, body form, skin, hair, eyes), Strong language and the LLM endpoint (with its reply length, thinking level and
+look (body, body form, skin, hair, eyes, or a skin file of your own), Strong language and the LLM endpoint (with its reply length, thinking level and
 thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in Settings.
 
 ## What is simulated
@@ -228,7 +233,10 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   parts that feed emotions with their source and context. Minds have needs, 23 emotions with reasons,
   memories, thoughts, relationships, moral weighing of drives against self-control, and a small habit
   network that learns from outcomes; an optional LLM refines decisions and writes their words, notes
-  and books. Sight cones, light and foliage-aware stealth, directional hearing, shame and modesty
+  and books. In **True LLM Mode** (Settings > AI / LLM, off by default) it is the mind of the people near you: they
+  plan, refuse, hire each other - to somebody's face, by a notice on the board, over the telephone - buy, sell (an
+  android too, which is then the buyer's) and remember, and what they decided stays with them when it is off again.
+  Sight cones, light and foliage-aware stealth, directional hearing, shame and modesty
   awareness, festivals and tavern dancing, courtship and family life (adults only, consensual),
   pregnancy and birth with inheritance of looks, persona, belongings and home.
   Feelings fit the person: temperament sets how strongly each one is felt, opposite feelings push each
@@ -272,9 +280,15 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   sweeper - it sees, remembers and talks. Right-click one, in any state, for its window: its six sockets, how it is, what
   it thinks of each part, what it carries, and the talk (the same sockets are in the F6 view). Given a place to keep, it
   finds its own work there out of what needs doing and who it is, puts it down when something matters more, and comes
-  back to it. Every modern or future city has an Android Factory (units, orders, parts, repairs) and a Recycling Center,
-  where the heads on the racks can read the day on their tags. One that is yours does what it is given to do, whether you
+  back to it. No two of the hundred and twenty models stand, walk or pass the time alike. Every modern or future city has an Android Factory
+  (units, orders, parts, repairs). One that is yours does what it is given to do, whether you
   bought it, talked it into coming or took it; what it makes of that is its own affair, and follows from what it is used for.
+* **The Reclamation Works** — where they end: a hall three storeys high over a pit, with thirty-three machines in it that run whether you
+  are there or not. Hand one in at the counter and it is weighed, hung on a hook by the ring in its neck, turned out, drained, graded and peeled, and
+  an arm with one eye says where it goes: to the frame that takes it apart joint by joint, to the pot of steel, to a tower of shelves with a head on each,
+  through a hole in the deck into a box with three walls that move. What comes out is ingots, limbs, new arms, and cubes that can still talk. They know
+  where they are and what is ahead, and say so; the robots who work there have made a craft of it. Buy an arm off the shelf, a head
+  out of the vault, or have back the one you handed in, if you are quick; ride the belts; press the red button and get somebody down while it all stands still.
 * **Machines with somebody in them** — 68 of them run on an android's head, and do what they do with that mind: a clock that
   says the hour, a mirror that tells the truth, a strongbox that opens to whom it likes, a newspaper that prints what it has
   noticed, a switchboard, a chess player, a hat stand. Thirty are darker, and some towns have a house for them: a still that
@@ -484,6 +498,7 @@ returns at once with the save on disk.
 
 ```bash
 python tests/test_persistence.py
+python tests/test_chest_save.py
 ```
 
 People keep their exact place and what they were doing through a save (asleep in bed, moved by a capsule,
@@ -518,13 +533,17 @@ python tests/test_android_errands.py
 python tests/test_android_rigs.py
 python tests/test_android_kin.py
 python tests/test_androids_client.py
+python tests/test_android_ops.py
+python tests/test_devices.py
+python tests/test_plant.py
+python tests/test_plant_motion.py
 ```
 
-About six minutes for them all: androids and their parts, minds, machines, factories and recyclers; a nandroid that keeps a
+About eight minutes for them all: androids and their parts, minds, machines, factories and recyclers; a nandroid that keeps a
 library through whatever happens in it, every android's window opening in every state, a dozen of them with anything at all
 going on round them; the thirty dark machines and what they take; the twenty small robots at their trades; what one carries with a
-head in it, and other people's; what androids make of one another and do about it; and the browser's drawing of every part, gesture
-and machine (the last one needs Node.js).
+head in it, and other people's; what androids make of one another and do about it; the browser's drawing of every part, gesture
+and machine; and the reclamation works, where nobody is ever in two places, and nobody moves like anybody else (four of them need Node.js).
 
 ```bash
 python tests/test_collar.py

@@ -18,8 +18,8 @@ This page is both the developer documentation and the contract between the serve
 * The Hollow take **adult women only**: `sex == "f"` and `age >= 18` (`hollow.target_ok`). Checked at target choice, at every
   device entry, at the F6 button and in background missions. Anyone made younger than 18 while held is let go at once.
 * They take **items, never clothing**: inventory slots, the held item and money. Outfit and wardrobe are never touched
-  (`units.strip_items`). Whoever they hold is dressed: they leave alone anyone who is not (`hollow.undressed`, asked by
-  `takeable`), and the F6 panel takes no garment off a woman in their hands (`npcs._clothes_stay`).
+  (`units.strip_items`). Whoever they hold is dressed: they leave alone anyone who is not fully clothed (asked by
+  `hollow.takeable`), and the F6 panel takes no garment off a woman in their hands (`npcs._clothes_stay`).
 * Device poses are fixed and neutral: supine with the arms at the sides, upright with the wrists at the sides, seated
   (the Echo Cistern's captive upright on a low bone bench, hands in her lap, head level), curled on the side - never
   kneeling. Alien-placed NPC Display Stands go through the stand's own cleaned settings and envelope, and a stand

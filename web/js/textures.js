@@ -14,6 +14,8 @@
 // Everything wraps at the edges, so every texture tiles seamlessly.  Runs in the browser and in Node
 // (tools/atlas_preview.mjs renders the whole atlas to PNG pages for checking; TILE=2 shows each texture tiled).
 import { rng, hexToRgb, clamp, hsv } from './util.js';
+import { register as registerKit, names as kitTextures } from './kit/paint.js';
+import { registerFinishes, finishNames } from './kit/finish.js';
 
 export const S = 32;
 const N = S * S;
@@ -673,15 +675,13 @@ P.mossy_cobblestone = (t) => {
 // granite: interlocking crystals - pink feldspar, glassy grey quartz, black mica - over gentle lumps
 function graniteGrains(t, polished) {
   const r = t.r;
-  const w = worley(r, 12, 0.95), lumps = fbm(r, 3, 3), fine = vnoise(r, 16);
-  const pink = R('#6a3f37', '#7f4d43', '#94604f', '#a8705d', '#ba806b', '#ca927c', '#d8a690');
-  const quartz = R('#7c7472', '#938a87', '#aaa19d', '#c0b8b2', '#d6cfc8');
-  const mica = R('#2a2228', '#362d34', '#433940', '#52474e');
-  const lit = polished ? null : relief(lumps, { light: 1.8, shadow: 0.2, cavity: 0.8 });
+  const w = worley(r, 15, 0.95), lumps = fbm(r, 2, 4, 0.55), fine = vnoise(r, 16);
+  const pink = R('#7d564c', '#8b6256', '#996e60', '#a67a6b', '#b28676', '#bd9283', '#c79f90'), quartz = R('#8d827d', '#9b908a', '#a99e98', '#b7aca5', '#c5bbb4'), mica = R('#54484a', '#605355', '#6c5f60', '#786b6b');
+  const lit = polished ? null : relief(lumps, { light: 2.2, shadow: 0.35, cavity: 0.9, len: 3 });
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = y * S + x, p = w.pts[w.id[k]], kind = p[2] < 0.66 ? pink : p[2] < 0.93 ? quartz : mica;
-    const v = 0.42 + (((p[2] * 7) % 1) - 0.5) * 0.3 + (fine[k] - 0.5) * 0.1 + (lumps[k] - 0.5) * 0.35 + (lit ? lit[k] * 0.6 : 0) - clamp(w.f1[k] / 2.6) * 0.12;
-    t.px(x, y, kind[Math.max(0, Math.min(kind.length - 1, Math.round(clamp(v) * (kind.length - 1) + dith(x, y) * 0.3)))]);
+    const k = y * S + x, p = w.pts[w.id[k]], kind = p[2] < 0.7 ? pink : p[2] < 0.93 ? quartz : mica, m = 0.44 + (lumps[k] - 0.5) * 0.42 + (lit ? lit[k] * 0.75 : 0);
+    const v = m + (((p[2] * 7) % 1) - 0.5) * 0.24 + (fine[k] - 0.5) * 0.1, at = (ramp, q) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(clamp(q) * (ramp.length - 1) + dith(x, y) * 0.25)))];
+    t.px(x, y, mixc(at(pink, m), at(kind, v), kind === pink ? 0.6 : 0.52));                    // (each grain keeps to the tone of the rock it lies in)
   }
   return t;
 }
@@ -1907,15 +1907,14 @@ P.porcelain = (t) => {
   t.bevel(0, 0, W, W, 1.03, 0.84); t.bevel(1, 1, W - 1, W - 1, 1.02, 0.93);
   return t;
 };
-P.terrazzo = (t) => {
-  const r = t.r;
-  t.mapc(fbm(r, 4, 2).map((v) => 0.4 + v * 0.3), R('#b8b3aa', '#c4bfb6', '#cfcbc2', '#d9d5cc', '#e2ded6'), 0.4);
-  const chips = [R('#7a5a4a', '#946e5c'), R('#4e5e6e', '#66788a'), R('#f2f0ea', '#ffffff'), R('#2e2e32', '#46464c'), R('#a8743e', '#c48c52'), R('#6e8a6a', '#88a684')];
-  for (const [x, y, s] of scatter(r, 60, 1)) {
-    const c = chips[Math.floor(s * 53) % chips.length], big = s > 0.7;
-    t.pw(x, y, c[1]); t.pw(x + 1, y, c[0]); if (big) { t.pw(x, y + 1, c[0]); t.pw(x + 1, y + 1, c[0]); }
-  }
-  for (let k = 0; k < 5; k++) t.over(4 + k, 9 - k, WHITE, 0.25);
+P.terrazzo = (t) => { // marble chips ground flat in pale cement and polished: many small quiet ones, a few larger, a sheen over all
+  const r = t.r, f = fbm(r, 3, 3), g = vnoise(r, 16);
+  t.mapc(Float32Array.from(f, (v, k) => 0.42 + (v - 0.5) * 0.3 + (g[k] - 0.5) * 0.12), R('#bdb7ac', '#c5bfb4', '#ccc7bc', '#d3cec4', '#dad5cb'), 0.35);
+  const chips = [C('#a68a78'), C('#8d949a'), C('#efece4'), C('#7f7b78'), C('#bd9d78'), C('#98a391'), C('#e6ddcd'), C('#a3a09a')];
+  const chip = (x, y, w, h, c, a) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (w > 1 && h > 1 && (i === 0 && j === 0 || i === w - 1 && j === h - 1) && r() < 0.55) continue; t.over(x + i, y + j, mul(c, 1.05 - (i + j) * 0.05), a); } };
+  for (const [x, y, s] of scatter(r, 46, 1)) chip(x, y, 1, s > 0.55 ? 1 : 2, chips[Math.floor(s * 97) % chips.length], 0.5);
+  for (const [x, y, s] of scatter(r, 15, 4)) chip(x, y, s > 0.4 ? 2 : 3, s > 0.7 ? 3 : 2, chips[Math.floor(s * 53) % chips.length], 0.62);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t.over(x, y, WHITE, Math.max(0, Math.sin(((x + y * 0.6) / S) * Math.PI * 2)) * 0.07);
   return t;
 };
 P.adobe = (t) => { // sun-dried mud blocks under a thin rendered skin: soft rounded courses, straw flecks
@@ -2148,7 +2147,7 @@ function pane(t, frame, glass, alpha, o = {}) {
   return t;
 }
 P.glass = (t) => pane(t, C('#c8d6de'), C('#c2dcec'), 34, { fw: 1, cutout: true });
-P.glass_tinted = (t) => pane(t, C('#1a1a20'), C('#2a2c3c'), 165, { fw: 1 });
+P.glass_tinted = (t) => pane(t, C('#1e2228'), C('#2c3848'), 112, { fw: 1 });       // (dark from the street, a view from the desk)
 P.glass_blue = (t) => pane(t, C('#3a5272'), C('#5a8ccc'), 135, { fw: 1, transom: 20 });
 P.glass_teal = (t) => pane(t, C('#24525a'), C('#4a9aa4'), 140, { fw: 1, transom: 15 });
 P.steel_window = (t) => pane(t, C('#25282d'), C('#b4d0e0'), 40, { fw: 2, mullion: true, cutout: true });
@@ -2175,21 +2174,21 @@ P.iron_bars = (t) => {
   return t;
 };
 // -- lights
-P.neon = (t, p) => { // a glass tube bent into a sign on a dark board, glowing on the board around it
-  t.fill(C('#0e0e12'));
-  const r = t.r, c = C(p || '#3cf0ff'), core = mixc(c, WHITE, 0.6);
-  const board = fbm(r, 4, 2);
-  for (let k = 0; k < N; k++) t.over(k & W, k >> 5, C('#1c1c24'), board[k] * 0.6);
-  const sh = shape(), kind = r.int(0, 3);
-  sh.rect(4, 4, 27, 5); sh.rect(4, 26, 27, 27); sh.rect(4, 4, 5, 27); sh.rect(26, 4, 27, 27);
-  if (kind === 0) { sh.rect(10, 11, 21, 12); sh.rect(10, 19, 21, 20); }
-  else if (kind === 1) { sh.ring(16, 16, 6, 1, 0.8); sh.rect(15, 10, 16, 21); }
-  else if (kind === 2) { for (let i = 0; i < 10; i++) { sh.rect(10 + i, 10 + i, 11 + i, 11 + i); sh.rect(21 - i, 10 + i, 22 - i, 11 + i); } }
-  else { sh.line(9, 21, 13, 11); sh.line(13, 11, 18, 21); sh.line(18, 21, 22, 11); sh.line(10, 21, 14, 11); sh.line(14, 11, 19, 21); sh.line(19, 21, 23, 11); }
-  const g = blur(Float32Array.from(sh.m), 2);
-  for (let k = 0; k < N; k++) t.over(k & W, k >> 5, c, clamp(g[k] * 1.4) * 0.5);
-  t.fillShape(sh, c);
-  for (let k = 0; k < N; k++) if (sh.m[k] && !sh.has((k & W) - 1, k >> 5) || sh.m[k] && !sh.has(k & W, (k >> 5) - 1)) t.px(k & W, k >> 5, core);
+P.neon = (t, p) => { // glass tubes along a dark channel, running on from block to block whichever way they are laid, their light on the metal behind
+  const r = t.r, c = C(p || '#3cf0ff'), core = mixc(c, WHITE, 0.72), board = fbm(r, 3, 3), sh = shape(), kind = ['#ff50c8', '#3cf0ff', '#5aff78', '#ffbe3c', '#ff3c3c', '#466eff', '#be50ff'].indexOf(p);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t.px(x, y, mixc(C('#121217'), C('#23232c'), board[y * S + x] * 0.8 + (y % 16 === 0 || x % 16 === 0 ? 0.25 : 0)));
+  const H = (y, w = 2) => sh.rect(0, y, W, y + w - 1), V = (x, w = 2) => sh.rect(x, 0, x + w - 1, W);
+  if (kind === 0) { H(7); H(23); }                                                             // two lines
+  else if (kind === 1) { V(7); V(23); H(15, 2); }                                                // a ladder
+  else if (kind === 2) { for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) for (let q = 0; q < 2; q++) { sh.rect((k * 16 + i + q) & W, 8 + i, (k * 16 + i + q) & W, 8 + i); sh.rect((k * 16 + i + q) & W, 23 - i, (k * 16 + i + q) & W, 23 - i); } }      // arrows, on and on
+  else if (kind === 3) { H(3); H(28); sh.rect(10, 9, 21, 10); sh.rect(15, 9, 16, 23); sh.rect(8, 15, 23, 16); sh.line(14, 17, 9, 23); sh.line(17, 17, 22, 23); }     // a character between two lines
+  else if (kind === 4) { H(4, 3); H(15, 2); H(25, 3); }                                          // three bars
+  else if (kind === 5) { H(15); V(15); for (const [x, y] of [[15, 15]]) sh.rect(x - 4, y - 4, x + 5, y + 5); }      // a circuit: a node, lines out of it four ways
+  else for (let x = 0; x < S; x++) { const y = 15.5 + Math.sin((x / S) * Math.PI * 4) * 6; sh.rect(x, Math.round(y) - 1, x, Math.round(y)); }                       // a wave
+  if (kind === 5) for (let y = 13; y < 19; y++) for (let x = 13; x < 19; x++) sh.m[y * S + x] = 0;
+  const g = blur(Float32Array.from(sh.m), 3), g1 = blur(Float32Array.from(sh.m), 1);
+  for (let k = 0; k < N; k++) t.over(k & W, k >> 5, c, clamp(g[k] * 1.5) * 0.42 + clamp(g1[k]) * 0.2);
+  for (let k = 0; k < N; k++) if (sh.m[k]) { const x = k & W, y = k >> 5, up = sh.m[(((y + W) & W) * S) + x], lf = sh.m[y * S + ((x + W) & W)]; t.px(x, y, !up || !lf ? core : mixc(c, WHITE, 0.2)); }
   return t;
 };
 P.lamp_block = (t) => { // a lantern of amber glass in a bronze frame, brightest at its heart
@@ -5107,6 +5106,8 @@ export function bioLayers(o = {}) {
 }
 
 // ================================================================================================ build all layers
+registerKit(P, { S, N, W, C, R, norm, fbm, vnoise, worley, relief, blur, smooth, clamp, mixc, mul, shape, rng });
+registerFinishes(P, { S, N, W, C, R, fbm, vnoise, relief, clamp, mixc, mul });
 let STATIONS = {};
 export function setStations(list) { STATIONS = {}; for (const s of list) STATIONS[s.key] = s; }
 
@@ -5114,6 +5115,79 @@ function fallback(t, name, color) {
   const base = color || hexToRgb('#' + ((rng(name)() * 0xffffff) | 0).toString(16).padStart(6, '0'));
   return rock(t, rampOf(base, 6, 0.6), { cracks: 0 });
 }
+
+// ================================================================================================ the revamp of generation 4
+// Walls and ground one sees whole hillsides and streets of.  Painted calmer, so that a wall reads as a wall, and in four versions
+// each (VARIED): the mesher picks one by where a block lies, and nothing repeats in rows.
+const FF = (fn) => { const f = new Float32Array(N); for (let k = 0; k < N; k++) f[k] = fn(k & W, k >> 5, k); return f; };
+P.plaster = (t, p) => { // lime render laid with a trowel: broad soft arcs, a little sand in it, the colour drifting
+  const r = t.r, dirty = p === 'dirty', ramp = rampOf(colorParam(p, '#e8e0d0'), 7, dirty ? 0.34 : p === 'white' ? 0.2 : 0.24), a = fbm(r, 2, 3), b = vnoise(r, 16), c = fbm(r, 4, 2);
+  const h = FF((x, y, k) => a[k] * 0.7 + c[k] * 0.3), l = relief(h, { light: 1.1, shadow: 0, cavity: 0.3 });
+  t.mapc(FF((x, y, k) => 0.6 + (a[k] - 0.5) * 0.36 + l[k] * 0.42 + (b[k] - 0.5) * 0.12), ramp, 0.42);
+  for (let i = 0; i < 5; i++) { // the trowel's edge: a faint arc, light on one side of it
+    const cx = r() * S, cy = r() * S, rad = 5 + r() * 9, a0 = r() * 6.28, n = 10 + r.int(0, 10);
+    for (let q = 0; q < n; q++) { const w = a0 + q * 0.09, x = Math.round(cx + Math.cos(w) * rad), y = Math.round(cy + Math.sin(w) * rad); t.over(x & W, y & W, ramp[1], 0.16); t.over(x & W, (y + 1) & W, ramp[6], 0.26); }
+  }
+  if (dirty) {
+    streaks(t, C('#57493a'), 10, 18, 0.2); for (let k = 0; k < N; k++) if (c[k] < 0.36) t.over(k & W, k >> 5, C('#5d5040'), (0.36 - c[k]) * 1.1);
+    if (r() < 0.3) { // where it has come away: the brick under it, its broken edge
+      const cx = 9 + r() * 14, cy = 9 + r() * 14, rx = 5 + r() * 4, ry = 3.5 + r() * 3, B4 = R('#5a2e22', '#74402c', '#8a4e36', '#9c5c40');
+      const inn = (x, y) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (c[(y & W) * S + (x & W)] - 0.5) * 1.5 < 1;
+      for (let y = 2; y < 30; y++) for (let x = 2; x < 30; x++) if (inn(x, y)) { const row = y >> 2, u = (x + (row & 1) * 4) & 7; t.px(x, y, (y & 3) === 3 || u === 7 ? C('#8a7c68') : B4[(row * 5 + ((x + (row & 1) * 4) >> 3) * 3) & 3]); if (!inn(x, y - 1) || !inn(x - 1, y)) t.over(x, y, BLACK, 0.45); } else if (inn(x, y - 1) || inn(x - 1, y)) t.over(x, y, WHITE, 0.3);
+    }
+  } else if (r() < 0.22) { let x = r.int(4, 28), y = r.int(0, 8); for (let k = 0; k < 16; k++) { t.over(x & W, y & W, ramp[0], 0.32); y += 1; if (r() < 0.5) x += r() < 0.5 ? 1 : -1; } }
+  return t;
+};
+P.concrete = (t, p) => { // cast against boards and long weathered: their faint grain, a few air holes, rain's traces
+  const dark = p === 'dark' || p === 'black', r = t.r, ramp = rampOf(colorParam(p, '#8a8a8a'), 7, dark ? 0.34 : 0.22), a = fbm(r, 2, 3), b = vnoise(r, 16), g = fbm(r, 3, 2, 0.5, 0.2, 3);
+  t.mapc(FF((x, y, k) => 0.54 + (a[k] - 0.5) * 0.4 + (g[k] - 0.5) * 0.18 + (b[k] - 0.5) * 0.12), ramp, 0.5);
+  for (const [x, y] of scatter(r, 6)) { t.pw(x, y, ramp[1]); t.over((x + 1) & W, (y + 1) & W, ramp[6], 0.4); }
+  if (r() < 0.45) for (const hx of [8, 24]) { t.disc(hx, 16, 1.1, ramp[1]); t.px(hx, 16, ramp[4]); }
+  if (p === 'stained') { streaks(t, C('#3e3628'), 10, 20, 0.28); for (const [x, y] of scatter(r, 12)) t.over(x, y, C('#4a4232'), 0.4); } else if (r() < 0.4) streaks(t, ramp[0], 3, 14, 0.16);
+  return t;
+};
+P.marble = (t) => { // veins that wander and part, soft at the edges, over a stone that is not quite white
+  const r = t.r, a = fbm(r, 2, 4, 0.55), b = fbm(r, 3, 3), c = fbm(r, 2, 2), M4 = R('#8f8e96', '#b6b4b9', '#d6d4d4', '#e4e2de', '#eeece7', '#f6f4ef'), an = r() * 3.14, sx = Math.cos(an), sy = Math.sin(an);
+  const wob = (x, y) => (Math.sin((x / S) * 6.2832) + Math.cos((y / S) * 6.2832)) * 0.35;
+  t.mapc(FF((x, y, k) => { const u = Math.abs(Math.sin((wob(x, y) * sx + (a[k] - 0.5) * 3.4 + 0.2) * 3.1416)), v = Math.abs(Math.sin((wob(y, x) * sy + (b[k] - 0.5) * 4.2 + 1.3) * 3.1416)); return 0.84 - Math.max(0, 0.3 - u) * 2.9 - Math.max(0, 0.13 - v) * 5 + (c[k] - 0.5) * 0.3; }), M4, 0.34);
+  return t;
+};
+P.rusted_iron = (t) => { // plate that was painted once: what holds of the paint, rust eating in from its edges, running down
+  const r = t.r, a = fbm(r, 3, 4, 0.6), b = fbm(r, 4, 3), g = vnoise(r, 16), RU = R('#2a1712', '#43241a', '#5e3220', '#7a4224', '#95562c', '#ad6e3a', '#bf8a54'), PA = R('#4a5054', '#5a6266', '#6a7377', '#7b8488', '#8c9599');
+  const l = relief(FF((x, y, k) => a[k] * 0.8 + g[k] * 0.3), { light: 1.5, shadow: 0, cavity: 0.8 }), old = (k) => b[k] + (a[k] - 0.5) * 0.5 > 0.62;
+  t.mapc(FF((x, y, k) => 0.44 + (a[k] - 0.5) * 0.9 + l[k] * 0.55 + (g[k] - 0.5) * 0.14), RU, 0.42);
+  for (let k = 0; k < N; k++) if (old(k)) { const x = k & W, y = k >> 5; t.px(x, y, PA[Math.max(0, Math.min(4, Math.round(2 + (a[k] - 0.5) * 3 + l[k] * 3)))]); if (!old(((y - 1) & W) * S + x)) t.over(x, y, WHITE, 0.22); else if (!old(((y + 1) & W) * S + x)) t.over(x, y, BLACK, 0.4); }
+  streaks(t, C('#6e3416'), 9, 14, 0.4); for (const [x, y] of [[4, 4], [27, 4], [4, 27], [27, 27]]) if (r() < 0.75) { t.disc(x, y, 1.3, RU[4]); t.px(x - 1, y - 1, RU[6]); t.px(x + 1, y + 1, RU[0]); }
+  return t;
+};
+const GRASS4 = R('#2a4019', '#344d1e', '#3f5b24', '#4a692a', '#567831', '#64873a', '#739645', '#84a552');
+P.grass_top = (t) => { // a sward of tufts lying different ways, thin in places, with clover and dry blades among it
+  const r = t.r; sward(t, GRASS4, { blades: 120 }); const a = fbm(r, 2, 3); for (let k = 0; k < N; k++) t.over(k & W, k >> 5, a[k] > 0.5 ? GRASS4[6] : GRASS4[0], Math.abs(a[k] - 0.5) * 0.7);
+  for (const [x, y, q] of scatter(r, 9)) if (q < 0.4) { t.pw(x, y, C('#8f9a52')); t.pw(x + 1, y - 1, C('#a5ab62')); } else if (q < 0.75) { t.pw(x, y, GRASS4[7]); t.pw(x + 1, y, GRASS4[5]); t.pw(x, y + 1, GRASS4[4]); } else t.over(x, y, C('#4a3a22'), 0.4);
+  return t;
+};
+P.grass_side = (t) => { P.dirt(t); return fringe(t, GRASS4); };
+// the machine blight: ground that has turned to plate, gristle and rib
+const HIDE = R('#0c0c0f', '#141418', '#1d1e23', '#282a30', '#363940', '#494d55', '#666b74', '#8d939c');
+function hide(t, o = {}) { // tubes side by side, jointed, plates grown over them
+  const r = t.r, a = fbm(r, 2, 3), g = vnoise(r, 16), wd = [6, 5, 7, 6, 8], off = [], xs = []; let x0 = 0; for (const w of wd) { xs.push([x0, w]); off.push(r.int(0, 7)); x0 += w; }
+  const col = (x) => xs.findIndex(([q, w]) => x >= q && x < q + w), v = FF((x, y, k) => { const i = col(x), [q, w] = xs[i], u = (x - q + 0.5) / w, tube = Math.sin(u * 3.1416), seg = (y + off[i]) & 7, j = seg === 0 ? -0.34 : seg === 1 ? 0.12 : 0; return 0.1 + tube * 0.5 * (0.8 + a[k] * 0.4) + (u < 0.45 ? tube * 0.16 : -0.05) + j + (g[k] - 0.5) * 0.1; });
+  t.mapc(v, HIDE, 0.3); if (o.bare) return t;
+  for (let i = 0; i < 2; i++) { const cx = 6 + r() * 20, cy = 6 + r() * 20, rx = 4 + r() * 4, ry = 5 + r() * 5, sh = shape(); sh.ellipse ? sh.ellipse(cx, cy, rx, ry, 1) : sh.disc(cx, cy, (rx + ry) / 2, 1); t.shadowShape(sh, 0.5); t.fillShape(sh, (x, y) => HIDE[Math.max(1, Math.min(6, Math.round(3.4 - (x - cx) / rx * 1.4 - (y - cy) / ry * 1.6 + (a[y * S + x] - 0.5) * 3)))]); t.rimShape(sh, 1.5, 0.6); t.disc(cx, cy + ry * 0.3, 1.1, HIDE[0]); }
+  return t;
+}
+P.blight = (t, p) => {
+  const r = t.r;
+  if (p === 'sinew') { const a = fbm(r, 3, 3, 0.5, 1.8, 0.35), b = vnoise(r, 16, 1.4, 0.3), SI = R('#1e0d0e', '#331416', '#4b1f1e', '#662d28', '#823f34', '#a05a48', '#c08168'); const l = relief(FF((x, y, k) => a[k] * 0.7 + b[k] * 0.4), { light: 1.7, shadow: 0.2, cavity: 1 }); t.mapc(FF((x, y, k) => 0.4 + (a[k] - 0.5) * 0.7 + l[k] * 0.8 + Math.sin((x + a[k] * 11) * 0.98) * 0.12), SI, 0.35); for (const [x, y] of scatter(r, 7)) { t.over(x, y, WHITE, 0.35); t.over(x, y + 1, WHITE, 0.16); } return t; }
+  if (p === 'bone') { const a = fbm(r, 3, 3), g = vnoise(r, 16, 0.6, 2), BO = R('#3e3628', '#5e5440', '#7f7359', '#9d9073', '#b8ab8c', '#cfc4a5', '#e2d9bd'); t.mapc(FF((x, y, k) => { const u = (y + Math.sin(x * 0.2 + a[k]) * 2 + 32) % 11 / 11; return 0.12 + Math.sin(u * 3.1416) * 0.72 + (u < 0.4 ? 0.1 : -0.06) + (g[k] - 0.5) * 0.16 + (a[k] - 0.5) * 0.24; }), BO, 0.35); for (const [x, y, q] of scatter(r, 8)) t.over(x, y, BLACK, 0.3 + q * 0.3); return t; }
+  hide(t, { bare: p === 'vein' });
+  if (p === 'vein') { const w = worley(r, 2, 0.95), a = fbm(r, 4, 2), hot = fbm(r, 2, 2), HO = R('#7a1f08', '#b83c0c', '#e86a1a', '#ffa03c', '#ffd87a'); for (let k = 0; k < N; k++) { const e = w.f2[k] - w.f1[k] + (a[k] - 0.5) * 3.4; if (hot[k] < 0.47) { if (e < 1.1) t.px(k & W, k >> 5, HIDE[0]); continue; } if (e < 1.5) t.px(k & W, k >> 5, HO[Math.max(0, Math.min(4, Math.round(4 - e * 2.6)))]); else if (e < 2.8) t.over(k & W, k >> 5, C('#c8440c'), 0.42 * (2.8 - e) / 1.3); } }
+  return t;
+};
+// textures painted four times over (~1 ~2 ~3): whatever has no pattern that must run on from block to block
+const VARIED = new Set(['grass_top', 'grass_side', 'dirt', 'stone', 'sand', 'gravel', 'podzol_top', 'coarse_dirt', 'snow_block', 'deepslate', 'ash', 'moss_block', 'mud', 'red_sand', 'clay', 'asphalt', 'path_top',
+  'granite', 'marble', 'limestone', 'obsidian', 'rusted_iron', 'slag', 'scrap_heap', 'dry_grass_top', 'sandstone_top', 'farmland_top', 'mossy_cobblestone', 'cobblestone', 'thatch', 'ice', 'packed_ice']);
+const varied = (n) => VARIED.has(n) || n.startsWith('plaster:') || n.startsWith('concrete:') || n.startsWith('blight:') || n.startsWith('leaves:');
 
 export function buildBlockTextures(blocks, stations) {
   setStations(stations || []);
@@ -5125,6 +5199,11 @@ export function buildBlockTextures(blocks, stations) {
   for (const b of blocks) for (const k in b.tex) add(b.tex[k], b.color);
   // extra textures used by entities/particles
   add('cracks_1'); add('cracks_2'); add('cracks_3'); add('cracks_4'); add('snow_cover');
+  for (const n of kitTextures()) add(n);            // what the kit's models are painted with
+  for (const n of finishNames()) add(n);            // how the room sides of walls are finished
+  // the other versions of the textures painted more than once: vary[layer] = the layer of its first other version (three in a row)
+  const plain = names.length, vary = new Uint16Array(plain);
+  for (let i = 0; i < plain; i++) if (varied(names[i])) { vary[i] = names.length; for (const q of ['~1', '~2', '~3']) add(names[i] + q, colorOf.get(names[i])); }
   const count = names.length;
   const data = new Uint8Array(N * 4 * count);
   const avg = [];
@@ -5136,11 +5215,12 @@ export function buildBlockTextures(blocks, stations) {
     for (let k = 0; k < N; k++) { if (tex.d[k * 4 + 3] > 40) { r += tex.d[k * 4]; g += tex.d[k * 4 + 1]; bb += tex.d[k * 4 + 2]; n++; } }
     avg.push(n ? [r / n, g / n, bb / n] : [128, 128, 128]);
   }
-  return { names, index, data, count, avg, size: S };
+  return { names, index, data, count, avg, size: S, vary };
 }
 
 export function paint(name, color) {
   const t = new Tex(rng('tex:' + name));
+  if (name.includes('~')) name = name.slice(0, name.indexOf('~'));     // (another version: another seed)
   if (name.startsWith('cracks_')) { // block damage overlays: crooked dark fissures, more and longer with each stage
     const lvl = +name.slice(7);
     t.clearAll();
@@ -5166,6 +5246,7 @@ export function paint(name, color) {
 }
 
 export function hasPainter(name) {
+  if (name.includes('~')) name = name.slice(0, name.indexOf('~'));
   const base = name.indexOf(':') > 0 ? name.slice(0, name.indexOf(':')) : name;
   return !!P[base] || /^door_([a-z]+)_(lower|upper)$/.test(name) || name.startsWith('cracks_') || ['snow_cover', 'missing', 'air'].includes(name);
 }

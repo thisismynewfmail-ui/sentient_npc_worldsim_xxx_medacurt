@@ -704,7 +704,7 @@ export class BodyReact {
 
   // where a fist is with the arm so (the chest's frame)
   _fist(q, e, el, out) {
-    const l = this.m.B.lowerArm - 1.3, c = Math.cos(e), s = Math.sin(e);
+    const l = this.m.B.lowerArm - (this.m.B.grip || 1.3), c = Math.cos(e), s = Math.sin(e);
     out.set(0, el.position.y - l * c + 0.3 * s, el.position.z - l * s - 0.3 * c).applyQuaternion(q); return out;
   }
 
