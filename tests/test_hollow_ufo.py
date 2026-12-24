@@ -423,16 +423,26 @@ def sec_indoors():
     set_hour(10.5)
     ticks(40)
     n = spot = None
-    tried = set()
-    for _ in range(8):
-        n = woman(exclude=tried | {getattr(X, "taken", None)})
-        if n is None:
-            break
-        tried.add(n.id)
-        e = s.townreg.by_key.get((n.d.get("home") or {}).get("key") or "")
-        sp = mgr._inner_spot(e) if e else None
-        if sp is not None and math.hypot(sp[0] - p.pos[0], sp[2] - p.pos[2]) < 70.0:      # (a home here, in the loaded world)
-            spot = [sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5]
+    # the home of somebody of the nearest town that is not in the world now: go there, and find her in
+    here = sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
+    for t in here[:4]:
+        for nid, sm in list(mgr.index.items()):
+            if sm.get("town") != t["id"] or not sm.get("alive") or sm.get("sex") != "f" or not 20 <= sm.get("age", 0) < 45 or sm.get("state") != "background" \
+                    or nid in mgr.active or nid == getattr(X, "taken", None) or sm.get("pinned") or sm.get("exp") or sm.get("party") or sm.get("ax") or not H.ufo_check(nid)["ok"]:
+                continue
+            e = s.townreg.by_key.get(sm.get("home") if isinstance(sm.get("home"), str) else (sm.get("home") or {}).get("key") or "")
+            sp = mgr._inner_spot(e) if e and e.get("status") == "built" else None
+            if sp is None:
+                continue
+            o = e.get("outside") or [sp[0], sp[1], sp[2]]
+            p.pos = [o[0] + 0.5, o[1] + 0.01, o[2] + 0.5]
+            load_around(s.world, p.pos[0], p.pos[2], 5)
+            ticks(10)
+            n = mgr.active.get(nid) or mgr.activate(nid, at=[sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5])
+            if n is not None and s.world.surface_y(sp[0], sp[2]) >= sp[1] + 2:                       # (a roof over it)
+                spot = [sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5]
+                break
+        if spot is not None:
             break
     if not check(n is not None and spot is not None, "a woman at home, under her roof"):
         return
@@ -492,6 +502,11 @@ def sec_abstract():
     check(all(not H.ships._near_player(u["pos"], 700.0) for u in H.ships.ships.values() if u["hive"] == hive["id"]),
           "the player is far from the hive's ships")
     took = None
+    for _ in range(600):                      # (the ship home and moored first)
+        if any(u["state"] == "docked" and not u.get("mission") for u in H.ships.ships.values() if u["hive"] == hive["id"]):
+            break
+        s.clock.t += 5.0
+        H.ships.step(0.05)
     for attempt in range(4):
         tgt = None
         for nid, sm in mgr.index.items():

@@ -132,6 +132,11 @@ def main():
         if dev is None or fix is None:
             return 1
         p.pos = [dev["a"][0] + 2.5, dev["a"][1], dev["a"][2] + 0.5]      # (within the panel's reach of the anchor)
+        near = [((int(p.pos[0]) >> 4) + dx, (int(p.pos[2]) >> 4) + dz) for dx in (-1, 0, 1) for dz in (-1, 0, 1)]
+        for c in near:
+            s.world.request(*c)
+        for c in near:
+            s.world.wait_chunk(c[0], c[1], 60)                           # (nobody comes into the world where the ground is not there yet)
         s._handle(conn, {"t": "creative", "on": True})
         check(p.gamemode == "creative", "creative mode on")
 
@@ -154,7 +159,11 @@ def main():
 
         def capture(n):
             ws.sent.clear()
+            here = list(p.pos)
+            if math.dist(n.pos, p.pos) > 10:      # (set down outside the hive's ground: the player goes there for them, and back)
+                p.pos = list(n.pos)
             s._handle(conn, {"t": "capsule", "op": "capture", "id": n.id})
+            p.pos = here
             check(any(c["id"] == n.id for c in p.capsules), "%s is in a capsule" % n.d.get("first", n.id))
 
         def j_at(cell, nid, expect=None):
@@ -228,6 +237,8 @@ def main():
             check(any(c["id"] == man.id for c in p.capsules), "the canister keeps him")
         child = person("f", 17.0)
         if child is not None:
+            check(H.inside(hive, dev["a"]) and not H.inside(hive, child.pos), "nobody under age stands in a hive: brought to the "
+                  "device's side, she is set down %.0f m off, outside it" % math.dist(child.pos, dev["a"]))
             capture(child)
             j_at(dev["a"], child.id, expect="adult women only")
             check(any(c["id"] == child.id for c in p.capsules), "the canister keeps her")

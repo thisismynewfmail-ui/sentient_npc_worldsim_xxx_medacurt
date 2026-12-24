@@ -52,9 +52,10 @@ class FakeWS:
 
 def ordinary(n):
     """One of the town's own people: not one of the Hollow, nor someone they have taken or hold (sentient/hollow/; on a seed
-    whose world grows a hive by the town they come into the world too - the town's life is what this test is about)."""
+    whose world grows a hive by the town they come into the world too - the town's life is what this test is about), nor an
+    android (tests/test_androids.py)."""
     d = n.d
-    return not (d.get("species") or d.get("taken") or d.get("ahold") or d.get("tether") or d.get("crown"))
+    return not (d.get("android") or d.get("species") or d.get("taken") or d.get("ahold") or d.get("tether") or d.get("crown"))
 
 
 def warm_checks(s, people):
@@ -296,6 +297,7 @@ def main():
         n.pos = [p.pos[0] + 2.0, p.pos[1], p.pos[2]]
         s.npcs.on_message(conn, {"t": "npc_interact", "id": n.id})
         menus = [m for m in ws.out if m.get("t") == "npc_menu"]
+        s._handle(conn, {"t": "npc_bye"})                   # (the window shut again: the world goes on)
         check(bool(menus) and len(menus[-1].get("log", [])) >= 4, "the chat history comes back when the window reopens")
         # --- warming up: shoved off the spot only out of its room (indoors) or well away from it (outdoors)
         warm_checks(s, alive)

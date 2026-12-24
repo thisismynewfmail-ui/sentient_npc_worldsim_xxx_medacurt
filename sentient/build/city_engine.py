@@ -20,6 +20,8 @@ Layout outline
 """
 import math
 import random
+import threading
+from collections import OrderedDict
 
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
@@ -87,6 +89,9 @@ STORES = {
     "arcade": dict(kind="arcade", stations=["arcade_cabinet"], label="Arcade", pref="commercial", tech=0.75),
     "museum": dict(kind="museum", stations=["curator_desk"], label="Museum", pref="civic", tech=0.35),
     "explorers_lodge": dict(kind="lodge", stations=["cartographer_table"], label="Explorers' Lodge", pref="outskirts"),
+    # the androids (sentient/androids): never in demand() - a town of a world with androids has them as services (city3.CIVIC)
+    "android_factory": dict(kind="workshop", stations=["assembly_cradle", "android_desk"], label="Android Factory", pref="industrial", tech=0.7),
+    "android_recycler": dict(kind="workshop", stations=["recycler_press"], label="Android Recycling Center", pref="industrial", tech=0.45),
 }
 
 SIZE = {
@@ -757,6 +762,10 @@ class TownPlanner:
             return ["pawn_counter", "gunsmith_bench"]
         return ["grocer_stall", "general_counter", "fishmonger_table" if self.t.get("coast") else "butcher_block"]
 
+    def _mega_side(self, bl, rot):
+        """The side of its block a great building fronts, given the one toward the middle of the town."""
+        return rot
+
     def _mega_block(self, bl, kind, extra):
         """Place a megastructure (or open structure) centred in a block, door facing the nearest avenue side."""
         rng = self.rng
@@ -772,6 +781,8 @@ class TownPlanner:
             rot = E_ if dx > 0 else W_
         else:
             rot = S_ if dz > 0 else N_
+        if kind != "plaza":
+            rot = self._mega_side(bl, rot)
         sb = 2
         if kind in ("plaza", "graveyard", "garden", "field"):
             sb = 0
@@ -1411,17 +1422,72 @@ def town_gen(town):
         return 1
 
 
+def born_plan(town):
+    """The plan of a place that was not there when the world was made (sim/founding.py): bare ground - what stands there, stands there
+    because its people put it there."""
+    return {"id": town["id"], "name": town.get("name"), "cx": int(round(town["x"])), "cz": int(round(town["z"])), "y": int(town["h"]), "R": max(16, int(town.get("r", 40) * 0.9)), "type": town.get("type"),
+            "culture": town.get("culture"), "tech": float(town.get("tech", 0.4)), "wealth": float(town.get("wealth", 0.3)), "ruined": False, "streets": {}, "plots": [], "features": [], "districts": [],
+            "gen": 4, "sy": {}, "bridge": set(), "yard": {}}
+
+
 def plan_town(town, seed):
+    if town.get("born"):
+        return born_plan(town)
+    if town.get("as_made"):
+        town = dict(town, **town["as_made"])                 # (what has become of it since does not move its streets)
     g = town_gen(town)
     if g < 2:
         # an old world: its towns must be planned exactly as they were when it was made (see sentient/legacy)
         from ..legacy.city_engine_v1 import plan_town as plan_v1
         return plan_v1(town, seed)
+    if g >= 4:
+        # towns laid on the land (sentient/build/city4.py)
+        from .city4 import TownPlanner4
+        return TownPlanner4(town, seed).plan()
     if g >= 3:
         # the world revamp: districts and neighbourhoods of the cultural structure library (sentient/build/city3.py)
         from .city3 import TownPlanner3
         return TownPlanner3(town, seed).plan()
     return TownPlanner(town, seed).plan()
+
+
+# ---- a plan, once made.  A metropolis takes a second or two to plan, and in play it is asked for again and again: whoever looks round
+# for the wells, every lot whose site is looked over, every town of the world that puts a lamp up somewhere.  The plan is the same each
+# time for the same town (all that shapes it is read from these entries of its record), so the last few are kept.
+_PLAN_READS = ("androids", "as_made", "born", "capital", "civ", "coast", "culture", "destroyed", "era", "faith", "families", "gates", "gen", "h", "id",
+               "lie", "name", "notables", "r", "rev", "tech", "type", "wealth", "x", "z")
+_PLANS, _PLANS_MAX, _PLANS_LOCK = OrderedDict(), 20, threading.Lock()
+
+
+def plan_key(town, seed):
+    """What the plan of a town is made of."""
+    return (seed,) + tuple([repr(town.get(k)) for k in _PLAN_READS])
+
+
+def kept_plan(town, seed, key=None):
+    """plan_town, made once and kept.  The same plan is given to everybody: to be read, never changed (plan_town makes one's own)."""
+    key = key or plan_key(town, seed)
+    with _PLANS_LOCK:
+        p = _PLANS.get(key)
+        if p is not None:
+            _PLANS.move_to_end(key)
+            return p
+    return keep_plan(key, plan_town(town, seed))
+
+
+def keep_plan(key, plan):
+    """Put a plan by (one that a worker process has made: sim/towns.py planned)."""
+    with _PLANS_LOCK:
+        _PLANS[key] = plan
+        _PLANS.move_to_end(key)
+        while len(_PLANS) > _PLANS_MAX:
+            _PLANS.popitem(last=False)
+    return plan
+
+
+def has_plan(key):
+    with _PLANS_LOCK:
+        return key in _PLANS
 
 
 def plot_blueprint(plot):
@@ -1432,6 +1498,9 @@ def plot_blueprint(plot):
     if int(spec.get("gen", 1) or 1) < 2:
         from ..legacy.city_engine_v1 import plot_blueprint as bp_v1
         return bp_v1(plot)
+    if int(spec.get("gen", 1) or 1) >= 4:
+        from .arch4 import build_structure
+        return build_structure(spec)
     if int(spec.get("gen", 1) or 1) >= 3:
         from .structures import build_structure
         return build_structure(spec)
@@ -1441,6 +1510,13 @@ def plot_blueprint(plot):
     if kind in MEGA_KINDS:
         return build_mega(spec)
     return build_house(spec)
+
+
+def street_y(plan, x, z):
+    """The top block of a street cell: the town's one level, or - in a town laid on the land (city4.py) - the cell's own (a half step
+    may lie on it)."""
+    s = plan["sy"].get((x, z)) if "sy" in plan else None
+    return int(plan["y"]) if s is None else s >> 1
 
 
 def plot_origin(plot, bp):

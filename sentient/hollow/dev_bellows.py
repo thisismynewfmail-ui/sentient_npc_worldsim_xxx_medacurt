@@ -1,4 +1,4 @@
-"""The Ichor Bellows (Uloura-Seth, "the breathing sleeves"; docs/hollow-kinds/bellows.md): block 500, deck 2.
+"""The Ichor Bellows (Uloura-Seth, "the breathing sleeves"; docs/hollow-kinds/bellows.md): block 578, deck 2.
 
 An open ribbed bed.  Four sleeves of dark membrane on bone hoops, one round each arm and two round both her lower
 legs together (at the ankles, below the knees), press in slow waves over her clothes; where long cloth lies over her calves

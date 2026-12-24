@@ -26,14 +26,33 @@ from . import situation as SIT
 from . import journey as JOURNEY          # explorers v2: expedition actions and their candidates
 from . import display_mind as DM          # the NPC Display Stand: witnesses of a held person, rescuers (sim/display.py)
 from . import trauma as TR                # lasting harm from being held in a field: keeping away from whoever did it
+from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
+from . import gunpoint as GP              # ... a weapon held on them (it answers that itself: no plain running from it here)
+from . import handling as HD              # ... their own to look over, to clean, to show; one lying about to tell somebody of
+from . import spoils as SP                # ... and one that lies by somebody dead
+from . import aftermath as AF             # ... and somebody it has been used on, to look after
+from . import law as LAW                  # ... and what a guard does about somebody who has done something
+from . import chase as CH                 # ... and somebody who comes for them, or runs after them
+from . import townlife_actions as TOWNLIFE   # ... the hours of the town they live in, and the things in their rooms
+from ..sim.townlife import TownLife as TOWN
+from . import traces as TRC               # ... and blood on the ground, with nobody by it
+from . import roadgang as RG              # ... and a lane or a road to be made, by whoever will come
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
+from ..androids import hooks as ANDROIDS  # the androids (sentient/androids/): what one can do in the shape it is in, and what people do about them
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
           "travel", "worship"]
 GI = {g: i for i, g in enumerate(GROUPS)}
 # what is pushed aside while someone believes they are held captive (see ai/situation.py: life_on_hold)
+# what a body asks for, whatever its owner has in mind: these take somebody even from what they have decided to do, once they press
+BODILY = {"eat", "drink", "sleep", "hygiene"}
 LIFE_GROUPS = {"work", "shop", "social", "leisure", "travel", "curiosity", "chores", "worship", "dress"}
 N_FEAT = 16
+
+
+def _bodily(c):
+    """Whether a candidate [score, class, reason, kwargs] is the body asking: food and drink however they are come by, sleep, a fire."""
+    return c[1].group in BODILY or c[1] is A.WarmUp or c[3].get("want") in ("food", "drink")
 
 THOUGHTS = {
     "sleep": ["I can barely keep my eyes open.", "Time for bed.", "A good night's sleep would fix me right up."],
@@ -64,6 +83,7 @@ class Brain:
         self.start_state = None
         self.last_scores = []
         self.moral_cache = {}
+        self.tilt = {}                         # what the model said things are worth to them just now: name -> (factor, until)
         self.cooldown = {}
         self.interrupt = None
         self.cur_score0 = 0.0          # the score the current action was chosen with
@@ -102,15 +122,12 @@ class Brain:
         """Where the person 'should' be by the clock: returns dict of weights."""
         n = self.npc
         h = ctx.hour()
-        sh = n.d.get("sched") or {}
-        wake = sh.get("wake", 6.5)
-        bed = sh.get("bed", 22.0)
-        ws, we = sh.get("work", (8.0, 17.0))
-        night = h >= bed or h < wake
-        workday = ctx.day() % 6 != 5  # one rest day in six
-        working = workday and ws <= h < we and n.profession and n.age >= 16
-        meal = any(abs(h - m) < 0.75 for m in (wake + 0.5, 12.5, 18.5))
-        return {"night": night, "working": working, "meal": meal, "evening": we <= h < bed, "h": h}
+        life = getattr(getattr(ctx, "s", None), "life", None)          # (their day, laid round the hours of the house they work in: sim/townlife.py)
+        sh = life.sched_of(n) if life is not None else dict({"wake": 6.5, "bed": 22.0, "work": (8.0, 17.0)}, **(n.d.get("sched") or {}))
+        out = TOWN.now_of(sh, h, ctx.day())
+        out["working"] = bool(out["working"] and n.profession and n.age >= 16)          # (one rest day in six)
+        out["meal"] = any(abs(h - m) < 0.75 for m in (sh["wake"] + 0.5, 12.5, 18.5))
+        return ANDROIDS.schedule(n, out) if n.d.get("android") else out
 
     def candidates(self, ctx):
         n = self.npc
@@ -130,6 +147,11 @@ class Brain:
         # --- the Hollow: held in one of its machines, on its tether, under its crown - or one of them ---------------
         if HOLLOW.brain(self, ctx, n, out, add, sch):
             return out
+        if n.d.get("android") and ANDROIDS.brain(self, ctx, n, out, add, sch):
+            return out                                         # (in its pod, on its dock with an empty cell: androids/acts.py)
+        H = getattr(ctx.s, "hire", None) if hasattr(ctx, "s") else None
+        if H is not None and not n.sleeping:
+            H.candidates(self, n, add)                         # (what they have given their word on, and are paid for: econ/hire.py)
         # --- emergencies -------------------------------------------------
         fear = m.emotions.get("fear", 0.0)
         threat = ctx.threat_of(n)
@@ -141,8 +163,10 @@ class Brain:
         courage = n.stats.get("courage", 0.5)
         protector = ctx.protector(n) if hasattr(ctx, "protector") else \
             (n.age >= 16 and b.health() > 0.4 and n.profession in ("guard", "soldier", "hunter"))
-        near_beast = ctx.beast_near(n) if hasattr(ctx, "beast_near") else None
-        scared = fear > courage * 0.9 or b.health() < 0.4
+        near_beast = ctx.beast_near(n) if hasattr(ctx, "beast_near") and not ANDROIDS.at_its_post(n) else None
+        # (once they are in a fight they bear more before they break: actions.py Fight has the same measure)
+        infight = self.current is not None and self.current.name == "fight" and getattr(self.current, "target", None) == threat
+        scared = fear > (courage + 0.3 if infight else courage * 0.9) or b.health() < (0.35 if infight else 0.4)
         fighting_fit = protector and fear < courage + 0.25 and b.health() > 0.45 and not scared
         inside = bool(near_beast) and not n.sleeping and ctx.indoors(n)
         can_shelter = bool(near_beast) and not n.sleeping and not inside
@@ -152,7 +176,7 @@ class Brain:
                 and fear < 0.75 + n.stats.get("courage", 0.5) * 0.4:
             # a rat or a scorpion is chased off with a boot, not fled from
             add(1.7, A.Fight, "Shoo! Get away!", target=threat)
-        elif threat and fear > 0.35 and not (can_shelter and ctx.is_creature(threat)):
+        elif threat and fear > 0.35 and not (can_shelter and ctx.is_creature(threat)) and not GP.handled(n, threat):
             if scared:
                 add(1.6 + fear, A.Flee, "I'm scared of %s" % ctx.name_of(threat), threat=threat)
         if protector:
@@ -163,6 +187,20 @@ class Brain:
                 where = ctx.known_pos(n, near_beast[0], 60.0)     # cried out about, or the bell: the guards turn out
                 if where:
                     add(1.45, A.Investigate, "%s - where?" % ctx.name_of(near_beast[0]).capitalize(), pos=where)
+        CH.candidates(ctx, n, add, fear)                       # (somebody is after them this moment: nothing else comes before that)
+        # someone in the streets with a weapon out (the arsenal): a guard on duty covers them - their own weapon drawn and on
+        # them, an order to put it away - and lowers it once it is (ai/actions.py Brandish)
+        if n.profession in ("guard", "soldier") and n.age >= 18 and not n.sleeping and b.health() > 0.5 and not scared \
+                and not near_beast and hasattr(ctx, "armed_stranger"):
+            try:
+                cov = ctx.armed_stranger(n)
+            except Exception:
+                cov = None
+            cur = self.current
+            if cov and not (cur is not None and cur.name == "fight" and getattr(cur, "target", None) == cov[0]):
+                # (it has gone past words: they don't go back to them in the middle of it)
+                add(1.55 + (0.35 if cov[1] else 0.0), A.Brandish, "%s has a weapon out" % ctx.name_of(cov[0]), target=cov[0],
+                    secs=16.0 + courage * 8.0, holstered=True)
         if shelter:
             add(1.7 + fear, A.Shelter, "%s about - I have to get inside" % ctx.name_of(near_beast[0]).capitalize(),
                 threat=near_beast[0])
@@ -172,13 +210,18 @@ class Brain:
             add(1.6 + fear - dire * 2.0, A.Shelter, "%s out there - I'm staying in" % ctx.name_of(near_beast[0]).capitalize(),
                 threat=near_beast[0], stay=True)
         bleed = b.bleeding() if hasattr(b, "bleeding") else 0.0
-        if bleed > 0.2:
-            # (not out in the street with the beast that did it still about: that is done once they are in)
-            add((1.25 + min(1.0, bleed / 4.0)) * (0.6 if shelter else 1.0), A.TreatWounds, "I'm bleeding", )
+        if bleed > (1.2 if ctx.now() - getattr(n, "bound", -1e9) < 60.0 else 0.2):
+            # (somebody has just seen to it: they don't take that off again)
+            # (not out in the street with the beast that did it still about: that is done once they are in - nor with whoever
+            # did it still at it)
+            hot = (isinstance(n.combat, str) and ctx.now() - getattr(n, "struck_t", -1e9) < 7.0 and ctx.known_pos(n, n.combat, 12.0) is not None) \
+                or (getattr(n, "gp", None) is not None and n.gp.aim == 2)
+            add((1.25 + min(1.0, bleed / 4.0)) * (0.6 if shelter else 0.35 if hot else 1.0), A.TreatWounds, "I'm bleeding", )
         anger = m.emotions.get("anger", 0.0)
         # a grudge only turns into blows from someone old enough to fight (as when cornered): a toddler who saw their
         # mother led away on a chain doesn't go for the one holding it
-        foe = ctx.grudge_target(n) if n.age >= 14 else None
+        # (nor does anyone too frightened, or too badly hurt, to keep it up for a moment; nor a guard, who has the law for that)
+        foe = ctx.grudge_target(n) if n.age >= 14 and fear <= courage + 0.3 and b.health() >= 0.35 and n.profession not in ("guard", "soldier") else None
         if foe:
             dislike = -m.rel_of(foe)["like"]
             # an attack happens when dislike and anger together outweigh self-control
@@ -200,6 +243,9 @@ class Brain:
                 minds = 0.35 + n.values.get("modesty", 0.5) * 0.9
                 want = 1.2 + (shame_need * 0.8 + bare * 0.8) * minds + getattr(b, "cold_stress", 0.0) * 0.7
                 if kind == "ground":
+                    at = ctx.item_pos(data["item"])
+                    if at and math.dist(at, n.pos) < 8.0:
+                        want = max(want, 1.75 + shame_need)          # (a few steps, and it is over: before running off to hide)
                     add(want, A.PickUp, "There's something there I can put on", item=data["item"])
                 elif kind == "friend":
                     add(want * 0.97, A.AskClothes, "%s can lend me something" % ctx.name_of(data["other"]), other=data["other"])
@@ -223,15 +269,49 @@ class Brain:
         # once held in a Display Stand's field, and it still haunts them: keep away from the one who did it (ai/trauma.py)
         if n.d.get("trauma"):
             TR.candidates(ctx, n, add)
+        # the arsenal (ai/weaponmind.py): a weapon lying in view that they want - dropped, or by a body (looting the dead is
+        # for the greedy, the desperate and the hard; the honest leave others' things alone) - or, feeling unsafe since
+        # something was done to them, a weapon to buy.  Never in the thick of danger, never a child and a gun
+        if not threat and not shelter and fear < 0.5 and not n.sleeping:
+            try:
+                lt = WM.loot_target(ctx, n)
+                if lt:
+                    score, eid, inst, reasons = lt
+                    go = SP.wanted(ctx, n, eid, inst, score, reasons, ctx.now())
+                    if go:
+                        add(0.55 + min(1.0, go[1]) * 0.9, go[0], go[2], **go[3])
+                elif n.age >= 18 and n.wallet > 60 and not sch["working"] and not sch["night"]:
+                    need = WM.protection_need(n)
+                    armed = any(WM.WG.spec(s_) is not None for s_ in n.inv.slots if s_)
+                    if need > 0.45 and not armed and WM.aversion(n) < 0.4:
+                        vend = ctx.find_vendor(n, "weapon")
+                        if vend:
+                            add(0.35 + need * 0.6, A.BuyAt, "I need something to protect myself", anchor=vend[1], building=vend[0],
+                                want="weapon")
+                if hasattr(ctx, "hd_pause"):
+                    HD.candidates(ctx, n, add, sch, fear)
+                    TRC.candidates(ctx, n, add, sch, fear)
+            except Exception as e:
+                n.debug["arsenal_error"] = "%s: %s" % (type(e).__name__, e)
+        # somebody here has been hurt (ai/aftermath.py): those who would, go to them
+        if not threat and not shelter and fear < 0.85 and not n.sleeping and hasattr(ctx, "hd_pause"):
+            try:
+                AF.candidates(ctx, n, add)
+            except Exception as e:
+                n.debug["aftermath_error"] = "%s: %s" % (type(e).__name__, e)
         # underdressed and minding it: they keep away from people (no company, chats, visits, outings or curiosity)
         exposed = n.modesty_exposure() > 0.25 and n.values.get("modesty", 0.5) > 0.25
-        noise = None if exposed else ctx.recent_noise(n)
+        # (nor does anyone leave the one they are fighting, or holding a weapon on, to see what the noise was)
+        busy = self.current is not None and self.current.name in ("fight", "brandish")
+        noise = None if exposed or busy else ctx.recent_noise(n)
         if noise and n.profession in ("guard", "soldier") and noise[2] in ("scream", "help", "fight", "gunshot", "shout", "bang", "alarm") \
                 and fear < 0.8:
-            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0])      # guards run toward screams
+            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0], run=noise[2] in ("scream", "help", "gunshot", "alarm"), kind=noise[2])      # guards run toward screams
+        elif noise and noise[2] in ("scream", "help") and n.profession in AF.MEDIC and not threat and fear < 0.75 and n.age >= 16:
+            add(1.4, A.Investigate, "Somebody's hurt", pos=noise[0], run=True, kind=noise[2])       # (and so do doctors)
         elif noise and noise[2] != "alarm" and (n.tags.get("curious", 0) > 0.3 or n.profession == "guard" or ctx.hour() > 21) \
                 and fear < 0.5:
-            add(0.6 + noise[1] * 0.5 + n.tags.get("curious", 0) * 0.2, A.Investigate, "What was that %s?" % noise[2], pos=noise[0])
+            add(0.6 + noise[1] * 0.5 + n.tags.get("curious", 0) * 0.2, A.Investigate, "What was that %s?" % noise[2], pos=noise[0], kind=noise[2])
         # --- body ---------------------------------------------------------
         sleepy = (1 - b.energy) ** 1.4 + (0.55 if sch["night"] else 0.0) * (1.2 - n.tags.get("impulsive", 0) * 0.3)
         bed = ctx.my_bed(n)
@@ -302,6 +382,7 @@ class Brain:
             add(willing * 0.6 + (0.3 if trade and sch["working"] else 0), A.Build,
                 ("The town needs hands on the new %s" % kind) if proj[1].get("kind") != "addition" else "Let's brighten up the street",
                 project=proj[1], town=proj[0], joined=joined)
+        RG.candidate(self, ctx, n, add, sch)                     # a lane or a high road being made (generation 4: ai/roadgang.py)
         # a store owner whose town now has the refined materials improves their profession block
         if job and n.age >= 18 and sch["working"] and hasattr(ctx, "station_to_upgrade"):
             sta = ctx.station_to_upgrade(n)
@@ -371,8 +452,8 @@ class Brain:
         if rep and n.age >= 10:
             add(0.45 + rep["w"] * 0.7, A.ReportCrime, "Someone needs to know what %s did" % ctx.name_of(rep.get("target")), intent=rep)
         if n.profession in ("guard", "soldier"):
-            pur = m.intents.top("pursue")
-            if pur and ctx.entity_pos(pur.get("target")):
+            pur = LAW.after(ctx, n, ctx.now())
+            if pur and pur.get("target") != n.id and ctx.entity_pos(pur.get("target")):
                 add(0.7 + pur["w"] * 0.8, A.Pursue, "I'm after %s" % ctx.name_of(pur.get("target")), intent=pur)
         ans = m.intents.top("answer")
         if ans and not n.sleeping and (ans.get("data") or {}).get("pos") and not exposed:
@@ -410,7 +491,7 @@ class Brain:
         if piety > 0.3 and m.needs["spirituality"] < 0.6:
             pew = ctx.find_seat(n, "worship")
             if pew:
-                add((1 - m.needs["spirituality"]) * piety * 1.1, A.SitAt, "I should pray", anchor=pew, what="pray")
+                add((1 - m.needs["spirituality"]) * piety * 1.1, A.SitAt, "I should pray", anchor=pew[1], building=pew[0], what="pray")
         # --- curiosity: sticks, rocks, dropped things ------------------------------------
         item = ctx.interesting_item(n)
         if item:
@@ -442,10 +523,17 @@ class Brain:
             add(trip[0], A.Travel, trip[1], dest=trip[2], dest_town=trip[3])
         add(0.12, A.Wander, "Let's stretch my legs")
         add(0.08, A.Idle, "Just a moment")
+        # --- the hours of the town: closing up, opening, an evening out; and the things in the room they are in
+        TOWNLIFE.candidates(self, ctx, n, add, sch, exposed)
         # --- explorers v2: out on an expedition (or a miner who saw ore in the rock): see ai/journey.py -------------
         JOURNEY.candidates(self, ctx, n, out, add, sch, exposed)
         # --- the Hollow near: terror of them, the curfew, the missing searched for, a captive in their pens ---------
         HOLLOW.human(self, ctx, n, out, add, sch)
+        # --- androids: what one does that people don't; what people do about the ones they see -----------------------
+        if n.d.get("android"):
+            ANDROIDS.own(self, ctx, n, out, add, sch)
+        else:
+            ANDROIDS.human(self, ctx, n, out, add, sch)
         # --- on a chain: nothing else happens while someone holds it ---------------------------------------------
         holder = ctx.leash_holder(n) if hasattr(ctx, "leash_holder") else None
         if holder and not n.body.unconscious:
@@ -463,6 +551,8 @@ class Brain:
                 self._rescue(ctx, n, add)
             if sit.get("b", 0.0) < 0.2 and getattr(ctx, "displayed", None):
                 DM.rescue_candidates(ctx, n, add)          # someone held in a Display Stand's field: free them
+        if n.d.get("android"):
+            ANDROIDS.bounds(self, ctx, n, out)             # (one that is somebody's does not run from them: androids/bond.py)
         return out
 
     def _captive(self, ctx, n, sit, add, fear):
@@ -486,9 +576,10 @@ class Brain:
             add0(score, cls, why, **kw)
         # cornered: danger close and nowhere to run - the brave turn and fight, the rest make themselves small
         cor = sit.get("cornered")
-        if cor:
-            if courage + tags.get("aggressive", 0) * 0.5 > 0.75 and n.age >= 14 and n.body.health() > 0.35:
-                add(1.9 + fear * 0.3, A.Fight, "I'm cornered - I'll fight!", target=cor)
+        if cor and now >= getattr(n, "gp_yield", 0.0):         # (nor somebody who has just given up: ai/gunpoint.py)
+            if courage + tags.get("aggressive", 0) * 0.5 > 0.75 and n.age >= 14 and n.body.health() > 0.35 \
+                    and not (hasattr(ctx, "out_of_reach") and ctx.out_of_reach(n, cor)):
+                add(1.9 + fear * 0.3, A.Fight, "I'm cornered - I'll fight!", target=cor, cornered=True)
             else:
                 add(1.75 + fear * 0.4, A.Cower, "There's nowhere to run", threat=cor)
         if b_ < 0.3:
@@ -600,10 +691,20 @@ class Brain:
             cd = self.cooldown.get(c[1].name)
             if cd and ctx.now() < cd:
                 c[0] *= 0.25
+            w = self.tilt.get(c[1].name) if self.tilt else None
+            if w is not None:
+                c[0] *= w[0] if ctx.now() < w[1] else 1.0      # (what the model said it is worth to them: ai/agent.py weigh)
         cands.sort(key=lambda c: -c[0])
         self.last_scores = [(round(c[0], 3), c[1].name, c[2]) for c in cands[:8]]
         best = cands[0]
         cur = self.current
+        if cur is not None and getattr(cur, "pinned", False):
+            return cur                          # (held still from F6 or a harness: Stay)
+        if cur is not None and getattr(cur, "meant", False) and (type(cur) is best[1] or best[0] < (0.95 if _bodily(best) else 1.55)):
+            return cur                          # (their own decision - True LLM Mode, ai/agent.py: only what is urgent takes them from it, or a body that can't wait)
+        M = getattr(ctx.s, "minds", None) if hasattr(ctx, "s") else None
+        if M is not None and not force:
+            M.weigh(n, self, cands)
         if cur is not None and force:
             # an interrupt (a scream, a gunshot, a blow): only something urgent replaces an action that can't be
             # dropped, and only something clearly better replaces one that can
@@ -631,12 +732,20 @@ class Brain:
             self.cooldown[cls.name] = ctx.now() + 20
         return None
 
-    def switch(self, act, ctx):
+    def switch(self, act, ctx, unpin=False):
         n = self.npc
+        if self.current is not None and getattr(self.current, "pinned", False) and not unpin and type(act) is not type(self.current):
+            return False                      # held still (F6, the harnesses: Stay) - only the admin takes them out of it
         if n.d.get("display") and not getattr(act, "display_ok", False):
             return False                      # held in a field: nothing pulls them out of it (sim/display.py)
+        if n.d.get("breeder") and not getattr(act, "breeder_ok", False):
+            return False                      # held in the Breeder machine: only the machine's own action (sim/breeder.py)
         if not HOLLOW.switch_ok(n, act):
             return False                      # held by the Hollow: only the hold's own actions (hollow/hooks.py)
+        if n.d.get("android"):
+            act = ANDROIDS.instead(self, ctx, n, act)      # (its owner's: no running from them, whoever says so)
+            if act is None:
+                return False
         if self.current is not None:
             self.finish(ctx, interrupted=True)
         try:
@@ -669,6 +778,8 @@ class Brain:
             pass
         if ok is not None and not interrupted and hasattr(ctx, "on_action_end"):
             ctx.on_action_end(n, act, ok)              # what worked (or didn't) is remembered
+        if getattr(act, "meant", False):
+            ctx.s.minds.ended(n, act, bool(ok), interrupted)       # (and thought about: ai/agent.py)
         if self.start_state is not None and act.group in GI:
             r = self.reward(self.start_state, self.snapshot_state())
             if interrupted:
@@ -684,7 +795,7 @@ class Brain:
 
     def think_about(self, group, reason, kw, ctx):
         n = self.npc
-        if reason and self.rng.random() < 0.6:
+        if reason and (n.d.get("android") or self.rng.random() < 0.6):
             n.mind.think(ctx.now(), reason if reason.endswith((".", "!", "?")) else reason + ".")
         else:
             opts = THOUGHTS.get(group) or ["Hm."]
@@ -704,6 +815,8 @@ class Brain:
         except Exception as e:
             n.debug["action_error"] = "%s: %s" % (act.name, e)
             st = "fail"
+        if self.current is not act:
+            return                                 # (it led straight on to something else - an arrest at the end of a chase - and that is what they do now)
         if st in ("done", "fail"):
             if st == "fail":
                 self.cooldown[act.name] = ctx.now() + 30

@@ -130,7 +130,7 @@ stops it.
 
 | | |
 |---|---|
-| block | 500 `hdev_bellows` "Ichor Bellows", carpet, light 4 |
+| block | 578 `hdev_bellows` "Ichor Bellows", carpet, light 4 |
 | decks, halls | 2: `lower_ward`, `sanguine` |
 | tier | A |
 | places | 1, pose `bellows` |

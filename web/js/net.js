@@ -46,6 +46,7 @@ export class Link extends Emitter {
       let settled = false;
       ws.onopen = () => {
         this.open = true;
+        ws.send('{"t":"hi","bundle":1}');        // (whatever is waiting may come as one list: sentient/net/websocket.py)
         for (const m of this.queue) ws.send(m);
         this.queue = [];
         this.emit('open');
@@ -54,18 +55,20 @@ export class Link extends Emitter {
         this._ping = setInterval(() => this.send({ t: 'ping', c: performance.now() }), 4000);
       };
       ws.onmessage = (ev) => {
-        this.stats.in++;
         this.stats.bytesIn += ev.data.length || 0;
-        let m;
-        try { m = JSON.parse(ev.data); } catch (e) {
-          // never silently: a lost entity snapshot leaves everything on screen where it was (now and then is enough)
-          const now = performance.now();
-          if (!(now - (this._badT || -1e9) < 10000)) { this._badT = now; console.error('unreadable message from the server:', e.message, String(ev.data).slice(0, 160)); }
-          return;
-        }
-        if (m.t === 'pong') { this.rtt = performance.now() - m.c; return; }
-        this.emit('msg', m);
-        this.emit(m.t, m);
+        const list = typeof ev.data === 'string' && ev.data.charCodeAt(0) === 91;
+        try {
+          let m;
+          try { m = JSON.parse(ev.data); } catch (e) {
+            // never silently: a lost entity snapshot leaves everything on screen where it was (now and then is enough)
+            const now = performance.now();
+            if (!(now - (this._badT || -1e9) < 10000)) { this._badT = now; console.error('unreadable message from the server:', e.message, String(ev.data).slice(0, 160)); }
+            return;
+          }
+          if (!list) { this._take(m); return; }
+          // (one that goes wrong does not take the rest of them with it)
+          for (const q of m) { try { this._take(q); } catch (e) { console.error(e); } }
+        } finally { if (list && ws.readyState === 1) ws.send('{"t":"ack"}'); }
       };
       ws.onclose = () => {
         this.open = false;
@@ -76,6 +79,13 @@ export class Link extends Emitter {
       };
       ws.onerror = () => {};
     });
+  }
+
+  _take(m) {
+    this.stats.in++;
+    if (m.t === 'pong') { this.rtt = performance.now() - m.c; return; }
+    this.emit('msg', m);
+    this.emit(m.t, m);
   }
 
   send(obj) {

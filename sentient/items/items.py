@@ -41,7 +41,7 @@ _NO_ITEM = {"air", "water", "lava", "bedrock", "farmland", "path", "snow_layer",
             "crop_flax", "crop_cabbage", "crop_grape", "crop_hops", "crop_cotton", "crop_barley", "crop_tomato", "crop_coffee",
             "crop_tobacco", "windmill_sail", "waterwheel"}
 for _b in B.BLOCKS:
-    if _b["name"] in _NO_ITEM:
+    if _b["name"] in _NO_ITEM or "gone" in _b["tags"]:
         continue
     col = "#%02x%02x%02x" % tuple(_b["color"])
     item("b:" + _b["name"], _b["label"], "block", block=_b["id"], value=max(0.5, _b["value"] * 1.0 + _b["hardness"] * 0.3),
@@ -54,6 +54,16 @@ for _k, _label, _prof, _store, _col, _motif in B.STATION_DEFS:
 _ds = ITEMS["b:display_stand"]
 _ds.update({"stack": 1, "value": 20.0, "weight": 6.0})
 _ds["tags"] = _ds["tags"] + [t for t in ("restraint", "alien") if t not in _ds["tags"]]
+# the Breeder (sim/breeder.py): one to a stack, a heavy machine, priced like the machine it is; the player's device
+_br = ITEMS["b:breeder"]
+_br.update({"stack": 1, "value": 40.0, "weight": 14.0})
+_br["tags"] = _br["tags"] + [t for t in ("restraint", "machine") if t not in _br["tags"]]
+
+# the androids' machines (sentient/androids/machines.py): heavy, few to a stack
+for _b in B.ANDROID_BLOCKS:
+    _bk = "b:" + B.BLOCKS[_b]["name"]
+    if B.BLOCKS[_b]["furniture"] == "amount":
+        ITEMS[_bk].update({"stack": 4, "value": float(B.BLOCKS[_b]["value"]), "weight": 8.0})
 
 # ---------------------------------------------------------------------------
 # raw materials
@@ -224,6 +234,49 @@ item("wooden_shield", "Wooden Shield", "weapon", stack=1, value=8, sprite=spr("s
      weapon={"dmg": 2, "type": "blunt", "skill": "melee", "reach": 2.2, "speed": 0.8, "block": 0.5})
 
 # ---------------------------------------------------------------------------
+# the procedural arsenal (items/weapongen.py): one base item per archetype - every instance carries its own generated
+# spec in "w" (maker, parts, finish, rarity, traits, stats), and make() rolls a fresh one whenever none is given
+from . import weapongen as WG
+_WSPRITE = {"pistol": ("pistol", "#3a3632", "#7a6e66"), "revolver": ("revolver", "#4a2a1a", "#8a8a90"), "smg": ("pistol", "#2a2624", "#6a625a"),
+            "rifle": ("rifle", "#3a2418", "#5a5450"), "sniper": ("rifle", "#2a1a14", "#4a4440"), "shotgun": ("shotgun", "#4a2a18", "#3a3634"),
+            "blunderbuss": ("shotgun", "#311e14", "#68605c"), "minigun": ("rifle", "#895f42", "#2b231e"),
+            "railgun": ("rifle", "#2e444b", "#26949b"), "raygun": ("pistol", "#4f1d19", "#317d8f"), "plasma": ("rifle", "#716140", "#9a5cff"),
+            "projector": ("box", "#4d5e5d", "#c02020"), "knife": ("dagger", "#b8bcc4", "#3a2a1a"), "sword": ("sword", "#c8ccd4", "#4a2a1a"),
+            "machete": ("sword", "#9a9aa0", "#2a1a10"), "axe": ("axe", "#a8b0bc", "#5a3a20"), "spear": ("spear", "#a8acb4", "#5a3a20"),
+            "club": ("club", "#6a4a2a"), "mace": ("mace", "#7a7a84", "#4a3020"), "baton": ("club", "#1c1c20"),
+            "whip": ("rope", "#4a2a18", "#2a1810"), "shockstick": ("crowbar", "#c08354")}
+for _ak, _A in WG.ARCH.items():
+    _tags = ["weapon", "procedural", _A["kind"]]
+    if _A["kind"] in ("gun", "energy"):
+        _tags.append("firearm")
+    if _A["kind"] == "energy":
+        _tags.append("energy")
+    if _ak in ("pistol", "revolver", "knife", "raygun", "baton"):
+        _tags.append("concealable")
+    if _ak == "shockstick":
+        _tags += ["shock", "tool"]
+    _s = _WSPRITE.get(_ak, ("club", "#6a6a6a"))
+    item(_A["key"], _A["noun"], "weapon", stack=1, value=float(_A["val"]), weight=round(sum(_A["wt"]) / 2.0, 2), sprite=spr(*_s),
+         tags=_tags, weapon={"dmg": round(sum(_A["dmg"]) / 2.0, 1), "type": _A["dt"], "skill": _A["skill"],
+                             "reach": round(sum(_A.get("reach", (2.6, 2.6))) / 2.0, 2) if _A["kind"] == "melee" else round(sum(_A["rng"]) / 2.0),
+                             "speed": round(sum(_A.get("spd", _A.get("rof", (1, 1)))) / 2.0, 2), "proc": True})
+# ammunition for the arsenal (shells, lead shot, cartridges and lumen cells are the older items above and the Hollow's own)
+for _a, _n, _c1, _c2, _v, _tg in (("ammo_pistol", "Pistol Rounds", "#c89a40", "#6a6a70", 0.9, "brass"),
+                                  ("ammo_rifle", "Rifle Rounds", "#d0a040", "#4a4a50", 1.6, "brass"),
+                                  ("ammo_heavy", "Heavy Rounds", "#b88a30", "#3a3a40", 3.2, "brass"),
+                                  ("ammo_scrap", "Scrap Slugs", "#7e4532", "#4a4a50", 0.5, "scrap"),
+                                  ("cell_energy", "Energy Cell", "#90774e", "#9a5cff", 7.0, "energy"),
+                                  ("rail_slug", "Rail Slug", "#636d5d", "#26949b", 6.0, "metal"),
+                                  ("battery_pack", "Shock Battery", "#2a2a2e", "#e0b830", 3.0, "electrical")):
+    item(_a, _n, "ammo", value=_v, sprite=spr("ammo" if _tg in ("brass", "scrap", "metal") else "coil", _c1, _c2), tags=["ammo", _tg])
+# and what it is made of (the gunsmith's bench: items/crafting.py)
+item("casing_brass", "Brass Casings", "material", value=0.3, sprite=spr("nails", "#d0a040"), tags=["metal", "ammo_part"])
+item("primer", "Primers", "material", value=0.3, sprite=spr("nugget", "#c0c0c8", "#7a7a80"), tags=["ammo_part", "gunpowder"])
+item("bullet_lead", "Bullets", "material", value=0.2, sprite=spr("nugget", "#6a6a74", "#4a4a50"), tags=["metal", "ammo_part"])
+item("slug_steel", "Steel Slugs", "material", value=0.6, sprite=spr("nugget", "#a8b0bc", "#606874"), tags=["metal", "ammo_part"])
+item("cell_core", "Cell Core", "material", value=3.0, sprite=spr("gem", "#9a5cff", "#ffffff"), tags=["energy", "ammo_part"])
+
+# ---------------------------------------------------------------------------
 # food and drink
 def food(key, name, nut, hyd=0, value=1.0, sprite=None, tags=(), **f):
     fd = {"nutrition": nut, "hydration": hyd}
@@ -279,6 +332,12 @@ item("tea_leaves", "Tea Leaves", "material", value=2.0, sprite=spr("leaf", "#4a7
 food("mushroom_red_item", "Red Cap Mushroom", 1, value=0.5, sprite=spr("mushroom", "#d02020", "#f0f0f0"), tags=["mushroom", "forage"],
      poison=0.6, nausea=0.5)
 food("mushroom_brown_item", "Brown Mushroom", 2, value=0.4, sprite=spr("mushroom", "#8a6040", "#e0d0b0"), tags=["mushroom", "forage"])
+food("cactus_fruit", "Cactus Fruit", 2, 3, value=1.2, sprite=spr("berries", "#d0406a", "#5c8a4c"), tags=["fruit", "forage"])
+food("agave_heart", "Agave Heart", 3, 1, value=1.4, sprite=spr("lump", "#c8d0a0", "#7f9d86"), tags=["forage"])
+food("kelp_frond", "Kelp Frond", 1, value=0.4, sprite=spr("leaf", "#6f7a2e"), tags=["forage", "sea"])
+food("clam_meat", "Clam Meat", 3, value=2.0, sprite=spr("meat", "#e8c8b0", "#f4e8e0"), tags=["meat", "raw", "sea"], poison=0.08)
+item("pearl", "Pearl", "gem", value=60.0, sprite=spr("gem", "#f4f0ea", "#ffffff"), tags=["gem", "luxury", "sea"])
+item("shell_grit", "Shells", "material", value=0.5, sprite=spr("dust", "#e8dcc8", "#c8a8b0"), tags=["sea", "lime"])
 food("glowcap", "Glowcap", 1, value=3.0, sprite=spr("mushroom", "#40e0d0", "#a0f0f0"), tags=["mushroom", "rare"], hallucinogen=0.5)
 for _d, _n, _alc, _hex, _v, _spr in (("ale", "Ale", 0.05, "#c08a30", 2, "mug"), ("beer", "Lager", 0.05, "#e0c040", 2, "mug"),
                                      ("stout", "Stout", 0.07, "#2a1a10", 3, "mug"), ("mead", "Mead", 0.12, "#f0b030", 5, "bottle"),
@@ -449,6 +508,39 @@ item("voice_reed", "Voice-Reed", "goods", stack=1, value=18.0, weight=0.1, sprit
      tags=["hollow", "alien", "bone"])
 
 
+# ---------------------------------------------------------------------------
+# androids (sentient/androids): a head somebody lives in and the parts of a body as things to carry (each instance has its part in
+# "ap" and its look in "look": androids/parts.py item()), what is left of one after the press, and what keeps one going
+item("android_head", "Android Head", "android", stack=1, value=300.0, weight=4.0, sprite=spr("android_head", "#efe6d6", "#8fb8ff"),
+     tags=["android", "machine", "person"])
+item("android_part", "Android Part", "android", stack=1, value=60.0, weight=5.0, sprite=spr("android_part", "#c8ccd0", "#5a626a"),
+     tags=["android", "machine", "mechanical"])
+item("servo_core", "Servo Core", "material", stack=32, value=14.0, weight=0.5, sprite=spr("gear", "#7fb4d8", "#38506a"),
+     tags=["mechanical", "android", "electrical"])
+item("persona_lattice", "Persona Lattice (dark)", "valuable", stack=16, value=90.0, weight=0.2, sprite=spr("gem", "#9fc4ff", "#e8ecf8"),
+     tags=["android", "relic", "sketchy"])
+item("power_cell", "Android Power Cell", "goods", stack=16, value=16.0, weight=0.8, sprite=spr("can", "#4a86b8", "#e8d060"),
+     tags=["android", "electrical", "energy"])
+item("coolant", "Coolant Canister", "goods", stack=16, value=9.0, weight=0.9, sprite=spr("bottle", "#6fd0c8", "#406a70"),
+     tags=["android", "mechanical"])
+item("shell_polish", "Shell Polish", "goods", stack=16, value=6.0, weight=0.3, sprite=spr("jar", "#e8e0d0", "#b07a50"),
+     tags=["android", "hygiene", "gift"])
+# what comes out of the darker machines (sentient/androids/dark.py)
+item("memory_vial", "Bottled Memory", "goods", stack=1, value=30.0, sprite=spr("potion", "#f0c868", "#8a5a2a"), tags=["android", "memory", "drink"])
+item("graft", "Living Graft", "goods", stack=1, value=40.0, sprite=spr("potion", "#c88a7a", "#5a2a2a"), tags=["android", "medical", "flesh"])
+item("saints_tear", "Saint's Tear", "goods", stack=16, value=9.0, sprite=spr("potion", "#bfe4ea", "#c8a860"), tags=["android", "holy"])
+item("listening_cloth", "Listening Cloth", "goods", stack=16, value=24.0, sprite=spr("cloth", "#8a7a86", "#5a4a58"), tags=["android", "cloth"])
+# what a head goes into that one carries (sentient/androids/rig_table.py)
+from ..androids.rig_table import RIGS as _RIGS                                           # noqa: E402
+for _k, _d in _RIGS.items():
+    item("rig_" + _k, _d["label"], "goods", stack=4, value=_d["value"], weight=2.0, sprite=spr(*_d["sprite"]), tags=["android", "machine", "rig"])
+food("ration_paste", "Ration Paste", 9, 2, value=1.0, sprite=spr("can", "#8a8a80", "#5a5a52"), tags=["cheap", "preserved"])
+food("toast", "Buttered Toast", 6, value=1.5, sprite=spr("bread", "#d8a860", "#f0d878"), tags=["baked", "cafe", "cheap", "hot"])
+food("burnt_toast", "Burnt Toast", 2, value=0.2, sprite=spr("bread", "#2a2018", "#4a3a28"), tags=["baked", "cheap"])
+item("governor_shunt", "Governor Shunt", "valuable", stack=4, value=140.0, weight=0.1, sprite=spr("key", "#d06a5a", "#3a3e46"),
+     tags=["android", "sketchy", "contraband"])
+
+
 def get(key):
     return ITEMS.get(key)
 
@@ -474,6 +566,12 @@ def value_of(inst):
     q = inst.get("q")
     if q:
         base *= {1: 1.0, 2: 0.78, 3: 0.55, 4: 0.33, 5: 0.15}.get(q, 0.5)
+    w = inst.get("w")
+    if isinstance(w, dict) and w.get("st"):
+        # a weapon of the arsenal is worth what is left of it: one worn to nothing a third of a new one
+        new = float(w["st"].get("dur") or 0)
+        if new > 0:
+            base *= 0.35 + 0.65 * min(1.0, max(0.0, float(inst.get("d", new) or 0) / new))
     return base
 
 
@@ -481,7 +579,25 @@ def block_item(bid):
     return "b:" + B.block_name(bid)
 
 
+def piece(bid, v=0, n=1):
+    """A furnishing of the kit as one carries it (world/kit.py): with the look it had (`v`), and named for it; a lamp that was put out is a
+    lamp, a drawn curtain a curtain."""
+    kind = B.BLOCKS[bid]["kit"]
+    base = kind[:-4] if kind.endswith("_off") else "curtain" if kind == "curtain_shut" else kind
+    it = make("b:k_" + base, n)
+    if v:
+        it["v"] = int(v) & 63
+        it["name"] = B.KIT.label_of(base, it["v"])
+    return it
+
+
 def make(key, n=1, **kw):
+    if key in WG.BASE_KEYS and not isinstance(kw.get("w"), dict):
+        # a procedural weapon wanted by its base key (the creative palette, a recipe, a loot table): a fresh one is rolled
+        gen = {g: kw.pop(g) for g in ("faction", "rarity", "tech", "culture", "luck", "seed") if g in kw}
+        inst = WG.generate(archetype=WG.BASE_KEYS[key], **gen)
+        inst.update(kw)
+        return inst
     inst = {"k": key, "n": int(n)}
     inst.update(kw)
     d = ITEMS.get(key)

@@ -7,8 +7,12 @@
     geometry every time (nothing random but the seeds);
   * the sweep's frames on an S-curve never flip (successive normals' dot > 0.7) and a closed ring meets itself; mergeX
     keeps every custom attribute (0 where a part lacks it);
-  * the transit car is opaque - a hull, a hatch sliding over its side opening, a padded seat, no glass (audit A4); the
-    seats put their surface where the pose puts her (CLIENT 5.2's heights) and no membrane sling is a seat (audit A3);
+  * the transit car is opaque - a hull, a hatch sliding over its side opening, a seat, no glass (audit A4); the seats put
+    their surface where the pose puts her (CLIENT 5.2's heights) and no membrane sling is a seat (audit A3);
+  * the seat pads are the hive's own living material, never upholstery (package PADS): every one of them - near, far, in
+    WP-10's style, in the car, through every merge - is hide, tendon or horn (its vertices' aP), its hide drawn over the
+    ribs and hollow between them, no bone coming through it, and the shader draws those tissues matte, in dark bone, amber
+    and ichor, nothing red, pink or glossy;
   * flex tubes and ribbons rewrite their own buffers in place: 600 frames of moving ends make no THREE object and no
     typed array (a counting three and counting typed arrays), nor do spanMatrix, ik2 and the lamps' stepLamp; ik2
     reaches what it can and keeps its bones' lengths;
@@ -59,7 +63,7 @@ COUNTS = {
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
     "vesselFluid": 189, "vesselCap": 85, "ringTube": 539, "glandBulb": 391, "glandDuct": 175, "tendril": 68, "tendrilBundle": 354,
     "plates": 2016, "spar": 152, "cable": 2864, "cableSheath": 198, "glyphBand": 130, "glyphFlat": 130, "lampBulb": 133,
-    "lampCore": 117, "lampCage": 476, "capsuleShell": 1092, "capsuleHatch": 350, "capsulePad": 374, "capsuleFrame": 1809,
+    "lampCore": 117, "lampCage": 476, "capsuleShell": 1092, "capsuleHatch": 350, "capsulePad": 536, "capsuleFrame": 1767,
     "irisBlade": 54, "irisRing": 637, "filaments": 76, "coral": 1952, "horn": 345, "armSeg": 152, "ribArch": 5469,
     # the forms (WP-10b)
     "tubeGrid": 434, "longBone": 220, "vertebraV1": 301, "conduitSheath": 2200, "conduitCollars": 1792, "rootFlare": 640,
@@ -69,6 +73,10 @@ COUNTS = {
     "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3072, "ribBellowsCaps": 1572, "ribBellowsStraps": 1095, "knuckles": 3462, "plateX": 200,
     "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200, "irisScaleBlade": 218,
     "irisScaleRing": 2436,
+    # the pads (package PADS: the car's pad re-pinned with them, a hide over ribs where a rounded cushion was - 374 -> 536 -
+    # and its frame 1809 -> 1767, whose hidden slats became the ribs the hides are drawn over; no seat costs more triangles
+    # than it did, SEAT_COST below)
+    "hide": 278, "hideWide": 221, "ribsHorn": 180, "seat_chair_pad": 764, "seat_bed_pad": 554, "seat_bench_pad": 510,
 }
 
 # CLIENT 5.2's SEATS, pinned (seat: surface height m, back angle from vertical rad or 'lying', arm rests (height, x) m, the
@@ -112,6 +120,13 @@ WP10_COST = {
     "ribArch": ((8424, 2526), (5599, 2102)), "throne": ((12558, 5816), (9514, 5290)), "seatN": ((7702, 3302), (5654, 2938)),
     "trough": ((10146, 3520), (7374, 3232)), "lungCage": ((18780, 4848), (11838, 3772)), "bloomTrough": ((8670, 3030), (6325, 2792)),
     "lavageArch": ((5544, 1650), (3649, 1354)), "galleyHull": ((42000, 12876), (27448, 10376)),
+}
+
+# the triangles of every whole seat (its frame, its pads and its hinged back; full / far quality) and of the car's inside
+# before the seat pads were dressed as hide on ribs (factory-next at f43b66c): dressing them costs no seat more
+SEAT_COST = {
+    "chair": (3592, 1094), "throne": (12558, 5816), "stool": (1376, 436), "bench": (2018, 604), "seatN": (7702, 3302), "couch": (3648, 1094),
+    "deep": (3742, 1124), "bed": (2092, 566), "trough": (9916, 3324), "board": (2092, 566), "capsule": (1320, 326), "car": (3068, 830),
 }
 
 RUN_JS = r"""
@@ -178,6 +193,14 @@ const gens = {
 for (const t of Object.keys(B.SEAT_DEFS)) { gens['seat_' + t + '_frame'] = (q) => B.seatGeo(t, { q }).frame; gens['seat_' + t + '_pad'] = (q) => B.seatGeo(t, { q }).pad; }
 gens.seat_couch_back = (q) => B.seatGeo('couch', { q }).back; gens.seat_couch_backPad = (q) => B.seatGeo('couch', { q }).backPad;
 gens.seatRow = (q) => B.seatRow('stool', 4, 0.7, { q }).frame;
+// the pads (package PADS): a hide over five bent ribs with everything on it, one over straight ribs with its own columns, ribs of horn
+const RIBS = Array.from({ length: 5 }, (_, i) => [[-0.3, 0.3, i * 0.11], [-0.24, 0.42, i * 0.11 + 0.01], [0, 0.45, i * 0.11 + 0.03], [0.24, 0.42, i * 0.11 + 0.01], [0.3, 0.3, i * 0.11]]);
+const FLAT5 = Array.from({ length: 5 }, (_, i) => [[-0.3, 0.45, i * 0.11], [0, 0.45, i * 0.11], [0.3, 0.45, i * 0.11]]);
+Object.assign(gens, {
+  hide: (q) => B.hide(RIBS, { q, wrap: [true, true], straps: [-0.5, [0.4, 0.6]], tie: [[[-0.3, 0.3, 0], [-0.3, 0.3, 0.44]], [[0.3, 0.3, 0], [0.3, 0.3, 0.44]]] }),
+  hideWide: (q) => B.hide(FLAT5, { q, across: q < 1 ? [-1, -0.3, 0.3, 1] : [-1, -0.8, -0.6, -0.3, 0, 0.3, 0.6, 0.8, 1], cover: (f) => 0.9 - 0.2 * f, sag: (x) => 0.1 + 0.1 * Math.abs(x), under: () => 0.462 }),
+  ribsHorn: (q) => B.mergeX(B.ribsUnder(RIBS, { q, horn: true })),
+});
 // the forms (WP-10b)
 Object.assign(gens, {
   tubeGrid: (q) => B.tubeGrid(S, (t, a) => 0.05 * (1 + 0.2 * Math.cos(3 * a)), { q, cap: true }),
@@ -230,7 +253,7 @@ for (const [name, make] of Object.entries(gens)) {
       tot++; if (fn.dot(vn) > 0) agree++;
     }
     r['v' + q] = p.count; r['bad' + q] = bad; r['wind' + q] = tot ? +(agree / tot).toFixed(4) : 1;
-    r['attrs' + q] = ['aT', 'aW', 'aR', 'aK'].filter((k) => g.attributes[k]);
+    r['attrs' + q] = ['aT', 'aW', 'aR', 'aK', 'aP'].filter((k) => g.attributes[k]);
     if (q === 1) { const g2 = make(1); r.same = g2.attributes.position.array.length === p.array.length && g2.attributes.position.array.every((v, i) => v === p.array[i]); }
   }
 }
@@ -296,8 +319,11 @@ out.merge = G(() => {
   const na = a.attributes.position.count, nb = b.attributes.position.count;
   const g = B.mergeX([a, b, c]);
   const k = g.attributes.aK.array, r = g.attributes.aR.array;
-  return { attrs: ['aT', 'aW', 'aR', 'aK'].filter((x) => g.attributes[x]), count: g.attributes.position.count, parts: na + nb + c.attributes.position.count,
-    kKept: k[0] === 3, zeroWhereLacking: k[na] === 0 && r[0] === 0 && r[na] === 0, rKept: r[na + nb] !== 0 || r[na + nb + 1] !== 0, sphere: !!g.boundingSphere };
+  // a pad's tissue (aP) goes with it through mergeX and through merge (position, normal, uv - and that), 0 on what is no pad
+  const h = B.hide(FLAT5, {}), nh = h.attributes.position.count, kept = (m) => { const p = m.attributes.aP; return !!p && p.count === na + nh + nb && h.attributes.aP.array.every((v, i) => v === p.array[na + i]) && p.array[0] === 0 && p.array[na + nh] === 0; };
+  return { attrs: ['aT', 'aW', 'aR', 'aK', 'aP'].filter((x) => g.attributes[x]), count: g.attributes.position.count, parts: na + nb + c.attributes.position.count,
+    kKept: k[0] === 3, zeroWhereLacking: k[na] === 0 && r[0] === 0 && r[na] === 0, rKept: r[na + nb] !== 0 || r[na + nb + 1] !== 0, sphere: !!g.boundingSphere,
+    tissue: kept(B.mergeX([a, h, b])) && kept(B.merge([a, h, b])), bare: !B.merge([a, b]).attributes.aP };
 });
 
 // ---------------------------------------------------------------------------------------------- 3. the car and the seats
@@ -339,7 +365,7 @@ out.car = G(() => {
     const a = g.attributes.position.array;
     for (let i = 0; i < a.length; i += 3) far = Math.max(far, Math.hypot(a[i], a[i + 1] - oy));
   }
-  // the seat's cushion: its top under her origin
+  // the seat's hide: its top under her origin
   const pp = c.pad.attributes.position;
   let padTop = -9;
   for (let i = 0; i < pp.count; i++) if (Math.abs(pp.getX(i) - d.seat[0]) < 0.1 && Math.abs(pp.getZ(i) - d.seat[2]) < 0.1) padTop = Math.max(padTop, pp.getY(i));
@@ -391,7 +417,7 @@ out.car = G(() => {
     offSide, overAfter, far: +far.toFixed(4), padTop: +padTop.toFixed(3), fig };
 });
 out.seats = G(() => {
-  // each seat measured from its geometry: the cushion's top over the seat's middle, the back's angle from vertical (the
+  // each seat measured from its geometry: its hide's top over the seat's middle, the back's angle from vertical (the
   // slope of its side struts between a quarter and four fifths of its height: no offset of the generator's in it), the arm
   // rests' top and their distance out from the middle
   const res = {};
@@ -420,12 +446,140 @@ out.seats = G(() => {
       r.armAt = [+at.toFixed(3), n ? +(sx / n).toFixed(3) : null];
     }
   }
-  // the couch's hinged back: its bone and its cushion apart (a cushion is a sac: aR), and a row of couches puts each back's
-  // bone into the frame and its cushion into the pads
+  // the couch's hinged back: its bone and its hide apart (a pad's tissue is in aP), and a row of couches puts each back's
+  // bone into the frame and its hide into the pads
   const cs = B.seatGeo('couch', {}), row = B.seatRow('couch', 3, 0.8, {}), nv = (g) => (g ? g.attributes.position.count : 0);
-  const couch = { back: nv(cs.back), backPad: nv(cs.backPad), boneOnly: !!cs.back && !cs.back.attributes.aR, cushion: !!cs.backPad && !!cs.backPad.attributes.aR,
+  const couch = { back: nv(cs.back), backPad: nv(cs.backPad), boneOnly: !!cs.back && !cs.back.attributes.aP, hide: !!cs.backPad && !!cs.backPad.attributes.aP,
     rowFrame: nv(row.frame), rowPad: nv(row.pad), wantFrame: 3 * (nv(cs.frame) + nv(cs.back)), wantPad: 3 * (nv(cs.pad) + nv(cs.backPad)) };
   return { res, couch, hammock: 'hammock' in B.SEAT_DEFS, fallback: B.seatGeo('hammock', {}).frame.attributes.position.count === B.seatGeo('couch', {}).frame.attributes.position.count };
+});
+
+// ---------------------------------------------------------------------------------------------- 3a. the pads (package PADS)
+// Each pad of each seat (and the car's), at both qualities, by default and in WP-10's style: its tissues, how its hide lies,
+// whether bone comes through it, what the whole seat costs
+out.pads = G(() => {
+  const res = {}, cost = {}, W = new THREE.Vector3(), code = (v) => Math.floor(v * 0.5), taut = (v) => v - 2 * code(v) - 0.5;
+  // the triangles of a part (its hide's alone: code 1) as corner points
+  const tris = (g, only, keep) => {
+    const p = g.attributes.position, a = g.attributes.aP, ix = g.index.array, list = [];
+    for (let t = 0; t < ix.length; t += 3) {
+      if (only && code(a.getX(ix[t])) !== only) continue;
+      const T = [0, 1, 2].map((k) => [p.getX(ix[t + k]), p.getY(ix[t + k]), p.getZ(ix[t + k])]);
+      if (!keep || T.every(keep)) list.push(T);
+    }
+    return list;
+  };
+  // bone through a hide: every bone triangle (its corners, edges' middles and centre), where the hide lies less than 3 cm
+  // behind it and no hide lies before it; `o` the way the pad faces. The hide's triangles in a grid across that way
+  const through = (bone, hideT, o) => {
+    const u = Math.abs(o[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+    let e1 = cr(u, o); const l = Math.hypot(...e1); e1 = e1.map((v) => v / l); const e2 = cr(o, e1), S0 = 0.03, grid = new Map();
+    const F = hideT.map((T) => T.map((p) => [dt(p, e1), dt(p, e2), dt(p, o)]));
+    F.forEach((T, i) => {
+      const lo = [0, 1].map((k) => Math.floor(Math.min(T[0][k], T[1][k], T[2][k]) / S0)), hi = [0, 1].map((k) => Math.floor(Math.max(T[0][k], T[1][k], T[2][k]) / S0));
+      for (let a = lo[0]; a <= hi[0]; a++) for (let b = lo[1]; b <= hi[1]; b++) { const k = a + ',' + b; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(i); }
+    });
+    let n = 0, worst = 0, seen = 0;
+    for (const B3 of bone) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1 / 3, 1 / 3], [0.5, 0], [0, 0.5], [0.5, 0.5]]) {
+      const p = [0, 1, 2].map((k) => B3[0][k] * (1 - a - b) + B3[1][k] * a + B3[2][k] * b), x = dt(p, e1), y = dt(p, e2), z = dt(p, o);
+      let under = -9, before = false;
+      for (const i of grid.get(Math.floor(x / S0) + ',' + Math.floor(y / S0)) || []) {
+        const [P, Q, R] = F[i], det = (Q[0] - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (Q[1] - P[1]); if (Math.abs(det) < 1e-10) continue;
+        const s = ((x - P[0]) * (R[1] - P[1]) - (R[0] - P[0]) * (y - P[1])) / det, t = ((Q[0] - P[0]) * (y - P[1]) - (x - P[0]) * (Q[1] - P[1])) / det;
+        if (s < 0 || t < 0 || s + t > 1) continue;
+        const h = P[2] + (Q[2] - P[2]) * s + (R[2] - P[2]) * t;
+        if (h > z && h < z + 0.09) before = true; else if (h <= z) under = Math.max(under, h);
+      }
+      if (under > z - 0.03 || before) seen++;
+      if (!before && under > z - 0.03 && z - under > 1e-5) { n++; worst = Math.max(worst, z - under); }
+    }
+    return [n, +(worst * 1000).toFixed(1), seen];
+  };
+  const seat = (name, parts, q, style, o) => {
+    const r = res[name + (style || '') + q] = { bare: 0, codes: [0, 0, 0, 0], loose: 0, frameTissue: 0, hollow: null, through: null };
+    for (const [frame, pad, face, keepB, keepH] of parts) {
+      const a = pad.attributes.aP, w = pad.attributes.aW, p = pad.attributes.position;
+      if (!a) { r.bare += p.count; continue; }
+      for (let i = 0; i < p.count; i++) {
+        const v = a.getX(i), c = code(v);
+        if (!(v >= 2 && c >= 1 && c <= 3)) { r.bare++; continue; }
+        r.codes[c]++;
+        if (!(taut(v) >= -1e-3 && taut(v) < 1)) r.loose++;
+      }
+      if (frame.attributes.aP) for (const v of frame.attributes.aP.array) if (v) r.frameTissue++;
+      // a hide is hollow between its ribs, never full: each point of it halfway from one rib to the next lies under the
+      // straight way between them (its place on the pad is in its uv: across, along), the way the pad faces
+      if (!style) {
+        const uv = pad.attributes.uv, at = (i) => [p.getX(i), p.getY(i), p.getZ(i)], up = (i) => at(i).reduce((n, v, k) => n + v * face[k], 0), ribs = [], mids = [];
+        for (let i = 0; i < p.count; i++) if (code(a.getX(i)) === 1 && (!keepH || keepH(at(i)))) { if (taut(a.getX(i)) > 0.98) ribs.push(i); else if (w.getX(i) > 0.7) mids.push(i); }
+        let sunk = mids.length ? 9 : NaN;
+        for (const i of mids) {
+          let lo = -1, hi = -1;
+          for (const j of ribs) { const d = uv.getY(j) - uv.getY(i); if (Math.abs(uv.getX(j) - uv.getX(i)) > 0.06) continue; if (d < 0 && (lo < 0 || uv.getY(j) > uv.getY(lo))) lo = j; if (d > 0 && (hi < 0 || uv.getY(j) < uv.getY(hi))) hi = j; }
+          if (lo < 0 || hi < 0) continue;
+          const f = (uv.getY(i) - uv.getY(lo)) / (uv.getY(hi) - uv.getY(lo));
+          sunk = Math.min(sunk, up(lo) * (1 - f) + up(hi) * f - up(i));
+        }
+        r.hollow = r.hollow === null ? +(sunk * 1000).toFixed(1) : Math.min(r.hollow, +(sunk * 1000).toFixed(1));
+        const [n, mm, seen] = through(tris(frame, 0, keepB), tris(pad, 1, keepH), face);
+        r.through = r.through ? [r.through[0] + n, Math.max(r.through[1], mm), Math.min(r.through[2], seen)] : [n, mm, seen];
+      }
+    }
+  };
+  for (const q of [1, 0.45]) for (const style of [undefined, 'v1']) {
+    for (const [t, d] of Object.entries(B.SEAT_DEFS)) {
+      const s = B.seatGeo(t, { q, style }), up = [0, 1, 0], back = d.back === undefined ? null : [0, Math.sin(d.back), -Math.cos(d.back)], dz = (d.d || 0.5) / 2;
+      // (a seat's hide and its back's in one part: told apart by their height)
+      const lower = (m) => (back && !s.back ? ([, y, z]) => y < d.h + m && z < dz + 0.03 && z > -dz - 0.05 : null), high = ([, y]) => y > d.h + 0.03;
+      const parts = [[s.frame, s.pad, up, lower(0.004), lower(0.02)]];
+      if (s.back) parts.push([s.back, s.backPad, back, null, null]); else if (back) parts.push([s.frame, s.pad, back, high, high]);
+      seat(t, parts, q, style);
+      if (!style) { const c = cost[t] || (cost[t] = []); c.push([s.frame, s.pad, s.back, s.backPad].reduce((n, g) => n + (g ? g.index.count / 3 : 0), 0)); }
+    }
+    if (style) continue;
+    const c = B.capsule({ q }), p = c.pad.attributes.position; let lowest = 9;
+    for (let i = 0; i < p.count; i++) lowest = Math.min(lowest, p.getY(i));
+    seat('car', [[c.frame, c.pad, [0, 1, 0], ([, y]) => y < c.dims.seat[1] + 0.004 && y > c.dims.floor, ([, y]) => y < c.dims.seat[1] + 0.02]], q);
+    res['car' + q].floor = +(lowest - c.dims.floor).toFixed(4);
+    (cost.car || (cost.car = [])).push((c.frame.index.count + c.pad.index.count) / 3);
+  }
+  // however its ribs happen to stand (each seat grows its own from its seed): still none through, still hollow
+  const grown = [0, 0, 9, []];                                       // (pads, points of bone proud, the least hollow (mm), which)
+  for (const q of [1, 0.45]) for (const [t, d] of Object.entries(B.SEAT_DEFS)) for (let sd = 1; sd <= 12; sd++) {
+    const s = B.seatGeo(t, { q, seed: sd * 37 }), back = d.back === undefined ? null : [0, Math.sin(d.back), -Math.cos(d.back)], dz = (d.d || 0.5) / 2;
+    const lower = (m) => (back && !s.back ? ([, y, z]) => y < d.h + m && z < dz + 0.03 && z > -dz - 0.05 : null), high = ([, y]) => y > d.h + 0.03;
+    const parts = [[s.frame, s.pad, [0, 1, 0], lower(0.004), lower(0.02)]];
+    if (s.back) parts.push([s.back, s.backPad, back, null, null]); else if (back) parts.push([s.frame, s.pad, back, high, high]);
+    seat('grown', parts, q);
+    const r = res['grown' + q]; delete res['grown' + q];
+    grown[0]++; grown[1] += r.through[0]; grown[2] = Math.min(grown[2], r.hollow); if (r.through[0]) grown[3].push([t, q, sd * 37, r.through]);
+  }
+  // the hide's own promises: it never rises over what lies on it (o.under), its tendons and rim no more than TENDON over it;
+  // over more ribs than it can carry, or none, it still makes a skin
+  const g = B.hide(FLAT5, { under: () => 0.46, straps: [0] }), gp = g.attributes.position, ga = g.attributes.aP; let hi = [-9, -9];
+  for (let i = 0; i < gp.count; i++) { const c = code(ga.getX(i)) - 1; hi[c] = Math.max(hi[c], gp.getY(i)); }
+  // the shader's half: what the tissues look like
+  const lin = (c) => c.map((v) => (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+  const looks = {};
+  for (const [k, P] of Object.entries(M.PADS)) for (const [n, c] of Object.entries(P)) if (Array.isArray(c)) {
+    const [R, Gr, Bl] = lin(c), mx = Math.max(R, Gr, Bl), mn = Math.min(R, Gr, Bl), h = mx === mn ? 0 : mx === R ? ((Gr - Bl) / (mx - mn) * 60 + 360) % 360 : mx === Gr ? 120 + (Bl - R) / (mx - mn) * 60 : 240 + (R - Gr) / (mx - mn) * 60;
+    looks[k + '.' + n] = [+h.toFixed(0), +((mx - mn) / Math.max(mx, 1e-6)).toFixed(2), +mx.toFixed(2)];
+  }
+  const F = M.LIT_FRAG, glf = (x) => 'vec3(' + x.map((v) => v.toFixed(4)).join(', ') + ')';
+  const U = M.makeUniforms(), m = M.makeMaterials(U, M.deviceTextures());
+  // the depth a tissue is drawn at: the vertex program's own lines, run on numbers - how much nearer than it stands (m), for
+  // aP `a` seen from `l` metres, `c` the cosine between the side it lies on and the way to the eye (-1: from underneath)
+  const body = (M.VERT2.match(/if \(aP > [\s\S]*?\n {2}\}/) || ['throw 0'])[0].replace(/float /g, 'let ').replace(/length\(m\.xyz\)/g, 'L').replace(/dot\(vN, cameraPosition - w\.xyz\)/g, 'c * L')
+    .replace(/\b(min|max)\(/g, 'Math.$1(').replace(/clamp\(/g, 'cl(').replace(/gl_Position\.z/g, 'z').replace(/projectionMatrix\[3\]\[2\]/g, 'P32');
+  const nearer = (a, l, c) => { const n = 0.05, f = 1200, P22 = (f + n) / (n - f), P32 = 2 * f * n / (n - f), z = new Function('aP', 'L', 'c', 'z', 'P32', 'cl', body + '; return z;')(a, l, c, -P22 * l + P32, P32, THREE.MathUtils.clamp); return +(l - P32 / (z / l + P22)).toFixed(5); };
+  const depth = [0.3, 1, 3, 10, 30].map((l) => [nearer(B.TISSUE.hide, l, 1), nearer(B.TISSUE.tendon + 0.5, l, 0.9), nearer(B.TISSUE.hide + 0.98, l, -1), nearer(B.TISSUE.tendon, l, -0.4), nearer(B.TISSUE.horn, l, 1), nearer(0, l, 1)]);
+  return { res, cost, grown, depth, under: hi.map((v) => +v.toFixed(5)), hide: B.HIDE, tendon: B.TENDON, tissue: B.TISSUE, looks,
+    surface: Object.fromEntries(Object.entries(M.PADS).map(([k, P]) => [k, [P.gloss, P.rough, P.f0]])),
+    read: Object.values(M.PADS).every((P) => Object.values(P).filter(Array.isArray).every((c) => F.includes(glf(c)))) && ['gloss', 'rough', 'f0'].every((n) => Object.values(M.PADS).every((P) => F.includes(P[n].toFixed(4)))),
+    // the codes the shader tells a tissue by are the geometry's; a vertex of no pad (0), or a stale constant 0 or 1, is none
+    decode: /float pad = floor\(vP \* 0\.5\), taut = clamp\(vP - 2\.0 \* pad - 0\.5, 0\.0, 1\.0\)/.test(F) && [0, 1, 1.99].every((v) => code(v) === 0) && Object.values(B.TISSUE).every((v, i) => code(v) === i + 1 && Math.abs(taut(v)) < 1e-9 && code(v + 0.99) === i + 1),
+    matte: /\} else \{[^}]*a pad's hide, tendon or horn[^}]*envK = 0\.0;\s*cav = 0\.0;\s*\}/.test(F), handed: M.VERT2.includes('vP = aP;'),
+    every: Object.keys(M.LIT).every((k) => (m[k].defaultAttributeValues || {}).aP && m[k].defaultAttributeValues.aP[0] === 0) };
 });
 
 // ---------------------------------------------------------------------------------------------- 3b. odd inputs stay finite
@@ -450,6 +604,7 @@ out.edges = G(() => {
     ['tendonWrap ' + pn]: () => B.tendonWrap(P, 0.2, 0.4, 0.08), ['boneClamp ' + pn]: () => B.boneClamp(P, 0.5, 0.08, { to: [0, 1, 0] }), ['spineColumn ' + pn]: () => B.spineColumn(P),
     ['ribBand ' + pn]: () => B.ribBand(P, 0.04), ['knuckles ' + pn]: () => B.knuckles(P), ['cableBundle ' + pn]: () => B.cableBundle(P), ['carapace ' + pn]: () => B.carapace(P, 0.1),
     ['webbing ' + pn]: () => B.webbing(P, S3), ['frameAt ' + pn]: () => { const f = B.frameAt(P, 0.5); return [f.P.x, f.T.y, f.N.z, f.B.x]; }, ['pathLength ' + pn]: () => [B.pathLength(P)],
+    ['hide ' + pn]: () => B.hide([P, P, S3], { straps: [0], tie: [P, P], wrap: [true, true] }), ['ribsUnder ' + pn]: () => ({ ...B.ribsUnder([P, S3], { horn: true }) }),
   });
   Object.assign(odd, {
     'longBone same': () => B.longBone([1, 1, 1], [1, 1, 1]), 'longBone NaN': () => B.longBone([0, 0, 0], [NaN, 1, 0]), 'rootFlare 0': () => B.rootFlare([0, 0, 0], [0, 0, 0], 0),
@@ -461,6 +616,9 @@ out.edges = G(() => {
     'knuckles junk': () => B.knuckles(S3, { r: -0.03, pitch: -1 }), 'plateX 0.5 0': () => B.plateX(0.5, 0), 'plateX junk': () => B.plateX(NaN, J, { th: NaN, bevel: J, seams: [J, -1] }),
     'cableBundle junk': () => B.cableBundle(S3, { n: J, r: NaN, twist: NaN, bindEvery: -1, clampEvery: J }), 'webbing junk': () => B.webbing(S3, S3, { nu: J, nv: NaN, sag: NaN, ties: J }),
     'carapace junk': () => B.carapace(S3, NaN, { n: J, flare: NaN, keel: J }), 'iris scale junk': () => B.iris({ style: 'scale', R: NaN, blades: J, th: NaN }),
+    'hide junk': () => B.hide([S3, Pn, 7, null], { r: NaN, out: [J, 0, NaN], cover: J, across: [NaN, J], sag: () => NaN, scallop: J, wrap: J, straps: [J, [NaN, 2], null], tie: [S3, Pn], seed: J }),
+    'hide flat': () => B.hide([S3, S3, S3], { wrap: [true, true], straps: [0], tie: [Pz, P0] }), 'hide under NaN': () => B.hide([S3, [[0, 0, 0.1], [1, 0.3, -0.3]]], { under: () => NaN, r: () => NaN, cover: () => NaN }),
+    'ribsUnder junk': () => ({ ...B.ribsUnder([S3, Pn, P0], { r: J, cover: NaN, across: J, tip: J, radial: NaN, horn: true, up: J }) }),
     'ribCage junk': () => B.ribCage({ h: NaN, r0: NaN, r1: J, n: J }), 'vertebra junk': () => B.vertebra({ r: NaN, h: J }), 'seatGeo junk': () => B.seatGeo('throne', { h: NaN, w: J, tall: J }),
   });
   const oddBad = {};
@@ -641,7 +799,7 @@ def main():
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         counted = "file://" + os.path.join(tmp, "three_counted.mjs").replace("\\", "/")
-        for sub in ("", "hollow"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):
@@ -682,7 +840,8 @@ def main():
     seeded = [k for k, v in gens.items() if not errs.get(k) and not v.get("same")]
     check(not seeded, "every part is the same each time it is made (seeded: %s)" % (seeded or "all"))
     need = {"ribTube": "aW", "sac": "aW", "bellows": "aW", "ringTube": "aR", "vesselFluid": "aT", "cable": "aT", "coral": "aT", "plates": "aK", "vertebralArch": "aK", "tendrilBundle": "aW",
-            "conduitSheath": "aW", "ribBellowsPleats": "aW", "flaskFluid": "aT", "webbing": "aW", "bundleStrands": "aT"}
+            "conduitSheath": "aW", "ribBellowsPleats": "aW", "flaskFluid": "aT", "webbing": "aW", "bundleStrands": "aT", "hide": "aP", "hideWide": "aP",
+            "ribsHorn": "aP", "capsulePad": "aP", "seat_couch_backPad": "aP"}
     lack = [k for k, a in need.items() if a not in gens.get(k, {}).get("attrs1", [])]
     check(not lack, "the animated parts carry the attributes their shaders read (%s)" % (lack or need))
 
@@ -722,6 +881,9 @@ def main():
     mg = res["merge"]
     check(not mg.get("err") and mg["attrs"] == ["aT", "aW", "aR", "aK"] and mg["count"] == mg["parts"] and mg["kKept"] and mg["zeroWhereLacking"] and mg["rKept"] and mg["sphere"],
           "mergeX keeps every custom attribute, 0 where a part lacks it (%s)" % mg)
+    check(not mg.get("err") and mg.get("tissue") and mg.get("bare"),
+          "a pad's tissue goes with it through mergeX and merge into any other part - a far pad joins the bone and stays hide - and what is no pad has none (%s, %s)"
+          % (mg.get("tissue"), mg.get("bare")))
 
     # 3. the car and the seats
     car = res["car"]
@@ -748,7 +910,7 @@ def main():
               "the floor (audit A4; the closest %s m at the %s of the %s m woman; crowns %s; %s)"
               % (worst.get("worst"), worst.get("at"), worst.get("h"), sorted({f["crown"] for f in figs})[-3:], bad or "all fit"))
         check(abs(car["padTop"] - d["seat"][1]) <= 0.02 and abs(d["seat"][1] - d["floor"] - 0.11) < 1e-6,
-              "her seat's cushion is 0.11 m over the car's floor, its top under her origin (pad top %s, seat %.3f)" % (car["padTop"], d["seat"][1]))
+              "her seat's hide is 0.11 m over the car's floor, its top under her origin (pad top %s, seat %.3f)" % (car["padTop"], d["seat"][1]))
     se = res["seats"]
     sres = se.get("res") or {}
     # the table, pinned here as literals: surface height, back angle from vertical, arm rests (height, x)
@@ -767,13 +929,58 @@ def main():
         if arm and not (arm[0] <= m.get("armAt", [-9, 0])[0] <= arm[0] + 0.06 and abs((m.get("armAt", [0, -9])[1] or -9) - arm[1]) <= 0.02):
             badseat[t] = ("arms", arm, m.get("armAt"))
     check(not se.get("err") and not badseat and sres.get("couch", {}).get("hinged"),
-          "every seat's geometry is where CLIENT 5.2 puts her: the cushion's top at the surface height, the back at its angle, the arm "
+          "every seat's geometry is where CLIENT 5.2 puts her: its hide's top at the surface height, the back at its angle, the arm "
           "rests at their height and width (%s)" % (badseat or {t: (m["top"], m.get("backAt"), m.get("armAt")) for t, m in sres.items()}))
     check(not se.get("err") and not se["hammock"] and se["fallback"], "no membrane sling is a seat; asked for one, a couch is made (audit A3)")
     co = se.get("couch") or {}
-    check(not se.get("err") and co.get("boneOnly") and co.get("cushion") and co["backPad"] > 100 and co["rowFrame"] == co["wantFrame"] and co["rowPad"] == co["wantPad"],
-          "a couch's hinged back is its bone (back) and its cushion (backPad) on one hinge, and a row of couches puts each back's cushion "
+    check(not se.get("err") and co.get("boneOnly") and co.get("hide") and co["backPad"] > 100 and co["rowFrame"] == co["wantFrame"] and co["rowPad"] == co["wantPad"],
+          "a couch's hinged back is its bone (back) and its hide (backPad) on one hinge, and a row of couches puts each back's hide "
           "with the pads, its bone with the frame (CLIENT 5.2's couch for five kinds; %s)" % co)
+
+    # 3a. the pads: living material, near and far, in every seat (package PADS)
+    pa = res.get("pads") or {}
+    if pa.get("err") or not pa:
+        check(False, "the seats' pads are made and measured (%s)" % (pa.get("err") or "nothing came back"))
+    else:
+        R = pa["res"]
+        wantpads = {t + st + q for t in SEATS for st in ("", "v1") for q in ("1", "0.45")} | {"car1", "car0.45"}
+        soft = {k: (v["bare"], v["loose"], v["frameTissue"]) for k, v in R.items() if v["bare"] or v["loose"] or v["frameTissue"]}
+        check(set(R) == wantpads and not soft,
+              "every pad is living tissue at every vertex - hide, tendon or horn, 0..0.99 taut (aP) - near and far, by default, in WP-10's style and in "
+              "the car, and no bone is (%d pads; %s)" % (len(R), soft or "all"))
+        strung = {k: v["codes"] for k, v in R.items() if "v1" not in k and (v["codes"][1] < 40 or (not k.endswith("0.45") and v["codes"][2] < 60))}
+        check(not strung, "... each a hide (near, with its tendons strained over it and bound into its edge; hide / tendon vertices: %s)"
+              % (strung or ", ".join("%s %d/%d" % (k[:-1], v["codes"][1], v["codes"][2]) for k, v in R.items() if k.endswith("1") and "v1" not in k)))
+        full = {k: v["hollow"] for k, v in R.items() if "v1" not in k and not (v["hollow"] is not None and v["hollow"] > 2)}
+        check(not full, "... drawn over its ribs and hollow between them, never full like a cushion or a quilt (mm its middles lie under its ribs: %s)"
+              % (full or {k: v["hollow"] for k, v in R.items() if "v1" not in k}))
+        # (a trough's far hide has no ribs drawn under it)
+        poke = {k: v["through"] for k, v in R.items() if "v1" not in k and not (v["through"] and v["through"][0] == 0 and v["through"][2] > (0 if k == "trough0.45" else 30))}
+        check(not poke, "... and no bone comes through it, near or far (points of bone proud of a hide, by mm, of how many near one: %s)"
+              % (poke or "none of %d" % sum(v["through"][2] for k, v in R.items() if "v1" not in k)))
+        gr = pa["grown"]
+        check(gr[0] == 24 * len(SEATS) and gr[1] == 0 and gr[2] > 2,
+              "... whatever its seed: over %d more pads no bone comes through and every hide is hollow (least by %s mm; %s)" % (gr[0], gr[2], gr[3][:8] or "none"))
+        check(R["car1"]["floor"] >= 0 and R["car0.45"]["floor"] >= 0, "the car's pad stays over the car's floor (%s, %s m)" % (R["car1"]["floor"], R["car0.45"]["floor"]))
+        dear = {t: (pa["cost"].get(t), list(w)) for t, w in SEAT_COST.items() if not pa["cost"].get(t) or any(c > m for c, m in zip(pa["cost"][t], w))}
+        check(not dear, "dressing the pads costs no seat a triangle more, near or far (%s)"
+              % (dear or ", ".join("%s %d/%d of %d/%d" % ((t,) + tuple(pa["cost"][t]) + w) for t, w in SEAT_COST.items())))
+        un = pa["under"]
+        check(un[0] <= 0.46 + 1e-6 and un[1] <= 0.46 + pa["tendon"] + 1e-6,
+              "a hide never rises over the height it is told to lie under, its tendons no more than TENDON over it (%s; HIDE %s, TENDON %s)" % (un, pa["hide"], pa["tendon"]))
+        # colour: hue 25 .. 70 (amber, bone, umber) or, for veins and gaps, up to 170 (ichor's green); never red, pink or magenta
+        hues = {k: v for k, v in pa["looks"].items() if not (25 <= v[0] <= (170 if k.endswith("dark") or k.endswith("ichor") else 70)) or v[1] > 0.75}
+        check(len(pa["looks"]) == 10 and not hues, "the pads' colours are dark bone, amber and ichor: none red, pink or magenta (hue, saturation, value: %s)" % (hues or pa["looks"]))
+        shiny = {k: v for k, v in pa["surface"].items() if v[0] > 0.25 or v[1] < 0.7 or v[2] > 0.03}
+        check(set(pa["surface"]) == {"hide", "tendon", "horn"} and not shiny, "... and matte: gloss at most 0.25, roughness at least 0.7, reflectance at most 0.03 (%s)" % (shiny or pa["surface"]))
+        check(pa["read"] and pa["decode"] and pa["matte"] and pa["handed"] and pa["every"],
+              "the lit shader reads them so in every lit material: a tissue's code from aP as biomech.js writes it (0, and a stale 0 or 1, no pad), its colours and "
+              "surface from PADS, nothing of the hall mirrored in it (%s)" % {k: pa[k] for k in ("read", "decode", "matte", "handed", "every", "tissue")})
+        # hide, tendon, hide from underneath, tendon from underneath, horn, no pad: how much nearer (m) each is drawn, the eye 0.3 .. 30 m off
+        de = pa["depth"]
+        check(len(de) == 5 and all(0.004 < d[0] < d[1] < 0.06 and d[2:] == [0, 0, 0, 0] for d in de) and all(a[0] < b[0] for a, b in zip(de, de[1:])),
+              "a hide is drawn over the ribs it lies on, its tendons over the hide, however far off the eye - never so far over them that they show through her - "
+              "and from underneath the ribs come first (nearer by, m: %s)" % (de,))
 
     ed = res.get("edges") or {}
     check(not ed.get("err") and ed.get("sacPoint") is True and ed.get("sacJunk") is True and ed.get("deepNeck") is True and ed.get("ribbonNoCam", 0) > 0.09
@@ -781,7 +988,7 @@ def main():
           "odd inputs stay finite: a sac of size 0 or junk, a vessel whose neck is deeper than itself, a ribbon with no camera standing "
           "upright or seen along its length (its width kept), SKIN's bone index clamped to the 24 bones (%s)" % ed)
     fo = ed.get("forms") or {}
-    check(not ed.get("err") and fo.get("n", 0) >= 75 and not fo.get("bad"),
+    check(not ed.get("err") and fo.get("n", 0) >= 86 and not fo.get("bad"),
           "the art pass's forms fail soft (CLIENT 0.2 #5): fed paths of no length, one point, none or a NaN point, and sizes of 0, NaN, "
           "negative or a string, every one of %s cases makes finite geometry and none throws (%s)" % (fo.get("n"), fo.get("bad") or "all finite"))
 

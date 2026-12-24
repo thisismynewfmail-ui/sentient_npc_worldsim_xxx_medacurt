@@ -139,7 +139,8 @@ def people_awake(s, what):
     ticks(s, 120, 0.01)
     p = s.player
     near = [n for n in s.npcs.active.values() if n.alive and math.dist(n.pos, p.pos) < 72]
-    stuck = [n.name for n in near if not (n.sleeping or n.sitting) and nav.embedded(s.world, n.pos)]
+    # (an android's head fastened into a machine, or lying on a shelf, is where it was put: tests/test_androids.py sees to those)
+    stuck = [n.name for n in near if not (n.sleeping or n.sitting or getattr(n, "thing", False)) and nav.embedded(s.world, n.pos)]
     s._send_entities()
     snap = [m for m in s.app.clients[0]["ws"].out if m.get("t") == "ents"][-1]["list"]
     ids = [e["id"] for e in snap if e.get("type") == "npc"]
@@ -244,8 +245,9 @@ def main():
             r = s.travel.plan(hidden["id"])
             check(not r["ok"] and "no such place" in (r["reason"] or ""), "survival: a hidden town nobody has found is unknown (%r)" % r["reason"])
         code, tr, _ = s.http_get("travel", {})
-        check(code == 200 and tr["creative"] is False and not any(q.get("hidden") for q in tr["places"])
-              and not any(q["kind"] == "site" for q in tr["places"]), "survival: the map lists no unfound site and no hidden town")
+        # (one that somebody has found and told of may be on it)
+        check(code == 200 and tr["creative"] is False and not any(q.get("hidden") for q in tr["places"]) and not any(q["kind"] == "site" and not q.get("found") for q in tr["places"]),
+              "survival: the map lists no unfound site and no hidden town %s" % [q for q in tr["places"] if q["kind"] == "site" or q.get("hidden")][:3])
         # a site found by explorers is shown in survival too
         if site:
             g0 = next(iter(X.guilds.values()))

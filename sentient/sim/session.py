@@ -16,18 +16,25 @@ import zlib
 from .. import VERSION
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
+from ..world import kit as KIT
 from ..world.genesis import create_world
 from ..world.worldmap import WorldMap, map_png_bytes, BIOMES, BIOME_INFO
 from ..world.history import History
 from ..world.chunk import CS, H
 from ..items import items as I
 from ..items import clothing as C
+from ..items import weapongen as WG
+from ..ai import parley as PARLEY
+from ..ai import spoils as SPOILS
 from .world import World
 from .clock import Clock
 from .player import Player
 from .entities import EntityManager
 
 TICK = 0.05
+GC_SOON, GC_LATE = 3000, 60000   # objects made since the last collection: seen to between ticks from here on; at once, in the middle of one (Session._gc_spare)
+GC_EVERY = 900.0                 # seconds between two settlings where no autosave brings one
+GC_USUAL = gc.get_threshold()
 b = B.bid
 
 
@@ -68,6 +75,7 @@ def create_session(app, save_dir, name, seed, size, options, progress):
     sess = Session(app, save_dir, meta, wm, hist, fresh=True)
     sess.lore = lore
     sess.genesis(options, progress)
+    sess.make_ready()
     sess.save()
     return sess
 
@@ -120,6 +128,8 @@ def load_session(app, save_dir, progress):
         sess.save_lore()                      # (from now on it is this world's lore)
     progress("Waking the world", 0.6)
     sess.restore(progress)
+    progress("Waking the world", 0.92)
+    sess.make_ready()
     progress("Ready", 1.0)
     return sess
 
@@ -148,11 +158,13 @@ class Session:
         self.running = False
         self.thread = None
         self.tick_n = 0
+        self.parley = PARLEY.Parley(self)          # a word with somebody, while the world waits (ai/parley.py)
         self.rng = random.Random(hash64(self.seed, "session"))
         self.outbox_blocks = []
         self.lock = threading.RLock()
         self.perf = {"tick_ms": 0.0, "ticks": 0}
         self.last_save = time.time()
+        self._gc_t = time.time()      # when everything was last collected (_gc_settle)
         self.subsystems = []          # objects with step(dt) / to_json / etc. registered by later modules
         self.chunk_hooks = []         # callables(chunk) run in the game thread when chunks arrive
         self._chunk_q = queue.Queue()
@@ -167,6 +179,7 @@ class Session:
         from .weather import Weather
         from .towns import TownRegistry
         from .npcs import NPCManager
+        from .townlife import TownLife
         from ..econ.market import Economy
         from .director import Director
         from .creatures import CreatureManager
@@ -174,6 +187,7 @@ class Session:
         self.weather = Weather(self)
         self.townreg = TownRegistry(self)
         self.economy = Economy(self)
+        self.life = TownLife(self)             # hours of trade, locks, lamps, nights out (sim/townlife.py)
         self.npcs = NPCManager(self)
         self.creatures = CreatureManager(self)
         self.director = Director(self)
@@ -183,18 +197,52 @@ class Session:
         from .explorers import Explorers
         self.explorers = Explorers(self)
         self.subsystems.append(self.explorers)
+        # generation 4: the lanes towns grow along and the roads between places (see sim/roadworks.py)
+        from .roadworks import RoadWorks
+        self.roadworks = RoadWorks(self)
+        self.subsystems.append(self.roadworks)
+        # ... and the villages that were not there when the world was made (see sim/founding.py)
+        from .founding import Founding
+        self.founding = Founding(self)
+        self.subsystems.append(self.founding)
+        # blood on the ground and on the walls: drops, pools, spatter, footprints (see sim/stains.py)
+        from .stains import Stains
+        self.stains = Stains(self)
+        self.subsystems.append(self.stains)
         # fast travel between visited towns, and the time the journey takes (see sim/travel.py)
         from .travel import Travel
         self.travel = Travel(self)
         self.subsystems.append(self.travel)
+        # the horizon: the land and the towns beyond the chunks a browser holds (see sim/farland.py)
+        from .farland import FarLand
+        self.farland = FarLand(self)
+        self.subsystems.append(self.farland)
         # the NPC Display Stand: its field, the people held in it (see sim/display.py)
         from .display import DisplayStands
         self.displays = DisplayStands(self)
         self.subsystems.append(self.displays)
+        # the Breeder: the player's machine that makes babies (see sim/breeder.py) - player-only, nothing to do with the Hollow
+        from .breeder import Breeders
+        self.breeders = Breeders(self)
+        self.subsystems.append(self.breeders)
         # the Hollow: alien hives near the towns, their people, their machines, their ships (see sentient/hollow/)
         from ..hollow.manager import HollowManager
         self.hollow = HollowManager(self)
         self.subsystems.append(self.hollow)
+        # the androids: made people, their heads and parts, the machines heads end up in, the factories and the recyclers (see
+        # sentient/androids/)
+        from ..androids.manager import AndroidManager
+        self.androids = AndroidManager(self)
+        self.subsystems.append(self.androids)
+        # work for hire, notices on the boards, bargains (see econ/hire.py)
+        from ..econ.hire import Hire
+        self.hire = Hire(self)
+        self.call = None                       # (the one the player has on the telephone)
+        # True LLM Mode: the language model as the mind of the people near the player (see ai/agent.py)
+        from ..ai.agent import Minds
+        self.minds = Minds(self)
+        self.subsystems.append(self.minds)
+        self.subsystems.append(self.hire)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})
@@ -226,7 +274,9 @@ class Session:
         progress("Economy", 0.72)
         self.economy.genesis()
         progress("Raising the people", 0.74)
-        self.npcs.genesis(lambda l, f: progress(l, 0.74 + 0.2 * f), only=only)
+        self.npcs.genesis(lambda l, f: progress(l, 0.74 + 0.18 * f), only=only)
+        progress("Switching on the androids", 0.93)
+        self.androids.genesis(only=only)
         progress("Choosing where you wake", 0.95)
         self.player = Player(name=options.get("player_name", "Wanderer"))
         self.player.starter_kit(town["culture"] if town else "hearth", rng)
@@ -249,6 +299,16 @@ class Session:
         _dump(os.path.join(self.dir, "history.json"), self.hist.to_json())
         self.save_lore()
         progress("World ready", 1.0)
+
+    def make_ready(self):
+        """What takes a second or two to work out and is wanted as soon as people look about them: now, while the world is being opened,
+        and not in the middle of a game that would stand still for it."""
+        from ..ai import landscape as LAND
+        for what, fn in (("the plans of the towns about", self.townreg.plan_here), ("the landmarks of the world", lambda: LAND.landmarks(self))):
+            try:
+                fn()
+            except Exception:
+                errors.report(what)
 
     def save_lore(self):
         """lore.json: written when the world is made (and when an older world first gets its lore); it never changes in
@@ -316,6 +376,11 @@ class Session:
         _dump(os.path.join(self.dir, "world.json"), self.meta)
         _dump(os.path.join(self.dir, "player.json"), self.player.to_json())
         _dump(os.path.join(self.dir, "entities.json"), self.entities.to_json())
+        # the chronicle goes on being written: what has happened since, towns founded, rebuilt, grown (only when it has changed)
+        text = writer.dumps(self.hist.to_json())
+        if text != self.__dict__.get("_hist_saved"):
+            writer.write_bytes(os.path.join(self.dir, "history.json"), text)
+            self._hist_saved = text
         for sub in self.subsystems:
             if hasattr(sub, "save"):
                 try:
@@ -339,8 +404,10 @@ class Session:
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=5)
         gc.unfreeze()                  # what this world kept out of the collector's way can be collected again (see _gc_settle)
-        # the map's last view and marker, sent as the map closed just before "Save & quit", go into the save too (the
-        # other messages wait in the inbox as they were; never wait long for a wedged game thread's lock)
+        gc.set_threshold(*GC_USUAL)
+        # the map's last view and marker, sent as the map closed just before "Save & quit", go into the save too, and so does
+        # the last thing moved into a chest or a pocket (the other messages wait in the inbox as they were; never wait long for
+        # a wedged game thread's lock)
         if self.lock.acquire(timeout=2.0):
             try:
                 keep = []
@@ -350,7 +417,7 @@ class Session:
                     except queue.Empty:
                         break
                     msg = item[1]
-                    if isinstance(msg, dict) and msg.get("t") in ("map_view", "map_marker", "map_bookmark"):
+                    if isinstance(msg, dict) and msg.get("t") in ("map_view", "map_marker", "map_bookmark", "inv"):
                         try:
                             self._handle(item[0], msg)
                         except Exception:
@@ -382,6 +449,18 @@ class Session:
         gc.unfreeze()
         gc.collect()
         gc.freeze()
+        gc.set_threshold(GC_LATE, 20, 1000000)
+
+    @staticmethod
+    def _gc_spare():
+        """The collections in between, in the time left over between two ticks and never in the middle of one: over what was made since
+        the last time only (a millisecond or so), and what is still wanted joins what the settling left out of the way.  (Left to itself
+        the collector soon walked everybody who had come into the world since the last settling, again and again - up to 150 ms with a
+        brawl going on - and found nothing: what the game drops is freed at once, by its count.  The odd ring of things that keep each
+        other alive waits for the next settling.)"""
+        if gc.get_count()[0] > GC_SOON:
+            gc.collect(0)
+            gc.freeze()
 
     def _loop(self):
         try:
@@ -392,7 +471,11 @@ class Session:
         while self.running:
             now = time.perf_counter()
             if now < nxt:
-                time.sleep(min(0.01, nxt - now))
+                if nxt - now > 0.004:
+                    self._gc_spare()
+                    now = time.perf_counter()
+                if now < nxt:
+                    time.sleep(min(0.01, nxt - now))
                 continue
             nxt += TICK
             if now - nxt > 0.5:
@@ -438,6 +521,20 @@ class Session:
                 p = self.player
                 self.app.broadcast({"t": "hud", "hud": p.hud(), "clock": self.clock.state(), "weather": self.weather.state(p.pos)})
             return
+        pl = self.parley
+        if pl.on:
+            # a word with somebody: nothing else in the world moves until the window is shut (ai/parley.py)
+            try:
+                pl.step(dt)
+            except Exception:
+                errors.report("a conversation")
+                pl.on = False
+            if self.outbox_blocks:
+                blocks, self.outbox_blocks = self.outbox_blocks, []
+                self.app.broadcast({"t": "blocks", "list": blocks})
+            if self.tick_n % 2 == 0:
+                self._send_entities()
+            return
         self.clock.advance(dt)
         p = self.player
         # player physiology
@@ -452,7 +549,8 @@ class Session:
         if p.gamemode == "creative":
             p.hold_full()
         for e in ev:
-            self.notify("body", e)
+            self.notify("body", {"cough": "You cough. There is blood in it.", "faint": "You black out.", "wake": "You come round.",
+                                 "vomit": "You are sick."}.get(e, e))
         self.entities.step(dt)
         self._pickups()
         for sub in self.subsystems:
@@ -481,6 +579,10 @@ class Session:
                 self._gc_settle()              # the save has stopped the game a moment already: collect in the same pause
             except Exception:
                 errors.report("settling the garbage collector")
+            self._gc_t = time.time()
+        elif time.time() - self._gc_t > GC_EVERY:
+            self._gc_t = time.time()           # (no autosave: once in a long while all the same)
+            self._gc_settle()
 
     def _on_chunk(self, ch):
         self._chunk_q.put(ch)
@@ -495,7 +597,16 @@ class Session:
         self.inbox.put((conn, msg))
 
     def on_disconnect(self, conn):
-        pass
+        if self.parley.on and self.parley.conn is conn:
+            self.inbox.put((None, {"t": "npc_bye"}))        # (the window went with the browser: the world is not left holding its breath)
+
+    def _m_npc_bye(self, conn, msg):
+        """The conversation is over: every window is shut."""
+        n = self.npcs.active.get(self.parley.id) if self.parley.on else None
+        self.parley.close()
+        if n is not None:
+            self.minds.talk_over(n)
+        self.call = None
 
     def send(self, conn, msg):
         if conn and conn.get("ws"):
@@ -526,7 +637,7 @@ class Session:
         conn["player"] = self.player.id
         self.send(conn, {"t": "welcome", "world": self.meta["name"], "seed": self.seed, "size": self.wm.size,
                          "player": self.player_state(), "clock": self.clock.state(), "weather": self.weather.state(self.player.pos),
-                         "sea": 47, "height": H, "view": self.view_distance, "favorite": self.player.favorite_npc})
+                         "sea": 47, "height": H, "gen": int(getattr(self.wm, "worldgen", 1) or 1), "view": self.view_distance, "favorite": self.player.favorite_npc})
         self.send(conn, {"t": "inv", "inv": self.player.inv.to_json(), "outfit": self.player.outfit, "hotbar": self.player.hotbar,
                          "wallet": self.player.wallet, "grid": self.player.grid})
         for sub in self.subsystems:
@@ -630,6 +741,13 @@ class Session:
             except (KeyError, TypeError, ValueError, OverflowError):
                 return
             self.displays.place_from_capsule(conn, cell, msg.get("id"))
+        elif op == "breeder":
+            # J at the Breeder: the chosen capsule's person into the slot their sex fits (sim/breeder.py)
+            try:
+                cell = (int(msg["x"]), int(msg["y"]), int(msg["z"]))
+            except (KeyError, TypeError, ValueError, OverflowError):
+                return
+            self.breeders.place_from_capsule(conn, cell, msg.get("id"))
         elif op == "hdev":
             # J at one of the Hollow's devices: the chosen capsule's person into a free slot (hollow/devices.py)
             try:
@@ -643,6 +761,12 @@ class Session:
         p = self.player
         return {"id": p.id, "name": p.name, "pos": p.pos, "yaw": p.yaw, "pitch": p.pitch, "hud": p.hud(), "party": p.party,
                 "tags": p.tags, "home": p.home, "gamemode": p.gamemode}
+
+    def jumped(self):
+        """The player has been set down somewhere else at one stroke (a journey, the waypoint, an admin's jump).  What their browser has
+        sent of where they are before it heard of that is old news when it gets here (_m_input) - and with it (it flies through walls:
+        anything goes) they would be back where they came from."""
+        self.player.jump = time.monotonic()
 
     def _m_input(self, conn, msg):
         p = self.player
@@ -659,6 +783,10 @@ class Session:
         # basic validation: no teleporting (except admin noclip), not inside solid blocks
         dx, dy, dz = x - p.pos[0], y - p.pos[1], z - p.pos[2]
         dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+        if getattr(p, "jump", None) is not None:
+            if dist > 12 and time.monotonic() - p.jump < 4.0:
+                return                                   # (sent before it knew: jumped)
+            p.jump = None
         admin = bool(msg.get("noclip"))
         if dist > 12 and not admin and not msg.get("respawn"):
             self.send(conn, {"t": "correct", "pos": p.pos})
@@ -725,6 +853,7 @@ class Session:
             # (a NaN or an infinity here would go into every message about the player)
             if to and all(math.isfinite(v) for v in to):
                 self.player.pos = to
+                self.jumped()
                 self.send(conn, {"t": "correct", "pos": self.player.pos})
         elif cmd == "save":
             self.save()
@@ -754,6 +883,8 @@ class Session:
                 rec.append(self.world.client_tile(tile))      # an NPC Display Stand: its settings and occupant
             elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
                 rec.append(self.world.client_tile(tile))      # a Hollow device: its state, occupants and looks
+            elif tile and B.FURNITURE[bid] == "amount":
+                rec.append(self.world.client_tile(tile))      # an android's machine, or a bin of parts
             out.append(rec)
         if out:
             self.send(conn, {"t": "blocks", "list": out})
@@ -763,7 +894,7 @@ class Session:
         if not self._reach_ok(x, y, z):
             return self.resync_cells(conn, [(x, y, z)])
         bid = self.world.get(x, y, z)
-        if not bid or bid == b("bedrock") or B.IS_LIQUID[bid]:
+        if not bid or bid == b("bedrock") or B.IS_LIQUID[bid] and not B.WET[bid]:
             return self.resync_cells(conn, [(x, y, z)])
         meta = self.world.get_meta(x, y, z)
         held = self.player.held()
@@ -800,9 +931,11 @@ class Session:
             for it in tile["inv"]:
                 if it:
                     drops.append(it)
-        self.world.set(x, y, z, 0, 0, cause)
+        self.world.set(x, y, z, b("water") if B.WET[bid] else 0, 0, cause)     # (what grew under water: the water is still there)
         # things standing on top fall off (flowers, torches, crops, snow)
         above = self.world.get(x, y + 1, z)
+        if above and B.WET[bid] and above == bid:
+            self.break_block(x, y + 1, z, cause, None, actor_pos)              # (a frond cut through at the foot)
         if above and (B.SHAPE[above] in ("cross", "crop", "torch", "candle", "layer", "carpet", "lantern") or above == b("sugarcane")):
             self.break_block(x, y + 1, z, cause, None, actor_pos)
         owner = tile.get("owner") if tile else None
@@ -890,9 +1023,17 @@ class Session:
                 return False
         if hasattr(self, "npcs") and B.SOLID[bid] and self.npcs.occupies(x, y, z):
             return False
+        below = self.world.get(x, y - 1, z)
+        if below and B.BLOCKS[below].get("kit") and KIT.BY_KIND[B.BLOCKS[below]["kit"]]["tall"]:
+            return False                            # (the upper half of a wardrobe, a statue, a street lamp)
         f = facing_from_yaw(yaw)
         meta = 0
-        if shape == "stairs":
+        if shape == "kit":
+            meta = self._kit_stands(x, y, z, KIT.BY_KIND[B.BLOCKS[bid]["kit"]], f, face)
+            if meta is None:
+                return False
+            meta |= (int((inst or {}).get("v") or 0) & 63) << 2
+        elif shape == "stairs":
             meta = f
             if hit and hit[1] - y > 0.5 and face not in (1,):
                 meta |= 4
@@ -949,12 +1090,43 @@ class Session:
                 tile["by"] = actor[1]                     # theirs to write on (interact.py sign_write)
         if bid == B.DISPLAY_STAND and getattr(self, "displays", None) is not None:
             tile = self.displays.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/display.py)
+        if bid == B.BREEDER and getattr(self, "breeders", None) is not None:
+            tile = self.breeders.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/breeder.py)
+        if B.FURNITURE[bid] == "amount" and getattr(self, "androids", None) is not None:
+            tile = self.androids.new_tile(bid, actor, meta)  # a machine a head goes in, a dock, a bin of parts (androids/manager.py)
         if B.SHAPE[bid] == "crop":
             meta = 0
         self._knock_out(x, y, z, cur, bid)
         self.world.set(x, y, z, bid, meta, actor, tile=tile)
         self._after_place(x, y, z, bid, meta, actor)
         return True
+
+    def _kit_stands(self, x, y, z, d, f, face):
+        """Which way a furnishing set down here looks (its front, 0-3), or None: it cannot stand, or hang, here."""
+        w = self.world
+        if d["tall"]:
+            up = w.get(x, y + 1, z)
+            if up is None or up and not B.REPLACEABLE[up]:
+                return None
+        if d["mount"] == "wall":
+            # against the wall it was put to; else against whichever there is, the one behind it as one looks first
+            first = {2: 0, 3: 2, 4: 3, 5: 1}.get(face)
+            for q in dict.fromkeys(([first] if first is not None else []) + [(f + 2) & 3, (f + 3) & 3, (f + 1) & 3, f]):
+                dx, dz = B.DIRS[q]
+                wall = w.get(x - dx, y, z - dz)
+                if wall and B.SOLID[wall] and B.SHAPE[wall] not in ("kit", "carpet", "layer"):
+                    return q
+            return None
+        if d["mount"] == "ceiling":
+            up = w.get(x, y + 1, z)
+            if not up or not (B.SOLID[up] or B.BLOCKS[up].get("kit")):
+                return None
+        elif d["mount"] == "top":
+            under = w.get(x, y - 1, z)
+            kd = B.BLOCKS[under].get("kit") if under else None
+            if not under or not (kd and KIT.BY_KIND[kd]["top"] or not kd and B.SOLID[under]):
+                return None
+        return (f + 2) & 3                          # (its front to whoever puts it down)
 
     def _knock_out(self, x, y, z, cur, bid):
         """Block bid is going into (x, y, z), where cur is: a flower with genes of its own standing there (planted, or
@@ -1001,9 +1173,14 @@ class Session:
         elif tile and tile.get("type") == "display" and bid == B.DISPLAY_STAND:
             # an NPC Display Stand (only on the stand itself: a block set over one keeps its old tile until cleared)
             self.outbox_blocks[-1].append(self.world.client_tile(tile))
+        elif tile and tile.get("type") == "breeder" and bid == B.BREEDER:
+            # the Breeder machine (only on the machine itself: a block set over one keeps its old tile until cleared)
+            self.outbox_blocks[-1].append(self.world.client_tile(tile))
         elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
             # a Hollow device (only on its own anchor block): drawn as it is, not empty until its next state push
             self.outbox_blocks[-1].append(self.world.client_tile(tile))
+        elif tile and B.FURNITURE[bid] == "amount":
+            self.outbox_blocks[-1].append(self.world.client_tile(tile))      # an android's machine (and whose head is in it), a bin of parts
 
     def _on_tile(self, x, y, z, tile):
         """A tile browsers show changed without its block (a sign's words): sent with its block, like an edit."""
@@ -1029,9 +1206,12 @@ class Session:
             if e.pickup_delay > 0:
                 continue
             had = e.item["n"]
+            by = SPOILS.body_by(self.npcs, e) if WG.is_weapon(e.item) and e.owner != p.id else None
             left = p.inv.add(e.item)
             if left is None:
                 self.entities.remove(e.id)
+                if by is not None:
+                    SPOILS.robbed(self.npcs, p.id, e.item, by, self.npcs.now())       # (and there may be people about who knew them)
                 if e.owner and e.owner != p.id:
                     self.npcs.witness_theft(p.id, e.owner, e.item, p.pos)
                 self.app.broadcast({"t": "pickup", "id": e.id, "by": p.id, "k": e.item["k"], "n": e.item["n"]})
@@ -1049,6 +1229,8 @@ class Session:
         if not d:
             return
         p = self.player
+        if msg and msg.get("sneak") and msg.get("x") is not None and self.interact.use_item(conn, inst, msg):
+            return                                          # (crouching: it is set down on what they point at, not eaten)
         if d.get("food") or d.get("potion"):
             ev = p.body.consume(d.get("food"), d.get("potion"))
             inst["n"] -= 1
@@ -1080,7 +1262,13 @@ class Session:
             n = max(1, min(int(msg.get("n", 1)), int(d.get("stack", 64) or 64)))
         except (TypeError, ValueError):
             n = 1
-        left = p.inv.add(I.make(k, n))
+        kit = d.get("block") and B.BLOCKS[d["block"]].get("kit")
+        if kit:
+            try:
+                v = max(0, min(63, int(msg.get("v") or 0)))
+            except (TypeError, ValueError):
+                v = 0
+        left = p.inv.add(I.piece(d["block"], v, n) if kit else I.make(k, n))
         if left:
             self.send(conn, {"t": "notify", "kind": "info", "text": "Your pack is full."})
         self.push_inventory(conn)
@@ -1125,8 +1313,10 @@ class Session:
     def _throw(self, it):
         p = self.player
         dx, dz = -math.sin(p.yaw), -math.cos(p.yaw)
-        self.entities.drop(it, (p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6), (dx * 4.5, 2.5, dz * 4.5), owner=None,
-                           delay=1.2, thrown_by=p.id)
+        e = self.entities.drop(it, (p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6), (dx * 4.5, 2.5, dz * 4.5), owner=None,
+                               delay=1.2, thrown_by=p.id)
+        if WG.is_weapon(it):
+            SPOILS.put_down(self.npcs, p.id, e, self.npcs.now())      # (somebody may have asked for it back)
 
     def send_waypoint(self, conn=None):
         msg = {"t": "waypoint", "pos": self.player.waypoint}
@@ -1170,6 +1360,7 @@ class Session:
             return self.send(conn, {"t": "notify", "kind": "info", "text": "There's no room to stand at your waypoint."})
         p.pos = at
         p.vel = [0.0, 0.0, 0.0]
+        self.jumped()
         self.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
         self.send(conn, {"t": "fx", "kind": "waypoint_tp", "pos": p.pos})
 
@@ -1182,6 +1373,7 @@ class Session:
             p.pos = at                                  # back at the waypoint
         elif p.spawn:
             p.pos = list(p.spawn)
+        self.jumped()
         self.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
 
     # ------------------------------------------------------------------ snapshots
@@ -1379,7 +1571,24 @@ class Session:
         return {"tick_ms": round(self.perf["tick_ms"], 2), "ticks": self.perf["ticks"], "chunks": len(self.world.chunks),
                 "pending": len(self.world.pending), "gen": self.world.generated_count,
                 "gen_ms": round(1000 * self.world.gen_time / max(1, self.world.generated_count), 1),
-                "pool": self.world.pool_kind, "entities": len(self.entities.items)}
+                "pool": self.world.pool_kind, "entities": len(self.entities.items), "town": self._town_debug(),
+                "far": [len(self.farland.done), len(self.farland.wanted), len(self.farland.making)]}
+
+    def _town_debug(self):
+        """For the overlay: the town the player stands in - its hours (sim/townlife.py), and what it is building."""
+        try:
+            t = self.townreg.town_at(self.player.pos[0], self.player.pos[2])
+            if t is None:
+                return None
+            st = self.townreg.state.get(t["id"]) or {}
+            out = self.life.debug(t["id"])
+            out["name"] = t["name"]
+            out["sites"] = [[p.get("kind") or "?", round(float(p.get("progress") or 0.0), 2), p.get("reason")] for p in (st.get("projects") or [])[:4]]
+            out["ways"] = [[w["name"], w.get("status"), int(w.get("n", 0)), len(w["c"])] for w in list(st.get("lanes") or ())[:3] + list(st.get("road_plans") or ())[:2]]
+            return out
+        except Exception:
+            errors.report("the overlay: the town")
+            return None
 
     # -- hidden peoples (generation 2): their towns are off every map until someone finds them --------------------
     def town_known(self, t):
@@ -1414,7 +1623,7 @@ class Session:
         if not hasattr(self, "_map_png"):
             grid = self.wm.grid
             towns = [{"x": t["x"], "z": t["z"], "type": t["type"], "destroyed": t["destroyed"]} for t in self.known_towns()]
-            self._map_png = map_png_bytes(grid, towns) if grid else b""
+            self._map_png = map_png_bytes(grid, towns, soft=int(getattr(self.wm, "worldgen", 1) or 1) >= 4) if grid else b""
         return self._map_png
 
     def _map_town(self, t):
@@ -1439,7 +1648,7 @@ class Session:
 
     def map_info(self):
         return {"size": self.wm.size, "towns": [self._map_town(t) for t in self.known_towns()],
-                "roads": [{"pts": r["pts"], "mat": r["mat"]} for r in self.wm.roads],
+                "roads": [{"pts": r["pts"], "mat": r["mat"]} for r in self.wm.roads] + self.roadworks.on_map(),
                 "rivers": [{"pts": r["pts"], "w": r["w"]} for r in self.wm.rivers],
                 "civs": [{"id": c["id"], "name": c["name"], "color": c["color"], "culture": c["culture"], "fallen": c.get("fallen")}
                          for c in self.hist.civs if not c.get("hidden") or c.get("discovered")],
@@ -1451,7 +1660,9 @@ class Session:
 
 # the great works a town's map entry names (generation 3)
 LANDMARKS = ("castle", "stadium", "biodome", "sky_needle", "grand_arch", "capitol", "great_temple", "noble_palace", "arcology",
-             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple")
+             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple",
+             "great_tower", "great_twins", "great_spire", "great_basilica", "great_cathedral", "great_station", "great_ziggurat", "great_tree",
+             "great_gate", "great_wreck", "great_colossus", "great_works")
 
 
 # ---------------------------------------------------------------------------
@@ -1560,6 +1771,8 @@ def block_drops(bid, meta, tile, tool, rng):
         return [I.make("honeycomb", 1 + rng.randint(0, 2))]
     if name == "scrap_heap":
         return [I.make("scrap_metal", 2 + rng.randint(0, 3))] + ([I.make("gear")] if rng.random() < 0.2 else [])
+    if B.BLOCKS[bid].get("kit"):
+        return [I.piece(bid, (meta or 0) >> 2)]
     key = "b:" + name
     if I.get(key):
         return [I.make(key)]

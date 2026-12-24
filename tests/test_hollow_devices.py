@@ -117,7 +117,7 @@ const reg = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/reg.json'), 'utf8'));
 const out = {};
 const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
 // ---- a stand-in world
-const H = 128;
+const H = 192;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 function makeWorld() {
   const chunks = new Map();
@@ -261,12 +261,21 @@ try {
   out.built = built;
   out.errors1 = [...D._errs.keys()];
   // nothing new is made while they animate (materials and geometries carry a running id)
-  const m0 = new THREE.MeshBasicMaterial().id, g0 = new THREE.BufferGeometry().id;
-  for (const [k, x, y, z] of placed) { cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 10); }
-  const m1 = new THREE.MeshBasicMaterial().id, g1 = new THREE.BufferGeometry().id;
-  out.alloc = { materials: m1 - m0 - 1, geometries: g1 - g0 - 1 };
+  // (a machine freed while the camera was far off is built again as it comes near: that is over before the counting begins)
+  const by = {};
+  let made = 0, madeM = 0;
+  for (const [k, x, y, z] of placed) {
+    cam.position.set(x + 0.5, y + 1.6, z + 4); cam.updateMatrixWorld(); frames(D, cam, 40);
+    const a0 = new THREE.BufferGeometry().id, b0 = new THREE.MeshBasicMaterial().id;
+    frames(D, cam, 30);
+    const n = new THREE.BufferGeometry().id - a0 - 1, m = new THREE.MeshBasicMaterial().id - b0 - 1;
+    if (n || m) by[k] = [n, m];
+    made += n; madeM += m;
+  }
+  out.alloc = { materials: madeM, geometries: made, by };
   // the light rule: every glow strength, frame to frame, while the hive's power fails and returns and states jump
   let maxD = 0, worst = '';
+  const over = {};
   const watch = [];
   for (const d of D.devs.values()) {
     if (!d.vis) continue;
@@ -278,9 +287,9 @@ try {
   }
   const prev = watch.map(([, ref, key, , dv]) => (key ? ref[key] : Float32Array.from(ref, (v) => v * (dv && typeof dv.uI === 'number' ? dv.uI : 1))));
   const sample = () => watch.forEach(([name, ref, key, , dv], i) => {
-    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; return; }
+    if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > 0.25) over[name] = Math.max(over[name] || 0, +dd.toFixed(3)); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; return; }
     const I = dv && typeof dv.uI === 'number' ? dv.uI : 1;                 // (an instance's light: its colour times its mesh's strength)
-    for (let k = 0; k < ref.length; k++) { const v = ref[k] * I, dd = Math.abs(v - prev[i][k]); if (dd > maxD) { maxD = dd; worst = name; } prev[i][k] = v; }
+    for (let k = 0; k < ref.length; k++) { const v = ref[k] * I, dd = Math.abs(v - prev[i][k]); if (dd > 0.25) over[name] = Math.max(over[name] || 0, +dd.toFixed(3)); if (dd > maxD) { maxD = dd; worst = name; } prev[i][k] = v; }
   });
   const gx = placed.reduce((a, p) => a + p[1], 0) / placed.length, gz = placed.reduce((a, p) => a + p[3], 0) / placed.length;
   cam.position.set(gx, 44, gz + 8); cam.lookAt(gx, 40, gz); cam.updateMatrixWorld();
@@ -321,7 +330,7 @@ try {
     frames(D, cam, 90, 1 / 60, () => { if (dead.vis) for (const o of [dead.vis.grp, dead.vis.att]) o.traverse((q) => { const dv = q.userData.dv; if (dv) for (const k of ['uI', 'uInner', 'uGlowI']) if (dv[k] > most) most = dv[k]; }); });
     R.dead = { built: !!dead.vis, most: +most.toFixed(3) };
   }
-  out.flash = { maxDelta: +maxD.toFixed(3), worst, watched: watch.length };
+  out.flash = { maxDelta: +maxD.toFixed(3), worst, watched: watch.length, over };
   // and disposed: nothing left in the scene from the devices, every device forgotten
   const before = g.scene.children.length;
   D.dispose();
@@ -433,6 +442,18 @@ try {
     R.drop = { twice, n: seen.length, from: seen.length ? +seen[0][0].toFixed(2) : null, low: seen.length ? +Math.min(...seen.map((q) => q[1])).toFixed(2) : null,
       off: thru.length ? +Math.max(...thru.map((q) => Math.abs(q[0]))).toFixed(3) : null, gap: thru.length ? Math.min(...thru.map((q) => q[2])) : null, left: !!gu.fall };
     R.after = hole(); R.again = set() === still; R.size = +worst.toFixed(6);
+    // its shapes are let go of when they are its own; a weapon, a round, an android's part share theirs, and a model's record
+    // on them is not copied
+    const gulp = (shared) => {
+      const q = thing('g' + shared, 5.0, [1, 0, 0]), m = q.model.group; let freed = 0, read = 0;
+      m.geometry.addEventListener('dispose', () => { freed++; });
+      if (shared) m.userData = { free() {}, weapon: { toJSON() { read++; return {}; } } };
+      const ud = m.userData;
+      gu.item = q; D._gulletGulp([5.5, 41, 12.5]);
+      const fell = !!gu.fall; g.entities.map.delete(q.id); D._gulletDrop(gu); gu.item = null;
+      return [fell, freed, read, m.userData === ud];
+    };
+    R.shapes = [gulp(0), gulp(1)];
   }
   const bc = D.beltChunks.get('0,0');
   const n0 = bc && bc.vis ? bc.vis.mesh.count : 0;
@@ -750,7 +771,7 @@ def main():
     tmp = tempfile.mkdtemp(prefix="hollow_devices_")
     try:
         three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-        for sub in ("", "hollow"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):
@@ -844,6 +865,8 @@ def main():
         check(bl["moved"] > 1.0 and abs(bl["stopped"]) < 0.01, "the tread runs at the belts' pace with power and stops without it (%s)" % bl)
         check(bl["gullet"] == 1 and bl["gulletBuilt"], "the gullet is drawn (%s)" % bl)
         gi = res["intake"]
+        check(gi["shapes"] == [[True, 1, 0, True], [True, 0, 0, True]], "a thing swallowed lets go of shapes of its own, never of those a "
+              "weapon, a round or an android's part shares with every other, whose model record is not copied (%s)" % gi["shapes"])
         check(sorted(gi["mats"]) == ["bone", "chitin"] and gi["glow"] == 0, "the belts' intake is bone and chitin in two draws - no flesh, no throat, no glow (%s)" % gi["mats"])
         check(gi["size"] < 1e-5 and gi["stirred"] == 0 and gi["shut"] < 0.02 and gi["reach"] <= 0.5 and gi["reachOpen"] <= 0.5,
               "... nothing on it pulses or changes size; shut and still for ten seconds with nothing coming, inside its block shut and open (%s)" % gi)

@@ -3,6 +3,7 @@
 // first-person controller collides like the server and NPCs do.
 
 export const N = 0, E = 1, S = 2, W = 3;
+export const WORLD_H = 192;            // the height of the world in blocks (sentient/world/chunk.py H)
 export const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 export const PANEL = 3 / 16;
 
@@ -10,7 +11,16 @@ export const PANEL = 3 / 16;
 export const T = {
   n: 0, shape: [], solid: null, opaque: null, light: null, pass: null, fenceLike: null, liquid: null, replaceable: null,
   climb: null, leaves: null, name: [], tint: null, station: null, furniture: [], cross: null,
+  pane: null,       // a pane of glass: a shot goes through it (web/js/player.js, weapons/index.js), as it does on the server
+  kit: [],          // the kind of a kit piece (sentient/world/kit.py), or null
+  vt: [],           // ... and what its variant says: a people and class, a material, a colour, a dish...
+  boxes: [],        // ... its collision boxes, facing north
+  tall: null,       // ... two cells high: it stands in its own cell and the one above it
+  top: null,        // the height (in sixteenths) of the surface things stand on: a table's top, a slab's; 16 where nothing says less
+  mount: [], conn: [], pair: null, wall: null,
 };
+
+const PANE = /^((hex_|stained_)?glass(_tinted|_blue|_teal|_railing)?|window_frame|steel_window)$/;
 
 export function setup(blocks) {
   const n = blocks.length;
@@ -19,8 +29,16 @@ export function setup(blocks) {
   T.name = blocks.map((b) => b.name);
   T.furniture = blocks.map((b) => b.furniture);
   T.solid = new Uint8Array(n); T.opaque = new Uint8Array(n); T.light = new Uint8Array(n); T.pass = new Uint8Array(n);
-  T.fenceLike = new Uint8Array(n); T.liquid = new Uint8Array(n); T.replaceable = new Uint8Array(n); T.climb = new Uint8Array(n);
-  T.leaves = new Uint8Array(n); T.tint = new Uint8Array(n); T.station = new Uint8Array(n); T.cross = new Uint8Array(n);
+  T.fenceLike = new Uint8Array(n); T.liquid = new Uint8Array(n); T.wet = new Uint8Array(n); T.replaceable = new Uint8Array(n); T.climb = new Uint8Array(n);
+  T.kit = blocks.map((b) => b.kit || null);
+  T.model = blocks.map((b) => (b.station ? 'st_' + b.name : b.shape === 'bed' ? 'bed' : null));      // older blocks drawn by a model (kit/old.js)
+  T.bedCol = blocks.map((b) => (b.shape === 'bed' ? b.color : null));
+  T.vt = blocks.map((b) => b.vt || 'style');
+  T.boxes = blocks.map((b) => b.boxes || null);
+  T.mount = blocks.map((b) => b.mount || null);
+  T.conn = blocks.map((b) => b.conn || '');
+  T.tall = new Uint8Array(n); T.top = new Uint8Array(n).fill(16); T.pair = new Uint16Array(n); T.wall = new Uint8Array(n);
+  T.leaves = new Uint8Array(n); T.tint = new Uint8Array(n); T.station = new Uint8Array(n); T.cross = new Uint8Array(n); T.pane = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     const b = blocks[i];
     T.solid[i] = b.solid ? 1 : 0;
@@ -28,13 +46,20 @@ export function setup(blocks) {
     T.light[i] = b.light || 0;
     T.pass[i] = b.pass === 'opaque' ? 1 : b.pass === 'cutout' ? 2 : b.pass === 'blend' ? 3 : 0;
     T.fenceLike[i] = ['fence', 'wall', 'pane', 'gate'].includes(b.shape) ? 1 : 0;
-    T.liquid[i] = b.shape === 'liquid' ? 1 : 0;
+    T.liquid[i] = b.shape === 'liquid' || b.wet ? 1 : 0;        // (what grows under water stands in it: its cell is water)
+    T.wet[i] = b.wet ? 1 : 0;
     T.replaceable[i] = b.replaceable ? 1 : 0;
     T.climb[i] = b.climb ? 1 : 0;
     T.leaves[i] = (b.tags || []).includes('leaves') ? 1 : 0;
     T.tint[i] = b.tint === 'grass' ? 1 : b.tint === 'foliage' ? 2 : b.tint === 'water' ? 3 : 0;
     T.station[i] = b.station ? 1 : 0;
     T.cross[i] = ['cross', 'crop'].includes(b.shape) ? 1 : 0;
+    T.pane[i] = PANE.test(b.name) ? 1 : 0;
+    T.tall[i] = b.tall ? 1 : 0;
+    T.pair[i] = b.pair || 0;
+    if (b.shape === 'kit') T.top[i] = b.mount === 'floor' && b.boxes ? Math.min(16, Math.round(b.top || 16)) : 16;
+    else if (b.shape === 'chest') T.top[i] = 14;
+    T.wall[i] = b.fin || 0;            // a wall or floor whose room side can be finished (blocks.py FINISHABLE); 2: an inner wall, finished all round
   }
 }
 
@@ -45,6 +70,21 @@ function sideBox(side, thick) {
   return [0, 0, 0, thick, 1, 1];
 }
 
+// the half of a cell against one of its sides, between two heights; and the space two boxes share
+function half(side, y0, y1) {
+  if (side === N) return [0, y0, 0, 1, y1, 0.5];
+  if (side === S) return [0, y0, 0.5, 1, y1, 1];
+  if (side === E) return [0.5, y0, 0, 1, y1, 1];
+  return [0, y0, 0, 0.5, y1, 1];
+}
+const meet = (a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1]), Math.max(a[2], b[2]), Math.min(a[3], b[3]), Math.min(a[4], b[4]), Math.min(a[5], b[5])];
+
+// boxes given facing north, turned to a facing (sentient/world/kit.py kit_boxes: the same)
+export function turnBoxes(bx, f) {
+  if (!f || !bx) return bx || [];
+  return bx.map(([x0, y0, z0, x1, y1, z1]) => (f === 1 ? [1 - z1, y0, x0, 1 - z0, y1, x1] : f === 2 ? [1 - x1, y0, 1 - z1, 1 - x0, y1, 1 - z0] : [z0, y0, 1 - x1, z1, y1, 1 - x0]));
+}
+
 export function connects(nid) {
   if (nid <= 0 || nid >= T.n) return false;
   if (T.fenceLike[nid]) return true;
@@ -53,6 +93,23 @@ export function connects(nid) {
 
 const FULL = [[0, 0, 0, 1, 1, 1]];
 const cache = new Map();
+const tops = new Map();
+
+// how far below the top of its cell the surface of what is there lies, in sixteenths: a cup set on a table is drawn that much
+// lower (kit pieces mounted on "top": their cell is the one above).  0 on a full block, and where there is nothing to stand on
+export function sinkInto(id, meta) {
+  if (!id || !T.solid[id] || T.tall[id]) return 0;
+  const key = id * 256 + (meta & 255);
+  let r = tops.get(key);
+  if (r === undefined) {
+    let hi = 0;
+    if (T.kit[id]) hi = T.top[id] / 16;
+    else if (!T.fenceLike[id]) for (const b of collisionBoxes(id, meta, null)) hi = Math.max(hi, b[4]);
+    r = hi > 0 && hi < 1 ? Math.round((1 - hi) * 16) : 0;
+    tops.set(key, r);
+  }
+  return r;
+}
 
 // nb(dx, dz) -> neighbour block id at the same y (fence connections)
 export function collisionBoxes(id, meta, nb) {
@@ -85,17 +142,18 @@ function fenceBoxes(id, sh, nb) {
 
 function computeBoxes(id, sh, meta) {
   switch (sh) {
+    case 'kit': return turnBoxes(T.boxes[id], meta & 3);
+    case 'hull': return T.boxes[id] || [];                        // (a machine of a reclamation plant, a belt: blocks.py PLANT_BLOCKS)
     case 'slab': return (meta & 1) ? [[0, 0.5, 0, 1, 1, 1]] : [[0, 0, 0, 1, 0.5, 1]];
     case 'stairs': {
       const f = meta & 3, up = meta & 4;
       const y0 = up ? 0.5 : 0, y1 = up ? 1 : 0.5, sy0 = up ? 0 : 0.5, sy1 = up ? 0.5 : 1;
       const base = [0, y0, 0, 1, y1, 1];
-      let step;
-      if (f === N) step = [0, sy0, 0, 1, sy1, 0.5];
-      else if (f === S) step = [0, sy0, 0.5, 1, sy1, 1];
-      else if (f === E) step = [0.5, sy0, 0, 1, sy1, 1];
-      else step = [0, sy0, 0, 0.5, sy1, 1];
-      return [base, step];
+      const step = half(f, sy0, sy1), corner = (meta >> 3) & 7;
+      if (corner === 0 || corner > 4) return [base, step];
+      const side = half((f + (corner & 1 ? 3 : 1)) & 3, sy0, sy1);
+      if (corner > 2) return [base, meet(step, side)];                    // an outer corner: the quarter both halves share
+      return [base, step, meet(half((f + 2) & 3, sy0, sy1), side)];       // an inner one: the step and the quarter behind it
     }
     case 'farmland': return [[0, 0, 0, 1, 15 / 16, 1]];
     case 'carpet': return [[0, 0, 0, 1, 1 / 16, 1]];

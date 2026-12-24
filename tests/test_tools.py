@@ -135,7 +135,7 @@ def main():
         # ---- the chain on a hook
         n = None
         for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)):
-            if o.alive and o.age >= 20 and not o.d.get("party") and not o.sleeping:
+            if o.alive and o.age >= 20 and not o.d.get("party") and not o.sleeping and not o.d.get("android"):
                 n = o
                 break
         c = nav.nearest_standable(w, int(math.floor(n.pos[0] + 1.2)), int(math.floor(n.pos[1])), int(math.floor(n.pos[2])), 2)

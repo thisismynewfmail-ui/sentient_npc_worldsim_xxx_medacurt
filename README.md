@@ -6,7 +6,7 @@ near you in full detail, far away in background processes — in a dark, mechani
 centuries of generated history and realistic biological and social topics and explicit mechanics.
 
 The game is a local Python server (simulation, AI, world generation) with an HTML/WebGL client
-(rendering, first-person play, UI). No third-party Python packages are needed.
+(rendering, first-person play, UI). Utilize any 3rd party libraries or dependencies needed an include them within a "requirements.txt".
 
 ## Play
 
@@ -39,7 +39,7 @@ them, use rougher words and rawer distress; off, they say the plain versions.
 | Jump / swim up | Space | Interact (talk, open, use) | E / right mouse |
 | Sprint | Left Shift | Attack / break | left mouse |
 | Crouch / sneak | C / Left Alt | Use item / place block (hold to keep placing) | right mouse / F |
-| Inspect NPC (inventory, mind, body) | F2 | Read thoughts | R |
+| Inspect NPC (inventory, mind, body) | F2 | Read thoughts (reload, with a gun in hand) | R |
 | Admin top-down view | F6 | Debug overlay | F7 |
 | Full NPC debug (anywhere) | F10 | Screenshot | F9 |
 | Creative mode | F4 | Capsule: catch / set down a person (creative) | J |
@@ -51,6 +51,7 @@ them, use rougher words and rawer distress; off, they say the plain versions.
 | Journal & news | J | Stock exchange | K |
 | NPC Display Stand: put someone in (creative) | J at the plate, a capsule chosen | Display Stand settings | right mouse / E on the plate |
 | Draw / holster weapon | H | Chat / speak | T / Enter |
+| Fire (hold: automatic) / strike | left mouse | Aim down the sights (a gun in hand) | right mouse |
 | Hotbar | 1–9, wheel | Drop item | Q |
 
 ## The interface
@@ -109,6 +110,11 @@ unlock it, and it is a wall to anyone without the key - people still let themsel
 workplace and lock up behind them. Someone locked in a room works it out: they try the door, shout through it,
 call for help, and the brave or the desperate kick a wooden door in or break through a thin wall.
 
+**Talking** to somebody (E) stops the world: nobody moves and no blow falls until the window is shut. Whoever is coming for you can be
+talked down, paid, threatened - or talked into it; what you say has its effect at once, on them, on their friends and on whoever stands
+by, and the town hears of it. You can turn from one to the next, hire people (*Hire...*), sell them things, take the jobs on a notice
+board or pin up your own, and ring the people you know from a telephone.
+
 **The NPC Collar** starts in hotbar slot 8. Right-click a grown-up with it to put a steel collar on them and take
 hold of its chain (it never goes on a child); right-click them again to take it off. On the chain they come along,
 plead, dig their heels in, panic or turn on you, each as they are; past the chain's length they are dragged
@@ -159,7 +165,7 @@ water, on a roof, up a tree or in a pit - with the land loaded and the people th
 
 Field of view defaults to 90°. *Bright Night*, *Skinnier bodies* (everyone one body form slimmer), seasons
 (set / pause on a season), ageing (off = adults stop at 25), time speed, NPC thoughts, subtitles, your own
-look (body, body form, skin, hair, eyes), Strong language and the LLM endpoint (with its reply length, thinking level and
+look (body, body form, skin, hair, eyes, or a skin file of your own), Strong language and the LLM endpoint (with its reply length, thinking level and
 thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in Settings.
 
 ## What is simulated
@@ -227,7 +233,10 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   parts that feed emotions with their source and context. Minds have needs, 23 emotions with reasons,
   memories, thoughts, relationships, moral weighing of drives against self-control, and a small habit
   network that learns from outcomes; an optional LLM refines decisions and writes their words, notes
-  and books. Sight cones, light and foliage-aware stealth, directional hearing, shame and modesty
+  and books. In **True LLM Mode** (Settings > AI / LLM, off by default) it is the mind of the people near you: they
+  plan, refuse, hire each other - to somebody's face, by a notice on the board, over the telephone - buy, sell (an
+  android too, which is then the buyer's) and remember, and what they decided stays with them when it is off again.
+  Sight cones, light and foliage-aware stealth, directional hearing, shame and modesty
   awareness, festivals and tavern dancing, courtship and family life (adults only, consensual),
   pregnancy and birth with inheritance of looks, persona, belongings and home.
   Feelings fit the person: temperament sets how strongly each one is felt, opposite feelings push each
@@ -262,6 +271,39 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   nothing is known unless someone saw it or was told. Talking with someone persists between visits and
   what they agree to do they actually do (follow you, wait, go home, give you something, dance, hug...),
   shown live in the conversation window.
+* **Androids** — manufactured people whose whole self is kept in the head: flat Basic humanoids, Fembots painted for
+  their jobs, porcelain Maid Nandroids, Labor Robots, and chassis on tracks that were never meant to have anybody in
+  them - a hundred models, every unit of one different. Head, torso, arms and legs come apart and fit on any other
+  android; a limb loses a grade each time it comes off, wears with the years and the town's fortunes, and at nothing is
+  broken until a factory mends it. A maid may end up with a labourer's arm, and has an opinion of it. The head alone is
+  somebody: carry it, kick it, set it down facing the window, fasten it into a lamp post, a terminal, a songbox, a street
+  sweeper - it sees, remembers and talks. Right-click one, in any state, for its window: its six sockets, how it is, what
+  it thinks of each part, what it carries, and the talk (the same sockets are in the F6 view). Given a place to keep, it
+  finds its own work there out of what needs doing and who it is, puts it down when something matters more, and comes
+  back to it. No two of the hundred and twenty models stand, walk or pass the time alike. Every modern or future city has an Android Factory
+  (units, orders, parts, repairs). One that is yours does what it is given to do, whether you
+  bought it, talked it into coming or took it; what it makes of that is its own affair, and follows from what it is used for.
+* **The Reclamation Works** — where they end: a hall three storeys high over a pit, with thirty-three machines in it that run whether you
+  are there or not. Hand one in at the counter and it is weighed, hung on a hook by the ring in its neck, turned out, drained, graded and peeled, and
+  an arm with one eye says where it goes: to the frame that takes it apart joint by joint, to the pot of steel, to a tower of shelves with a head on each,
+  through a hole in the deck into a box with three walls that move. What comes out is ingots, limbs, new arms, and cubes that can still talk. They know
+  where they are and what is ahead, and say so; the robots who work there have made a craft of it. Buy an arm off the shelf, a head
+  out of the vault, or have back the one you handed in, if you are quick; ride the belts; press the red button and get somebody down while it all stands still.
+* **Machines with somebody in them** — 68 of them run on an android's head, and do what they do with that mind: a clock that
+  says the hour, a mirror that tells the truth, a strongbox that opens to whom it likes, a newspaper that prints what it has
+  noticed, a switchboard, a chess player, a hat stand. Thirty are darker, and some towns have a house for them: a still that
+  draws off what somebody remembers by the bottle, a bench with six screws for who they are, a frame that makes another of
+  them, a voice that calls people in, a furnace that has to read out the names. And not all of them are blocks: a head goes in
+  a lantern that really lights your way and sees what is in the hedge, on a pack frame to watch your back, on a kite, in a
+  man-trap, on the front of a shield, or is sewn to your shoulder, where it tells you what people are thinking. The people of
+  the towns carry them too, and talk to them.
+* **Small robots** — twenty of them, none like another, each with a trade that changes something: a lamplighter on stilts, a crab
+  that washes windows, a snail with a mop, a samovar, a pillar box that knows everybody's hand, a town crier under a balloon, an
+  umbrella stand that cannot bear to see anybody wet. Many of them have a head on that used to be taller.
+* **Androids among themselves** — one looks at another and minds, or doesn't, that it has the same face, that it has knees, that
+  it is dressed and I am not, that that is my arm. They give arms back, or keep them; give away a hat; promise to visit a head
+  that cannot come to them, and do or do not; carry word from one machine to another; tell each other what you did; and come
+  at night with a spanner. People who knew one before see what has become of it, and may want it back.
 * **Explorers** — two to four in a village, about ten in a city, given the calling at world creation, gather
   in explorers' guilds: a leader recruits friends, picks a goal from rumours, leads and unexplored directions,
   packs supplies, and the party walks routes planned over the land (bridges and fords, roads preferred,
@@ -293,6 +335,31 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   them, a stock market of town companies traded by NPC strategies, dividends and a director that
   stages festivals, raids, plagues, booms, crashes, storms, caravans, scandals and plots (barons,
   villains, traitors, a bank CEO).
+* **The arsenal** — every weapon is generated: eight makers (Ashen scrap, the Consortium's steam-age
+  brass, Meridian service arms, the Neon Prefectures' glowing kit, the Elder Keepers' gilded relics, the
+  Hearthwood flintlocks, the Lattice's prototypes and the alien Hollow's living chitin) times 22 archetypes
+  (pistols, revolvers, SMGs, rifles, snipers, shotguns, blunderbusses, miniguns, railguns, rayguns, plasma
+  repeaters, arc projectors, knives, swords, machetes, axes, spears, clubs, maces, batons, whips and shock
+  sticks), with rarities, parts, finishes, traits and elements - tens of thousands of looks, each a Blockbench-
+  style voxel model painted after the concept art, with its own icon, first-person animations (aim down the
+  sights, kick, slide, reloads per magazine, drum, cylinder, tube, cell or battery, slashes, chops, thrusts, a
+  whip's crack, a prod's arc), projectiles, beams, flashes, smoke and casings. Wounds depend on the kind of harm
+  and where it lands (calibre, pellets, blades, clubs, lashes, fire, electricity, frost, toxins) and leave marks
+  that heal over days into scars - and fear, memories and trauma that last. People are armed by trade, people,
+  temper and purse (most carry nothing), want weapons for protection, for looks, for how they go with their
+  clothes or just because they are cool, buy them over the counter with rounds to go with them, loot them off the dead -
+  and may not know how to work what they find (a farm girl can't fire an alien raygun: she clubs with it). A weapon
+  on somebody is understood: hands up, on their knees, behind their mother, talking it down, laughing it off, by who
+  they are and whether they know what it is; those who see it stare, back off, fetch a guard. They carry rifles as
+  rifles and pistols as pistols, clean them, practise, show them off, fight at a weapon's own distance with blows that
+  can be seen coming - over a fence at what shows above it, and through glass not at all: then it is the glass that gets it,
+  and a stone for somebody up on a wall. Animals take a blow as animals do: a hound locks rigid under the prod and learns to
+  keep clear of whoever holds it, cattle are driven with it, a deer shot badly runs, limps and drops further on. Whoever has been hurt is seen to by whoever cares for them, or by a doctor: a hand on the wound, a
+  bandage, a pulse felt for, and *who was it?* A weapon let fall lies where it fell until somebody gets down for it - by a body,
+  where their own people will mind, or in the middle of a fight, if nobody kicks it away first. A guard has a word with anyone
+  walking the streets with a weapon out, then covers them until it is put away; a thief is stopped, not shot, and known again if they
+  got away. You start with a Shock Stick (hotbar 7) and two spare batteries. See
+  [docs/arsenal.md](docs/arsenal.md).
 * **Nature** — a living ecology: every species is data (diet, herd/pack/flock/pair or solitary, day,
   night or twilight, habitats, senses); herds graze together round a leader inside a home range, packs
   stalk, chase and bring down prey, prey see and hear people, NPCs and predators and flee as a group,
@@ -345,6 +412,31 @@ python tests/smoke_server.py
 
 Creates a world in a temporary folder, joins over WebSocket, streams chunks, wakes NPCs, talks to one,
 uses the admin panel, trades stock, saves, quits and reloads (about 10 seconds).
+
+```bash
+python tests/test_arsenal.py
+```
+
+About 45 seconds: the weapon generator (deterministic, thousands of distinct weapons, every maker and archetype),
+competence and taste, wounds and marks; then a live world: the player's Shock Stick, who is armed, a prod's burn
+on a forearm with the cry, the fear, the trauma, the memory and the flinch it leaves; a guard drawing, firing and
+reloading; what the shops sell, a purchase handed over, loaded and sold again; a guard covering a drawn gun in the
+street; looting; saving.
+
+```bash
+python tests/test_weapon_people.py
+```
+
+A few minutes: a weapon held on people, orders, shots past them, fights at arm's length, somebody out cold let be, what
+people do with a weapon in their hands, who goes to somebody hurt and what for, what becomes of a weapon by a body or in
+the middle of a fight, somebody behind a fence, behind glass or up on a wall, hounds and cattle, thieves and guards.
+
+```bash
+python tests/test_weapon_client.py
+```
+
+About a minute, needs Node.js: people and weapons in the browser measured frame by frame - moves, falls, poses, holds,
+blows, reloads, hands on somebody's wound - hands where they belong and nothing through anybody.
 
 ```bash
 python tests/test_creative.py
@@ -406,6 +498,7 @@ returns at once with the save on disk.
 
 ```bash
 python tests/test_persistence.py
+python tests/test_chest_save.py
 ```
 
 People keep their exact place and what they were doing through a save (asleep in bed, moved by a capsule,
@@ -431,6 +524,26 @@ calling, and kicks the door in and gets away, meaning to report it; someone set 
 searches, calls for help (heard outside), loses hope with each failure, keeps their belief through a
 reload, and gets out the moment a wall opens; strangers set down together all dressed alike catch on from
 each other and make off. Routine checks stay cheap.
+
+```bash
+python tests/test_androids.py
+python tests/test_android_duty.py
+python tests/test_android_dark.py
+python tests/test_android_errands.py
+python tests/test_android_rigs.py
+python tests/test_android_kin.py
+python tests/test_androids_client.py
+python tests/test_android_ops.py
+python tests/test_devices.py
+python tests/test_plant.py
+python tests/test_plant_motion.py
+```
+
+About eight minutes for them all: androids and their parts, minds, machines, factories and recyclers; a nandroid that keeps a
+library through whatever happens in it, every android's window opening in every state, a dozen of them with anything at all
+going on round them; the thirty dark machines and what they take; the twenty small robots at their trades; what one carries with a
+head in it, and other people's; what androids make of one another and do about it; the browser's drawing of every part, gesture
+and machine; and the reclamation works, where nobody is ever in two places, and nobody moves like anybody else (four of them need Node.js).
 
 ```bash
 python tests/test_collar.py
