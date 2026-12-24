@@ -1,6 +1,6 @@
 # NOPREG (fp/nopreg) - doc delta (plan 4.6), for the phase closer
 
-No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next 3e7bfb4) and the
+No shared doc was edited. Each entry gives the file, the old text (found once in the docs as of factory-next 90af7d5) and the
 new text. docs/hollow.md is read by the words suite like the code, so the entries for it name the rule by `takeable` and
 `preg`; the full statement goes into docs/npc-mind.md, beside the base game's own paragraph.
 

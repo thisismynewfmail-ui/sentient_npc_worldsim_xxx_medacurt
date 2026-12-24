@@ -1,0 +1,344 @@
+# hrun wp18-r2 heavy 1800 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/loom_ab.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T11:17:06+00:00
+# start 2026-12-23T11:28:24+00:00 on heavyZ
+696 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/trace_base2.txt
+front stand cases 28 errs []
+     enter:a      worst   1.92 px halo     >0.6 px in 12 of 28 cases, most 2 frames
+     settled:a    worst  -0.55 px halo     >0.6 px in 0 of 28 cases, most 0 frames
+     leave:a      worst   0.41 px bone     >0.6 px in 0 of 28 cases, most 0 frames
+slung cases 7 errs []
+     enter:a      worst   2.63 px halo     >0.6 px in 7 of 7 cases, most 4 frames
+     settled:a    worst  -0.60 px halo     >0.6 px in 0 of 7 cases, most 0 frames
+     leave:a      worst   0.05 px bone     >0.6 px in 0 of 7 cases, most 0 frames
+refill 1.50->1.92 gap 0 cases 1 errs []
+     enter:a      worst  -0.41 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.69 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst   2.09 px halo     >0.6 px in 1 of 1 cases, most 1 frames
+     refill:b     worst   3.85 px halo     >0.6 px in 1 of 1 cases, most 19 frames
+refill 1.92->1.50 gap 0 cases 1 errs []
+     enter:a      worst   1.91 px halo     >0.6 px in 1 of 1 cases, most 2 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst   2.10 px chitin   >0.6 px in 1 of 1 cases, most 2 frames
+     refill:b     worst   3.77 px halo     >0.6 px in 1 of 1 cases, most 12 frames
+refill 1.50->1.92 gap 0.1 cases 1 errs []
+     enter:a      worst  -0.40 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.65 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -1.17 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -6.29 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst   3.80 px halo     >0.6 px in 1 of 1 cases, most 13 frames
+refill 1.92->1.50 gap 0.1 cases 1 errs []
+     enter:a      worst   1.85 px halo     >0.6 px in 1 of 1 cases, most 2 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.62 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.11 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst   1.31 px chitin   >0.6 px in 1 of 1 cases, most 2 frames
+     refill:b     worst   2.00 px halo     >0.6 px in 1 of 1 cases, most 5 frames
+refill 1.50->1.92 gap 0.2 cases 1 errs []
+     enter:a      worst  -0.41 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -1.18 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -5.40 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst   3.69 px halo     >0.6 px in 1 of 1 cases, most 8 frames
+refill 1.92->1.50 gap 0.2 cases 1 errs []
+     enter:a      worst   2.03 px halo     >0.6 px in 1 of 1 cases, most 2 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -0.01 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst   2.99 px chitin   >0.6 px in 1 of 1 cases, most 3 frames
+     refill:b     worst   0.97 px halo     >0.6 px in 1 of 1 cases, most 2 frames
+refill 1.50->1.92 gap 0.5 cases 1 errs []
+     enter:a      worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.65 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -1.15 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -3.77 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst   1.99 px halo     >0.6 px in 1 of 1 cases, most 4 frames
+refill 1.92->1.50 gap 0.5 cases 1 errs []
+     enter:a      worst   2.04 px halo     >0.6 px in 1 of 1 cases, most 2 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.66 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -0.10 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst   3.50 px chitin   >0.6 px in 1 of 1 cases, most 3 frames
+     refill:b     worst  -0.32 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+far swap 1.50->1.92 gap 0 cases 1 errs []
+     enter:a      worst  -0.41 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.66 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:a   worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:b   worst   0.70 px halo     >0.6 px in 1 of 1 cases, most 2 frames
+far swap 1.50->1.92 gap 0.5 cases 1 errs []
+     enter:a      worst  -0.30 px chitin   >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -8.03 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:a   worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:b   worst  -0.60 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+broken at release cases 2 errs []
+     enter:a      worst   1.86 px halo     >0.6 px in 1 of 2 cases, most 2 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.96 px chitin   >0.6 px in 2 of 2 cases, most 1 frames
+fps 10 cases 1 errs []
+     enter:a      worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -8.43 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+fps 20 cases 1 errs []
+     enter:a      worst   0.71 px halo     >0.6 px in 1 of 1 cases, most 1 frames
+     settled:a    worst  -0.57 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -0.49 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+fps 30 cases 1 errs []
+     enter:a      worst   1.55 px halo     >0.6 px in 1 of 1 cases, most 2 frames
+     settled:a    worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.16 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+fps 144 cases 1 errs []
+     enter:a      worst   2.73 px halo     >0.6 px in 1 of 1 cases, most 12 frames
+     settled:a    worst  -0.58 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.78 px bone     >0.6 px in 1 of 1 cases, most 1 frames
+from memory 2,0 cases 2 errs []
+     enter:a      worst   3.45 px bone     >0.6 px in 2 of 2 cases, most 1 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.12 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from memory 0,3 cases 2 errs []
+     enter:a      worst   3.38 px bone     >0.6 px in 2 of 2 cases, most 1 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.11 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from loom -2,1 cases 2 errs []
+     enter:a      worst   2.90 px bone     >0.6 px in 2 of 2 cases, most 3 frames
+     settled:a    worst  -0.57 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.15 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from berth 3,0 cases 2 errs []
+     enter:a      worst   3.32 px chitin   >0.6 px in 2 of 2 cases, most 26 frames
+     settled:a    worst  -0.28 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.21 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from memory 9,0 cases 2 errs []
+     enter:a      worst   0.05 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     settled:a    worst  -0.61 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst  -0.10 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+slung cases 2 errs []
+     enter:a      worst   2.45 px halo     >0.6 px in 2 of 2 cases, most 4 frames
+     settled:a    worst  -0.58 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.02 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+v1 stand cases 1 errs []
+     enter:a      worst   2.35 px halo     >0.6 px in 1 of 1 cases, most 7 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.14 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+out slung v1 cases 5 errs []
+     enter:a      worst   2.38 px halo     >0.6 px in 5 of 5 cases, most 7 frames
+     settled:a    worst  -0.60 px halo     >0.6 px in 0 of 5 cases, most 0 frames
+     leave:a      worst   3.74 px bone     >0.6 px in 5 of 5 cases, most 3 frames
+out slung v2 cases 5 errs []
+     enter:a      worst   2.04 px halo     >0.6 px in 3 of 5 cases, most 2 frames
+     settled:a    worst  -0.55 px halo     >0.6 px in 0 of 5 cases, most 0 frames
+     leave:a      worst  -0.80 px halo     >0.6 px in 0 of 5 cases, most 0 frames
+{"rs":[["empty","rest",[-43,[2.01,0.83]]],[1.5,"rest",[-43,[2.01,0.83]],"coming down",0,0,"settled",[130,[1.21,0.79]]],[1.6,"rest",[-43,[2.01,0.83]],"coming down",-6,1,"settled",[94,[1.26,0.81]]],[1.67,"rest",[-43,[2.01,0.83]],"coming down",-5,1,"settled",[74,[1.3,0.81]]],[1.72,"rest",[-43,[2.01,0.83]],"coming down",-6,1,"settled",[59,[1.33,0.82]]],[1.8,"rest",[-43,[2.01,0.83]],"coming down",-10,1,"settled",[33,[1.37,0.83]]],[1.85,"rest",[-43,[2.01,0.83]],"coming down",-15,1,"settled",[17,[1.4,0.83]]],[1.92,"rest",[-43,[2.01,0.83]],"coming down",-14,1,"settled",[-5,[1.44,0.84]]]]}
+
+======================= NEW
+696 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/trace_f3a.txt
+front stand cases 28 errs []
+     enter:a      worst  -0.47 px halo     >0.6 px in 0 of 28 cases, most 0 frames
+     settled:a    worst  -0.55 px halo     >0.6 px in 0 of 28 cases, most 0 frames
+     leave:a      worst   0.37 px bone     >0.6 px in 0 of 28 cases, most 0 frames
+slung cases 7 errs []
+     enter:a      worst   0.09 px bone     >0.6 px in 0 of 7 cases, most 0 frames
+     settled:a    worst  -0.61 px halo     >0.6 px in 0 of 7 cases, most 0 frames
+     leave:a      worst   0.12 px bone     >0.6 px in 0 of 7 cases, most 0 frames
+refill 1.50->1.92 gap 0 cases 1 errs []
+     enter:a      worst  -0.61 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -1.80 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.26 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+refill 1.92->1.50 gap 0 cases 1 errs []
+     enter:a      worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -1.10 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.62 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+refill 1.50->1.92 gap 0.1 cases 1 errs []
+     enter:a      worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.62 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -1.54 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.49 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+refill 1.92->1.50 gap 0.1 cases 1 errs []
+     enter:a      worst  -0.60 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.00 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -7.95 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.61 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+refill 1.50->1.92 gap 0.2 cases 1 errs []
+     enter:a      worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -1.55 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.54 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+refill 1.92->1.50 gap 0.2 cases 1 errs []
+     enter:a      worst  -0.61 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.01 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.60 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+refill 1.50->1.92 gap 0.5 cases 1 errs []
+     enter:a      worst  -0.60 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.65 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -1.53 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+refill 1.92->1.50 gap 0.5 cases 1 errs []
+     enter:a      worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.12 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+far swap 1.50->1.92 gap 0 cases 1 errs []
+     enter:a      worst  -0.61 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:a   worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:b   worst  -0.57 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+far swap 1.50->1.92 gap 0.5 cases 1 errs []
+     enter:a      worst  -0.61 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     enter:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:b    worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:b      worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -7.68 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     refill:a     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     refill:b     worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:a   worst  -9.00 px          >0.6 px in 0 of 1 cases, most 0 frames
+     approach:b   worst  -0.62 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+broken at release cases 2 errs []
+     enter:a      worst  -0.60 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   1.05 px chitin   >0.6 px in 2 of 2 cases, most 2 frames
+fps 10 cases 1 errs []
+     enter:a      worst  -0.56 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.59 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -8.30 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+fps 20 cases 1 errs []
+     enter:a      worst  -0.51 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.58 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst  -0.51 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+fps 30 cases 1 errs []
+     enter:a      worst  -0.61 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.60 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.39 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+fps 144 cases 1 errs []
+     enter:a      worst  -0.56 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.64 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   1.02 px bone     >0.6 px in 1 of 1 cases, most 1 frames
+from memory 2,0 cases 2 errs []
+     enter:a      worst   3.39 px bone     >0.6 px in 2 of 2 cases, most 1 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.05 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from memory 0,3 cases 2 errs []
+     enter:a      worst   3.41 px bone     >0.6 px in 2 of 2 cases, most 1 frames
+     settled:a    worst  -0.66 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.09 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from loom -2,1 cases 2 errs []
+     enter:a      worst   2.97 px bone     >0.6 px in 2 of 2 cases, most 1 frames
+     settled:a    worst  -0.61 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst  -0.09 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from berth 3,0 cases 2 errs []
+     enter:a      worst   0.52 px chitin   >0.6 px in 0 of 2 cases, most 0 frames
+     settled:a    worst  -0.44 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.04 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+from memory 9,0 cases 2 errs []
+     enter:a      worst   0.06 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     settled:a    worst  -0.63 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst   0.10 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+slung cases 2 errs []
+     enter:a      worst  -0.16 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     settled:a    worst  -0.60 px halo     >0.6 px in 0 of 2 cases, most 0 frames
+     leave:a      worst  -0.20 px bone     >0.6 px in 0 of 2 cases, most 0 frames
+v1 stand cases 1 errs []
+     enter:a      worst  -0.60 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     settled:a    worst  -0.62 px halo     >0.6 px in 0 of 1 cases, most 0 frames
+     leave:a      worst   0.17 px bone     >0.6 px in 0 of 1 cases, most 0 frames
+out slung v1 cases 5 errs []
+     enter:a      worst  -0.41 px bone     >0.6 px in 0 of 5 cases, most 0 frames
+     settled:a    worst  -0.60 px halo     >0.6 px in 0 of 5 cases, most 0 frames
+     leave:a      worst   3.74 px bone     >0.6 px in 5 of 5 cases, most 3 frames
+out slung v2 cases 5 errs []
+     enter:a      worst  -0.50 px halo     >0.6 px in 0 of 5 cases, most 0 frames
+     settled:a    worst  -0.60 px halo     >0.6 px in 0 of 5 cases, most 0 frames
+     leave:a      worst  -1.10 px halo     >0.6 px in 0 of 5 cases, most 0 frames
+{"rs":[["empty","rest",[58,[2.28,0.91]]],[1.5,"rest",[58,[2.28,0.91]],"coming down",58,0,"settled",[120,[1.21,0.79]]],[1.6,"rest",[58,[2.28,0.91]],"coming down",58,0,"settled",[105,[1.27,0.81]]],[1.67,"rest",[58,[2.28,0.91]],"coming down",58,0,"settled",[74,[1.3,0.81]]],[1.72,"rest",[58,[2.28,0.91]],"coming down",58,0,"settled",[56,[1.33,0.82]]],[1.8,"rest",[58,[2.28,0.91]],"coming down",36,0,"settled",[50,[1.38,0.83]]],[1.85,"rest",[58,[2.28,0.91]],"coming down",20,0,"settled",[34,[1.41,0.84]]],[1.92,"rest",[58,[2.28,0.91]],"coming down",16,0,"settled",[-1,[1.43,0.85]]]]}
+
+before:a       h 1.5   cases  32  >0.6 px in   0 cases, most  0 frames, worst -7.10 px (bone) top 1.51 m  ('despair', 'f1', 'race', 0, 'kick', None)
+before:a       h 1.6   cases  32  >0.6 px in   0 cases, most  0 frames, worst -6.42 px (bone) top 1.61 m  ('dream', 'f1', 'race', 0, 'kick', 'beat')
+before:a       h 1.67  cases  32  >0.6 px in   0 cases, most  0 frames, worst -5.99 px (bone) top 1.68 m  ('plead', 'f2', 'race', 0, 'kick', None)
+before:a       h 1.72  cases  32  >0.6 px in   0 cases, most  0 frames, worst -5.71 px (bone) top 1.73 m  ('talk', 'f3', 'race', -5, 'kick', None)
+before:a       h 1.8   cases  32  >0.6 px in   0 cases, most  0 frames, worst -5.29 px (bone) top 1.81 m  ('limp', 'f3', 'race', -5, 'kick', None)
+before:a       h 1.85  cases  32  >0.6 px in   0 cases, most  0 frames, worst -5.04 px (bone) top 1.86 m  ('talk', 'f3', 'race', 5, 'kick', None)
+before:a       h 1.92  cases  32  >0.6 px in   0 cases, most  0 frames, worst -4.71 px (bone) top 1.93 m  ('talk', 'f3', 'race', -5, 'kick', None)
+enter:a        h 1.5   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.20 px (bone) top 1.74 m  ('hum', 'f3', 'race', 5, 'kick', None)
+enter:a        h 1.6   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.07 px (bone) top 1.83 m  ('slump', 'f2', 'race', 5, 'kick', None)
+enter:a        h 1.67  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.49 px (halo) top 1.90 m  ('terror', 'f3', 'race', 5, 'kick', 'beat')
+enter:a        h 1.72  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.51 px (halo) top 1.95 m  ('terror', 'f3', 'race', -5, 'kick', None)
+enter:a        h 1.8   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.51 px (halo) top 2.02 m  ('struggle', 'f0', 'race', 5, 'kick', None)
+enter:a        h 1.85  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.47 px (halo) top 2.08 m  ('claustro', 'f0', 'race', 5, 'kick', None)
+enter:a        h 1.92  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.47 px (halo) top 2.15 m  ('panic', 'f1', 'race', -5, 'kick', None)
+leave:a        h 1.5   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.60 px (halo) top 1.51 m  ('panic', 'f1', 'race', -5, 'kick', None)
+leave:a        h 1.6   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.63 px (halo) top 1.61 m  ('limp', 'f3', 'race', -5, 'kick', None)
+leave:a        h 1.67  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.53 px (bone) top 1.68 m  ('listen', 'f1', 'race', 0, 'kick', None)
+leave:a        h 1.72  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.30 px (bone) top 1.73 m  ('limp', 'f3', 'race', 5, 'kick', None)
+leave:a        h 1.8   cases  32  >0.6 px in   0 cases, most  0 frames, worst  0.03 px (bone) top 1.81 m  ('faint', 'f2', 'race', -5, 'kick', None)
+leave:a        h 1.85  cases  32  >0.6 px in   0 cases, most  0 frames, worst  0.35 px (bone) top 1.86 m  ('faint', 'f2', 'race', 0, 'kick', None)
+leave:a        h 1.92  cases  32  >0.6 px in   0 cases, most  0 frames, worst  0.45 px (bone) top 1.93 m  ('doze', 'f2', 'race', -5, 'kick', None)
+settled:a      h 1.5   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.60 px (halo) top 1.47 m  ('struggle', 'f0', 'race', 0, 'kick', 'start')
+settled:a      h 1.6   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.60 px (halo) top 1.54 m  ('struggle', 'f0', 'race', 5, 'kick', None)
+settled:a      h 1.67  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.55 px (halo) top 1.58 m  ('panic', 'f1', 'race', 5, 'kick', 'dock')
+settled:a      h 1.72  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.60 px (halo) top 1.61 m  ('panic', 'f1', 'race', -5, 'kick', None)
+settled:a      h 1.8   cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.57 px (halo) top 1.66 m  ('panic', 'f1', 'race', 0, 'kick', None)
+settled:a      h 1.85  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.58 px (halo) top 1.69 m  ('panic', 'f1', 'race', 5, 'kick', None)
+settled:a      h 1.92  cases  32  >0.6 px in   0 cases, most  0 frames, worst -0.59 px (halo) top 1.73 m  ('panic', 'f1', 'race', -5, 'kick', None)
+cases 224 errors 0 []
+# rc=0  289s (after 678s in the queue)

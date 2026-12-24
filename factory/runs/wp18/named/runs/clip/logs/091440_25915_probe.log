@@ -1,0 +1,127 @@
+# hrun clip light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip sweep.js {"kind":"cradle","cell":4,"max":120} /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/base/cradle.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:14:40+00:00
+# start 2026-12-23T09:14:40+00:00 on light1
+errors []
+cradle: 18 devices, 8 modes x 3 feelings, 1296 measurements, 157.4 s
+    76 mm  n   10  shoulderL | rock flesh @-0.40,-3.65,-0.25 [1.65x0.33x1.28] open  worst 1.92 bdress f1 doze - at -0.546,-3.684,-0.2  {5: 1.5 bdress; 1.92 broad; 1.5 broad; 1.67 broad}
+    76 mm  n    6  shoulderL | rock flesh @-0.40,-3.64,-0.25 [1.65x0.33x1.28] open  worst 1.92 bdress f1 doze - at -0.548,-3.681,-0.201  {3: 1.67 bdress; 1.5 bdress; 1.92 bdress}
+    76 mm  n    8  shoulderL | rock flesh @-0.40,-3.64,-0.25 [1.65x0.34x1.28] open  worst 1.92 bdress f1 doze - at -0.55,-3.677,-0.202  {4: 1.67 bdress; 1.92 broad; 1.5 broad; 1.92 bdress}
+    76 mm  n   12  shoulderL | rock flesh @-0.41,-3.65,-0.23 [1.65x0.40x1.28] open  worst 1.92 bdress f1 haze - at -0.557,-3.677,-0.184  {4: 1.5 bdress; 1.5 broad; 1.67 broad; 1.92 bdress}
+    76 mm  n   10  shoulderL | rock flesh @-0.41,-3.65,-0.23 [1.65x0.41x1.28] open  worst 1.92 bdress f1 haze - at -0.559,-3.674,-0.184  {4: 1.5 bdress; 1.92 broad; 1.5 broad; 1.92 bdress}
+    76 mm  n   10  shoulderL | rock flesh @-0.43,-3.62,-0.27 [1.65x0.45x1.28] open  worst 1.92 bdress f1 despair - at -0.568,-3.646,-0.213  {2: 1.92 broad; 1.92 bdress}
+    76 mm  n    2  shoulderL | rock flesh @-0.37,-3.71,-0.24 [1.65x0.34x1.28] open  worst 1.92 bdress f1 calm - at -0.528,-3.709,-0.196  {1: 1.92 bdress}
+    76 mm  n   12  shoulderL | rock flesh @-0.37,-3.72,-0.23 [1.65x0.37x1.28] open  worst 1.92 bdress f1 talk - at -0.528,-3.714,-0.184  {2: 1.92 broad; 1.92 bdress}
+    76 mm  n   12  shoulderL | rock flesh @-0.38,-3.71,-0.24 [1.65x0.34x1.28] open  worst 1.92 bdress f1 calm - at -0.529,-3.708,-0.194  {6: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n   10  shoulderL | rock flesh @-0.39,-3.68,-0.23 [1.65x0.36x1.28] open  worst 1.92 broad f1 haze - at -0.54,-3.698,-0.188  {4: 1.67 bdress; 1.92 broad; 1.67 broad; 1.92 bdress}
+    76 mm  n    6  shoulderL | rock flesh @-0.42,-3.65,-0.23 [1.65x0.42x1.28] open  worst 1.92 bdress f1 haze - at -0.56,-3.672,-0.184  {2: 1.92 broad; 1.92 bdress}
+    76 mm  n    8  shoulderL | rock flesh @-0.38,-3.70,-0.24 [1.65x0.34x1.28] open  worst 1.92 bdress f1 calm - at -0.53,-3.708,-0.193  {4: 1.67 bdress; 1.92 broad; 1.5 broad; 1.92 bdress}
+    76 mm  n   12  shoulderL | rock flesh @-0.41,-3.63,-0.26 [1.65x0.39x1.28] open  worst 1.92 broad f1 despair - at -0.558,-3.664,-0.206  {5: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n   18  shoulderL | rock flesh @-0.42,-3.63,-0.26 [1.65x0.41x1.28] open  worst 1.92 broad f1 despair - at -0.562,-3.658,-0.208  {5: 1.67 bdress; 1.92 broad; 1.67 broad; 1.5 bdress}
+    76 mm  n    2  shoulderL | rock flesh @-0.41,-3.65,-0.23 [1.65x0.39x1.28] open  worst 1.92 bdress f1 limp - at -0.556,-3.677,-0.188  {1: 1.92 bdress}
+    76 mm  n    6  shoulderL | rock flesh @-0.43,-3.64,-0.23 [1.65x0.44x1.28] open  worst 1.92 broad f1 drift - at -0.567,-3.662,-0.186  {2: 1.92 broad; 1.92 bdress}
+    76 mm  n   10  shoulderL | rock flesh @-0.42,-3.63,-0.26 [1.65x0.40x1.28] open  worst 1.92 broad f1 despair - at -0.56,-3.661,-0.207  {3: 1.67 bdress; 1.92 broad; 1.92 bdress}
+    76 mm  n    2  shoulderL | rock flesh @-0.38,-3.69,-0.24 [1.65x0.36x1.28] open  worst 1.92 broad f1 haze - at -0.537,-3.702,-0.189  {1: 1.92 broad}
+    76 mm  n    8  shoulderL | rock flesh @-0.41,-3.65,-0.23 [1.65x0.38x1.28] open  worst 1.92 bdress f1 limp - at -0.554,-3.68,-0.187  {3: 1.67 bdress; 1.92 broad; 1.92 bdress}
+    76 mm  n    4  shoulderL | rock flesh @-0.40,-3.65,-0.27 [1.65x0.37x1.28] open  worst 1.92 bdress f1 panic - at -0.545,-3.68,-0.213  {2: 1.67 broad; 1.92 bdress}
+    76 mm  n   16  shoulderL | rock flesh @-0.38,-3.70,-0.24 [1.65x0.35x1.28] open  worst 1.92 broad f1 doze - at -0.531,-3.708,-0.19  {4: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.67 broad}
+    76 mm  n   28  shoulderL | rock flesh @-0.42,-3.64,-0.23 [1.65x0.44x1.28] open  worst 1.92 broad f1 drift - at -0.566,-3.663,-0.186  {5: 1.5 bdress; 1.92 broad; 1.5 broad; 1.67 broad}
+    76 mm  n   26  shoulderL | rock flesh @-0.42,-3.64,-0.24 [1.65x0.41x1.28] open  worst 1.92 bdress f1 drift - at -0.564,-3.663,-0.191  {6: 1.67 broad; 1.92 bdress; 1.67 bdress; 1.5 bdress}
+    76 mm  n   22  shoulderL | rock flesh @-0.38,-3.71,-0.24 [1.65x0.36x1.28] open  worst 1.92 broad f1 doze - at -0.53,-3.709,-0.189  {6: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n    4  shoulderL | rock flesh @-0.40,-3.66,-0.23 [1.65x0.38x1.28] open  worst 1.92 bdress f1 limp - at -0.552,-3.683,-0.187  {2: 1.92 broad; 1.92 bdress}
+    76 mm  n    2  shoulderL | rock flesh @-0.39,-3.66,-0.27 [1.65x0.37x1.28] open  worst 1.92 bdress f1 panic - at -0.543,-3.683,-0.212  {1: 1.92 bdress}
+    76 mm  n   12  shoulderL | rock flesh @-0.43,-3.63,-0.25 [1.65x0.41x1.28] open  worst 1.92 broad f1 limp - at -0.568,-3.655,-0.198  {2: 1.92 broad; 1.92 bdress}
+    76 mm  n    8  shoulderL | rock flesh @-0.39,-3.66,-0.26 [1.65x0.36x1.28] open  worst 1.92 bdress f1 panic - at -0.541,-3.686,-0.211  {4: 1.67 bdress; 1.92 broad; 1.5 broad; 1.92 bdress}
+    76 mm  n   18  shoulderL | rock flesh @-0.42,-3.64,-0.24 [1.65x0.40x1.28] open  worst 1.92 bdress f1 drift - at -0.562,-3.666,-0.193  {5: 1.92 bdress; 1.67 bdress; 1.5 bdress; 1.92 broad}
+    76 mm  n   18  shoulderL | rock flesh @-0.38,-3.69,-0.26 [1.65x0.35x1.28] open  worst 1.92 broad f1 calm - at -0.53,-3.702,-0.205  {5: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n    2  shoulderL | rock flesh @-0.42,-3.63,-0.24 [1.65x0.41x1.28] open  worst 1.92 broad f1 limp - at -0.567,-3.657,-0.196  {1: 1.92 broad}
+    76 mm  n    2  shoulderL | rock flesh @-0.42,-3.63,-0.27 [1.65x0.43x1.28] open  worst 1.92 broad f1 panic - at -0.561,-3.656,-0.215  {1: 1.92 broad}
+    76 mm  n    8  shoulderL | rock flesh @-0.42,-3.62,-0.27 [1.65x0.43x1.28] open  worst 1.92 broad f1 panic - at -0.562,-3.654,-0.215  {4: 1.67 bdress; 1.92 broad; 1.5 broad; 1.92 bdress}
+    76 mm  n    4  shoulderL | rock flesh @-0.38,-3.68,-0.26 [1.65x0.35x1.28] open  worst 1.92 broad f1 calm - at -0.533,-3.697,-0.207  {2: 1.92 broad; 1.5 broad}
+    76 mm  n   28  shoulderL | rock flesh @-0.42,-3.62,-0.27 [1.65x0.44x1.28] open  worst 1.92 broad f1 panic - at -0.563,-3.652,-0.215  {6: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n    6  shoulderL | rock flesh @-0.39,-3.67,-0.23 [1.65x0.37x1.28] open  worst 1.92 broad f1 talk - at -0.543,-3.696,-0.184  {3: 1.92 broad; 1.5 broad; 1.92 bdress}
+    76 mm  n    6  shoulderL | rock flesh @-0.39,-3.69,-0.23 [1.65x0.37x1.28] open  worst 1.92 broad f1 talk - at -0.539,-3.701,-0.183  {3: 1.67 bdress; 1.92 broad; 1.67 broad}
+    76 mm  n   14  shoulderL | rock flesh @-0.39,-3.68,-0.23 [1.65x0.37x1.28] open  worst 1.92 broad f1 talk - at -0.541,-3.699,-0.184  {5: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n   14  shoulderL | rock flesh @-0.39,-3.68,-0.24 [1.65x0.34x1.28] open  worst 1.92 bdress f1 doze fear at -0.539,-3.695,-0.196  {5: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n   20  shoulderL | rock flesh @-0.40,-3.66,-0.23 [1.65x0.37x1.28] open  worst 1.92 bdress f1 haze fear at -0.55,-3.686,-0.185  {6: 1.67 bdress; 1.92 broad; 1.5 broad; 1.92 bdress}
+    76 mm  n    2  shoulderL | rock flesh @-0.40,-3.64,-0.25 [1.65x0.35x1.28] open  worst 1.92 broad f1 despair fear at -0.552,-3.675,-0.203  {1: 1.92 broad}
+    76 mm  n   10  shoulderL | rock flesh @-0.40,-3.66,-0.23 [1.65x0.36x1.28] open  worst 1.92 bdress f1 haze fear at -0.548,-3.688,-0.186  {5: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    76 mm  n    8  shoulderL | rock flesh @-0.40,-3.67,-0.23 [1.65x0.36x1.28] open  worst 1.92 bdress f1 haze fear at -0.546,-3.691,-0.186  {4: 1.5 bdress; 1.5 broad; 1.67 broad; 1.92 bdress}
+    76 mm  n    6  shoulderL | rock flesh @-0.38,-3.69,-0.24 [1.65x0.34x1.28] open  worst 1.92 bdress f1 doze fear at -0.535,-3.701,-0.193  {3: 1.92 broad; 1.67 broad; 1.92 bdress}
+    75 mm  n   18  shoulderL | rock flesh @-0.42,-3.62,-0.26 [1.65x0.43x1.28] open  worst 1.92 bdress f1 despair fear at -0.565,-3.652,-0.21  {6: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    75 mm  n   36  shoulderL | rock flesh @-0.42,-3.63,-0.25 [1.65x0.41x1.28] open  worst 1.92 broad f1 limp fear at -0.567,-3.654,-0.203  {5: 1.67 bdress; 1.5 bdress; 1.5 broad; 1.92 broad}
+    75 mm  n    2  shoulderL | rock flesh @-0.43,-3.64,-0.23 [1.65x0.43x1.28] open  worst 1.92 bdress f1 drift fear at -0.567,-3.66,-0.189  {1: 1.92 bdress}
+    75 mm  n    4  shoulderL | rock flesh @-0.37,-3.70,-0.25 [1.65x0.33x1.28] open  worst 1.92 bdress f1 calm fear at -0.527,-3.708,-0.2  {2: 1.92 broad; 1.92 bdress}
+    75 mm  n    6  shoulderL | rock flesh @-0.37,-3.70,-0.25 [1.65x0.34x1.28] open  worst 1.92 bdress f1 calm fear at -0.528,-3.707,-0.201  {2: 1.92 broad; 1.92 bdress}
+    75 mm  n   28  shoulderL | rock flesh @-0.42,-3.62,-0.27 [1.65x0.45x1.28] open  worst 1.92 broad f1 panic fear at -0.567,-3.647,-0.214  {5: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    75 mm  n   18  shoulderL | rock flesh @-0.38,-3.71,-0.23 [1.65x0.37x1.28] open  worst 1.92 bdress f1 talk fear at -0.531,-3.711,-0.183  {6: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    75 mm  n   20  shoulderL | rock flesh @-0.38,-3.70,-0.23 [1.65x0.37x1.28] open  worst 1.92 bdress f1 talk fear at -0.533,-3.709,-0.183  {6: 1.67 bdress; 1.5 bdress; 1.92 broad; 1.5 broad}
+    75 mm  n    4  shoulderL | rock flesh @-0.40,-3.63,-0.27 [1.65x0.39x1.28] open  worst 1.92 bdress f1 panic fear at -0.552,-3.669,-0.214  {2: 1.67 bdress; 1.92 bdress}
+    75 mm  n   14  shoulderL | rock flesh @-0.41,-3.63,-0.27 [1.65x0.40x1.28] open  worst 1.92 bdress f1 panic fear at -0.554,-3.666,-0.215  {5: 1.5 bdress; 1.92 broad; 1.5 broad; 1.67 broad}
+    75 mm  n    2  shoulderL | rock flesh @-0.39,-3.65,-0.27 [1.65x0.37x1.28] open  worst 1.92 broad f1 calm fear at -0.543,-3.682,-0.212  {1: 1.92 broad}
+    75 mm  n    6  shoulderL | rock flesh @-0.39,-3.67,-0.26 [1.65x0.36x1.28] open  worst 1.92 broad f1 calm fear at -0.539,-3.688,-0.211  {3: 1.67 bdress; 1.92 broad; 1.67 broad}
+    75 mm  n    6  shoulderL | rock flesh @-0.39,-3.67,-0.25 [1.65x0.33x1.28] open  worst 1.92 broad f1 despair sadness at -0.541,-3.694,-0.191  {3: 1.67 bdress; 1.92 broad; 1.67 broad}
+    75 mm  n    2  shoulderL | rock flesh @-0.43,-3.62,-0.27 [1.65x0.44x1.28] open  worst 1.92 broad f1 panic sadness at -0.567,-3.649,-0.206  {1: 1.92 broad}
+    75 mm  n    2  shoulderL | rock flesh @-0.37,-3.71,-0.25 [1.65x0.33x1.28] open  worst 1.92 broad f1 haze sadness at -0.527,-3.709,-0.193  {1: 1.92 broad}
+    75 mm  n    8  shoulderL | rock flesh @-0.41,-3.63,-0.26 [1.65x0.38x1.28] open  worst 1.92 bdress f1 despair sadness at -0.557,-3.666,-0.206  {4: 1.5 bdress; 1.67 broad; 1.92 bdress; 1.67 bdress}
+    75 mm  n   12  shoulderL | rock flesh @-0.38,-3.69,-0.24 [1.65x0.35x1.28] open  worst 1.92 bdress f1 haze sadness at -0.535,-3.703,-0.19  {4: 1.5 broad; 1.67 broad; 1.92 bdress; 1.5 bdress}
+    75 mm  n    8  shoulderL | rock flesh @-0.39,-3.69,-0.24 [1.65x0.36x1.28] open  worst 1.92 bdress f1 haze sadness at -0.537,-3.701,-0.189  {4: 1.67 bdress; 1.5 bdress; 1.5 broad; 1.92 bdress}
+    75 mm  n    4  shoulderL | rock flesh @-0.38,-3.71,-0.24 [1.65x0.35x1.28] open  worst 1.92 bdress f1 doze sadness at -0.53,-3.709,-0.19  {2: 1.67 bdress; 1.92 bdress}
+    75 mm  n    6  shoulderL | rock flesh @-0.40,-3.64,-0.27 [1.65x0.38x1.28] open  worst 1.92 broad f1 calm sadness at -0.55,-3.672,-0.208  {2: 1.67 bdress; 1.92 broad}
+    75 mm  n    2  shoulderL | rock flesh @-0.37,-3.71,-0.23 [1.65x0.36x1.28] open  worst 1.92 bdress f1 doze sadness at -0.529,-3.712,-0.188  {1: 1.92 bdress}
+    75 mm  n   10  shoulderL | rock flesh @-0.41,-3.63,-0.26 [1.65x0.40x1.28] open  worst 1.92 broad f1 limp sadness at -0.564,-3.663,-0.198  {4: 1.5 broad; 1.67 bdress; 1.5 bdress; 1.92 broad}
+    74 mm  n    6  shoulderL | rock flesh @-0.41,-3.63,-0.27 [1.65x0.39x1.28] open  worst 1.92 broad f1 calm sadness at -0.552,-3.669,-0.209  {3: 1.67 bdress; 1.92 broad; 1.5 broad}
+    74 mm  n    8  shoulderL | rock flesh @-0.38,-3.68,-0.26 [1.65x0.36x1.28] open  worst 1.92 bdress f1 calm sadness at -0.534,-3.696,-0.208  {4: 1.5 bdress; 1.5 broad; 1.67 broad; 1.92 bdress}
+    72 mm  n    6  tail-1 | rock flesh @-0.42,-3.78,-0.27 [1.68x0.12x1.30] open  worst 1.92 dress f3 despair sadness at -0.842,-3.771,-0.081  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    72 mm  n    5  tail-1 | rock flesh @-0.38,-3.70,-0.24 [1.65x0.35x1.28] open  worst 1.92 dress f3 calm sadness at -0.979,-3.569,-0.314  {2: 1.67 dress; 1.92 dress}
+    72 mm  n    3  tail-1 | rock flesh @-0.43,-3.62,-0.27 [1.65x0.45x1.28] open  worst 1.92 dress f3 doze - at -0.885,-3.493,-0.469  {1: 1.92 dress}
+    72 mm  n    2  tail-1 | rock flesh @-0.41,-3.65,-0.23 [1.65x0.41x1.28] open  worst 1.92 dress f3 calm - at -0.89,-3.543,-0.456  {2: 1.5 dress; 1.92 dress}
+    72 mm  n    3  tail-1 | rock bone @-0.41,-3.75,-0.26 [1.84x0.33x0.12]  worst 1.92 dress f3 despair fear at -0.769,-3.793,-0.254  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.40,-3.64,-0.27 [1.65x0.37x1.28] open  worst 1.92 dress f3 despair - at -0.876,-3.539,-0.481  {2: 1.67 dress; 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.39,-3.83,-0.23 [1.68x0.08x1.30] open  worst 1.92 dress f3 limp sadness at -0.837,-3.825,-0.053  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    8  tail-1 | rock flesh @-0.42,-3.64,-0.23 [1.65x0.44x1.28] open  worst 1.92 dress f3 haze sadness at -0.994,-3.498,-0.307  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    7  tail-1 | rock flesh @-0.38,-3.82,-0.26 [1.68x0.08x1.30] open  worst 1.92 dress f3 panic sadness at -0.816,-3.84,-0.116  {3: 1.92 dress; 1.67 dress; 1.5 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.37,-3.84,-0.23 [1.68x0.13x1.30] open  worst 1.92 dress f3 limp - at -0.794,-3.857,-0.228  {1: 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.37,-3.70,-0.25 [1.65x0.34x1.28] open  worst 1.92 dress f3 panic fear at -0.852,-3.594,-0.457  {1: 1.92 dress}
+    71 mm  n    4  tail-1 | rock flesh @-0.42,-3.62,-0.26 [1.65x0.43x1.28] open  worst 1.92 dress f3 doze fear at -0.993,-3.477,-0.351  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.41,-3.63,-0.26 [1.65x0.38x1.28] open  worst 1.92 dress f3 doze sadness at -0.994,-3.5,-0.323  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.40,-3.67,-0.23 [1.65x0.37x1.28] open  worst 1.92 dress f3 limp sadness at -0.982,-3.547,-0.31  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.42,-3.62,-0.26 [1.65x0.44x1.28] open  worst 1.92 dress f3 doze fear at -1.014,-3.467,-0.317  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.39,-3.81,-0.27 [1.68x0.06x1.30] open  worst 1.92 dress f3 despair - at -0.795,-3.816,-0.214  {1: 1.92 dress}
+    71 mm  n    1  tail-1 | rock bone @-0.72,-3.74,-0.24 [0.06x0.38x1.47]  worst 1.92 dress f3 panic - at -0.712,-3.877,-0.253  {1: 1.92 dress}
+    71 mm  n    4  tail-1 | rock flesh @-0.38,-3.71,-0.24 [1.65x0.34x1.28] open  worst 1.92 dress f3 panic - at -0.931,-3.585,-0.413  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    7  tail-1 | rock flesh @-0.42,-3.80,-0.24 [1.68x0.09x1.30] open  worst 1.92 dress f3 haze - at -0.806,-3.783,-0.129  {3: 1.5 dress; 1.92 dress; 1.67 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.42,-3.63,-0.26 [1.65x0.42x1.28] open  worst 1.92 dress f3 doze fear at -0.954,-3.495,-0.389  {2: 1.67 dress; 1.92 dress}
+    71 mm  n    1  tail-1 | rock bone @-0.76,-3.67,-0.26 [0.05x0.42x1.46]  worst 1.92 dress f3 despair fear at -0.757,-3.822,-0.233  {1: 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.38,-3.69,-0.24 [1.65x0.34x1.28] open  worst 1.92 dress f3 talk fear at -0.836,-3.593,-0.451  {2: 1.67 dress; 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.40,-3.64,-0.25 [1.65x0.33x1.28] open  worst 1.92 dress f3 talk - at -0.889,-3.546,-0.462  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    4  tail-1 | rock flesh @-0.38,-3.69,-0.26 [1.65x0.35x1.28] open  worst 1.92 dress f3 panic sadness at -0.968,-3.564,-0.33  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.39,-3.83,-0.24 [1.68x0.08x1.30] open  worst 1.92 dress f3 calm sadness at -0.822,-3.834,-0.06  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    5  tail-1 | rock flesh @-0.38,-3.70,-0.23 [1.65x0.37x1.28] open  worst 1.92 dress f3 limp fear at -1.007,-3.562,-0.3  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.37,-3.71,-0.24 [1.65x0.34x1.28] open  worst 1.92 dress f3 panic - at -0.892,-3.59,-0.458  {1: 1.92 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.37,-3.71,-0.23 [1.65x0.37x1.28] open  worst 1.92 dress f3 limp - at -0.864,-3.608,-0.471  {1: 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.42,-3.62,-0.27 [1.65x0.43x1.28] open  worst 1.92 dress f3 despair sadness at -0.997,-3.479,-0.323  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.37,-3.83,-0.23 [1.68x0.11x1.30] open  worst 1.92 dress f3 talk sadness at -0.828,-3.852,-0.085  {1: 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.37,-3.72,-0.23 [1.65x0.37x1.28] open  worst 1.92 dress f3 limp - at -0.863,-3.609,-0.472  {1: 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.42,-3.80,-0.24 [1.68x0.10x1.30] open  worst 1.92 dress f3 haze - at -0.807,-3.78,-0.122  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    4  tail-1 | rock flesh @-0.40,-3.65,-0.25 [1.65x0.33x1.28] open  worst 1.92 dress f3 drift fear at -0.921,-3.545,-0.423  {3: 1.92 dress; 1.67 dress; 1.5 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.39,-3.65,-0.27 [1.65x0.37x1.28] open  worst 1.92 dress f3 despair - at -0.875,-3.544,-0.481  {1: 1.92 dress}
+    71 mm  n    7  tail-1 | rock flesh @-0.42,-3.62,-0.27 [1.65x0.44x1.28] open  worst 1.92 dress f3 despair sadness at -0.993,-3.478,-0.318  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.39,-3.66,-0.26 [1.65x0.34x1.28] open  worst 1.92 dress f3 drift fear at -0.995,-3.534,-0.341  {1: 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.43,-3.64,-0.23 [1.65x0.44x1.28] open  worst 1.92 dress f3 haze fear at -0.842,-3.539,-0.453  {1: 1.92 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.42,-3.64,-0.24 [1.65x0.42x1.28] open  worst 1.92 dress f3 haze - at -0.889,-3.524,-0.455  {1: 1.92 dress}
+    71 mm  n    4  tail-1 | rock flesh @-0.38,-3.71,-0.24 [1.65x0.36x1.28] open  worst 1.92 dress f3 talk sadness at -0.976,-3.58,-0.312  {3: 1.67 dress; 1.5 dress; 1.92 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.39,-3.67,-0.23 [1.65x0.37x1.28] open  worst 1.92 dress f3 limp sadness at -0.98,-3.552,-0.305  {1: 1.92 dress}
+    71 mm  n    4  tail-1 | rock flesh @-0.38,-3.68,-0.26 [1.65x0.36x1.28] open  worst 1.92 dress f3 drift - at -0.873,-3.57,-0.467  {2: 1.92 dress; 1.67 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.39,-3.68,-0.24 [1.65x0.34x1.28] open  worst 1.92 dress f3 talk fear at -0.837,-3.588,-0.452  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.37,-3.71,-0.23 [1.65x0.36x1.28] open  worst 1.92 dress f3 talk sadness at -0.98,-3.58,-0.317  {1: 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.38,-3.68,-0.26 [1.65x0.35x1.28] open  worst 1.92 dress f3 panic sadness at -0.934,-3.574,-0.351  {2: 1.92 dress; 1.5 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.37,-3.83,-0.25 [1.68x0.09x1.30] open  worst 1.92 dress f3 panic fear at -0.593,-3.836,-0.306  {1: 1.92 dress}
+    71 mm  n    2  tail-1 | rock flesh @-0.41,-3.64,-0.25 [1.65x0.36x1.28] open  worst 1.92 dress f3 drift sadness at -0.993,-3.512,-0.318  {2: 1.92 dress; 1.67 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.40,-3.65,-0.25 [1.65x0.34x1.28] open  worst 1.92 dress f3 drift fear at -0.961,-3.541,-0.377  {1: 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.39,-3.68,-0.23 [1.65x0.37x1.28] open  worst 1.92 dress f3 limp sadness at -0.984,-3.555,-0.304  {2: 1.5 dress; 1.92 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.38,-3.82,-0.26 [1.68x0.09x1.30] open  worst 1.92 dress f3 drift - at -0.783,-3.835,-0.191  {3: 1.92 dress; 1.67 dress; 1.5 dress}
+    71 mm  n    3  tail-1 | rock flesh @-0.38,-3.69,-0.24 [1.65x0.35x1.28] open  worst 1.92 dress f3 talk fear at -0.868,-3.59,-0.439  {2: 1.67 dress; 1.92 dress}
+    71 mm  n    7  tail-1 | rock flesh @-0.42,-3.64,-0.24 [1.65x0.41x1.28] open  worst 1.92 dress f3 haze - at -0.888,-3.525,-0.45  {3: 1.5 dress; 1.92 dress; 1.67 dress}
+    71 mm  n    1  tail-1 | rock flesh @-0.39,-3.66,-0.27 [1.65x0.36x1.28] open  worst 1.92 dress f3 despair - at -0.874,-3.55,-0.475  {1: 1.92 dress}
+(161 s)
+# rc=0  163s (after 0s in the queue)

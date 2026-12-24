@@ -1,0 +1,7 @@
+# hrun wp10b-r2 browser 900 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/serve.mjs --jobs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/r3/jobs83.json --trees trunk,n83 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/pics/r83 --port 8951 --w 1300 --h 1650
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  queued 2026-12-23T23:53:19+00:00
+# start 2026-12-23T23:53:19+00:00 on browser1
+b83_hall {"errs":[],"gl":0} 3992ms
+b83_day {"errs":[],"gl":0} 2180ms
+console problems: none
+# rc=0  9s (after 0s in the queue)

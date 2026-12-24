@@ -1,0 +1,27 @@
+# hrun clip light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip s2.js {"kind": "frame", "heights": [1.5, 1.92], "looks": ["slim", "broad"], "only": [["endure", 0.08, 0.1, 0.15], ["struggle", 0.9, 0, 1]], "stand": [[167, 0]], "max": 40, "core": "core2.js"}
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:13:50+00:00
+# start 2026-12-23T09:23:28+00:00 on light3
+errors []
+frame: 4 devices, 1 stand-ins, 2 modes x 3 feelings, 112 measurements, 5.2 s
+CLIPS 12
+   145 mm x 30  n   72  elbowL | inst chitin#0/4 open  worst 1.92 broad endure - at -0.498,0.929,-0.032  {4: 1.5 slim; 1.5 broad; 1.92 slim; 1.92 broad}
+   145 mm x 30  n   72  elbowR | inst chitin#0/5 open  worst 1.92 broad struggle sadness at 0.495,0.936,-0.025  {4: 1.5 slim; 1.5 broad; 1.92 slim; 1.92 broad}
+    41 mm x 58  n   26  shoulderR | inst chitin#0/5 open  worst 1.5 broad struggle - at 0.409,0.852,-0.077  {3: 1.5 broad; 1.5 slim; 1.92 broad}
+    37 mm x 60  n   27  shoulderL | inst chitin#0/4 open  worst 1.5 broad struggle - at -0.42,0.854,-0.049  {2: 1.5 broad; 1.5 slim}
+    35 mm x  7  n   15  hips | inst chitin#0/1 open  worst 1.92 slim struggle - at 0.245,0.917,-0.082  {4: 1.5 broad; 1.92 slim; 1.92 broad; 1.5 slim}
+    34 mm x 20  n   72  elbowL | inst chitin#0/0 open  worst 1.92 broad struggle sadness at -0.414,0.808,-0.023  {4: 1.5 slim; 1.5 broad; 1.92 slim; 1.92 broad}
+    34 mm x 20  n   72  elbowR | inst chitin#0/1 open  worst 1.92 broad struggle fear at 0.636,0.907,-0.122  {4: 1.5 slim; 1.5 broad; 1.92 slim; 1.92 broad}
+    33 mm x 20  n   72  kneeL | inst chitin#0/2 open  worst 1.92 broad struggle sadness at -0.281,0.124,0.125  {4: 1.5 slim; 1.5 broad; 1.92 slim; 1.92 broad}
+    33 mm x 20  n   72  kneeR | inst chitin#0/3 open  worst 1.92 broad struggle - at 0.076,0.113,0.167  {4: 1.5 slim; 1.5 broad; 1.92 slim; 1.92 broad}
+    26 mm x  8  n   11  hips | inst chitin#0/0 open  worst 1.92 slim struggle fear at -0.254,0.921,-0.092  {4: 1.5 broad; 1.5 slim; 1.92 slim; 1.92 broad}
+    12 mm x  5  n    2  hipR | inst chitin#0/1 open  worst 1.92 slim struggle - at 0.262,0.828,-0.104  {1: 1.92 slim}
+     7 mm x  6  n    1  hipL | inst chitin#0/0 open  worst 1.5 slim struggle - at -0.209,0.663,-0.086  {1: 1.5 slim}
+GAPS 6
+   10.5 mm  shoulderL | inst chitin#0/0 open  at 1.5 broad struggle - -0.232,0.858,-0.033
+   10.6 mm  shoulderR | inst chitin#0/1 open  at 1.5 broad struggle fear 0.285,0.883,-0.143
+   29.9 mm  spine | inst chitin#0/1 open  at 1.5 broad struggle fear 0.068,0.871,-0.123
+   33.6 mm  spine | inst chitin#0/0 open  at 1.5 slim struggle - -0.061,0.832,-0.095
+   42.5 mm  hipL | inst chitin#0/2 open  at 1.5 broad struggle sadness -0.172,0.237,-0.006
+   46.6 mm  hipR | inst chitin#0/3 open  at 1.5 broad struggle sadness 0.101,0.233,0.01
+(8 s)
+# rc=0  9s (after 578s in the queue)

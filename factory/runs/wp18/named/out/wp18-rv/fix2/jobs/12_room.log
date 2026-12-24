@@ -1,0 +1,12 @@
+== the final loom
+45:ok   the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted ([])
+47:ok   the Memory Loom with person.js's women of 1.50-1.92 m (posed by poses.js): 21 looms built near and their halos fitted ([]; [])
+49:ok   the Memory Loom through the game's own path (entities.js between two snapshots, the hub's pushes): women of 1.50-1.92 m put in from the cell beside the chair and from the one before it, let go, the next one put into it at once - the halo comes down onto each of them and the lens opens before her eyes ([]; [])
+50:ok   ... nothing solid of it in a head in any drawn frame, on her way in, seated, let go or put in next (0 of 56 deeper than 0.6 px: []; the nearest (0.3, 1.85, 'let go', 'panic', 'from before', 'bone', 0))
+51:FAIL ... and the halo touches none of the loom's own bones, resting, coming down onto her, round her head and rising again (metres of room, and whose: the least [(-0.017, 1.85, 1.6, 'panic'), (-0.012, 1.72, 1.72, 'terror')])
+== the stalk of 08f028a.. (the ring raised, the stalk not leaned back)
+45:ok   the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted ([])
+47:ok   the Memory Loom with person.js's women of 1.50-1.92 m (posed by poses.js): 21 looms built near and their halos fitted ([]; [])
+49:ok   the Memory Loom through the game's own path (entities.js between two snapshots, the hub's pushes): women of 1.50-1.92 m put in from the cell beside the chair and from the one before it, let go, the next one put into it at once - the halo comes down onto each of them and the lens opens before her eyes ([]; [])
+50:ok   ... nothing solid of it in a head in any drawn frame, on her way in, seated, let go or put in next (0 of 56 deeper than 0.6 px: []; the nearest (0.46, 1.85, 'let go', 'panic', 'from before', 'bone', 0))
+51:FAIL ... and the halo touches none of the loom's own bones, resting, coming down onto her, round her head and rising again (metres of room, and whose: the least [(-0.031, 1.72, 1.72, 'terror'), (-0.031, 1.85, 1.6, 'drift')])

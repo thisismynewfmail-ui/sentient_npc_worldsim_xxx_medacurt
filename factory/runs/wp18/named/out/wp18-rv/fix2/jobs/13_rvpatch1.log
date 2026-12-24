@@ -1,0 +1,28 @@
+patching file tests/test_hollow_ufo_client.py
+patching file web/js/hollow/tether.js
+patching file web/js/hollow/tether.js
+patching file tests/test_hollow_ufo_client.py
+== tree_f1r
+['v1 stand', 1.5, {'before': [-9, 0], 'enter': [-0.31, 0], 'settled': [-0.2, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.6, {'before': [-9, 0], 'enter': [-0.32, 0], 'settled': [-0.22, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.67, {'before': [-9, 0], 'enter': [-0.28, 0], 'settled': [-0.22, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.8, {'before': [-9, 0], 'enter': [-0.29, 0], 'settled': [-0.21, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.92, {'before': [-9, 0], 'enter': [-0.33, 0], 'settled': [-0.24, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.5, {'before': [-9, 0], 'enter': [-0.3, 0], 'settled': [-0.19, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.6, {'before': [-9, 0], 'enter': [-0.31, 0], 'settled': [-0.2, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.67, {'before': [-9, 0], 'enter': [-0.29, 0], 'settled': [-0.21, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.8, {'before': [-9, 0], 'enter': [-0.32, 0], 'settled': [-0.24, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.92, {'before': [-9, 0], 'enter': [-0.31, 0], 'settled': [-0.22, 0], 'leave': [-9, 0]}, []]
+34:ok   the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head (audit D4) ({'off': 1.2471257166274397e-06, 'deep': 0.01339901194887716, 'n': 10})
+== tree_f1h
+['v1 stand', 1.5, {'before': [-9, 0], 'enter': [-0.27, 0], 'settled': [-0.2, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.6, {'before': [-9, 0], 'enter': [-0.31, 0], 'settled': [-0.21, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.67, {'before': [-9, 0], 'enter': [-0.29, 0], 'settled': [-0.22, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.8, {'before': [-9, 0], 'enter': [-0.26, 0], 'settled': [-0.2, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.92, {'before': [-9, 0], 'enter': [-0.37, 0], 'settled': [-0.2, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.5, {'before': [-9, 0], 'enter': [-0.33, 0], 'settled': [-0.19, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.6, {'before': [-9, 0], 'enter': [-0.3, 0], 'settled': [-0.21, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.67, {'before': [-9, 0], 'enter': [-0.3, 0], 'settled': [-0.2, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.8, {'before': [-9, 0], 'enter': [-0.32, 0], 'settled': [-0.18, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.92, {'before': [-9, 0], 'enter': [-0.35, 0], 'settled': [-0.23, 0], 'leave': [-9, 0]}, []]
+34:ok   the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has not come down onto her (audit D4) ({'off': 1.2471257166274397e-06, 'deep': 0.01339901194887716, 'n': 10, 'waiting': 0})

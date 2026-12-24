@@ -1,0 +1,6 @@
+Merge branch 'factory-next' into fp/halls
+
+The owner's main of Dec 23 (be88ae38: the arsenal, the androids, the factory's whole client).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx

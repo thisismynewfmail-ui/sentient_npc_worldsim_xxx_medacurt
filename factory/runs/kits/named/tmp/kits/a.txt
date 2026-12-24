@@ -1,0 +1,1 @@
+kits many.sh rc=1 170s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kits/logs/235405_10434_many.sh.log

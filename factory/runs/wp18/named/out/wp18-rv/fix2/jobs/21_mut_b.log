@@ -1,0 +1,15 @@
+with the worktree's tests/test_hollow_factory_client.py
+with the worktree's web/js/hollow/devices.js
+base dc3d5962 The Memory Loom waits for her: nothing of it in her head on her way in
+RED   F4 only a broken one looked at (again: the growing case frozen first)  2 red of its own, 31 s
+         FAIL ... a device that breaks or grows back is frozen, not who is in it: broken with its slots occupied, broken as it is emptied, growing as it is emptied, emptied - [12, 12, 12, 12] figures before, [12, 0, 12, 0] after; those kept go on breathing ([])
+         FAIL ... one taken out of a broken device is drawn in it no longer ([0, 10, 12, 0]), and a live woman too far for her model is drawn in one while she is held there ([]; then [0, 0, 12, 0])
+MISSED F3 the loom as it was (devices.js of 5800772), the new suite           1 red of its own, 49 s
+         FAIL what a kind hangs on her joints (cuffs, a mask, tendrils, a lens) stays as it breaks with her in it, is gone once she is out of it and there again when it is mended round her (['berth [2, 2, 2, 2]', 'frame [2, 2, 2, 2]', 'loom [1, 1, 1, 1]']; {'berth': 2, 'frame': 2, 'loom': 1, 'memory': 3, 'organ': 3, 'dynamo': 1, 'echo': 3})
+         le> |     exec(compile(src, path, "exec"), {"__name__": "__main__", "__file__": path}) |     ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ |   File "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/mut_b/tree/tests/test_hollow_factory_client.py", line 1853, in <module> |     sys.exit(main()) |              ~~~~^^ |   File "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/mut_b/tree/tests/test_hollow_factory_client.py", line 1533, in main |     judge(res) |     ~~~~~^^^^^ |   File "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/mut_b/tree/tests/test_hollow_factory_client.py", line 1743, in judge |     off = [c for c in cs if not c["built"] or c["tier"] != 0 or not c["on"] or not c["on2"] or any(c["M"].get(p, [0] * 4)[3] < 15 for p in PH)] |                                                                     ~^^^^^^ | KeyError: 'on' | 
+RED   F4 (run with F3 ) what hangs on her joints left behind in a broken device (as it was) 1 red of its own, 28 s
+         FAIL what a kind hangs on her joints (cuffs, a mask, tendrils, a lens) stays as it breaks with her in it, is gone once she is out of it and there again when it is mended round her (['berth [2, 2, 2, 2]', 'frame [2, 2, 2, 2]', 'loom [1, 1, 1, 1]']; {'berth': 2, 'frame': 2, 'loom': 1, 'memory': 3, 'organ': 3, 'dynamo': 1, 'echo': 3})
+RED   F4 (run with F3 ) what hangs on her joints gone while she is still in it 1 red of its own, 20 s
+         FAIL what a kind hangs on her joints (cuffs, a mask, tendrils, a lens) stays as it breaks with her in it, is gone once she is out of it and there again when it is mended round her (['berth [2, 0, 0, 2]', 'frame [2, 0, 0, 2]', 'loom [1, 0, 0, 1]']; {'berth': 2, 'frame': 2, 'loom': 1, 'memory': 3, 'organ': 3, 'dynamo': 1, 'echo': 3})
+
+2 NOT AS EXPECTED

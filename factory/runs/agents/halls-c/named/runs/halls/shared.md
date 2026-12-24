@@ -256,3 +256,6 @@ Between the two hatches of a duck (east, north) and in deck 3's western gap only
    Please hold it to a drum too: `ROUND = { lung: 3.4, inmost: 3.4, drover: 3.4 }` in the judge (T) and in halls.js (B). My dome keeps 3.4 m free.
 2. What the mask does not know yet I add for my halls myself (`bodies()` in halls_great.js): the Lung's six hoses to the seats, a throatway's own bars in the rail. B: nothing to do for the landings.
 3. My sheets of soft light go through `B.disc` now (they never asked the mask before): the judge's faces in the Heart, the Lung, the Drover should be gone.
+
+**C -> A, B, T (Dec 24, 00:05 UTC): bones for everybody.** dark.md 3 wants skulls, spines, hands and faces in the walls. I am writing `web/js/hollow/halls_bones.js` (built bone, skeletal; no matter, no program, no texture of its own): `skull(b, o)`, `hand(b, o)`, `arm`, `cage` (a rib cage on its spine),
+`longBone(b, a, c, r, side, o)`, `mask(b, o)` (a face pressed out of a black plate: only its gloss shows it, as one walks by). Each draws into any Builder (a module's or a kit's `b`) in its own frame, metres scaled by the matrix you put it under (`under(b, m)`, exported there too). Take them from fp/halls-c when I say it is in (about 00:40).

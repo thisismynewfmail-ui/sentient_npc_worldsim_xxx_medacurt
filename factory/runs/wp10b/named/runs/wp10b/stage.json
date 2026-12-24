@@ -1,18 +1,18 @@
 {
  "launch": {
   "script": "post_reverify.js",
-  "base": "factory",
+  "base": "factory-next",
   "item": {
    "id": "wp10b",
    "title": "WP-10b Biomech parts (CLIENT, I-B)",
    "branch": "fp/wp10b",
    "merge": "see git log --merges factory",
-   "focus": true
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/focus.md."
   }
  },
  "id": "wp10b",
- "run": "wf_ae91cad9-070",
- "started": "2026-12-23T12:53:26.177Z",
+ "run": "wf_91ed4e10-67b",
+ "started": "2026-12-23T23:49:49.064Z",
  "now": "fix",
  "have": {
   "rv": "FAIL"
@@ -21,14 +21,14 @@
   [
    "fix",
    null,
-   "add74d0ed4c737da0",
+   "a694674dd60e92970",
    "open",
    null
   ]
  ],
  "post": true,
  "branch": "fp/wp10b-r2",
- "head": "aa85b3240055cbfd3e3f34a658c00d147a59a570",
- "uncommitted": 2,
- "as_of": "2026-12-23T13:20Z"
+ "head": "5fe0892603fb017393097013b45c52ddff638f58",
+ "uncommitted": 0,
+ "as_of": "2026-12-24T00:05Z"
 }

@@ -1,8 +1,8 @@
 # V1TXT - the Lithic Cocoon's words and icons after its redraw - builder report
 
 Worktree `.claude/worktrees/fp-v1txt`, branch `fp/v1txt`, made from factory-next f43b66c. The brief is the coordinator's note (no plan
-section). factory-next took this branch at 5b58cc2 (its merge ee36052, Dec 23 11:45); I merged the preview into the branch seven times as it
-moved, last at ba05cbe (factory-next 3e7bfb4), and that tree is byte for byte the preview's. Since the preview took it the branch has
+section). factory-next took this branch at 5b58cc2 (its merge ee36052, Dec 23 11:45); I merged the preview into the branch as it
+moved, last at 26b381b7 (factory-next 90af7d5a), and that tree is byte for byte the preview's. Since the preview took it the branch has
 only gained merges: nothing of mine is waiting to be taken.
 
 ## The one fact everything now says
@@ -38,6 +38,8 @@ every word is true of both models. The icon and the sigil show the newer one (b8
 (client_arch.md: 6.8 consoler, 6.19 arbour, 6.29 mindseye, 6.31 throatway, and the material table).
 
 ## Pictures read (out/v1txt/pics)
+* `final.png` (Chromium, on the final tree): the icon at 220 to 16 px on dark and light, and the sigil beside its siblings. Read again: open,
+  banded, horned, spine and crown free in the notch, nobody drawn, nothing closed. The other pictures named below were lost with the machine.
 * `icons_3.png`, `small_zoom3.png` (Chromium): the final icon at 240 down to 16 px on dark and light, beside the old one and eight neighbours.
   Reads as an open, banded, horned back-shell with a spine and crown down to 24 px; at 16 px as a banded amber crown-shape.
 * `plates2.png`: the final sigil large, the old one, five sibling plates, and eight at game size.
@@ -45,14 +47,35 @@ every word is true of both models. The icon and the sigil show the newer one (b8
   notch's floor sits at the hip band, the claws are hooked like talons.
 * Content gate: nobody is drawn in either; neither closes round anyone; no egg, sac or opening; no body form.
 
-## Acceptance (every run through hrun; logs in runs/v1txt/logs)
+## Acceptance (every run through hrun, on 26b381b7 = factory-next 90af7d5a, byte for byte; logs in runs/v1txt/logs)
 
-@@TABLE@@
+The machine was restored after the stop: the earlier logs, mutation scripts and pictures (out/v1txt) are gone. Everything below was run
+again on the final tree; nothing here rests on a lost log.
 
-@@FAILS@@
+| run | lane | rc | time |
+|---|---|---|---|
+| tests/test_hollow_words.py | light | 0 | 35 s |
+| tests/test_hollow_lines.py | light | 0 | 2 s |
+| tests/test_hollow_captive_mind.py (whole, with the world) | heavy | 0 | 60 s |
+| tests/test_hollow_devices.py | light | 0 | 23 s |
+| tests/test_hollow_panel_client.py | light | 0 | 28 s |
+| tests/test_hollow_kind.py --kind cocoon | light | 0 | 22 s |
+| tests/test_hollow_standins.py | light | 0 | 29 s |
+| tests/test_hollow_body_devices.py | heavy | 0 | 78 s |
+| tests/test_hollow_registry.py | timed | 0 | 7 s |
+| tests/test_hollow_factory_client.py | timed | 0 | 36 s |
+| tests/test_hollow_people.py (with browser) | browser | 0 | 100 s |
+| tests/test_hollow_shaders.py | browser | 0 | 22 s |
+| tests/test_hud.py --no-browser | light | 0 | 2 s |
+
+No FAIL line in any of them (the kind runner skips 9 checks by design: the cocoon is one of the 14 old kinds, or the check waits for WP-23). The reds seen before the stop on older previews (the registry's pins, the words suite's 'intimate' hits in
+devices.py and kindspec.py, clock bounds under load; none in this package's files) do not appear on this preview.
 
 ### Do the new checks catch what they are for?
-@@MUT@@
+Eleven regressions planted one at a time in an export of the final tree (out/v1txt/tools/mutate.py): 11 of 11 caught, each by the
+cocoon's own check - a pod line, an "inside" thought, a face opening in the persona, resin closed round her in the pains, "in the cocoon"
+in her memories, thighs in the touches, a sealed describe, the panel's description, a panel word that differs from the server's, an oval
+in the icon, a ring round the sigil's notch. (The agent before me noted 21 of 21 on an earlier tree; that log is lost.)
 
 ## Deviations, with reasons
 1. **The hip band is `abdomen`, cold 0.3 only.** There is no "hips" part; `pelvis` is intimate and `devices.touchable` refuses it. The band
@@ -69,7 +92,7 @@ every word is true of both models. The icon and the sigil show the newer one (b8
    kept, with my `_held_in` as what they say. The whole captive mind suite passed on it.
 
 ## Hand-offs (other owners' files; nothing changed there)
-1. **The Hush Cradle has the same mismatch, and nobody owns it** (checked again on ba05cbe; `clip` has only the models, `pads` only the pads).
+1. **The Hush Cradle has the same mismatch, and nobody owns it** (checked again on 26b381b7; `clip` has only the models, `pads` only the pads).
    Its model is "an open cradle ... her whole figure in view (audit A3: no person enclosed in a sac or pod)" (devices.js:1380), but every word
    and picture still encloses her: kspec/cradle.py `describe` ("A membrane chrysalis ..."), devpanel.js DESC.cradle ("A chrysalis ..."),
    captive_mind P_DEVICE cradle ("... inside a Hush Cradle, a grey-green membrane"), WORDS cradle.despair ("weeping in the membrane"), PAINS
@@ -81,11 +104,12 @@ every word is true of both models. The icon and the sigil show the newer one (b8
    pod. Left in its folder: `runs/wp21b/from_v1txt.md`.
 3. Comments and one notice: web/js/hollow/poses.js:328 ("sealed upright in resin" -> "upright before the back-shell, its bands round her hips,
    shins and upper arms"; the only old wording left in the client or the server); sentient/hollow/dev_basic.py:75 ("upright in its shell" ->
-   "upright before its back-shell, held by its bands"); devices.py:1548, the comment "the resin at her back" by the touches; devices.py:2317,
+   "upright before its back-shell, held by its bands"); devices.py:1581, the comment "the resin at her back" by the touches; devices.py:2350,
    the player's notice "%s is in %s." ("Mara is in the cocoon."; `captive_mind._held_in` gives "the cocoon's bands"); ambient.py:64 "the women
    held in it" ("held by it" is true of every kind).
 4. **Branches older than v1img** (WP-10b, 13, 15r3, 17, 18, 19 ...) still import `COCOON` in their devices.js. v1img already removed that import;
    if a merge keeps the old line, the client fails to load at once with a missing export. Take v1img's devices.js lines.
 5. tests/data/registry47_model.json still lists the cocoon's old touches; only test_hollow_cantor2.py reads that file, for other fields.
-6. **The panel suite's 60 ms bound is a wall-clock bound** (tests/test_hollow_panel_client.py section 10, not my section): see the failures above;
+6. **The panel suite's 60 ms bound is a wall-clock bound** (tests/test_hollow_panel_client.py section 10, not my section): passes on the idle
+   machine, was noted as sensitive to load before the stop;
    `process.cpuUsage()` round the build would make it say what it means.

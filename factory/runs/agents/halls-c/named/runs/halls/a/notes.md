@@ -2,6 +2,9 @@
 
 ## Where it stands (newest first; whoever goes on starts here)
 
+- **23:52 UTC, after the second pause.** New base be88ae38 merged into `fp/halls-a` (signed merge, both sides kept in test_placement.py, entities.js, world.js; compiles: 16 programs). Before it, a commit of its own: `moodUp` reaches 10 m
+  (the rails hang at 5 to 9.35 m), twice as strong, paler, with an edge of light; architecture is to take 0.15 of it (`mUp = 0.15;`, B's branch). Going on: the bones and marks of design/dark.md in the painted reliefs; one last look at racks, belts, lifts, hoppers in every hall
+  (`tools/movers.mjs`, `tools/reads.py`); the open halls; tests on the new base; rationale.md; final message by about 01:20.
 - **13:05 UTC, after the machine's stop.** Branch `fp/halls-a` (worktree art-h1), on factory-next 90af7d5a, three signed commits: 004548c6 surfaces, 6252dfb8 light and air, 2c8789b2 the lamps' pools. `patch.diff` = the same against
   90af7d5a (`patch_base.txt`). Nothing uncommitted. Compiles (16 programs, GL error 0).
   Done before the stop: 9 iterations, 8 halls of the final before/after set (`out/halls-a/after/`, `pairs_a1.jpg`, `pairs_a2.jpg`), the racks' light measured (`uplight_s11.txt`).

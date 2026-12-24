@@ -1,6 +1,11 @@
 # Halls C (the great spaces): working notes
 
-**Where I stand (13:08 UTC, newest first)** - worktree `art-h3`, detached, on factory-next 90af7d5a; my commits on it (signed):
+**Where I stand (Dec 24, 00:05 UTC, newest first)** - worktree `art-h3` on branch **fp/halls-c** (= 25e0d585 + `bb086f9b` crown, cords, mist clear of the machines, the ring's fanned ribs + the merge of factory-next be88ae38, signed).
+Plan of this stretch (coordinator 23:50; design/dark.md is binding): 1. `halls_bones.js` (skull, hand, arm, cage, long bone, mask) - 2. the column's piers become bearers: 24 giants of bone who carry the landings - 3. the Catacomb's walls of skulls and long bones, the
+Choir's open jaws, the Paddock's arms that reach for the daylight, masks under the chitin of the throats - 4. the Yard (`yard`) on a mock room - 5. thrift: judge on every size, low level - 6. rationale.md, patch.diff, sheets, final message. Small wishes: later.md.
+`mix.py` now takes the branches fp/halls-a, fp/halls-b, fp/ways3 (LIVE=A,B: their worktrees as they stand).
+
+**Before (13:08 UTC)** - worktree `art-h3`, detached, on factory-next 90af7d5a; my commits on it (signed):
 1. `90823e00` halls_great.js (all great spaces) - 2. `4adce052` conduits.js, OPTIONAL (ringed trachea, laced sinew between the climbing mains; WP-25's file) - 3. `25e0d585` the ring round the real rails.
 Done since the stop: the ring reads the plan's rails (`h.ways`): its middle line from the metres of rail at each radius, cables strung from haunch to haunch (`strung`: no loose ends), a bearing over each return wheel.
 Running: true pictures `i6a` (F/out/halls-c/i6a, with the real racks of ways3 and the rails of ways1's step 1).

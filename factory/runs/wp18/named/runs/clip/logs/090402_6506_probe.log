@@ -1,0 +1,45 @@
+# hrun clip light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip sweep.js {"kind":"berth","heights":[1.67],"looks":["slim"],"cell":5,"ems":[null],"only":[["endure",0.08,0.2,0.3]]}
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:04:02+00:00
+# start 2026-12-23T09:04:35+00:00 on light3
+errors []
+berth: 1 devices, 1 modes x 1 feelings, 3 measurements, 2.3 s
+   114 mm  n    9  chest | base chitin @0.00,0.42,0.49 [0.88x0.44x0.05] open  worst 1.67 slim f0 endure - at 0.081,0.251,0.515  {1: 1.67 slim}
+    92 mm  n    3  shoulderL | base chitin @0.00,0.42,0.49 [0.88x0.44x0.05] open  worst 1.67 slim f0 endure - at -0.285,0.257,0.465  {1: 1.67 slim}
+    92 mm  n    3  shoulderR | base chitin @0.00,0.42,0.49 [0.88x0.44x0.05] open  worst 1.67 slim f0 endure - at 0.285,0.257,0.465  {1: 1.67 slim}
+    52 mm  n    6  braid | base resin @0.00,0.05,-0.50 [0.78x0.05x1.92]  worst 1.67 slim f0 endure - at 0.008,0.075,0.316  {1: 1.67 slim}
+    35 mm  n    3  head | live chitin  @-0.00,0.49,0.72 [0.21x0.06x0.15]  worst 1.67 slim f0 endure - at -0.001,0.483,0.727  {1: 1.67 slim}
+    31 mm  n    3  braid | base bone @0.00,0.11,0.38 [0.88x0.20x0.06]  worst 1.67 slim f0 endure - at 0,0.054,0.366  {1: 1.67 slim}
+    24 mm  n    3  elbowL | live glassB  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at -0.381,0.375,0.05  {1: 1.67 slim}
+    24 mm  n    3  elbowL | live glassF  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at -0.381,0.375,0.05  {1: 1.67 slim}
+    24 mm  n    3  elbowR | live glassB  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at 0.381,0.375,0.05  {1: 1.67 slim}
+    24 mm  n    3  elbowR | live glassF  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at 0.381,0.375,0.05  {1: 1.67 slim}
+    24 mm  n    3  elbowR | base bone @0.00,0.11,0.11 [0.88x0.20x0.06]  worst 1.67 slim f0 endure - at 0.398,0.16,0.11  {1: 1.67 slim}
+    24 mm  n    3  elbowL | base bone @0.00,0.11,0.11 [0.88x0.20x0.06]  worst 1.67 slim f0 endure - at -0.398,0.16,0.11  {1: 1.67 slim}
+    23 mm  n    2  head | live chitin  @-0.00,0.50,0.72 [0.23x0.07x0.02]  worst 1.67 slim f0 endure - at 0.094,0.464,0.724  {1: 1.67 slim}
+    23 mm  n    1  head | live chitin  @-0.00,0.49,0.69 [0.20x0.06x0.02]  worst 1.67 slim f0 endure - at 0.101,0.464,0.69  {1: 1.67 slim}
+    23 mm  n    1  head | live chitin  @-0.00,0.49,0.76 [0.20x0.06x0.02]  worst 1.67 slim f0 endure - at 0.091,0.464,0.766  {1: 1.67 slim}
+    23 mm  n    2  head | live chitin  @-0.00,0.49,0.76 [0.21x0.06x0.02]  worst 1.67 slim f0 endure - at -0.098,0.459,0.766  {1: 1.67 slim}
+    23 mm  n    2  head | live chitin  @-0.00,0.49,0.69 [0.21x0.06x0.02]  worst 1.67 slim f0 endure - at -0.097,0.46,0.696  {1: 1.67 slim}
+    23 mm  n    1  head | live chitin  @-0.00,0.49,0.72 [0.24x0.07x0.02]  worst 1.67 slim f0 endure - at 0.108,0.46,0.718  {1: 1.67 slim}
+    23 mm  n    6  shoulderR | base bone @0.00,0.11,0.38 [0.88x0.20x0.06]  worst 1.67 slim f0 endure - at 0.384,0.144,0.38  {1: 1.67 slim}
+    23 mm  n    6  shoulderL | base bone @0.00,0.11,0.38 [0.88x0.20x0.06]  worst 1.67 slim f0 endure - at -0.384,0.144,0.38  {1: 1.67 slim}
+    20 mm  n    1  head | live sinew  @-0.05,0.48,0.58 [0.13x0.06x0.28]  worst 1.67 slim f0 endure - at -0.063,0.468,0.636  {1: 1.67 slim}
+    19 mm  n    1  head | live sinew  @-0.05,0.48,0.59 [0.13x0.06x0.28]  worst 1.67 slim f0 endure - at -0.062,0.466,0.637  {1: 1.67 slim}
+    19 mm  n    1  head | live sinew  @-0.05,0.47,0.59 [0.13x0.06x0.28]  worst 1.67 slim f0 endure - at -0.062,0.465,0.638  {1: 1.67 slim}
+    19 mm  n    3  elbowL | lid chitin @0.00,0.42,0.30 [0.89x0.45x0.04]  worst 1.67 slim f0 endure - at -0.388,0.37,0.3  {1: 1.67 slim}
+    19 mm  n    3  elbowR | lid chitin @0.00,0.42,0.30 [0.89x0.45x0.04]  worst 1.67 slim f0 endure - at 0.388,0.37,0.3  {1: 1.67 slim}
+    18 mm  n    3  shoulderL | lid chitin @0.00,0.42,0.30 [0.89x0.45x0.04]  worst 1.67 slim f0 endure - at -0.384,0.374,0.3  {1: 1.67 slim}
+    18 mm  n    3  shoulderR | lid chitin @0.00,0.42,0.30 [0.89x0.45x0.04]  worst 1.67 slim f0 endure - at 0.384,0.374,0.3  {1: 1.67 slim}
+    14 mm  n    3  head | live chitin  @-0.07,0.49,0.71 [0.06x0.04x0.05]  worst 1.67 slim f0 endure - at -0.047,0.474,0.704  {1: 1.67 slim}
+    11 mm  n    3  elbowR | base chitin @0.44,0.20,-0.50 [0.11x0.10x2.00]  worst 1.67 slim f0 endure - at 0.397,0.196,0.02  {1: 1.67 slim}
+    11 mm  n    3  elbowL | base chitin @-0.44,0.20,-0.50 [0.11x0.10x2.00]  worst 1.67 slim f0 endure - at -0.397,0.196,0.02  {1: 1.67 slim}
+    10 mm  n    3  elbowR | base bone @0.00,0.11,0.38 [0.88x0.20x0.06]  worst 1.67 slim f0 endure - at 0.383,0.141,0.364  {1: 1.67 slim}
+    10 mm  n    3  elbowL | base bone @0.00,0.11,0.38 [0.88x0.20x0.06]  worst 1.67 slim f0 endure - at -0.383,0.141,0.363  {1: 1.67 slim}
+     6 mm  n    6  shoulderL | live glassB  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at -0.383,0.371,0.24  {1: 1.67 slim}
+     6 mm  n    6  shoulderL | live glassF  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at -0.383,0.371,0.24  {1: 1.67 slim}
+     6 mm  n    6  shoulderR | live glassB  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at 0.383,0.371,0.24  {1: 1.67 slim}
+     6 mm  n    6  shoulderR | live glassF  @0.00,0.41,-0.50 [0.84x0.42x2.00] open  worst 1.67 slim f0 endure - at 0.383,0.371,0.24  {1: 1.67 slim}
+     4 mm  n    3  shoulderR | base chitin @0.00,0.44,0.49 [0.94x0.47x0.05]  worst 1.67 slim f0 endure - at 0.376,0.374,0.491  {1: 1.67 slim}
+     4 mm  n    3  shoulderL | base chitin @0.00,0.44,0.49 [0.94x0.47x0.05]  worst 1.67 slim f0 endure - at -0.376,0.374,0.491  {1: 1.67 slim}
+(4 s)
+# rc=0  6s (after 33s in the queue)

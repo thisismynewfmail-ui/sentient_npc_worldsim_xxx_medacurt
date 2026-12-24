@@ -4,15 +4,18 @@ Every merged package's doc delta is in the docs, except the parts that belong in
 words suite passes. The registry suite's R-9 check passes; the suite itself is red here only on its two wall-clock limits
 (section 2).
 
+**After the verdict**: the verifier found two wrong sentences in the ledger section of `docs/hollow.md` (what heat follows
+within a beat, and which dropped hives stay in memory). Both findings are right and both are corrected (section 7).
+
 One step of the brief could not be done: `tools/hollow_docs.py` does not exist on this trunk or on any branch (looked again on
 Dec 23 at 10:05), so there were no generated tables to paste (section 5).
 
-Branch `fp/docz`, made from `factory` at 3756b6c, which has not moved since. Files changed: `docs/hollow.md`,
+Branch `fp/docz`, now at dc0a4d6, made from `factory` at 3756b6c, which has not moved since. Files changed: `docs/hollow.md`,
 `docs/testing.md`, `docs/client.md`, `docs/README.md`, nothing else in the repository.
 
 ## 1. The commits
 
-Thirteen, all signed, all with the two attribution lines:
+Fifteen, all signed, all with the two attribution lines. The last two are the repair's:
 
 | commit | subject |
 |---|---|
@@ -29,8 +32,10 @@ Thirteen, all signed, all with the two attribution lines:
 | a1bce12 | docs: the lasting harm's sentence keeps the words a pending delta quotes |
 | 8fdab6e | docs: the files table names every module of the Hollow |
 | 31b4939 | docs: the allocator's time is judged on seven rounds, as its suite does |
+| 514c29c | docs: heat reads its target inside the beat; a beaten hive's table stays |
+| dc0a4d6 | docs: who uses the Hollow's test helpers, and two checks of its ledger suite |
 
-`docs/hollow.md` went from 1,108 to 1,776 lines, `docs/client.md` from 817 to 1,056. `docs/testing.md` has 20 new rows and
+`docs/hollow.md` went from 1,108 to 1,781 lines, `docs/client.md` from 817 to 1,056. `docs/testing.md` has 20 new rows and
 13 changed ones.
 
 I left out of the docs what says nothing to a reader: package ids, "[repair]" marks, patch paths, and most audit and design
@@ -38,32 +43,39 @@ section numbers. A pointer to the design chapter stays where a section rests on 
 
 ## 2. Checks
 
-All on this branch, with a load average of 28 to 47 on 4 cores. The words and registry suites ran on 8fdab6e, the last
-commit that touches `docs/hollow.md`. The one after it corrects a number in `docs/testing.md`, which neither suite reads.
+All on this branch. The first five rows and `owncheck.py` ran again after the repair, on the last commit, in a container
+that had just restarted (load 0 to 8). The rows between them are the builder's, at a load average of 28 to 47 on 4 cores.
+The restart deleted the builder's logs and the scripts in `out/docz/`; the repair's logs are in `logs/`.
 
 | check | on | result |
 |---|---|---|
-| `tests/test_hollow_words.py` | 8fdab6e | rc=0, 0 failures, 37 s |
-| `tests/test_hollow_registry.py` (timed lane) | 8fdab6e | rc=1: 358 checks pass, among them R-9's ("the 32 documented hold.m modes are docs/hollow.md's (32)"); **2 wall-clock limits red**: R-11's fixtures 9.50 s (limit 1.5 s), the suite 17.67 s (limit 3 s) |
-| R-9's other two conditions, by script (`out/docz/r9.py`) | 31b4939 | both hold |
+| `tests/test_hollow_words.py` | dc0a4d6 | rc=0, 0 failures, 8 s |
+| `tests/test_hollow_registry.py` (timed lane) | dc0a4d6 | rc=1: 358 checks pass, among them R-9's ("the 32 documented hold.m modes are docs/hollow.md's (32)"); **time limits red**: the suite 3.07 s on the first run (limit 3 s; R-11 passed, so 359 checks), 4.98 s on the rerun (R-11's fixtures 2.42 s, limit 1.5 s). The base is red on the same lines (below) |
+| `tests/test_hollow_econz.py` | dc0a4d6 | rc=0, 41 checks, 4.28 s (limit 20 s). Under load before the restart it was red twice; the timed rerun of the two on its running time alone (21.94 s) |
+| the page against the measured code (`repair/page_check.py`) | dc0a4d6 | rc=0: the repaired page is green on all 12 claims, the page of 31b4939 is red on 10 of them, and each of 6 mutations of the code's behaviour turns the repaired page red |
+| R-9's other two conditions, links, anchors, tables, code spans, quoted names (the verifier's scripts, `repair/static_only.sh`) | dc0a4d6 | all hold: 14 kinds, every pose, 32 modes; no broken link, table or code span; no quoted name missing |
 | `tests/test_hollow_panel.py --unit` | 17a9ecc | rc=1: **1 timing limit red**; everything else passes |
 | `tests/test_hollow_panel_client.py` | 05fa2d0 | rc=0 |
 | `tests/test_hollow_factory_client.py` | 958feb7 | rc=0 |
 | `tests/test_hollow_standins.py` | 958feb7 | rc=0 |
 | `tests/test_hollow_biomech.py` | 08d3878 | rc=0 |
-| `tests/test_hollow_logistics.py`, `test_hollow_econz.py`, `test_hollow_framework2.py`, `test_hollow_saves.py`, `tools/hivetwin.py --self-test` | cff2924 | rc=0 |
+| `tests/test_hollow_logistics.py`, `test_hollow_framework2.py`, `test_hollow_saves.py`, `tests/hivetwin.py --self-test` | cff2924 | rc=0 |
 | `tests/test_hollow_economy.py`, `test_hollow_cantor2.py`, `test_hollow_background.py`, `test_hollow_panel_math.py` | cff2924 | rc=1, **only on timing limits**: each suite's own running time, and in `cantor2` also the two on the processor time of one decision |
-| `owncheck.py` | 31b4939 | CLEAN, 4 files |
+| `owncheck.py` | dc0a4d6 | CLEAN, 4 files |
 
 The branch changes no code, so the suites of the lower rows say whether the docs' rows are true, not whether the branch
 broke something.
 
-**The registry suite's two red lines** are "R-11's fixture hives run in under 1.5 s" and "the suite runs in under 3 s". My
-last run measured both clocks: 19.1 s on the wall for 3.6 s of processor time, so it spent most of its time waiting for a
-processor (load 42 on 4 cores). On a quiet machine the same code passed in 2.2 s
+**The registry suite's two red lines** are "R-11's fixture hives run in under 1.5 s" and "the suite runs in under 3 s". The
+builder's last run measured both clocks: 19.1 s on the wall for 3.6 s of processor time, so it spent most of its time
+waiting for a processor (load 42 on 4 cores). On a quiet machine the same code passed in 2.2 s
 (`runs/trunk/logs/105324_29706_test_hollow_registry.log`) and 2.0 s
 (`runs/mainline/logs/054537_11749_test_hollow_registry.log`). Today the same two lines are red in the other packages' runs I
-looked at (`integ`, `wp18-rv`, `wp22-rv2`, `wp21b`). One run on a quiet machine should still confirm it on this branch.
+looked at (`integ`, `wp18-rv`, `wp22-rv2`, `wp21b`). After the restart the suite
+was not green either: its first run, on an idle but cold machine, took 3.07 s (R-11 passed, 1.48 s), and every later run was
+slower beside other packages' runs. So I ran the base and the branch in turn, three times each (`repair/reg_ab.sh`): the
+same two lines are red on both, with 3.0 to 3.9 s of processor time on the base and 3.4 to 3.8 s on the branch. The branch
+changes no code. It is not a regression, but no run of this branch has yet been inside the 3 s limit.
 
 **The other timing reds**: a values pass of the panel engine took 0.853 ms (limit 0.3 ms). One decision of the Cantor v2's
 allocator took 3.5 and 3.2 ms of processor time (limit 3.0 ms). That second limit is red in most of today's runs of every
@@ -73,6 +85,7 @@ How the text itself was checked (scripts in `out/docz/`, none in the repository)
 
 * Every sentence of every merged delta's new text was looked up in the docs (`cover.py`, `cover2.py`). Each one that is not
   there word for word was read. It is a rewording, or a later package replaced it, or it belongs in a file that is not mine.
+  That reading still missed two sentences of the economy closer's delta (section 3, last row): the verifier found them.
 * The names inside the 1,465 backticked tokens I added all exist in `sentient/`, `web/`, `tests/` or `tools/`
   (`idents.py`). Of the dotted names, 141 are defined where the docs say (`quals.py`); the other 42 I confirmed by hand
   as fields or style rules. The four pages have no broken link, and every table row has its header's number of cells.
@@ -120,7 +133,7 @@ same thing and one text now says it.
 | WP-17 (+ 17b) | applied where econz does not replace it (the cadences, the equivalence, the background row's limits). Its note on the saved fields is in "Persistence" |
 | WP-18 | applied; the Devices bullet is three bullets now. Its CLIENT amendments: **skipped, not my files** |
 | WP-19 | applied; "legs apart" in the people row became "outside the envelope" |
-| econz | applied |
+| econz | applied. Two of its sentences were wrong here until the repair. "The other instantaneous lines (torque, rhythm, flow, nerve, calm) read their targets as the beat ends" had been written as if heat did so too. "A hive beat2 has beaten is held by background's I/O queue and budget until the world's unload clears them with `economy.forget()`" had been left out. Both are in now, the second without saying that `forget()` clears the queue and the budget: it clears only the kept tables |
 
 Not merged into the trunk, so **not applied**: wp14-r2, wp14r3, wp15r3, wp16, wp21a, wp22, wp24, wp25, wp26, wp27, v1img.
 
@@ -161,8 +174,8 @@ The later package's text stands.
    kinds (`docs/hollow-kinds/`) are on its own branch since this morning (`fp/wp31s`, 162b2b1), not on this trunk. The
    hand-written kinds table already meets what R-9 will compare for the fourteen kinds of today.
 2. **R-9 runs only in part.** Its two table checks come with WP-31. I checked them by script instead (section 2).
-3. **Thirteen commits, where the brief says "one or a few".** The first two carry the text of the deltas, the third the
-   testing rows; the others are small follow-ups. I did not squash them: a copy of the branch at 08d3878 is already on the
+3. **Fifteen commits, where the brief says "one or a few".** The first two carry the text of the deltas, the third the
+   testing rows; the others are small follow-ups, the last two the repair. I did not squash them: a copy of the branch at 08d3878 is already on the
    remote. I did not push it.
 4. **Text beyond the deltas** (section 4).
 5. **`tests/test_hollow_shaders.py` was not run**: it needs the browser lane. Its row was compared with the trunk's green
@@ -183,5 +196,47 @@ what each unmerged delta will find in the docs.
 * **v1 residues in code that is not mine**: nothing in the browser draws the snapshot's `band` yet; `tether.js` hangs the
   Memory Loom's filaments from a fixed ring and does not ask `haloOf`; where no Maw stands the Keepers still set a glyph on
   her hand (`alien_actions._maw`).
+* **A line whose only maker is broken stands still** (`economy.lines_settle`, for whoever holds `economy.py`; the same on
+  every branch I looked at: `factory`, `fp/integ`, `fp/hot1`, `fp/wp30`). The function leaves broken makers out and skips a
+  line that has none left, so the line neither falls nor leaks. A game day after the only Heart of a stand-in hive breaks,
+  flow is still 0.7; with the Heart whole and empty it is 0.1. Sap likewise: 0.7 against 0.1. So breaking a line's last
+  maker shelters the line. I found no rule in the design that asks for this and no check on it. The page does not describe it.
+* **When WP-30 merges**, "(nothing does yet)" in the sentence on dropped hives is no longer true: its `manager.shutdown`
+  clears the tables, the queue and the budget. The new wording is in `doc_delta.md` section 2.
 * **Suites outside the Hollow without a row**: `test_admin_inventory.py`, `test_admin_inventory_browser.py`,
   `test_structures_v2.py`, `test_world_v2.py`.
+
+## 7. The repair after the verdict
+
+The verdict on 31b4939 was FAIL, with two findings. I confirmed both in the code and measured them on stand-ins before
+changing the page (`repair/measure.py`).
+
+| finding | the page said | the page says now |
+|---|---|---|
+| 1, bug | heat reads its target as the beat ends, like the other instantaneous lines | all but heat do. Heat reads it again inside the beat, whenever someone comes to or goes from a device that makes heat or needs it, and at each turn of a power maker that makes heat too (today the wheel) |
+| 2, minor | a dropped hive's table is let go with it, without exception | a hive `beat2` has run on is the exception: the background's I/O queue and budget still hold it, and so its table stays, until a world's unload clears them (nothing does yet) or another hive of the same id has its first beat |
+
+The measurement behind finding 1, 120 clock s after a woman lands 30 s in:
+
+| line | beats of 1 s | of 20 s | one of 120 s | "read as the beat ends" would give |
+|---|---|---|---|---|
+| heat | 0.82194 | 0.82194 | 0.82194 | 0.92642 |
+| torque, for comparison | 0.86582 | 0.87705 | 0.89267 | 0.89267 |
+
+It also showed three inexact statements in the same bullet, corrected in the same commit:
+
+* "A line no built device makes keeps its founding value" is not true of heat. It goes to 1.0 on a deck where nothing needs
+  heat and to 0 where something does.
+* Nor is it true of brine once a String is built: brine then leaks, 0.60 to 0.12 in a game day.
+* Temper follows the hive's alarm, not who works.
+
+**The proof.** `repair/page_check.py` measures the code and compares the page's sentences with it. The page of 31b4939 is red on 10 of its 12 lines, the repaired page is green on all 12. Six mutations, patched in the
+check's own process, each turn it red: heat read as the beat ends; the background letting a beaten hive go; heat left alone
+where nothing makes it; the background keeping the old record when another hive of its id is beaten; something clearing the
+records at an unload (this one only pretends that such a caller exists); temper moved by who works.
+
+**The small things the verdict named.** `docs/testing.md` no longer says that several suites share `tests/hivewalk.py`, and
+the ledger suite's row names its Cocoon check and its check of the care reserve (dc0a4d6). `tests/hivetwin.py` has its
+right folder in this report. I left one sentence of `docs/client.md` alone, "every `hollow_*` effect": it is an old one,
+and WP-26's delta quotes it word for word as the text to replace. Six effects have no handler in the browser, before or
+after WP-26; `doc_delta.md` section 3 names them for its closer.

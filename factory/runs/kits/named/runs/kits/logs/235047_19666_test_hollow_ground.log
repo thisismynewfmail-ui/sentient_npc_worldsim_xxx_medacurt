@@ -1,0 +1,16 @@
+# hrun kits light 300 :: python3 -B tests/test_hollow_ground.py hooks
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits  queued 2026-12-23T23:50:47+00:00
+# start 2026-12-23T23:50:47+00:00 on light2
+== hooks
+ok   hooks: a kind that answers eco_units with its women: 2.00 of salt an hour running, 0.00 stopped, 0.00 jammed; a kind that says it answers for the machine at rest too (eco_idle) is asked: 2.00
+ok   hooks: an eco_units that raises: the row's rule stands in (2.00 an hour, the row's own 2.00), the fault named once and counted every time (5 of 5; ['[error in the Hollow (economy): tk_salter.eco_units (h1:tk_salter:91)] 2026-12-23 23:50:47'])
+ok   hooks: eco_power: 0.80 pu running, 0.00 stopped; raising, the row's 0.60 stands in (0.60) and the fault is said and counted (1)
+ok   hooks: eco_reach: calm on the decks it names [0.1417, 0.1417, 0.0]; raising, on its own deck alone [0.0, 0.1417, 0.0] (as a kind without it: [0.0, 0.1417, 0.0]), said and counted (1)
+ok   hooks: a woman in the seat that counts three times, fetched after 200 s of 240: {1.0: 2.4, 20.0: 2.4, 120.0: 2.4} at beats of 1, 20 and 120 s (2.400)
+ok   hooks: a woman in the seat that counts three times, set down after 200 s of 240, her session over 25 s before: {1.0: 2.1, 20.0: 2.1, 120.0: 2.1} at beats of 1, 20 and 120 s (2.100)
+ok   hooks: every occupant a kind's eco_units is given has her seat and the other keys (400 looks, all whole)
+ok   hooks: eco_units of a kind that counts everyone it is given: 1.500 with three women, 1.000 with one past the row's stop, 0.500 with another's session over
+ok   hooks: eco_power of a kind that counts everyone it is given: 1.500 with three women, 1.000 with one past the row's stop, 0.500 with another's session over
+
+0 failure(s)  (0.3 s)
+# rc=0  1s (after 0s in the queue)

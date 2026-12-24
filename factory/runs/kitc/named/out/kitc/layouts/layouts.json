@@ -1,0 +1,115 @@
+{
+ "views": [
+  "day",
+  "eye"
+ ],
+ "size": [
+  512,
+  384
+ ],
+ "rows": [
+  {
+   "kind": "ignition",
+   "i": 1,
+   "name": "inner; flight_works",
+   "n": 15,
+   "f": 1,
+   "bad": false,
+   "said": "4 places; 5.26 x 13.26 x 7.18 m, from -0.25 to 13.01; touches floor, wall; 0.1 % of it inside rock",
+   "people": [
+    {
+     "s": 0,
+     "carried": false,
+     "near": 0.33
+    },
+    {
+     "s": 1,
+     "carried": false,
+     "near": 0.32
+    },
+    {
+     "s": 2,
+     "carried": false,
+     "near": 0.32
+    },
+    {
+     "s": 3,
+     "carried": false,
+     "near": 0.33
+    }
+   ],
+   "solid": 15732,
+   "inRock": 0.1,
+   "inOther": 0,
+   "inTheirs": 0,
+   "beyond": 4.3,
+   "touches": [
+    "floor",
+    "wall"
+   ],
+   "stub": false,
+   "size": [
+    5.26,
+    13.26,
+    7.18
+   ],
+   "low": -0.25,
+   "high": 13.01,
+   "draws": 85,
+   "errors": [],
+   "ms": 34486
+  },
+  {
+   "kind": "ignition",
+   "i": 2,
+   "name": "outer; flight_works",
+   "n": 5,
+   "f": 2,
+   "bad": false,
+   "said": "4 places; 9.26 x 6.25 x 9.26 m, from -0.1 to 6.15; touches floor",
+   "people": [
+    {
+     "s": 0,
+     "carried": false,
+     "near": 0.33
+    },
+    {
+     "s": 1,
+     "carried": false,
+     "near": 0.32
+    },
+    {
+     "s": 2,
+     "carried": false,
+     "near": 0.32
+    },
+    {
+     "s": 3,
+     "carried": false,
+     "near": 0.33
+    }
+   ],
+   "solid": 11884,
+   "inRock": 0,
+   "inOther": 0,
+   "inTheirs": 0,
+   "beyond": 0,
+   "touches": [
+    "floor"
+   ],
+   "stub": false,
+   "size": [
+    9.26,
+    6.25,
+    9.26
+   ],
+   "low": -0.1,
+   "high": 6.15,
+   "draws": 83,
+   "errors": [],
+   "ms": 5979
+  }
+ ],
+ "errors": [],
+ "shaderErrors": []
+}

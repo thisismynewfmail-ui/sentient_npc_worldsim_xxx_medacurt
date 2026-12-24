@@ -1,3 +1,45 @@
+# WP-D5.1 censer: report (after repair round 2)
+
+Both findings of the second verdict were real and are fixed on fp/d5-censer. A woman who leaves the world under the haze now gets her own fear back when she returns, and a capped Censer shows a light at its root for as long as the hive has power. The branch is merged with factory-next ecde7dd. The per-kind runner still has one red line (U-E calm, needs.md 1). The words, economy and safety suites are red with the same failures on a clean export of factory-next.
+
+## Commits of round 2
+- e2a1f5b5 (fear given back)
+- 0fd43ab1 (the capped light, resin current, port, first-sight words)
+- b78790c6 (merge of factory-next ecde7dd)
+
+## Findings
+- Finding 1, fear lost when she leaves the world: fixed in settle_on. Her line in proc.eyes is kept while the index says she is alive, and given back at the first beats she is in the world again, wherever she is; it is dropped only when she is dead or gone from the index. I also found that her old share of haze would have come back with her as fresh sedation, so its fading now counts from when it was last on her.
+- Finding 2, no light on a capped Censer: fixed. A cap also switches the machine off, which had dimmed the root. While capped, the root's lights and the bones' own light follow the hive's power alone, and the coal's halo moves up to the root once it has gone out at the gills, at no extra draw. The far beacon at the root is brighter while capped. A machine without power, or off without a cap, is as dim as before.
+- The devkit gate's 'switched off' line fails if demo.st itself is capped (my scratch copy only): that light is the one asked for here. The committed demo passes.
+- Still small and dim: the machine at 70 m, and without power at any distance.
+- Not judged: sound by ear, and the hall's own light in the running game.
+
+## Acceptance
+| check | result |
+|---|---|
+| test_hollow_kind --kind censer, default seed and seeds 1-3, after the merge | RED, 1 line: 123 ok, 1 failed, 12 skipped. U-E wants a steady calm line and the Censer makes calm only during a breath (needs.md 1) |
+| the new checks for leaving the world (in tests/kinds/censer.py) | PASS: four absences of 30 to 3000 s leave 0.900 of 0.9 each time. On the old server code 3 checks fail (fear 0.900, 0.630, 0.441, 0.309); with only the fading-time line put back, the drowse check fails |
+| verify/rv2_world_away.py, real session, after the merge | PASS: her own fear 0.907 is 0.907 again after 400 s away and 400 s back; no errors |
+| verify/world.py, real session, before the merge | PASS: a breath, sedation 0.35, panel messages, saved, no errors. Not run again after the merge |
+| verify/r2_cap.py (new; the browser's code in Node) | PASS: capped with power, the root's light is 0.74 and its halo 0.56 (before: 0.19 and 0.01); capped without power 0.04; switched off without a cap 0.19 as before; the halo never moves while lit; biggest step 0.2 |
+| devkit client gate as committed, after the merge | PASS: 10 draws of 10, 13846 triangles of 14000, 0 bytes a frame |
+| devkit client gate at the shelf_n and pens hangs, before the merge | PASS: 13916 and 12424 triangles |
+| devices gallery, all sheets, after the merge | PASS, no gate failed; I read the device sheet only (out/d5-censer/r2m/final). The capped sheet comes from a scratch copy before the merge (out/d5-censer/r2/capped): the root's light shows at 30 m by night |
+| registry, lines, devices, chores, panel, shaders, panel_client, standins, factory_client, framework2, minds2, biomech, decks, tools, panel_math, site2, creative, route, people, nopreg, saves, panel_ground, kept, captive_mind --no-world, panel_kind --kind censer | PASS after the merge |
+| test_hollow_holds | RED once on one line (the slung woman's distance behind the walking holder), then PASS twice in the timed lane; PASS on the factory-next export |
+| test_hollow_words | RED, 1 line, the same on factory-next: devices.py:153 uses a forbidden word |
+| test_hollow_economy | RED, 1 line (E11, the v1 recording), the same on factory-next. The time limit passes with the new suite |
+| test_hollow_safety | RED, 3 lines, the same three on factory-next. 'each refusal is counted' is no longer red |
+| test_hollow_controls_fuzz --kinds censer | RED, 1 line: S4 calls economy._fail, which does not exist (needs.md 3) |
+| check_mind --kind censer | PASS, before the merge |
+| owncheck | CLEAN (6 files) |
+
+## Deviations
+None new. Three small things beyond the findings, all in my own files: the resin's current keeps its distance run instead of its pace (the updated devkit gate failed on it), the port is named as `in` for the loading arm (LESSONS 138), and four first-sight lines and three thoughts (LESSONS 131).
+
+---
+# Repair round 1 (superseded where it differs)
+
 > FROM YOUR COORDINATOR, 12:05: another binding section at the end of runs/d5-censer/coordinator_notes.md (merge ecde7dd; blocks are no longer drawn).
 
 > FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d5-censer/coordinator_notes.md: read it before you go on.
@@ -104,3 +146,6 @@ pose_censer.js is not created: the registry stubs give kinds without a pose no s
 
 ## Notes
 Weak points: at 30 m and 70 m by night the model is dark, a faint ember and silhouette with no beacon in the gallery cell; only 34 triangles of margin. The low pens body, capped and cracked states were looked at in patched scratch renders, not by the gallery's own sheets. No run has had the Censer in a real world session. needs.md lists 7 items for others, chiefly economy._fail in the fuzz suite, fx.js exhaling at the haze's end, the REFUSED cap and the registry's count of 14. Also for the coordinator: hush_resin has landed; HDEV_SIGIL has no censer sigil yet.
+
+## Closing (farm 4's coordinator, Dec 23, 23:52 UTC)
+The third verdict had one minor finding (REACH entries for the runner); it is fixed in 5b14a37a. factory-next be88ae38 merged (block 566; one conflict, in the page: the package's own text kept). On the merged head: test_hollow_kind --kind censer (stand-in and --world), registry, panel_kind and shaders green; test_hollow_words red with one hit in docs/hollow.md:21, the same on factory-next. Sheets rendered and read: out/d5-censer/final. No fresh verifier looked at the merged head.

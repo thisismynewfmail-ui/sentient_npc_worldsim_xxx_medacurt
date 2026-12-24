@@ -1,0 +1,127 @@
+# hrun clip light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip sweep.js {"kind":"memory","cell":4,"max":120} /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/base/memory.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:12:27+00:00
+# start 2026-12-23T09:12:27+00:00 on light1
+errors []
+memory: 18 devices, 8 modes x 3 feelings, 1296 measurements, 128.4 s
+   111 mm  n  598  elbowR | base bone @0.48,0.77,0.06 [0.21x0.60x0.46]  worst 1.92 broad f1 shield sadness at 0.476,1.047,-0.147  {8: 1.67 broad; 1.67 bdress; 1.92 broad; 1.92 kimono}
+   101 mm  n  366  head | base bone @-0.10,0.89,0.57 [0.12x0.89x0.24]  worst 1.92 kimono f0 panic sadness at -0.13,1.33,0.638  {18: 1.67 bdress; 1.67 skirt; 1.67 slim; 1.67 broad}
+    96 mm  n  354  head | base bone @0.09,0.89,0.57 [0.13x0.89x0.24]  worst 1.92 slim f0 panic sadness at 0.14,1.33,0.638  {16: 1.67 kimono; 1.67 slim; 1.67 broad; 1.67 skirt}
+    81 mm  n  495  shoulderR | base bone @0.48,0.77,0.06 [0.21x0.60x0.46]  worst 1.92 bdress f1 talk - at 0.505,0.96,-0.053  {4: 1.67 broad; 1.67 bdress; 1.92 broad; 1.92 bdress}
+    43 mm  n  288  skirt | base bone @0.48,0.77,0.06 [0.21x0.60x0.46]  worst 1.92 bdress f1 shield - at 0.429,0.52,0.238  {4: 1.67 bdress; 1.92 skirt; 1.92 dress; 1.92 bdress}
+    34 mm  n   13  tail | base bone @-0.10,0.89,0.57 [0.12x0.89x0.24]  worst 1.92 skirt f2 panic fear at -0.129,1.308,0.639  {3: 1.92 skirt; 1.67 skirt; 1.5 skirt}
+    34 mm  n   10  tail | base bone @0.09,0.89,0.57 [0.13x0.89x0.24]  worst 1.92 skirt f2 plead fear at 0.128,1.301,0.642  {2: 1.92 skirt; 1.67 skirt}
+    28 mm  n   97  head | base bone @0.00,1.24,0.63 [0.15x2.26x0.56]  worst 1.92 kimono f0 panic sadness at -0.003,1.322,0.797  {6: 1.92 slim; 1.92 broad; 1.92 dress; 1.92 kimono}
+    25 mm  n   24  tail | base bone @0.00,1.24,0.63 [0.15x2.26x0.56]  worst 1.92 skirt f2 talk sadness at 0,1.194,0.761  {1: 1.92 skirt}
+     8 mm  n   12  tail1 | base bone @0.32,0.94,0.38 [0.26x1.00x0.37]  worst 1.92 dress f3 plead fear at 0.414,1.356,0.316  {1: 1.92 dress}
+     8 mm  n    1  head | live bone  @-0.03,1.66,0.54 [0.89x0.67x0.62]  worst 1.92 dress f3 panic fear at 0.188,1.409,0.759  {1: 1.92 dress}
+     7 mm  n    2  head | live bone  @-0.01,1.66,0.55 [0.89x0.67x0.61]  worst 1.92 dress f3 panic fear at 0.27,1.433,0.724  {2: 1.92 dress; 1.92 kimono}
+     7 mm  n    1  head | live bone  @0.37,1.50,0.66 [0.06x0.07x0.07]  worst 1.92 kimono f0 panic fear at 0.357,1.503,0.644  {1: 1.92 kimono}
+     6 mm  n    1  head | live bone  @-0.39,1.52,0.64 [0.06x0.07x0.07]  worst 1.92 broad f1 panic fear at -0.372,1.524,0.63  {1: 1.92 broad}
+     6 mm  n    1  head | live bone  @0.29,1.44,0.73 [0.06x0.07x0.07]  worst 1.92 dress f3 panic fear at 0.27,1.437,0.72  {1: 1.92 dress}
+     6 mm  n    3  tail-1 | base bone @-0.32,0.94,0.38 [0.26x1.00x0.37]  worst 1.92 dress f3 talk fear at -0.413,1.369,0.299  {1: 1.92 dress}
+     5 mm  n    1  head | live bone  @-0.00,1.41,0.43 [0.69x0.53x0.47]  worst 1.5 slim f0 panic fear at -0.221,1.234,0.565  {1: 1.5 slim}
+     5 mm  n    1  head | live bone  @-0.32,1.48,0.70 [0.06x0.07x0.07]  worst 1.92 broad f1 panic fear at -0.302,1.48,0.691  {1: 1.92 broad}
+     4 mm  n    2  head | live bone  @0.02,1.65,0.55 [0.89x0.68x0.61]  worst 1.92 slim f0 plead fear at -0.203,1.408,0.759  {2: 1.92 slim; 1.92 dress}
+     4 mm  n    1  head | live bone  @0.02,1.65,0.56 [0.89x0.68x0.61]  worst 1.92 slim f0 plead fear at -0.254,1.431,0.736  {1: 1.92 slim}
+     4 mm  n    1  head | live bone  @-0.00,1.35,0.50 [0.69x0.58x0.41]  worst 1.5 skirt f2 panic sadness at -0.234,1.172,0.603  {1: 1.5 skirt}
+     4 mm  n    3  head | live bone  @0.01,1.65,0.55 [0.89x0.68x0.61]  worst 1.92 dress f3 panic fear at 0.305,1.449,0.703  {2: 1.92 slim; 1.92 dress}
+     4 mm  n    1  head | live bone  @-0.01,1.42,0.42 [0.69x0.52x0.49]  worst 1.5 kimono f0 talk fear at 0.18,1.234,0.584  {1: 1.5 kimono}
+     4 mm  n    1  head | live bone  @-0.00,1.66,0.54 [0.89x0.67x0.61]  worst 1.92 kimono f0 plead fear at -0.286,1.446,0.711  {1: 1.92 kimono}
+     4 mm  n    1  head | live bone  @0.00,1.67,0.54 [0.89x0.66x0.63]  worst 1.92 broad f1 talk fear at -0.276,1.467,0.717  {1: 1.92 broad}
+     4 mm  n    3  head | live bone  @0.01,1.66,0.54 [0.89x0.67x0.62]  worst 1.92 kimono f0 plead fear at -0.23,1.419,0.742  {2: 1.92 kimono; 1.92 skirt}
+     4 mm  n    1  head | live bone  @0.01,1.50,0.48 [0.77x0.59x0.53]  worst 1.67 kimono f2 panic fear at 0.197,1.705,0.275  {1: 1.67 kimono}
+     4 mm  n    1  head | live bone  @-0.01,1.71,0.49 [0.89x0.59x0.69]  worst 1.92 kimono f0 despair fear at 0.161,1.475,0.756  {1: 1.92 kimono}
+     4 mm  n    1  head | live bone  @0.01,1.53,0.46 [0.77x0.57x0.55]  worst 1.67 broad f3 talk fear at -0.184,1.322,0.652  {1: 1.67 broad}
+     4 mm  n    1  head | live bone  @-0.01,1.43,0.41 [0.69x0.50x0.51]  worst 1.5 kimono f0 relive fear at 0.112,1.226,0.605  {1: 1.5 kimono}
+     4 mm  n    1  head | live bone  @-0.01,1.65,0.56 [0.89x0.69x0.60]  worst 1.92 bdress f1 plead fear at 0.318,1.477,0.694  {1: 1.92 bdress}
+     4 mm  n    1  head | live bone  @-0.01,1.52,0.47 [0.77x0.57x0.55]  worst 1.67 slim f2 talk fear at 0.163,1.301,0.664  {1: 1.67 slim}
+     4 mm  n    1  head | live bone  @0.01,1.64,0.56 [0.89x0.68x0.60]  worst 1.92 slim f0 plead fear at -0.301,1.46,0.706  {1: 1.92 slim}
+     4 mm  n    1  head | live bone  @0.01,1.68,0.53 [0.89x0.64x0.65]  worst 1.92 broad f1 relive fear at -0.226,1.461,0.74  {1: 1.92 broad}
+     4 mm  n    2  head | live bone  @-0.00,1.70,0.50 [0.89x0.60x0.69]  worst 1.92 slim f0 despair fear at -0.318,1.538,0.666  {2: 1.92 slim; 1.92 dress}
+     4 mm  n    2  head | live bone  @-0.01,1.51,0.47 [0.77x0.58x0.54]  worst 1.67 slim f2 talk fear at 0.207,1.315,0.647  {1: 1.67 slim}
+     4 mm  n    1  head | live bone  @-0.01,1.71,0.49 [0.89x0.59x0.70]  worst 1.92 kimono f0 despair fear at 0.167,1.482,0.75  {1: 1.92 kimono}
+     4 mm  n    1  head | live bone  @0.00,1.69,0.51 [0.89x0.62x0.67]  worst 1.92 dress f3 drift fear at 0.293,1.505,0.69  {1: 1.92 dress}
+     3 mm  n    3  head | live bone  @-0.00,1.41,0.43 [0.69x0.52x0.49]  worst 1.5 kimono f0 talk fear at 0.223,1.255,0.56  {3: 1.5 dress; 1.5 kimono; 1.5 slim}
+     3 mm  n    1  head | live bone  @-0.00,1.42,0.42 [0.69x0.52x0.48]  worst 1.5 bdress f1 panic fear at -0.2,1.582,0.254  {1: 1.5 bdress}
+     3 mm  n    1  head | live bone  @0.01,1.68,0.53 [0.89x0.65x0.64]  worst 1.92 broad f1 relive fear at -0.283,1.487,0.708  {1: 1.92 broad}
+     3 mm  n    3  head | live bone  @-0.01,1.42,0.42 [0.69x0.51x0.50]  worst 1.5 kimono f0 relive fear at 0.177,1.245,0.583  {2: 1.5 dress; 1.5 kimono}
+     3 mm  n    2  head | live bone  @-0.00,1.44,0.40 [0.69x0.48x0.53]  worst 1.5 kimono f0 shield fear at 0.131,1.25,0.596  {2: 1.5 dress; 1.5 kimono}
+     3 mm  n    2  head | live bone  @-0.01,1.42,0.42 [0.69x0.50x0.50]  worst 1.5 kimono f0 relive fear at 0.135,1.23,0.6  {2: 1.5 dress; 1.5 kimono}
+     3 mm  n    1  head | live bone  @-0.00,1.67,0.54 [0.89x0.66x0.63]  worst 1.92 broad f1 talk fear at -0.321,1.495,0.685  {1: 1.92 broad}
+     3 mm  n    1  head | live bone  @-0.00,1.44,0.40 [0.69x0.47x0.53]  worst 1.5 dress f3 shield fear at 0.138,1.255,0.592  {1: 1.5 dress}
+     3 mm  n    1  head | live bone  @0.00,1.44,0.39 [0.69x0.47x0.53]  worst 1.5 kimono f0 shield fear at 0.141,1.256,0.59  {1: 1.5 kimono}
+     3 mm  n    1  head | live bone  @0.01,1.67,0.54 [0.89x0.67x0.62]  worst 1.92 broad f1 panic fear at -0.248,1.876,0.329  {1: 1.92 broad}
+     3 mm  n    1  head | live bone  @-0.01,1.71,0.49 [0.89x0.58x0.70]  worst 1.92 kimono f0 despair fear at 0.201,1.498,0.733  {1: 1.92 kimono}
+     3 mm  n    1  head | live bone  @0.00,1.72,0.47 [0.89x0.61x0.68]  worst 1.92 bdress f1 panic - at -0.302,1.539,0.641  {1: 1.92 bdress}
+     3 mm  n    1  head | live bone  @0.02,1.69,0.52 [0.89x0.64x0.65]  worst 1.92 broad f1 relive fear at -0.175,1.446,0.759  {1: 1.92 broad}
+     3 mm  n    1  head | live bone  @-0.02,1.67,0.54 [0.89x0.67x0.62]  worst 1.92 broad f1 panic fear at -0.198,1.906,0.29  {1: 1.92 broad}
+     3 mm  n    1  head | live bone  @0.01,1.44,0.56 [0.77x0.64x0.46]  worst 1.67 skirt f0 panic sadness at 0.269,1.247,0.665  {1: 1.67 skirt}
+     3 mm  n    1  head | live bone  @-0.01,1.65,0.55 [0.89x0.67x0.61]  worst 1.92 skirt f2 panic fear at -0.218,1.885,0.31  {1: 1.92 skirt}
+     3 mm  n    1  head | live bone  @0.00,1.45,0.39 [0.69x0.47x0.53]  worst 1.5 kimono f0 shield fear at -0.244,1.322,0.519  {1: 1.5 kimono}
+     3 mm  n    3  head | live bone  @-0.01,1.44,0.56 [0.77x0.64x0.46]  worst 1.67 kimono f2 panic sadness at 0.238,1.244,0.682  {3: 1.67 skirt; 1.67 dress; 1.67 kimono}
+     3 mm  n    1  head | live bone  @0.00,1.71,0.49 [0.89x0.59x0.69]  worst 1.92 dress f3 despair fear at -0.226,1.495,0.727  {1: 1.92 dress}
+     3 mm  n    1  head | live bone  @0.01,1.55,0.43 [0.77x0.52x0.59]  worst 1.67 slim f2 shield fear at -0.239,1.392,0.603  {1: 1.67 slim}
+     3 mm  n    1  head | live bone  @-0.00,1.51,0.48 [0.77x0.58x0.54]  worst 1.67 slim f2 talk fear at 0.254,1.34,0.619  {1: 1.67 slim}
+     3 mm  n    1  head | live bone  @-0.00,1.55,0.41 [0.77x0.53x0.59]  worst 1.67 skirt f0 panic - at -0.262,1.398,0.561  {1: 1.67 skirt}
+     3 mm  n    1  head | live bone  @0.01,1.43,0.41 [0.69x0.49x0.51]  worst 1.5 slim f0 drift fear at 0.151,1.238,0.593  {1: 1.5 slim}
+     3 mm  n    2  head | live bone  @-0.01,1.53,0.46 [0.77x0.56x0.56]  worst 1.67 slim f2 relive fear at 0.128,1.308,0.671  {1: 1.67 slim}
+     3 mm  n    3  head | live bone  @0.02,1.51,0.48 [0.77x0.59x0.53]  worst 1.67 kimono f2 panic fear at 0.213,1.699,0.274  {2: 1.67 kimono; 1.67 slim}
+     3 mm  n    1  head | live bone  @-0.00,1.67,0.54 [0.89x0.67x0.62]  worst 1.92 broad f1 plead fear at 0.239,1.433,0.737  {1: 1.92 broad}
+     3 mm  n    3  head | live bone  @0.01,1.69,0.51 [0.89x0.62x0.67]  worst 1.92 dress f3 drift fear at 0.333,1.53,0.657  {3: 1.92 slim; 1.92 skirt; 1.92 dress}
+     3 mm  n    1  head | live bone  @-0.01,1.36,0.50 [0.69x0.58x0.41]  worst 1.5 bdress f1 panic sadness at 0.218,1.183,0.609  {1: 1.5 bdress}
+     3 mm  n    1  head | live bone  @0.00,1.66,0.55 [0.89x0.67x0.61]  worst 1.92 broad f1 plead fear at 0.291,1.459,0.708  {1: 1.92 broad}
+     3 mm  n    1  head | live bone  @0.02,1.72,0.48 [0.89x0.56x0.71]  worst 1.92 dress f3 limp fear at -0.152,1.505,0.748  {1: 1.92 dress}
+     3 mm  n    1  head | live bone  @-0.00,1.50,0.48 [0.77x0.59x0.53]  worst 1.67 skirt f0 panic fear at -0.165,1.717,0.273  {1: 1.67 skirt}
+     3 mm  n    2  head | live bone  @0.01,1.53,0.46 [0.77x0.56x0.56]  worst 1.67 broad f3 talk fear at -0.137,1.312,0.666  {2: 1.67 kimono; 1.67 broad}
+     3 mm  n    3  head | live bone  @0.00,1.41,0.43 [0.69x0.53x0.48]  worst 1.5 kimono f0 panic fear at 0.229,1.249,0.553  {2: 1.5 skirt; 1.5 kimono}
+     3 mm  n    1  head | live bone  @0.00,1.55,0.44 [0.77x0.53x0.59]  worst 1.67 slim f2 shield fear at -0.275,1.413,0.575  {1: 1.67 slim}
+     3 mm  n    1  head | live bone  @-0.01,1.70,0.50 [0.89x0.60x0.69]  worst 1.92 slim f0 despair fear at 0.174,1.47,0.757  {1: 1.92 slim}
+     3 mm  n    3  head | live bone  @0.00,1.41,0.43 [0.69x0.52x0.49]  worst 1.5 kimono f0 talk fear at 0.257,1.279,0.533  {3: 1.5 slim; 1.5 dress; 1.5 kimono}
+     3 mm  n    1  head | live bone  @0.00,1.54,0.44 [0.77x0.53x0.59]  worst 1.67 slim f2 shield fear at 0.154,1.336,0.658  {1: 1.67 slim}
+     3 mm  n    1  head | live bone  @0.00,1.57,0.65 [0.89x0.74x0.52]  worst 1.92 skirt f2 panic sadness at -0.3,1.354,0.772  {1: 1.92 skirt}
+     3 mm  n    1  head | live bone  @0.02,1.72,0.46 [0.89x0.61x0.68]  worst 1.92 bdress f1 panic - at -0.275,1.541,0.652  {1: 1.92 bdress}
+     2 mm  n    1  head | live bone  @-0.01,1.71,0.46 [0.89x0.60x0.68]  worst 1.92 slim f0 panic - at -0.285,1.877,0.232  {1: 1.92 slim}
+     2 mm  n    3  head | live bone  @-0.01,1.57,0.42 [0.77x0.50x0.61]  worst 1.67 bdress f3 limp fear at 0.145,1.748,0.174  {1: 1.67 bdress}
+     2 mm  n    1  head | live bone  @-0.02,1.44,0.56 [0.77x0.64x0.46]  worst 1.67 kimono f2 panic sadness at -0.273,1.249,0.662  {1: 1.67 kimono}
+     2 mm  n    1  head | live bone  @0.01,1.54,0.45 [0.77x0.55x0.58]  worst 1.67 bdress f3 drift fear at 0.224,1.708,0.248  {1: 1.67 bdress}
+     2 mm  n    1  head | live bone  @-0.02,1.66,0.54 [0.89x0.67x0.62]  worst 1.92 skirt f2 panic fear at -0.231,1.882,0.303  {1: 1.92 skirt}
+     2 mm  n    1  head | live bone  @-0.01,1.52,0.46 [0.77x0.56x0.56]  worst 1.67 slim f2 relive fear at 0.156,1.311,0.665  {1: 1.67 slim}
+     2 mm  n    1  head | live bone  @0.00,1.56,0.42 [0.77x0.50x0.61]  worst 1.67 dress f1 limp fear at -0.147,1.739,0.176  {1: 1.67 dress}
+     2 mm  n    1  head | live bone  @0.02,1.54,0.45 [0.77x0.55x0.57]  worst 1.67 broad f3 relive fear at -0.128,1.324,0.667  {1: 1.67 broad}
+     2 mm  n    1  head | live bone  @-0.01,1.54,0.44 [0.77x0.54x0.58]  worst 1.67 kimono f2 drift fear at -0.207,1.712,0.229  {1: 1.67 kimono}
+     2 mm  n    1  head | live bone  @0.02,1.57,0.65 [0.89x0.74x0.52]  worst 1.92 skirt f2 panic sadness at -0.267,1.346,0.789  {1: 1.92 skirt}
+     2 mm  n    1  head | live bone  @0.01,1.50,0.49 [0.77x0.60x0.52]  worst 1.67 dress f1 plead fear at -0.284,1.361,0.594  {1: 1.67 dress}
+     2 mm  n    1  head | live bone  @0.01,1.66,0.55 [0.89x0.68x0.61]  worst 1.92 broad f1 plead fear at 0.332,1.488,0.677  {1: 1.92 broad}
+     2 mm  n    1  head | live bone  @0.02,1.69,0.51 [0.89x0.61x0.67]  worst 1.92 skirt f2 drift fear at 0.271,1.872,0.269  {1: 1.92 skirt}
+     2 mm  n    1  head | live bone  @-0.00,1.40,0.44 [0.69x0.53x0.47]  worst 1.5 slim f0 panic fear at 0.169,1.205,0.594  {1: 1.5 slim}
+     2 mm  n    1  head | live bone  @0.00,1.46,0.36 [0.69x0.47x0.53]  worst 1.5 slim f0 panic - at 0.224,1.31,0.505  {1: 1.5 slim}
+     2 mm  n    1  head | live bone  @0.00,1.56,0.41 [0.77x0.53x0.59]  worst 1.67 bdress f3 panic - at -0.261,1.412,0.556  {1: 1.67 bdress}
+     2 mm  n    1  head | live bone  @0.00,1.70,0.50 [0.89x0.59x0.69]  worst 1.92 dress f3 despair fear at -0.277,1.516,0.697  {1: 1.92 dress}
+     2 mm  n    1  head | live bone  @0.01,1.53,0.46 [0.77x0.57x0.56]  worst 1.67 broad f3 talk fear at -0.148,1.313,0.664  {1: 1.67 broad}
+     2 mm  n    1  head | live bone  @-0.01,1.44,0.57 [0.77x0.65x0.45]  worst 1.67 broad f3 panic sadness at 0.249,1.251,0.68  {1: 1.67 broad}
+     2 mm  n    1  head | live bone  @0.00,1.36,0.50 [0.69x0.58x0.41]  worst 1.5 broad f1 panic sadness at -0.227,1.179,0.606  {1: 1.5 broad}
+     2 mm  n    2  head | live bone  @0.01,1.56,0.43 [0.77x0.50x0.61]  worst 1.67 dress f1 limp fear at -0.151,1.736,0.183  {1: 1.67 dress}
+     2 mm  n    1  head | live bone  @0.00,1.51,0.48 [0.77x0.59x0.53]  worst 1.67 slim f2 panic fear at 0.231,1.684,0.296  {1: 1.67 slim}
+     2 mm  n    2  head | live bone  @-0.01,1.42,0.42 [0.69x0.52x0.48]  worst 1.5 bdress f1 plead fear at 0.195,1.247,0.57  {1: 1.5 bdress}
+     2 mm  n    1  head | live bone  @0.00,1.56,0.43 [0.77x0.52x0.60]  worst 1.67 broad f3 shield fear at 0.267,1.412,0.581  {1: 1.67 broad}
+     2 mm  n    1  head | live bone  @0.01,1.76,0.39 [0.89x0.50x0.76]  worst 1.92 kimono f0 limp - at -0.263,1.899,0.146  {1: 1.92 kimono}
+     2 mm  n    1  head | live bone  @0.01,1.45,0.40 [0.69x0.48x0.52]  worst 1.5 broad f1 drift fear at 0.149,1.617,0.185  {1: 1.5 broad}
+     2 mm  n    4  head | live bone  @0.00,1.50,0.49 [0.77x0.60x0.52]  worst 1.67 kimono f2 panic fear at 0.163,1.717,0.275  {4: 1.67 kimono; 1.67 bdress; 1.67 skirt; 1.67 dress}
+     2 mm  n    1  head | live bone  @0.00,1.65,0.56 [0.89x0.68x0.60]  worst 1.92 slim f0 panic fear at -0.208,1.389,0.76  {1: 1.92 slim}
+     2 mm  n    1  head | live bone  @0.02,1.70,0.50 [0.89x0.61x0.68]  worst 1.92 skirt f2 drift fear at 0.23,1.895,0.239  {1: 1.92 skirt}
+     2 mm  n    2  head | live bone  @-0.01,1.67,0.55 [0.89x0.66x0.62]  worst 1.92 broad f1 talk fear at -0.348,1.517,0.659  {2: 1.92 bdress; 1.92 broad}
+     2 mm  n    1  head | live bone  @-0.01,1.66,0.54 [0.89x0.67x0.62]  worst 1.92 kimono f0 panic fear at 0.274,1.455,0.71  {1: 1.92 kimono}
+     2 mm  n    1  head | live bone  @0.00,1.55,0.43 [0.77x0.51x0.60]  worst 1.67 slim f2 despair fear at -0.224,1.384,0.615  {1: 1.67 slim}
+     2 mm  n    1  head | live bone  @-0.00,1.54,0.45 [0.77x0.54x0.58]  worst 1.67 kimono f2 drift fear at -0.244,1.688,0.261  {1: 1.67 kimono}
+     2 mm  n    1  head | live bone  @0.01,1.41,0.43 [0.69x0.53x0.48]  worst 1.5 dress f3 plead fear at -0.187,1.235,0.578  {1: 1.5 dress}
+     2 mm  n    1  head | live bone  @0.02,1.57,0.40 [0.77x0.53x0.59]  worst 1.67 bdress f3 panic - at -0.231,1.409,0.573  {1: 1.67 bdress}
+     2 mm  n    2  head | live bone  @0.01,1.46,0.36 [0.69x0.47x0.53]  worst 1.5 slim f0 panic - at 0.249,1.315,0.489  {2: 1.5 kimono; 1.5 slim}
+     2 mm  n    2  head | live bone  @0.00,1.65,0.56 [0.89x0.69x0.60]  worst 1.92 bdress f1 plead fear at 0.343,1.5,0.67  {1: 1.92 bdress}
+     2 mm  n    2  head | live bone  @0.01,1.54,0.45 [0.77x0.55x0.57]  worst 1.67 broad f3 relive fear at 0.284,1.392,0.579  {1: 1.67 broad}
+     2 mm  n    1  head | live bone  @-0.00,1.56,0.66 [0.89x0.75x0.51]  worst 1.92 kimono f0 panic sadness at 0.293,1.344,0.782  {1: 1.92 kimono}
+     2 mm  n    1  head | live bone  @0.01,1.53,0.47 [0.77x0.57x0.55]  worst 1.67 bdress f3 relive fear at -0.231,1.35,0.63  {1: 1.67 bdress}
+     2 mm  n    2  head | live bone  @0.01,1.44,0.40 [0.69x0.49x0.52]  worst 1.5 broad f1 drift fear at 0.168,1.608,0.198  {2: 1.5 broad; 1.5 kimono}
+     2 mm  n    1  head | live bone  @0.02,1.71,0.48 [0.89x0.57x0.71]  worst 1.92 dress f3 limp fear at -0.182,1.507,0.741  {1: 1.92 dress}
+     2 mm  n    3  head | live bone  @0.00,1.45,0.38 [0.69x0.46x0.54]  worst 1.5 skirt f2 despair fear at 0.164,1.281,0.572  {1: 1.5 skirt}
+(132 s)
+# rc=0  133s (after 0s in the queue)

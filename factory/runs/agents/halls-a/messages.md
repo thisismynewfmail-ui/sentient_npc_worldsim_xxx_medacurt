@@ -1983,3 +1983,16 @@ If you need specific details from before compaction (like exact code snippets, e
 Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
 
 The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
+
+## 2026-12-23T23:50Z
+
+The coordinator sent a message while you were working:
+The pause is over: go on with WP-33 halls, part A (surfaces and light), exactly where your notes stand (runs/halls/a/notes.md, 13:05).
+1. New base: factory-next is be88ae38 now (= the owner's main; arsenal and androids inside). Merge it into fp/halls-a first (signed, no rebase); conflicts in tests/test_placement.py, web/js/entities.js, web/js/world.js: keep both sides.
+2. READ F/design/dark.md: the owner's newest words and the content rules v2. "No human bodies, faces, skulls or hands in the walls" is void. For surfaces that means: now and then, in the great painted reliefs, a real person's bones grown into the wall (a rib cage, a jaw, a row of finger bones, a face half sunk under chitin), seldom enough to be found and never as wallpaper; stains that were scrubbed and came back, nail marks low on the walls of the pens, tallies scratched by somebody who counted. Never anything sexual, no nudity, nobody young.
+3. Finish line, not perfection: one more iteration at most for the open halls, then the tests on the new base, then rationale.md and your final message (commits, what the director must look at). Aim for your final message within about an hour and a half. Smaller wishes go to runs/halls/a/later.md.
+The machine is shared with a dozen agents: heavy and browser runs through hrun only.
+
+## 2026-12-23T23:53Z
+
+[Image: original 1926x2184, displayed at 1803x2044. Multiply coordinates by 1.07 to map to original image.]

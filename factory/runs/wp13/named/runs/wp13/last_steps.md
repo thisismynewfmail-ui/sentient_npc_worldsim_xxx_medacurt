@@ -1,52 +1,96 @@
-# wp13: the last steps of the agent that had not finished (stage: fix; run wf_c06ecec3-925; written 2026-12-23T13:20Z)
+# wp13: the last steps of the agent that had not finished (stage: fix; run wf_91ed4e10-67b; written 2026-12-24T00:05Z)
 
-## agent aa07c16e8b664a9c6
+## agent a30da606ac9330939
 
-- GOT   def _release(self, n, why, by, conn, spot): /         mgr = self.s.npcs /         ah = self._let_go(n, why, by) /         if ah is None: /             return /         hive, dev = self.get(ah.get("dev")) /         br = mgr.brains.get(n.id) /         if br is not None: /      
-- GOT   continue /             self.s.send(conn, {"t": "hdev_state", "pos": list(a), "tile": self.tile(hive, dev)}) /             k += 1 /         return k /  /     def _on_chunk(self, ch): /         """A chunk arrived (game thread): the device tiles in it shown as their records 
-- GOT   """The fourteen device kinds' bones: what each is called, how many it holds, where it holds a body and how (docs/hollow.md, / "hold.k kinds and poses").  The procedures - what each does to the body held in it and what it makes - are in the / dev_<kind>.py modules,
-- SAID  Now the blueprint's own walker cells (finding 2's optional part), v1 and v2.
-- DID   Bash: Read the blueprint's walker cells and the direction tables | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; sed -n 494,512p sentient/hollow/hive_gen.py; echo ------; sed -n 55,95p sentient/hollow/hive2/deck3.py; echo -----; sed -n 170,215p sentient/hollow/hive_gen2.py; grep -n "^DIRS\|^SOUTH\|^NORTH\|^EAST\|^WEST\|SOUTH *=" -r sentient/hollow/*.py sentient/hollow/hive2/*.py | head; sed -n 520,540p sentient/hollow/devices.py
-- DID   Bash: Find every reader of the walker cells | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "walk" sentient/hollow/*.py sentient/hollow/hive2/*.py | grep -v "walking\|walked\|walks\b\|walkers turn" | cut -c1-200 | head -60
-- DID   Bash: Read what fp/kitc has done for the tile hand-off | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitc/READY.md | head -150; echo; echo ======; ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/from_kitc.md && cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/from_kitc.md
-- GOT   # READY (kitc): what a device builder can rely on, item by item (branch fp/kitc; each its own signed commit) /  / - **C. haze gone is silent** `cb62450` - send `hollow_haze` with `on: 0` when the haze is gone: nothing is heard; the exhale plays only for a haze tha
-- GOT   for x in range(6, 51): /             if 12 <= x <= 14 or 29 <= x <= 31 or 44 <= x <= 46: /                 continue /             self.fill(x, y, 38, x, -8, 38, CONDUIT if x % 2 == 0 else BONE, PIPE_Y if x % 2 == 0 else 0) /         for x in LOOM_X[:_count("loom", sel
-- GOT   sentient/hollow/alien_actions.py:7:Nothing here is scripted.  An action carries out one decision of the mind - walk the perimeter, lead a captive to the / sentient/hollow/alien_actions.py:801:        replaced mid-walk (a new way planned, a stretch steered, the w
-- DID   Bash: See fp/kitc's own changes to the framework files | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git log --oneline fp/kitc -- sentient/hollow/devices.py | head -12; echo; git log --oneline factory-next -- sentient/hollow/devices.py | head -20; echo; git merge-base factory-next fp/kitc | cut -c1-9; B=$(git merge-base factory-next fp/kitc); git diff $B fp/kitc -- sentient/hollow/devices.py sentient/world/chunk.py tests/test_hollow_framework2.py tests/test_hollow_saves.py tests/test_hollow_registry.py
-- DID   Bash: See how factory-next differs in the package's files | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git diff --stat factory factory-next -- sentient/hollow/devices.py sentient/hollow/dev_basic.py sentient/world/chunk.py tests/test_hollow_framework2.py tests/test_hollow_saves.py tests/test_hollow_registry.py; git diff factory factory-next -- tests/test_hollow_framework2.py tests/test_hollow_saves.py sentient/hollow/dev_basic.py | head -400
-- GOT   5502a886 Hollow: every tile carries its layout and its looks, from the chunk on / 041e2660 Preview: merge integ at 90422b2b into factory-next (a session's end, the halls' heat and a body's mending fall at their clock times at every distance; a junk clock stops n
-- GOT   sentient/hollow/devices.py      | 1629 ++++++++++++++++++++++++++++++++------- /  tests/test_hollow_framework2.py |   26 +- /  tests/test_hollow_registry.py   |  577 ++++++++++++-- /  tests/test_hollow_saves.py      |  179 ++++- /  4 files changed, 2029 insertions(+),
-- SAID  factory-next has a commit "a save may hold junk" (a8c7d00b). I must see whether it already settled some of finding 1, so I don't invent a second, conflicting version.
-- DID   Bash: Read the earlier junk-save commit on factory-next | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show a8c7d00b --stat | head -30; git show a8c7d00b -- sentient/hollow/devices.py
-- DID   Bash: Read factory-next's versions of the three functions | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next; grep -n "def _consoles" -A 22 sentient/hollow/devices.py; grep -n "def geometry" -A 58 sentient/hollow/devices.py; grep -n "    def state(self, hive, dev)" -A 55 sentient/hollow/devices.py
-- GOT   commit a8c7d00bdac966ada263a91410af05f911b71a95 / Author: Claude <<address>> / Date:   Wed Dec 23 11:02:36 2026 +0000 /  /     Hollow devices: a dead husk for a kind that did not load; a save may hold junk /      /     A kind whose module failed to import was 
-- GOT   1887:    def _consoles(self, hive): / 1888-        """hive["consoles"] as {(x, y, z): dev id} (integration G-15: "x,y,z" -> the device's id; a plan's list of / 1889-        {"cell", "dev"} and a local id "kind:n" are read too).""" / 1890-        out = {} / 1891-      
-- DID   Bash: Find every browser reader of the seats in tile.g.sc | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; echo "== factory"; grep -n "g\.sc\|\.sc\b" -r web/js/hollow/*.js web/js/*.js | cut -c1-220 | head -60; cd ../factory-next; echo "== factory-next"; grep -n "g\.sc\|\.sc\b" -r web/js/hollow/*.js web/js/*.js | cut -c1-260 | head -90
-- DID   Bash: Find readers of the seats on fp/kitc and on the server | cd /home/user/sentient_npc_worldsim_xxx_medacurt; echo "== kitc"; git grep -n "g\.sc\|\.sc\b" fp/kitc -- web/js/hollow web/js | cut -c1-260 | head -90; echo; echo "== server readers of g / sc on factory-next"; git grep -n "\"sc\"\|'sc'\|\[\"g\"\]\|get(\"g\")" factory-next -- sentient tests tools | cut -c1-240 | head -80
-- GOT   == factory / web/js/hollow/devices.js:2446:  // a slot's body frame: its world place into `out`, its yaw returned - the tile's g.sc (the server's body_at, exact), else / web/js/hollow/devices.js:2449:    const sc = dev.g && Array.isArray(dev.g.sc) ? dev.g.sc[s] : 
-- GOT   == kitc / fp/kitc:web/js/beacon.js:141:    g.scene.add(this.grp); / fp/kitc:web/js/beacon.js:215:    this.ring.scale.set(rs, 1, rs); / fp/kitc:web/js/chain.js:73:        g.scale(1, 1.75, 1); / fp/kitc:web/js/debug.js:235:      it.ring.scale.set(rr, 1, rr); / fp/kitc:web
-- DID   Bash: Read how the browser uses a seat entry, and whether it survives a null | cd /home/user/sentient_npc_worldsim_xxx_medacurt; echo "== factory devices.js slotPos"; sed -n 2436,2480p .claude/worktrees/fp-wp13-r2/web/js/hollow/devices.js; echo "== factory standins.js _seatOf"; sed -n 970,1025p .claude/worktrees/fp-wp13-r2/web/js/hollow/standins.js; echo "== kitc devices.js: origin / layout (readers of g)"; git grep -n "dev\.g\b\|\.g\.ax\|g\.ax" fp/kitc -- web/js/hollow | cut -c1-230 | head -70
-- DID   Bash: Read WP-18's wheel-seat fix and its reasoning | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git show fp/wp18-r2:web/js/hollow/devices.js | grep -n "dynamo" | head -30; echo ...; git log --oneline factory..fp/wp18-r2 | head -40; echo; git show 08f028a --stat | head -20; git show 08f028a -- web/js/hollow/devices.js web/js/hollow/standins.js | head -120
-- GOT   == factory devices.js slotPos /   } /   // where the Memory Loom's halo is now (tether.js hangs the filaments from it): {c: world centre, r: radius, up: its axis} /   // (a reused object), or null - the device at `at` is not a built Memory Loom /   haloOf(at) { /     co
-- GOT   177:  dynamo(D, d, au, k, f) { / 1151:// --- dynamo: a great wheel of black ribs and membrane turning about the axle, a coil at the hub throwing green arcs / 1152:KIND.dynamo = { / 1159:  // the walkers on the blueprints' cells, a metre apart along the axle, the fir
-- SAID  The browser falls back to the kind's own seat when an entry is not four finite numbers, so a null is safe there. Next, the helpers I could reuse and `Kind.body_at`, and the manager's load path.
-- DID   Bash: Read the number helpers, Kind.body_at and the manager's restore | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; sed -n 232,262p sentient/hollow/devices.py; echo ...; sed -n 668,680p sentient/hollow/devices.py; echo ...; sed -n 990,1050p sentient/hollow/devices.py; echo "... manager restore"; grep -n "def restore" -A 75 sentient/hollow/manager.py | head -190
-- DID   Bash: Find every caller of the lookups, geometry and the join push | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "index_hive\|\.geometry(\|send_states\|_on_chunk\|\.tile(\|\.state(" -r sentient tests tools --include=*.py | grep -i "hollow\|devices\|session\|app" | cut -c1-200 | head -60; grep -n "send_states" -B6 -A6 sentient/sim/session.py sentient/app.py sentient/hollow/manager.py | head -80
-- GOT   _DRESSY = ("dress", "robe", "gown") / _LONG = ("floor", "ankle", "shin") / _SHORT_DRESS = ("knee", "thigh") / _SHORTS = ("short", "hot", "mini", "knee") /  /  / def _jsround(v): /     return int(math.floor(v + 0.5))         # (as the browser's Math.round) /  /  / def _num(v, d): / 
-- GOT   sentient/sim/travel.py:1630:        s.app.broadcast({"t": "hud", "hud": p.hud(), "clock": s.clock.state(), "weather": s.weather.state(p.pos)}) / sentient/sim/weather.py:251:            hooks.append(self._on_chunk) / sentient/sim/creatures.py:277:        session.ch
-- SAID  Now I confirm the findings myself on the trunk's code. First, the re-verifier's probes.
-- DID   Bash: List the re-verifier's probes and read two of them | ls -la /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/probes; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack/junk_release.py; echo; echo ======; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack/sc_shift.py
-- DID   Bash: Read the junk-save probe and the record fuzz | cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes/pb_junk_save.py 2>/dev/null || ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes; echo; echo =====; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/attack/fz_records.py
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/probes: / total 136 / drwxr-xr-x 2 root root 4096 Dec 19 12:25 . / drwxr-xr-x 5 root root 4096 Dec 23 13:14 .. / -rw-r--r-- 1 root root 1295 Dec 19 12:09 mut_band.py / -rw-r--r-- 1 root root 3139 Dec 19 11:51 m
-- GOT   mut_band.py / mut_fw2.py / mut_r11.py / mut_repair.py / mut_rv.py / mut_v2.py / mut_v3.py / p1_ghost_look.py / p2_v1_parity.py / p3_save_looks.py / p4_v1_records.py / p5_day.py / p6_inworld_look.py / p7_look_rng.py / pa_roundtrip.py / pb_junk_load.py / pb_junk_load_base.py / pb_junk_unit.py / pc
-- SAID  Confirming finding 1 on the trunk code with the re-verifier's two unit probes, plus my own direct check of `index_hive`, the join and a finite-number leak onto the tile.
-- DID   Bash: Confirm finding 1 on the trunk's code with my own probe | mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe; cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/confirm1.py <<'EOF'
-"""C1 (the fixer's own confirmation of finding 1, cwd = the tree under test): the three parts of the finding on hollowstand's stand-in H.
-(a) hive["consoles"] that is no map: index_hive; (b) a junk body frame: geometry, a join's send_states, a rescue; (c) a hole in the frames."""
-import contextlib, copy, io, json, os, sys
+- GOT   48:def check(ok, what): / 55:def guarded(fn): / 57:    def run(*a, **kw): / 70:def world(n=0, seed=5, kinds=None): / 77:def one(H, hive, kind): / 83:def rec_of(H, hive, dev): / 88:def cand(nid, seen=True, **kw): / 105:def snap(cands=(), kinds=None, **kw): / 119:def usable(see
+- SAID  Now the manager's load path on this base, and every place a device record can enter `hive["devices"]` without passing `heal_device`.
+- DID   Bash: Read the manager's restore on the new base | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "def restore" -A 130 sentient/hollow/manager.py | head -330
+- DID   Bash: Find where device records enter a hive and who calls index_hive and geometry | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "\[\"devices\"\]\[" -r sentient --include=*.py | grep "= " | cut -c1-200; echo ---; grep -n "index_hive\|heal_device\|\.geometry(" -r sentient tests tools --include=*.py | cut -c1-220; echo ---; grep -n "\"g\"\]\|get(\"g\")\|\"g\" in" -r sentient/hollow/*.py | cut -c1-200 | head -40
+- DID   Bash: Read the upstream suite's junk checks | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; sed -n 541,900p tests/test_hollow_ground.py | head -420
+- GOT   UNIT = (usable, jam_mask, unseen, locks, chosen) / DAYS = (days,) /  /  / def main(): /     args = sys.argv[1:] /     seed = 1 /     if "--seed" in args: /         i = args.index("--seed") /         seed = int(args[i + 1]) /         del args[i:i + 2] /     names = [a for a in args 
+- GOT   377:    def restore(self): / 378-        writer.flush() / 379-        try: / 380-            with open(self.path, "r", encoding="utf-8") as f: / 381-                d = json.load(f) / 382-        except (OSError, ValueError): / 383-            d = None / 384-        if not 
+- GOT   sentient/hollow/manager.py:829:            hive["devices"][dev["id"]] = dev / sentient/hollow/manager.py:2245:        hive["devices"][dev["id"]] = dev / sentient/hollow/kindspec.py:124:DEV_DEFAULTS = {                    # the device record (hive["devices"][id]) / -
+- SAID  The upstream junk checks live in `tests/test_hollow_kept.py`. Let me read them.
+- DID   Bash: Read the junk section of the kept suite | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; sed -n 1,60p tests/test_hollow_kept.py; echo ...; sed -n 470,745p tests/test_hollow_kept.py; git log --oneline -6 -- tests/test_hollow_kept.py
+- DID   Bash: Read the re-verifier's whole-load junk probe | cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes/pb_junk_load.py; echo; echo =====UNIT; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2/probes/pb_junk_unit.py | head -120
+- GOT   """The holding framework's shared ground (package KITD): the faults the builders of the 33 machines found under them, each / proved by a check that failed before its repair.  No world: the stand-in H of tests/hollowstand.py. /  /     blood       what a release gives
+- GOT   """PB2 (re-verify, focus 1): the M0 save with junk in its records, loaded whole: does the load finish, does the join get / every device's state, do 5 s run, what is reported?  Variants: /   control  - the save as it is /   v2junk   - the framework v2 fields junk on 
+- DID   Bash: Load the real old save with junk planted, on the new base | mkdir -p /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe && cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/load_junk.py <<'EOF'
+"""LJ (the fixer's own; the re-verifier's pb_junk_load.py with my variants): the real M0 save (tests/data/save_v1) with junk planted in hollow.json,
+loaded whole by the App, joined, run 5 s, one held woman of the junk device freed by the player.  cwd = the tree under test."""
+import functools, json, os, shutil, sys, time, tempfile
+print = functools.partial(print, flush=True)
 ROOT = os.getcwd()
-sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests")); sys.dont_write_bytecode = True
-import hollowstand as HS
-from sentient.core import errors as ERR
-from s
-- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+import test_hol
+- DID   Bash: Fuzz the junk through the real load order on the new base | cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/loadpath_fuzz.py <<'EOF'
+"""LF (the fixer's own): junk in the fields framework v2 reads, planted BEFORE index_hive as a save has it (the re-verifier's fz_records plants it
+after), then what a load and the first seconds do: index_hive, _heal, every device's tile and state, a join, a push, a rescue.  Only the kinds and
+shapes the upstream suite (tests/test_hollow_kept.py junk) does not try: a console's own entry, a machine with no places, one with several.
+cwd = the tree under test."""
+import contextlib, copy, io, json, math, os, sys, traceback
+ROOT = os.getcwd()
+sys.path.insert(0, ROOT); sys.path.insert(0, os.path.j
+- GOT   Command running in background with ID: bm6bcgnu0. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/tasks/bm6bcgnu0.output. If it exits while you are still working you will be notified,
+- GOT   NEW BASE / tree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2 /   BAD consoles [{cell: [inf,0,0]}]                   index_hive: OverflowError in <genexpr> /   BAD consoles [{cell: [-inf,0,0]}]                  index_hive: OverflowError 
+- DID   Bash: Check why machines without places did not fail | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2 && cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/fixture_dbg.py <<'EOF'
+import os, sys, copy
+ROOT = os.getcwd(); sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests")); sys.dont_write_bytecode = True
+sys.argv = ["x"]
+src = open("/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/loadpath_fuzz.py").read().split("FRAMES = [")[0]
+exec(compile(src, "lf", "exec"))
+for kind in ("vine", "skinvat", "rest", "nexus", "maw", "dynamo"):
+    H, hive, devs, wom = scene(kind)
+    d = devs[1]
+    print(kind, "occ", d["occ"], "slots", d["slots"], "body", d["bod
+- GOT   vine occ ['w0'] slots 1 body [[980.5, 104.062, 1002.5, 1.5708]] class slots 0 row slots 0 /    healed: True -> [[980.5, 104.062, 1002.5, 1.5708]] /    geometry {'sc': [[0.0, 0.062, 0.0, 1.5708]]} / skinvat occ ['w0'] slots 1 body [[1020.5, 101.062, 976.5, 3.1416]] c
+- SAID  The v1 fixtures' records do have one place, so my "no places" cases never tested that shape. Generator v2's true zero-place kinds (censer, tally, carillon) are the ones that do, so I'll test those.
+- DID   Bash: Test generator v2's zero-place machines with a junk body list | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2 && cat > /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/zero_places.py <<'EOF'
+"""ZP: a machine of generator v2 that has no places at all (censer, tally, carillon: slots 0), its saved body list junk - the load order."""
+import copy, json, os, sys
+ROOT = os.getcwd(); sys.path.insert(0, ROOT); sys.path.insert(0, os.path.join(ROOT, "tests")); sys.dont_write_bytecode = True
+src = open("/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/loadpath_fuzz.py").read().split("PLAN = ")[0]
+exec(compile(src, "lf", "exec"))
+from sentient.hollow import kindspec as K
+print("live zero-pl
+- DID   Bash: Check the whole-save junk run | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/summary.txt | tail -5; tail -12 $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/*load_junk.log | head -1)
+- GOT   live zero-place kinds: ['vine', 'skinvat', 'rest', 'nexus', 'tally', 'carillon'] | stubs: ['censer']
+- GOT   wp13 test_hollow rc=0 139s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035042_14003_test_hollow.log / wp13 test_hollow_safety rc=0 64s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/035301_16500_test_hol
+- SAID  The tally and the carillon are live on this base. My filter skipped them because a row's `gen` isn't the plain number 2, so I'll name the kinds directly.
+- DID   Bash: Run the zero-place probe on the named kinds | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2 && python3 - <<'EOF'
+p = "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/zero_places.py"
+s = open(p).read()
+a = s.index("for kind in [k for k"); b = s.index("\n", a)
+s = s[:a] + 'for kind in ["censer", "tally", "carillon"]:' + s[b:]
+open(p, "w").write(s)
+EOF
+PYTHONDONTWRITEBYTECODE=1 timeout 100 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/zero_places.py
+- GOT   live zero-place kinds: ['vine', 'skinvat', 'rest', 'nexus', 'tally', 'carillon'] | stubs: ['censer'] /   censer    occ [] body was [], planted [['x', 0, 0, 0]]     -> [['x', 0, 0, 0]]     index ok; state RAISES TypeError; join RAISES TypeError /   censer    occ []
+- DID   Bash: See whether the stamp is rebuilt from records before they are healed | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "def _republish" -A 40 sentient/hollow/manager.py; echo ...; grep -n "def _restore_later" -A 30 sentient/hollow/manager.py; echo ...; grep -n "def _restore_step" -A 60 sentient/hollow/manager.py | head -100; grep -n "\.tile(" sentient/hollow/*.py | cut -c1-200
+- DID   Bash: Check the whole-save junk run again | tail -8 $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/*load_junk.log | head -1)
+- GOT   551:    def _republish(self, hive): / 552-        plan = self._plan(hive) / 553-        writes = self._compile(hive, plan) / 554-        self.stamper.publish(hive["id"], writes) / 555-        self._heal2(hive, plan) / 556-        return writes / 557- / 558-    def _heal2(se
+- GOT   # hrun wp13 heavy 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/probe/load_junk.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claud
+- DID   Bash: Find every caller of body_at and every reader of the walker cells | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "body_at(" -r sentient tests tools --include=*.py | cut -c1-210; echo; sed -n 2525,2560p sentient/hollow/devices.py; echo; grep -n "\"walk\"" -r sentient/hollow --include=*.py | cut -c1-200
+- DID   Bash: Read the blueprint's walker cells and the old save's wheel | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp13-r2; grep -n "def _compile" -A 30 sentient/hollow/manager.py | head -50; echo ...; sed -n 500,512p sentient/hollow/hive_gen.py; grep -n "walk" sentient/hollow/hive_gen.py sentient/hollow/hive_gen2.py sentient/hollow/hive2/deck*.py | grep -iv "walking\|walkable\|walked\|catwalk\|walkway\|walks\b" | cut -c1-200 | head -30; python3 -B - <<'EOF'
+import json, glob
+for p in glob.glob("tests/data/save_v1/**/hollow.json", recursive=True) + glob.glob("tests/data/save_v1/hollow.json"):
+    d = json.load(open(p))
+    for hid, h in d["hives"].items():
+        for dv in h["devices"].values():
+            if dv["kind"] == "dynamo":
+
+- GOT   sentient/hollow/dev_basic.py:57:    def body_at(self, dev, slot, n=None): / sentient/hollow/dev_basic.py:85:    def body_at(self, dev, slot, n=None): / sentient/hollow/dev_basic.py:96:    def body_at(self, dev, slot, n=None): / sentient/hollow/dev_basic.py:108:    d
+- GOT   540:    def _compile(self, hive, plan): / 541-        """The hive's per-chunk writes (v1: cell by cell; v2: column runs and its record's devices), and for v2 the / 542-        plan's heavy parts dropped (the grid, tiles and columns: only the meta stays for the ses
+- DID   Bash: Try the optional wheel fallback change against the client suite in a scratch copy | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13-rv/r2fix/opt; mkdir -p $O && cd /home/user/sentient_npc_worldsim_xxx_medacurt && git archive factory-next sentient tests tools web docs | tar -x -C $O && cd $O && python3 - <<'EOF'
+p = "sentient/hollow/dev_basic.py"
+s = open(p).read()
+a = "        off = (-0.9, 0.0, 0.9)[slot % 3]\n"
+assert s.count(a) == 1
+open(p, "w").write(s.replace(a, "        off = (1.0, 0.0, -1.0)[slot % 3]    # (as the blueprint's cells run)\n"))
+EOF
+grep -n "seats" tests/test_hollow_factory_client.py | cut -c1-230 | head -30; (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp13 light 300 tests/test_hollow_factory_client.py; grep "^FAIL" $(ls -t /
+- DID   Bash: Check the whole-save junk run | tail -8 $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/logs/*load_junk.log | head -1); uptime
+- GOT   9:     seats as many as the server's slots; every kind has its v2 fields and a budget inside its class (CLIENT 0.4); every / 32:    3.8's rule) drawn where it is without it, its seats the server's body frames; the KIND v2 contract on the synthetic / 85:  seats: ro
+- GOT   ~~~^^^ / OverflowError: cannot convert float infinity to integer / consoles cell inf    LOAD FAILED: cannot convert float infinity to integer / body frame word      load ok; join sent 41, a second join 50 of 50 devices; held after 5 s 16; tiles that raise []; she is
+- SAID  You've hit your weekly limit · resets 11pm (UTC)

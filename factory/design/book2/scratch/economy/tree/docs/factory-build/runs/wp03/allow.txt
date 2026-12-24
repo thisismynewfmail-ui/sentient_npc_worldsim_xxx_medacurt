@@ -1,0 +1,21 @@
+# WP-03 KindSpec core (plan.md section 1, WP-03 "Files (all new)")
+sentient/hollow/kindspec.py
+sentient/hollow/kspec/__init__.py
+sentient/hollow/kspec/berth.py
+sentient/hollow/kspec/frame.py
+sentient/hollow/kspec/cocoon.py
+sentient/hollow/kspec/loom.py
+sentient/hollow/kspec/memory.py
+sentient/hollow/kspec/cradle.py
+sentient/hollow/kspec/organ.py
+sentient/hollow/kspec/dynamo.py
+sentient/hollow/kspec/maw.py
+sentient/hollow/kspec/vine.py
+sentient/hollow/kspec/echo.py
+sentient/hollow/kspec/skinvat.py
+sentient/hollow/kspec/rest.py
+sentient/hollow/kspec/nexus.py
+tools/dump_kindspec.py
+tests/test_hollow_registry.py
+tests/fixtures/cantor_v1.py
+tests/data/block_ids_v1.json

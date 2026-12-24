@@ -38,6 +38,14 @@ for (const it of list) {
     for (const l of LOADS) q[l] = stock;
     C.game.hollow.onMsg({ t: 'hollow', kind: 'ways', hive: data.plan.hive, w: W, q, ride: [] });
   }
+  // (--movers [belt,rope,hoist,screw,hopper]: stand-ins for the other ways of transport in the hall that is looked at, movers.mjs)
+  if (A.movers && data.plan && C.game.hollow && C.game.hollow.devices) {
+    const { addMovers } = await import('./movers.mjs'), bio = await import('file://' + web + '/js/hollow/biomech.js'), bm = await import('file://' + web + '/js/hollow/bmat.js');
+    if (globalThis.__mv) C.scene.remove(globalThis.__mv);
+    C.T = (await import('file://' + web + '/js/shapes.js')).T;
+    const hl = data.plan.halls.find((h) => h.id === (s.hall_of || (s.hall && s.hall.id) || name)), dk = hl && data.plan.decks.find((d) => d.id === hl.deck);
+    globalThis.__mv = hl ? addMovers(C, { bio, bm }, hl, dk ? dk.y0 : hl.box[1], { only: typeof A.movers === 'string' ? A.movers : null }) : null;
+  }
   const spot = s.exact ? s.pos : clearSpot(C.world, PH, s.pos, s.look, s.hall !== undefined);
   const sh = Object.assign({}, spot && s.look ? aim(spot, s.look) : s, { hour: A.hour !== undefined ? +A.hour : s.hour, name });
   if (s.keepAim) { sh.yaw = s.yaw; sh.pitch = s.pitch; }

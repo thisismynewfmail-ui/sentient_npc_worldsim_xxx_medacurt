@@ -48,3 +48,7 @@ look.shine: flesh trunk 8.47, now 7.19, c6 7.2, fleshgloss 9.45 (weak: the libra
 - F4 redone in tools/apply.py (slopeAt: 4 readings half a texel off = a quadratic B-spline's slope, a value a pixel; only the `grad` line is touched, `hgt == tx.a` leaves a pad's own height alone; the 'vec3 N =' line is pads'). apply_cubic.py = the version before (cubic, combs).
 - bellows' pins: the re-pins in tests_all f83 were those of folds 9, not of the default: 2337/2726/1524/1095 are right. Cost: near 12628 -> 11916 triangles; up to 2.6 % heavier at some q: trim.
 - 13:14 F8.1 COMMITTED aa85b32 (suites 47/15 ok; mut_f81 red; browser likeness 0.887 -> 0.647). dump2 (tools/dump_shaders.py, t/checks_sh.py): trunk, h82, c10 and 8 mutated trees; r6 = pictures trunk|c10. Next: F8.3 (cand/c10 has all the rest).
+
+## RESUMED 23:50 UTC (Dec 23) by the third agent of the fix step (the machine restarted; coordinator's note of Dec 24 00:00 rules)
+- New rules: merge factory-next into the branch FIRST; finish the finding I was in (F8.3 bellows), drop what is only style, close. Minor leftovers -> runs/wp10b/later.md, one line each.
+- My plan: (1) save the f83 edits (r3/uncommitted_f83.patch), merge factory-next signed, re-apply; (2) F8.3 finish + commit; (3) not only style and already prepared: F7 (junk options hang/run out of memory), F4 (hard steps in chitin highlights), F5 (guards that hold); (4) F8.4 floor seam, F8.5 flask ferrule = only style -> later.md with the ready patches; (5) report, doc_delta, postfix_report.json, clean worktree.

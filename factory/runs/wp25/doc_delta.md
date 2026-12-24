@@ -39,8 +39,13 @@ model drawn instead); `hollow_capsule` puts a capsule on the shortest way betwee
 runs (a run's end joins every other run that comes within 1.5 m of it, so branches that end on one point of the Spine
 all reach it; an ease in and out over its trip, 4..25 s; a reroute - `from` null - moves it on from where it is), its
 rider's own model hidden while she rides. The trachea is two blocks wide (r 1.0) wherever the plan's rooms give its run
-the room, never under 0.7; the Throatway car rides inside it at its one size (as docked, never scaled down), and where
-the tube is narrower than the car the tube's own ribbed, matte cartilage swells round it as it passes, lit as the
+the room, never under 0.7; the Throatway car rides inside it at its one size (as docked, never scaled down), and
+the tube's own ribbed, matte cartilage swells round it as it passes, as a throat swallows: the tube's own rings, along its
+bends, pushed out as far as the car needs there and drawn in again behind it, both ends inside the wall; the collars,
+clamps, tendons and knots of bone that grip the tube open with it and close behind. How far the wall gives is worked out
+along the trip a little ahead of the car and changes by at most 0.25 m a metre; where a corner or the tube's end cannot
+hold the stiff car whole, its mesh is not drawn (the opaque tube hides it either way). A branch the plan lays along
+another run's last metres ends, in a knot, where it comes to that run's line. The swell is lit as the
 deck's tubes are - never a membrane, never lit from inside (the coordinator's ruling). Buds are an irregular, matte,
 ridged knot of chitin fused into the alcove's floor and wall - wider than tall at every stage (about 0.37 as tall as
 wide), several lumps, never a smooth dome - with a crust of small crystals grown out of the rock round and over it;
@@ -79,7 +84,9 @@ limits" below).
   it stands in another deck's own space, so a stair climb, standing or crouched, ends on the deck above); it sees its
   own deck, both decks of a stair run whose box (grown by 3 m) holds it, and the wells
   (the Vital Column, the Bell-Well, the light-shaft, the Spark spire) from inside one (grown by 2 m), from a deck the
-  well lists within 9 m of it, or from the surface within 9 m of a well whose top reaches it. A device of the camera's
+  well lists within 9 m of it, or from the surface within 9 m of a well open to it (its top within 1 m of the
+  surface's height: the light-shaft, the spire; the Vital Column ends under solid ground, so the courtyard over it draws
+  nothing of the decks). A device of the camera's
   hive shows on a deck it sees or in a well it sees (its anchor within 3 m of the well's box; a device of a kind that
   spans a well - `KIND.span` - in the nearest well listing its deck whose footprint, grown 4.5 m, holds its anchor, its
   model's origin or its middle, from that deck's floor up: the Drover's Ring under the light-shaft, the Spark Gallery
@@ -101,8 +108,8 @@ limits" below).
   deck's power and the Lung's breath (`D.sig.breath`); the Heart's beat (`D.sig.beat` rising) sends a front out along
   them at 2.5 m/s; each lumen line's beads come and go with its level. Sparks run the nerve runs from the dais end (at
   most 32 a deck, faster as the Hollow works on the deck). Capsules (the Throatway car at its one size inside the
-  tube; where the tube is narrower than the car, the tube's own ribbed, matte cartilage swelling round it as it passes -
-  one swell draw a deck, lit as that deck's tubes are, nothing lit from inside), buds (a matte ridged knot of chitin
+  tube, the tube's own rings of matte cartilage swelling round it as it passes and what grips the tube opening with them -
+  one swell draw a deck, made with the first trip through it, lit as that deck's tubes are, nothing lit from inside), buds (a matte ridged knot of chitin
   with a crystal crust, light only along its seams near the end, slumping and sinking into the floor when its device
   stands up), tanks, doorway plaques (a chitin plate under
   each passage's ceiling where it meets a named room, the room's word in the glyph script and its name as a translation
@@ -135,7 +142,8 @@ the hive's plan over the land (`hollow/decks.js deckLayer`): a veil over the hiv
 (quarters warmer, landings lit, a catwalk a dashed outline over the hall it runs above), their names close up (none
 written over another), the passages, the Long Throat as a ring, the stair runs hatched
 with the deck each leads to ("down to The Engine Deck"; a stair tower serving two runs from one footprint gets one label
-of two lines, "up to" over "down to", and no stair label or hall name is written over another), the Vital Column as a glowing ring, the shafts, a lit diamond
+of two lines, "up to" over "down to", no label is written over another or over the deck's
+own title: a stair's stands over it, else under it, else beside it, wherever there is room), the Vital Column as a glowing ring, the shafts, a lit diamond
 at each doorway plaque, the deck's name over the hive. A right-click while a deck is shown and inside the hive sets your
 marker on that deck: `map_marker` carries `y` = the deck's feet height (sim/travel.py keeps it for a place inside a
 v2 hive below its surface; a journey there still ends on the land above), and the marker is labelled with its deck
@@ -148,7 +156,7 @@ v2 hive below its surface; a journey there still ends on the land above), and th
 `test_hollow_factory_client.py` row once its delta is applied)
 
 ```
-| `python tests/test_hollow_decks.py` | ~1-2 s (Node.js) | (Node, the real hub on a synthetic three-deck plan: a column, a stair run, a ramp, halls, passages, runs of every type, stations, tanks, growth slots - CLIENT 11.1 #6 and #13) deck culling: nothing culled without a plan or under the overseer camera, from a deck the other decks' devices and batches hidden, the column's devices seen from a landing, a stair run showing both decks, the surface only the surface, a device of no planned hive never hidden, people hidden through hub.hides and entities.js (the overseer's cutaway keeping its say); stair climbs up and down, standing and crouched, on the synthetic plan and on a real generator plan (fixture: medium 77), ending on the deck climbed to, only the slab between decks keeping the deck left; from the surface at a shaft's top the devices of kinds that span it drawn (the Drover's Ring, the Spark Gallery), a device of no span, one on a deck the shaft does not list or 9 m off its footprint not, a woman 3 m from the shaft's foot seen and one 9 m off not; every pair of stations joined (two branches ending on one point of the Spine; all 56 pairs of the real plan's 8 stations); the network built in small steps (median <= 2 ms, 90th percentile <= 6 ms); the trachea 1.0 where there is room and never under 0.7, the car at its one size in transit with the tube's matte cartilage swelling past it, lit as its deck's tubes are, nothing lit; conduits in at most 4 draws a deck; a capsule's place monotone along its path and arriving at its station at dur (4..25 s), starting and stopping at rest, a reroute continuous, its rider hidden while it rides, junk effects ignored; sparks at most 32 a deck; tanks following the levels (eased, unknown at three quarters, junk ignored), the line shafts turning; a bud thickening, wider than tall at every stage (height under half its width), light only on seams within 0.01 m of its surface and only near the end, its crust never turning open, slumping and sinking under the floor when its device stands up, then dropped, its glow within the light rule; a pending move walking round a wall at the server's clock, let go while her deck is hidden, when the woman comes into the world and when her leg ends; the living-hall uniforms (box, heights, each deck's power, the atlas layers) moved at most 0.02 a frame; a beat's front within the light rule; uSheen and uTone only through the steppers; hub.pickDevice forwarding; the map's per-deck layer, its drawing of a visited hive's chosen deck (never an unvisited one), a stair tower's one two-line label, a marker on a deck carrying its height; junk plans refused or bounded (a wild point dropped, a run cut at 600 m, a box clipped to the hive's room, a far bud and a 60 m tank bay refused, an extent a billion wide refused), nothing thrown, no NaN; the culling's frame allocation-free and the living hall's within CLIENT 0.4's budget (about 1 byte a frame measured, with a capsule in flight and a woman walking); the new files pass the word scans (and never say caul) |
+| `python tests/test_hollow_decks.py` | ~10 s (Node.js) | (Node, the real hub on a synthetic three-deck plan: a column, a stair run, a ramp, halls, passages, runs of every type, stations, tanks, growth slots - CLIENT 11.1 #6 and #13) deck culling: nothing culled without a plan or under the overseer camera, from a deck the other decks' devices and batches hidden, the column's devices seen from a landing, a stair run showing both decks, the surface only the surface, a device of no planned hive never hidden, people hidden through hub.hides and entities.js (the overseer's cutaway keeping its say); stair climbs up and down, standing and crouched, on the synthetic plan and on a real generator plan (fixture: medium 77), ending on the deck climbed to, only the slab between decks keeping the deck left; from the surface at a shaft's top the devices of kinds that span it drawn (the Drover's Ring, the Spark Gallery), a device of no span, one on a deck the shaft does not list or 9 m off its footprint not, a woman 3 m from the shaft's foot seen and one 9 m off not; every pair of stations joined (two branches ending on one point of the Spine; all 56 pairs of the real plan's 8 stations); the network built in small steps (each step's least time of five builds: median <= 2 ms, 90th percentile <= 6 ms); the trachea 1.0 where there is room and never under 0.7, the car at its one size in transit with the tube's matte cartilage swelling past it, lit as its deck's tubes are, nothing lit; the swallow judged by the triangles drawn on the real plan: along the server's goods trip up the Spine, the surface lock's and two through the joins no point of the car shows through the swell and no end of the swell stands out, what grips the tube is never covered, nothing jumps from frame to frame or at a reroute, every opened point back to the bit where it was, a branch laid along another run cut where it meets it, a collar on every seam between decks; conduits in at most 4 draws a deck; a capsule's place monotone along its path and arriving at its station at dur (4..25 s), starting and stopping at rest, a reroute continuous, its rider hidden while it rides, junk effects ignored; sparks at most 32 a deck; tanks following the levels (eased, unknown at three quarters, junk ignored), the line shafts turning; a bud thickening, wider than tall at every stage (height under half its width), light only on seams within 0.01 m of its surface and only near the end, its crust never turning open, slumping and sinking under the floor when its device stands up, then dropped, its glow within the light rule; a pending move walking round a wall at the server's clock, let go while her deck is hidden, when the woman comes into the world and when her leg ends; the living-hall uniforms (box, heights, each deck's power, the atlas layers) moved at most 0.02 a frame; a beat's front within the light rule; uSheen and uTone only through the steppers; hub.pickDevice forwarding; the map's per-deck layer, its drawing of a visited hive's chosen deck (never an unvisited one), a stair tower's one two-line label, no label over another or the title (a small hive's towers at its edge, two side by side, nine in a row), a marker on a deck carrying its height; junk plans refused or bounded (a wild point dropped, a run cut at 600 m, a box clipped to the hive's room, a far bud and a 60 m tank bay refused, an extent a billion wide refused), nothing thrown, no NaN; the culling's frame allocation-free and the living hall's within CLIENT 0.4's budget (about 1 byte a frame measured, with a capsule in flight and a woman walking); the new files pass the word scans (and never say caul) |
 ```
 
 ### 8. Row `python tests/test_hollow_shaders.py` (WP-10's delta adds it) - replace its last sentence about the world shader
@@ -171,6 +179,8 @@ off, one frame's step (0.02) changes a pixel by a few levels at most
 
 ## Not docs: for the closer and the coordinator
 
+* The second repair (report.md section 9) changed the swell, the wells open to the surface and the map's label rule; the texts
+  above are its. The suite takes about 10 s now (five builds of a network, the swallow on a real plan).
 * The repair (runs/wp25/report.md section 8) changed the shipped behaviour this delta describes: the stair hysteresis,
   wells and `KIND.span`, the trachea graph, the plan's bounds, the build steps, the buds, the trachea's width and the
   Throatway car, the stair labels. The texts above are the repaired ones.

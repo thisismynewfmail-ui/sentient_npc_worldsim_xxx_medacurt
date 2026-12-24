@@ -1,0 +1,10 @@
+# hrun wp10b-r2 light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/mutlib.py /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp10b-rv/fix/tools/mut_f83.txt
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp10b-r2  queued 2026-12-23T23:52:06+00:00
+# start 2026-12-23T23:52:24+00:00 on light6
+green as it is                                     
+RED   the ribs lie in the valleys                  ["the bellows are hide on ribs, not moulded saucers: a rib of horn along every fold's crest on both sides, running out in a point, t"]
+RED   the ribs end blunt                           ["the bellows are hide on ribs, not moulded saucers: a rib of horn along every fold's crest on both sides, running out in a point, t"]
+RED   the hide stands out like a moulded pleat     ["the bellows are hide on ribs, not moulded saucers: a rib of horn along every fold's crest on both sides, running out in a point, t"]
+RED   every fold the same                          ["the bellows are hide on ribs, not moulded saucers: a rib of horn along every fold's crest on both sides, running out in a point, t"]
+RED   the straps zigzag over the folds             ["every triangle is wound with its normals (>= 97 % of each part's; {'ribBellowsStraps': (0.9454, 0.8889)})"]
+# rc=0  55s (after 18s in the queue)

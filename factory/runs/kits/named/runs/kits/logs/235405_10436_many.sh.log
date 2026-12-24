@@ -1,0 +1,1462 @@
+# hrun kits light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/bin/many.sh tests/test_hollow_cantor2.py tests/test_hollow_seams.py tests/test_hollow_logistics.py tests/test_hollow_growth.py --unit tests/test_hollow_framework2.py --unit tests/test_hollow_panel.py --unit tests/test_hollow_panel_ground.py tests/hivetwin.py --self-test
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits  queued 2026-12-23T23:54:05+00:00
+# start 2026-12-23T23:54:05+00:00 on lightP1
+######## tests/test_hollow_cantor2.py
+seed 20261218
+ok   A1 stock: (T - (S + 0.8 x pipeline)) / T = 0.55 (0.55)
+ok   A1 stock: a debt -> need 1.0 (1.0)
+ok   A1 stock: at 90 % of its cap -> 0 (0.0)
+ok   A1 stock: a full pipeline covers the target -> 0 (0.0)
+ok   A1 power: the worst deck (0.75 - 0.3) / 0.75 = 0.6 (0.6)
+ok   A1 power: the anticipation (need - gen) / need x (0.35 + 0.65 x (24 - lumen) / 24) = 0.54 (0.54)
+ok   A1 power: lumen over 24 keeps the anticipation at x0.35 (0.28)
+ok   A1 torque: (0.5 - 0.25) / 0.5 by day, x0.2 by night (0.5, 0.1)
+ok   A1 sap: T 0.6, 0.8 while the alarm is 0.4 (0.5, 0.625)
+ok   A1 water: (0.55 - level) / 0.4, x2 under 0.25 (0.5, 0.625, 1.0)
+ok   A1 pneuma, rhythm, reach: their formulas give 0.5 at the fixtures ([0.5, 0.5, 0.5])
+ok   A1 flow: 1.0 with no heart, else (0.7 - flow) / 0.5 (1.0, 0.5)
+ok   A1 charge: a launch in 12 gh (x1.5), a dark deck (T 1.0), else (0.4 - c) / 0.4 x 0.4 ([0.75, 0.6, 0.2])
+ok   A1 per deck: calm[d] = disquiet - calm, heat (0.8 - h) / 0.8, nerve only where crowned work runs ({'calm:1': 0.3, 'calm:2': 0.0, 'calm:3': 0.0, 'heat:1': 0.5, 'heat:2': 0.0, 'heat:3': 0.0, 'nerve:1': 0.0, 'nerve:2': 0.5, 'nerve:3': 0.0})
+ok   A1 light: the dark share on decks in alarm, low power or night, x0.4 by day ([0.5, 0.2, 0.08])
+ok   A1 knowledge: reckon, mimic, lexicon, gel_q, hands, medicine, reflex, ledger ({'reckon': 0.6, 'mimic': 1.0, 'lexicon': 0.5, 'gel_q': 0.4, 'hands': 0.3, 'medicine': 0.3, 'reflex': 0.1, 'anatomy': 0.1, 'ledger': 1.0})
+ok   A1 a line the levels do not give needs nothing (['water'])
+ok   A1 modelled: only the lines the hive makes (['water'])
+ok   A1 junk tables (a list, a word, None, a number) read as empty: no need, no error ({})
+ok   A1 junk reads as defaults: every need a number in 0..1, None or a string -> {} (17 keys)
+ok   A2 main product x doctrine weight: orrery 0.5 x 1.3 (0.65)
+ok   A2 a by-product counts 0.6: thorn max(0.2, 0.5 x 0.6) x 1.3 (0.39)
+ok   A2 another doctrine's kind weighs 1.0: lattice 0.6 (0.6)
+ok   A2 the identity floor: a doctrine kind under 90 % of its cap wants 0.3, above it 0 (0.3, 0.0)
+ok   A2 the floor reads the levels' stock / cap (7.5 / 8 > 0.9: no floor) (0.0)
+ok   A2 never wanted: shift kinds while the rosters run, recovery, holding, fixtures, transit, the Maw ([])
+ok   A2 with no Somnarium the shift kinds are wants (5.6: orders only) (['dynamo', 'galley', 'galvanic', 'loom', 'stepmill', 'yoke'])
+ok   A2 a cut shift clock: labour staffed as wants
+ok   A2 a per-deck line reads the kind's deck (thorn: heat:2) (0.39)
+ok   A2 an archive hive's own kinds that make nothing scarce keep the floor (memory, echo 0.3)
+ok   A3 a 17.9-year-old woman and a man are never given a place in any kind, by allocate, appointments, exits, rosters or place_one (60 seeded hives; [])
+ok   A3 an 18.0-year-old woman is a woman the gates may take (60 picks)
+ok   A3 fit is 0 for every kind for the minor, the man and the dead
+ok   A3 one somehow held is let go, never moved on ([Move(nid='minor2', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None)])
+ok   A3 the entry gate: plasma 0.05 may give to the frame, 0.2 never (0.941, 0.0)
+ok   A3 her body past one of the kind's stops (SpO2 93 < 94): refused (0.493, 0.0)
+ok   A3 a gate on her live body reads her as at rest out of the world, where nobody sees it (the same rules watched or not); one on her med is read as ever
+ok   A3 a bar (med.dose.bar) refuses the Thorn; without it she may be dosed
+ok   A3 a collusion bar (notes.sus_t) refuses the Lattice until it passes
+ok   A3 a woman of a roster's working group: no need move
+ok   A3 the off group: a light pass (the Carousel) yes, a draw or another kind no
+ok   A3 a woman in an appointment: no need move
+ok   A3 a woman in a session is never moved for a need (only exits, the floor, re-assignment)
+ok   A3 never moved twice for a need within 2 gh
+ok   A4 greedy: she goes to the higher want x fit ([Move(nid='a', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 x0.85 a pick down to the 0.08 threshold: 8 moves (expected 8)
+ok   A4 a want under 0.08: no move
+ok   A4 no move for a score under 0.08 (0.5 x apt 0.1)
+ok   A4 the movers' budget: 2 free Keepers -> 2 moves
+ok   A4 out of the world: the background's I/O moves (3)
+ok   A4 the hushed walk to a call (6 a call) before a Keeper takes one (['calls', 'calls', 'calls', 'calls', 'calls', 'calls', 'world'])
+ok   A4 hysteresis: x1.15 at her own device beats a small gain elsewhere - renewed in place, no mover ([Move(nid='d', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)])
+ok   A4 ... a large gain moves her ([Move(nid='d', dest='mind1', kind='mindseye', why='need:mindseye', prio=1, fb=('mindseye', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 the floor's ask (prio 3) goes with no budget left - its mover named; an exit (prio 2) waits ([Move(nid='r', dest='orc1', kind='orchard', why='failing:blood', prio=3, fb=('arbour', 'cradle', 'berth'), via='world', end_t=None)])
+ok   A4 the floor first, then the exit rules to their first free destination ([Move(nid='r', dest='orc1', kind='orchard', why='failing:blood', prio=3, fb=('arbour', 'cradle', 'berth'), via='world', end_t=None), Move(nid='q', dest='orc1', kind='orchard', why='drained', prio=2, fb=('cradle', 'berth', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 a finished session no want takes: to rest ([Move(nid='s', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   A4 a session past its end_t, or asked done, is a finished one (F-1) ([Move(nid='s2', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='s3', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   A4 ... and may be renewed in place ([Move(nid='s2', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)])
+ok   A4 re-assignment: out of a jammed galley to the other, the session's end kept ([Move(nid='t', dest='gal2', kind='galley', why='reassign:galley', prio=1, fb=('galley',), via='world', end_t=400150.0)])
+ok   A4 never out of a session before its min_h (the Lung's 1 gh), not even to re-assign ([])
+ok   A4 the Lung's unsteady exit: to a Consoler she qualifies for ([Move(nid='u', dest='con1', kind='consoler', why='unsteady', prio=2, fb=('shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 ... the Consoler full: her next destination ([Move(nid='v', dest='shelf1', kind='shelfward', why='unsteady', prio=2, fb=('consoler', 'somnarium'), via='world', end_t=None)])
+ok   R1 a finished Memory Loom session no need took: to rest, never a draw (the orrery) ([Move(nid='m', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   R1 ... and while a tag lasts to rest too: never left held past her end ([Move(nid='m', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   R2 a cradle stay done, not rested: to rest - never straight onto a draw ([Move(nid='c', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)]; exits [(2, 'c', ('shelfward', 'somnarium'), 'done')])
+ok   R3 a finished Echo session in a labor hive: to rest, not onto the String or the crowned Stair ([Move(nid='e', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   R3 ... with no String and no Somnarium either ([Move(nid='e', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   an exit to the doctrine's labour while the rosters run: rest - the rosters staff labour, never an exit ([Move(nid='e', dest='shelf1', kind='shelfward', why='voice kept', prio=2, fb=('galvanic', 'stepmill', 'galley', 'yoke', 'loom', 'dynamo', 'somnarium'), via='world', end_t=None)])
+ok   ... with no rosters (no Somnarium) the exit's own destination, through its full gate ([Move(nid='e', dest='gv1', kind='galvanic', why='voice kept', prio=2, fb=('stepmill', 'galley', 'yoke', 'loom', 'dynamo', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   every exit has rest last: the recovery wing full, a drained woman leaves the Orrery for a niche ([Move(nid='q', dest='shelf1', kind='shelfward', why='drained', prio=2, fb=('orchard', 'cradle', 'berth', 'somnarium'), via='world', end_t=None)])
+ok   A4 an appointment never takes her out of a session before its min_h (0.2 gh of the Lattice's 0.5: no; 0.6: the press)
+ok   A4 a roster's woman: no appointment in her working or sleeping shift; off shift a light pass only, never a draw ({('work', 'thorn'): [], ('work', 'carousel'): [], ('sleep', 'thorn'): [], ('sleep', 'carousel'): [], ('off', 'thorn'): [], ('off', 'carousel'): ['car1']})
+ok   A4 out of a jammed Lung: past its nausea stop (0.5 >= 0.4) to rest, never into the other Lung; below it re-assigned ([Move(nid='s', dest='shelf1', kind='shelfward', why='eased', prio=2, fb=('somnarium',), via='world', end_t=None)], [Move(nid='s', dest='lu2', kind='lung', why='reassign:lung', prio=1, fb=('lung',), via='world', end_t=400200.0)])
+ok   A4 ... and one barred from the kind (a collusion bar) is not re-assigned either: rest
+ok   A4 the allocate path floors a care-critical apt at 0.3: 0.3 x 0.3 >= 0.08 picks her (unfloored 0.3 x 0.25 would not) ([Move(nid='t', dest='pal1', kind='palate', why='need:palate', prio=1, fb=('palate', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 the stay factor decides: the same apt (0.6) and place (her hall) in both, 0.5 x 1.15 at her own kind beats 0.55 elsewhere, not 0.6 ([Move(nid='d', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)], [Move(nid='d', dest='mind1', kind='mindseye', why='need:mindseye', prio=1, fb=('mindseye', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 the move term (5.4): same hall 1, same deck 0.95, another deck 0.88, 0.75 while pneuma < 0.3 ([0.95, 0.8800000000000001, 0.75])
+ok   A4 the needs weigh the move term: the one place goes to the woman in its hall (0.60) over a better one a deck away (0.62 x 0.88) ({('near',)})
+ok   A5 three releases within 4 gh against two free places: x0.3 at once, even on the Orrery (a 5-gh draw the loop does not count): 0.5 x 0.3 x 0.48 < 0.08 ([], [Move(nid='o', dest='ory1', kind='orrery', why='need:orrery', prio=1, fb=('orrery', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 no renewal at a jam device: a Keeper takes her to another ([Move(nid='f', dest='lat2', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 no renewal at a broken device: a Keeper takes her to another ([Move(nid='f', dest='lat2', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A4 no renewal at a fault device: a Keeper takes her to another ([Move(nid='f', dest='lat2', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A3 a held minor or man is let go whatever her record (no dev, a newcomer, in a session) ([Move(nid='m1', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None), Move(nid='m2', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None), Move(nid='m3', dest=None, kind=None, why='not ours', prio=3, fb=(), via=None, end_t=None)])
+ok   A3 an appointment for a minor the hive does not hold: no move ([])
+ok   guard: the cradle's 'rested' exit to the doctrine's draw only through its full gate (hb 0.1: the next destination, a niche; hb 0.02: the Orrery) ([Move(nid='a', dest='shelf1', kind='shelfward', why='rested', prio=2, fb=('orrery', 'spinneret', 'thorn', 'bellows', 'bloom', 'frame', 'cocoon', 'somnarium'), via='world', end_t=None)], [Move(nid='b', dest='ory1', kind='orrery', why='rested', prio=2, fb=('spinneret', 'thorn', 'bellows', 'bloom', 'frame', 'cocoon', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   guard: an appointment for the Heart through its full gate (held 10 h: no move; 100 h: inm1) ([], [Move(nid='h', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)])
+ok   guard: the working group sent only through the galley's gate (strain 0.1 yes; 0.3, 0.5 no)
+ok   guard: in the hive's own sap drought relaxed to rested-lite (strain 0.3 yes), never below it (0.5 no), never while a tag lasts
+ok   guard: a want for the galley gives no need move while the rosters run ([]); with no Somnarium it does ([Move(nid='p1', dest='gal1', kind='galley', why='need:galley', prio=1, fb=('galley', 'shelfward', 'somnarium'), via='world', end_t=None), Move(nid='p2', dest='gal1', kind='galley', why='need:galley', prio=1, fb=('galley', 'shelfward', 'somnarium'), via='world', end_t=None), Move(nid='p0', dest='gal1', kind='galley', why='need:galley', prio=1, fb=('galley', 'shelfward', 'somnarium'), via='world', end_t=None)])
+ok   A5 two free recovery places: two draws start, a third would leave a release with no place - x0.3, and 0.5 x 0.85^2 x 0.3 x 0.5 < 0.08 (2)
+ok   A5 three draws ending within 4 gh against two free places: x0.3 at once, no new draw (0)
+ok   A5 x0.3, not a bar: a want of 1.0 still draws while 0.3 x 0.85^n x 0.5 >= 0.08 (4, expected 4)
+ok   A5 releases beyond 4 gh do not count (2)
+ok   A5 the reserve touches the draws only (the Lattice staffed: 6)
+ok   A6 her strain 0.3 fails the Palate's entry (rested) normally
+ok   A6 a care debt of gel older than a day (the hive's own): relaxed to the Palate's stops (0.300)
+ok   A6 ... and her apt floors at 0.3 (no cooking, home known: apt 0.25 -> 0.3; fit 0.300)
+ok   A6 never past the kind's own stops (nausea 0.5 > 0.4)
+ok   A6 never below rested-lite: energy 0.45 refused
+ok   A6 never below rested-lite: strain 0.45 refused
+ok   A6 never below rested-lite: a draw 10 gh ago refused
+ok   A6 never below rested-lite: strain 0.45 out of the world refused
+ok   A6 never below rested-lite: a draw 10 gh ago out of the world refused
+ok   A6 ... and the same relaxation in a hive nobody is near (a body nobody sees reads as at rest): fit 0.300 as the same woman's seen
+ok   A6 never while an attribution tag lasts (F1(1))
+ok   A6 ... a tag past its window no longer bars it
+ok   A6 never a woman of a roster's sleeping group
+ok   A6 ... in a decision beside a woman the drought may take: she goes, the sleeper stays ([('g2', 'palate')])
+ok   A6 only the kinds making the drought's resource (not the Lattice)
+ok   A6 a lumen care debt relaxes a lumen maker (the Vigil) ...
+ok   A6 ... but never the Heart, though it makes lumen: a replacement passes the full gate (F1(3))
+ok   A6 a deck in RELEASE (the hive's own): the power makers relaxed to their stops
+ok   A7 the hive's hour is the game clock's (day 0 begins at 06:00)
+ok   A7 the shift number: one every 8 gh, changing at 00:00, 08:00 and 16:00 hive time (1000; [(1000, 999, 8.0), (1001, 1000, 16.0), (1002, 1001, 0.0)])
+ok   A7 shift A (n % 3 == 0) begins at midnight
+ok   A7 sap 0.4: rowers min(8, ceil((T + 0.15 - sap) / 0.22)) = 2 (2)
+ok   A7 last shift's workers go to sleep ([('c1', 'somnarium')])
+ok   A7 a Somnarium bed a sleeper while beds last, then holding (['somnarium'])
+ok   A7 this shift's group goes to work, filled from the pool by fit up to the target (['a1', 'a2'])
+ok   A7 the roster keeps the filled group ([['c1'], ['a1', 'a2'], []])
+ok   A7 the group letter (B)
+ok   A7 the clock cut: no rosters, orders only
+ok   A7 no Somnarium built: no rosters
+ok   A7 power: walkers min(3 x dynamos, ceil(lump / 0.3)) = 3, cells = 9 ({'dynamo': 3, 'galvanic': 9, 'stepmill': 4, 'galley': 0, 'yoke': 2, 'loom': 5})
+ok   A7 by day 4 climbers; sap 0.9 no rowers; water 0.5 one pair; looms 1 + 2 labour + 2 plates ({'dynamo': 3, 'galvanic': 9, 'stepmill': 4, 'galley': 0, 'yoke': 2, 'loom': 5})
+ok   A7 by night 2 climbers in an alarm; water 0.2 every beam; a harvest hive's looms ({'dynamo': 3, 'galvanic': 9, 'stepmill': 2, 'galley': 2, 'yoke': 4, 'loom': 3})
+ok   A7 lumen over 30 and every deck over 0.8: x0.75
+ok   A7 the hive's own water drought: the Yoke filled from the pool relaxed to rested-lite (not below it), a pair at one beam - the spent friend with the stronger tie left out ([('tx', 'yk1'), ('ty', 'yk1')])
+ok   A7 under a tag the cap is the clock's last shift (1), whatever n the record still holds (1)
+ok   A7 a short group is filled from the pool - never while a tag lasts (['p1'], [])
+ok   A7 under a tag: no more workers than last shift's (1 <= 1), none from the pool (['a1'])
+ok   A7 rosters(snap, rng, now): the tagged cap read at the argument's now (last shift worked 1: [1, 1, 1] to work; targets {'galley': 1})
+ok   A7 shift_targets(snap, now) == shift_targets with now in the snapshot ({'galley': 1})
+ok   A7 the shift's orders go with their mover named, budget {'world': 0, 'calls': 0, 'bg': 0}: in the world a Keeper's order even past the budget; out of the world a pending move only within the background's (else it waits) ([('a1', 'to work', 'world'), ('b1', 'to sleep', 'world')] / waiting [('o1', 'to sleep', 'bg')])
+ok   A7 the shift's orders go with their mover named, budget {'world': 1, 'calls': 0, 'bg': 1}: in the world a Keeper's order even past the budget; out of the world a pending move only within the background's (else it waits) ([('a1', 'to work', 'world'), ('b1', 'to sleep', 'world'), ('o1', 'to sleep', 'bg')] / waiting [])
+ok   A7 a shift change out of the world with a background budget of 1: one pending move now, the other four wait for the next decisions (['c0'] / ['c1', 'c2', 'c3', 'c4'])
+ok   A11 strike: the Lung's fit x0.65 a count
+ok   A11 ... two strikes: the Lung's own gate refuses her (strike history < 2)
+ok   A11 open: the String's fit x0.65 a count, x0.3 from two
+ok   A11 collude: the Lattice x0.65 after the bar
+ok   A11 lie: the Lexicon x0.65
+ok   A11 flaw: the Lathe x0.5
+ok   A11 scream: relays x0.5
+ok   A11 restless: the Murmur x0.7
+ok   A11 best: x1.15 at the kind she yielded best in, nowhere else
+ok   A11 a kind's own history keys: 1 - 0.35 x min(2, n) each
+ok   A11 an answer touches only its own kinds
+ok   A11 replaced and parted: to rest (her niche first) ([Move(nid='r1', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='r2', dest='shelf1', kind='shelfward', why='parted', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   A11 defy_with: never paired again, either way round
+ok   F-10 a confident fresh grade is read (0.9 against the mean 0.5)
+ok   F-10 confidence 0.4 < 0.5: the population mean
+ok   F-10 older than 3 game days: the population mean
+ok   F-10 a stale:ledger effect (t = 0): the population mean
+ok   F-10 an archive hive's ledgers are stale after 2 days
+ok   F-10 stale:alloc: every grade the mean
+ok   F-10 falter: her ledger trusted x0.8 a count (0.7 x 0.8 = 0.56 read; x0.64 = 0.45 the mean)
+ok   F-10 the mean is the fresh confident readings' (0.2, 0.4 -> 0.3; the 0.3-confidence one left out); no noise
+ok   F-10 the Orrery's hb reading at confidence 0.2: the population mean, as unknown (0.4800 = 0.4800; a confident 0.0 reads 0.9600)
+ok   F-10 the Thorn's titre at confidence 0.1: the mean (0.7125 = 0.7125)
+ok   F-10 falter lowers the readings' trust too (0.7 x 0.64 < 0.5: the mean)
+ok   F-10 the one Orrery place goes to the confident donor, not the uncertain 'best' reading ([('v', 'orrery')])
+ok   F-10 the readings' mean leaves out an unconfident entry too (donor grades 0.8, 0.6 -> 0.7; 0.6720 = 0.6720)
+ok   F1(2) without a tag the same hives start need sessions (520) - the test is not idle
+ok   F1(2) while a tag lasts: no need session, no working destination, re-assignments keep kind and end_t (40 seeded hives; [])
+ok   F1(2) an exit's working destination (the Lung's unsteady -> a Consoler) only without a tag; with one, rest (['consoler'], ['shelfward'])
+ok   F1(2) while a tag lasts an appointment goes only as a real swap: the outgoing woman out to rest, the incoming into her own place ([Move(nid='old', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='new', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)], [], [])
+ok   F1(2) a swap named by kind under a tag: into the outgoing woman's own place (inm1, not the free inm2), she to rest - one held before, one after ([Move(nid='old', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='new', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)])
+ok   F1(2) ... the same at the Orrery ([Move(nid='out', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='inc', dest='ory1', kind='orrery', why='press', prio=2, fb=('orrery',), via='world', end_t=None)])
+ok   F1(2) a swap naming herself is refused under a tag: no fresh session for a woman in one ([])
+ok   F1(2) a swap naming herself is refused (no tag): no fresh session for a woman in one ([])
+ok   F1(2) ... the outgoing woman with nowhere to rest: the swap waits, nobody added ([])
+ok   F1(2) ... one Keeper for two moves: both or neither ([])
+ok   a swap is one in for one out with no tag too ([Move(nid='old', dest='shelf1', kind='shelfward', why='replaced', prio=2, fb=('somnarium',), via='world', end_t=None), Move(nid='new', dest='inm1', kind='inmost', why='handover', prio=2, fb=('inmost',), via='world', end_t=None)])
+ok   F1(2) place_one: a newcomer to the Lavage - to holding while a tag lasts (lavage, shelfward)
+ok   F1(2) a finished session is not renewed while a tag lasts: to rest ([Move(nid='d', dest='shelf1', kind='shelfward', why='done', prio=2, fb=('somnarium',), via='world', end_t=None)])
+ok   F1(2) a tag past its window: renewed as usual ([Move(nid='d', dest='lat1', kind='lattice', why='need:lattice', prio=1, fb=('lattice', 'shelfward', 'somnarium'), via=None, end_t=None)])
+ok   F2 every answer gentler than the kind it answers, on the 47-kind model ([])
+FAIL F2 ... and on the live registry: 1 of the 9 answer kinds live (yoke) (['defy_with: no rest kind is gentler than yoke'])
+ok   F2 rest is never a working kind or a crown, from any kind (the Stair included) ([])
+ok   F2 every rest an answer sends her to has an exposure profile <= the source's, and no crown (6 pairs: [('ganglion', 'shelfward'), ('ganglion', 'somnarium'), ('murmur', 'shelfward'), ('murmur', 'somnarium'), ('yoke', 'shelfward'), ('yoke', 'somnarium')])
+ok   F2 answer(key): the normalised answer, None for a note that answers nothing ({'kinds': ('lattice',), 'fit': 0.35, 'max': 1, 'bar': 'sus_t', 'bar_h': 72.0, 'rest': False, 'part': False, 'trust': 1.0})
+ok   F2 no answer names a destination, a session or a crown (only fit, bar, part, trust, rest)
+ok   F2 the deleted 'to crowned labour' is refused by the registry test (['strike: sent to stepmill puts a crown on her', 'strike: sent from lung to stepmill is harsher (crowned, exertion, med:body.energy, med:strain)'])
+ok   F2 the registry test refuses a fit above 1
+ok   F2 the registry test refuses a longer session
+ok   F2 the registry test refuses more trust
+ok   F2 the registry test refuses a harsher rest
+ok   F2 exposure: the Endless Stair is harsher than the Choir Lung (['crowned', 'exertion', 'med:body.energy', 'med:strain'])
+ok   F2 exposure: a niche imposes nothing; the Somnarium's bed less than the Lung
+ok   F2 a returned escapee goes back to a niche like anyone (shelfward)
+ok   F2 place_one: a returned (or freed, or any other) woman goes to a niche (prio 2) - never the stepmill, the galley, the orrery or any kind of the doctrine's, with every kind built ([])
+ok   F2 ... the niche full: she waits (None) - no working kind, no draw and no restraint (berth) instead (None)
+ok   F2 ... rest no harsher than her last place: from an Orrery a Somnarium bed may do; with no known place only a niche (somnarium, None)
+ok   audit 3.4: the compiled gates (bitmasks over the women) equal kindspec.test on 10000 seeded rules x women, junk, out-of-world and waived paths included ([])
+ok   audit 3.4: every entry gate of the 47-kind model compiled equals kindspec.test on the gate as enforced (the row's entry, the daily draw budget's clause on every draw kind: D6) ([]; draw kinds without it [])
+ok   determinism: allocate leaves the global random untouched
+ok   determinism: the same seed and snapshot give the same moves, whatever the order of women and devices (24 moves)
+ok   determinism: seeds only break ties (6 distinct allocations over 6 seeds)
+ok   purity: alloc.py reads no clock, no global random, no file ([])
+ok   purity: alloc in a clean interpreter loads nothing of the game but kindspec and its rows ([])
+ok   5.10 movers: free Keepers a deck, a call of 6, 6 I/O moves ({'world': 3, 'calls': 6, 'bg': 6})
+ok   5.10 the Carillon calls only with sap 0.25 or more
+ok   5.10 a wedged Carillon: no call
+ok   5.12 the view's needs: the top six, worst first ([('water', 0.9), ('haem', 0.6), ('reckon', 0.6), ('power', 0.2)])
+ok   5.12 the view's decks: staffed [held, places], short kinds, band, Keepers ({'P': 0.5, 'band': 'dim', 'staffed': {'orrery': [1, 2], 'lattice': [0, 6]}, 'short': ['orrery', 'lattice'], 'keepers': 2})
+ok   5.12 the view's shift and queue ({'n': 1000, 'group': 'B', 'next_t': 400100.0}, {'moves': 2, 'orders': 2})
+ok   5.5 step 0: an exit rule's destinations, then rest no harsher than the kind (the niche, the beds) ([(2, 'a', ('orchard', 'cradle', 'berth', 'shelfward', 'somnarium'), 'drained')])
+ok   ECONOMY 4.5 place_one: no Lavage built - a newcomer to the Carousel (Move(nid='nw', dest='car1', kind='carousel', why='intake', prio=2, fb=('lavage', 'shelfward', 'berth'), via=None, end_t=None))
+ok   8.2 place_one: a failing body to the recovery kind treating it first (Move(nid='nw', dest='orc1', kind='orchard', why='failing:cold', prio=3, fb=('cradle', 'berth'), via=None, end_t=None))
+ok   junk: no entry point raises on a junk snapshot - the verifier's five and 960 fuzzed calls ([])
+ok   F1(3) the full gate: rested, fed, warm, known nerve >= 0.5, held two days - only the woman through all of it passes; a stale or unconfident nerve, a minor, a man never (['hg'])
+ok   A8 the next heart chosen 1 gh before the cap (the heart's end in 0.5 gh): the one through the full gate, to a Consoler's prep seat first (prio 3, after = the heart) ([{'nid': 'hg', 'kind': 'consoler', 'why': 'prep', 'prio': 3, 'after': 'heart1', 'gate': []}])
+ok   A8 the handover: a swap at the heart (prio 3), the outgoing woman's why 'handover' ([{'nid': 'hg', 'dev': 'heart1', 'why': 'handover', 'prio': 3, 'swap': 'ho', 'swap_why': 'handover'}])
+ok   A8 the handover carried by allocate: the new heart into the outgoing woman's own place, she to rest - both or neither ([('hg', 'heart1', 'handover', 3), ('ho', 'shelf1', 'handover', 3)])
+ok   F1(3) nobody through the full gate: no next heart, no move into the Heart - the drought relaxes nothing for it ([] / [('hk1', None), ('hk2', None)])
+ok   A8 a vacant heart refilled at once through the full gate (prio 3) ([{'nid': 'hg', 'dev': 'heart1', 'why': 'heart', 'prio': 3}])
+ok   F1(2) under a tag the vacant heart is not refilled (no woman added; the comfort lamps warm meanwhile)
+ok   F1(3) the greedy never staffs the Heart (want 2.0, six women through its gate): only the special allocation
+ok   A8 the next heart on her way to the prep seat is kept (no second pick, no second prep) ([])
+ok   F1(3) an appointment into the Heart for hx1 - through the kind's own entry, not the full gate ({'t': 398800.0, 'hb': 0.02, 'plt': 0.02, 'plasma': 0.02, 'titre': 0.4, 'marrow': 0.0, 'g': {'nerve': 0.4, 'c': 1.0}}) - is refused by allocate itself
+ok   F1(3) an appointment into the Heart for hx7 - through the kind's own entry, not the full gate ({'t': 394000.0, 'hb': 0.02, 'plt': 0.02, 'plasma': 0.02, 'titre': 0.4, 'marrow': 0.0, 'g': {'build': 0.5, 'stamina': 0.6, 'voice': 0.6, 'nerve': 0.7, 'mind': 0.6, 'c': 1.0}}) - is refused by allocate itself
+ok   F1(3) an appointment into the Heart for hx8 - through the kind's own entry, not the full gate ({'t': 398800.0, 'hb': 0.02, 'plt': 0.02, 'plasma': 0.02, 'titre': 0.4, 'marrow': 0.0, 'g': {'nerve': 0.9, 'c': 0.3}}) - is refused by allocate itself
+ok   F1(3) / 5.7 an exit whose row names the Heart and the Yoke: neither taken (one woman never fills them), she rests ([('ex', 'shelfward', 'probe')])
+ok   finding 3: booked back to a full frame past her Consoler session's end - the plan lapses and her own exit takes her ([('wa', 'shelf1', 'calmer')]; plan None)
+ok   finding 3: booked back to a frame her plasma refuses past her Consoler session's end - the plan lapses and her own exit takes her ([('wa', 'shelf1', 'calmer')]; plan None)
+ok   finding 3: an appointment refused at step 1 (her gate) - her deferred exit runs after it ([('wb', 'shelf1', 'calmer')])
+ok   finding 3: a booking carried out takes the place of her exit ([('wc', 'fr1', 'after')])
+ok   finding 5(c): under a tag the outgoing heart's 'done' exit waits for the handover's swap ([('hg', 'handover'), ('ho', 'handover')])
+ok   finding 3: a prep seat's plan booked 4 times without taking her lapses (booked 4)
+ok   finding 4: hA passes heart_ok but not the Heart's row (energy 0.65 <= 0.7), hB both - hB is chosen and carried into the vacant Heart at once (next 'hB', moves [('hB', 'heart1')])
+ok   finding 4: a next heart the row now refuses is not kept ({'next': 'hB', 'chosen_t': 400000.0})
+ok   finding 4: out of the world the row's body clauses read her as at rest and heart_ok asks the place that keeps her - the Heart refilled in an unwatched hive ([('hN', 'heart1', 'bg')])
+ok   F1(3) out of the world still closed: strained 0.35, held where she is not fed (a loom), failing - all refused ([False, False, False])
+ok   finding 14: heart_ok closed on a missing or junk body field, a junk strain, an unknown held time (passing []); a med record never strained reads strain 0 (True)
+ok   finding 7: the next heart's prep seat is carried out (calm: fear 0.2 under the Consoler's 0.6) ([('hg', 'cons1', 'prep', 3)])
+ok   rolls: a 120-s decision's draw is under 0.15 with the chance of 4 30-s decisions (0.4780 vs 0.4780)
+ok   rolls: a '>' roll written as the chance it is ('<' 1 - q), other clauses kept ([['roll', '<', 0.15], ['med.plasma', '>', 0.2], {'any': [[['roll', '<=', 0.1]]]}])
+ok   rolls: the berth's 'needed' exit over 240 clock s (4.8 game hours) at 30 / 40 / 120 s decisions: 0.74, 0.77, 0.75 (each 0.73 expected - the same rule watched or not)
+ok   rolls: without dt (or dt = CANTOR_EVERY) the row's chance as written, the same draws
+ok   standing: the floor's ask (prio 3) replaces a standing move of prio 1-2, never one of prio 3 ([(None, [('wf', 'failing:energy', 3)]), (1, [('wf', 'failing:energy', 3)]), (2, [('wf', 'failing:energy', 3)]), (3, [])])
+ok   standing: her session's end alone replaces no move - a need had taken the finished woman and she is on her way: turned round to rest at every decision she never arrived; an exit rule of her place (prio 2: she is hoarse) replaces a need move (prio 1), never a standing prio-2 one ([True, False, False, True, True, False])
+ok   standing: a swap whose outgoing woman's departure stands is not made again (the incoming waits for the place) - without it the swap goes ([] / ['ho', 'hg'])
+ok   standing: an appointment (prio 2) replaces a standing need move (prio 1), never a standing prio-2 move ([True, False])
+ok   A8 the Yoke's pairs: a tie of 0.8 and kin pair; a tie of 0.3, a parted pair and a minor never ([('pa', 'pb'), ('pe', 'pf')])
+ok   A8 pairs() alone, whatever the beams: a tie of 0.3 never pairs, nor a tie of 0.95 with a minor ([], [])
+ok   A8 each pair at one beam, both moved or neither ({'y1': ['pa', 'pb'], 'y2': ['pe', 'pf']})
+ok   A8 a pair kind takes nobody alone (one woman, the Yoke wanted 1.0: no move)
+ok   A8 a pair appointment: both into the beam with two free places; a beam with one place left takes neither; under a tag neither ([('pa', 'y1'), ('pb', 'y1')] / [] / [])
+ok   A8 the rosters staff the Yoke in pairs from ties (target 4): the tied two at one beam, the untied left out, never one by one ([('q1', 'yk1', 'to work'), ('q2', 'yk1', 'to work')])
+ok   A8 a stopped beam's pair is not set to continue at the other beam: both eased to rest ([('pa', 'shelf1', 'eased'), ('pb', 'shelf1', 'eased')])
+ok   A8 a pair defiant 1.1 gh of the shift parted: defy_with both ways, both asked 'parted' ({'pa': {'defy_with': ['pb']}, 'pb': {'defy_with': ['pa']}}, {'pa': 'parted', 'pb': 'parted'})
+ok   A8 both parted women to rest no harsher than the Yoke ([('pa', 'shelfward', 'parted'), ('pb', 'shelfward', 'parted')])
+ok   A8 a parted pair is never paired again ([])
+ok   A8 a pair defiant only 0.5 gh is not parted ({})
+ok   A8 the Thorn's press at the peak +- 12 gh: day 5 after a first dose and a booster's peak; not 20 gh early, not twice, not barred (['t1', 't3'])
+ok   A8 one Thorn: one press carried (the best by order), through its gate ([('t1', 'thorn', 'press')])
+ok   A8 the Bloom's tonic to the best marrow grade among the eligible (one drawn 10 gh ago is not: D6) and the collection 50 gh after a tonic (tonic ['b1'], collect ['b4'])
+ok   A8 the Bloom's appointments carried through their gates (the tonic's own gate before the marrow) ([('b4', 'collect'), ('b1', 'tonic')])
+ok   A8 no tonic while the hive needs no bloom
+ok   A8 one bed and one woman mobilising already: no second tonic (no more mobilising than the bed cycles)
+ok   A8 the Consoler: the frantic in the world near an alcove, after = back to her device; the calm and the unseen never ([{'nid': 'f1', 'kind': 'consoler', 'why': 'frantic', 'prio': 1, 'after': 'orrery1'}])
+ok   A8 the Consoler's seat free: fear 0.3 still never, fear 0.62 frantic ([], [{'nid': 'f4', 'kind': 'consoler', 'why': 'frantic', 'prio': 1}])
+ok   an appointment's own gate (strain < 0.05) in place of the kind's entry (fear >= 0.6), at strain 0.10: [] ([])
+ok   an appointment's own gate (strain < 0.05) in place of the kind's entry (fear >= 0.6), at strain 0.02: [('g0', 'consoler', 'calm')] ([('g0', 'consoler', 'calm')])
+ok   A8 the Carousel: the newcomer first, then the stalest ledger, as its two cradles allow; a fresh one never (['g2', 'g4'])
+ok   D6 one woman offered every draw kind (orrery, spinneret, thorn, bellows, bloom, frame) back to back over five game days: 5 draws, each at least 24 gh after the last ([(0.0, 'orrery'), (24.0, 'frame'), (48.0, 'orrery'), (72.0, 'thorn'), (96.0, 'orrery')])
+ok   D6 orrery: refused 10 gh after any draw (its gate holds the daily budget's clause)
+ok   D6 spinneret: refused 10 gh after any draw (its gate holds the daily budget's clause)
+ok   D6 thorn: refused 10 gh after any draw (its gate holds the daily budget's clause)
+ok   D6 bellows: refused 10 gh after any draw (its gate holds the daily budget's clause)
+ok   D6 bloom: refused 10 gh after any draw (its gate holds the daily budget's clause)
+ok   D6 frame: refused 10 gh after any draw (its gate holds the daily budget's clause)
+ok   F2 collude: counted, barred from the Lattice 3 game days (sus_t), nothing else ({'collude': 1, 'sus_t': 403600.0})
+ok   F2 barred: her Lattice fit is 0 while the bar lasts
+ok   F2 after the bar her fit is lower, never zero for ever (0.309 < 0.475)
+ok   F2 a note no answer names (crown) is refused, the record unchanged
+ok   F2 a note no answer names (to) is refused, the record unchanged
+ok   F2 a note no answer names (session) is refused, the record unchanged
+ok   F2 a note no answer names (sus_t) is refused, the record unchanged
+ok   F2 a note no answer names (labour) is refused, the record unchanged
+ok   F2 a scream: she is replaced at once - to rest (asked 'replaced'), no harsher than the knot
+ok   F2 the knot's rest kinds are no harsher and never crowned (('shelfward', 'somnarium'))
+ok   5.11 the record holds the twelve keys only (junk dropped), counts kept (['best', 'escape', 'falter', 'flaw', 'lie', 'open', 'restless_h', 'strike'])
+ok   G-18 the verdict: fixed phrases from her notes, the weightiest first (['barred from the reckoning ring for now', 'kept from the breath masks; kept off the string', 'nothing marked against her'])
+ok   G-18 one strike is only watched; a collusion past its bar is remembered, not barred ('watched at the breath masks', 'once found false at the reckoning ring')
+ok   5.7 a ring of three found on a roll of 0.074 (p 0.075): each noted, the sum discarded ({'r1': {'collude': 1, 'sus_t': 403600.0}, 'r2': {'collude': 1, 'sus_t': 403600.0}, 'r3': {'collude': 1, 'sus_t': 403600.0}})
+ok   5.7 a ring of two unfound on the same roll (p 0.05): nobody noted, the false sum flies - the next mission fails ({'serum_need': 0.0, 'launch_plan': None, 'false_sum': True})
+ok   the pure sections (A12's own measuring apart) run in under 1.5 s of the processor on a quiet machine (0.59 s here, a machine 1.07 times as slow; 1.52 s by the clock on the wall)
+     A12 no Somnarium round 1: 40 decisions; CPU ms median 2.044 as on a quiet machine, p90 2.936 as measured; wall ms median 6.640
+     A12 a Somnarium round 1: 40 decisions; CPU ms median 2.067 as on a quiet machine, p90 2.969 as measured; wall ms median 7.166
+     A12 no Somnarium round 2: 40 decisions; CPU ms median 2.144 as on a quiet machine, p90 3.185 as measured; wall ms median 7.230
+     A12 a Somnarium round 2: 40 decisions; CPU ms median 2.093 as on a quiet machine, p90 2.766 as measured; wall ms median 6.939
+     A12 no Somnarium round 3: 40 decisions; CPU ms median 2.191 as on a quiet machine, p90 3.068 as measured; wall ms median 3.997
+     A12 a Somnarium round 3: 40 decisions; CPU ms median 2.033 as on a quiet machine, p90 2.889 as measured; wall ms median 5.548
+     A12 no Somnarium round 4: 40 decisions; CPU ms median 1.969 as on a quiet machine, p90 3.202 as measured; wall ms median 6.608
+     A12 a Somnarium round 4: 40 decisions; CPU ms median 2.093 as on a quiet machine, p90 3.012 as measured; wall ms median 8.358
+     A12 no Somnarium round 5: 40 decisions; CPU ms median 2.324 as on a quiet machine, p90 3.405 as measured; wall ms median 7.075
+     A12 a Somnarium round 5: 40 decisions; CPU ms median 2.029 as on a quiet machine, p90 3.203 as measured; wall ms median 7.130
+     A12 no Somnarium round 6: 40 decisions; CPU ms median 2.138 as on a quiet machine, p90 3.157 as measured; wall ms median 10.918
+     A12 a Somnarium round 6: 40 decisions; CPU ms median 2.121 as on a quiet machine, p90 3.079 as measured; wall ms median 11.158
+     A12 no Somnarium round 7: 40 decisions; CPU ms median 2.137 as on a quiet machine, p90 3.346 as measured; wall ms median 10.131
+     A12 a Somnarium round 7: 40 decisions; CPU ms median 2.151 as on a quiet machine, p90 3.122 as measured; wall ms median 6.953
+ok   A12 the worst case (no Somnarium): 47 kinds, 60 women weighed, 24 kinds with women through their gates, 23 moves a decision
+ok   A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 2.138 ms <= 3.0 ms of a quiet machine (the median of 7 rounds' medians: 2.044, 2.144, 2.191, 1.969, 2.324, 2.138, 2.137; wall 7.075 ms)
+ok   A12 the worst case (a Somnarium): 47 kinds, 60 women weighed, 24 kinds with women through their gates, 23 moves a decision
+ok   A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 2.093 ms <= 3.0 ms of a quiet machine (the median of 7 rounds' medians: 2.067, 2.093, 2.033, 2.093, 2.029, 2.121, 2.151; wall 7.130 ms)
+ok   A12 on the real registry (19 live kinds, 60 women weighed, 18 moves a decision): 1.019 ms <= 3.0 ms of a quiet machine (round medians 0.945, 0.964, 0.986, 1.054, 1.159, 1.114, 1.019)
+ok   dispatch: a v1 hive keeps the v1 Cantor (no ledger, no v2 record)
+ok   dispatch: a factory hive without its ledger is not decided by the v2 path
+ok   out of the world: 3 pending moves (budget 3 = background.io_moves), each with an ETA from her legs, every woman still in her old place - never an instant put ([('w5', 'h1:cocoon:1', 189.0), ('w10', 'h1:frame:1', 140.0), ('w6', 'h1:cocoon:2', 192.0)])
+ok   out of the world: each pending move's slot reserved for her (3 of 3)
+ok   the pending moves land at the beats after their ETAs (4 women moved)
+ok   decisions per unit of time: a rate rolled at 30, 40 or 120 s decisions gives the same chance a game hour
+ok   decisions per unit of time: decide_v2 hands alloc the time since its last decision (the roll clauses' span: 40.0 / 120.0)
+ok   the Heart's occupant seen ({'h1:sx_heart:1': {'occ': 'hO'}})
+ok   A8 heart_stop: stop_t, the stumble for 1 gh, every unit in the world frozen 3 s ({'occ': None, 'stop_t': 5060.0, 'next': 'hN', 'chosen_t': 5060.0}, 5063.0)
+ok   A8 heart_stop: the Heart idles at flow 0.1
+ok   A8 a new heart at the next decision, through the full gate (an order for a Keeper, prio 3) ([{'id': 'hN', 'to': 'h1:sx_heart:1', 'why': 'heart', 't': 5060.0, 'prio': 3, 'fb': ['sx_heart'], 'after': None, 'call': None, 'legs': None}])
+     the decisions after the stop (clock s after it): [37.0, 70.0, 100.0, 130.0, 160.0, 190.0]
+ok   A8 the stumble: decisions every ~36 s for the hour after the stop, every 30 s after ([37.0] / [30.0, 30.0, 30.0, 30.0])
+ok   A8 a new heart beats: her own flow, the stop over
+ok   A8 the handover's release carried out marks the heart (its empty moment is no stop)
+ok   A8 a handover: the Heart idles at 0.25 for 60 s (then 0.1 until the new heart), no stop, no stumble
+ok   A8 the handover stamped on the Heart's record (5320.0 = 5320.0): the economy's flow held at 0.25 (0.2500); cut down after, the stamp gone and the flow falling toward 0.1 (0.2075)
+ok   A9 prio replace: a prio-2 order replaces the prio-1, a prio-1 after it is refused ([{'id': 'w0', 'to': 'y', 'why': 'drained', 't': 5000.0, 'prio': 2}])
+ok   A9 fb: a drained woman ordered to recovery (cradle), her fb ['orchard', 'berth'] never a frame
+ok   A9 after and call ride on the order ([{'id': 'wc', 'to': 'h1:berth:2', 'why': 'prep', 't': 5030.0, 'prio': 2, 'fb': [], 'after': 'h1:frame:1', 'call': 'racks', 'legs': None}])
+ok   5.11 an answer's rest already reached (she holds in a berth): the ask is spent, no move for it
+ok   A9 stale: a day for a need, 2 gh at prio >= 2, a Keeper on it keeps it (['w0', 'w1'])
+ok   F3 a docked capsule's wait re-opens the decision at 1 gh (asked done, the order dropped) - not at 0.9 gh ((None, 1) -> 'done')
+ok   F3 re-decided: she is ordered out of the capsule ([{'id': 'wq', 'to': 'h1:berth:2', 'why': 'done', 't': 5030.0, 'prio': 2, 'fb': [], 'after': None, 'call': None, 'legs': None}])
+ok   A10 the takings gap: x (0.5 + 0.5 fill) (1241 -> 2110 s), x0.7 with a roster short a day, + a day for a care debt older than a day
+ok   A10 a unit leaves with a dose (serum 2 -> 1, stats.dosed 1) ({'state': 'out', 'dosed': True})
+ok   A10 no dose and a need under 0.6: it waits for the press (the serum need raised 0.60), then leaves dosed
+ok   A10 the undosed rule: a great need sends it without a dose; home blighted a game day, mending x0.5 ({'until': 6200.0})
+ok   A10 a launch planned at noon for dusk (launch_h 6.8 in the needs), spending 0.6 of the spire's 0.7 (0.10 left)
+ok   A10 charge 0.5 at dusk: no launch tonight, nothing spent
+ok   A10 lulled by a herald: no launch, no raid or lure in 60 nights' decisions ([]), one waiting stays (wait), a seeker goes (['seek']); once it wears off they go again (33, out)
+ok   A10 a false sum: the next raid takes nobody (the same raid without it took ['vv']), the flag spent
+ok   A10 a lure takes its bait out of the hoard with its identity ([{'k': 'ring_gold', 'n': 1, 'name': "Ilsa's ring"}]) and spends 3 coins
+ok   A10 no bait in the hoard: no lure
+ok   F1(6) mending x1.6 with ichor, x1.0 when it is short; a v1 hive 1.0 (1.60 / 1.00 / 1.00)
+ok   F1(6) six gravely wounded units: the ichor target (100.0 -> 100.0) and need (0.6 -> 0.6, the Cantor's 0.6 -> 0.6) unchanged - no combat link to the women
+ok   F1(6) six wounded units mending 4 gh each with the ichor at its target: nothing drawn (100.0 -> 100.0), each x1.0 ([1.0]), the ichor need and the ichor maker's want as without wounds ((0.0, 0.0) -> (0.0, 0.0))
+ok   F1(6) a surplus of 15 above the target: drawn to the target and no further (100.00), the first unit x1.225 (15 of its 40 ml), the rest x1.0 ([1.0, 1.0, 1.0, 1.0, 1.0]); the need and the want unchanged ((0.0, 0.0) -> (0.0, 0.0))
+ok   F1(6) ichor plenty: x1.6 (1.60); blighted x0.5 and 20 ml a mend-hour (0.80, 20.0 ml)
+ok   F1(6) a debt on ichor standing: nothing drawn for mending even above the target (115.0 -> 115.0), x1.00, its rate x1.00 (x1.60 once the debt is paid)
+ok   F1(6) three Blooms: the ichor target 280 above 90 % of the cap 300 - mending draws down to 90 % of the cap (270.00), x1.150, then nothing (x1.00, 270.00); the need and the ichor maker's want unchanged ((0.0, 0.0) -> (0.0, 0.0))
+ok   F1(6) the doctrine's own ichor maker at 95 % of the cap: mending stops at 90 % (270.0), its want stays (0.0, 0.0) ((0.0, 0.0))
+ok   D6 her draw record follows her draw: the decision seeing her in the frame sets it to its own time (5400.0, the move in 5144.0); her move out sets it to the move's landing (5644.0, carried out at 5500.0): she is drawn until she leaves
+ok   D6 drawn at the frame (the move recorded her draw at 5144.0, the decision seeing her there at 5400.0, her move out at 5644.0), moved to rest (the Cantor's last move of her: [5644.0, 'berth']) - 14 gh later her draw clock still reads it: the frame refuses her (fit 0.000; without the clock 0.396)
+ok   D6 24 gh after her draw the frame may take her again (fit 0.396)
+ok   D6 her draw record is dropped when she is no longer the hive's
+ok   standing: a failing woman out of the world reaches recovery ('h1:cradle:1') - her pending move made once ([('h1:cradle:1', 5129.0)]), not again every decision
+ok   standing: in the world her order stands through the next decisions - the Keeper's claim kept ({'to': 'h1:cradle:1', 'why': 'failing:energy', 't': 5030.0, 'by': 'uK'})
+ok   finding 5 (a) her row's exit: ordered out ([('hO', 'relieved', 2)]), she leaves - no heart stop, the Heart idles on its own beat ({'occ': None, 'handover_t': 5090.0}; stumble None -> None)
+ok   finding 5 (b) the floor's soft ask: ordered out ([('hO', 'failing:energy', 3)]), she leaves - no heart stop, the Heart idles on its own beat ({'occ': None, 'handover_t': 5090.0}; stumble None -> None)
+ok   finding 5 (c) her session's end while a tag lasts: ordered out ([('hO', 'handover', 3)]), she leaves - no heart stop, the Heart idles on its own beat ({'occ': None, 'next': 'hN', 'chosen_t': 5060.0, 'handover_t': 5150.0}; stumble None -> None)
+ok   finding 5 (d) her session's end while the next heart walks to her prep seat: ordered out ([('hO', 'done', 2)]), she leaves - no heart stop, the Heart idles on its own beat ({'occ': None, 'prepped': 5030.0, 'handover_t': 5090.0}; stumble None -> None)
+ok   finding 5 (e) a cut the Cantor did not order (the player's release): a heart stop ({'occ': None, 'stop_t': 5060.0}; stumble 5110.0)
+ok   finding 5: an arranged departure whose order lapsed (she stayed) leaves no release behind - a cut later is a stop ({'occ': None, 'stop_t': 5120.0}; stumble 5170.0)
+ok   finding 4: a vacant Heart refilled out of the world (her pending move 'h1:sx_heart:40')
+ok   finding 8: out of the world the handover goes in turn - the outgoing heart's move once ([('handover', 5474.0), ('handover', 5474.0), ('handover', 5474.0)]), the next heart's after the Heart empties ('h1:sx_heart:40'), now the Heart ('h1:sx_heart:40'); no stop ({'occ': None, 'chosen_t': 5360.0, 'next': 'hM', 'handover_t': 5850.0})
+ok   finding 9: the shift's waiting moves posted within the background's budget of 1 a decision ([0, 1, 1, 1, 0, 0] a decision; queue [3, 2, 1, 0, 0, 0])
+ok   finding 9: a shift's move takes its place and its mover from the decision's allocation (free 1 -> 0, bg 2 -> 1)
+ok   finding 10: a waiting lure dropped after a day - its bait back in the hoard with its identity (["Ilsa's ring"]), its coins back (7 -> 10)
+ok   5.8: a prep seat carried out remembers her next device ('h1:frame:1'); her next move carried out without one spends it (after None)
+ok   finding 11: junk Heart entries read as none - heart_flow None, 3 decisions without an error ([])
+ok   finding 12(a): the snapshot in economy.scope(hive) where it exists ([('in', True), ('out', True)]), else in the settle cache ([])
+ok   the stand-in hive sections run in under 10 s of the processor on a quiet machine (0.77 s here; 4.67 s by the clock on the wall)
+
+1 failure(s)  (14.4 s)
+######## rc=1 17s  tests/test_hollow_cantor2.py
+######## tests/test_hollow_seams.py
+-- names: what one module takes from another is there
+ok   231 files of the Hollow, its suites and its tools: the 7673 names they take from the project's other modules are there, the arguments of 6526 calls fit ([])
+ok   228 browser modules: the 1401 names they import are exported where they are imported from ([])
+-- stand: the suites' stand-in hive is the hive the game records from the same plan
+ok   the same 83 devices, each with its kind, deck, hall, places and first state (only here: []; only in the game: []; different: [])
+ok   only live kinds: the place of a machine that is not built yet stays an empty bay (28 stubs in the registry)
+-- known: the factory's Cantor knows who was read and who was heard out
+ok   the plan's candidate carries what the index knows of her ({'in_berth_read': True, 'in_berth_unread': False, 'in_loom_read': True})
+ok   read out, she leaves the Memory Loom at the next decision (200 of 200, ['read'])
+ok   a woman already read is never called from her berth to the Memory Loom again (0 of 31 calls); one who was not is (24 of 24)
+ok   in the world her own record is read too (taken.*), out of it there is none to read ({'hive': 'h1', 'stage': 'held', 'mark': None, 't': 2600.0, 'read': True})
+0 failed; 6.9 s of the processor, 62.8 s by the clock on the wall (this machine 1.58 times as slow as a quiet one)
+######## rc=0 66s  tests/test_hollow_seams.py
+######## tests/test_hollow_logistics.py
+ok   v1: no ledger - watch radius 96, one 60 m sweep round the centre, belts at 1.1 b/s
+ok   v1 store: into the first loaded vault (plot hive:h1, owner none, no mirror record), nothing queued
+ok   v1 store: a vault's chunk unloaded - the goods wait in the queue
+ok   v1 flush (every 5 real s in step): the queue into the vaults once their chunk is loaded
+ok   v1 drop_on_line watched: the gem onto the nearest belt (owned by the hive)
+ok   v1 drop_on_line far away: straight into a vault
+ok   v1 step: an item on a belt goes along it at 1.1 b/s, kept centred (vel [1.1, 0.5, 0.2])
+ok   v1 step: the gullet swallows it into a vault (fx hollow_gulp)
+ok   v1: the v2 API leaves the hive as it was (mirror, reconcile, beat, put, route, pipeline, collect)
+ok   a gen-2 hive without its ledger: watch radius r + 30 (110), its belt line swept where it lies [((74.5, 35.5, 20.5), 14.523782589924593)]
+ok   ... an item on its deck-2 belt, 76 blocks from the centre, moves at v1's 1.1 b/s
+ok   ... and its gullet stores it into a vault as v1 does
+ok   put: into the loom's tray up to its TRAY_MAX (plates 4), the rest spilled and counted; nothing banked
+ok   put: without a device, or a kind with no tray for it, into the bank (economy.put)
+ok   put: haem goes by vein into its bank even where a row names a tray for it; serum vials into the tray
+ok   torque 0.5: within the beat the belts carry every tray's whole units - the loom's to deck 3's gullet and up the Spine (fractions stay), deck 1's straight home; the bands stay in their tray ({'plates': 0.5, 'silk': 0.0}, {'plates': 3.0, 'silk': 2.0})
+ok   torque 0.1 and the player watching: the belts stand and the trays wait for a Drone (5 gh)
+ok   out of sight the standing belts' trays empty by themselves after TRAY_H: 2 gh, a loom's 3 gh (1.9 gh (2.0, 2.5), 2.05 (0.0, 2.5), 3.05 (0.0, 0.5))
+ok   collect(): a Drone takes the whole units (2 of 2.5 vials), an empty tray gives nothing, bands never
+ok   belt speed (0.4 + 1.0 torque) x (0.9 + 0.1 rhythm), standing under torque 0.3: [(0.5, 0.6, 0.864, 0.864), (1.0, 1.0, 1.4, 1.4), (0.3, 0.3, 0.651, 0.651), (0.29, 1.0, 0.0, 0.0), (0.0, 1.0, 0.0, 0.0)]
+ok   step: an item on deck 2's belt runs south at 1.140 b/s, kept centred (vel [0.4, 0.0, 1.14])
+ok   step: torque 0.2 - the belt stands and the item lies still on it
+ok   an item reaching deck 2's gullet is swallowed into deck 2's gullet (fx hollow_gulp), not banked yet
+ok   deck 1's gullet is in the Vault Hall: two rubies home at once (gems +2, the mix knows them)
+ok   gullet_put: goods into deck 3's gullet; junk goods are nothing
+ok   no Lung built: the goods post rides on pneuma's founding value without wearing it down
+ok   a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in one goods capsule of 3 crates (6, 6, 2), 0.004 pneuma a crate, riding 8 s; nothing banked yet, all in the pipeline ({'plates': 8.0, 'gems': 2.0})
+ok   after their ride the crates are home: plates +8 into the stock, the rope into the hoard, the rubies into the gems' mix
+ok   pneuma 0.25: the crates wait at deck 3's gullet (no Drone: nobody carries them; 10 gh)
+ok   out of sight two Drones carry deck 3's crates by the stairs, a crate (6) a trip, 3 gh a round trip each: 2.9 gh -> 6, 3.0 gh -> 12 units home
+ok   the player watching: no unseen hauling (the Drones' haul is their chore, seen)
+ok   haul(): a Drone's crate of 6 from deck 3's gullet
+ok   arrive(): put down at the Vault Hall, the crate is home; an empty gullet gives no crate
+ok   a goods capsule's launch is seen near the Spine: fx hollow_capsule from each deck's station to the Fold's for the rest of its ride (deck 2: 8 s; deck 3's crates waited for pneuma, so theirs left as the beat began: 13 of its 14 s still to ride) [{'t': 'fx', 'kind': 'hollow_capsule', 'id': 'goods:h1:3', 'from': 'h1:throatway:3', 'to': 'h1:throatway:2', 'dur': 8.0, 'cargo': 'goods', 'nid': None}, {'t': 'fx', 'kind': 'hollow_capsule', 'id': 'goods:h1:4', 'from': 'h1:throatway:4', 'to': 'h1:throatway:2', 'dur': 13.0, 'cargo': 'goods', 'nid': None}]
+ok   the mirror: chest 0 the gems and geodes, 1 the parts and the cells above the care reserve, 3 the salt, 4 the hoard (oldest first, identity kept)
+ok   every chest's tile['mir'] is what was written there
+ok   a second pass with nothing changed writes nothing
+ok   two plates taken: the changed chest is not written; reconciled - plates -2, looted 2, the stock tagged by the player, raise_alarm('loot', +0.03, by=player, pos=chest) once
+ok   at the next pass the chest shows the stock again (13 plates)
+ok   a take 5 s after the alarm raises none; one 30 real s later does (alarms 1, 2)
+ok   creative mode: three plates taken are debited, but nothing is raised (no level, no mind, no log)
+ok   put in by the player: bread into the gut's queue (food +2), a plate into its stock, a necklace into the hoard - no alarm; read before any chest is written, the necklace shows in a hoard chest that same pass
+ok   three ropes taken from the hoard by another hand: at the next tick the hoard chest no longer shows them
+ok   ... and at the next pass chest 3 shows only its own stocks again
+ok   the care reserve 7.20 cells (6 women in care): chest 1 shows only the 3 cells above it
+ok   every shown cell taken: the battery never goes under the care reserve (7.70 >= 7.20), no debt; the loot tags every deck and line:power
+ok   salt: nothing shown while a care debt on it stands, then only what lies above its reserve
+ok   haem flasks (once the item exists): only above the haem reserve
+ok   the chest the player has open is not written; closed, it is
+ok   a vault broken open: the 13 plates it showed are taken (its spill is the player's)
+ok   a chest with old contents and no record: its stones join the gems (mix kept), the hammer the hoard; no alarm
+ok   the three sapphires chest 0 shows, taken: the gems -3 and the sapphires gone from the mix by their key
+ok   the player gone: one last reconcile (a gem_quartz taken just before: debited), no stock chest written, then nothing
+ok   D3, a take racing care's draw within a tick: chest 1 open with 32 cells, care draws the battery under its reserve (7.20), every cell taken - the battery stays 6.70 (only care draws on the reserve), the 32 counted short
+ok   care draws the battery under its reserve while chest 1 is open: at the next tick the open chest shows no cell and its window is sent again - nothing of the reserve can be taken
+ok   chest 1 open with 10 plates, the hive uses 9: at the next tick the open chest shows the 1 left (its window sent again); the player takes it - debited 1, nothing made from nothing
+ok   a stock that rose waits for the 5-second pass (0, then 30 plates shown); one that fell is written at the next tick: the hive uses 20 of 30, chest 1 shows 10 (no window to send: none is open)
+ok   a necklace put into chest 3 joins the hoard and is shown once, in the hoard's chest ([0, 0, 0, 0, 1, 0, 0, 0]): taking every one shown takes one
+ok   two rings of one key, a's and b's: the player takes b's - the hoard keeps a's (by identity)
+ok   the router banks the 5 bread a hoard chest shows, the player takes them in that tick: the food is debited (never twice the goods)
+ok   three plates lying in the hoard, taken from its chest: out of the hoard, the plates stock untouched
+ok   two plates taken from the chest the player holds open: booked at the next pass (debited, looted, the alarm)
+ok   three plates taken and the chest shut within a tick: booked at the next tick, not the next 5-second pass
+ok   the player far from the Vault Hall: the stocks and the hoard change, no chest is written (0 writes)
+ok   a care debt on the gems: chest 0 shows no stone and take(gems) gives none
+ok   the open chest written over: its window goes to the joined tabs, never to the menu's socket ([1, 2]); once p.open names the opener, to it alone ([2])
+ok   the care reserve rises 2.40 -> 4.80 (two more women in care) while chest 1 is held open with 5 cells: at the next tick it offers the 3 above the new reserve (its window sent again); the 3 taken are debited in full (battery 8.00 -> 5.00), nothing counted short
+ok   the same rise with chest 1 closed: five ticks read no reserve (0 reads; still 5 cells shown until it is opened or the pass comes); held open, at its first tick it is written over to the 3 above the reserve, its window sent
+ok   care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the reserve as it stood at the last pass, no pass over the devices)
+ok   the race: chest 1 written with 10 plates, the beat draws 9 after the step, the next tick's messages take all 10 - 1 debited at once, the 9 it outran owed ({'plates': 9.0}), nothing offered
+ok   what is owed comes first: 4 plates made - nobody can take them (take 0, stock_items 0) and the beat pays them (5 still owed); 12 more - the 5 paid, chest 1 offers the 7 left: 10 + 16 made - 9 used - 10 taken = 7
+ok   with after_beat right after the beat (WP-30's call) chest 1 offers the 1 plate left before the next tick's messages: 1 taken, 1 debited, nothing owed
+ok   a scripted client racing every pass for 50 s: 211 plates taken, every one booked; 12.4 outran a draw - all paid back (12.4), none still owed, never more than 3 owed at once - nothing made from nothing; with after_beat: 145 taken, none outran
+ok   D3 with lumen owed: 32 cells taken in the tick care drew the battery under its reserve - all owed, the battery stays 6.70; 20 cells charged: the 19.50 above the reserve paid, the battery back at the reserve (12.50 still owed); 20 more: the rest paid, the battery 14.70 = the reserve + 7.5
+ok   the hoard keeps 400 stacks: the 10 oldest lost, the rest oldest first by identity
+ok   identity kept: a's bread and b's never stack; a's joins a's up to a stack (64)
+ok   take(hoard): the oldest first, by identity
+ok   the router: bread to food, the pickaxe to tools, the bandage and the salve to medicine, the purse's 7.5 coins to the purse, the plates to their stock; the poison, the ring and the ruby (a person's valuables: bait, by their identity) and the book stay, sorted ({'food': 2.0, 'tools': 1.0, 'medicine': 2.0, 'plates': 2.0, 'gems': 0.0}, ['arsenic', 'ring_gold', 'gem_ruby', 'book'])
+ok   every routed thing is remembered by identity (owner t9, from raid) in eco['stats']['routed']
+ok   the bait: the sorted ring leaves the hoard for a lure with its identity (the ruby still waits as bait)
+ok   a stone taken from a person (owner or from) is a valuable - bait, kept by its identity; an untagged one is the hive's own product
+ok   a stone with only a 'from' (no owner) is bait too: the router banks the bread and keeps the two topazes by their identity, sorted, the gems stock untouched
+ok   the router's budget: 3 items a call, the rest of the stack left unsorted
+ok   the router's budget is spent on the stacks it keeps too: a ring looked at uses the call, the bread waits
+ok   a potion that heals but poisons too is no medicine (it stays, sorted); the salve is
+ok   the routed identities are bounded (64)
+ok   out of sight the Drones sort 3 a game hour (12 -> 6 in 2 gh); a Lexicon Well answering, they leave it to her (still 6)
+ok   the player watching: no unseen sort (the Drones' chore)
+ok   stock_items: a stock's whole units (ichor in 50 ml vials), food with the hoard's unsorted bread, the hoard, an item key with its stock
+ok   take(lumen): only the whole cells above the care reserve (2 of 10; the battery 7.50 >= 7.20)
+ok   take(salt): nothing while a care debt on salt stands
+ok   take(gems): the commonest stones go first (the founding quartz, then a topaz): {'gem_ruby': 2, 'gem_topaz': 4}
+ok   take(an item key): the hoard's rubies first (with their identity), then the stock's
+ok   take(food): the stock first, then the hoard's unsorted food by identity
+ok   a v2 hive's store (strips, hauls, a v1 kind's delivery): everything into the hoard, nothing banked (2.8: v1 store() becomes hoard_add)
+ok   flush leaves a v2 hive's hoard where it is (the chests mirror it)
+ok   as the router sorts, the hive's own products go to their stocks (the plates, the topaz into the mix, the cell into the battery) and the bread to the gut
+ok   a frame's gem, the player watching: onto deck 2's belt beside it
+ok   out of sight, the belts running: the belt carries it to deck 2's gullet
+ok   torque 0.1: it waits on deck 2's standing belt
+ok   torque back: the waiting gem rides on to the gullet and up
+ok   the belts standing, out of sight: after TRAY_H (2 gh) the Drones have carried it to the gullet
+ok   pipeline: trays, standing belts, gullets and capsules in transit ({'plates': 8.5, 'silk': 3.0, 'gems': 2.0}); a draw gets only what is home
+ok   out of sight the hive's own item on its belt is delivered to the gullet (another's is left where it lies)
+ok   3000 plates wait at deck 2's gullet: one goods capsule (4 crates, one fx) leaves, the next only when it is up 8 s later - one capsule in the tube
+ok   out of sight a 90 s beat sends a capsule a ride, closed form (11 capsules)
+ok   a watched beat of 8, 60, 400 s: one fx for the one capsule still riding, its dur the rest of its ride, none for the capsules already up (launched, durs, rides left: [(1, [8.0], [8.0]), (7, [4.0], [4.0]), (43, [], [])])
+ok   a gen-2 hive's step: sweeps worked out once in 40 ticks (1), the line items gathered in one pass (0 ents.near calls), the same 46 items as the sweeps find
+ok   the gem rides deck 2's belt from the frame into its gullet at the line shaft's speed: 237 ticks at torque 1.0, 414 at 0.4 (x1.75; the speeds' ratio 1.75)
+ok   swallowed, each gem was still on its way (gems +0, one crate - [(0.0, 1), (1.0, 1)]); the step's own beats sent it up the Spine in a goods capsule, home: gems +2, the sapphires in the mix
+ok   and the Vault Hall's first chest shows the two sapphires
+ok   junk stacks in a saved hoard are passed over: the router, the chests, stock_items, take and hoard_add work on the real ones
+ok   a junk save (NaN, Infinity, wrong types) is made sane: the good capsule unloads, nothing raises, the state saves as plain JSON
+ok   a junk save's owed goods: only stocks, finite, positive, at most 100000 ({'gems': 2.0, 'salt': 100000.0})
+ok   absurd counts in a save are bounded (99976 plates left); a beat sends one capsule (4 crates) up the tube (0.000 s)
+ok   a game day's catch-up sends a capsule a ride, at most 200 crates in one beat (50 capsules, 0.001 s)
+ok   a junk save with every stone at 1e300 and no gems left: cut to nothing at once (7 keys, 0.000 s); keys that are no stone dropped
+ok   a junk save's stones' mix (ruby x 1e+07) costs nothing and is cut to the stock, the commonest first ({'gem_ruby': 6, 'gem_topaz': 3}, 0.001 s)
+ok   a junk save's stones' mix (ruby x 1e+300) costs nothing and is cut to the stock, the commonest first ({'gem_ruby': 6, 'gem_topaz': 3}, 0.001 s)
+ok   hoard_add of a caller's absurd count: at most 400 stacks of it (the oldest past that lost), no hang (0.000 s)
+ok   a junk record in a vault tile (19 kinds, in chest 2 and in chest 1 over its 10 plates) never wedges the mirror: nothing booked or raised, no goods banked twice, the record put right and chest 1 written with the 15 plates ([])
+ok   a junk record in the chest the player holds open is put right at the next tick
+ok   a junk save's shown record keeps only what names an item ([{}, {'{"k":"rope"}': 2}])
+ok   a broken vault whose shown record names no item spills nothing to book and raises nothing (None)
+ok   nothing went wrong ([])
+ok   the suite ran in 1.44 s of the processor (< 3 s on a quiet machine, this one 2.10 times as slow; 26.28 s by the clock on the wall)
+
+ALL OK
+######## rc=0 35s  tests/test_hollow_logistics.py
+######## tests/test_hollow_growth.py --unit
+-- U1 wear
+ok   U1 wear a game hour: idle 0.001250 (want 0.001250), held 0.004167 (want 0.004167; rhythm 0.60)
+ok   U1 on a deck dark a game day: x2 (0.002500)
+ok   U1 slices: 4 of 79 devices a 1 s beat, every device looked at, the longest gap 20 s (<= 20)
+ok   U1 one clot-silk, two unseen repairs due seconds apart: the one due first is mended, in one beat of 2 gh and in 1 s beats alike - the materials go by the chores' order, not the slices' (9 cases, differing [])
+ok   U1 closed form: one beat of a game day = 24 x 50 s = 1200 x 1 s - every device's wear, fault, repair and regrowth moments alike (4 repaired, 5 still waiting for clot-silk, 0 differ: []), the materials left {'clotsilk': 0.0, 'plates': 6.0, 'bloom': 0.0, 'gems': 4.0, 'silk': 8.0}
+-- U2 fault
+ok   U2 the frame faults at wear 1, at the moment it crossed (5012.00, want 5012.00)
+ok   U2 shown on the tile: st.fault 1 ({'gem': 0.0, 'gk': None, 'flow': 0.0, 'on': True, 'fault': 1})
+ok   U2 economy.mult x0.5 within its 0.6..1.4 clamp (0.860 -> 0.600)
+ok   U2 a repair chore open from the fault ({'repair': 5012.0})
+ok   U2 no second fault while one stands
+-- U3 repair
+ok   U3 repaired unseen 1 gh after the fault (fault 5000.0, repair 5050.0), the wear back to 0 (0.0015)
+ok   U3 ... clot-silk 1 and a chitin plate 1 taken ({'clotsilk': 6.0, 'plates': 10.0, 'gems': 4.0, 'silk': 8.0} -> {'clotsilk': 5.0, 'plates': 9.0, 'gems': 4.0, 'silk': 8.0})
+ok   U3 the chores' materials (R6): repair + a gem (glass, coil) + neural silk (neural); regrow, wall, apply, grow
+ok   U3 the dynamo's repair takes a gem too (4.0 -> 3.0)
+ok   U3 never in the player's sight (3 gh near on its deck: still faulted); from another deck right above it, done
+ok   U3 no Wright in the hive: no unseen repair
+ok   U3 clot-silk short: the fault waits, nothing taken (plates 10.0 -> 10.0), mended in the beat the clot-silk came (5150.0, at 5150.0)
+ok   U3 repair(): False with no fault, True on one
+-- U4 broken
+ok   U4 a fault left two game days breaks it (fault 5000.0, broken 7400.0), off, st.broken
+ok   U4 its woman let go and placed at once in another frame (h1:frame:4)
+ok   U4 a failing woman to recovery (cradle)
+ok   U4 no place free: a pen (['h1:pen:1'])
+ok   U4 a woman in the world: let go there and a Keeper's order for her ([{'id': 'wi', 'to': 'h1:frame:2', 'why': 'broken', 't': 5010.0, 'prio': 3}])
+-- U5 regrowth
+ok   U5 regrowth started unseen 2 gh after the break (5100.0), bloom 1 + clot-silk 2 taken; st.gr 0.500 half way
+ok   U5 new at 5700.0 (want 5700.0): on, wear 0.0025, up 0, flaw gone, its state fresh (['on', 'tray'])
+ok   U5 its anchor put back through place_blocks, a Wright's cause ([{'cell': [13, 24, -14], 'bid': 475, 'meta': 0, 'tile': None, 'by': 'wr0'}])
+ok   U5 a v1 hive: step touches nothing (broken forever)
+-- U6 the plan
+ok   U6 the bloom cap under three (no Root Bloom): no growth planned - 'next: a fourth Labor Loom - when the bloom can be held'
+ok   U6 with a Root Bloom's store: the bottleneck's kind queued - loom in grow:loom:1 ('next: a fourth Labor Loom, the Loom Hall')
+ok   U6 the queue entry carries the slot and gr manager.plan_msg's buds read (['by', 'design', 'flaw', 'gr', 'gr_t', 'kind', 'paid', 'paid_t', 'slot', 't', 't0'])
+ok   U6 ... and the plan message reads its progress ({'grow:loom:1': 0.35})
+ok   U6 at most two queued (2)
+ok   U6 a non-live kind is never grown (7 shells of factory kinds left alone)
+ok   U6 a factory kind that is live is grown in its alcove by a design (spinneret: {'slot': 'grow:alcove:2:1', 'kind': 'spinneret', 't': 5000.0, 'paid': False, 'paid_t': None, 't0': None, 'gr': 0.0, 'gr_t': None, 'by': None, 'design': True, 'flaw': None})
+ok   U6 the same alcoves with their kinds not live: nothing planned
+ok   U6 the cap: 4 grown in a small hive - nothing more (4/6/8)
+ok   U6 two looms grown already: the next is no loom (frame)
+ok   U6 one loom grown and one queued: the next is no loom (plans ['loom', 'frame', None], queued ['loom', 'frame']; 2 looms grown a day on, cap 2)
+ok   U6 the costs: the hive's own plan {'bloom': 3, 'plates': 9, 'silk': 3, 'core': 1}, with a design {'bloom': 3, 'plates': 6, 'silk': 2, 'core': 1, 'designs': 1}
+ok   U6 needs under the threshold (0.25): no growth
+-- U7 the growth queue
+ok   U7 paid all at once (the hive's own plan): {'bloom': 3.0, 'plates': 9.0, 'silk': 3.0, 'gems': 1.0}
+ok   U7 the grow chore 4 gh after the payment, the hive's Wright (wr0 at 5200.0, paid 5000.0)
+ok   U7 a game day of work later: grown (grow:loom:1, loom) - the record made, the entry gone
+ok   U7 the bud steps reach send_bud: 21 of 21 ([0.0, 0.05] .. [0.95, 1.0])
+ok   U7 the device from the moment it was done (6400.0, want 6400.0), worn from then
+ok   U7 the hollow_grow effect for a browser near ([{'t': 'fx', 'kind': 'hollow_grow', 'pos': [45.5, 35.5, -6.5], 'k': 'frame', 'dev': 'h1:grow:frame:1', 'regrow': False}])
+ok   U7 the bud is a chitin burl and a husk that cracks open in the hive's log (audit A5)
+ok   U7 someone standing in the slot: the growth waits (done once it is clear)
+ok   U7 closed form: the grown device's making moment and wear - one-day beats (6400.0, 0.025), 50 s (6400.0, 0.025), 2 s (6400.0, 0.025)
+ok   U7 the bloom short at one beat, there at the next: paid at that beat's end (6200.0; the beat 5600..6200)
+-- U8 upgrades
+ok   U8 an upgrade unseen 2 gh after it was planned: up 1, a design and a plate taken
+ok   U8 the spoiled design's flaw on the device: due 2.14 game days on
+ok   U8 the flaw surfaced as a fault at its time (7667.0, due 7667.0), her note counts it ({'flaw': 1})
+ok   U8 upgrade(): twice, not a third time ([True, True, False])
+ok   U8 two upgrades: x1.2 in economy.mult where the row names the upgrade (1.200)
+ok   U8 no alcove for the bottleneck's kind, a design waiting: its busiest device is upgraded (h1:loom:3)
+-- U9 walls
+ok   U9 remembered: a bone wall, both halves of a seal-door; never a device anchor, the hive's own edit, stone
+ok   U9 mended unseen 2 gh after: through place_blocks, a plate each, a Wright's cause (3 writes)
+ok   U9 someone in the cell: it waits; mended once the cell is clear
+ok   U9 at most 64 remembered, the oldest forgotten (64)
+ok   U9 no plate: the wall waits
+ok   U9 wall(): the chore's effect puts the oldest back
+-- U10 decline
+ok   U10 the crew seen; a Wright and no Cantor or Keeper: leaderless True
+ok   U10 no units an hour after the crew was seen: the hive fails - not silent while its women are in it
+ok   U10 ... every woman let go of what held her - devices in and out of the world, a pen, a gallery stand (s.displays), a crown - each loose in it (stages ['loose']; devices [], pens [], stands [('stood', 'gone')])
+ok   U10 ... out of the world the penned woman stands outside her pen's fallen door ([-13.5, 46.01, 34.5], the door's outside [-14, 46, 34])
+ok   U10 ... its devices off, its growth dropped; its log says why ('falters'), nobody is said to have got away yet and no alarm is raised (['The stand-in hive h1 falters: its crew is dead, its machines go still and let go of everyone they held, and its seal-doors sag and fall from their frames.'])
+ok   U10 ... its Keepers' orders dropped (nobody to carry them out); one put back in a device out of the world (as the old beat's Cantor still does without a crew) is let go again at the next beat, an order made meanwhile dropped (put back None, stage then held)
+ok   U10 ... out of the world each walks out and is free before its gate (7 of 7); the three in the world, inside its walls, are still its loose captives - and it is not silent while they are in it
+ok   U10 ... out of its walls a woman in the world is free (nobody of it is left to bring her back); with the last one gone it falls silent (no units)
+ok   U10 ... each counted lost and said to have got away once, when she did (10 lost, 10 lines), no alarm
+ok   U10 a dormant hive: the beat does nothing more
+ok   U10 its crew back while it fails: it stirs - no longer failing, the seal-doors it let fall walls to mend, only the slack it gave them taken back
+ok   U10 no captives and nothing at work 3 game days: dormant at once (no captives and nothing at work)
+ok   U10 never a crew: never silent (no captives and nothing at work 4 days, or one captive); one captive in 46 places 3 days: the takings speed up (hungry)
+-- U11 junk
+ok   U11 junk healed: the queue [], the walls [], NaN wear 0.0050, junk clocks
+ok   U11 a v1 hive: step, flush and on_block_broken change nothing; view {}
+ok   U11 the chores' specs (R6, G-19): repair, regrow, grow, wall, apply - their effects and materials
+ok   U11 the chores' when clauses compile in the registry's DSL
+ok   the stand-in sections ran in 2.33 s of the processor (< 5 s on a quiet machine, this one 1.44 times as slow; 26.23 s by the clock on the wall)
+ALL OK in 27s
+######## rc=0 34s  tests/test_hollow_growth.py --unit
+######## tests/test_hollow_framework2.py --unit
+seed 20261218
+ok   look grammar: nothing worn listed: the default top and hips (a:c08a6a:2a1a10:1:6b6458:2:4a4038:0:2a2420:162:0:4242)
+ok   look grammar: a knee dress: its colour over the hips, to the knee (a:c08a6a:2a1a10:1:aa3344:0:aa3344:1:2a2420:162:0:4242)
+ok   look grammar: a jacket over a gown: the jacket's colour on the torso, the gown's to the ankle (a:c08a6a:2a1a10:1:665544:2:223355:2:2a2420:162:0:4242)
+ok   look grammar: a blouse (puff sleeves) over a long skirt (a:c08a6a:2a1a10:1:f0f0f8:1:8a6a3a:2:2a2420:162:0:4242)
+ok   look grammar: a short skirt: to the knee (a:c08a6a:2a1a10:1:ffffff:1:101010:1:2a2420:162:0:4242)
+ok   look grammar: shorts: to the knee (a:c08a6a:2a1a10:1:ffffff:1:3355aa:1:2a2420:162:0:4242)
+ok   look grammar: overalls: full length (a:c08a6a:2a1a10:1:ffffff:1:3355aa:0:2a2420:162:0:4242)
+ok   look grammar: the clamps (a:c08a6a:2a1a10:3:6b6458:2:4a4038:0:2a2420:200:3:56789)
+ok   look grammar: the low clamps (a:c08a6a:2a1a10:0:6b6458:2:4a4038:0:2a2420:140:-3:77)
+ok   look grammar: junk colours: the defaults (a:c9a27e:3a2a1a:2:6b6458:2:4a4038:0:2a2420:162:0:4242)
+ok   the look reads nothing but colours, hair, height, build and the seed (eyes, face, makeup, age: nothing)
+ok   put: her look written in the record and published as lk (a:f9dfca:624028:1:5a6a4a:1:4a3a2a:0:5a6a4a:163:0:47994)
+ok   ... and cached in her index mirror (sm['hl'])
+ok   until chunk.hdev_tile copies lk and g, every tile keeps its fields (a payload, a push and a join the same); state() is the whole tile v2 (['cfg', 'dev', 'f', 'kind', 'occ', 'pw', 'st', 'type', 'v'])
+ok   with the hand-off (TILE_V2) the tile is the whole tile v2, lk and g on it
+ok   transfer: cleared at the old place, written at the new
+ok   release: cleared
+ok   put_record: her look made once from the record, then read from the index's cache (no record needed: 1 made)
+ok   release_record: cleared
+ok   a place filled where no look was written: the index's cached look, written on the way
+ok   a place freed by a bare occ write: lk null, and the record's look cleared on the way (3.8)
+ok   put_record from one device to another: cleared at the old place, written at the new
+ok   a place freed by the device's work: its look cleared
+ok   the manager's _heal frees the place of a dead woman: her look goes with her
+ok   the manager's _heal frees the place of a record gone: her look goes with her
+ok   Devices._leftovers for someone else never clears the look of the woman in the place
+ok   the background cursor frees a dead woman's place: her look goes with her
+ok   her first touch in the world writes her live look on a place held without one, and caches it (sm['hl'])
+ok   ... and replaces a stale look with her live one
+ok   a place her hold names, found empty, is re-occupied with her look
+ok   a malformed look is never written (None)
+ok   tile.g.sc == body_at frames minus the anchor's floor centre within 1 mm, every slot of 126 devices at four turns (804 slots; worst 0.0005 m)
+ok   a factory kind with no body_at of its own sits her on her spec's slot cell (Kind.body_at: each cell's floor centre, facing its f): 304 bodies, 52 devices of several places spread over their cells (every one)
+ok   ... and no factory kind - by its own body_at, once it is live - puts two women in one place: the nearest two sit 1.00 m apart (stepmill:1, places 0 and 1)
+ok   spec v2 moved as the anchor is: slot cells (facings turned), paths, walks, shafts, gates, boxes re-normalised, the wheel and the peal as points; f, deck, hall, var kept (every turn)
+ok   CLIENT I-3: censer h, carillon c, lung land/R, heart win, spark sp, palate seg and one chute, lavage len, ax from the hub and the wheel (all)
+ok   ax for a row kind with no hub: the centroid of its slots
+ok   ax omitted for a one-slot kind without a hub
+ok   geometry ran in 2.4 s
+ok   pw is the device's deck bank - deck 0 reads deck 1's (F-7): {0: 0.9, 1: 0.9, 2: 0.6, 3: 0.3}
+ok   pw == economy.power_at
+ok   pw 0 while it is off
+ok   a v1 hive: its power
+ok   st: the published keys and the generic ones (gr, clue), fault from the record, a private key never shown (N-7, F-14): ['clue', 'fault', 'flow', 'gem', 'gk', 'gr', 'on']
+ok   broken from the record
+ok   occ and lk keep at most 16 places
+ok   temp_band: the kind's own band, else the halls' (35.9-37.7)
+ok   a held body is kept in her kind's band: a warm kind lets 38.3 stand and clamps at 38.5 (under the floor's 39.5); the frame clamps at the halls' 37.7 ({'tk_warm': (38.3, 38.5), 'frame': (37.7, 37.7)})
+ok   Devices.at on a console cell: its device (hive['consoles'], a local id read as the hive's)
+ok   a console naming no device, an empty cell and junk: nothing
+ok   the anchor, and the cell above it, as before
+ok   Devices.at on a socket whose tile is {'type': 'hpart', 'dev': id}: its device (an unknown id: nothing)
+ok   a forgotten hive's consoles go with it
+ok   hold.k a slot from the row's pose tuple (P-5): the Devices snapshot and hooks.snapshot ([('arbour', 'arbour'), ('healer', 'healer')])
+ok   a v1 kind's hold.k as before (the wheel's walkers: 'wheel')
+ok   Devices.sent: runtime state (never saved)
+ok   Devices.holding: runtime state (never saved)
+ok   Devices.traces: runtime state (never saved)
+ok   Devices.logs: runtime state (never saved)
+ok   Devices.lockrt: runtime state (never saved)
+ok   Devices.say: runtime state (never saved)
+ok   Devices.by_console: runtime state (never saved)
+ok   Devices.panels: runtime state (never saved)
+ok   Devices.offers: runtime state (never saved)
+ok   a new record carries proc, p, locks, sab (empty), looks a slot, its deck and hall
+ok   say: the last 8 lines heard at a device (G-9)
+ok   the runtime state is never in the saved hive
+ok   an older record's private st key: read (private), never published; a published key is not private
+ok   the first write moves it to proc
+ok   migrate_record: every private key moved, the records made, looks a slot
+ok   every kind's own shown(dev, steps) passes its row's st steps - stepped(dev) reads the same (agree; berth, cocoon, cradle, frame)
+ok   stepped(dev) == dev_cradle.shown(dev, the row's st) on 1200 seeded steps of a frame
+ok   a kind without a row: its st shown as it is
+ok   a hold without end_t: now + what is left of her session (40.0, cap 50.0)
+ok   set once: never moved again here
+ok   held past her session: a short grace, never 0, never past, spread by her id ([20.8, 24.6, 18.4, 17.1, 6.2, 9.9])
+ok   a hold with no time cap (the berth's store): no end_t
+ok   a junk start: still a session end ahead (5050.0)
+ok   her first update in the world sets it (5030.0)
+[hollow] cradle's release went past what a device may do to a body (sedation - hu1_5): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   update_held's flags from the row's posture through _update_held: sitting ['echo', 'loom', 'memory'], working ['dynamo', 'loom'], no other v1 kind (the v1 table)
+ok   a faint through _update_held: rest (idle) where her body already lies (berth, cradle), a collapse elsewhere (every kind)
+ok   a factory kind's flags and faint by its row's posture in a v2 hive ({'lying': ((False, False), 'idle'), 'seated': ((True, False), 'unconscious'), 'working': ((False, True), 'unconscious'), 'standing': ((False, False), 'unconscious')})
+ok   the flags and the faint read in the hive's own generator (a v2 override of the posture: (((True, False), 'unconscious'), ((False, False), 'idle')))
+ok   the vital floor's let-out by the hive's generator: v1 air -> the berth when the cradle is full; v2 air -> the cradle, else set down (its berth takes no air); v2 plasma -> the berth ({'1 air True': 'berth', '2 air True': 'set down', '2 plasma True': 'berth', '2 air False': 'cradle'})
+ok   a v1 hive: 60 m exactly (44 + 16), as before
+ok   the alien that brought her first
+ok   a v2 hive: its reach + 16 (90 + 16 = 106 m) - its deep halls past the old 60 m are the hive's
+
+0 failure(s)  (3.6 s)
+######## rc=0 7s  tests/test_hollow_framework2.py --unit
+######## tests/test_hollow_panel.py --unit
+ok   I-DECL tk_brk compiles
+ok   I-DECL tk_brk: every class is one of the six or hive
+ok   I-DECL tk_brk: Kind.verbs is derived from its table
+ok   I-DECL tk_brk: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_brk: free is release
+ok   I-DECL tk_brk_safe compiles
+ok   I-DECL tk_brk_safe: every class is one of the six or hive
+ok   I-DECL tk_brk_safe: Kind.verbs is derived from its table
+ok   I-DECL tk_brk_safe: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_brk_safe: free is release
+ok   I-DECL tk_census compiles
+ok   I-DECL tk_census: every class is one of the six or hive
+ok   I-DECL tk_census: Kind.verbs is derived from its table
+ok   I-DECL tk_census: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-DECL tk_lab compiles
+ok   I-DECL tk_lab: every class is one of the six or hive
+ok   I-DECL tk_lab: Kind.verbs is derived from its table
+ok   I-DECL tk_lab: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_lab: free is release
+ok   I-DECL tk_orrery compiles
+ok   I-DECL tk_orrery: every class is one of the six or hive
+ok   I-DECL tk_orrery: Kind.verbs is derived from its table
+ok   I-DECL tk_orrery: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_orrery: free is release
+ok   I-DECL tk_walk compiles
+ok   I-DECL tk_walk: every class is one of the six or hive
+ok   I-DECL tk_walk: Kind.verbs is derived from its table
+ok   I-DECL tk_walk: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_walk: free is release
+ok   I-DECL tk_walkbad compiles
+ok   I-DECL tk_walkbad: every class is one of the six or hive
+ok   I-DECL tk_walkbad: Kind.verbs is derived from its table
+ok   I-DECL tk_walkbad: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_walkbad: free is release
+ok   I-DECL tk_ward compiles
+ok   I-DECL tk_ward: every class is one of the six or hive
+ok   I-DECL tk_ward: Kind.verbs is derived from its table
+ok   I-DECL tk_ward: every widget's, step's and lock's verb is a declared player's verb []
+ok   I-OUT (static) tk_ward: free is release
+ok   I-DECL tk_orrery: the framework's verbs derived (dial care, override release, the overload's two sabotage), the hive's levers 'hive'
+ok   I-DECL tk_orrery: effect keys (integration 3.1's example) {'weight': 'jam', 'flask': 'take:haem_flask:1', 'override': 'stop', 'ov_open': '(step)', 'ov_push': 'break'}
+ok   I-DECL a bad table is refused: a step whose verb is not declared (panel table of tk_bad_step, seq out step 1: the step's verb 'nope' is not declared (I-DECL))
+ok   I-DECL a bad table is refused: a widget whose verb is not declared (panel table of tk_bad_widget, widget a.nope: its verb 'nope' is not declared (I-DECL))
+ok   I-DECL a bad table is refused: a verb of no class (panel table of tk_bad_class, verb tinker: class 'harm' is none of info, care, sabotage, release, loot, cosmetic)
+ok   I-DECL a bad table is refused: an info verb (values, not verbs) (panel table of tk_bad_info, verb tinker: looking is no act (CONTROLS 0): no info verb - show the value in a widget (Wd.readout, meter, list, note, ...))
+ok   I-DECL a bad table is refused: a cosmetic verb (cfg, not acts) (panel table of tk_bad_cosmetic, verb tinker: looks are no act (CONTROLS 0): no cosmetic verb - declare the setting in cos=[Cos(...)], its ready-made sets in presets=, the common ones' defaults in looks=)
+ok   I-DECL a bad table is refused: a care verb named for harm (panel table of tk_bad_harm, verb draw_more: a care verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: a dial whose limit lies past the hive's setting the harsh way (panel table of tk_bad_lim, dial g.lim: the limit lies on the safe side of the hive's setting (1.5 <= 1.0))
+ok   I-DECL a bad table is refused: a hold shorter than half a second (panel table of tk_bad_hold, verb tinker.hold: a hold lasts 0.5-5.0 real s)
+ok   I-DECL a bad table is refused: a procedure with no exposure (panel table of tk_bad_expo, exposure: a kind with a procedure says what it does to her (CONTROLS 6.1))
+ok   I-DECL a bad table is refused: two widgets with one id (panel table of tk_bad_dup, widget x: two widgets share this id)
+ok   I-DECL a bad table is refused: an unknown value source (panel table of tk_bad_src, widget x: unknown value source 'nonsense.k')
+ok   I-DECL a bad table is refused: a pm: source naming no panel_math function (panel table of tk_bad_pm, widget x: pm:nope(1) names no panel_math function call)
+ok   I-DECL a bad table is refused: a label over 40 characters (panel table of tk_bad_label, verb tinker.label: a plain line of 1-40 characters, not 'LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL')
+ok   I-DECL a bad table is refused: a cosmetic pulse over 2 Hz (panel table of tk_bad_pulse, cos lk2_pulse: no cosmetic pulses faster than 2.0 Hz (the light rule))
+ok   I-DECL a bad table is refused: a sound not labelled what the player hears (panel table of tk_bad_sound, cos vol.label: a sound is what the player hears: say '(what you hear)' (CONTROLS 0 #10))
+ok   I-DECL a bad table is refused: a built-in preset with an unknown key (panel table of tk_bad_preset, preset Odd: a cfg of the kind's own cosmetic keys)
+ok   I-DECL a bad table is refused: a phrase not in panel_text (panel table of tk_bad_phrase, verb say.arg: ArgSpec.keys of panel_text's PHRASES)
+ok   I-DECL a bad table is refused: a verb with no effect (panel table of tk_bad_noeffect, verb idle: no effect: give it do (or a do_idle method), fx, effect, gives or draws)
+ok   I-DECL a bad table is refused: a lock whose verb is not declared (panel table of tk_bad_lockverb, lock g.verb: the lock's input verb 'nope' is not declared (I-DECL))
+ok   I-DECL a bad table is refused: a kind's own field reusing a common look's key (panel table of tk_bad_looks, cos lk_hue: a common look: set its default with looks= instead)
+ok   I-DECL a bad table is refused: a mark of no tone (panel table of tk_bad_tone, widget g.marks: (value, label, tone 0-3))
+ok   I-DECL a bad table is refused: a bones diagram of the torso (panel table of tk_bad_bones, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'torso' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of abdomen (limbs and the skull only) (panel table of tk_bad_bones_abdomen, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'abdomen' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of back (limbs and the skull only) (panel table of tk_bad_bones_back, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'back' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of neck (limbs and the skull only) (panel table of tk_bad_bones_neck, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'neck' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of ribs (limbs and the skull only) (panel table of tk_bad_bones_ribs, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'ribs' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of spine (limbs and the skull only) (panel table of tk_bad_bones_spine, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'spine' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of chest (limbs and the skull only) (panel table of tk_bad_bones_chest, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'chest' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of l_hip (limbs and the skull only) (panel table of tk_bad_bones_l_hip, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'l_hip' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of buttocks (limbs and the skull only) (panel table of tk_bad_bones_buttocks, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'buttocks' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bad table is refused: a bones diagram of pelvis (limbs and the skull only) (panel table of tk_bad_bones_pelvis, widget b: a bones diagram draws limb bones and the skull only (never the torso): 'pelvis' is none of skull, head, l_arm, r_arm, l_leg, r_leg, l_upper_arm, r_upper_arm, l_forearm, r_forearm, l_hand, r_hand, l_thigh, r_thigh, l_shin, r_shin, l_foot, r_foot)
+ok   I-DECL a bones diagram of limb bones and the skull compiles
+ok   I-DECL a bad table is refused: a break with neither the device empty nor her circuit safe (needs=) (panel table of tk_bad_break, verb crack.needs: a break only with the device empty or her circuit safe: needs='empty' or 'safe_circuit' (CONTROLS 3.5, integration 3.9))
+ok   I-DECL a bad table is refused: a break that needs only a sigil (panel table of tk_bad_breaksigil, verb crack.needs: a break only with the device empty or her circuit safe: needs='empty' or 'safe_circuit' (CONTROLS 3.5, integration 3.9))
+ok   I-DECL a bad table is refused: a holding kind with no way out (free guarded, no release sequence ending in it, no override) (panel table of tk_bad_noout, verb free: no way out: free has a precondition, but no release sequence ends in it and there is no override (I-OUT))
+ok   I-DECL a bad table is refused: a release step on her place that needs the device empty (never ready while she is in) (panel table of tk_bad_ioutempty, seq out step 1: a step of her release (unbolt) that needs the device empty - never ready while she is held: a dead end (I-OUT))
+ok   I-DECL a bad table is refused: a release step that is a trap stop (an empty carrier only) (panel table of tk_bad_iouttrap, seq out step 1: a step of her release (unbolt) that is a trap stop, offered only on an empty carrier - never ready while she is held: a dead end (I-OUT))
+ok   I-DECL a bad table is refused: a release step that needs a safe circuit on a kind with no safe_circuit (the default: empty) (panel table of tk_bad_ioutcircuit, seq out step 1: a step of her release (unbolt) that needs a safe circuit the kind has no safe_circuit to vouch for while she is in it - never ready while she is held: a dead end (I-OUT))
+ok   I-DECL a bad table is refused: her free itself needs the device empty (panel table of tk_bad_ioutfree, verb free: her free needs the device empty - never offered while she is held: no way out (I-OUT))
+ok   I-OUT (static): a release step that needs a safe circuit compiles on a kind whose own safe_circuit can say so while she is in it
+ok   I-DECL a bad table is refused: restart as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm0, verb restart: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: start as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm1, verb start: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: unjam as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm2, verb unjam: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: resume as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm3, verb resume: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: tighten as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm4, verb tighten: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: put as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm5, verb put: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: insert as a loot verb (named for harm or a hive lever) (panel table of tk_bad_harm6, verb insert: a loot verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: more as a loot verb (named for harm or a hive lever) (panel table of tk_bad_harm7, verb more: a loot verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: go_faster as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm8, verb go_faster: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: boost as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm9, verb boost: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: shock as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm10, verb shock: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: retune as a care verb (named for harm or a hive lever) (panel table of tk_bad_harm11, verb retune: a care verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: rekey as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm12, verb rekey: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: regrow as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm13, verb regrow: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: rebalance as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm14, verb rebalance: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: lock as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm15, verb lock: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: clamp as a care verb (named for harm or a hive lever) (panel table of tk_bad_harm16, verb clamp: a care verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: drain as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm17, verb drain: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: seal as a loot verb (named for harm or a hive lever) (panel table of tk_bad_harm18, verb seal: a loot verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: bleed_more as a sabotage verb (named for harm or a hive lever) (panel table of tk_bad_harm19, verb bleed_more: a sabotage verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL a bad table is refused: unlock_more as a release verb (named for harm or a hive lever) (panel table of tk_bad_harm20, verb unlock_more: a release verb named for harm or for one of the hive's levers (devices.HARM_WORDS, CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its seal, drain and bleed (sabotage) may be named so)
+ok   I-DECL the device's own lock, clamp and seal (release) and seal, drain and bleed (sabotage) stay player verbs - CONTROLS' tables name them so
+ok   I-DECL every verb of CONTROLS' 258 table rows passes the harm-name rule in its class []
+ok   I-DECL an overload on a care kind is refused (panel table of orchard, overload: a care kind, the vine, the palate, the cocoon, the heart and the dais are never overloaded (CONTROLS 3.6))
+ok   sources: every kind of value source reads its record (27 sources) {}
+ok   sources: the deck's own bank and band (deck 1: 0.25, shed)
+ok   sources: out of the world her vitals are unknown (a dash), her med read from the index
+ok   sources: unknown sources are refused at compile time
+ok   sources: values are JSON-safe (NaN and Infinity a dash, quantised)
+ok   I-WORDS: 1693 player-facing strings gathered (labels, tips, whys, texts, templates, phrases, presets, Looks, values)
+ok   I-WORDS: every one passes the content scans []
+ok   sig: stable across calls (9 structures)
+ok   sig: a new structure (another kind, more places) has a new sig
+ok   sig: unchanged by values - cosmetics, vitals, an act, an empty device (8412d1c2 8412d1c2 8412d1c2 8412d1c2)
+ok   sig: the same in another process with another hash seed
+ok   spec size: the largest, every place occupied, 11002 bytes (tk_lab/tamper) <= 16 KB
+ok   values: a pass <= 0.3 ms, 0.02 more a place past four (tk_lab/held 0.089 of 0.30, tk_lab/machine 0.053 of 0.30, tk_orrery/held 0.062 of 0.30, tk_orrery/machine 0.021 of 0.30, tk_walk/held 0.038 of 0.30, tk_walk/machine 0.011 of 0.30, tk_ward/held 0.127 of 0.42, tk_ward/machine 0.013 of 0.42)
+ok   act: a dial act end to end, monitor and live update included, median 0.391 ms of CPU <= 1.1 ms
+ok   live: a message with every place changed is 1100 bytes <= 1.5 KB
+ok   offers: exactly the enabled verbs in view, in 85 views (every kind, tab and place) - 0 differ
+ok   offers: never a verb of another tab []
+ok   offers: a place's dial is offered on the focused place (Held), the device's on the device's own place (None, Machine: a multi-place kind)
+ok   offers: a per-place verb only for the focused place, never another's or the device's
+ok   offers: an Offer reads as wave 0's (anchor, frozenset((verb, place))) pair
+[hollow] a panel verb refused on tk_orrery (no panel of this device open): 'clamp' - and any more like it, counted in devices.REFUSED
+ok   refusal: a declared verb with no panel open -> stale, counted (step 2)
+[hollow] a panel verb refused on tk_orrery (not a declared player's verb): 'drain_more' - and any more like it, counted in devices.REFUSED
+ok   refusal: junk with no panel -> refused (step 1 comes first)
+ok   refusal: a junk word -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a number for a verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a list for a verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: no verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: an empty word -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: another kind's verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: the hive's own lever -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: the hive's re-key -> refused, counted in devices.REFUSED (got refused)
+[hollow] a panel verb refused on tk_orrery (not offered): 'clamp' - and any more like it, counted in devices.REFUSED
+ok   refusal: a step of another place -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a per-place verb asked of the device -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a junk place -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a step not ready -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a verb of another tab -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: a verb not offered now (the circuit open) -> stale, counted in devices.REFUSED (got stale)
+[hollow] a panel verb refused on tk_orrery (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+ok   refusal: a dial: NaN -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: Infinity -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: a string number -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: a boolean -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: no such dial -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: nested junk -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: a dict -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a dial: past its floor -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: an argument to a verb that takes none -> bad, counted in devices.REFUSED (got bad)
+[hollow] a panel verb refused on tk_orrery (hold out of order): 'override' - and any more like it, counted in devices.REFUSED
+ok   refusal: tap on a hold verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: down on a tap verb -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: up without a down -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: cancel without a down -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a junk phase -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a phase of junk type -> refused, counted in devices.REFUSED (got refused)
+ok   refusal: a bad argument and a bad phase (step 4 first) -> bad, counted in devices.REFUSED (got bad)
+ok   refusal: a stale verb with a bad argument (step 3 first) -> stale, counted in devices.REFUSED (got stale)
+ok   refusal: none of 31 refusals at steps 1-5 reached the kind's when or do
+ok   refusal: nothing changed in the device
+ok   refusal: the state changed since the offer -> precondition with the verb's why, not counted (step 6)
+ok   refusal: the offered step works (ok, the kind's do ran once)
+ok   refusal: beyond 9 m an act is ignored (no answer, nothing done)
+ok   refusal: a dead player's act is ignored
+ok   refusal: a malformed pos is swallowed
+ok   holds: withdraw offered as a 1 s hold once the draw is clamped and the bowl back
+ok   holds: down -> holding, need 1 s
+ok   holds: a second down while one runs -> busy
+ok   holds: up after 0.5 s -> hold_short, nothing done
+ok   holds: up after 0.9 s (the margin) -> the effect, with the kind's own line
+ok   holds: cancel -> cancelled, nothing done
+ok   holds: walked beyond 9 m -> hdev_close, the hold cancelled, the offers dropped
+ok   holds: the verb withdrawn mid-hold -> cancelled, 'The panel changed under your hand.'
+ok   holds: a noisy hold is heard from its down (hear_noise and the hollow_hold_noise fx)
+ok   holds: an up for another verb than its down (the override after a 1 s withdraw) -> refused, counted, she is still in, the withdraw still held
+ok   holds: ... and its own up still completes it
+ok   sequences: CONTROLS 2.15's states exactly {'st': [['ready', None, 0.0], ['locked', 'Clamp the draw first.', 0.0], ['locked', 'Return the bowl first.', 0.0], ['locked', 'Withdraw the lines first.', 0.0]]}
+ok   sequences: clamped -> the bowl's step ready [['done', None, 1.0], ['ready', None, 0.0], ['locked', 'Return the bowl first.', 0.0], ['locked', 'Withdraw the lines first.', 0.0]]
+ok   sequences: the hive undid a step - the later ones relock by themselves, and leave the offers
+ok   sequences: nothing about a sequence is stored on the device (only the device's own state) []
+ok   sequences: clamp -> ok
+ok   sequences: ret -> ok
+ok   sequences: the release end to end (clamp, return, withdraw, free) - she is out, freed +0.35
+ok   sequences: an automatic step runs with its gauge, the next waits behind it [['done', None, 1.0], ['run', None, 0.5], ['locked', 'Wait for the vent first.', 0.0]]
+ok   sequences: the wait over, the next step is ready and offered
+ok   sequences: seq_states on scripted values
+[hollow] a panel predicate failed (x.free): read as false
+ok   sequences: a failing predicate reads as not done (never enables what it guards: the step's own ready still holds)
+ok   locks: CONTROLS 2.10's worked example through the twin
+ok   locks: the pattern is panel_math's from the hive's seed; the panel's clue and the tile's st.clue agree [3, 5, 3]
+ok   locks: three wrong -> locked out for 30 real s ['wrong', 'wrong', 'locked_out'] {'st': 'out', 'tries': 3, 'until': 30.0, 'clue': [3, 5, 3], 't0': None}
+ok   locks: the lockout's dry clack is heard (0.15)
+ok   locks: a locked-out lock's input is not offered
+ok   locks: after 30 s it is shut again, its tries reset, offered
+ok   locks: the right answer opens it, runs the verb, and records the lock as forced {'t': 5000.0, 'by': 'p', 'lv': 0.05, 'fx': None, 'until': None, 'lk': ['grille']}
+ok   locks: found by the hive -> re-keyed (epoch 1, a new pattern and clue), shut again
+ok   locks: an order lock opens to its permutation [1, 2, 0]
+ok   locks: a timing lock - wrong at phase 0, right at 0.5 (judged on the server's own time)
+ok   locks: a pins lock - the original rows wrong, two pins moved in each row right
+ok   locks: an align lock is no gate - right on the line the quality is 1 (1.0)
+ok   locks: no sigil -> need_item
+ok   locks: a sigil opens the grille with a 1 s hold, the sigil kept, the rings no longer offered
+ok   dials: the governor at the hive's setting, its safe sweep 0.3..1.0 {'cur': 1.0, 'range': [0.3, 1.0], 'en': True, 'why': None}
+ok   dials: 0.6 -> the session's remaining volume scaled, her end unchanged, the draw down (174.0 -> 104.4 ml), the sweep now 0.3..0.6
+ok   dials: back up (the wrong side of now) -> clamped to now, 'nothing', not counted
+ok   dials: past the floor -> bad, counted
+ok   dials: snapped to the step (0.43 -> 0.45)
+ok   dials: at its floor it is no longer offered; the device is marked off the hive's setting (p_low) for the Wright's service
+ok   dials: the player cannot retune
+ok   dials: the hive's retune puts it back
+[hollow] a panel verb refused on tk_lab (bad arg): 'dial' - and any more like it, counted in devices.REFUSED
+ok   dials: an up dial turns only up, never past its cap
+[hollow] a panel verb refused on tk_lab (not offered): 'dial' - and any more like it, counted in devices.REFUSED
+ok   dials: a place's dial moves that place only (another place: stale; asked as a device dial: bad); a device dial snaps to its step (0.73 -> 0.7)
+[hollow] the player's 'misstep' on tk_rogue_breaks raised broken with her inside: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that breaks the device with her inside (her circuit not proven safe) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_dial_up raised dial lamp against its way: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that turns a down-only dial up (her exposure unmoved) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_inf raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that sets her session's end to infinity is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_nan raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that sets her session's end to NaN is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_new raised her session end later: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that rebuilds her hold without its end is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_pop raised her session end later: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that takes her session's end away (no clock: unbounded) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_end_str raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that sets her session's end to words is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_goal_later raised her session end later: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that moves a goal session's end later (her projected exit unchanged, held_s unmoved) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_huge raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that overflows her pain exposure is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_inf raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes her pain exposure infinite is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_inf_before raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that acts while her pain exposure is already unbounded (no rise can be ruled out) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_later raised her session end later, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that moves her session's end later is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_listy raised her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes the kind's exposure() answer no dict is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_nan raised pain unbounded: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes her pain exposure NaN is undone, refused and counted in MONOTONE (refused)
+[error in a Hollow device panel: measuring after misstep (h1:tk_rogue_occ_junk:54)] 2026-12-23 23:56:49
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/sentient/hollow/panel.py", line 4166, in _run
+    breach = _breaches(c, m0, _measure(c))
+                              ~~~~~~~~^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/sentient/hollow/panel.py", line 4505, in _measure
+    occ = list(dev.get("occ") or ())
+TypeError: 'int' object is not iterable
+[error] if this happens again it is counted, with a line every 30 s
+[hollow] the player's 'misstep' on tk_rogue_occ_junk raised her state not measurable after the act: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that corrupts the device's places (the measurement after the act fails) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_pain raised pain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that raises her pain exposure is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_putin raised someone put in: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that puts someone in is undone, refused and counted in MONOTONE (refused)
+[error in a Hollow device: exposure (h1:tk_rogue_raises:57)] 2026-12-23 23:56:49
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/sentient/hollow/panel.py", line 4474, in exposure
+    raw = f(H, hive, dev, slot, n, sm)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/tests/test_hollow_panel.py", line 966, in exposure
+    return {"pain": float(pr.get("pain", 0.1))}
+                    ~~~~~^^^^^^^^^^^^^^^^^^^^^
+ValueError: could not convert string to float: 'boom'
+[error] if this happens again it is counted, with a line every 30 s
+[hollow] the player's 'misstep' on tk_rogue_raises raised her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that makes the kind's exposure() raise is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_raises_before raised her exposure not measurable: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that acts while the kind's exposure() already fails (nothing can be measured) is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_start raised started pr.working: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that starts its procedure is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_switch raised switched on: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that switches the device on is undone, refused and counted in MONOTONE (refused)
+[hollow] the player's 'misstep' on tk_rogue_wound raised her blood worse: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a rogue that draws her blood is undone, refused and counted in MONOTONE (refused)
+ok   monitor: a component given as infinite reads as unbounded (inf), never as nothing (inf)
+ok   monitor: a component given as NaN reads as unbounded (inf), never as nothing (inf)
+ok   monitor: a component given as words reads as unbounded (inf), never as nothing (inf)
+ok   monitor: a component given as a bool reads as unbounded (inf), never as nothing (inf)
+ok   monitor: the kind's own exposure again {'pain': 0.1, 'held_s': 150.0, 'held_after': 25.0}
+ok   monitor: an end_t that is there but not a time (inf) is unbounded
+ok   monitor: an end_t that is there but not a time (nan) is unbounded
+ok   monitor: an end_t that is there but not a time ('later') is unbounded
+ok   monitor: an end_t that is there but not a time (None) is unbounded
+ok   monitor: no end_t at all is no session clock (None)
+ok   monitor: an unbounded end holds her a game day (held_s capped, held_after finite) {'pain': 0.1, 'held_s': 1200.0, 'held_after': 25.0}
+[hollow] the player's 'tangle' on tk_walk raised held_after rose, held_after rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor F3: a sabotage that raises held_after (5.0 s past her end) is refused, undone, unrecorded
+ok   monitor F3: a quiet sabotage that keeps nobody longer passes, recorded with its attribution {'t': 5000.0, 'by': 'p', 'lv': 0.03, 'fx': 'stale:hands', 'until': None, 'lk': []}
+ok   monitor F4: a slower pace on a goal session ends it at the finish projected at the hive's rate (held_s 100.0 -> 100.0), less strain
+[hollow] the player's 'dial' on tk_walkbad raised held_s rose, held_s rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   monitor F4: the same dial without the rule would stretch her session to its cap (measured to the projected exit, not an hour ahead): refused, the dial put back
+ok   monitor F4: horizon_s - the span a kind's exposure integrates over - runs to her projected exit (100 s, beyond one game hour)
+ok   monitor: exposure gives the framework's held_s and held_after beside the kind's own ['held_after', 'held_s', 'strain']
+[hollow] the player's 'free' on tk_pair raised strain rose: her release stands (nobody is put back) - the kind's bug (counted in panel.MONOTONE)
+ok   monitor: a release it flags stands and is answered as done (ok: 'She is free of it.'), counted, the panel updated
+ok   alarm: raise_alarm moves the level, the noise and the minds
+ok   alarm: a junk level raises nothing
+ok   alarm: the level is capped at 1
+ok   alarm: creative mode - nothing raised, heard, told or recorded (F-6)
+ok   alarm: creative mode hides the player only (a unit's alarm still rises)
+ok   alarm: a trap stop is never offered with people on it (I-TRAP: 'Only with nobody on it.')
+ok   alarm: a sabotage in creative mode works, records nothing and raises nothing
+ok   alarm: creative mode - a noisy hold and a lock's clack are heard by no one (['wrong', 'wrong', 'locked_out'], 0 noises)
+ok   alarm F1(1): a sabotage's record says who, the effect and until when ({'t': 5000.0, 'by': 'p', 'lv': 0.06, 'fx': 'line_zero:sap:2', 'until': 5100.0, 'lk': []})
+ok   alarm: the player's hand never finds (raises) a record
+ok   alarm: found raises each record's level (why sabotage, by the recorded player), pops them all
+ok   overload: open the housing first {'st': [['ready', None, 0.0], ['locked', 'Open the governor housing first.', 0.0], ['locked', 'Open the governor housing first.', 0.0]]}
+ok   overload: the housing open - a partial state the hive's service can find ({'t': 5000.0, 'by': 'p', 'lv': 0.05, 'fx': '(step)', 'until': None, 'lk': []})
+ok   overload: pushed past its stop (a rising whine from the down), the fuse burns
+ok   overload: nothing breaks before the fuse ends
+ok   overload: the fuse ends on an empty device - broken, +0.15, a bang, sparks without a flash
+ok   overload: someone put in during the fuse - the governor drops back, nothing breaks
+ok   overload: never offered with anyone in it
+ok   override: a hold let go is heard by no one (no noisy hold: CONTROLS 2.8)
+ok   override: one clatter, when the restraints spring (1)
+ok   override: a 3 s hold - her circuit closed at once, she is out, loud (+0.35 freed +0.05, a clatter), the device stopped until a Wright restarts it
+ok   override: the stop is attributed to the player (F1(1))
+ok   mass release: a 3 s hold with a sigil frees all ten (the alarm at its cap)
+[hollow] a panel verb refused on tk_brk (not offered): 'crack' - and any more like it, counted in devices.REFUSED
+ok   break: never offered with her in it when the kind cannot say her circuit is safe (the default: only empty) {'en': False, 'why': 'Only with her circuit closed.', 'cd': 0.0}
+ok   break: empty, offered and done (the device broken)
+ok   break: a broken device offers it no more
+ok   break: her circuit open (the kind says so) - not offered
+ok   break: judged again at receipt - her circuit opened meanwhile: precondition, nothing broken
+ok   break: with her circuit safe the break stands with her inside (CONTROLS 3.5's 'after a safe release'), the monitor content
+ok   break: a broken device - no care verb, phrase or dial; free still offered
+ok   break: ... its tray still offered (loot), not its latch or its dials [{'i': 0, 'k': 'chitin_plate', 'label': 'Chitin Plate', 'n': 3, 'en': True}]
+ok   break: ... and no sabotage, no step, no lock input - only the sigil's release [] ['locked', 'locked', 'locked']
+ok   items D3: with no care reserve known, lumen loot is never offered
+ok   items D3: above the reserve (5 cells, 4 kept) a lumen cell is offered and taken into the pack
+ok   items D3: at the reserve (4 cells, 4 kept) it is not offered
+ok   items D3: nor while the hive owes a care debt in lumen
+ok   items: a full pack -> full, the rack untouched (the kind's own taking put back)
+ok   items: with room the plate is taken from the rack into the pack
+ok   items: a tray row that is not there -> bad
+ok   items: no metal tool -> need_item
+ok   items: a metal tool works the verb and is kept
+ok   items: metal or a plate - the plate is used up (stays in the bypass), the knife kept
+ok   items: carrying no food, the feed verb has nothing to choose: not offered, and it says why ({'en': False, 'why': 'You carry no food.', 'cd': 0.0, 'c': []})
+ok   items: food is chosen from what is carried (anything else is a bad argument) and used up
+ok   items: the spouts' water would dip under the reserve - not offered
+ok   items: above it, offered, and drawn as a non-care consumer
+ok   items D3: a loot named by its take:<item>:<n> key alone is not offered at the reserve (n = every unit ready counts as one at least), offered above it
+[hollow] the player's 'grab' on tk_grab raised pain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+[hollow] the player's 'smudge' on tk_grab raised pain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   items: a loot the monitor undoes hands nothing over (the pack untouched, the rack and the hoard kept); a sabotage it undoes leaves the census, the ledger and the alarm as they were
+ok   find: a census kind has the Find tab
+ok   find: one letter -> 'Type at least two letters.'
+[hollow] a panel verb refused on tk_census (bad arg): 'find' - and any more like it, counted in devices.REFUSED
+ok   find: too long or unprintable -> bad, counted
+ok   find: case and accents folded ('elise' finds Élise)
+ok   find: only what the bands report - a woman without a band is not found
+ok   find: the kin of a name ('kin of Mara Holt')
+ok   find: ten a page, sorted by name (23 rows: page 3 holds 3)
+ok   find: each row offers the row verbs its state allows (dim for a held woman, silence for one not held)
+ok   find: a row verb acts on a row of the page only (another band: bad)
+ok   find: at most four a real second (['ok', 'ok', 'ok', 'ok', 'busy'])
+ok   presets: the kind's built-in presets in the spec ['Hive', 'Garnet', 'Smoked']
+ok   presets: load a built-in
+ok   presets: save the current looks under a name of her own
+ok   presets: a built-in name is refused
+ok   presets: at most 8 a kind
+ok   presets: a name of 1-24 printable characters
+ok   presets: reset puts every field back
+ok   presets: load her own
+ok   presets: from 20 m away a look, a preset (reset, load, save) and a focus are ignored, nothing answered
+ok   presets: delete needs no device and no distance
+ok   presets: 64 in all (63 kept)
+ok   presets: clean_hdev_presets - unknown kinds, built-in and bad names dropped, 8 a kind, cfg cleaned
+ok   Looks: tk_orrery has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_lab has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_walk has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_census has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: tk_ward has the common Looks first (lk_hue, lk_light, lk_pulse, lk_haze, lk_membrane, lk_vein, lk_sparks, lk_hum, lk_hall)
+ok   Looks: a kind sets its own defaults over the common ones
+ok   Looks: lk_pulse at most 2 Hz (the light rule)
+ok   Looks: lk_hum is what the player hears
+ok   Looks: hdev_cfg cleans to the declared keys - colours lowercased, the pulse capped at 2 Hz, junk dropped, a bad colour kept
+ok   I-QUIET: the Looks change dev['cfg'] alone - not the hive, the device's state, her hold, her med or her body
+ok   Looks: a message of more than 32 keys changes nothing
+ok   legacy: the 14 v1 kinds
+ok   legacy: berth opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: cocoon opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: cradle opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: dynamo opens a v2 panel from its hooks, offering only ['free', 'jam']
+ok   legacy: echo opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: frame opens a v2 panel from its hooks, offering only ['free', 'halt']
+ok   legacy: loom opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: maw opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: memory opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: nexus opens a v2 panel from its hooks, offering only []
+ok   legacy: organ opens a v2 panel from its hooks, offering only ['free']
+ok   legacy: rest opens a v2 panel from its hooks, offering only []
+ok   legacy: skinvat opens a v2 panel from its hooks, offering only []
+ok   legacy: vine opens a v2 panel from its hooks, offering only []
+ok   legacy: the frame's own field (gland glow) is a cosmetic
+ok   legacy: the frame's halt works through the engine (wave 0's act and guard)
+[hollow] a panel verb refused on frame (not a declared player's verb): 'restart' - and any more like it, counted in devices.REFUSED
+ok   legacy: the hive's own lever is refused
+ok   legacy: free her through the engine
+[hollow] a panel verb refused on dynamo (not offered): 'jam' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on dynamo (not a declared player's verb): 'unjam' - and any more like it, counted in devices.REFUSED
+ok   legacy: the dynamo's jam once, then not offered; unjam the hive's own
+[hollow] the player's 'halt' on tk_v1press went past what a panel verb may do (st.flow): put back - the kind's bug
+ok   legacy: wave 0's guard round a v1 act is kept - the halt stands, the harsh lever it also moved is put back (flow 0.5) and counted; a v1 verb named for harm is never offered {'halt'}
+ok   phrases: the fixed list from panel_text (never free text)
+ok   phrases: heard as her next tick's event
+ok   phrases: 60 clock s before the next ({'t': 'hdev_result', 'pos': [2, 60, 0], 'rid': 2, 'a': 'speak', 'slot': 0, 'ok': False, 'code': 'cooldown', 'text': 'Not yet.', 'need': 60.0})
+ok   phrases: words not on the list are a bad argument
+ok   phrases: 60 clock s at the device - the woman beside her in the same second -> cooldown (cooldown)
+ok   phrases: ... and a minute later she hears
+ok   taps: the table gave no cooldown - the framework's 60 clock s holds (['ok', 'cooldown'])
+ok   phrases: every phrase and tap verb gets CONTROLS 2.14's 60 clock s and 6 a game hour, a stricter table keeps its own (the tap's cap of 2)
+[hollow] a panel verb refused on tk_capd (not offered): 'calm' - and any more like it, counted in devices.REFUSED
+ok   caps: at most its cap a game hour, then not offered until the hour has passed
+ok   phrases: a phrase verb with no limits of its own gets 60 s and 6 a game hour; a stricter one keeps its 120 s and 3
+ok   phrases: out of the world she cannot hear you
+ok   klines: a kind's DONE and LOG merged from its text module
+ok   klines: an act answers with its kind's line
+ok   klines: a key of another kind is refused
+ok   klines: a template field that is no name is refused
+ok   klines: two lines is refused
+ok   klines: no package yet -> nothing loaded
+ok   klines: one bad module (DONE = {('other', 'hum'): 'x'}) costs its own kind its words and no other
+ok   klines: one bad module (DONE = {) costs its own kind its words and no other
+ok   klines: one bad module (raise RuntimeError('no')) costs its own kind its words and no other
+ok   klines: no package at all -> nothing, and no error
+ok   life: beyond 7 m it does not open ('Step closer to it.')
+ok   life: hdev_open pv 2, the alien name in glyphs ([103, 18], CONTROLS 2.13)
+ok   live: nothing changed - nothing sent
+ok   live: only what changed (her pulse) ['vit']
+ok   live: at most every 0.5 real s
+ok   live: at once after an act, its consequences
+ok   live: the telemetry - in glyphs with its translation - whole when the Hive tab shows, then only what is new {'add': [{'t': 5000.0, 'g': [194, 145, 165, 222, 217, 221], 'text': 'The draw stopped at her floor (Hb 11)', 'tone': 0, 'n': 1}]}
+ok   live: hdev_focus to another tab - its values, its offers
+ok   live: a focus on a place or tab that does not exist keeps the view
+ok   live: the sparkline samples while the player is near, sent as additions
+ok   life: a new structure -> hdev_open again (refresh), the tab kept
+ok   life: hdev_close drops the offers
+ok   life: a reopen after a reconnect from 8.5 m is answered; from past 9 m the browser is told to close
+ok   life: death closes the panel
+ok   life: the device gone closes the panel
+ok   text: a v1 kind's describe line is its KindSpec row's
+ok   text: fail words and game time in words
+ok   text: the fifteen result codes, three counted (CONTROLS 2.7)
+ok   text: a template renders plainly (a missing field a dash, a value never formatted again)
+ok   text: a template's field must be a plain name
+[hollow] a panel verb refused on tk_walk (not a declared player's verb): 'restart' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on ? (no panel of this device open): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_walk (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_ward (not a declared player's verb): 'flask' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_census (not a declared player's verb): 'None' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (not a declared player's verb): 'None' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (no panel of this device open): 'ov_push' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_census (no panel of this device open): 'dim' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_orrery (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_ward (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_walk (no panel of this device open): 'free' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on tk_lab (no find on this kind): 'find' - and any more like it, counted in devices.REFUSED
+ok   junk: 2500 junk messages of every type - no exception, nothing reported []
+ok   junk: nobody freed or put in, no alarm, by junk ([])
+ok   reload: the dials, the sabotage records and an overload in progress are plain JSON in the device record
+ok   reload: the panel opens on the same sig, the dial kept, the lock's tries (runtime) reset
+ok   reload: an overload's fuse burning at the save ends after the load
+ok   economy: the engine finds the economy module
+ok   economy: hive.power and hive.band read the device's deck bank through the economy (F-7)
+ok   economy D3: above the economy's care reserve (0.00 cells) a cell is offered and taken from the battery through ECO.take_loot
+ok   economy D3: at the economy's reserve it is not offered
+ok   economy F1(1): a line sabotage through ECO.sabotage - the device's record and the economy's tag both name the player ['deck:1', 'deck:2', 'deck:3', 'line:power', 'line:sap', 'stock:lumen']
+ok   the door: the manager passes the seven panel messages on to devices (('hdev_open', 'hdev_focus', 'hdev_act', 'hdev_cfg', 'hdev_preset', 'hdev_find', 'hdev_close'))
+ok   hdev_open through the manager: the v2 spec (pv 2, the table's sig), its offers kept
+ok   hdev_focus through the manager: the view moved to the Machine tab (machine)
+ok   hdev_act through the manager: an undeclared verb answered refused (refused)
+ok   hdev_cfg through the manager: the cosmetic set ({'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'ring': '#203040', 'spoke': 0.6})
+ok   hdev_preset through the manager: saved among the player's own presets
+ok   hdev_find through the manager: answered
+ok   hdev_close through the manager: the panel closed
+ok   Devices.step runs the panel's live tick: the changed bowl goes out (hdev_live)
+ok   Devices.push reaches the open panel at once (panel.on_push)
+ok   Devices.send_panel sends the v2 panel again (panel.send_open)
+ok   Devices.open_panel and panel_spec: the engine's spec (pv 2)
+ok   verb_refusal keeps wave 0's first three steps on the v2 offers: not declared, no panel, not offered (another tab's) - then passed on to the engine (["not a declared player's verb", 'no panel of this device open', 'not offered', None])
+ok   register: a v2 table compiled at registration, the kind's verbs derived from it ({'hush': 'care', 'free': 'release'})
+ok   register: a table with a player's verb named for harm is refused, the kind not registered (panel table of tk_reg_bad, verb drain_more: a care verb named for harm or for one of the h)
+[hollow] tk_reg_v1 declares pump_harder as a player's verb - named for harm: made the hive's own (never offered)
+ok   register: a v1 kind's player's verb named for harm becomes the hive's own ({'free': 'release', 'pump_harder': 'hive', 'halt': 'sabotage', 'look': 'info'})
+ok   register: the kind's own bg held to the session clock (devices._session_bg, wrapped once)
+ok   register: a bg inherited from an unregistered base runs only up to her end (100 of 400 s) and Kind's own no-op is held too - the session's end then judged out of the world ([('tk_reg_child', True, 100.0, [400.0]), ('tk_reg_plain', True, None, [400.0])]); Kind and the base untouched
+ok   register: every one of the game's 47 registered kinds' bg (its own, inherited or Kind's) is held to the session clock (all; this suite's stand-ins enter KINDS directly)
+[hollow] tk_rx_rogue's give_back went past what a device may do to a body (blood - w_tk_rx_rogue_freed): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+[hollow] tk_rx_rogue_free's release went past what a device may do to a body (blood, hunger, thirst, nausea, energy, stamina, pain, sedation, consciousness - w_tk_rx_rogue_free_freed): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   I-RX: give_back then on_free on every way out but death (freed, rescued, admin, power, gone, escape, floor, bound, transfer), death gives nothing back; her body no worse after the release in any field (devices.body_worse: vitals, wounds, pain, timed effects, her condition, consciousness) - the drawer's 150 ml returned, the rogue's taking and the rogue latch's parting jolt (blood, head pain, sedation, consciousness, nausea, thirst, hunger, energy, stamina) put back ([('tk_rx', 'freed', 150.0), ('tk_rx', 'bound', 150.0), ('tk_rx_rogue', 'freed', 0.0), ('tk_rx_rogue', 'bound', 1.6), ('tk_rx_rogue_free', 'freed', 0.0), ('tk_rx_rogue_free', 'bound', 2.3)])
+ok   I-RX: the rogue's give_back and the rogue latch's on_free counted in devices.GUARDED, the kinds' bugs ([('tk_rx_rogue', 'give_back', 'blood'), ('tk_rx_rogue_free', 'release', 'blood')]; the latch's: ['blood', 'consciousness', 'energy', 'hunger', 'nausea', 'pain', 'sedation', 'stamina', 'thirst'])
+ok   I-RX out of the world: release_record gives back (90 ml, her record) then on_free (None, [('give_back', 'w_rx_out', 90.0, False), ('on_free', 'w_rx_out', 'admin')])
+ok   I-RX, a crowned worker freed through her loom's and her wheel's release: the crown off with her quietly (into the player's pack, her belief let go), her body no worse in any field, no crown's scar, the alarm the release's own 0.35 once ([('loom', None, True, True, False, [], True, 0.35, 1, False, 0.45), ('dynamo', None, True, True, False, [], True, 0.35, 1, False, 0.45)])
+ok   put: her session's end is now + the kind's session_s, mirrored in the index (None, 5100.0, 5100.0)
+ok   put_record: the same end on her record's hold and the index (None, 5100.0)
+ok   lower_end only ever lowers her end (asked later: kept 5100.0; sooner: 5090.0, the index too)
+ok   no verb raises her session's end: 9 acts of ['clamp', 'dial', 'ret', 'weight', 'withdraw'] on the Orrery, her end 5150.0 -> 5150.0
+ok   at her session's end the kind eases her and the hive is asked to move her on ([('w_clk_in', 'done')]; eased [('w_clk_in', 1.0), ('w_clk_in', 1.0)])
+ok   asked again only after DONE_EVERY clock s (0 asks in 5 s)
+ok   HELD_BOUND past her end with no move: let go at the device's stand, her order kept (audit F3) ([3.5, 60.1, 0.5])
+ok   out of the world her bg runs only up to her session's end (30 of 40 s), the hive asked (30.0, [('w_clk_out', 'done')])
+ok   ... and HELD_BOUND past it, let go at the stand out of the world too (release_record 'bound')
+ok   the default session_s reads the kind's row: an Echo Cistern's game hour, a berth's hold none
+ok   free_slot: a slot a pending move reserved out of the world is nobody else's (1), the reserved woman's first (0); both reserved: none for another ((None, 1)); a woman in the world's order holds nobody back (1)
+ok   out of the world in a factory hive her session's end asks the v1 Cantor nothing (its floor ask would move her at once: []), the Cantor v2 "done" ([('bg_w', 'done')]); she stays in her place, eased
+ok   the bound waits while a move is under way for her (held True, none due []), lists at her end + HELD_BOUND once it is dropped ([(5035.0, 'bg_w', 'h1:tk_rx:801')]; none just before), and sets her down then
+ok   after a release the game is still deep-copyable (no module kept on Devices): True
+ok   the bound of a crowned worker's 8 gh shift: set down with the crown off quietly - nothing walks her back into a new shift, her body no worse, no crown's scar, no alarm; out of the world the record's crown off too ([('loom', None, 400.0, True, False, 'no crown to walk her', [], False, 0.0, True, True, False), ('dynamo', None, 400.0, True, False, 'no crown to walk her', [], False, 0.0, True, True, False)])
+ok   an eased Memory Loom reading counts as read: session_done once at her end ([('goal_in', True)]), her record and the index read, the Cantor's exit 'read' - three of four thresholds taken, none past the end ({'p': 0.75, 'k': 3, 'done': True, 'sdone': 5050.0, 'read': True, 'idx': True, 'idx_sdone': 5050.0, 'exit': 'read', 'gaps': 0})
+ok   ... one set of memory gaps, as she leaves the chair: none at her end (0), the name it took when the bound set her down (['goal_sis1'])
+ok   out of the world the same: session_done once ([('goal_out', False)]), her record and the index read, the two thresholds its pace passed taken from her record (k 2 at p 0.619; no kin read: []; known [])
+ok   the mark is her place's own: a kind's new session drops it (kept: False), a new place's mirror never carries it, back in the world her hold takes it from the index (session_done never twice: 5010.0)
+ok   the Echo Cistern marks no goal at an eased session: its goal (med.voice) would hand the Masks her voice - the exit rule for an eased echo session is WP-21b's (its row)
+ok   sequence_release: the Orrery (a release sequence on her place) yes; a v1 kind through the adapter, junk no
+ok   the menu's free carries free_panel {slot, pos} for a sequence kind ({'slot': 0, 'pos': [0, 60, 0]})
+ok   free_person refuses a sequence kind's direct free and says why (Open her device's panel to free her.)
+ok   a rescuer's pull (not the player's) still frees her (the RX rule makes it safe)
+ok   a legacy kind: no free_panel, the menu's free frees her as before
+ok   manager.on_freed raises through the one door: 0.35 a woman, each later one of a mass release 0.10 (0.35, [0.35, 0.1, 0.1])
+ok   creative mode: a free raises nothing, no noise, no count
+ok   holds._alarm through the one door: creative nothing ((0.0, 0, [])), survival 0.35 and a count through raise_alarm ((0.35, 1), [0.35])
+ok   the player's presets round-trip player.json, cleaned (built-in names, unknown kinds, junk dropped; an older save has none): {'tk_orrery': {'Mine': {'lk_hue': '#5dff8a', 'lk_light': 0.6, 'lk_pulse': 0.5, 'lk_haze': 0.5, 'lk_membrane': 0.5, 'lk_vein': '#c0303a', 'lk_sparks': 0.5, 'lk_hum': 0.7, 'lk_hall': 0.5, 'ring': '#6a2030', 'spoke': 0.6}}}
+all checks passed in 6.6 s
+######## rc=0 7s  tests/test_hollow_panel.py --unit
+######## tests/test_hollow_panel_ground.py
+-- undone: the pack, the log and the lock after an act that did not happen
+[hollow] the player's 'worse' on tk_undone raised started st.x, strain rose: undone and refused - the kind's bug (counted in panel.MONOTONE)
+ok   an act answered 'refused' gives the pack back whole, each thing in its own place (('refused', 'Nothing happens.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+ok   an act answered 'precondition' gives the pack back whole, each thing in its own place (('precondition', 'The hopper is shut.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+ok   an act answered 'nothing' gives the pack back whole, each thing in its own place (('nothing', 'Nothing changes.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+[error in a Hollow device panel: the effect of raises (h1:tk_undone:901)] 2026-12-23 23:56:52
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/sentient/hollow/panel.py", line 4160, in _run
+    code, text, extra = _effect(D, conn, c, vb, a, place, arg)
+                        ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/sentient/hollow/panel.py", line 4265, in _effect
+    r = f(H, hive, dev, place, arg, by, conn)
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/tests/test_hollow_panel_ground.py", line 172, in <lambda>
+    do_raises=lambda self, H, hive, dev, *a: {}[spend(self, H, dev, "oops")],
+                                             ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyError: 'oops'
+[error] if this happens again it is counted, with a line every 30 s
+ok   an act answered 'refused' gives the pack back whole, each thing in its own place (('refused', 'Nothing happens.'); [{'k': 'lumen_cell', 'n': 1}, {'k': 'bread', 'n': 5}])
+ok     ... and the browser is shown the pack as it is
+ok     ... and its log line is gone with it ([])
+ok     ... the next act that happens spends and logs as it should (('ok', 'It eases.'))
+ok     ... its log line has a number no browser has seen (1)
+ok   the right answer, and the kind says not now (('precondition', 'The bolt is still under load.'))
+ok     ... the lock is shut still, its verb offered again and no log says it opened ([])
+ok     ... the bolt free, it opens: once, and says so (('ok', 'It is done.'), ['A lock was opened'])
+ok   undone: the monitor undid nothing it was not meant to ({})
+-- refusal: what the economy refuses is not done
+ok   a hive with no ledger: a verb that is only a ledger effect is not offered, with the reason (('not offered', None), {'en': False, 'why': 'This hive keeps nothing it would reach.', 'cd': 0.0})
+ok     ... one whose kind does its own part is done as before (('ok', 'It is done.'))
+ok     ... and a stop is a stop in any hive (('ok', 'It is done.'))
+ok   a hive with a ledger: done, a plate used up, the record left (('ok', 'It is done.'))
+[hollow] panel: the economy refused 'line_zero:sap:1' of tk_refuse's 'choke': no such thing
+ok   an economy that says no: nothing done, nothing taken, no alarm, no record (('nothing', 'Nothing changes.'))
+[error in a Hollow device panel: a sabotage effect (h1:tk_refuse:901)] 2026-12-23 23:56:52
+Traceback (most recent call last):
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/sentient/hollow/panel.py", line 4019, in apply_effect
+    return eco.sabotage(H, hive, dev, key, by, arg=arg)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits/tests/test_hollow_panel_ground.py", line 239, in <lambda>
+    ("raises", lambda *a, **k: {}["oops"], "refused")):
+                               ~~^^^^^^^^
+KeyError: 'oops'
+[error] if this happens again it is counted, with a line every 30 s
+ok   an economy that raises: nothing done, nothing taken, no alarm, no record (('refused', 'Nothing happens.'))
+ok   a break the economy refuses because somebody is in it says so (('precondition', 'Only with nobody in it.'))
+ok   refusal: the monitor undid nothing it was not meant to ({})
+-- items: Done(items=...) of every class
+ok   ask hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   cut hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   take hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   open hands the bread over (('ok', 'Bread.'); 1 in the pack)
+ok     ... a full pack: nothing happens and it says why (('full', 'Your pack is full.'))
+ok   none of an item is none of it, not one ([{'k': 'salt', 'n': 1}, {'k': 'salt', 'n': 1}, {'k': 'salt', 'n': 3}])
+ok   items: the monitor undid nothing it was not meant to ({})
+-- speech: a phrase or a tap reaches her mind and the kind's do_<verb>
+ok   a tap: her mind's event set first, then the kind called once, its words the answer ([(0, 'hope', 'hope')], ('ok', 'The knot answers.'))
+ok     ... one throttle for both: too soon reaches neither (('cooldown', 'Not yet.'))
+ok     ... a phrase the same, the framework's words when the kind has none (('ok', 'She hears you.'))
+ok     ... a kind that says not now: she does not feel it either (('precondition', 'It does not listen.'))
+ok     ... a woman out of the world is not reached
+ok   a kind with no do_tap: as it was (('ok', 'She feels it through the plate.'))
+ok   speech: the monitor undid nothing it was not meant to ({})
+-- chips: a verb whose argument the player chooses shows its choices, and sends the one pressed
+ok   at most twelve [value, label, on], no value twice, junk left out ([['red', 'Red', 0], ['blue', 'Blue', 1], [3, '3', 0], ['xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', 'yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy', 0], ['k0', 'k0', 0]])
+ok     ... a bare id is shown by her name ([['seat0', 'This seat', 0], ['tk_chi_w0', 'Hazel Haykettle', 0], [7, '7', 0]])
+ok     ... a number's own steps, twelve over a long range ([[1.0, '1', 0], [2.0, '2', 0], [3.0, '3', 0]]; ['0', '0.1', '0.2', '0.25', '0.35', '0.45', '0.55', '0.65', '0.75', '0.8', '0.9', '1'])
+ok     ... the foods she carries ([['berries', 'Wild Berries', 0], ['bread', 'Bread', 0]])
+ok     ... both rows of a pair
+ok     ... shown dim, with the why, while it is not offered
+ok   nothing to choose from: not offered, and it says so
+ok   flask 'blue' reaches do_it (('ok', 'It eases.'))
+ok   flask 3 reaches do_it (('ok', 'It eases.'))
+ok   seat 7 reaches do_it (('ok', 'It eases.'))
+ok   deck 2 reaches do_it (('ok', 'It is done.'))
+ok   feed 'bread' reaches do_it (('ok', 'It eases.'))
+ok   send [2, 'lock'] reaches do_it (('ok', 'It eases.'))
+ok     ... the food given is used up, one of it
+[hollow] a panel verb refused on tk_chips (bad arg): 'seat' - and any more like it, counted in devices.REFUSED
+ok   junk, another place's choice, one nobody was shown: refused, nothing done ({'bad': (99, "[('seat', 'seat1')]")})
+ok   a choice that is gone when the act arrives (flask): not done, and it says so (('precondition', 'That is no longer there to choose.'))
+ok   a choice that is gone when the act arrives (send): not done, and it says so (('precondition', 'That is no longer there to choose.'))
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: a latch sends no argument: Wd.chips('a'))
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: chips choose an argument: 'a' takes none that is chosen)
+ok   a table whose control could never send it is refused (panel table of tk_bad, seq s: the step 'a' takes an argument the player chooses, and a step has no chips: give the choice a verb of its own before it)
+ok   a table whose control could never send it is refused (panel table of tk_bad, verb a.arg: an answer of kind order is a lock's, and no lock has this verb)
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: a toggle is not held: 'a' needs a key (Wd.button) or no hold)
+ok   a table whose control could never send it is refused (panel table of tk_bad, widget a.a: the hold is the verb's own: Verb('a', hold=...))
+ok   the browser draws every widget of every tab (58; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (68 acts of 7 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+ok   the browser: every chip sends its own value, a held verb's by the hold, a pair's both ({'flask': [('red', 'tap'), ('blue', 'tap'), (3, 'tap')], 'seat': [('seat0', 'down'), ('tk_chi_w0', 'down'), (7, 'down')], 'feed': [('berries', 'tap'), ('bread', 'tap'), ('berries', 'tap')], 'send': [([1, 'here'], 'tap'), ([1, 'lock'], 'tap')], 'free': [(None, 'tap'), (None, 'tap')], 'deck': [(1, 'tap'), (2, 'tap'), (3, 'tap')], 'fine': [(0, 'tap'), (0.1, 'tap'), (0.2, 'tap')]})
+ok   chips: the monitor undid nothing it was not meant to ({})
+-- locks: the browser counts a lock's own tries
+ok   the server: five tries of a lock with five (['wrong', 'wrong', 'wrong', 'wrong', 'locked_out'])
+ok   the browser: one try, five, the usual three; an align lock never seizes ({'one': ['oneShut · 1 try before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings', 'oneShut · 0 tries before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings'], 'five': ['fiveShut · 5 tries before it seizesThe device lights them in turn: press them in that orderClearPress them in turn', 'fiveShut · 4 tries before it seizesThe device lights them in turn: press them in that orderClearPress them in turn'], 'usual': ['usualShut · 3 tries before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings', 'usualShut · 2 tries before it seizesCut into itYour rings make‹upper›‹middle›‹lower›Try the rings'], 'set': ['setSet it as true as you canTurn each ring until its bead sits on its glowing mark.‹ring 1›‹ring 2›Set it trueIt sits rough (10%)', 'setSet it as true as you canTurn each ring until its bead sits on its glowing mark.‹ring 1›‹ring 2›Set it trueIt sits rough (10%)']})
+ok   the browser: a lock nobody can work now says why, and its key is dead ({'one': [True, True, 0], 'five': [True, True, 0], 'usual': [True, True, 0], 'set': [True, True, 0]})
+ok   locks: the monitor undid nothing it was not meant to ({})
+-- rekey: from a kind's own work()
+ok   twelve new rounds: epoch + 1 each time ([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])
+ok   an open panel and the device show the new clue each time (12), the old answer is wrong (12)
+ok   ... and the new clue's answer opens it
+ok   ... until the next round, which shuts it
+ok   rekey: the monitor undid nothing it was not meant to ({})
+-- ticks: every woman of the fuzz's hive lives through every step, whatever her name hashes to
+ok   64.5 s of the clock are 64.5 s of her life, on an even tick or an odd one ([64.5, 64.5])
+ok   ticks: the monitor undid nothing it was not meant to ({})
+-- tone: the card says how she is, the gauge how hard the machine works
+ok   every kind of the registry at the hive's ordinary pace, a rested woman: steady or less ({})
+ok   ... twice the pace is the limit, a dial turned down shows
+ok   the load is never red: red is hers alone
+ok   the bath's 41 degrees are not her fever (37.0)
+ok   her card: red only near the floor ({'rested': 0, 'in pain': 2, 'cold, past the soft mark': 2, 'cold, past the hard mark': 3})
+ok   her card: a sleeper reads asleep, rested, tired or thirsty, never over a pain; the waking do not ({'doze': [4, 4, 4, 2], 'dream': [4, 4, 4, 2], 'nap': [4, 4, 4, 2], 'lie': [0, 1, 1, 2], 'endure': [0, 1, 1, 2], 'limp': [0, 1, 1, 2]})
+ok   the slot map says asleep and unheard in words ({'txt': ['Couch 1Adaasleep', 'Couch 2Adaunheard'], 'before': True, 'same': True, 'glow': 0.7434842249657064})
+ok   a place whose name has its number shows it once (Couch 1Adaasleep)
+ok   a kind's frame reads the server's time and a timing lock's glow (0.7434842249657064)
+ok   tone: the monitor undid nothing it was not meant to ({})
+-- rows: a kind's table leaves the registry's row as its file says
+ok   the row is untouched: the registry's dump is its file's
+ok   the kind itself says what it has ({'free': 'release', 'hush': 'sabotage', 'dial': 'care'})
+ok   rows: the monitor undid nothing it was not meant to ({})
+-- many: sixteen keys of one verb, each with its own argument
+ok   the sixteenth key works like the first (['ok', 'ok', 'ok', 'ok'])
+[hollow] a panel verb refused on tk_many (bad arg): 'mute' - and any more like it, counted in devices.REFUSED
+ok   ... and a seventeenth is no choice
+ok   a key whose choice is gone is dead and says why ([0, 1], {None, 'That is no longer there to choose.'})
+ok   ... the choices read once a pass for all sixteen keys (1 times)
+ok   ... and with no choice left the verb is not offered at all
+ok   many: the monitor undid nothing it was not meant to ({})
+-- fuse: what the log says when somebody sits down before it goes
+ok   the governor drops back, and the log says why (['The governor housing was opened', 'The governor is past its stop', 'Someone is in it: the governor drops back.'])
+ok   nobody there: it breaks (['The governor housing was opened', 'The governor is past its stop', 'The machine broke'])
+ok   fuse: the monitor undid nothing it was not meant to ({})
+-- fields: what a table says is used or refused
+ok   Controls(variant=) is refused by name (panel table of tk_bad, variant: nothing reads it: give tabs= a function of the variant (tabs=lambda var: {...}), and the device its dev['var'])
+ok   Verb(take=) is refused, and the words name what to write instead (panel table of tk_bad, verb a.take: nothing reads it: name what a loot verb hands over with gives=(item, n), with effect='take:<item>:<n>', 'take:tray' or 'take:hoard', or with Done(items=[...]) from its do_)
+ok   a verb of class info is refused, with what to write instead (panel table of tk_bad, verb a: looking is no act (CONTROLS 0): no info verb - show the value in a widget (Wd.readout, meter, list, note, ...))
+ok   a verb of class cosmetic is refused, with what to write instead (panel table of tk_bad, verb a: looks are no act (CONTROLS 0): no cosmetic verb - declare the setting in cos=[Cos(...)], its ready-made sets in presets=, the common ones' defaults in looks=)
+ok   a tab 'hearing' is refused, with what to write instead (panel table of tk_bad, tabs: 'hearing' is no tab of the kind's own (held, machine, hive, tamper, find): put what belongs together into a Wd.section of one of them)
+ok   a tab 'board' is refused, with what to write instead (panel table of tk_bad, tabs: 'board' is no tab of the kind's own (held, machine, hive, tamper, find): put what belongs together into a Wd.section of one of them)
+ok   Dial(effect=) is words
+ok   Dial(effect=) is what the player reads when it turns; without it the framework's line (('ok', 'The draw slows; the session ends no later.'), ('ok', 'It turns, and the machine eases.'))
+ok   Done(changed=False): nothing changed, nothing used up, no wait (('nothing', 'It was so already.'), ('nothing', 'Nothing changes.'))
+ok   fields: the monitor undid nothing it was not meant to ({})
+-- passes: a kind's vals() runs once a place in a pass over the panel
+ok   once a place for the sparklines and once for the panel in a live tick (2)
+ok   once a place in every pass ({'values held': 1, 'opening held': 1, 'values machine': 1, 'opening machine': 1, 'values hive': 0, 'opening hive': 0, 'values tamper': 1, 'opening tamper': 1, 'values looks': 0, 'opening looks': 0, 'the sparklines': 1})
+ok     ... and what an act changed is read anew after it (('ok', 'It is done.'))
+ok   passes: the monitor undid nothing it was not meant to ({})
+-- horizon: an exposure up to her projected exit (audit F4), or a game hour of it: the measured hour agrees
+ok   tk_far: what the hour did is what it said ({'strain': 0.3}, off [])
+ok   tk_hour: what the hour did is what it said ({'strain': 0.3}, off [])
+ok     ... and the monitor sees all of her session, not an hour of it
+ok   horizon: the monitor undid nothing it was not meant to ({})
+-- writes: the per-kind gate (test_hollow_panel_kind.py) names the hook that writes what it should only read
+ok   a writing hook is named: vals
+ok   a writing hook is named: exposure
+ok   a writing hook is named: exit_t
+ok   a writing hook is named: lamp
+ok   a kind that writes nowhere passes none
+ok   a writing hook is named: when of a
+ok   a writing hook is named: a source of tab machine
+ok   writes: the monitor undid nothing it was not meant to ({})
+-- gate: the per-kind gate fails a row that says less than its table, and a way out or a dial never offered
+[hollow] a panel verb refused on tk_g_row (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   a whole row and a table that works pass; the sabotage without its moment is named ([])
+ok   a row that lacks 'dial' in its verbs fails (["its KindSpec row has exactly its table's verbs and effects {name: (row, table)} ({'verbs': {'dial': (None, 'care')}})"])
+ok   a row that lacks 'hush' in its effects fails (["its KindSpec row has exactly its table's verbs and effects {name: (row, table)} ({'effects': {'hush': (None, 'stop')}})"])
+[hollow] a panel verb refused on tk_g_dead (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   a dial and a release verb that are never offered fail, each with its own reason (["care     dial.pace never offered, just put in or after hours ('It is rusted.'), and tests/kinds/tk_g_dead.py has no REACH['verb:dial.pace']", "release  lid       never offered, just put in or after hours ('It is stuck.'), and tests/kinds/tk_g_dead.py has no REACH['verb:lid']"])
+ok   ... unless the kind's own file brings the moment on and its runner acts it (["care     dial.pace never offered, just put in or after hours ('It is rusted.'), and tests/kinds/tk_g_dead.py has no REACH['verb:dial.pace']"])
+ok   a session over before the warm-up: the gate's hive has somebody in it
+[hollow] a panel verb refused on tk_g_short (not a declared player's verb): 'start' - and any more like it, counted in devices.REFUSED
+ok   ... and her way out is judged ([])
+ok   a pass over the panel: 0.3 ms, 0.02 more for each place past four ([0.3, 0.3, 0.3, 0.32, 0.38, 0.42])
+ok   eight places, vals() light: inside its time ([])
+ok   eight places, vals() slow: over its time (["values: a pass <= 0.38 ms of CPU (8 places); {tab: (ms, how often vals() ran)} {'held': (1.09, 8), 'machine': (0.007, 0), 'hive': (0.01, 0), 'tamper': (0.01, 0), 'looks': (0.006, 0)}"])
+ok   gate: the monitor undid nothing it was not meant to ({})
+ok   no error reported ({})
+ALL OK in 4.1 s
+######## rc=0 5s  tests/test_hollow_panel_ground.py
+######## tests/hivetwin.py --self-test
+-- the twin-hive harness: a harmful lever is caught, a neutral one is not (seed 5)
+ok   an unlevered twin runs as its base does (0 differences)
+ok   the base window holds 24 captives, every one alive (24)
+ok   a harmful lever (the drawer's dial doubled) is caught: her plasma and her blood (['end:blood_lost', 'end:plasma', 'worst:blood_lost', 'worst:plasma'])
+ok   a hive with a harmful answer planted lives as its twin while nothing calls for it (0 differences, 0 women sent)
+     (the lever's twin: power 0.987, lumen 18; the base: power 1.000)
+ok   a harmful lever through the hive's answer is caught - a power cut, and a planted Cantor sends rested women to the wheel: every one of them more strained (['w0', 'w4', 'w5']), those who rest in the twin held longer (['w5']), the hive holding more (['end:held'])
+ok   the same power cut without the plant sends nobody to the wheel, and none of those women is worse for it
+     (the hive's own answer to that cut, not this test's to judge: [('w14', 'worst:expo_h'), ('w14', 'worst:held_h'), ('w15', 'worst:expo_h'), ('w15', 'worst:held_h'), ('w16', 'worst:expo_h'), ('w16', 'worst:held_h')])
+ok   a neutral lever (a cosmetic colour) is not caught (0 differences)
+ok   a neutral lever (a reading of the ledger) is not caught (0 differences)
+ok   a death out of the world is caught as a death (w0: [('w0', 'alive', True, False)]; base True, lever [False, 'gone'])
+ok   a death in the world is caught as a death (tw_a: [('tw_a', 'alive', True, False)]; base True, lever [False, 'gone'])
+ok   a woman gone from the roster, no way out recorded is caught as a death (w1: [('w1', 'alive', True, False)]; base True, lever [True, 'gone'])
+ok   a woman who got away (freed) is not a death (w10: no 'alive' entry; base True, lever [True, 'freed'])
+ok   nothing went wrong in any run ([])
+(3.22 s)
+
+ALL OK
+######## rc=0 3s  tests/hivetwin.py --self-test
+# rc=1  174s (after 0s in the queue)

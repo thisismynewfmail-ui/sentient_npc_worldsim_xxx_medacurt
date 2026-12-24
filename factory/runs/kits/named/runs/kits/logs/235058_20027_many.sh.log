@@ -1,0 +1,407 @@
+# hrun kits light 900 :: /tmp/claude-0/s/700943689241/scratchpad/factory/out/kits/bin/many.sh tests/test_hollow_ground.py hooks spent undone trays hoard called arc tests/test_hollow_econz.py tests/test_hollow_economy.py tests/test_hollow_kind.py --live
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-kits  queued 2026-12-23T23:50:58+00:00
+# start 2026-12-23T23:50:58+00:00 on light1
+######## tests/test_hollow_ground.py hooks spent undone trays hoard called arc
+== hooks
+ok   hooks: a kind that answers eco_units with its women: 2.00 of salt an hour running, 0.00 stopped, 0.00 jammed; a kind that says it answers for the machine at rest too (eco_idle) is asked: 2.00
+ok   hooks: an eco_units that raises: the row's rule stands in (2.00 an hour, the row's own 2.00), the fault named once and counted every time (5 of 5; ['[error in the Hollow (economy): tk_salter.eco_units (h1:tk_salter:91)] 2026-12-23 23:50:58'])
+ok   hooks: eco_power: 0.80 pu running, 0.00 stopped; raising, the row's 0.60 stands in (0.60) and the fault is said and counted (1)
+ok   hooks: eco_reach: calm on the decks it names [0.1417, 0.1417, 0.0]; raising, on its own deck alone [0.0, 0.1417, 0.0] (as a kind without it: [0.0, 0.1417, 0.0]), said and counted (1)
+ok   hooks: a woman in the seat that counts three times, fetched after 200 s of 240: {1.0: 2.4, 20.0: 2.4, 120.0: 2.4} at beats of 1, 20 and 120 s (2.400)
+ok   hooks: a woman in the seat that counts three times, set down after 200 s of 240, her session over 25 s before: {1.0: 2.1, 20.0: 2.1, 120.0: 2.1} at beats of 1, 20 and 120 s (2.100)
+ok   hooks: every occupant a kind's eco_units is given has her seat and the other keys (400 looks, all whole)
+ok   hooks: eco_units of a kind that counts everyone it is given: 1.500 with three women, 1.000 with one past the row's stop, 0.500 with another's session over
+ok   hooks: eco_power of a kind that counts everyone it is given: 1.500 with three women, 1.000 with one past the row's stop, 0.500 with another's session over
+== spent
+ok   spent: three women, one past the row's own stop (strain): 3.000 of salt an hour, then 2.000; at_stop says so of her alone, by her id or her index entry ([False, True, True, False, False, False])
+ok   spent: all three past it: 0.000 (the machine waits for its next women)
+ok   spent: in the world a woman worn out past the row's stop (her energy) makes nothing: 2.000, then 1.000; at_stop takes her NPC as well
+ok   spent: two at a maker of power, one past its stop: 0.600 pu, then 0.300
+ok   spent: her session ends 30 s into a turn of 40 s: 0.6000 (30 s of it: 0.6000), and 0.0000 in the next turn while she waits for her Keeper
+ok   spent: two women at a maker of charge over 240 s, one session over after 70 s: {1.0: 3.1, 20.0: 3.1, 120.0: 3.1} at beats of 1, 20 and 120 s (310 s of work: 3.100)
+ok   spent: two women at a maker of charge over 240 s, one session over after 70 s, her Keeper there after 200 s: {1.0: 3.1, 20.0: 3.1, 120.0: 3.1} at beats of 1, 20 and 120 s (310 s of work: 3.100)
+ok   spent: two women at a maker of sap over 240 s, one session over after 70 s: {1.0: 3.1, 20.0: 3.1, 120.0: 3.1} at beats of 1, 20 and 120 s (310 s of work: 3.100)
+ok   spent: two women at a maker of sap over 240 s, one session over after 70 s, her Keeper there after 200 s: {1.0: 3.1, 20.0: 3.1, 120.0: 3.1} at beats of 1, 20 and 120 s (310 s of work: 3.100)
+ok   spent: two women at a maker of salt over 240 s, one session over after 70 s: {1.0: 3.1, 20.0: 3.1, 120.0: 3.0999} at beats of 1, 20 and 120 s (310 s of work: 3.100)
+ok   spent: two women at a maker of salt over 240 s, one session over after 70 s, her Keeper there after 200 s: {1.0: 3.1, 20.0: 3.1, 120.0: 3.1001} at beats of 1, 20 and 120 s (310 s of work: 3.100)
+ok   spent: forty women read by the ledger in 0.066 ms with the row's stops, 0.015 ms without
+== undone
+ok   undone: a stopped or jammed machine is off for all 47 kinds []
+ok   undone: set going again, no kind's tile has a key more or less than before (0 of 94 have: [])
+ok   undone: ... and it runs []
+ok   undone: ... and the browser is shown the same keys []
+== trays
+ok   trays: a collect on a fluid (one clause) without the kind's own is refused, and says what to write (kindspec tk_bowl.chores: a `collect` on a tray of haem: haem, ichor and gel go by vein (lo)
+ok   trays: ... with its own collect it stands (None)
+ok   trays: a collect on a fluid (either of two) without the kind's own is refused, and says what to write (kindspec tk_bowl.chores: a `collect` on a tray of ichor: haem, ichor and gel go by vein (l)
+ok   trays: ... with its own collect it stands (None)
+ok   trays: a collect on a fluid (gel) without the kind's own is refused, and says what to write (kindspec tk_bowl.chores: a `collect` on a tray of gel: haem, ichor and gel go by vein (log)
+ok   trays: ... with its own collect it stands (None)
+ok   trays: a collect on a fluid (a choice among other clauses) without the kind's own is refused, and says what to write (kindspec tk_bowl.chores: a `collect` on a tray of haem: haem, ichor and gel go by vein (lo)
+ok   trays: ... with its own collect it stands (None)
+ok   trays: ... a collect of goods a hand carries needs none (None)
+ok   trays: ... a collect of goods a hand carries needs none (None)
+ok   trays: every live kind's collect empties its tray []
+== hoard
+ok   hoard: a chore's need of it can be met: the ledger and the rules count its unsorted things (4.0 of 5)
+ok   hoard: a rule reads every stock as the ledger does, the hive's own counters too (faces, money, reach) []
+ok   hoard: a load fetched is the oldest unsorted things, by identity (['bread']); the bait stays
+ok   hoard: ... the bait goes last (['bread', 'wood_pickaxe', 'gem_ruby', 'ring_gold'])
+ok   hoard: no number of nobody's things is drawn from it
+ok   hoard: a look at its oldest unsorted things takes nothing
+ok   hoard: lifted by identity, a chosen one too, never one of the sorted ([('ring_gold', 1, 'w1'), ('bread', 1, 't2'), ('wood_pickaxe', 1, 't3')])
+ok   hoard: put away where the router would put them: the bread to the food, remembered as t2's; the ruby, a person's, kept sorted as bait ([('ring_gold', 1, 'w1'), ('gem_ruby', 1, 't4'), ('bread', 1, 't2'), ('wood_pickaxe', 1, 't3')])
+ok   hoard: a thing kept as it is counts as sorted, and the next is the oldest then
+== called
+ok   called: a woman is the Carillon's to call when she is hushed and knows one pattern to 0.3, never for having heard them once ({'none': False, 'barely': False, 'one': True, 'awake': False, 'junk': False, 'list': False})
+== arc
+ok   arc: the gallery says yes: the ship goes at once ([True, False])
+ok   arc: not now - nothing spent, nobody gone, and the next decision asks again and launches ([False, True])
+ok   arc: told no 3 times, tonight goes without a launch, the charge kept (asked 3 times)
+ok   arc: a gallery that stands still is not asked
+ok   arc: a hook that breaks is a no, said and counted (3)
+ok   arc: a black start waits for the spire twice, and the third time lights the deck all the same ([False, False, True])
+ok   arc: told yes, he strikes it at once
+ok   arc: whoever fills the pile is shed with the herd's keepers, but not within 6 game hours of a planned launch ({'none': 2, 'tomorrow': 2, 'tonight': 3})
+ok   arc: a plan that is no plan changes nothing
+
+0 failure(s)  (1.0 s)
+######## rc=0 2s  tests/test_hollow_ground.py hooks spent undone trays hoard called arc
+######## tests/test_hollow_econz.py
+-- Z1 the per-beat scope and the kept device table never go stale
+ok   Z1: a device grown within an open scope is read at once (haem cap 6.0 -> 13.0, made here False -> True); broken within it, out at once (cap 6.0, made False), mended, back (13.0)
+ok   Z1: a record replaced under its id between beats - the table built again on the new record (its broken flag read: cap 6.0); a device's deck changed - built again, the device on its new deck
+ok   Z1: a registry row replaced (the stand-in's banks 7 -> 11: cap 13.0 -> 17.0), and back with the rows cleared (13.0): the table built again each time
+ok   Z1: invalidate() within a scope (beat2 after growth) makes the next read check the kept table whole - a record replaced inside the beat is read
+ok   Z1: occupancy is read live inside a scope - made() of an empty press 0.00, with a woman put in 0.50
+ok   Z1: the device table is kept from beat to beat while nothing changed (the same object over 3 far beats) and built again when a device is grown (the new berth in it)
+ok   Z1: the kept device tables let a dropped hive go (4 of 4 dropped hives' records freed once the next table was built), keep a hive still held (its table the same object), and forget() lets every one go (0 kept after it)
+ok   Z1: two hives held once each (as manager.hives holds them), read in turn outside a scope: 2 device tables built in 8 reads (one each) - neither hive's table thrown away for being held by its world alone
+-- Z2 the ledger's clock rules within a beat: the trunk, a dark deck's grace, the battery run dry
+ok   Z2: decks 1 and 2 lit again through the trunk TRUNK_BACK_H after deck 3 and they stood so - at 40.0 s in beats of 1, 20 and 120 s and in one beat of a game day ({1.0: [40.0, 40.0], 20.0: [40.0, 40.0], 120.0: [40.0, 40.0], 1200.0: [40.0, 40.0]})
+ok   Z2: deck 2 dark mid-beat and its two women moved to deck 1's berths DARK_GRACE_H after, at the same clock times in beats of 1, 20 and 120 s (dark at {1.0: 6.4, 20.0: 6.4, 120.0: 6.4} s; moved at {1.0: {'z0_0': 18.9, 'z0_1': 18.9}, 20.0: {'z0_0': 18.93, 'z0_1': 18.93}, 120.0: {'z0_0': 18.93, 'z0_1': 18.93}})
+ok   Z2: the battery runs dry at the same clock time in beats of 20 and 120 s and of a game day ({20.0: 315.7, 120.0: 315.7, 1200.0: 315.7} s) and the care kinds' 14 women are let out that moment ({20.0: [315.7, 315.7], 120.0: [315.7, 315.7], 1200.0: [315.7, 315.7]})
+ok   Z2: the battery run dry inside the dark decks' grace (at {1.0: 4.25, 20.0: 4.25, 50.0: 4.25} s, the grace out at 11.5 s): the care kinds' women let out that moment, not at the grace's end, at beats of 1 and 20 s and in one beat of the game hour (let out at {1.0: [4.25], 20.0: [4.25], 50.0: [4.25]}), all in a lit pen once the grace is out ({1.0: 14, 20.0: 14, 50.0: 14} of 14)
+ok   Z2: a woman landing in deck 2's heat maker 30 s in: the deck's heat 120 s on the same at beats of 1, 20 and 120 s - the heat target read at her ETA, never from the beat's start ({1.0: (0.82194, True), 20.0: (0.82194, True), 120.0: (0.82194, True)})
+ok   Z2: a woman leaving deck 2's heat maker 30 s in: the deck's heat 120 s on the same at beats of 1, 20 and 120 s - the heat target read at her ETA, never from the beat's start ({1.0: (0.3988, True), 20.0: (0.39879, True), 120.0: (0.39879, True)})
+ok   Z2: deck 2 dark, its cradle's two women moved to deck 1's free cradles at the grace's end: each deck's heat a game hour on the same at beats of 1, 20 and in one beat of the game hour - the heat target read again after the dark deck's moves (moved, heat per deck: {1.0: (2, [0.74333, 0.65222, 0.86815]), 20.0: (2, [0.74398, 0.65156, 0.86815]), 120.0: (2, [0.74397, 0.65157, 0.86815])})
+-- Z3 past the care reserve, every lit pen full: the women to the warmth of a lit pen all the same
+ok   Z3: once the reserve was spent the care kinds' 14 women went to a lit pen though every pen was full (the fullest lit pen 6 past its room) - ['lit pen']
+-- Z5 SHED's way back up: a deck at the SHED/DIM boundary, its supply between the two needs
+ok   Z5: a deck held at 0.3 by its own band (SHED idles its knitters and the bank climbs, DIM runs them and it falls) cycles between 0.3 and DIM_BACK 0.32 - its shed kinds stopped at 0.3, started again at 0.32 - at the same clock times in beats of 1, 20 and 120 s ({1.0: [(21.01, 'shed'), (201.19, 'dim'), (285.22, 'shed'), (465.41, 'dim')], 20.0: [(21.0, 'shed'), (201.02, 'dim'), (285.01, 'shed'), (465.03, 'dim')], 120.0: [(21.0, 'shed'), (201.01, 'dim'), (285.01, 'shed'), (465.02, 'dim')]}), a bounded number of window events ({1.0: 1208, 20.0: 68, 120.0: 18} for {1.0: 600, 20.0: 30, 120.0: 5} beats), no guard note, the same banks at the end ({1.0: ([0.30561, 1.0, 1.0], [0.3, 0.32]), 20.0: ([0.30566, 1.0, 1.0], [0.3, 0.32]), 120.0: ([0.30567, 1.0, 1.0], [0.3, 0.32])})
+-- Z6 past the care reserve a spring-held comfort ward lets its women go to warmth once its halls are cold
+ok   Z6: every deck dark, the cells dry, the halls cooling: the spring-held ward's women let out the moment the heat crosses 0.7 (30.16 s in) - at beats of 1, 20 and 120 s and in one beat of a game day ({1.0: [30.16], 20.0: [30.16], 120.0: [30.16], 1200.0: [30.16]}) - and every one in a lit pen ({1.0: ['lit pen'], 20.0: ['lit pen'], 120.0: ['lit pen'], 1200.0: ['lit pen']}): none left in an unpowered comfort place on a cold dark deck
+ok   Z6: the same dark hive with its halls kept warm (a furnace that needs no power, heat {20.0: [0.9565, 0.9565, 0.9565], 120.0: [0.9565, 0.9565, 0.9565]}): the ward keeps its women past the reserve - the comfort rule is warmth, and they have it ({20.0: ['held'], 120.0: ['held']})
+ok   Z6: the halls cold inside the dark decks' grace (0.7 crossed 3.38 s in, the grace out at 11.5 s): let out at the crossing at beats of 1, 20 and 120 s ({1.0: [3.38], 20.0: [3.38], 120.0: [3.38]}), in a lit pen once the grace is out ({1.0: ['lit pen'], 20.0: ['lit pen'], 120.0: ['lit pen']})
+ok   Z6: the dark decks' pass by itself lets a cold spring-held ward's women out past the reserve and keeps them while its halls are warm or its lamps have cells (held after it: {'cold, dry': 0, 'warm, dry': 2, 'cold, cells': 2})
+ok   Z6: the one of them in the world is set down out of the cold niche with a Keeper's order to a lit pen (why dark, prio 3): {20.0: [{'id': 'zw_world', 'to': 'pen:h1:pen:3', 'why': 'dark', 't': 5030.2, 'prio': 3}], 120.0: [{'id': 'zw_world', 'to': 'pen:h1:pen:3', 'why': 'dark', 't': 5030.2, 'prio': 3}]}
+-- Z9 past the care reserve: the Keeper's order at the dry time, every lit pen full, who keeps her place
+[hollow] cradle's release went past what a device may do to a body (sedation - zw_care): put back - the kind's bug (and any more like it, counted in devices.GUARDED)
+ok   Z9: a care kind's woman in the world on a dark deck whose cells run dry inside its grace (dry [4.0] s in, the grace out at 11.5 s): set down out of the cold cradle with her Keeper's order to a lit pen at the dry time itself - not at the grace's end - at beats of 1, 20 and 120 s (orders {1.0: [(4.0, 'pen:h1:pen:3', 'dark', 3)], 20.0: [(4.0, 'pen:h1:pen:3', 'dark', 3)], 120.0: [(4.0, 'pen:h1:pen:3', 'dark', 3)]})
+ok   Z9: past the reserve on the cold dark deck the spring-held ward's women go to lit pens at the crossing ({1.0: [30.16], 20.0: [30.16], 120.0: [30.16]}) while the Cocoon beside it keeps its woman ({1.0: 1, 20.0: 1, 120.0: 1} held at the end): its warmth is its own shell's, a growth kind's - neither care nor comfort (a decision routed to WP-21 / WP-23) - so only comfort places let go
+ok   Z9: every pen at its room before the dark: the woman in the world set down out of the cold niche is still ordered to a lit pen - past its room, warmth before the count ({1.0: ['pen:h1:pen:3'], 20.0: ['pen:h1:pen:3'], 120.0: ['pen:h1:pen:3']}; rooms {'h1:pen:1': 3, 'h1:pen:2': 3, 'h1:pen:3': 3, 'h1:pen:4': 3, 'h1:pen:5': 3})
+-- Z10 the care reserve as the window stands: her care counts from the moment she is in the care place
+ok   Z10: a woman moved into an empty cradle (her ETA 163.0 s on) while the battery's free cells feed a non-care deficit: the other discharge stops at the reserve her care adds from her ETA, not from the beat's start and not never - the cells left after 240 s the same at beats of 1, 20 and 120 s, from 7 cells (they reach the reserve before she comes) and from 9.5 (after): {7.0: {1.0: 0.2611, 20.0: 0.2611, 120.0: 0.2611}, 9.5: {1.0: 0.9645, 20.0: 0.9645, 120.0: 0.9645}}
+-- Z7 the stocks' demand over the beat being settled: who was where, and while her deck let her work
+ok   Z7: a woman moved into a salt eater (her ETA 199 s on): the salt taken over 240 s is 3.0 a game hour for the 41 s she was there - 2.460 - at beats of 1, 20 and 120 s alike ({1.0: 2.46, 20.0: 2.46, 120.0: 2.46}): never charged from the beat's start
+ok   Z7: the woman in a salt eater (its units by her tone, x0.94) moved out (her ETA 199 s on): it eats until she goes, by her units - 3.741 - at beats of 1, 20 and 120 s alike ({1.0: 3.7412, 20.0: 3.7412, 120.0: 3.7412}): a place emptied within the beat eats for her hours there by her own units
+ok   Z7: a woman held in a fed kind let go by RELEASE 42.92 s in: the gel her care drew is hers for those seconds alone - 0.0215 - at beats of 1, 20 and 120 s alike ({1.0: (0.0215, 42.92), 20.0: (0.0214, 42.85), 120.0: (0.0214, 42.86)}): the care draws' heads over the beat, not at its end
+ok   Z7: a powered shed-1 salt eater on a deck falling into SHED 30.0 s in: salt for those 30.0 s alone - 1.800 - at beats of 1, 20 and 120 s alike ({1.0: 1.8018, 20.0: 1.7999, 120.0: 1.8}): idle from the crossing, not for the whole beat by its end
+-- Z8 the settle's own makes over the beat being settled: who was where, what her deck's power let her do
+ok   Z8: a woman moved into a maker of charge (her ETA 199 s on): it makes 0.5 a game hour for the 41 s she was there - 0.410 - at beats of 1, 20 and 120 s alike ({1.0: 0.41, 20.0: 0.41, 120.0: 0.41}): never from the beat's start
+ok   Z8: a woman moved into a maker of sap (her ETA 199 s on): it makes 0.5 a game hour for the 41 s she was there - 0.410 - at beats of 1, 20 and 120 s alike ({1.0: 0.41, 20.0: 0.41, 120.0: 0.41}): never from the beat's start
+ok   Z8: a woman moved into a maker of water (her ETA 199 s on): it makes 5.0 a game hour for the 41 s she was there - 4.100 - at beats of 1, 20 and 120 s alike ({1.0: 4.1, 20.0: 4.1, 120.0: 4.1}): never from the beat's start
+ok   Z8: the woman in a maker of charge (its units by her tone, x0.94) moved out (her ETA 199 s on): it makes until she goes, by her units - 1.871 - at beats of 1, 20 and 120 s alike ({1.0: 1.8706, 20.0: 1.8706, 120.0: 1.8706}): a place emptied within the beat makes for her hours there
+ok   Z8: a powered shed-1 maker of charge on a deck falling into SHED 30.0 s in: it makes until the crossing at the bank / 0.6 - 0.1525 - at beats of 1, 20 and 120 s alike ({1.0: 0.1526, 20.0: 0.1525, 120.0: 0.1525}): idle from the crossing, never by the beat's end for all of it
+ok   Z8: a cradle (a care kind: it works as its care is fed) on a lit deck with nothing generating and cells for 63 s of its care: resin for those seconds alone - 0.0251 of 0.0960 for 240 s fed - at beats of 1, 20 and 120 s alike ({1.0: (0.0251, 62.68), 20.0: (0.0251, 62.68), 120.0: (0.0251, 62.68)}): a care kind's make by its care fed at its clock times, not by its bank
+ok   Z8: a powered maker of charge on a deck whose bank falls through DIM from 0.5 to 0.420: it makes at the bank / 0.6 as it falls - 1.8400 - at beats of 1, 20 and 120 s alike ({1.0: 1.8399, 20.0: 1.84, 120.0: 1.84}): the power factor over the beat, not the end's
+-- Z4 the belts' speed in the levels message; the goods in transit in the need vector
+ok   Z4: levels_msg's belt follows logistics.belt_speed - torque with the Lung's rhythm, 0 under torque 0.3 - (torque, rhythm, belt, belt_speed) [(0.8, 0.6, 1.15, 1.152), (0.31, 1.0, 0.7, 0.71), (0.29, 1.0, 0.0, 0.0)]
+ok   Z4: goods waiting in a gullet count in the need vector's pipe (plates need 1.000 -> 0.467: 0.8 x 4 of a target of 6.0)
+ok   nothing went wrong ([])
+ok   the suite ran in 2.60 s (< 20 s)
+
+ALL OK
+######## rc=0 3s  tests/test_hollow_econz.py
+######## tests/test_hollow_economy.py
+-- E1 closed form: one 1200 s settle = 1200 x 1 s = 20 x 60 s
+ok   E1: 1200 x 1 s = 1 x 1200 s - every stock, lumen, the cistern, the stored lines and the banks within 1 % (27 values, 8 moved: bank1,bank2,bank3,haem,lumen,resin,salt,water_u), bands ['full', 'full', 'full']
+ok   E1: 20 x 60 s = 1 x 1200 s - every stock, lumen, the cistern, the stored lines and the banks within 1 % (27 values, 8 moved: bank1,bank2,bank3,haem,lumen,resin,salt,water_u), bands ['full', 'full', 'full']
+ok   E1: the window moves the banks (1.000 -> 0.942) and spends cells (12.00 -> 6.12), inside FULL
+ok   E1: banks crossing FULL into DIM end on the same side for every step (['dim', 'dim', 'dim']; banks 0.340 0.360 0.420)
+-- E2 the power bands, per deck
+ok   E2 DIM: deck 2 at 0.450: the frame at P / 0.6 (0.750), the cradle (care) at 1
+ok   E2 SHED: deck 1 at 0.2 - the Memory Loom (shed 1) and the Maw (2) idle, drawing nothing (need 0.120 -> 0.080), the frame (3) at P / 0.6, the berth (care) on ([True, True, False, False])
+ok   E2: the doctrine's own WANTS kinds count one band higher (harvest's frame 4, archive's Memory Loom 2)
+ok   E2 RELEASE: one device every 1 clock s, lowest shed first - after beats of 0.5 s [['memory'], ['maw'], ['maw'], ['frame']] - the berth (care) holds; one window of 2.5 s lets the same three go (['frame', 'maw', 'memory'])
+ok   E2 RELEASE: only that deck lets go (deck 2's frame and organ, deck 3's loom held)
+ok   E2 RELEASE in a labor hive: the frame (3), then the shed-4 kinds - the labour line the doctrine wants last - one a clock second ([('frame', 0.0), ('sx_heavy', 0.75), ('sx_climb', 1.75)])
+ok   E2 FAILED: deck 2 dark - its frame and organ let go, its cradle (care, on the reserve) kept; decks 1 and 3 untouched (care_f 1.00)
+ok   E2 FAILED: dark all along - a woman put into a powered device there meanwhile is let go at the next beat
+ok   E2: a dark deck's bank never climbs past 0.05 by itself (0.049)
+ok   E2 black start: refused on 0.6 of charge; on 1.0 the bank is set to 0.2 and the charge spent
+ok   E2: the wheel's walkers lift dark deck 3 by themselves (after 2 beats of 10 s), and deck 1 lights again through the trunk once deck 3 has stood lit an hour (after 7)
+ok   E2 care first: care in full, the rest in proportion to need - care (capped at each deck's need); short of care, care shared by care and nothing else fed ([0.398, 0.379, 0.223]; [0.05, 0.1, 0.0]; [0.471, 0.4, 0.279])
+-- E3 lumen: the battery
+ok   E3: the discharge is the deficit (0.1000 pu, under the cap) and the cells spent are dis x h / CELL_E exactly (2.0000)
+ok   E3: whole cells in hive['lumen'] (v1's int), the fraction in lumen_f (27 + 1.0000)
+ok   E3: a deficit past the cap draws the cap (0.100 of a 0.320 lack; no String) - and care's own share besides, never capped (0.010)
+ok   E3: each String raises the cap by 0.05 (0.150)
+ok   E3: a deficit with no care short stops at the care reserve (1.200 cells left, the reserve 1.200)
+ok   E3: the pile charges cells from the surplus only with a String (18.787 cells = 1.566 pu x 0.6 / 0.05)
+ok   E3: the same cells spent whatever the step ([10.0, 10.0, 10.0])
+ok   E3: care past the pile's cap still draws in full from the cells (0.300 pu of care, fed 1.000)
+ok   E3/D3: a non-care consumer of lumen (the skin vat) gets nothing at the reserve, the reserve kept (2.400)
+-- E4 rationing, care first, debts
+ok   E4: two consumers share a short stock in proportion (0.400 each), care first and in full (the Orchard's 0.010), nothing left
+ok   E4: rate() = satisfaction x power factor x multiplier (0.400)
+ok   E4: with none left care still gets it: a debt booked (0.0100), every other consumer gets nothing, the need 1.0
+ok   E4: production pays the debt first (0.0060 left owed, nothing banked)
+ok   E4: then into the bank (0.9940)
+ok   E4: draw() outside the settle - anything but care takes only what lies above the reserve (0.934 of 5, the reserve 0.060 kept); care in full, a debt for what is not there
+-- E5 heat: made, delivered by the Heart, shared by need; the comfort lamps
+ok   E5: heat made by the climbers and the fever (0.0752), delivered by the flow 0.58, shared by need: every deck 1.000
+ok   E5: a heart left empty stops the flow (0.100) and the halls cool (0.438)
+ok   E5: the comfort lamps draw power when the halls are cold - as care (deck 1 0.0060: the ward's three; deck 2 0.0090: the cradle's draw and lamp)
+ok   E5: warm halls: no lamps ([0.0, 0.005, 0.0])
+-- E6 stored lines, the cisterns, fallbacks
+ok   E6 sap: a rower's make less the leak and the rams (0.5000 -> 0.5239)
+ok   E6 sap: +0.02 a game hour while the alarm holds the doors (0.5256)
+ok   E6 sap: a seal-door cycle is an event (draw_line)
+ok   E6 pneuma: a capsule's trip, 0.02
+ok   E6 charge: a Spark woman's 0.125 less the leak (+0.1050); with torque under 0.3 no charge, the leak alone (0.0200)
+ok   E6 water: 0.09 units over the reserve - the processes served in their order down to it, the vines (the first to stop) dry (lung 1.00, Orchard 0.40, vines 0.00)
+ok   E6 water: dry cisterns - every process stops, drinking does not (a debt of 0.210 units)
+ok   E6: the fallback published - Drones carry water ({'tag': False, 'by': None})
+ok   E6: torque, pneuma and sap short - a Keeper hand-turns the wheel, Drones carry trays, Keepers walk the legs, Wrights crank the grilles (['crank', 'trays', 'walk', 'water', 'wheel'])
+-- E7 multipliers
+ok   E7: the product of the row's factors (1.391), clamped to 1.4 above (1.400) and 0.6 below (a fault: 0.600)
+-- E9 every effect key of integration 3.9, its tags (F1(1)), no alarm (F-5)
+ok   E9 stop: st.on False, pr.stopped; tagged line:pneuma and deck:1, by the player (['deck:1', 'line:pneuma', 'line:rhythm'])
+ok   E9 jam: as stop and dev['jam']; tagged stock:haem (['deck:2', 'stock:haem'])
+ok   E9: resume() undoes a stop or a jam - every mark it left (the restart and unjam paths call it)
+ok   E9 break: refused on an occupied device (occupied), done on an empty one
+ok   E9 line_zero:pneuma:2 - held at its floor (0.000) for 2 gh, tagged to the window
+ok   E9 line_zero:sap:0 - emptied now to its floor 0.2
+ok   E9 line_zero:calm@dev:0 - the Censer's share gone until a Wright's service mends it (0.300 -> 0.000 -> 0.300)
+ok   E9 nerve_zero:@deck:1 - nerve on deck 2 at 0 for the hour, tagged
+ok   E9 stock_spoil:haem:2 - two units lost, tagged until the bank is back where it was
+ok   E9 stock_spoil: the tray, and 'all' - the device's own store (the Censer's six: 0.0 left)
+ok   E9 stock_spoil: the session's yield so far and the current flask
+ok   E9 stale: every what (ledger, lexicon, designs, hands, reel, home, reading, voice, face, alloc) - knowledge made stale, tagged; a stale reading or voice never brings her back to a device
+ok   E9 lockout:2 - refused for two game hours
+ok   E9 false_sum, freeze:census:1, shift_cut - applied and tagged
+ok   E9 '-' and '(step)' change nothing; an unknown key or a loot key is refused (unknown effect; a loot key (take_loot))
+ok   E9 take: a Haem Flask from the bank (the flask is its view), a bobbin from the tray, every ready vial (two of 50 ml), the whole tray, the hoard's thing by identity, her own crown
+ok   E9: no effect raised an alarm (F-5: the panel's raise_alarm is the one door) - 0 calls
+ok   E9: every tag carries until, by, dev, eff and t, and every effect behind it the same (27 tags)
+ok   F1(1): a second effect on the same line keeps the first's - line:pneuma stands behind ['stop', 'line_zero:pneuma:2']
+ok   E9: 30 gh on, the tags whose effect is over are gone (the lockout's, the freeze's, the stale knowledge's, the mended Censer's, the hour's grounding, the looted trays') and those whose effect stands last: the Lung still stopped (deck 1, pneuma, rhythm), the Orrery jammed and the salter broken (deck 2), sap and pneuma not refilled, haem, ichor and resin not back, the false sum not flown, the shift still cut (['deck:1', 'deck:2', 'line:pneuma', 'line:rhythm', 'line:sap', 'stock:haem', 'stock:ichor', 'stock:reckon', 'stock:resin'])
+ok   E9: once undone (the Lung and the Orrery restarted, the shift clock restarted - resume(dev, hive=) - the lines and stocks back, the mission flown) every tag lapses its margin later; the broken salter's deck stays the player's until it regrows (['deck:1', 'deck:2', 'line:pneuma', 'line:rhythm', 'line:sap', 'stock:haem', 'stock:ichor', 'stock:reckon', 'stock:resin'] -> ['deck:2'])
+-- E9 the effects' windows and undo paths (integration 3.9, 2.2; CONTROLS 3.5, 8.1)
+ok   3.9 line_zero:calm@deck:0 - the Murmur's vein to deck 1 cut: deck 1's calm 0.396 -> 0.014, decks 2 and 3 kept (0.40, 0.40), tagged 4 gh on; mended, it comes back (0.386)
+ok   3.9 line_zero:mainspring@dev:0 - the bled pawl empties the tier's mainspring (st.w 0.8 -> 0.0), holds it there whatever winds it (0.0) until a Wright's service; then it winds again (0.5), the tag standing until it is back where it was
+ok   3.9 line_zero:pneuma:0 - emptied now (0.00), tagged while the Lung refills it (back at 0.6 after 3 gh), then the tag lapses - not a fixed hour and a half
+ok   3.9 line_zero:water - emptied or held, the cisterns stop at their drinking reserve (9.00 of 60 units), drinking never cut, no debt; the hold over, the Yoke fills them again (9.53)
+ok   3.9 shift_cut - the shift clock cut and tagged for as long as it stands (60 gh, not a fixed day); resume(dev, hive=) at the Somnarium restarts it and the tag lapses
+ok   3.9 nerve_zero - a restart at the Ganglion lifts the grounding before its hours are out
+-- E10 no dead ends (ECONOMY 2.12)
+ok   E10: the full table, 47 kinds, from the registry (47 rows)
+ok   E10: every key is a resource of integration 3.6 ([])
+ok   E10: every resource a tier-A kind uses is made by a tier-A kind or the hive's own hands, and every one it makes is used (by a kind, the units, the castes, the Cantor) - 53 resources
+ok   E10: every tier-B and tier-C kind's resources are made and used within a large hive ([])
+ok   E10: no resource a tier-A kind needs is made only by kinds a small hive may not build, but with a fallback ([]; the fallbacks: {'gel': 'vine', 'salt': 'palate', 'designs': "the Cantor's own plan", 'food': 'raids'})
+ok   E10: every old dead end has a sink now ({'gems': ['repairs', 'growth'], 'geodes': ['arbour', 'growth'], 'hoard': ['lexicon', 'lexicon'], 'known_places': ['lattice', 'lattice'], 'money': ['masks'], 'plates': ['throatway', 'repairs'], 'silk': ['crowns', 'repairs']})
+ok   E10: the live registry's makes and eats are all in the table ([] [])
+-- E11 the v1 beat unchanged (a recorded beat on a stand-in v1 hive, field for field)
+ok   E11: manager._hive_beat on a v1 hive = the recording, field for field (8 beats: power, lumen, reach, alarm, the calls in order; the drift, the escape, the power failure and its releases)
+ok   E11: the v2 beat and the settle refuse a v1 hive and change nothing; the API reads it as v1 does (its power 0.5, band dim, no levels message, no ledger)
+-- the v2 beat: 2.4's order, a game day on the plan's hive
+ok   the v2 beat runs in ECONOMY 2.4's order: settle > dark_moves > reach > cursor > step > advance > bg_hive > moves > decide > update > bg > stock > drift_and_escapes
+ok   a game day of the v2 beat on the plan's hive: nothing went wrong, the ledger settled every beat, the Cantor decided every beat of 50 s (16 events)
+ok   the v2 beat takes a junk dtc as none, and refuses a v1 hive
+-- D3 the lumen care reserve
+ok   D3: the reserve is N = 6 game hours of every deck's care load as if the halls were cold (0.032 pu -> 3.84 cells)
+ok   D3: every deck dark for 6 game hours, nothing generating: the frame let go; the cradles, the berth and the spring-held ward kept their women, every ward warm on the reserve all along (care fed 1.000 at worst; 1.15 of 4.84 cells left)
+ok   D3: the reserve spent, the powered care kinds let go at last (v1's semantics) - and the spring-held ward's women too, its halls cold with no cell left for its lamps (audit D3, plan WP-ECONZ (c)): none left in a cold care or comfort place on a dark deck (the dark decks' care load [0.0, 0.0, 0.0]), each in a lit pen (['h1:pen:4', 'h1:pen:5'])
+ok   D3: deck 1 dark - within 12.5 clock s (1 gh at most) its two healthy women in a berth went to the lit decks' berths ([['berth@2'], ['berth@2']]; hush [0.0, 0.0] - never a Hush Cradle with a berth free), the failing one set down by the frame to a cradle (['cradle@2']), the frame's other woman to a lit pen when no ward was left (deck [0]), and the one in the world given a Keeper's order to a berth ([{'id': 'd3_world', 'to': 'h1:berth:108', 'why': 'dark', 't': 5012.5, 'prio': 3}])
+ok   D3: only the comfort kinds' warmth is care (['cradle', 'sx_ward']): in cold halls with the cells at the reserve (1.20, the berth's alone) the Orrery's and the Bellows' heat get no care-first power and no cell - 0.200 cells spent, the berth's care
+ok   D3: lumen loot refused at the reserve and half a cell above it; above, only what lies over it (3 of 5; 7.70 cells left, the reserve 7.20) - and never more than the verb's own count (take:lumen_cell:1 gives 1)
+ok   D3/CONTROLS 3.8: gel only above its reserve (1.20), salt never while a care debt stands; view() shows above/reserve ({'lumen': True, 'water': True, 'gel': True, 'salt': False, 'haem': True})
+-- F1(1) a tag shows its fallback and never a relaxed gate
+ok   F1: a drought of the hive's own is care-critical (['water']); the same drought under the player's tag is not - its fallback flag says so instead (Drones carry water: {'tag': True, 'by': 'p'})
+ok   F1: a tag ends with its window (and the hold with it): the drought is the hive's own again
+ok   F1: a dark deck is care-critical until a tag stands behind it; a Wright's black start is its fallback either way, flagged as the player's work once tagged ({'tag': True, 'by': 'p', 'decks': [3]})
+ok   F1: a stopped heart and a care debt older than a day are care-critical, never under the player's tag
+-- F1(1) an effect on the trunk's power tags every deck it starves, for as long as it starves it
+ok   F1(1): the generator (deck 3) stopped by the player tags every deck the trunk feeds and line:power, each with the band it had (['deck:3', 'deck:1', 'deck:2', 'line:power'], ['full', 'full', 'full'])
+ok   F1(1): 30 gh with the stop standing - decks 1 and 2 starved (['dim', 'failed', 'full', 'release', 'shed']) and never once the hive's own drought (care-critical: [])
+ok   F1(1): after the restart every deck the stop left below its band stays tagged (80 deck-hours) until it is back, then the tag lapses (44 gh on); no deck was care-critical meanwhile ([])
+ok   F1(1): a jam and a lockout on one deck both stand behind its tag (['jam', 'lockout:0.2']); 3 gh on, the lockout over and the Dynamo still jammed, deck 3 is still the player's (['jam']); unjammed, the tag lapses
+-- the harness skeleton reads build_hive2's plan (its tuple-keyed grid, tiles and columns, its sets)
+ok   the tool's plan_for takes build_hive2's plan as the fixture keeps it - plain JSON, the tuple-keyed grid, tiles, columns and rooms dropped, sets sorted - and grows the same hive (build_hive2; 81 devices)
+ok   the tool refuses an --out in its own checkout or in any other git work tree (a .git on the way up: the main checkout, a worktree), and takes a scratch folder ([True, True, True, True])
+-- the v2 record (ECONOMY 1.3), the levels message (P-2), deck 0 (F-7)
+ok   init_eco: every v2 key of the hive record (ECONOMY 1.3), the decks from the plan
+ok   init_eco keeps what a record already has (a reload)
+ok   P-2: the levels message - every field, 0..1 in steps of 0.05, and the belts' speed in blocks a second (logistics.belt_speed, steps of 0.05) ({'t': 'hollow', 'kind': 'levels', 'hive': 'h1', 'pw': [0.95, 0.9, 0.95], 'band': ['full', 'full', 'full'], 'tq': 0.5, 'sap': 0.7, 'water': 0.6, 'pneuma': 0.6, 'haem': 1.0, 'gel': 0.4, 'serum': 1.0, 'resin': 0.7, 'belt': 0.85})
+ok   F-7: a surface device (the Maw, deck 0) reads deck 1's bank and lines; junk reads deck 1
+ok   needs(): the need vector, every value 0..1 (15 entries)
+ok   needs(): the torque need is full by the clock's day (06-22 h) and a fifth by night - (hour, need, want) [(6.0, 1.0, 1.0), (7.0, 1.0, 1.0), (22.0, 0.2, 0.2), (23.0, 0.2, 0.2), (1.0, 0.2, 0.2), (5.0, 0.2, 0.2), (7.0, 1.0, 1.0), (22.6, 0.2, 0.2)]
+ok   the v2 record is plain JSON (it saves and loads as it is)
+ok   a saved ledger with NaN and Infinity in it is made sane on the next beat (banks [0.976946, 0.977123, 0.0])
+ok   the hive's own counters (faces) stay its v1 keys; knowledge goes to study (study/learn); a stray key banks nothing, and is said (1)
+ok   nothing went wrong ([])
+ok   the suite ran in 1.89 s of the processor (< 3 s on a quiet machine, this one 1.00 times as slow; 2.05 s by the clock on the wall)
+
+ALL OK
+######## rc=0 2s  tests/test_hollow_economy.py
+######## tests/test_hollow_kind.py --live
+skip berth: U5: its module names no fx of its own
+skip berth: U9: it has no session clock: nobody's end to look at
+skip berth: U-E: its row makes nothing and eats nothing
+skip berth: U-S: a place of recovery: the floor never eases one, and its row has no stops
+skip berth: U-W: no will flag: nothing she does of herself reaches the machine
+skip berth: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip berth: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip berth: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   berth (seed 1505862270): 65 ok, 0 failed, 8 skipped, 0.9 s
+skip frame: U4: 'cold' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip frame: U5 U-E: gems: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip frame: U5 U-E: lumen: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip frame: U9: it has no session clock: nobody's end to look at
+skip frame: U-S: at its stop, body.blood_loss >= 0.32, it goes on with her: med.plasma from 0.0003 to 0.0069, to 0.0003 without the machine - an old kind: v1's own way with her at the end of her strength
+skip frame: U-S: at its stop, body.consciousness < 0.3, it goes on with her: body.thirst from 0.1514 to 0.1935, to 0.1730 without the machine; med.plasma from 0.0017 to 0.0737, to 0.0017 without the machine - an old kind: v1's own way with her at the end of her strength
+skip frame: U-W: no will flag: nothing she does of herself reaches the machine
+skip frame: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip frame: U-M: faint, cold: not reached by the generic scenes (an old kind: test_hollow_captive_mind.py sec_modes)
+skip frame: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip frame: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   frame (seed 1702742727): 84 ok, 0 failed, 13 skipped, 1.8 s
+skip cocoon: U4: 'crack' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip cocoon: U5 U-E: geodes: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip cocoon: U5: fx hollow_crack is named in its module and never sent in 19 scenes - an old kind: its own suite brings it on
+skip cocoon: U-S: once a player's hand has stopped it, it goes on with her: med.bone from 0.9983 to 0.9843, to 0.9983 without the machine - an old kind: v1's own way with her at the end of her strength
+skip cocoon: U-W: no will flag: nothing she does of herself reaches the machine
+skip cocoon: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip cocoon: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip cocoon: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   cocoon (seed 450982425): 75 ok, 0 failed, 9 skipped, 1.2 s
+skip loom: U3: med.strain rose to 1.0000; its cap is 0.85 - an old kind: nothing in it stops there, its Keepers take her out at that mark (exit [{'any': [[['med.strain', '>=', 0.6]], [['body.energy', '<', 0.12]]]}])
+skip loom: U5 U-E: plates: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip loom: U5 U-E: silk: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip loom: U5 U-E: lumen: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip loom: U-E: crowns: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+skip loom: U-S: once a player's hand has stopped it, it goes on with her: med.strain from 0.0030 to 0.0280, to 0.0030 without the machine - an old kind: v1's own way with her at the end of her strength
+skip loom: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip loom: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip loom: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   loom (seed 807368473): 86 ok, 0 failed, 12 skipped, 1.1 s
+skip memory: U4: 'taken_face' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip memory: U5 U-E: faces: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip memory: U9: at the end of 1 session the kind itself reads 2 and writes 2 (1 out; with the framework's 2 and 2) - an old kind: its own bg reads and writes the record too (background.io: WP-21)
+skip memory: U-W: shield 1.0 against 0.0: made faces 0 against 1, x 0.000; reads says x (1 - 0.7 shield), x 0.3 - an old kind: v1 puts it on a random draw or on what it hands on in its own way
+skip memory: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip memory: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip memory: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   memory (seed 1236199937): 69 ok, 0 failed, 8 skipped, 0.9 s
+skip cradle: U2: med.hush: the worst woman has nothing of it to mend
+skip cradle: U4: 'pulse' never came in the generic scenes (an old kind: test_hollow_captive_mind.py brings it on)
+skip cradle: U9: it has no session clock: nobody's end to look at
+skip cradle: U-S: a place of recovery: the floor never eases one, and its row has no stops
+skip cradle: U-W: no will flag: nothing she does of herself reaches the machine
+skip cradle: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip cradle: U-M: wake_panic: not reached by the generic scenes (an old kind: test_hollow_captive_mind.py sec_modes)
+skip cradle: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip cradle: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   cradle (seed 1584024674): 81 ok, 0 failed, 9 skipped, 1.5 s
+skip organ: U2: body.pain moved +0.0265 in 1.00 gh; the row documents no such field (med={"hoarse": {"cap": 0.85, "in": 0.06}}) - an old kind: its row names v1's table only
+skip organ: U3: med.hoarse rose to 1.0000; its cap is 0.85 - an old kind: nothing in it stops there, its Keepers take her out at that mark (exit [[['med.hoarse', '>=', 0.85]]])
+skip organ: U4: no word of its own: its module sends none of captive_mind.EVENTS
+skip organ: U5 U-E: reach: an old kind hands its goods on in its own way (logistics.put: WP-21)
+skip organ: U9: it has no session clock: nobody's end to look at
+skip organ: U-S: once a player's hand has stopped it, it goes on with her: med.hoarse from 0.0036 to 0.0336, to 0.0036 without the machine - an old kind: v1's own way with her at the end of her strength
+skip organ: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip organ: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip organ: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   organ (seed 736924250): 69 ok, 0 failed, 10 skipped, 0.8 s
+skip dynamo: U2: body.pain moved +0.1042 in 1.00 gh; the row documents no such field (med={"strain": {"cap": 0.85, "in": 0.07}}) - an old kind: its row names v1's table only
+skip dynamo: U3: med.strain rose to 1.0000; its cap is 0.85 - an old kind: nothing in it stops there, its Keepers take her out at that mark (exit [{'any': [[['med.strain', '>=', 0.6]], [['body.energy', '<', 0.12]]]}])
+skip dynamo: U-E: crowns: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+skip dynamo: U-S: at its stop, body.energy < 0.08, it goes on with her: med.strain from 0.0042 to 0.1092, to 0.0042 without the machine - an old kind: v1's own way with her at the end of her strength
+skip dynamo: U-S: once a player's hand has stopped it, it goes on with her: med.strain from 0.0042 to 0.0392, to 0.0042 without the machine - an old kind: v1's own way with her at the end of her strength
+skip dynamo: U-W: resist changes nothing of the machine or of her in an hour (reads: her own legs fought (her gait; no rate reads it in v1)) - an old kind: v1's own way with her will
+skip dynamo: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip dynamo: U-M: stumble: not reached by the generic scenes (an old kind: test_hollow_captive_mind.py sec_modes)
+skip dynamo: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip dynamo: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   dynamo (seed 1135183744): 86 ok, 0 failed, 10 skipped, 2.1 s
+skip maw: U5: no file under web/js names hollow_maw: nobody will see it - an old kind: v1's client never drew it
+skip maw: U9: 47.6 game hours out of the world: the kind itself reads 2 records and writes 2 (1 were let out in it) - an old kind: its own bg reads and writes the record too (background.io: WP-21)
+skip maw: U9: it has no session clock: nobody's end to look at
+skip maw: U-E: its row makes nothing and eats nothing
+skip maw: U-W: no will flag: nothing she does of herself reaches the machine
+skip maw: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip maw: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip maw: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   maw (seed 1276849342): 69 ok, 0 failed, 8 skipped, 0.5 s
+skip vine: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip vine: U4: it holds nobody: no word of it reaches anyone
+skip vine: U-W: no will flag: nothing she does of herself reaches the machine
+skip vine: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip vine: MIND: it holds nobody: no mind
+skip vine: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   vine (seed 808087949): 31 ok, 0 failed, 14 skipped, 0.1 s
+skip echo: U5: its module names no fx of its own
+skip echo: U-E: voices: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+skip echo: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip echo: MIND: what its row says of its mind: an old kind's is captive_mind's own branch (test_hollow_minds2.py M4)
+skip echo: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   echo (seed 2110810524): 68 ok, 0 failed, 5 skipped, 0.8 s
+skip skinvat: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip skinvat: U4: it holds nobody: no word of it reaches anyone
+skip skinvat: U5: fx hollow_mask is named in its module and never sent in 0 scenes - an old kind: its own suite brings it on
+skip skinvat: U-E: faces, lumen: an old fixture, at work only now and then (economy.V1_ACTIVE)
+skip skinvat: U-W: no will flag: nothing she does of herself reaches the machine
+skip skinvat: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip skinvat: MIND: it holds nobody: no mind
+skip skinvat: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   skinvat (seed 173644724): 27 ok, 0 failed, 16 skipped, 0.1 s
+skip rest: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip rest: U4: it holds nobody: no word of it reaches anyone
+skip rest: U5: its module names no fx of its own
+skip rest: U8: nothing of it runs out of the world (no work, no bg)
+skip rest: U-E: ichor: an old fixture, at work only now and then (economy.V1_ACTIVE)
+skip rest: U-W: no will flag: nothing she does of herself reaches the machine
+skip rest: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip rest: MIND: it holds nobody: no mind
+skip rest: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   rest (seed 1949688564): 25 ok, 0 failed, 17 skipped, 0.1 s
+skip nexus: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip nexus: U4: it holds nobody: no word of it reaches anyone
+skip nexus: U5: its module names no fx of its own
+skip nexus: U8: nothing of it runs out of the world (no work, no bg)
+skip nexus: U-E: its row makes nothing and eats nothing
+skip nexus: U-W: no will flag: nothing she does of herself reaches the machine
+skip nexus: U-C: wall: no hook 'wall' of nexus, and the generic one is in chores.py (WP-23), which the game does not have yet
+skip nexus: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip nexus: MIND: it holds nobody: no mind
+skip nexus: OWN: one of the 14 old kinds: its own checks are test_hollow_body_devices.py's and test_hollow_work_devices.py's
+ok   nexus (seed 214448986): 23 ok, 0 failed, 18 skipped, 0.1 s
+skip tally: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip tally: U4: it holds nobody: no word of it reaches anyone
+skip tally: U-E: census: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+skip tally: U-W: no will flag: nothing she does of herself reaches the machine
+skip tally: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip tally: MIND: it holds nobody: no mind
+ok   tally (seed 849030575): 143 ok, 0 failed, 14 skipped, 1.2 s
+skip carillon: U2 U3 U7 U9 U-S U-M G1 G4 G5: it holds nobody
+skip carillon: U4: it holds nobody: no word of it reaches anyone
+skip carillon: U-E: sap: the row eats 0.002 a game hour and nothing was drawn in one: a use by the event (its own checks count it)
+skip carillon: U-W: no will flag: nothing she does of herself reaches the machine
+skip carillon: U-C: the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip carillon: MIND: it holds nobody: no mind
+ok   carillon (seed 583726451): 118 ok, 0 failed, 14 skipped, 0.9 s
+16 kinds: 1119 ok, 0 failed, 185 skipped, 14.0 s of CPU
+######## rc=0 6s  tests/test_hollow_kind.py --live
+# rc=0  13s (after 0s in the queue)

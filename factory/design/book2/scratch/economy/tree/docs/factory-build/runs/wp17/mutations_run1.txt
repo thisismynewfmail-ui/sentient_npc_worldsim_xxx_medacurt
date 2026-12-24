@@ -1,0 +1,22 @@
+# hrun wp17 heavy 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp17/mutate.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp17/mut
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17  start 2026-12-18T03:45:47+00:00
+M1 landings ignore the I/O budget                          rc=1  1 FAIL  FAIL B3: the 30 land at most 4 a beat - [30, 0, 0, 0, 0, 0, 0, 0, 0, 0] - the records counted where 
+M2 the queue ignores the I/O budget                        rc=0  0 FAIL  -- NOT CAUGHT --
+M3 no round robin (the same slice every beat)              rc=1  6 FAIL  FAIL B1: a near beat works ceil(83 / 20) = 5 devices ([5]), each again within 20 clock s (longest wa
+M4 the slice half the size                                 rc=1  3 FAIL  FAIL B1: a near beat works ceil(83 / 20) = 5 devices ([3]), each again within 20 clock s (longest wa
+M5 a new device's clock starts a day back                  rc=1  1 FAIL  FAIL B2: a game day of 1 s beats, 5 of 83 devices a beat, = every device every beat within 1 % - 266
+M6 her clock does not stop at her ETA                      rc=1  1 FAIL  FAIL B3: the 30 land at most 4 a beat - [4, 4, 4, 4, 4, 4, 4, 2, 0, 0] - the records counted where t
+M7 a move may land on a dark deck                          rc=1  1 FAIL  FAIL B4: deck 2 dark when the moves came due: one went to her fallback on a lit deck (h1:bx_press:80
+M8 minors and men may be moved                             rc=1  1 FAIL  FAIL B4: refused - {'minor': {'id': 'kid', 'to': 'h1:berth:802', 'slot': 0, 'why': 'move', 'eta': 57
+M9 no order when she came into the world first             rc=1  3 FAIL  FAIL B4: she came into the world before her move landed: an order for a Keeper (to, prio, fb, slot, 
+M10 no slot reserved                                       rc=1  2 FAIL  FAIL B3: 30 moves planned (all due), each slot reserved for its woman (dev['res']); nobody else's mo
+M11 reservations never lifted                              rc=1  1 FAIL  FAIL B4: 5.8's rule: a lower-prio order for her is refused, a higher one replaces the order; the slo
+M12 the moves message ignores the deck                     rc=1  2 FAIL  FAIL MSG: {t: 'hollow', kind: 'moves', hive, list: [{nid, lk, legs: [{from, to, deck, t0, t1}]}]} - 
+M13 no steps on a long turn                                rc=1  1 FAIL  FAIL EQ: near = remote (120 s): every stock, output and session within 1 %; the power ledger within 
+M14 bg before work (the stub's order lost)                 rc=1  3 FAIL  FAIL B2: a game day of 1 s beats, 5 of 83 devices a beat, = every device every beat within 1 % - 266
+M15 near only inside the bounds                            rc=1  2 FAIL  FAIL B1: near within the bounds + 60 blocks, far within 1,000, remote beyond, by the horizontal dist
+M16 a failing woman to a working kind                      rc=0  0 FAIL  -- NOT CAUGHT --
+M17 the mending read and written at once, not queued       rc=1  1 FAIL  FAIL B3: a failing woman's mending in a Hush Cradle goes through the queue (queued False; the cursor
+M18 the old place not worked to the ETA before the landing rc=1  3 FAIL  FAIL EQ: near = remote (120 s): every stock, output and session within 1 %; the power ledger within 
+caught 16 of 18
+# rc=0  1002s

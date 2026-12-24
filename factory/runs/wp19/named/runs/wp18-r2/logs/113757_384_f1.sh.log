@@ -1,0 +1,31 @@
+# hrun wp18-r2 light 1200 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/f1.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T11:37:58+00:00
+# start 2026-12-23T11:39:15+00:00 on light1
+== the threads, put in / settled / let go, both stand cells (deepest px in her head, frames over 0.6)
+['v1 stand', 1.5, {'before': [-9, 0], 'enter': [-0.26, 0], 'settled': [-0.22, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.6, {'before': [-9, 0], 'enter': [-0.33, 0], 'settled': [-0.22, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.67, {'before': [-9, 0], 'enter': [-0.31, 0], 'settled': [-0.24, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.8, {'before': [-9, 0], 'enter': [-0.32, 0], 'settled': [-0.21, 0], 'leave': [-9, 0]}, []]
+['v1 stand', 1.92, {'before': [-9, 0], 'enter': [-0.34, 0], 'settled': [-0.21, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.5, {'before': [-9, 0], 'enter': [-0.28, 0], 'settled': [-0.24, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.6, {'before': [-9, 0], 'enter': [-0.26, 0], 'settled': [-0.19, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.67, {'before': [-9, 0], 'enter': [-0.32, 0], 'settled': [-0.22, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.8, {'before': [-9, 0], 'enter': [-0.31, 0], 'settled': [-0.2, 0], 'leave': [-9, 0]}, []]
+['v2 stand', 1.92, {'before': [-9, 0], 'enter': [-0.34, 0], 'settled': [-0.26, 0], 'leave': [-9, 0]}, []]
+== tether.js's own suite, patched
+32:ok   a rope for every lead (none for a collar's chain), frame, crowned worker and memory loom (none for a loom worker with no crown, none for a crowned woman whose device declares no socket) (['c10:crown', 'c11:crown', 'c1:lead', 'c2:lead', 'c4:lead', 'c5:feed', 'c6:crown', 'c7:crown', 'c8:filaments'])
+33:ok   three tow tethers, two feed tubes, two crown cables to the loom, one to the axle, one each to the stair's and the galley's sockets, ten contact filaments on the memory loom and no needle ({'tow-tether': 3, 'feed-tube': 2, 'crown-cable': 5, 'memory-filament': 10})
+34:ok   the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has not come down onto her (audit D4) ({'off': 1.2471257166274397e-06, 'deep': 0.01339901194887716, 'n': 10, 'waiting': 0})
+39:ok   while the crowd draws her far off (her model hidden for it) her feed tubes and crown cables hide with her model; her model back, they are back (hidden {'tow-tether': 3, 'feed-tube': 0, 'crown-cable': 3, 'memory-filament': 10}; back {'tow-tether': 3, 'feed-tube': 2, 'crown-cable': 5, 'memory-filament': 10})
+41:ok   a lead or a hold dropped from the snapshot frees its rope at once; out of range it is hidden ({'keys': ['c10:crown', 'c11:crown', 'c2:lead', 'c4:lead', 'c6:crown', 'c7:crown', 'c8:filaments'], 'names': {'tow-tether': 2, 'crown-cable': 5, 'memory-filament': 0}})
+== the same suite, tether.js as it is
+34:FAIL the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has not come down onto her (audit D4) ({'off': 0.3874104279438374, 'deep': 0.6917778463924691, 'n': 10, 'waiting': 10})
+== not waiting for the ring to be on her
+34:FAIL the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has not come down onto her (audit D4) ({'off': 1.2471257166274397e-06, 'deep': 0.01339901194887716, 'n': 10, 'waiting': 10})
+== the threads' ends at the scalp, 8 px
+34:FAIL the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has not come down onto her (audit D4) ({'off': 1.6194020505955198e-06, 'deep': 0.16792566636058837, 'n': 10, 'waiting': 0})
+== 3 % of slack, set within 2 cm
+34:FAIL the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has not come down onto her (audit D4) ({'off': 1.2471257166274397e-06, 'deep': 0.10236672794144397, 'n': 10, 'waiting': 0})
+== the ring's own radius not used
+34:FAIL the memory filaments hang from the loom's own ring (haloOf) and rest on her hair: no point of them in her head, none while the ring has not come down onto her (audit D4) ({'off': 0.06400027399005903, 'deep': 0.06545840992647811, 'n': 10, 'waiting': 0})
+# rc=0  75s (after 77s in the queue)

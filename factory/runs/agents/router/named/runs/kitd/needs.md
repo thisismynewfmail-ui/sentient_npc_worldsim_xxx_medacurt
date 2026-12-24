@@ -11,3 +11,6 @@
 9. **Red in factory-next without me as well**: `test_hollow_growth` U6 (two) and W1 (six), `test_hollow_ground --days` (two), `hivetwin --self-test` (the power cut lever), `test_hollow_background` (twelve, as before my work), `test_hollow_cantor2` (A12's time and the run's).
 10. **For the Drover's builder.** With its own files over my branch, `test_hollow_safety.py --unit` finds `dev_drover.py:84 (legs_of)` and `:868 (_legs)` touching body parts directly: they must go by `devices.body_parts` / `body_part`.
 11. **For the handbook (01_server.md).** `temp_band`: within 35.5 to 39.0 C (`kindspec.TEMP_LIMITS`), refused otherwise.
+
+12. **For the builders of the Murmur Shell and the Mimic Glass.** `murmur` exit[1] asks `dev.proc.restless`, `mimic` exit[0] asks `dev.st.rec`: neither can fire (LESSON 140). The log names it once the kind is live. When both are cured the note in `devices.register` can become a refusal.
+13. **Red on factory-next d219a82a without my last commits as well** (this replaces 8 and 9): `test_hollow_ground` days, six lines (banks down to 0.50; the looms at 0 and 5 of 37 looks, the wheel at 10 and 16); `test_hollow_background` B6's times and its own run time.

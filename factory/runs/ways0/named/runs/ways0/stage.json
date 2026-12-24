@@ -6,7 +6,8 @@
    "id": "ways0",
    "title": "WAYS0 The works' stubs",
    "notes": true,
-   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver by READY.md the moment it is green: nine builders on eight machines wait for these stubs right now, so that comes before everything else."
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver by READY.md the moment it is green: nine builders on eight machines wait for these stubs right now, so that comes before everything else. FIRST read runs/ways0/from_coordinator_dec24.md (newer than every other note): the new base, the content rules v2 and the speed rules.",
+   "rounds": 2
   }
  },
  "id": "ways0",
@@ -25,7 +26,7 @@
  ],
  "post": false,
  "branch": "fp/ways0",
- "head": "d40972a0cbd7dd98b2636b8c6b84fb6a6c581c10",
- "uncommitted": 0,
- "as_of": "2026-12-23T23:49Z"
+ "head": "9f135b5920b87e9de7d135e3ce2e00de0ebfcea5",
+ "uncommitted": 18,
+ "as_of": "2026-12-24T00:05Z"
 }

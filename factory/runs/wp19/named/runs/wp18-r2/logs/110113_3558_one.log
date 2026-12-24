@@ -1,0 +1,39 @@
+# hrun wp18-r2 timed 600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/one.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2 all
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T11:01:13+00:00
+# start 2026-12-23T11:01:55+00:00 on heavy01
+ok   a kind for every hdev_ block of the registry: the 14 of today, the 33 new (stubs until their waves), the synthetic (50; missing [])
+ok   every kind has tier, lod, demo, view, detail, cam and budget (all)
+ok   every holding kind has as many seats as the server's slots (all)
+ok   every holding kind's pose is in HOLD_KINDS and is the server's hold.k (all)
+ok   every kind's budget fits its class (CLIENT 0.4: hero 14/4/30k, standard 9/4/14k, row 7/4/8k, fixture 10/4/14k) (all)
+ok   every published st key has a reader and every key read is published ([]; [])
+ok   no live kind is still a stub ([])
+ok   every SOUNDING entry is a kind ([])
+ok   the client half of the word scans over the renderer's own files (strings; 'caul' and 'womb' anywhere) ([])
+ok   every kind builds and runs occupied, empty, broken, growing, dormant, faulty, failing, near, far and in the beacon tier ([])
+ok   every kind is built near and drawn in its far tier between its radii ([])
+ok   every kind near (occupied, with her attachments) within its budget - a batched kind's own draws, its body the batch's ([])
+ok   every kind far within its far draws (<= 4, <= 2 of its own when batched) ([])
+ok   the far model's triangles at most 40 % of the near ones ([])
+ok   static vertices within the class (20k, hero 32k), the far part within 6k ([])
+FAIL frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) ([])
+ok   in the beacon tier a kind draws only its beacons ([])
+     near / far (draws, triangles; batched: + the batch's): berth 7/2 6046/896, frame 7/2 7950/1742, cocoon 3/1 2958/726, loom 2/0 3026/608, memory 14/4 3122/770, cradle 8/4 8350/2228, organ 6/3 5464/1188, dynamo 7/4 21824/5464, maw 7/3 6516/1514, echo 8/4 4736/1484, vine 7/3 2630/780, skinvat 7/4 4836/664, rest 0/0 3292/786, nexus 4/4 2096/736
+     frame() ms a device (warm): berth 0.0000, frame 0.0000, cocoon 0.0000, loom 0.0000, memory 0.0000, cradle 0.0000, organ 0.0000, dynamo 0.0000, maw 0.0000, echo 0.0000, vine 0.0000, skinvat 0.0000, rest 0.0000, nexus 0.0000
+ok   the steady scene: 56 of 56 devices built, 12 batches
+ok   no THREE object and no typed array made in 600 frames with power, states and Looks flipping ({'three': 0, 'typed': 0, 'by': {}, 'builtAll': 56, 'total': 56, 'batches': 12})
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/one.py", line 15, in <module>
+    exec(compile(src, path, "exec"), {"__name__": "__main__", "__file__": path})
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2/tests/test_hollow_factory_client.py", line 1636, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2/tests/test_hollow_factory_client.py", line 1350, in main
+    judge(res)
+    ~~~~~^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2/tests/test_hollow_factory_client.py", line 1448, in judge
+    h = Hp["alloc"]
+        ~~^^^^^^^^^
+KeyError: 'alloc'
+# rc=1  45s (after 42s in the queue)

@@ -1,0 +1,227 @@
+diff --git a/tests/hollow_halls_bare.mjs b/tests/hollow_halls_bare.mjs
+new file mode 100644
+index 00000000..de02fdf3
+--- /dev/null
++++ b/tests/hollow_halls_bare.mjs
+@@ -0,0 +1,221 @@
++// "No bare room" (the owner: no empty box rooms, every one must be amazing), for tests/hollow_halls_judge.mjs: how much of what one
++// sees of a room is plain wall, floor or ceiling. In every room of the plan three pictures are taken at eye height, with the game's
++// own field of view - as one comes in, from the far end, from the middle - each as a grid of looks, every look followed to the first
++// thing it meets: a triangle of the halls' architecture, a device, a pipe, a tank, a plate, a block. A look that ends on a full block's
++// face is plain when nothing breaks that face up: no step, pillar or shallow niche of the blocks and nothing standing or hanging within
++// NEAR of the place, and nothing else in front of it right beside it in the picture. The far wall of a neighbour room counts as
++// well as the room's own: it is what one sees.
++//
++// Told per room in parts of the picture (0..1): {all, wall, floor, ceiling, worst: the plainest of the three pictures, from: where that
++// one is taken}. Rooms nobody can stand in are left out. `rooms` (LIMIT) says what the judge refuses, and why these numbers.
++const EYE = 1.62, FAR = 64, GRID = [64, 36];          // (the looks of a picture: 2 degrees apart)
++const NEAR = 1.0, HALF = 0.5;                          // m: what breaks a face up; the side of the cells things are remembered in
++const DEEP = 3;                                        // blocks: a step at least so deep is another wall, or a way out: no relief
++// the kinds of room that are ways, not places to be
++export const BETWEEN = ['throat', 'spoke', 'stair', 'shaft', 'corridor', 'alcove'];
++
++const RING = [0.5, 1].flatMap((r) => Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4) * r * NEAR, Math.sin(i * Math.PI / 4) * r * NEAR]));
++const OPEN = 0, FACE = 1, THING = 2;                   // what a block is to a look: nothing, a plain face, a thing
++
++// everything a look can meet: the blocks, the triangles, the shapes the judge keeps for devices, pipes, capsules, tanks and plates
++class Scene {
++  // things: the judge's reasons (numbers) whose shapes are drawn
++  constructor(K, D, meshes, things, airy) {
++    this.K = K; this.D = D; this.things = things;
++    this.kind = new Uint8Array(65536).fill(OPEN);
++    for (const b of D.reg.blocks) if (b.name !== 'air' && b.shape !== 'none') this.kind[b.id] = b.shape === 'cube' && b.solid && b.opaque && !b.light && !b.name.startsWith('hdev_') ? FACE : b.name === 'water' ? OPEN : THING;
++    this._triangles(meshes, airy);
++    this._cells();
++    this._marks();
++  }
++  block(x, y, z) {
++    if (y < 0 || y > 127) return OPEN;
++    const c = this.D.chunks.get((x >> 4) + ',' + (z >> 4));
++    return c ? this.kind[c.ids[(((x & 15) << 4) | (z & 15)) * 128 + y]] : y <= this.K.P.surf ? FACE : OPEN;
++  }
++  _triangles(meshes, airy) {
++    const { Matrix4 } = this.K.M.THREE, m4 = new Matrix4(), q = new Matrix4();
++    let n = 0;
++    const L = meshes.filter((m) => m.isMesh && m.geometry.attributes.position && !airy(m)).map((m) => {
++      const g = m.geometry, i = g.index ? g.index.array : null, all = i ? i.length : g.attributes.position.count, from = Math.max(0, g.drawRange.start || 0), to = Math.min(all, from + (Number.isFinite(g.drawRange.count) ? g.drawRange.count : all));
++      const copies = m.isInstancedMesh ? m.count : 1; n += Math.floor((to - from) / 3) * copies;
++      return { m, i, from, to, copies };
++    });
++    const T = this.T = new Float32Array(n * 9); let t = 0;
++    for (const { m, i, from, to, copies } of L) {
++      m.updateWorldMatrix(true, false);
++      const A = m.geometry.attributes.position, P = A.array, st = A.isInterleavedBufferAttribute ? A.data.stride : A.itemSize, off = A.isInterleavedBufferAttribute ? A.offset : 0;
++      for (let k = 0; k < copies; k++) {
++        m4.copy(m.matrixWorld);
++        if (m.isInstancedMesh) { m.getMatrixAt(k, q); m4.multiply(q); }
++        const E = m4.elements;
++        for (let j = from; j + 2 < to; j += 3) for (let v = 0; v < 3; v++) {
++          const a = (i ? i[j + v] : j + v) * st + off, x = P[a], y = P[a + 1], z = P[a + 2];
++          T[t++] = E[0] * x + E[4] * y + E[8] * z + E[12]; T[t++] = E[1] * x + E[5] * y + E[9] * z + E[13]; T[t++] = E[2] * x + E[6] * y + E[10] * z + E[14];
++        }
++      }
++    }
++    this.n = Math.floor(t / 9);
++  }
++  // the triangles by the cells their boxes touch: of cell i those numbered at[i] .. at[i + 1] in `list`
++  _cells() {
++    const { K, T } = this, at = new Int32Array(K.nx * K.ny * K.nz + 1);
++    const each = (f) => {
++      for (let t = 0; t < this.n; t++) {
++        const o = t * 9, x0 = Math.floor(Math.min(T[o], T[o + 3], T[o + 6])), x1 = Math.floor(Math.max(T[o], T[o + 3], T[o + 6])), y0 = Math.floor(Math.min(T[o + 1], T[o + 4], T[o + 7])), y1 = Math.floor(Math.max(T[o + 1], T[o + 4], T[o + 7]));
++        const z0 = Math.floor(Math.min(T[o + 2], T[o + 5], T[o + 8])), z1 = Math.floor(Math.max(T[o + 2], T[o + 5], T[o + 8]));
++        if (!((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) < 20000)) continue;                    // (junk: the judge tells of it elsewhere)
++        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) { const i = K.idx(x, y, z); if (i >= 0) f(i, t); }
++      }
++    };
++    each((i) => { at[i + 1]++; });
++    for (let i = 1; i < at.length; i++) at[i] += at[i - 1];
++    const list = new Int32Array(at[at.length - 1]), fill = at.slice();
++    each((i, t) => { list[fill[i]++] = t; });
++    this.at = at; this.list = list;
++  }
++  // where something stands, in cells of half a metre: what breaks up the face behind it
++  _marks() {
++    const { K, T } = this;
++    this.mx = K.nx * 2; this.mz = K.nz * 2; this.M = new Uint8Array(this.mx * this.mz * 256);
++    const mark = (x, y, z) => { const i = this.cell(x, y, z); if (i >= 0) this.M[i] = 1; };
++    for (let t = 0; t < this.n; t++) {
++      const o = t * 9; let l = 0;
++      for (let a = 0; a < 3; a++) { const b = o + a * 3, c = o + ((a + 1) % 3) * 3; l = Math.max(l, Math.abs(T[b] - T[c]), Math.abs(T[b + 1] - T[c + 1]), Math.abs(T[b + 2] - T[c + 2])); }
++      const n = l < 1e3 ? Math.max(1, Math.ceil(l / 0.4)) : 0;
++      for (let p = 0; p <= n && n; p++) for (let q = 0; q <= n - p; q++) { const u = p / n, v = q / n, w = 1 - u - v; mark(T[o] * w + T[o + 3] * u + T[o + 6] * v, T[o + 1] * w + T[o + 4] * u + T[o + 7] * v, T[o + 2] * w + T[o + 5] * u + T[o + 8] * v); }
++    }
++    const did = new Set();
++    for (const L of K.S.values()) for (const s of L) {
++      if (did.has(s) || !this.things.has(s.w)) continue;
++      did.add(s);
++      if (s.b) { for (let x = s.b[0] + 0.05; x < s.b[3]; x += HALF) for (let y = s.b[1] + 0.05; y < s.b[4]; y += HALF) for (let z = s.b[2] + 0.05; z < s.b[5]; z += HALF) mark(x, y, z); }
++      else if (s.a) { const n = Math.ceil(Math.hypot(...s.d) / 0.4), r = Math.sqrt(s.r2) * 0.8; for (let i = 0; i <= n; i++) { const p = s.a.map((v, j) => v + s.d[j] * i / (n || 1)); for (const [a, b, c] of [[0, 0, 0], [r, 0, 0], [-r, 0, 0], [0, r, 0], [0, -r, 0], [0, 0, r], [0, 0, -r]]) mark(p[0] + a, p[1] + b, p[2] + c); } }
++    }
++    for (const c of this.D.chunks.values()) for (let i = 0; i < c.ids.length; i++) if (this.kind[c.ids[i]] === THING) { const x = c.cx * 16 + (i >> 11), z = c.cz * 16 + ((i >> 7) & 15), y = i & 127; mark(x + 0.5, y + 0.5, z + 0.5); mark(x + 0.5, y + 0.1, z + 0.5); }
++  }
++  cell(x, y, z) {
++    const i = Math.floor((x - this.K.x0) * 2), k = Math.floor((z - this.K.z0) * 2), j = Math.floor(y * 2);
++    return i >= 0 && k >= 0 && j >= 0 && i < this.mx && k < this.mz && j < 256 ? (i * this.mz + k) * 256 + j : -1;
++  }
++  // the first thing a look from o along d (a unit) meets: its distance in this.t; what it is; for a face the axis it looks along (this.n0:
++  // 0 x, 1 y, 2 z) and to which side (this.n1)
++  look(o, d) {
++    const p = [Math.floor(o[0]), Math.floor(o[1]), Math.floor(o[2])], s = d.map((v) => (v > 0 ? 1 : -1)), inv = d.map((v) => (Math.abs(v) < 1e-9 ? Infinity : Math.abs(1 / v)));
++    const next = p.map((v, i) => (inv[i] === Infinity ? Infinity : (s[i] > 0 ? v + 1 - o[i] : o[i] - v) * inv[i]));
++    let best = Infinity, t = 0, axis = -1;
++    while (t < FAR) {
++      const kind = this.block(p[0], p[1], p[2]), i = this.K.idx(p[0], p[1], p[2]);
++      if (best <= t) break;
++      if (kind === FACE && axis >= 0) { this.t = t; this.n0 = axis; this.n1 = -s[axis]; return FACE; }
++      const out = Math.min(next[0], next[1], next[2]);
++      if (kind === THING) best = Math.min(best, (t + out) / 2);
++      if (i >= 0) {
++        for (let k = this.at[i]; k < this.at[i + 1]; k++) { const h = this._tri(this.list[k] * 9, o, d); if (h > 0.02 && h < best) best = h; }
++        if (this.K.F[i] & 2) best = Math.min(best, (t + out) / 2);
++        if (this.K.F[i] & 8) for (const q of this.K.S.get(i)) if (this.things.has(q.w)) { const h = q.b ? slab(q.b, o, d) : q.a ? tube(q, o, d) : Infinity; if (h > 0.02 && h < best) best = h; }
++      }
++      if (best <= out) break;
++      axis = next[0] < next[1] ? (next[0] < next[2] ? 0 : 2) : next[1] < next[2] ? 1 : 2;
++      t = next[axis]; next[axis] += inv[axis]; p[axis] += s[axis];
++    }
++    this.t = best;
++    return best < FAR ? THING : OPEN;
++  }
++  _tri(o, p, d) {
++    const T = this.T, ax = T[o], ay = T[o + 1], az = T[o + 2], ex = T[o + 3] - ax, ey = T[o + 4] - ay, ez = T[o + 5] - az, fx = T[o + 6] - ax, fy = T[o + 7] - ay, fz = T[o + 8] - az;
++    const hx = d[1] * fz - d[2] * fy, hy = d[2] * fx - d[0] * fz, hz = d[0] * fy - d[1] * fx, det = ex * hx + ey * hy + ez * hz;
++    if (det > -1e-12 && det < 1e-12) return Infinity;
++    const sx = p[0] - ax, sy = p[1] - ay, sz = p[2] - az, u = (sx * hx + sy * hy + sz * hz) / det;
++    if (u < 0 || u > 1) return Infinity;
++    const qx = sy * ez - sz * ey, qy = sz * ex - sx * ez, qz = sx * ey - sy * ex, v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
++    return v < 0 || u + v > 1 ? Infinity : (fx * qx + fy * qy + fz * qz) / det;
++  }
++  // whether anything breaks up the face a look has met at q (axis n0, its open side n1): something marked within NEAR of the place, beside it
++  // or before it; the blocks themselves standing out or falling back by less than DEEP
++  broken(q, n0, n1) {
++    const u = (n0 + 1) % 3, v = (n0 + 2) % 3, p = [0, 0, 0];
++    for (const h of [0.25, 0.75]) for (let i = -1; i < RING.length; i++) {
++      p[n0] = q[n0] + n1 * h; p[u] = q[u] + (i < 0 ? 0 : RING[i][0]); p[v] = q[v] + (i < 0 ? 0 : RING[i][1]);
++      const c = this.cell(p[0], p[1], p[2]);
++      if (c >= 0 && this.M[c]) return true;
++    }
++    for (const [a, b] of RING) {
++      const deep = (side) => {                                 // (how many blocks are full, or open, from the face on, beside the place)
++        for (let k = 0; k < DEEP; k++) { p[n0] = q[n0] + n1 * side * (k + 0.5); p[u] = q[u] + a; p[v] = q[v] + b; if ((this.block(Math.floor(p[0]), Math.floor(p[1]), Math.floor(p[2])) === FACE) !== side > 0) return k; }
++        return DEEP;
++      };
++      const out = deep(1), back = deep(-1);
++      if ((out > 0 && out < DEEP) || (back > 0 && back < DEEP)) return true;
++    }
++    return false;
++  }
++}
++// a look against a box, against a rod (a from s.a along s.d, r2 thick)
++function slab(b, o, d) {
++  let lo = 0, hi = Infinity;
++  for (let i = 0; i < 3; i++) {
++    if (Math.abs(d[i]) < 1e-9) { if (o[i] < b[i] || o[i] > b[i + 3]) return Infinity; continue; }
++    const p = (b[i] - o[i]) / d[i], q = (b[i + 3] - o[i]) / d[i]; lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q));
++  }
++  return lo <= hi ? lo : Infinity;
++}
++function tube(s, o, d) {
++  const D = s.d, m = o.map((v, i) => v - s.a[i]), dd = D[0] * D[0] + D[1] * D[1] + D[2] * D[2], nd = d[0] * D[0] + d[1] * D[1] + d[2] * D[2], md = m[0] * D[0] + m[1] * D[1] + m[2] * D[2];
++  const mn = m[0] * d[0] + m[1] * d[1] + m[2] * d[2], mm = m[0] * m[0] + m[1] * m[1] + m[2] * m[2], a = dd - nd * nd, b = dd * mn - nd * md, c = dd * (mm - s.r2) - md * md;
++  if (a < 1e-9) return Infinity;
++  const k = b * b - a * c; if (k < 0) return Infinity;
++  const t = (-b - Math.sqrt(k)) / a, w = md + t * nd;
++  return t > 0 && w >= 0 && w <= dd ? t : Infinity;
++}
++
++// where one stands in a room, and where one looks: as one comes in (the walked place nearest a door, toward the middle), from the far end
++// (toward the middle), from the middle (toward the far end)
++export function standings(D, h) {
++  const w = D.keep.walk, b = h.box, L = [], mid = [(b[0] + b[3] + 1) / 2, (b[2] + b[5] + 1) / 2], low = b[1];
++  for (let i = 0; i < w.length; i += 4) if (w[i] >= b[0] && w[i] <= b[3] && w[i + 2] >= b[2] && w[i + 2] <= b[5] && w[i + 1] >= low - 1 && w[i + 1] <= b[4]) L.push([w[i] + 0.5, w[i + 3] + EYE, w[i + 2] + 0.5]);
++  if (!L.length) return [];
++  // (of a room with galleries: its floor, where most of it is walked)
++  const floors = new Map(); for (const p of L) floors.set(Math.round(p[1]), (floors.get(Math.round(p[1])) || 0) + 1);
++  const at = [...floors].sort((p, q) => q[1] - p[1])[0][0], F = L.filter((p) => Math.abs(p[1] - at) < 1), far = (p, q) => Math.hypot(p[0] - q[0], p[2] - q[2]);
++  const best = (f) => F.reduce((p, q) => (f(q) < f(p) ? q : p)), doors = D.keep.doors.flatMap((d) => d.cells.map((c) => [c[0] + 0.5, c[1], c[2] + 0.5])).filter((c) => Math.abs(c[1] + EYE - at) < 2.5);
++  const gate = (p) => doors.reduce((m, c) => Math.min(m, far(p, c)), 1e6), M = [mid[0], 0, mid[1]];
++  const one = best(gate), two = best((p) => -far(p, one)), three = best((p) => far(p, M));
++  const to = (p, q) => (far(p, q) > 2 ? [q[0], p[1], q[2]] : [p[0] + (b[3] - b[0] >= b[5] - b[2] ? 4 : 0), p[1], p[2] + (b[3] - b[0] >= b[5] - b[2] ? 0 : 4)]);
++  return [['as one comes in', one, to(one, M)], ['from the far end', two, to(two, M)], ['from the middle', three, to(three, two)]].map(([name, eye, at_]) => ({ name, eye, at: at_ }));
++}
++
++// one picture: {all, wall, floor, ceiling} as parts of it, and (with `map`) each look as a letter: w f c plain, . not, a space nothing there
++function picture(S, v, fov, map) {
++  const [W, H] = GRID, f = [v.at[0] - v.eye[0], 0, v.at[2] - v.eye[2]], l = Math.hypot(f[0], f[2]) || 1, fx = f[0] / l, fz = f[2] / l, th = Math.tan(fov * Math.PI / 360), tw = th * 16 / 9;
++  const kind = new Uint8Array(W * H), depth = new Float32Array(W * H), ax = new Int8Array(W * H), out = { all: 0, wall: 0, floor: 0, ceiling: 0 }, rows = [];
++  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
++    const a = tw * ((i + 0.5) / W * 2 - 1), u = th * (1 - (j + 0.5) / H * 2), d = [fx - fz * a, u, fz + fx * a], n = Math.hypot(...d), k = j * W + i; d[0] /= n; d[1] /= n; d[2] /= n;
++    kind[k] = S.look(v.eye, d); depth[k] = S.t;
++    if (kind[k] !== FACE) continue;
++    ax[k] = S.n0 === 1 ? S.n1 * 2 : 1;                         // (1 a wall, 2 a floor, -2 a ceiling)
++    if (S.broken([v.eye[0] + d[0] * S.t, v.eye[1] + d[1] * S.t, v.eye[2] + d[2] * S.t], S.n0, S.n1)) ax[k] = 0;
++  }
++  // (a face right beside something nearer in the picture is seen behind it, not by itself)
++  for (let j = 0; j < H; j++) { let row = ''; for (let i = 0; i < W; i++) {
++    const k = j * W + i; let is = kind[k] === FACE && ax[k] !== 0;
++    for (let y = Math.max(0, j - 1); is && y <= Math.min(H - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(W - 1, i + 1); x++) if (kind[y * W + x] === THING && depth[y * W + x] < depth[k]) { is = false; break; }
++    if (is) { out.all++; out[ax[k] === 1 ? 'wall' : ax[k] > 0 ? 'floor' : 'ceiling']++; }
++    row += is ? (ax[k] === 1 ? 'w' : ax[k] > 0 ? 'f' : 'c') : kind[k] === OPEN ? ' ' : '.';
++  } rows.push(row); }
++  for (const k in out) out[k] /= W * H;
++  if (map) out.map = rows;
++  return out;
++}
++
++export function bareRooms(K, D, meshes, { things, airy, halls = null, map = false }) {
++  const S = new Scene(K, D, meshes, things, airy), fov = D.meta.settings.controls.fov || 75, out = {}, r = (v) => +v.toFixed(3);
++  for (const h of K.P.halls) {
++    if (halls && !halls.has(h.id)) continue;
++    const L = standings(D, h).map((v) => ({ ...picture(S, v, fov, map), from: v.name, eye: K.local(v.eye).map((q) => +q.toFixed(1)) }));
++    if (!L.length) continue;
++    const mean = (k) => r(L.reduce((a, p) => a + p[k], 0) / L.length), worst = L.reduce((a, p) => (p.all > a.all ? p : a));
++    out[h.id] = { kind: h.kind, all: mean('all'), wall: mean('wall'), floor: mean('floor'), ceiling: mean('ceiling'), worst: r(worst.all), from: worst.from, at: worst.eye, ...(map ? { maps: L.map((p) => [p.from, ...p.map]) } : {}) };
++  }
++  return out;
++}

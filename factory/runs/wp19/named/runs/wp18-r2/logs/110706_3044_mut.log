@@ -1,0 +1,29 @@
+# hrun wp18-r2 light 3000 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/mut.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/mut
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T11:07:06+00:00
+# start 2026-12-23T11:08:33+00:00 on light3
+base feb1b58 The suite sees a model's origin off to its side, and a batched row that goes with its device
+RED   F2 the old seats, the new suite                                        2 red of its own, 45 s
+         FAIL ... its own seats where the server holds her there (the kind's seats against g.sc, the I-6 agreement: worst 1.9000 m, 0.0000 rad; ['dynamo f0 s0 1.900 m 0.000 rad', 'dynamo f0 s2 1.900 m 0.000 rad', 'dynamo f1 s0 1.900 m 0.000 rad', 'dynamo f1 s2 1.900 m 0.000 rad'])
+         FAIL the hub's crowd: the stand-in of every slot drawn where the server holds her, with the tile it sends today (no g) and with its g (96 slots; worst 1.9000 m, 0.0000 rad; ['dynamo f0 s0 1.900 m 0.000 rad', 'dynamo f0 s2 1.900 m 0.000 rad', 'dynamo f1 s0 1.900 m 0.000 rad', 'dynamo f1 s2 1.900 m 0.000 rad']; [])
+RED   F2 the new seats, the old suite (no walk cells)                        1 red of its own, 32 s
+         FAIL ... its own seats where the server holds her (the kind's seats against g.sc, the I-6 agreement: worst 1.9000 m, 0.0000 rad; ['dynamo f0 s0 1.900 m 0.000 rad', 'dynamo f0 s2 1.900 m 0.000 rad', 'dynamo f1 s0 1.900 m 0.000 rad', 'dynamo f1 s2 1.900 m 0.000 rad'])
+RED   F4 a frozen device not looked at by the crowd (as it was)              2 red of its own, 59 s
+         FAIL ... a device that breaks or grows back is frozen, not who is in it: broken with its slots occupied, broken as it is emptied, growing as it is emptied, emptied - [12, 12, 12, 12] figures before, [12, 12, 0, 0] after; those kept go on breathing (['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'dynamo', 'maw', 'echo'])
+         FAIL ... one taken out of a broken device is drawn in it no longer ([12, 12, 0, 0]), and a live woman too far for her model is drawn in one while she is held there (['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'dynamo', 'maw', 'echo']; then [12, 12, 0, 0])
+RED   F4 only a growing one looked at                                        2 red of its own, 48 s
+         FAIL ... a device that breaks or grows back is frozen, not who is in it: broken with its slots occupied, broken as it is emptied, growing as it is emptied, emptied - [12, 12, 12, 12] figures before, [12, 12, 0, 0] after; those kept go on breathing (['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'dynamo', 'maw', 'echo'])
+         FAIL ... one taken out of a broken device is drawn in it no longer ([12, 12, 0, 0]), and a live woman too far for her model is drawn in one while she is held there (['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'dynamo', 'maw', 'echo']; then [12, 12, 0, 0])
+MISSED F4 only a broken one looked at                                         0 red of its own, 41 s
+RED   F6 the origin turned the wrong way                                     2 red of its own, 49 s
+         FAIL origin: a model's point off to its side stands on its tile's g.ax at every facing - in the batch's rows [0, 3, 0, 3], in a lone device's own meshes [0, 3, 0, 3] (m), its middle with it (0; [])
+         FAIL ... a batched device whose tile's g or facing changes: its row goes with it (3, 3 m off), the others' stay (True)
+RED   F6 the row not moved with its device                                   1 red of its own, 45 s
+         FAIL ... a batched device whose tile's g or facing changes: its row goes with it (5, 5 m off), the others' stay (True)
+RED   F7 only three's form of the ray (as it was)                            2 red of its own, 41 s
+         FAIL picking (CLIENT 3.12): the player's own ray (player.js's _target: origin, dir) finds the dynamo's body and gives its anchor, as {origin, direction} does, at every facing - its distance to the surface of the pick box ([False, False, False, False]; [None, None, None, None] m off it; [])
+         FAIL ... the same with a wall between (None: the caller holds the distance against its block hit's); nothing past the reach, beside the body or for no ray ({'far': None, 'beside': None, 'noRay': None, 'noDir': None, 'noOrigin': None})
+RED   F7 the ray not turned into the device's frame                          1 red of its own, 49 s
+         FAIL picking (CLIENT 3.12): the player's own ray (player.js's _target: origin, dir) finds the dynamo's body and gives its anchor, as {origin, direction} does, at every facing - its distance to the surface of the pick box ([True, False, False, False]; [0, None, None, None] m off it; [])
+
+1 NOT AS EXPECTED
+# rc=1  426s (after 87s in the queue)

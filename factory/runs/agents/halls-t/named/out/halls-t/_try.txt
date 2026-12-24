@@ -1,10 +1,9 @@
-+ fp/halls-a: rc 0, tree 70175c559
-+ fp/halls-b: rc 0, tree b55bf527b
-+ 25e0d58554e583ff591fbe0499d9eee576f90e7b: rc 0, tree b788ed23e
-+ fp/ways3: rc 1, tree c32790ac3
++ df24deb15750c3fbe98d03c53ea3bf297c9a1497: rc 0, tree 7ef0dc9e0
++ 35491ebbaf74ca571ade4b61f7d5a073f2a8b6b2: rc 0, tree ffe0fbb98
++ 50f3d075b636e5f3471cbee51095c49127684efa: rc 0, tree 66ff806e5
++ fp/ways3: rc 1, tree dce9a7afe
 web/js/hollow/index.js
 Auto-merging web/js/hollow/index.js
 CONFLICT (content): Merge conflict in web/js/hollow/index.js
-+ fp/ways1: rc 0, tree 803266fab
-+ fp/ways0: rc 0, tree dd145d4bb
-web: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/_web  (commit 32f16d0a8 in /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/objs)
++ fp/ways1: rc 0, tree b4b9a3e38
+web: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/_web  (commit 16d63d017 in /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-t/objs)

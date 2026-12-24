@@ -13,3 +13,4 @@ halls-b test_hollow_halls rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scra
 halls-b test_hollow_halls rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/130350_26961_test_hollow_halls.log
 halls-b hulls rc=1 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/130439_7642_hulls.log
 halls-b node rc=1 119s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/131444_11899_node.log
+halls-b node rc=0 35s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls-b/logs/235339_8461_node.log

@@ -1,18 +1,18 @@
 {
  "launch": {
   "script": "post_reverify.js",
-  "base": "factory",
+  "base": "factory-next",
   "item": {
    "id": "wp13",
    "title": "WP-13 Registry sites refactor + WP-20 Framework v2 (FRAME bundle, I-C/I-D)",
    "branch": "fp/wp13",
    "merge": "f5c259a",
-   "focus": true
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/focus.md."
   }
  },
  "id": "wp13",
- "run": "wf_c06ecec3-925",
- "started": "2026-12-23T13:13:25.270Z",
+ "run": "wf_91ed4e10-67b",
+ "started": "2026-12-23T23:49:49.064Z",
  "now": "fix",
  "have": {
   "rv": "FAIL"
@@ -21,14 +21,14 @@
   [
    "fix",
    null,
-   "aa07c16e8b664a9c6",
+   "a30da606ac9330939",
    "open",
    null
   ]
  ],
  "post": true,
  "branch": "fp/wp13-r2",
- "head": "3756b6cc5858dac737025ac65e6abd433d48930f",
+ "head": "be88ae3875ca25eedd11f7d4a861e318a402ac1e",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:20Z"
+ "as_of": "2026-12-24T00:05Z"
 }

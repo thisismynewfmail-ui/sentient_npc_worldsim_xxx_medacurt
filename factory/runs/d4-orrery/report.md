@@ -28,29 +28,30 @@ The Haem Orrery (block 497) is finished in its seven files and set live=True. Ev
 - c33b3c14 Haem Orrery: a couch that skirts fall round, lines that show st.ln, a counterweight that falls, work points a unit reaches (WP-D4.1)
 - 494de81b Haem Orrery: the moving bone's frame allocates nothing (WP-D4.1)
 
+- 8f14b727 Merge factory-next: a live row loads nothing of the game, the blocks under the models are not drawn
+- f67ed9f5 Haem Orrery: a racing heart counts after a clamp too, her fight is seen in the rings, an upright couch clears her skirts (WP-D4.1)
+- edf2c2ae Haem Orrery: its page tells what the rings, the gauge and the ports show (WP-D4.1)
+- 61c43ec0 Haem Orrery: the rate is worked out once a beat (WP-D4.1)
+- d230e902 Merge factory-next: the suites' and panels' repairs (WP-D4.1)
+- 5c577557 Merge factory-next: the suites' seams (WP-D4.1)
+- 20f80052 Haem Orrery: whoever is not drawn costs and makes nothing, and a lost record does not start her measure over (WP-D4.1)
+- 6f07eae7 Merge factory-next: the crowd's elbow room (WP-D4.1)
+
 ## Acceptance
 
-After the repair. factory-next (edca05be) was run beside it for registry, cantor2, holds, chores, safety, background, ground, logistics and growth.
+After repair round 2, on 6f07eae7.
 
 | check | result |
 |---|---|
-| test_hollow_kind --kind orrery | RED, 1 line: 200 ok, 1 failed, 1 skipped. U-E: the runner leaves a tray of haem out; with its two gaps patched in a scratch copy the rate is 0.58 exact |
-| test_hollow_kind --world | not run: the runner has no such option |
-| test_hollow_registry, test_hollow_cantor2 | RED, 1 line each, green on factory-next: kindspec imports life.mind once a live row names a feeling (shared code, needs.md) |
-| test_hollow_panel, panel_math, captive_mind --no-world, lines, words, check_mind, devices, shaders, people, standins, economy, saves, minds2, framework2 | green |
-| test_hollow_panel_kind --kind orrery | RED, 3 lines 'never offered': the suite's tired woman, empty rack and early override; offered and answered in a scratch copy with a rested one and a full rack |
-| test_hollow_factory_client --kind orrery | RED, 1 line: HOLD_KINDS (the harness does not import poses_all.js). Heap 224 B a frame of 256 |
-| test_hollow_holds | green on the rerun and on factory-next; one line red in the first run ('prised off', the crown: not this kind) |
-| test_hollow_chores | RED, 2 lines about named service points; green on factory-next (no named point there) |
-| test_hollow_controls_fuzz --kinds orrery, seed 90210 | RED, 1 line: S4, economy._fail does not exist (not this kind) |
-| test_hollow_safety --unit | RED, 5 lines: 2 on factory-next too, 3 the suite's pins against a live v2 kind |
-| test_hollow_background | RED, 7 lines, the same 7 on factory-next; its B6 timing line, red once under load, is green on the timed rerun |
-| test_hollow_ground --days | RED, 4 lines: 2 bank lines on factory-next too; looms at 12 (harvest) and 10 (archive) of 37 looks, 15 wanted, caused by this kind being live |
-| test_hollow_growth, test_hollow_logistics | RED, no line that factory-next does not show |
-| device gallery --sheets device | all gates pass, alone: 9 draws of 9, 13784 triangles of 14000, far 4 draws, glow step 0.112 |
-| device gallery --sheets all | all gates pass: 7 draws in a shared batch |
-| check_fit, 7 modes, 3 heights | green: body, skirt cloth and soles (was red on 8 skirt rows); loose hair up to 5.9 cm into the back pad, inside the tool's allowance |
-| work points through the real chores.js from the stand cell | rebalance, unjam, restart: lever; collect, flask: lift (all were watch) |
+| test_hollow_kind --kind orrery | RED, 7 lines: 228 ok, 1 skipped. U-E is green now (haem 0.58, salt 0.01). Red: U5 (rounding residue of the bank against 0 made) and six U-S lines at three stops. With the stop held where the machine reads her, every U-S line is green (probes/us2.py) |
+| test_hollow_kind --kind orrery --world | green: 17 ok, a real session (first time it could run) |
+| own checks, mutations | green; each repair undone turns its own check red (latch, rings, gauge, out point, eco_units, lost record) |
+| check_fit, tilt 0 / 0.4 / 1 x cw 0 / 1, five modes, 3 heights | green: body, skirts, soles, and every ring 12 cm and more from her. Run with a scratch copy of the tool that takes the states and measures the rings; before the last server commits, no client file changed since |
+| registry, cantor2, panel, panel_kind, factory_client, controls_fuzz, safety, chores, economy, words, lines, check_mind, devices, shaders, people, standins, minds2, framework2, kept, nopreg, logistics, captive_mind --no-world | green |
+| test_hollow_panel_math, test_hollow_background, test_hollow_holds, test_hollow_saves | green on the rerun; one line red each in the full run under load (two of them the suites' own run time) |
+| test_hollow_growth | RED, 1 line in the last run: its own run time, 312 s of 240 allowed, under load; green in the run before (12:43, 241 s in all); not rerun |
+| test_hollow_ground --days | RED, 7 lines; factory-next beside it 6. Same kinds of lines, but the lowest bank is lower with this kind live: archive 0.05 against 0.50, harvest 0.45 against 0.6 or more, labor 0.35 against 0.57 (one seed). Looms 4 and 0 of 37 against 5 and 0 |
+| device gallery, --sheets device and all | both exit 0, no bad cell: 9 draws of 9, 13994 triangles of 14000, far 4 draws; device sheet, state sheet and first panel picture read |
 | owncheck, signatures, worktree | clean, 7 files; every commit signed; nothing uncommitted |
 
 ## Deviations
@@ -60,7 +61,22 @@ The server, mind and heavy suites ran on c33b3c14; the last commit 494de81b touc
 
 ## Blocked
 
-Nothing stops a check. For the coordinator to decide: with this kind live the looms are staffed on 11.6 of 37 looks instead of 16.7 (harvest) and 9.1 instead of 13.3 (archive), mean of ten seeds. The allocator owns that balance; if it must not ship so, set live=False until it is tuned.
+Nothing stops a check. For the coordinator: the power banks in ground --days run lower with this kind live, most in the archive hive (0.05 against 0.50, one seed); cause not traced.
+
+## Repair round 2
+
+- (1) Boundary, a racing heart after a clamp: real. The count itself holds the latch down to 122, no longer the waiting. The verifier's twin
+- (135 for 5 s, then 126) now ends alike, clamped or not: stop 'hr', bowl 0. Own check; red with the old latch.
+- (2) An upright couch cut skirts and a tall woman's hand: real. Hinge and neck moved clear, the lap ribs rise to her lap. check_fit green at tilt 0, 0.4 and 1 with the counterweight on and off its mark. The tool prints 5 to 11 cm between her back and the pad; in the side picture her hair lies there.
+- (3) Her fight was not shown: real. Ring speed, hum and Draw gauge follow the draw of the moment: x 0.70 for all three at full tense. What is still to come stays at the unhindered rate. Own check; red without.
+- (4) In and out points, salt port, vanishing flask: real. out over the calyx, in at a cup of bone with salt behind it, a taken flask is lifted up and out over 0.6 s.
+- (5) The main coordinator's look: every ring now keeps 12 cm from the tallest head and hair, measured; her blood is drawn from the right arm over her head into the bowl, back into the left, and on to the chute.
+- (6) Found by the newer runner after merging, in no verdict: the ledger went on counting a clamped, stopped or waiting woman
+- (salt, heat, haem). Kind.eco_units answers now. And a machine record lost from a save started her 290 ml over; her own hold is read back. Both have own checks.
+- (7) The verifier's open question, proc saved as None: it heals, own check. The six U-S lines left: the runner sets loss 0.12, consciousness 0.59 or pulse 131 once, her body's own step mends that within the second
+- (0.1196, 0.64, 107), so the machine never reads a stop. Not bent, and no GOES_ON claimed, because it does not go on. Proposed fix in needs.md.
+
+An earlier agent made the commits up to 61c43ec0; I reviewed them, merged factory-next three times (the last at 90af7d5a) and added 20f80052. live stays True with shared suites red. The runner's U-S lines were proved with a scratch probe, not in the runner itself. The flask rack stays the kind's own.
 
 ## Repair of the first verdict
 

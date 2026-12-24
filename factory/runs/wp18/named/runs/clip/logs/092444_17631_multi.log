@@ -1,0 +1,9 @@
+# hrun clip light 3000 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/multi.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip jobs_b2.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:24:44+00:00
+# start 2026-12-23T09:27:41+00:00 on light1
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/multi.py", line 4, in <module>
+    wt, jobs = sys.argv[1], json.load(open(sys.argv[2]))
+                                      ~~~~^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'jobs_b2.json'
+# rc=1  0s (after 177s in the queue)

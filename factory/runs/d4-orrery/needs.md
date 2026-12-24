@@ -54,3 +54,12 @@
 - economy.apply_effect / take_loot tag an effect with the player's id in creative mode too (F-6). No alarm and no record on the device follow. Fix: skip `by` when alarm.hidden(H, by).
 - FLUID_FRAG multiplies `uFlow` by the clock: any kind that eases `uFlow` makes the pattern jump, and a broken machine (no frame()) keeps flowing. This kind adds up a phase; its rings change by 5 pixels in
   half a second when broken, 0 when unpowered, stopped or jammed. Fix: a phase uniform.
+
+## Repair round 2 (factory-next 90af7d5a)
+Settled by factory-next since: U-E and the rack of haem, `--world`, economy._fail in the fuzz, HOLD_KINDS, the named service points, kindspec's import, panel_kind's "never offered", the safety pins.
+- tests/test_hollow_kind.py `spared` (U-S; owner: the per-kind runner): `bring` sets a vital once and then runs a second; the body's own step comes before the machine's and mends it (loss 0.12 -> 0.1196, consciousness
+  0.588 -> 0.638, pulse 131 -> 106.7), so the stop no longer holds when the machine reads her. Reproduction: probes/us.py. Fix: bring the rule about again right before Kind.tick, as probes/us2.py does; then all U-S lines are green.
+  Also there: "after the player's speak: body.hr 77.19, 76.96 without it" compares a pulse with a tolerance of 0.005; a voice moves a pulse by more.
+- same file, U5 "the ledger counts 0.0000 made, and 0.0000 came home": the haem bank is rounded to four places a beat while `tally` adds up unrounded, a residue of about 1.7e-5 a game hour against made 0 (everything stands in the
+  rack). Reproduction: probes/u5.py. Fix: an absolute tolerance of 1e-3.
+- `test_hollow_ground.py --days`, seed 3: factory-next alone is red too. With the Orrery live the lowest bank is 0.05 (archive; 0.50 without), 0.45 (harvest; 0.6 or more without), 0.35 (labor; 0.57 without). Cause not traced.

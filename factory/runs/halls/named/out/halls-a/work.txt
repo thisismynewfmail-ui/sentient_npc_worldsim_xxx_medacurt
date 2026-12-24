@@ -1,2 +1,4 @@
-full3|wy3|hvm|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_ways.json --ways 15 --size 960x540 --frames 220
-full3|wy3n|hvm|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_ways.json --size 960x540 --frames 220
+full4|mv4|hvm|--halls atelier,coil_hall,deep_rock,flight_works,galley_hall,hub,intake,lavage_lane,loom_hall,lower_ward,mill_hall,night_ward,paddock,recovery,sanguine,shelf_n,warm_gallery,well_hall,choir_crown,wright_studio --movers --ways 15 --size 960x540 --frames 200
+full4|mv4n|hvm|--halls atelier,coil_hall,deep_rock,flight_works,galley_hall,hub,intake,lavage_lane,loom_hall,lower_ward,mill_hall,night_ward,paddock,recovery,sanguine,shelf_n,warm_gallery,well_hall,choir_crown,wright_studio --size 960x540 --frames 200
+full4|wy4|hvm|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_ways.json --ways 15 --size 960x540 --frames 220
+full4|wy4n|hvm|--shots /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-a/s_ways.json --size 960x540 --frames 220

@@ -1,7 +1,7 @@
 # NOPREG - the Hollow never takes a pregnant woman (fp/nopreg)
 
 Brief: runs/nopreg/coordinator_notes.md (no plan section) and decisions.md, "No pregnancy and no birth anywhere in the
-Hollow". Base factory-next f43b66c, merged up to 3e7bfb4. Line numbers below are those of the branch's head.
+Hollow". Base factory-next f43b66c, merged up to 90af7d5 (6aea4703: the tree is then byte for byte the preview's). Line numbers below are those of the branch's head.
 
 ## What it does now
 
@@ -31,23 +31,23 @@ Hollow". Base factory-next f43b66c, merged up to 3e7bfb4. Line numbers below are
 | ufo.py:1100 `_pick_live` | a raid's pick in the world |
 | ufo.py:1189 `_fetch` | the crew sent in, when the world is no longer round her (index and record) |
 | cantor.py:649, :666 `_pick_victim` | the raids and lures out of the world, v1 and v2: the pool asks the entry; the one drawn asks her record too, else another is drawn |
-| devices.py:2296 `_place_from_capsule` | the player's canister at a device: asked before it is opened, so she stays in it ("It won't take her.") |
-| devices.py:2329 `put` | a device's put in the world of one no device holds; so also the Sorting Maw's intake (dev_maw.py:97) |
-| devices.py:2444 `put_record` | the same out of the world (index and record); so also `intake_record` |
+| devices.py:2329 `_place_from_capsule` | the player's canister at a device: asked before it is opened, so she stays in it ("It won't take her.") |
+| devices.py:2362 `put` | a device's put in the world of one no device holds; so also the Sorting Maw's intake (dev_maw.py:97) |
+| devices.py:2477 `put_record` | the same out of the world (index and record); so also `intake_record` |
 
 `_pick_victim` with nobody refused uses the same single roll and makes the same choice as before: 200 of 200 in the test.
 
 **KITD's 5b46884, in the preview since 11:00, took this package's text of `takeable` and of the three devices.py lines as it
 stood** (its commit says so), so those lines are in the preview by its merge, and the two branches meet without a double. It
-added two questions that were not mine to add: background.py:1106 `_refuse` (a move out of the world of one no device holds)
+added two questions that were not mine to add: background.py:1138 `_refuse` (a move out of the world of one no device holds)
 and alloc.py:1271 (the allocator plans nothing for her).
 
 ## 2. Call sites left, and why
 
 **Women already the hive's** (the brief: these stay `target_ok`):
 
-- alloc.py 1545, 1994, 2268, 2350, 2410, 2441, 2951, 2979; cantor.py 1298, 1420, 1602, 1711; background.py 1104;
-  gallery.py 200, 238; devices.py 2344 (`_refuse`), 2425 and 2956; holds.py 1229 and 1996.
+- alloc.py 1545, 1994, 2268, 2350, 2410, 2441, 2951, 2979; cantor.py 1301, 1423, 1605, 1714; background.py 1136;
+  gallery.py 200, 238; devices.py 2377 (`_refuse`), 2458 and 2997; holds.py 1229 and 1996.
 - `put`/`put_record` of one a device already holds: a refusal in mid-move would leave her nowhere.
 - ufo.py `_aboard_victim`, `_aboard_record`, `_unload`, `_pending_intake`, `_recover`, `_orphan`: whoever is already taken. A
   save made in mid-beam or on the pad is covered: they go on only with someone the index still calls a captive, which the
@@ -58,7 +58,7 @@ and alloc.py:1271 (the allocator plans nothing for her).
 **Not a taking:**
 
 - dev_memory.py 204: whom a captive loves, kept as material for a Mask's story. Whom a Mask lures is asked in WP-23's files.
-- devices.py 2294: the canister's first question, for its own words ("adult women only"); 2296 asks the rest.
+- devices.py 2327: the canister's first question, for its own words ("adult women only"); 2329 asks the rest.
 - manager.py 1015 `_prefill`: women made on the spot for a new hive, never pregnant; `put_record` asks all the same.
 - the Tow Tether in the player's own hand: the base game's collar path.
 
@@ -106,25 +106,38 @@ docstring names the base game's timer (WP-21's, already [pending] in tests/data/
 
 ## 5. Commands and results
 
-All through `hrun nopreg <lane>`; a number names the log in runs/nopreg/logs. Trees: **A** = a475b83 (stubs in), **B** = ebbcdeb
-(the branch's head: the kits in, the tree the coordinator merged into the preview as e193445).
+**The logs and probes of the first agent are gone** (the machine was restored; runs/nopreg/logs and out/nopreg did not come
+back). Log numbers under 125400 named elsewhere in this folder cannot be opened. Everything below was run again on 6aea4703,
+through `hrun nopreg <lane>`; a number names the log in runs/nopreg/logs.
 
-@@RESULTS@@
+| suite | result | log |
+|---|---|---|
+| test_hollow_nopreg.py | ALL OK, 18 SKIP (15 in WP-23's files, 3 in manager.py's), 4 s | 125408 |
+| test_hollow_nopreg.py on a scratch merge with fp/wp23 (715c4054; merges without a conflict) | ALL OK, 3 SKIP (manager.py's), 6 s | 125734 |
+| test_hollow_ufo.py | ALL OK, 67 s | 125948 |
+| test_hollow_saves.py | 0 failures, 23 s | 130055 |
+| test_hollow_safety.py, whole, unpatched | ALL OK, 102 s | 130118 |
+| test_hollow_creative.py | all passed, 78 s | 130300 |
+| test_hollow.py | **1 FAILED the first time**; the same tree then passed twice | 125413; 130436, 131411 |
+
+**The failure in test_hollow.py**: "one of the hive walks from the gate to a deck-3 stand by its own action (... arrived after
+None s, 17 legs)". The first run had a random hash seed; it passed with PYTHONHASHSEED=0 and 1, and with 0 on a copy with this
+package's rule and let-go switched off (131011). It is intermittent and its cause is NOT found. Nothing links it to this package
+(an alien's walk, no taking in it), but one pass with the rule off does not rule the package out. The tree is factory-next's own.
+
+125719 (4 FAILED) is fp/wp23 alone with this branch's newer test: it lacks e23abb12 (the save cut short). 125734 is the merge.
 
 ## 6. Each refusal proved by a mutation
 
-`out/nopreg/mut/mutate.py`, `wp23_merge.py` and `saves_mut.py`: one line put back to the old question in a scratch copy, the
-suite run, the right check must fail.
+One line put back in a scratch copy, the suite run, it must fail. Run again on 6aea4703:
 
 | what | caught | log |
 |---|---|---|
-| ufo.py 8, cantor.py 2, devices.py 8, takeable 4 | 22 of 22 | 095106 |
-| the let-go: not called, by the index alone, by the record alone, no device let go, the clock, a damaged date, the crown, the rack, the cord, the order, the move, the place, the height, the alarm, ... | 18 of 18 | 100758_12577 |
-| the let-go in a real save: not called (11 checks fail), a stand's release (2) | 2 of 2 | 101603 |
-| WP-23's own lines, on the merge of the two branches | 18 of 19 | 111115 |
+| takeable 4, ufo.py 7, cantor.py 1 (12), then devices.py 3 and the let-go 4 (7) | 19 of 19 | 125431 (it stops at a line number of mine that had moved), 125622 |
+| the let-go not called, in a real save (test_hollow_saves.py) | 11 checks fail | 131824 |
 
-Two lines have a second question behind them, so putting one back alone breaks nothing: the pool in `_pick_victim` (the one
-drawn is asked again) and WP-23's alien_mind.py:234 (`HollowSubdue._ok`, which is itself proved).
+The first agent's larger set (22 + 18 + 2, and 18 of 19 of WP-23's lines) is its word only: those logs are lost and I did not
+repeat the rest. Known to need two changes at once: the pool in `_pick_victim` (the one drawn is asked again).
 
 ## 7. Found on the way
 
@@ -145,12 +158,16 @@ drawn is asked again) and WP-23's alien_mind.py:234 (`HollowSubdue._ok`, which i
   beam, pad, an order or a move under way.
 - **manager.py's `take`, `abduct_record` and `ufo_check` are not changed** ("restore only"): the lines are in needs.md 1. The
   brief allowed `_pick_victim` or `abduct_record`; it is in the pick.
-- **Three small runs outside hrun**: tests/test_hollow_nopreg.py `load` twice (about 11 s each, nice 12) and a counting probe.
-- The mutation proofs of 095106 and 100758_12577 ran on tree A; the lines they turn are the same in B.
+- **Three small runs outside hrun** by the first agent.
 
 ## 9. For the verifier and the coordinator
 
-- @@SAFETY@@
+- test_hollow_safety.py is green whole and unpatched now (needs.md 3 is closed by the preview). Its log shows a caught
+  AttributeError, perception.py:72 `'float' object has no attribute 'get'` (4 times); no check fails on it; not looked into.
+- **For the coordinator to decide**: a Mask's lure speaks as "your daughter" / "Mother" (alien_actions.py 3047-3049) and the memory
+  loom weighs a captive's grown daughter (dev_memory.py 192). I read these as people's family ties; the decision's word
+  "offspring", read strictly, covers them. dev_berth.py's docstring still says "a pregnancy waits" (WP-21b's).
+- **Until WP-23 merges the rule is not whole**: a unit can still take a pregnant woman, one just let go at the gate included.
 - **test_hollow_cantor2.py's three failures are timing and the preview's own**: the same three on factory-next itself (4bf2378,
   timed lane, log 103650: 4.53 and 4.35 ms against 3.0). `integ` has them (its more_from_coordinator.md).
 - WP-23's branch has every line of for_wp23.md, and one more of its own (a Mask she walks after already), which the test drives.

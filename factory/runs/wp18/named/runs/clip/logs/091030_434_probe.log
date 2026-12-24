@@ -1,0 +1,127 @@
+# hrun clip light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip sweep.js {"kind":"loom","cell":4,"max":120} /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/base/loom.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:10:30+00:00
+# start 2026-12-23T09:10:30+00:00 on light1
+errors []
+loom: 18 devices, 7 modes x 3 feelings, 1134 measurements, 111.7 s
+   145 mm  n   10  elbowL | inst sinew  @-0.28,1.05,-0.51 [0.24x0.39x0.19]  worst 1.92 bdress f1 slump sadness at -0.392,1.231,-0.414  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n   10  elbowR | inst sinew  @0.26,1.05,-0.51 [0.28x0.39x0.19]  worst 1.92 broad f1 limp sadness at 0.392,1.229,-0.415  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    2  elbowL | inst sinew  @-0.28,1.05,-0.51 [0.24x0.39x0.18]  worst 1.92 broad f1 resist sadness at -0.392,1.228,-0.415  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    2  elbowL | inst sinew  @-0.28,1.05,-0.51 [0.24x0.38x0.18]  worst 1.92 broad f1 despair sadness at -0.392,1.226,-0.416  {1: 1.92 broad}
+   145 mm  n    1  elbowL | inst sinew  @-0.28,1.03,-0.52 [0.24x0.35x0.17]  worst 1.92 bdress f1 talk fear at -0.39,1.186,-0.43  {1: 1.92 bdress}
+   145 mm  n    8  elbowR | inst sinew  @0.26,1.05,-0.51 [0.28x0.40x0.19]  worst 1.92 broad f1 talk sadness at 0.392,1.235,-0.412  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    3  elbowR | inst sinew  @0.26,1.04,-0.51 [0.28x0.38x0.19]  worst 1.92 broad f1 slump sadness at 0.392,1.225,-0.417  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    4  elbowL | inst sinew  @-0.28,1.05,-0.51 [0.24x0.40x0.19]  worst 1.92 bdress f1 limp sadness at -0.392,1.236,-0.411  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n   10  elbowR | inst sinew  @0.26,1.02,-0.52 [0.28x0.34x0.17]  worst 1.92 broad f1 resist fear at 0.39,1.184,-0.431  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    8  elbowL | inst sinew  @-0.28,1.04,-0.51 [0.24x0.38x0.18]  worst 1.92 bdress f1 resist sadness at -0.392,1.223,-0.417  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    8  elbowR | inst sinew  @0.26,1.04,-0.51 [0.28x0.38x0.18]  worst 1.92 bdress f1 despair sadness at 0.392,1.222,-0.418  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    8  elbowL | inst sinew  @-0.28,1.02,-0.52 [0.24x0.34x0.17]  worst 1.92 broad f1 limp fear at -0.39,1.18,-0.432  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    9  elbowL | inst sinew  @-0.28,1.05,-0.50 [0.24x0.40x0.19]  worst 1.92 broad f1 limp sadness at -0.392,1.24,-0.41  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    5  elbowR | inst sinew  @0.26,1.05,-0.50 [0.28x0.40x0.19]  worst 1.92 bdress f1 talk sadness at 0.392,1.24,-0.41  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    7  elbowL | inst sinew  @-0.28,1.02,-0.52 [0.24x0.33x0.17]  worst 1.92 broad f1 work fear at -0.39,1.174,-0.434  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n   11  elbowR | inst sinew  @0.26,1.02,-0.52 [0.28x0.33x0.17]  worst 1.92 bdress f1 slump fear at 0.39,1.172,-0.435  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    1  elbowL | inst sinew  @-0.28,1.06,-0.50 [0.24x0.40x0.19]  worst 1.92 broad f1 work sadness at -0.391,1.245,-0.406  {1: 1.92 broad}
+   145 mm  n    1  elbowR | inst sinew  @0.26,1.04,-0.51 [0.28x0.37x0.18]  worst 1.92 bdress f1 work sadness at 0.392,1.213,-0.421  {1: 1.92 bdress}
+   145 mm  n    1  elbowL | inst sinew  @-0.28,1.04,-0.51 [0.24x0.37x0.18]  worst 1.92 broad f1 work sadness at -0.392,1.214,-0.42  {1: 1.92 broad}
+   145 mm  n    7  elbowR | inst sinew  @0.26,1.06,-0.50 [0.28x0.41x0.20]  worst 1.92 bdress f1 talk sadness at 0.391,1.245,-0.406  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    5  elbowL | inst sinew  @-0.28,1.06,-0.50 [0.24x0.41x0.20]  worst 1.92 broad f1 limp sadness at -0.391,1.247,-0.405  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    2  elbowL | inst sinew  @-0.28,1.02,-0.52 [0.24x0.33x0.16]  worst 1.92 bdress f1 resist fear at -0.391,1.166,-0.437  {1: 1.92 bdress}
+   145 mm  n   10  elbowR | inst sinew  @0.26,1.01,-0.52 [0.28x0.32x0.16]  worst 1.92 bdress f1 slump fear at 0.391,1.164,-0.437  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n   12  elbowL | inst sinew  @-0.28,1.01,-0.52 [0.24x0.32x0.16]  worst 1.92 broad f1 despair fear at -0.391,1.163,-0.438  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    1  elbowR | inst sinew  @0.26,1.01,-0.52 [0.28x0.33x0.16]  worst 1.92 broad f1 slump fear at 0.391,1.165,-0.438  {1: 1.92 broad}
+   144 mm  n    2  elbowR | inst sinew  @0.26,1.00,-0.52 [0.28x0.30x0.17]  worst 1.92 broad f1 talk - at 0.389,1.138,-0.437  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    5  elbowL | inst sinew  @-0.28,1.00,-0.52 [0.24x0.30x0.16]  worst 1.92 broad f1 work - at -0.389,1.139,-0.437  {2: 1.92 broad; 1.92 bdress}
+   144 mm  n    2  elbowR | inst sinew  @0.26,1.00,-0.52 [0.28x0.30x0.16]  worst 1.92 bdress f1 limp - at 0.389,1.135,-0.437  {2: 1.92 broad; 1.92 bdress}
+   144 mm  n   10  elbowL | inst sinew  @-0.28,1.00,-0.52 [0.24x0.29x0.16]  worst 1.92 bdress f1 talk - at -0.39,1.134,-0.438  {2: 1.92 broad; 1.92 bdress}
+   144 mm  n    9  elbowL | inst sinew  @-0.28,1.01,-0.52 [0.24x0.31x0.16]  worst 1.92 bdress f1 work fear at -0.391,1.154,-0.44  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    9  elbowR | inst sinew  @0.26,1.00,-0.52 [0.28x0.29x0.16]  worst 1.92 bdress f1 work - at 0.39,1.133,-0.439  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    7  elbowR | inst sinew  @0.26,1.01,-0.52 [0.28x0.31x0.16]  worst 1.92 broad f1 despair fear at 0.391,1.153,-0.44  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    8  elbowL | inst sinew  @-0.28,0.99,-0.52 [0.24x0.28x0.16]  worst 1.92 bdress f1 limp - at -0.39,1.123,-0.44  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    1  elbowR | inst sinew  @0.26,0.99,-0.52 [0.28x0.29x0.16]  worst 1.92 bdress f1 slump - at 0.39,1.125,-0.44  {1: 1.92 bdress}
+   144 mm  n    1  elbowL | inst sinew  @-0.28,0.99,-0.52 [0.24x0.29x0.16]  worst 1.92 bdress f1 resist - at -0.39,1.126,-0.441  {1: 1.92 bdress}
+   144 mm  n    3  elbowR | inst sinew  @0.26,1.00,-0.52 [0.28x0.31x0.16]  worst 1.92 bdress f1 talk fear at 0.391,1.145,-0.442  {2: 1.92 broad; 1.92 bdress}
+   144 mm  n    1  elbowL | inst sinew  @-0.28,1.00,-0.52 [0.24x0.31x0.16]  worst 1.92 broad f1 talk fear at -0.391,1.145,-0.442  {1: 1.92 broad}
+   144 mm  n    9  elbowR | inst sinew  @0.26,0.99,-0.52 [0.28x0.28x0.16]  worst 1.92 broad f1 resist - at 0.39,1.121,-0.441  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n   11  elbowR | inst sinew  @0.26,0.99,-0.52 [0.28x0.27x0.16]  worst 1.92 bdress f1 slump - at 0.39,1.112,-0.442  {2: 1.92 broad; 1.92 bdress}
+   144 mm  n   13  elbowL | inst sinew  @-0.28,0.99,-0.52 [0.24x0.27x0.16]  worst 1.92 broad f1 limp - at -0.39,1.112,-0.443  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    2  elbowR | inst sinew  @0.26,0.98,-0.52 [0.28x0.27x0.16]  worst 1.92 bdress f1 talk - at 0.39,1.105,-0.443  {1: 1.92 bdress}
+   143 mm  n    2  elbowL | inst sinew  @-0.28,0.98,-0.52 [0.24x0.27x0.16]  worst 1.92 broad f1 talk - at -0.39,1.105,-0.444  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    6  elbowR | inst sinew  @0.26,0.98,-0.52 [0.28x0.26x0.16]  worst 1.92 bdress f1 limp - at 0.39,1.101,-0.443  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    5  elbowL | inst sinew  @-0.28,0.98,-0.52 [0.24x0.26x0.16]  worst 1.92 bdress f1 work - at -0.391,1.103,-0.444  {2: 1.92 bdress; 1.92 broad}
+   125 mm  n    4  elbowL | inst sinew  @-0.23,1.02,-0.51 [0.23x0.33x0.31]  worst 1.67 bdress f3 limp sadness at -0.338,1.169,-0.352  {2: 1.67 broad; 1.67 bdress}
+   125 mm  n    2  elbowL | inst sinew  @-0.23,1.01,-0.51 [0.23x0.33x0.31]  worst 1.67 broad f3 talk sadness at -0.338,1.162,-0.355  {2: 1.67 bdress; 1.67 broad}
+   125 mm  n    4  elbowR | inst sinew  @0.25,1.02,-0.51 [0.19x0.33x0.31]  worst 1.67 broad f3 talk sadness at 0.338,1.167,-0.353  {2: 1.67 broad; 1.67 bdress}
+   125 mm  n    1  elbowR | inst sinew  @0.25,1.01,-0.51 [0.19x0.33x0.31]  worst 1.67 broad f3 limp sadness at 0.338,1.162,-0.354  {1: 1.67 broad}
+   125 mm  n    2  elbowR | inst sinew  @0.25,1.01,-0.51 [0.19x0.33x0.30]  worst 1.67 bdress f3 work sadness at 0.338,1.162,-0.354  {2: 1.67 bdress; 1.67 broad}
+   125 mm  n    1  elbowL | inst sinew  @-0.23,1.02,-0.51 [0.23x0.33x0.30]  worst 1.67 broad f3 despair sadness at -0.338,1.163,-0.355  {1: 1.67 broad}
+   125 mm  n    6  elbowL | inst sinew  @-0.23,1.01,-0.51 [0.23x0.32x0.30]  worst 1.67 broad f3 talk sadness at -0.338,1.159,-0.357  {2: 1.67 broad; 1.67 bdress}
+   125 mm  n    8  elbowR | inst sinew  @0.25,1.01,-0.51 [0.19x0.32x0.30]  worst 1.67 bdress f3 work sadness at 0.338,1.159,-0.356  {2: 1.67 bdress; 1.67 broad}
+   124 mm  n    9  elbowL | inst sinew  @-0.24,1.01,-0.51 [0.23x0.32x0.30]  worst 1.67 broad f3 despair sadness at -0.338,1.157,-0.359  {2: 1.67 broad; 1.67 bdress}
+   124 mm  n    6  elbowR | inst sinew  @0.26,1.01,-0.51 [0.19x0.32x0.30]  worst 1.67 broad f3 despair sadness at 0.338,1.154,-0.36  {2: 1.67 broad; 1.67 bdress}
+   124 mm  n    6  elbowL | inst sinew  @-0.24,1.01,-0.51 [0.23x0.31x0.30]  worst 1.67 bdress f3 resist sadness at -0.338,1.15,-0.361  {2: 1.67 bdress; 1.67 broad}
+   124 mm  n   11  elbowR | inst sinew  @0.26,1.01,-0.51 [0.19x0.31x0.30]  worst 1.67 bdress f3 resist sadness at 0.338,1.151,-0.361  {2: 1.67 bdress; 1.67 broad}
+   124 mm  n    1  elbowL | inst sinew  @-0.23,1.00,-0.52 [0.23x0.29x0.29]  worst 1.67 broad f3 talk fear at -0.337,1.123,-0.373  {1: 1.67 broad}
+   124 mm  n    1  elbowL | inst sinew  @-0.23,0.99,-0.52 [0.23x0.29x0.29]  worst 1.67 broad f3 talk fear at -0.337,1.121,-0.374  {1: 1.67 broad}
+   124 mm  n    1  elbowL | inst sinew  @-0.23,0.99,-0.52 [0.23x0.28x0.29]  worst 1.67 broad f3 talk fear at -0.337,1.119,-0.374  {1: 1.67 broad}
+   124 mm  n    8  elbowL | inst sinew  @-0.24,1.00,-0.51 [0.23x0.31x0.30]  worst 1.67 bdress f3 despair sadness at -0.339,1.143,-0.364  {2: 1.67 broad; 1.67 bdress}
+   124 mm  n    1  elbowR | inst sinew  @0.25,0.99,-0.52 [0.19x0.28x0.29]  worst 1.67 broad f3 limp fear at 0.337,1.119,-0.374  {1: 1.67 broad}
+   124 mm  n    5  elbowR | inst sinew  @0.26,1.00,-0.51 [0.19x0.31x0.29]  worst 1.67 bdress f3 resist sadness at 0.338,1.142,-0.365  {2: 1.67 broad; 1.67 bdress}
+   124 mm  n    1  elbowR | inst sinew  @0.26,1.01,-0.51 [0.19x0.31x0.29]  worst 1.67 broad f3 limp sadness at 0.338,1.144,-0.364  {1: 1.67 broad}
+   124 mm  n    3  elbowL | inst sinew  @-0.23,0.99,-0.52 [0.23x0.28x0.28]  worst 1.67 broad f3 work fear at -0.337,1.113,-0.376  {1: 1.67 broad}
+   124 mm  n    9  elbowR | inst sinew  @0.25,0.99,-0.52 [0.19x0.28x0.28]  worst 1.67 broad f3 work fear at 0.337,1.115,-0.376  {2: 1.67 bdress; 1.67 broad}
+   124 mm  n    6  elbowL | inst sinew  @-0.24,1.00,-0.51 [0.23x0.30x0.29]  worst 1.67 bdress f3 despair sadness at -0.339,1.139,-0.365  {2: 1.67 bdress; 1.67 broad}
+   124 mm  n    4  elbowR | inst sinew  @0.26,1.00,-0.51 [0.19x0.30x0.29]  worst 1.67 broad f3 talk sadness at 0.339,1.14,-0.366  {2: 1.67 bdress; 1.67 broad}
+   124 mm  n    6  elbowL | inst sinew  @-0.23,0.99,-0.52 [0.23x0.27x0.28]  worst 1.67 bdress f3 limp fear at -0.337,1.107,-0.376  {1: 1.67 bdress}
+   124 mm  n    2  elbowR | inst sinew  @0.25,0.99,-0.52 [0.19x0.27x0.28]  worst 1.67 bdress f3 talk fear at 0.337,1.108,-0.376  {1: 1.67 bdress}
+   123 mm  n    3  elbowL | inst sinew  @-0.24,0.99,-0.52 [0.23x0.28x0.28]  worst 1.67 broad f3 despair fear at -0.338,1.111,-0.378  {2: 1.67 bdress; 1.67 broad}
+   123 mm  n    1  elbowR | inst sinew  @0.26,0.99,-0.52 [0.19x0.28x0.28]  worst 1.67 broad f3 despair fear at 0.337,1.112,-0.378  {1: 1.67 broad}
+   123 mm  n    5  elbowR | inst sinew  @0.26,0.99,-0.52 [0.19x0.27x0.28]  worst 1.67 broad f3 resist fear at 0.337,1.107,-0.379  {2: 1.67 broad; 1.67 bdress}
+   123 mm  n    4  elbowL | inst sinew  @-0.24,0.99,-0.52 [0.23x0.27x0.28]  worst 1.67 bdress f3 slump fear at -0.337,1.104,-0.379  {2: 1.67 broad; 1.67 bdress}
+   123 mm  n    1  elbowR | inst sinew  @0.25,0.98,-0.52 [0.19x0.27x0.28]  worst 1.67 bdress f3 talk fear at 0.337,1.101,-0.379  {1: 1.67 bdress}
+   123 mm  n    6  elbowR | inst sinew  @0.26,0.98,-0.52 [0.19x0.27x0.28]  worst 1.67 bdress f3 work fear at 0.337,1.102,-0.38  {2: 1.67 broad; 1.67 bdress}
+   123 mm  n    5  elbowL | inst sinew  @-0.24,0.98,-0.52 [0.23x0.27x0.28]  worst 1.67 broad f3 work fear at -0.337,1.102,-0.38  {2: 1.67 broad; 1.67 bdress}
+   123 mm  n   12  elbowL | inst sinew  @-0.24,0.98,-0.52 [0.23x0.26x0.28]  worst 1.67 bdress f3 limp fear at -0.337,1.097,-0.38  {2: 1.67 bdress; 1.67 broad}
+   123 mm  n    9  elbowR | inst sinew  @0.26,0.98,-0.52 [0.19x0.26x0.28]  worst 1.67 bdress f3 talk fear at 0.338,1.099,-0.381  {2: 1.67 bdress; 1.67 broad}
+   123 mm  n    7  elbowL | inst sinew  @-0.23,0.97,-0.52 [0.23x0.24x0.28]  worst 1.67 bdress f3 limp - at -0.336,1.075,-0.381  {1: 1.67 bdress}
+   123 mm  n    4  elbowR | inst sinew  @0.25,0.97,-0.52 [0.19x0.24x0.28]  worst 1.67 bdress f3 talk - at 0.336,1.076,-0.381  {1: 1.67 bdress}
+   123 mm  n    5  elbowR | inst sinew  @0.25,0.97,-0.52 [0.19x0.23x0.28]  worst 1.67 broad f3 limp - at 0.336,1.067,-0.382  {2: 1.67 broad; 1.67 bdress}
+   123 mm  n    6  elbowR | inst sinew  @0.26,0.98,-0.52 [0.19x0.25x0.28]  worst 1.67 bdress f3 talk fear at 0.338,1.089,-0.384  {2: 1.67 broad; 1.67 bdress}
+   123 mm  n    3  elbowL | inst sinew  @-0.23,0.97,-0.52 [0.23x0.23x0.28]  worst 1.67 broad f3 talk - at -0.336,1.067,-0.381  {1: 1.67 broad}
+   123 mm  n    4  elbowL | inst sinew  @-0.24,0.98,-0.52 [0.23x0.25x0.28]  worst 1.67 bdress f3 talk fear at -0.337,1.087,-0.383  {2: 1.67 bdress; 1.67 broad}
+   122 mm  n    3  elbowR | inst sinew  @0.25,0.96,-0.52 [0.19x0.23x0.28]  worst 1.67 broad f3 work - at 0.336,1.062,-0.383  {1: 1.67 broad}
+   122 mm  n    2  elbowL | inst sinew  @-0.24,0.97,-0.52 [0.23x0.23x0.28]  worst 1.67 bdress f3 slump - at -0.336,1.066,-0.383  {1: 1.67 bdress}
+   122 mm  n    1  elbowR | inst sinew  @0.26,0.97,-0.52 [0.19x0.23x0.28]  worst 1.67 bdress f3 resist - at 0.337,1.066,-0.384  {1: 1.67 bdress}
+   122 mm  n    3  elbowR | inst sinew  @0.26,0.96,-0.52 [0.19x0.23x0.27]  worst 1.67 bdress f3 work - at 0.336,1.062,-0.384  {1: 1.67 bdress}
+   122 mm  n    2  elbowL | inst sinew  @-0.23,0.96,-0.52 [0.23x0.23x0.28]  worst 1.67 broad f3 talk - at -0.336,1.059,-0.383  {1: 1.67 broad}
+   122 mm  n    2  elbowR | inst sinew  @0.26,0.97,-0.52 [0.19x0.24x0.27]  worst 1.67 bdress f3 limp fear at 0.338,1.079,-0.385  {1: 1.67 bdress}
+   122 mm  n    1  elbowR | inst sinew  @0.25,0.96,-0.52 [0.19x0.22x0.27]  worst 1.67 broad f3 despair - at 0.336,1.058,-0.384  {1: 1.67 broad}
+   122 mm  n    1  elbowR | inst sinew  @0.25,0.96,-0.52 [0.19x0.22x0.28]  worst 1.67 broad f3 slump - at 0.336,1.057,-0.384  {1: 1.67 broad}
+   122 mm  n    1  elbowL | inst sinew  @-0.24,0.97,-0.52 [0.23x0.25x0.28]  worst 1.67 bdress f3 talk fear at -0.338,1.082,-0.384  {1: 1.67 bdress}
+   122 mm  n    2  elbowL | inst sinew  @-0.24,0.96,-0.52 [0.23x0.23x0.28]  worst 1.67 broad f3 limp - at -0.336,1.059,-0.384  {2: 1.67 bdress; 1.67 broad}
+   122 mm  n   12  elbowR | inst sinew  @0.26,0.96,-0.52 [0.19x0.22x0.27]  worst 1.67 bdress f3 resist - at 0.337,1.058,-0.385  {2: 1.67 bdress; 1.67 broad}
+   122 mm  n    2  elbowL | inst sinew  @-0.24,0.96,-0.52 [0.23x0.22x0.28]  worst 1.67 broad f3 resist - at -0.336,1.055,-0.384  {1: 1.67 broad}
+   122 mm  n    1  elbowL | inst sinew  @-0.24,0.97,-0.52 [0.23x0.24x0.27]  worst 1.67 bdress f3 talk fear at -0.338,1.077,-0.385  {1: 1.67 bdress}
+   122 mm  n    1  elbowL | inst sinew  @-0.24,0.96,-0.52 [0.23x0.23x0.27]  worst 1.67 bdress f3 limp - at -0.337,1.058,-0.385  {1: 1.67 bdress}
+   122 mm  n   11  elbowL | inst sinew  @-0.24,0.96,-0.52 [0.23x0.22x0.27]  worst 1.67 bdress f3 resist - at -0.337,1.057,-0.385  {2: 1.67 broad; 1.67 bdress}
+   122 mm  n    8  elbowR | inst sinew  @0.26,0.96,-0.52 [0.19x0.21x0.27]  worst 1.67 broad f3 work - at 0.337,1.048,-0.386  {2: 1.67 broad; 1.67 bdress}
+   122 mm  n    5  elbowL | inst sinew  @-0.24,0.96,-0.52 [0.23x0.21x0.27]  worst 1.67 broad f3 despair - at -0.337,1.045,-0.386  {2: 1.67 broad; 1.67 bdress}
+   122 mm  n    2  elbowR | inst sinew  @0.26,0.95,-0.52 [0.19x0.21x0.27]  worst 1.67 broad f3 talk - at 0.337,1.039,-0.387  {1: 1.67 broad}
+   122 mm  n    4  elbowL | inst sinew  @-0.24,0.95,-0.52 [0.23x0.21x0.27]  worst 1.67 broad f3 slump - at -0.337,1.042,-0.386  {1: 1.67 broad}
+   122 mm  n    2  elbowR | inst sinew  @0.26,0.95,-0.52 [0.19x0.20x0.27]  worst 1.67 broad f3 talk - at 0.337,1.035,-0.387  {1: 1.67 broad}
+   121 mm  n    3  elbowL | inst sinew  @-0.24,0.95,-0.52 [0.23x0.20x0.27]  worst 1.67 broad f3 work - at -0.337,1.036,-0.386  {1: 1.67 broad}
+   112 mm  n    1  elbowR | inst sinew  @0.22,0.99,-0.46 [0.20x0.29x0.29]  worst 1.5 bdress f1 talk sadness at 0.303,1.12,-0.314  {1: 1.5 bdress}
+   112 mm  n   15  elbowR | inst sinew  @0.22,0.99,-0.46 [0.20x0.28x0.28]  worst 1.5 bdress f1 talk sadness at 0.303,1.119,-0.315  {2: 1.5 bdress; 1.5 broad}
+   111 mm  n   15  elbowL | inst sinew  @-0.24,0.99,-0.46 [0.16x0.28x0.28]  worst 1.5 broad f1 work sadness at -0.303,1.12,-0.314  {2: 1.5 broad; 1.5 bdress}
+   111 mm  n    7  elbowR | inst sinew  @0.22,0.99,-0.46 [0.20x0.27x0.28]  worst 1.5 broad f1 work sadness at 0.303,1.109,-0.321  {2: 1.5 broad; 1.5 bdress}
+   111 mm  n    9  elbowL | inst sinew  @-0.24,0.99,-0.46 [0.16x0.27x0.28]  worst 1.5 bdress f1 resist sadness at -0.303,1.108,-0.321  {2: 1.5 bdress; 1.5 broad}
+   111 mm  n    7  elbowR | inst sinew  @0.22,0.98,-0.46 [0.20x0.27x0.28]  worst 1.5 broad f1 limp sadness at 0.303,1.103,-0.324  {2: 1.5 bdress; 1.5 broad}
+   111 mm  n    3  elbowL | inst sinew  @-0.24,0.99,-0.46 [0.16x0.27x0.27]  worst 1.5 broad f1 slump sadness at -0.303,1.103,-0.324  {1: 1.5 broad}
+   111 mm  n    1  elbowR | inst sinew  @0.22,0.98,-0.46 [0.20x0.27x0.27]  worst 1.5 bdress f1 slump sadness at 0.304,1.1,-0.325  {1: 1.5 bdress}
+   111 mm  n    3  elbowL | inst sinew  @-0.24,0.98,-0.46 [0.16x0.27x0.27]  worst 1.5 broad f1 resist sadness at -0.303,1.103,-0.324  {2: 1.5 broad; 1.5 bdress}
+   110 mm  n   10  elbowR | inst sinew  @0.22,0.98,-0.46 [0.20x0.26x0.27]  worst 1.5 bdress f1 despair sadness at 0.304,1.099,-0.325  {2: 1.5 broad; 1.5 bdress}
+   110 mm  n   11  elbowL | inst sinew  @-0.24,0.98,-0.46 [0.16x0.26x0.27]  worst 1.5 broad f1 despair sadness at -0.303,1.1,-0.325  {2: 1.5 bdress; 1.5 broad}
+   110 mm  n    1  elbowR | inst sinew  @0.22,0.97,-0.47 [0.20x0.24x0.26]  worst 1.5 broad f1 limp fear at 0.302,1.069,-0.336  {1: 1.5 broad}
+   110 mm  n    8  elbowR | inst sinew  @0.22,0.97,-0.47 [0.20x0.23x0.26]  worst 1.5 bdress f1 talk fear at 0.302,1.068,-0.336  {2: 1.5 broad; 1.5 bdress}
+   110 mm  n    1  elbowL | inst sinew  @-0.24,0.97,-0.47 [0.16x0.24x0.26]  worst 1.5 broad f1 talk fear at -0.302,1.073,-0.335  {1: 1.5 broad}
+   110 mm  n    6  elbowL | inst sinew  @-0.24,0.97,-0.47 [0.16x0.23x0.26]  worst 1.5 broad f1 talk fear at -0.302,1.068,-0.337  {2: 1.5 broad; 1.5 bdress}
+(115 s)
+# rc=0  116s (after 0s in the queue)

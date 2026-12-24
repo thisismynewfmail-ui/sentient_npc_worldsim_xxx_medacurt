@@ -1,21 +1,21 @@
 by draws
-  landing_d2       12,0,0     draws 71 tris 304k  sanguine 10/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 5/28k, landing_d2 7/27k, throat_d2 7/23k, landing_d1 4/23k, mill_hall 10/20k, intake 6/17k
-  landing_d1       12,0,0     draws 55 tris 175k  landing_d1 7/28k, landing_d2 7/27k, arbour_alcove1 2/26k, flight_works 12/26k, atelier_door 7/22k, intake 6/17k, column_core 5/17k, paddock 3/7k, ramp 2/3k
-  sanguine         12,0,-31   draws 53 tris 196k  sanguine 22/88k, arbour_alcove1 7/40k, throat_d2 7/23k, lower_ward 9/22k, mill_gallery 4/13k, mending_hall 4/11k
-  landing_d3       12,0,0     draws 48 tris 247k  coil_hall 7/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 2/26k, throat_d3 7/24k, gut_annex 5/22k, mill_hall 10/20k, landing_d2 3/18k, column_core 5/17k
+  landing_d2       12,0,0     draws 70 tris 331k  sanguine 10/52k, throat_d2 6/50k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 5/28k, landing_d2 7/27k, landing_d1 4/23k, mill_hall 10/20k, intake 6/17k
+  landing_d1       12,0,0     draws 55 tris 180k  landing_d1 7/28k, landing_d2 7/27k, arbour_alcove1 2/26k, flight_works 12/26k, atelier_door 7/22k, intake 6/17k, column_core 5/17k, paddock 3/12k, ramp 2/3k
+  sanguine         12,0,-31   draws 52 tris 223k  sanguine 22/88k, throat_d2 6/50k, arbour_alcove1 7/40k, lower_ward 9/22k, mill_gallery 4/13k, mending_hall 4/11k
   vestibule        -3,0,0     draws 48 tris 144k  landing_d1 7/28k, landing_d2 7/27k, flight_works 12/26k, atelier_door 4/19k, intake 6/17k, column_core 5/17k, bell_well 2/5k, keepers_hall 3/5k, vestibule 2/2k
+  landing_d3       12,0,0     draws 47 tris 275k  throat_d3 6/52k, coil_hall 7/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 2/26k, gut_annex 5/22k, mill_hall 10/20k, landing_d2 3/18k, column_core 5/17k
   sanguine_catwalk 6,0,-31    draws 44 tris 172k  sanguine 22/88k, arbour_alcove1 5/38k, lower_ward 9/22k, mill_gallery 4/13k, mending_hall 4/11k
   column_core      6,0,6      draws 43 tris 225k  coil_hall 7/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 2/26k, gut_annex 5/22k, mill_hall 10/20k, landing_d2 3/18k, column_core 5/17k, vestibule 2/2k
-  warm_gallery     11,0,0     draws 37 tris 158k  sanguine 10/52k, warm_gallery 12/37k, arbour_alcove1 5/28k, throat_d2 7/23k, landing_d2 3/18k
   mending_hall     0,0,6      draws 36 tris 148k  sanguine 22/88k, arbour_alcove1 7/40k, mending_hall 5/12k, stair_d2d3_se 2/9k
+  warm_gallery     11,0,0     draws 36 tris 185k  sanguine 10/52k, throat_d2 6/50k, warm_gallery 12/37k, arbour_alcove1 5/28k, landing_d2 3/18k
 by triangles
-  landing_d2       12,0,0     draws 71 tris 304k  sanguine 10/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 5/28k, landing_d2 7/27k, throat_d2 7/23k, landing_d1 4/23k, mill_hall 10/20k, intake 6/17k
-  landing_d3       12,0,0     draws 48 tris 247k  coil_hall 7/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 2/26k, throat_d3 7/24k, gut_annex 5/22k, mill_hall 10/20k, landing_d2 3/18k, column_core 5/17k
+  landing_d2       12,0,0     draws 70 tris 331k  sanguine 10/52k, throat_d2 6/50k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 5/28k, landing_d2 7/27k, landing_d1 4/23k, mill_hall 10/20k, intake 6/17k
+  landing_d3       12,0,0     draws 47 tris 275k  throat_d3 6/52k, coil_hall 7/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 2/26k, gut_annex 5/22k, mill_hall 10/20k, landing_d2 3/18k, column_core 5/17k
   column_core      6,0,6      draws 43 tris 225k  coil_hall 7/52k, atelier_hands_door 4/39k, landing_d3 5/29k, arbour_alcove1 2/26k, gut_annex 5/22k, mill_hall 10/20k, landing_d2 3/18k, column_core 5/17k, vestibule 2/2k
-  sanguine         12,0,-31   draws 53 tris 196k  sanguine 22/88k, arbour_alcove1 7/40k, throat_d2 7/23k, lower_ward 9/22k, mill_gallery 4/13k, mending_hall 4/11k
-  landing_d1       12,0,0     draws 55 tris 175k  landing_d1 7/28k, landing_d2 7/27k, arbour_alcove1 2/26k, flight_works 12/26k, atelier_door 7/22k, intake 6/17k, column_core 5/17k, paddock 3/7k, ramp 2/3k
+  sanguine         12,0,-31   draws 52 tris 223k  sanguine 22/88k, throat_d2 6/50k, arbour_alcove1 7/40k, lower_ward 9/22k, mill_gallery 4/13k, mending_hall 4/11k
+  warm_gallery     11,0,0     draws 36 tris 185k  sanguine 10/52k, throat_d2 6/50k, warm_gallery 12/37k, arbour_alcove1 5/28k, landing_d2 3/18k
+  landing_d1       12,0,0     draws 55 tris 180k  landing_d1 7/28k, landing_d2 7/27k, arbour_alcove1 2/26k, flight_works 12/26k, atelier_door 7/22k, intake 6/17k, column_core 5/17k, paddock 3/12k, ramp 2/3k
+  coil_hall        0,0,33     draws 20 tris 172k  coil_hall 12/83k, throat_d3 6/52k, atelier_hands_door 2/37k
   sanguine_catwalk 6,0,-31    draws 44 tris 172k  sanguine 22/88k, arbour_alcove1 5/38k, lower_ward 9/22k, mill_gallery 4/13k, mending_hall 4/11k
-  warm_gallery     11,0,0     draws 37 tris 158k  sanguine 10/52k, warm_gallery 12/37k, arbour_alcove1 5/28k, throat_d2 7/23k, landing_d2 3/18k
-  mending_hall     0,0,6      draws 36 tris 148k  sanguine 22/88k, arbour_alcove1 7/40k, mending_hall 5/12k, stair_d2d3_se 2/9k
-  coil_hall        0,0,33     draws 21 tris 144k  coil_hall 12/83k, atelier_hands_door 2/37k, throat_d3 7/24k
-vertices a deck 5316 110325 123070 129298
+  throat_d3        51,0,0     draws 20 tris 168k  throat_d3 6/52k, coil_hall 7/52k, atelier_hands_door 3/38k, landing_d3 4/26k
+vertices a deck 5316 113475 139044 146150

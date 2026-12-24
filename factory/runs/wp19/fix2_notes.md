@@ -14,3 +14,10 @@ Worktree .claude/worktrees/fp-wp19-r2, branch fp/wp19-r2 from factory 3756b6cc. 
 ## Log
 Wed Dec 23 13:14:04 UTC 2026
 - 13:14 merged fp/wp18-r2 19e93454 as 7aadb364
+## Second agent (resumed Dec 23, 23:50 UTC; machine restarted 23:37, quiet)
+- binding now: from_coordinator_dec24.md (base = factory-next be88ae38, dark.md v2 rules, only bug/boundary count, minor -> later.md; threads boundary first; conflict only in tests/test_hollow_factory_client.py, keep both sides).
+- fp/wp18-r2 is being finished in parallel by its own agent (d09a278f at 23:50:22): it also merges factory-next. Plan: take ITS merge of factory-next when it is there (one resolution of the shared conflict), else make my own.
+- uncommitted at the stop: tests/test_hollow_crowd_manager.py = the re-verifier's file as it was (untracked copy).
+- 23:53 merged fp/wp18-r2 05cad8a4 (holds factory-next be88ae38) as 08a94d6e (signed). Against factory-next the branch differs only in devices.js + test_hollow_factory_client.py (WP-18's).
+- STATE of the findings on the merged tree: 1 (threads) is STILL OPEN: tether.js is WP-19's, WP-18 only prepared devices.js haloOf(..).on and left runs/wp18/fix2/tether_filaments.patch for me. 2 (wheel) + 4 (broken) are in the merge. 5 (shut) came with the trunk (198c9087). 3, 6, 7, 8 + kick place: mine.
+- plan: apply tether_filaments.patch -> own proof; hand-over in standins.js (one set `_drv`, both directions in flush); boxes; kickAt by the manager's rule; joined suite; mutations; suites; sheets re-rendered.

@@ -17,3 +17,13 @@
 10. **The anchor's grey stool** is still drawn inside the model (kitc's `bare`). The seat stands without it.
 11. **panel_math `_l_ganglion`**: "Load on her" is the dial's rate, 1.00, so a calm woman just seated reads "At the limit" in red.
 12. LESSON 138: this kind makes nothing solid, so it has no `in`/`out` for the loading arms.
+
+## State after repair 1 (Dec 23, 13:20 UTC)
+- Closed: 3 (now read per deck; see 13), 4 (registry green), 11 (it was this kind's own input).
+- 8 changed: `ECO._fail` is no longer the fault. **S4 finds 0 verbs for every new kind** (carillon too): `twin_world` builds the saved plan, which holds none of them. Fix: add one device of each asked kind to that hive, somebody in it (worked example: verify/fuzz_s4b.py).
+- 9 open: F2 is cantor2's only red here.
+- 6 open: the panel now shows `ECO._grip_f`; `holds._crown_grip` still reads no nerve.
+- 10: in the game the block is hidden; tools/hollow_devices_gallery.mjs still draws it.
+13. **test_hollow_kind.py made_line**: reads the nerve after six hours of one shift, when the design's own strain leaves 0.55 against 0.50 empty. REACH["U-E"] holds her strain at 0 for it. For the designer: past strain 0.5 a relay is worse than an empty seat.
+14. **devices.release_record**: no door for what a kind keeps of her body (energy). Fix: a hook `body_owed(dev, slot, nid) -> {"energy": x}` read by `_body_told` before `on_free`. Work-round: `Ganglion._owe` / `_repay`.
+15. **economy.lines_settle**: broken relays are left out of `built`, so a deck whose only knot is broken reads 1.0; with no maker left whole the line stands still. Fix: count them as built and unstaffed. Work-round: `Ganglion.carry_line`.

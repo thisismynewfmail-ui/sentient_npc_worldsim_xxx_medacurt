@@ -1,0 +1,31 @@
+# hrun wp18-r2 light 2400 :: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/share_a.sh
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18-r2  queued 2026-12-23T12:55:32+00:00
+# start 2026-12-23T12:55:38+00:00 on light1
+## 10_vars start 2026-12-23T12:55:38+00:00 (in 1500)
+## 10_vars rc=0 50s
+## 11_hair_f3d start 2026-12-23T12:56:28+00:00 (in 1500)
+## 11_hair_f3d rc=0 27s
+## 12_room start 2026-12-23T12:56:55+00:00 (in 1500)
+## 12_room rc=0 77s
+## 20_mut_a start 2026-12-23T12:58:12+00:00 (in 1500)
+## 20_mut_a rc=0 201s
+## 13_rvpatch1 start 2026-12-23T13:01:33+00:00 (in 1500)
+## 13_rvpatch1 rc=0 23s
+## 21_mut_b start 2026-12-23T13:01:56+00:00 (in 1500)
+## 21_mut_b rc=1 133s
+## 14_crowd_manager start 2026-12-23T13:04:09+00:00 (in 1500)
+## 14_crowd_manager rc=0 80s
+## 22_mut_f5 start 2026-12-23T13:05:30+00:00 (in 1500)
+## 22_mut_f5 rc=0 34s
+## 23_mut_room start 2026-12-23T13:06:04+00:00 (in 1500)
+## 23_mut_room rc=0 97s
+## 24_mut_old start 2026-12-23T13:07:41+00:00 (in 1500)
+## 24_mut_old rc=0 48s
+## 30_hair_base start 2026-12-23T13:08:30+00:00 (in 1500)
+## 30_hair_base rc=0 42s
+## 31_all_live start 2026-12-23T13:09:12+00:00 (in 1500)
+## 31_all_live rc=0 51s
+## 42_clip_alone start 2026-12-23T13:10:03+00:00 (in 1500)
+## 42_clip_alone rc=0 102s
+## 13 jobs
+# rc=0  967s (after 6s in the queue)

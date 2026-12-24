@@ -1,0 +1,2 @@
+#!/bin/bash
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/loom_probes.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/basetree base2 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/pts_old.json quick; echo ======================= NEW; /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/loom_probes.sh /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/tree_f3a f3a /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/pts_new.json

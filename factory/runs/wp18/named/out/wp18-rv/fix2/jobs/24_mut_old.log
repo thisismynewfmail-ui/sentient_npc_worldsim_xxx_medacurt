@@ -1,0 +1,9 @@
+with the worktree's tests/test_hollow_factory_client.py
+base 19e93454 The Memory Loom's ring touches none of its own bones
+RED   F3 the loom as it was (devices.js of 5800772), the new suite           4 red of its own, 44 s
+         FAIL what a kind hangs on her joints (cuffs, a mask, tendrils, a lens) stays as it breaks with her in it, is gone once she is out of it and there again when it is mended round her (['berth [2, 2, 2, 2]', 'frame [2, 2, 2, 2]', 'loom [1, 1, 1, 1]']; {'berth': 2, 'frame': 2, 'loom': 1, 'memory': 3, 'organ': 3, 'dynamo': 1, 'echo': 3})
+         FAIL the Memory Loom through the game's own path (entities.js between two snapshots, the hub's pushes): women of 1.50-1.92 m put in from the cell beside the chair and from the one before it, let go, the next one put into it at once - the halo comes down onto each of them and the lens opens before her eyes ([{'h': 1.5, 'h2': 1.92, 'from': 'beside', 'mode': 'relive', 'race': 0, 'gap': 12, 'built': True, 'tier': 0, 'on'
+         FAIL ... nothing solid of it in a head in any drawn frame, on her way in, seated, let go or put in next (28 of 56 deeper than 0.6 px: [(3.82, 1.92, 'the next one', 'plead', 'from before', 'halo', 975), (3.28, 1.85, 'the next one', 'shield', 'from before', 'halo', 824), (3.14, 1.92, 'the next one', 'relive', 'from beside', 'halo', 683), (2.53, 1.85, 'the next one', 'panic', 'from beside', 'halo', 458)]; the nearest (3
+         FAIL ... and the halo touches none of the loom's own bones, at rest, coming down onto her, round her head and rising again (metres of room, and whose: the least [(-0.031, 1.92, 1.5, 'terror'), (-0.025, 1.85, 1.6, 'drift')])
+
+ALL AS EXPECTED

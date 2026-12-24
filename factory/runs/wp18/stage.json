@@ -1,18 +1,18 @@
 {
  "launch": {
   "script": "post_reverify.js",
-  "base": "factory",
+  "base": "factory-next",
   "item": {
    "id": "wp18",
    "title": "WP-18 Renderer manager v2 (CLIENT, I-C)",
    "branch": "fp/wp18",
    "merge": "48f0ae0",
-   "focus": true
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/focus.md."
   }
  },
  "id": "wp18",
- "run": "wf_ae91cad9-070",
- "started": "2026-12-23T12:53:26.177Z",
+ "run": "wf_91ed4e10-67b",
+ "started": "2026-12-23T23:49:49.064Z",
  "now": "fix",
  "have": {
   "rv": "FAIL"
@@ -21,14 +21,14 @@
   [
    "fix",
    null,
-   "abea0a7ee850dd4cd",
+   "a2ffa217affc5a157",
    "open",
    null
   ]
  ],
  "post": true,
  "branch": "fp/wp18-r2",
- "head": "19e93454bfba2baaebc658b11856039c3730fd3b",
- "uncommitted": 1,
- "as_of": "2026-12-23T13:09Z"
+ "head": "05cad8a4ee6935a3dfc921021696117af281aac2",
+ "uncommitted": 0,
+ "as_of": "2026-12-24T00:05Z"
 }

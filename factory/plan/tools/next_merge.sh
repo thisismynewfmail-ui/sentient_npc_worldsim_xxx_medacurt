@@ -8,6 +8,7 @@ for c in $(git rev-list HEAD..$ref); do [ "$(git cat-file -p $c | grep -c '^gpgs
 [ "$(git diff HEAD...$ref | grep -c "${P}co")" = 0 ] || { echo "PRIVATE TEXT in the diff"; exit 1; }
 git diff --name-only --diff-filter=A HEAD...$ref | grep -E '\.pyc$|__pycache__' && { echo "compiled files in the diff"; exit 1; }
 git merge -q --no-ff --no-commit $ref 2>&1 | grep -v '^Auto-merging' | head -5
+[ -z "$(git diff --name-only --diff-filter=U)" ] || python3 -B $F/plan/tools/resolve_kind.py
 [ -z "$(git diff --name-only --diff-filter=U)" ] || { echo "CONFLICT in: $(git diff --name-only --diff-filter=U | tr '\n' ' ') (resolve by hand, then run next_parse.sh)"; exit 3; }
 bash $F/plan/tools/next_parse.sh || { git merge --abort; echo "MERGE ABORTED: a file does not parse"; exit 2; }
 printf "Preview: merge %s into factory-next (%s)\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx\n" "$name" "$what" > $F/tmp/next_msg.txt

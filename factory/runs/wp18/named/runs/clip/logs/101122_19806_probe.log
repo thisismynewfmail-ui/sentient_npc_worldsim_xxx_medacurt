@@ -1,0 +1,17 @@
+# hrun clip light 300 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip clr.js {"kinds": ["maw", "memory"], "base": "/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/df", "q": [1, 0.45], "core": "core2.js"} /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/clr1.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T10:11:22+00:00
+# start 2026-12-23T10:28:19+00:00 on light3
+errors []
+maw q1 base/chitin#5 [0.79,0.90,-0.46 .. 1.19,0.98,-0.06]  cm 1.92: 4.0 @0.80,0.94,-0.23
+== maw q1 tris 6476
+maw q0.45 base/chitin#6 [0.79,0.90,-0.46 .. 1.19,0.98,-0.06]  cm 1.92: 4.0 @0.80,0.94,-0.23
+maw q0.45 base/flesh#6 [0.79,0.90,-0.46 .. 1.19,0.98,-0.06]  cm 1.92: 4.0 @0.80,0.94,-0.23
+== maw q0.45 tris 10020
+memory q1 base/bone#5 [0.27,0.25,-0.17 .. 0.67,0.48,0.55]  cm 1.67: 3.2 @0.43,0.31,0.41 | 1.92: 0.0 @0.45,0.30,0.42
+== memory q1 tris 1572
+memory q0.45 base/bone#5 [0.27,0.25,-0.17 .. 0.67,0.48,0.55]  cm 1.67: 3.2 @0.43,0.31,0.41 | 1.92: 0.0 @0.45,0.30,0.42
+memory q0.45 base/chitin#5 [0.27,0.25,-0.17 .. 0.67,0.48,0.55]  cm 1.67: 3.2 @0.43,0.31,0.41 | 1.92: 0.0 @0.45,0.30,0.42
+== memory q0.45 tris 3144
+2.8 s
+(5 s)
+# rc=0  7s (after 1017s in the queue)

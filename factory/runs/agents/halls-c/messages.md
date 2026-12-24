@@ -1133,3 +1133,12 @@ If you need specific details from before compaction (like exact code snippets, e
 Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
 
 The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
+
+## 2026-12-23T23:50Z
+
+The coordinator sent a message while you were working:
+The pause is over: go on with WP-33 halls, part C (the great spaces), exactly where your notes stand (runs/halls/c/notes.md, 13:08; your commits are kept on the branch fp/halls-c = 25e0d585).
+1. New base: factory-next is be88ae38 now (= the owner's main; arsenal and androids inside). Put your work on fp/halls-c in the worktree art-h3 and merge factory-next into it (signed, no rebase).
+2. READ F/design/dark.md: the owner's newest words ("NO EMPTY BOX ROOMS, EVERY ONE MUST BE AMAZING", "truly dark") and the content rules v2. "No human bodies, faces, skulls or hands in the walls or machinery" is void. In the great spaces that means scale: the Vital Column carried by figures of fused human spines, ribs and arms the height of a house (built bone, skeletal, never flesh or nudity), the Catacomb's niches between real skulls and long bones laid as masonry, faces under the chitin that the light finds only when you pass. Never anything sexual, nobody young, nothing that echoes a real atrocity.
+3. Finish line, not perfection: read i6a, the judge on every size, the landings' thrift, the Yard, then rationale.md and your final message (commits, what the director must look at). Aim for it within about two hours. Smaller wishes go to runs/halls/c/later.md.
+The machine is shared with a dozen agents: heavy and browser runs through hrun only.

@@ -1072,3 +1072,10 @@ If you need specific details from before compaction (like exact code snippets, e
 Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
 
 The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
+
+## 2026-12-23T23:52Z
+
+The coordinator sent a message while you were working:
+The pause is over: go on as the router of findings (runs/*/needs.md -> the owner's runs/<package>/needs_routed.md), exactly where you stood.
+What is new: (1) one line of work: factory-next = be88ae38 = the owner's main; the old trunk is inside it; check every finding against that. (2) F/design/dark.md: content rules v2: findings whose only ground was "no gore, no lasting harm, no human skulls, faces or bodies in walls" are void, strike them. (3) Speed: route only what a player or the running world would meet; everything smaller goes into runs/<package>/later.md of its owner in one line. (4) Not routed yet: F/runs/RESUME_NOW.md section 2 (news from the helpers' last messages) and F/runs/_in/farm6/for_*.md (kitm's findings for others: d4-bloom, integ, kitd, wp22; those for kits and kitc are already in their folders). For packages on helper machines write runs/<package>/from_router_dec24.md: the save loop carries it to them (say in your report which files are new).
+Do it in one pass and report in a few lines; then you are done until I send you new material.

@@ -1,0 +1,60 @@
+LAYOUT THESE CONCEPTS IMPLY
+1. The hive is a body, and one vertical shaft is its spine. A Vital Column (about 12x12, through every deck) holds the organs stacked as in a body. The Inmost Heart sits in the middle, spanning two decks; its beat is heard on every deck and louder toward the centre - the factory's audio landmark, so you always know where the heart is. The Palate's Gut Hall is at the bottom, fed by a chute from the gullet and vault line. The Ganglion's trunk climbs the shaft wall, with a relay niche on every landing and branches along every hall's ceiling to every device (orders visible as sparks). The Cantor's dais sits at the trunk's top (the brain), with the Interpreter's Throne beside it and the Scriptorium (Glyph Coffers) and the Votive Hall off it. A spiral ramp round the shaft, with a catwalk across it at each deck, gives one organic vertical route, and grates let every deck look into the shaft. The other lenses already put shafts of their own here (husbandry's Spine of Throatways; energy's Central Shaft lifts and Lung Hall air intake; mind's core shaft with the Pacemaker Bellows). Merge them all into this one column: the breath organs at its top under the surface, the heart in its middle, the gut at its foot.
+2. The study deck is the Specimen Theatre: a tiered anatomical theatre (the Anatomy Lantern in the pit, standing tiers for watching units). The Shifting Warren's pit lies beside it (its grate gallery level with the theatre floor), with the Dilemma Scale in a second pit and the Infirmary (Physic Table) joining the husbandry lens's infirmary wing and the cradles.
+3. The Mask Wing (the other lenses call it the Toilette or the Mask Atelier; I call it the Atelier of Faces) sits beside the Skin Vats, the Masks' rest niches and the way to the gate. It holds the Stride Mirrors, the Habit Theatre and its observation gallery, the Understudy booths and the Letter Loom desks, together with the mind lens's Mimic Glass and Lexicon Well and the fluids lens's Lachrymatory: one wing where the Masks are made human.
+4. The Atelier of Hands is built against the Loom Hall behind dark glass, so the ghost hands hang above the looms.
+5. Sightlines carry the horror: one-way glass (Stride Mirror, Habit Theatre), glass walls (Hands to Looms), grates into the shaft and over the Warren, and nerves glowing on every ceiling. The factory shows its own logic to anyone who walks through it.
+
+NEW STATE
+- hive.study = {anatomy, locks, escape, hands{skill}, gait, habits, lure{town}, script, speech, trust, medicine, devotion}. Each grows as gain x (1 - level) and is novelty-weighted: an unseen body type, town, culture or trade counts most.
+- Hive vitals = {temper (the Heart), nerve{deck} (the Ganglion), gel_q and home{culture} (the Palate)}. The dais's glyph ring could show them as the hive's own vital signs, which also tells the player what to sabotage.
+- med gains nerve and dread (new); strain and hoarse are reused. Each has an outside drift and a cradle drift.
+- taken gains chart, trade, glyphs, map_sense and trust. After release a woman may carry mask_sense, glyph-reading or map_sense.
+- Units gain individual stats (gait, habits, escape sense; tongue and lure by town). Aliens learn by watching, so two Masks or two Sentinels of one hive differ.
+- Rates are per game hour (50 clock s) unless marked.
+
+EMERGENT LOOPS WORTH WIRING
+- Novelty hunger: saturated study makes unstudied towns, cultures and trades worth more in the Cantor's mission choice, so raids spread outward over time.
+- Mimicry leaks: every improvement to a Mask (a gait, a habit, a lure, a letter) also carries something of a real woman that someone who loved her can recognise. The hive hides better and leaks more.
+- Captives carry knowledge out: a glyph-reader opens seal-doors; a relay or a Warren runner with map_sense guides; an Understudy captive spots Masks in town; a coded letter brings a search party; a physician's skill grows; trusting pairs walk home together.
+- Takedown without a fight: hood the Heart's lamps (a sluggish hive), ground a Ganglion knot (crowns slack), lock the Warren and sour the Palate. Add the other lenses' organs (vent the breath organ, blind the Witness Pillars) and the hive is left slow, deaf, half-blind and its thralls free: the conditions for a mass escape.
+- Opposite pulls on the same women: the Inmost Heart wants fear before a raid, while the mind lens's Pacemaker Bellows and Murmur Conduit want calm. The Cantor has to trade them off, and a calm captive is resistance in one room and production in another.
+
+PRINCIPLES (THE BOUNDARY, MADE MECHANICAL)
+- The hive never punishes; it re-sorts. Sabotage found means a repair, a re-keying and its ordinary rotation, never a harsher station.
+- Hive reactions restore a device to its normal program and never overdrive it. The alarm changes the Heart's images, never its limits.
+- Organ effects never weaken care devices (cradles, berths) and never thin food or air.
+- Touch lists never name chest, pelvis or buttocks, and no pose kneels (the Votive Hall has seated pews). The Lantern's ghost is bones and vessels, never a surface. Bonds in the Theatre and the Dilemma Scale are friendship and kinship only. The Physic Table treats limbs, head, neck and back, over clothing.
+- target_ok is checked at every entry, including the Warren and the Theatre (pen variants).
+- Player controls only ease, pause, sabotage the hive's gain, take outputs, release or rescue, and every dial is clamped server-side to the harmless direction.
+- In creative mode the Cantor never speaks to the hidden player through the Interpreter, and no Wright's discovery of sabotage names them (hollow.player_hidden).
+
+DUPLICATES I DROPPED, AND WHAT TO GRAFT ONTO THE ONES KEPT
+I had a Flinch Harp, a Rosetta Bell, a Mien Lattice, a Watching Eye, a ring Systole and a Bellows. The mind, energy and fluids lenses already have their twins, so I replaced them; their unique parts are worth grafting on:
+(a) The mind lens's Reflex Harp: Reapers and Sentinels who watch it grow their own reflex (a unit stat). Captives at neighbouring harps coach each other to give it nothing. The panel can retune the stimulus program into a fixed loop, so she habituates and calms.
+(b) The Lexicon Well: seat two women from different towns face to face under one bell. A false word needs both to lie alike, which needs trust, and a Mask that uses the false word in town draws a strong tell.
+(c) The Mimic Glass: a grown face in a vat beside her rehearses each expression half a second after she makes it, and a kin image can reveal that her sister is held here too.
+(d) The Witness Pillars, a surface variant: periscopes by day, and eye-bulbs swivelling on the wall top - a tell the player can read, so approach from the blind side. A watcher may see her own search party coming and stay silent.
+(e) The energy lens's Systole Bank and the mind lens's Pacemaker Bellows: calm spreads from one captive to her neighbours through liking and kinship. Heart pressure throttles only throughput devices, never care devices. The heartbeat is the factory's audio landmark (now carried by the Inmost Heart).
+(f) The Breath Mill and the Exhalarium: let the moving air also carry the scent of the hive's mark (the Keepers' range for finding loose marked captives = 20 + 200 x air blocks) and feed a lumen moss on the ceilings (hall light 0.4 + 0.6 x air). Venting the breath organ then darkens the halls and half-blinds the hive: a stealth route born of a body function.
+
+CROSS-LENS PAIRS
+- The Ganglion (efferent) with the mind lens's Sieve of Intent (afferent).
+- The Interpreter (hive to people) with the Lexicon Well (people to hive).
+- The Glyph Coffer, the Shifting Warren and the Lethe Sluice: the hive's escape-proofing triad.
+- The Anatomy Lantern (the species) with the Grading Carousel and the Assay Pillar (each woman).
+- The Physic Table with the Mending Arbour (medicine study raises its rate).
+- The Palate, the Replenishment Orchard and the Exhalarium: the hive's food chain.
+- The Votive Hall with the Murmur Conduit, the Consoler and the Calling Carillon: comfort and conditioning.
+- The Dilemma Scale's ledger choosing the energy lens's Twin Yoke pairs.
+- The Inmost Heart with the Dread Alembic (chemical fear) and the Pacemaker (machine rhythm).
+- Mirror Hands supplying the craft for the Mind's-Eye Lathe's designs.
+
+PANEL V2 KIT THESE CONCEPTS NEED
+- A vitals strip and the device's own gauges.
+- Ordered multi-step sequences: click-and-hold steps; out of order, they reset.
+- Valves (turns) and one-way dials.
+- Puzzle widgets: sliding glyphs, a connector match.
+- Live readouts: transcripts, a Mask's script, the nerve map with labelled orders, the Warren's prediction map, a letter's text.
+- An outputs tray, an armed two-click release and a speak box.
+- A visible detection risk on every sabotage ('a Wright finds this about one visit in three').

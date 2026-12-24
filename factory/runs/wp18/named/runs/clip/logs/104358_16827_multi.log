@@ -1,0 +1,5 @@
+# hrun clip light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/multi.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/jobs_j1.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T10:43:59+00:00
+# start 2026-12-23T11:01:00+00:00 on light6
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/c1/jf_organ.txt rc 0 68 s
+# rc=0  69s (after 1021s in the queue)

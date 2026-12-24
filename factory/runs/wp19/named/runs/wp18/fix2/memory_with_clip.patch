@@ -1,0 +1,247 @@
+--- a/web/js/hollow/devices.js
++++ b/web/js/hollow/devices.js
+@@ -1588,24 +1588,27 @@
+ // --- memory: a bone stalk cupping the chair, the halo whose fine contact filaments rest on her hair (tether.js draws them:
+ // nothing pierces her), a lens ring before her eyes, a cloud of light with memories. The halo is sized and placed from her
+ // own head (WP-09's probe: a fixed ring 1.62 m up passed through the heads of women 1.72 m and taller): it hovers just over
+-// her crown, round enough to clear the head and the hair of any woman 1.50-1.92 m at any turn of the head; nobody held, it
+-// rests over the empty chair ABOVE every seated head and wider than any, so that when she is put in it comes down onto her
+-// head - never through it. The stalk leans away behind the chair, climbs behind the farthest her head and its hair ever
+-// reach and arches high over them to the knuckle the halo's arms hang from (seated, any mode, feeling and hair, in the
+-// device's frame: a 1.92 m woman's hair reaches z 0.88 m at y 1.26-1.42 m and y 2.0 m, pinned up on her crown 2.07 m; a
+-// 1.50 m woman's z 0.69 m and y 1.6 m). The hand's fingers open round that same room - the inner two back beside the stalk,
+-// the outer two out past her shoulders - and its thumb lies low along the chair's side, under her forearm and outside a
+-// long skirt. D.haloOf(at) tells tether.js where the halo is.
++// her crown, round enough to clear the head and the hair of any woman 1.50-1.92 m at any turn of the head. Nobody held, it
++// rests over the empty chair ABOVE every head and wider than any: also a head still on its way in, when she is set down
++// standing on the chair and only then sits (a 1.92 m woman's top 2.15 m up then; seated 1.89 m). It comes down onto her head
++// - never through it: not before she is drawn in the chair, and over every corner of her head until it is on her; the lens and
++// its arm, which reach down before her face, unfold only then. The stalk leans away behind the chair, climbs behind the
++// farthest her head and its hair ever reach and arches high over them to the knuckle the halo's arms hang from, clear of the
++// halo round her head too, at rest and on its way down (seated, any mode, feeling and hair, in the device's frame: a 1.92 m
++// woman's hair reaches z 0.88 m at y 1.26-1.42 m and y 2.0 m, pinned up on her crown 2.07 m; a 1.50 m woman's z 0.69 m and y
++// 1.6 m). The hand's fingers open round that same room - the inner two back beside the stalk, the outer two out past her
++// shoulders - and its thumb lies low along the chair's side, under her forearm and outside a long skirt. D.haloOf(at) tells
++// tether.js where the halo is, and whether it is on her.
+ const HALO_PX = 7.0;           // the ring's radius in her head's skin pixels (the hair cap's half diagonal is 6.36)
+ const HALO_UP = 8.9;           // its height over the head's base, skin pixels (the head is 8 tall, the hair cap's top 8.5)
+ const POD = [[0, 0.02], [0.04, 0.0], [0.085, -0.06], [0.1, -0.13], [0.085, -0.2], [0.045, -0.245], [0, -0.26]];   // the vine's pod (lathe profile)
+-const HALO_REST = [0, 2.04, 0.4];   // its place over the empty chair (local metres): its lowest point 0.1 m over the tallest head
++const HALO_REST = [0, 2.26, 0.36];  // its place over the empty chair (local metres): its lowest point 5 cm over the tallest head on its way in
+ const HALO_R0 = 0.44;          // ... and its radius there: wider than any target ring (0.33-0.42 m), so it only ever narrows onto her
+-const MEM_KN = [0, 2.27, 0.36];     // the knuckle its arms hang from, over her head's middle
++const MEM_KN = [0, 2.5, 0.36];      // the knuckle its arms hang from, over her head's middle
+ // where the three arms hold the ring: straight back, on the stalk's side, and to the front on either side of her brow (none
+ // to the back sides: buns pinned up there would meet them)
+ const HALO_RING = [0, 1, 2].map((i) => { const a = Math.PI / 2 + (i - 1) * TAU / 3; return new THREE.Vector3(Math.cos(a), 0, Math.sin(a)); });
+-const MEM_CLOUD = [0, 2.66, 0.22];  // the cloud of light and memories, over the knuckle
++const MEM_CLOUD = [0, 2.88, 0.22];  // the cloud of light and memories, over the knuckle
+ KIND.memory = {
+   at: [0, 1.25, 0],
+   tier: 'hero', far: true,
+@@ -1613,13 +1616,13 @@
+   demo: { st: { on: 1, img: ['town', 'face', 'road', 'map', 'home'] }, occ: 1 }, reads: ['on', 'img'],
+   view: [1.55, 3.6, 0.15, 0.55, 2.4], detail: [0, 1.45, 0, 1.4, 0.45, 0.1], cam: [4.2, 1.8, -0.12],
+   beacons: [[MEM_CLOUD[0], MEM_CLOUD[1], MEM_CLOUD[2], 1.1, BEACON.cloud, (d) => (0.25 + 0.75 * d.sm.on) * d.glowK], [HALO_REST[0], HALO_REST[1], HALO_REST[2], 0.5, 'glow']],
+-  pick: [[-0.66, 0, -0.55, 0.66, 2.38, 1.06]],
++  pick: [[-0.66, 0, -0.55, 0.66, 2.62, 1.06]],
+   budget: { draws: 14, drawsFar: 4, tris: 6000 },
+   parts(q) {
+     const far = q < 1;
+     const bone = [], chitin = far ? bone : [];
+-    // the stalk: away behind the chair and up behind her head, then arching high over it to the knuckle (clear of the tallest)
+-    bone.push(tube([[0, 0.12, 0.56], [0, 0.5, 0.65], [0, 0.95, 0.85], [0, 1.32, 0.99], [0, 1.6, 0.965], [0, 1.9, 0.85], [0, 2.2, 0.7], [0, 2.35, 0.53],
++    // the stalk: away behind the chair, up behind her head and the halo round it, then arching high over them to the knuckle
++    bone.push(tube([[0, 0.12, 0.56], [0, 0.5, 0.65], [0, 0.95, 0.85], [0, 1.32, 0.99], [0, 1.6, 0.98], [0, 2.05, 0.95], [0, 2.42, 0.86], [0, 2.58, 0.6],
+       [MEM_KN[0], MEM_KN[1], MEM_KN[2]]], 0.065, 0.04, { knot: 0.2, radial: 8 }));
+     for (const x of [-0.3, -0.1, 0.1, 0.3]) {                              // fingers opening behind the chair's back: a hand
+       // (the inner two rise behind her head beside the stalk, never over or into it; the outer two open past her shoulders
+@@ -1646,6 +1649,8 @@
+     v.halo.scale.setScalar(HALO_R0);
+     v.arms = D._flex(4, 8, 5, S.m.chitin, dev.u, v.grp);
+     v.armsSet = false;
++    v.worn = false;                                                        // (it has come down onto her: her lens is before her eyes)
++    v.lensK = 0;                                                           // (how far the lens's arm has unfolded)
+     const near = D._nearGroup(v, v.grp);
+     // the cloud: a turning swarm of soft lights, a haze, and the panes of what is being read
+     v.cloud = new THREE.Group();
+@@ -1684,22 +1689,24 @@
+     D._face(v.haze, v.cloud, f.cam);
+     // the halo: over her crown, fitted to her head (in her head's frame: the ring round it, just above the hair), or at
+     // rest over the empty chair (above every head, wider than any ring: put in, she has it come down onto her head, and
+-    // narrow to it, never pass through it); eased (0.4 s), never a jump
+-    const m = D._model(e);
++    // narrow to it, never pass through it); eased (0.4 s; up again from the last one's head in half that: the next may be on
++    // her way in), never a jump
++    const m = D._modelIn(e);
+     const wantP = D._v[8], wantQ = D._q2;
+-    let wantR = HALO_R0;
++    let wantR = HALO_R0, px = 0;
+     if (m && f.full) {
+       const hsc = m.j.head.scale, kh = hsc && Number.isFinite(hsc.x) && hsc.x > 0 ? hsc.x : 1;   // (a true form's smaller head)
+       m.j.head.localToWorld(wantP.set(0, HALO_UP, 0));
+       D._toLocal(dev, wantP, wantP);
+       D._worldQuat(m.j.head, wantQ);
+       wantQ.premultiply(dev.qInv);                                          // (into the device's frame)
+-      wantR = HALO_PX * m.s * kh;
++      px = m.s * kh;
++      wantR = HALO_PX * px;
+     } else if (!m) {
+       wantP.x = HALO_REST[0]; wantP.y = HALO_REST[1]; wantP.z = HALO_REST[2];   // (written one by one: no number boxed into a call)
+       wantQ.identity();
+     } else { wantP.copy(v.haloP); wantQ.copy(v.haloQ); wantR = v.haloR; }   // (far: it stays where it was)
+-    const ea = v.armsSet ? 1 - Math.exp(-f.dt * 6) : 1;
++    const ea = v.armsSet ? 1 - Math.exp(-f.dt * (m ? 6 : 12)) : 1;
+     // (eased by hand - the turn the short way round, normalised: no numbers handed to three's lerp and slerp)
+     const hp = v.haloP, hq = v.haloQ;
+     hp.x += (wantP.x - hp.x) * ea; hp.y += (wantP.y - hp.y) * ea; hp.z += (wantP.z - hp.z) * ea;
+@@ -1709,6 +1716,18 @@
+     const iq = 1 / (Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1);
+     hq.x = qx * iq; hq.y = qy * iq; hq.z = qz * iq; hq.w = qw * iq;
+     v.haloR += (wantR - v.haloR) * ea;
++    // on its way down its plane stays over every corner of her head (4 px to a side: 5.66 to a corner), however she rises under
++    // it and however its turn lags behind hers: her head carries it. On her (within 6 cm of its place) it only follows her
++    if (!m || !f.full) v.worn = false;
++    else if (!v.worn) {
++      const nx = 2 * (hq.x * hq.y - hq.w * hq.z), ny = 1 - 2 * (hq.x * hq.x + hq.z * hq.z), nz = 2 * (hq.y * hq.z + hq.w * hq.x);   // (the ring's axis)
++      const c = Math.min(1, nx * 2 * (bx * by - bw * bz) + ny * (1 - 2 * (bx * bx + bz * bz)) + nz * 2 * (by * bz + bw * bx));       // (along her head's)
++      let dx = hp.x - wantP.x, dy = hp.y - wantP.y, dz = hp.z - wantP.z;
++      const lift = px * ((HALO_UP - 8) * (1 - c) + 5.66 * Math.sqrt(1 - c * c)) - (dx * nx + dy * ny + dz * nz);
++      if (lift > 0) { dx += nx * lift; dy += ny * lift; dz += nz * lift; hp.x = wantP.x + dx; hp.y = wantP.y + dy; hp.z = wantP.z + dz; }
++      v.worn = dx * dx + dy * dy + dz * dz < 0.0036;
++    }
++    v.lensK = v.worn ? v.lensK + (1 - v.lensK) * ea : 0;
+     v.halo.position.copy(v.haloP); v.halo.quaternion.copy(v.haloQ); v.halo.scale.setScalar(v.haloR);
+     v.haloW.copy(v.haloP); D._toWorld(dev, v.haloW);
+     v.haloUp.set(0, 1, 0).applyQuaternion(v.haloQ); D._toWorldDir(dev, v.haloUp);
+@@ -1720,7 +1739,7 @@
+       const rp = D._v[10].copy(HALO_RING[i]).applyQuaternion(v.haloQ).multiplyScalar(v.haloR).add(v.haloP);
+       v.arms.set(i, kn, rp, -0.2, 0.012, over);
+     }
+-    if (!f.full || !m) v.arms.hide(3);
++    if (!v.worn) v.arms.hide(3);
+     v.armsSet = true;
+     v.cloud.visible = f.full || sm.on > 0.05;
+     if (f.full) D._stepCloud(v.pts, f, 0.42, 0.22, sm);
+@@ -1738,13 +1757,14 @@
+       D._face(p, v.cloud, f.cam);
+       p.userData.dv.uI += glowStep((0.85 * sm.on * dev.pwK * (0.85 + 0.15 * Math.sin(f.t * 0.9 + i))) - p.userData.dv.uI);
+     }
+-    const mm = f.full && m;
+-    v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = !!mm;
+-    if (!mm) { v.arms.commit(); return; }
++    if (m && f.full) D._raise(m, 0.25 + 0.3 * sm.on * dev.pwK);
++    // the lens before her eyes: opened with its arm once the halo is on her
++    v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = v.worn;
++    if (!v.worn) { v.lensGlowDv.uI += glowStep(-v.lensGlowDv.uI); v.arms.commit(); return; }
+     const q = D._q;
+     D._worldQuat(m.j.head, q);
+     m.j.head.localToWorld(D._v[0].set(0, 3.3, -5.1));
+-    const ls = m.s / 0.053;
++    const ls = m.s / 0.053 * v.lensK;
+     v.lens.position.copy(D._v[0]); v.lens.quaternion.copy(q); v.lens.scale.setScalar(ls);
+     v.lensGlow.position.copy(D._v[0]); v.lensGlow.quaternion.copy(q); v.lensGlow.scale.setScalar(ls);
+     v.lensGlass.position.copy(D._v[0]); v.lensGlass.quaternion.copy(q); v.lensGlass.scale.x = 0.105 * ls; v.lensGlass.scale.y = 0.06 * ls;
+@@ -1752,9 +1772,9 @@
+     // the lens's arm: from the ring's front, down past her brow to the lens's rim (local, in the flex draw)
+     const top = D._toLocal(dev, m.j.head.localToWorld(D._v[1].set(0, 5.6, -5.0)), D._v[1]);
+     const front = D._v[2].set(0, 0, -1).applyQuaternion(v.haloQ).multiplyScalar(v.haloR).add(v.haloP);
++    top.x = front.x + (top.x - front.x) * v.lensK; top.y = front.y + (top.y - front.y) * v.lensK; top.z = front.z + (top.z - front.z) * v.lensK;
+     v.arms.set(3, front, top, 0.01, 0.008);
+     v.arms.commit();
+-    D._raise(m, 0.25 + 0.3 * sm.on * dev.pwK);
+   },
+ };
+ 
+@@ -2159,7 +2179,10 @@
+   // places the centroid of their body frames - the three walkers', 3 m under the axle
+   origin: [0, -3, 0],
+   tier: 'hero', far: true,
+-  seats: [[-0.9, -3, 0, 0], [0, -3, 0, 0], [0.9, -3, 0, 0]], pose: 'wheel', standin: { on: 'walk', off: 'sag', night: 'walk', mix: [['endure', 0.15]] },
++  // the walkers on the blueprints' cells, a metre apart along the axle, the first at the wheel's +x end: every dynamo of the
++  // generators carries them (`walk`: [ax - 1, ax, ax + 1] facing south, which is the model's +x first) and Devices.make
++  // holds the three there (dev["body"], tile.g.sc)
++  seats: [[1, -3, 0, 0], [0, -3, 0, 0], [-1, -3, 0, 0]], pose: 'wheel', standin: { on: 'walk', off: 'sag', night: 'walk', mix: [['endure', 0.15]] },
+   demo: { st: { spin: 0.6, n: 3 }, occ: 3 }, reads: ['spin', 'n', 'jam'],
+   view: [-0.8, 11.5, 0.08, 0.55, 2.2], detail: [0, 0.2, 0, 3.4, 0.85, 0.12], cam: [12, 2.5, -0.05],
+   beacons: [[0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK], [-0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK],
+@@ -3164,7 +3187,7 @@
+     this._col = new THREE.Color();
+     this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
+     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
+-    this._halo = { c: null, r: 0, up: null };
++    this._halo = { c: null, r: 0, up: null, on: false };
+     this.sig = { breath: 0, beat: 0, shock: 0 };   // the hub signals (CLIENT 3.3 step 1): the Lung's breath, the Heart's beat and shock
+     this._sigOut = { breath: NaN, beat: NaN };
+     this.lodScale = 1; this._dtS = 1 / 60;
+@@ -3666,13 +3689,14 @@
+     }
+     return best;
+   }
+-  // where the Memory Loom's halo is now (tether.js hangs the filaments from it): {c: world centre, r: radius, up: its axis}
+-  // (a reused object), or null - the device at `at` is not a built Memory Loom
++  // where the Memory Loom's halo is now (tether.js hangs the filaments from it): {c: world centre, r: radius, up: its axis,
++  // on: it has come down onto the head of the woman in the chair} (a reused object), or null - the device at `at` is not a
++  // built Memory Loom
+   haloOf(at) {
+     const dev = Array.isArray(at) && at.length >= 3 ? this.devs.get(keyOf(at)) : null;
+     const v = dev && dev.kind === 'memory' && dev.vis;
+     if (!v || !v.haloW) return null;
+-    this._halo.c = v.haloW; this._halo.r = v.haloR; this._halo.up = v.haloUp;
++    this._halo.c = v.haloW; this._halo.r = v.haloR; this._halo.up = v.haloUp; this._halo.on = v.worn;
+     return this._halo;
+   }
+   // a slot's body frame: its world place into `out`, its yaw returned - the tile's g.sc (the server's body_at, exact), else
+@@ -3742,10 +3766,13 @@
+ 
+   // ---------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
+   // the anchor of the nearest built device whose pick boxes the ray meets within `max` metres (big, high or hanging
+-  // devices: the player clicks the body, the panel opens for the anchor; the server's distance check runs from the anchor)
++  // devices: the player clicks the body, the panel opens for the anchor; the server's distance check runs from the anchor).
++  // The ray: { origin, direction } (three's) or player.js's own { origin, dir }, its direction a unit vector. Blocks and
++  // people do not stop it: `dist` is metres along it, for the caller to hold against what its own block ray and its own
++  // person pick met first
+   pickDevice(ray, max = 7) {
+-    if (!ray || !ray.origin || !ray.direction) return null;
+-    const o = ray.origin, d = ray.direction, L = this._list;
++    if (!ray || !ray.origin || !(ray.direction || ray.dir)) return null;
++    const o = ray.origin, d = ray.direction || ray.dir, L = this._list;
+     let best = null, bt = max;
+     for (let i = 0; i < L.length; i++) {
+       const dev = L[i], B = dev.pick;
+@@ -4162,15 +4189,22 @@
+     // its row in the batch of its kind and deck (with at least BATCH_MIN devices to share it), its own meshes otherwise
+     if (dev.kb) this._batchRow(dev, v, tier);
+     // the frame: far ones every third frame (with the time gone by); broken: frozen where it stopped; growing: not before
+-    // it is nearly grown
++    // it is nearly grown - the device, not who is in it: the crowd looks at it as at any other (a woman taken out of it is
++    // drawn in it no longer, one still in it goes on breathing)
+     dev.acc += f.dt0;
+-    if (dev.gBroken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
++    if (!full && (this.frameN + (dev.seed & 3)) % 3) { if (dev.bat) dev.bat.set(dev); return; }
+     let stut = 1;
+     if (fault) { flick(this, 0.5, dev.seed); stut = 0.55 + 0.45 * FLK[0]; }
+     f.dt = Math.min(0.3, dev.acc) * stut;
+     dev.acc = 0;
+     f.full = full;
+     f.tier = tier;
++    if (dev.gBroken || dev.sm.gr < 0.95) {
++      dev.va.visible = full && this._occOf(dev.key).length > 0;             // (cuffs, a mask, a lens: gone when she is)
++      if (dev.bat) dev.bat.set(dev);
++      if (this.standins && this.standins.device) this.standins.device(this, dev, f);
++      return;
++    }
+     f.occ = this._occOf(dev.key);
+     f.tend = this._tendOf(dev.key);
+     const slots = dev.slots;
+@@ -4435,6 +4469,10 @@
+     if (!m.s) m.s = (m.dims && m.dims.s) || 0.056;
+     return m;
+   }
++  // ... of a captive once she is drawn IN her device: the newest snapshot (e.last, by which she is its occupant) runs up to
++  // 0.15 s ahead of the render clock, and entities.js draws her on her way to it meanwhile (e.holdM: the model it has placed in
++  // a hold). A figure without snapshots (a gallery's, a test's) is where it stands
++  _modelIn(e) { const m = this._model(e); return m && (!e.snaps || e.holdM === m) ? m : null; }
+   // metres per skin pixel of her head (a true form's smaller head: its joint's own scale)
+   _headScale(m) { const k = m.j.head.scale && Number.isFinite(m.j.head.scale.x) ? m.j.head.scale.x : 1; return m.s * (k > 0 ? k : 1); }
+   // the light the device throws on its occupant (only ever raised: the world's own light is the floor)

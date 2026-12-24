@@ -1481,3 +1481,13 @@ If you need specific details from before compaction (like exact code snippets, e
 Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
 
 The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.
+
+## 2026-12-23T23:50Z
+
+The coordinator sent a message while you were working:
+The pause is over: go on with WP-33 halls, part B (every hall's own dress), exactly where your notes stand (runs/halls/b/notes.md, 12:57).
+1. New base: factory-next is be88ae38 now (= the owner's main; arsenal and androids inside). Merge it into fp/halls-b first (signed, no rebase); it merges cleanly.
+2. READ F/design/dark.md: the owner's newest words ("NO EMPTY BOX ROOMS, EVERY ONE MUST BE AMAZING", "truly dark") and the content rules v2. "No human bodies, faces, skulls or hands in the walls or machinery" is void: every hall may and should now have one set piece of its own that nobody forgets, made of what the hive had to hand: a colonnade of spines, an arch of ribs too many to be one person's, a frieze of faces that sleep in the chitin, a lintel of folded hands, a chandelier of jaws and glass. One per hall, big, readable from the door, no wallpaper. Never anything sexual, no nudity, nobody young, nothing that echoes a real atrocity (no heaps of hair, shoes or spectacles).
+3. Finish line, not perfection: your list "Next" 1 to 4 with the weak halls first (Mill, Flight Works, Mending Hall, Racks, Keepers), then tests, rationale.md and your final message (commits, what the director must look at). Aim for it within about two hours. Smaller wishes go to runs/halls/b/later.md.
+4. Leave a clean interface for more halls: two whole new parts of the factory are being designed right now (the Harrow and the Breakers, F/design/book2/ later today); write into runs/halls/shared.md in ten lines how another builder adds a hall's dress to your module.
+The machine is shared with a dozen agents: heavy and browser runs through hrun only.

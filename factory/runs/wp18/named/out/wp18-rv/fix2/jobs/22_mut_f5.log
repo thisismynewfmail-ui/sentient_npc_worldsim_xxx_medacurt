@@ -1,0 +1,6 @@
+with the worktree's tests/test_hollow_factory_client.py
+base 19e93454 The Memory Loom's ring touches none of its own bones
+RED   F5 the Memory Loom's frame() 0.1 ms slower                             1 red of its own, 31 s
+         FAIL frame() at most 0.05 ms a device (the fastest of six rounds of 100 frames of the warm scene) (['memory 0.4180 ms'])
+
+ALL AS EXPECTED

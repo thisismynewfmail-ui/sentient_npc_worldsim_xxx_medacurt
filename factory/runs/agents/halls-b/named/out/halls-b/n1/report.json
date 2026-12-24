@@ -1,0 +1,535 @@
+{
+ "tool": "hollow_halls_gallery",
+ "root": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2",
+ "size": "large",
+ "doctrine": "harvest",
+ "seed": 4242,
+ "rot": 0,
+ "mood": "day",
+ "quality": "high",
+ "drawn": "node",
+ "res": [
+  1280,
+  720
+ ],
+ "hive": {
+  "id": "h1",
+  "name": "the drawn hive",
+  "x": 4096,
+  "y": 64,
+  "z": 4096,
+  "rot": 0,
+  "bounds": [
+   4033,
+   4045,
+   4153,
+   4147
+  ]
+ },
+ "budget": {
+  "draws": 40,
+  "tris": 200000,
+  "deckVerts": 120000,
+  "programs": 32
+ },
+ "shots": [
+  {
+   "name": "flight_works.l",
+   "deck": 1,
+   "hall": "flight_works",
+   "title": "The Flight Works",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4087.53,
+    51.62,
+    4077.14
+   ],
+   "yaw": -1.702,
+   "pitch": 0.133,
+   "twice": 14,
+   "draws": 238,
+   "tris": 623458,
+   "programs": 58,
+   "luma": {
+    "mean": 0.1116,
+    "p5": 0.02,
+    "p50": 0.078,
+    "p95": 0.306
+   },
+   "arch": {
+    "draws": 27,
+    "tris": 62824,
+    "verts": 76077,
+    "deckVerts": 70761,
+    "meshes": 72,
+    "programs": 2,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.338,
+     "max": 12.6
+    }
+   ],
+   "ms": {
+    "mesh": 4087,
+    "chunks": 59,
+    "build": 2331,
+    "frames": 1994,
+    "draw": 7082,
+    "save": 65
+   },
+   "lowLevel": false,
+   "seconds": 15.56,
+   "over": []
+  },
+  {
+   "name": "mending_hall.l",
+   "deck": 2,
+   "hall": "mending_hall",
+   "title": "The Mending Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4131.26,
+    40.62,
+    4066.2
+   ],
+   "yaw": -1.665,
+   "pitch": 0.081,
+   "twice": 16,
+   "draws": 213,
+   "tris": 735717,
+   "programs": 60,
+   "luma": {
+    "mean": 0.1869,
+    "p5": 0.035,
+    "p50": 0.125,
+    "p95": 0.545
+   },
+   "arch": {
+    "draws": 29,
+    "tris": 122884,
+    "verts": 120137,
+    "deckVerts": 70761,
+    "meshes": 114,
+    "programs": 5,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.075,
+     "max": 3.97
+    }
+   ],
+   "ms": {
+    "mesh": 1063,
+    "chunks": 30,
+    "build": 423,
+    "frames": 124,
+    "draw": 911,
+    "save": 43
+   },
+   "lowLevel": false,
+   "seconds": 2.56,
+   "over": []
+  },
+  {
+   "name": "racks.l",
+   "deck": 1,
+   "hall": "racks",
+   "title": "The Transport Racks",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4041.62,
+    51.62,
+    4080.72
+   ],
+   "yaw": -1.687,
+   "pitch": 0.079,
+   "twice": 17,
+   "draws": 441,
+   "tris": 764278,
+   "programs": 61,
+   "luma": {
+    "mean": 0.1047,
+    "p5": 0.016,
+    "p50": 0.067,
+    "p95": 0.271
+   },
+   "arch": {
+    "draws": 7,
+    "tris": 16928,
+    "verts": 148910,
+    "deckVerts": 99534,
+    "meshes": 141,
+    "programs": 5,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.017,
+     "max": 0.09
+    }
+   ],
+   "ms": {
+    "mesh": 166,
+    "chunks": 69,
+    "build": 375,
+    "frames": 127,
+    "draw": 1073,
+    "save": 44
+   },
+   "lowLevel": false,
+   "seconds": 1.78,
+   "over": []
+  },
+  {
+   "name": "keepers_hall.l",
+   "deck": 1,
+   "hall": "keepers_hall",
+   "title": "The Keepers' Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4082.36,
+    51.62,
+    4070.71
+   ],
+   "yaw": -3.086,
+   "pitch": 0.06,
+   "twice": 17,
+   "draws": 326,
+   "tris": 796034,
+   "programs": 61,
+   "luma": {
+    "mean": 0.0854,
+    "p5": 0.016,
+    "p50": 0.055,
+    "p95": 0.247
+   },
+   "arch": {
+    "draws": 29,
+    "tris": 72114,
+    "verts": 153874,
+    "deckVerts": 104498,
+    "meshes": 143,
+    "programs": 5,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.038,
+     "max": 0.08
+    }
+   ],
+   "ms": {
+    "mesh": 74,
+    "chunks": 67,
+    "build": 29,
+    "frames": 96,
+    "draw": 697,
+    "save": 83
+   },
+   "lowLevel": false,
+   "seconds": 0.98,
+   "over": []
+  },
+  {
+   "name": "mill_hall.l",
+   "deck": 3,
+   "hall": "mill_hall",
+   "title": "The Mill Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4107.04,
+    29.62,
+    4079.17
+   ],
+   "yaw": -3.02,
+   "pitch": 0.13,
+   "twice": 18,
+   "draws": 278,
+   "tris": 689304,
+   "programs": 62,
+   "luma": {
+    "mean": 0.1382,
+    "p5": 0.031,
+    "p50": 0.098,
+    "p95": 0.392
+   },
+   "arch": {
+    "draws": 21,
+    "tris": 56414,
+    "verts": 263865,
+    "deckVerts": 109991,
+    "meshes": 222,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.355,
+     "max": 14.21
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 69,
+    "build": 1459,
+    "frames": 281,
+    "draw": 657,
+    "save": 116
+   },
+   "lowLevel": false,
+   "seconds": 2.51,
+   "over": []
+  },
+  {
+   "name": "sang_long",
+   "deck": 2,
+   "hall": "sanguine",
+   "title": "The Sanguine Hall",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4137.6,
+    40.62,
+    4109.69
+   ],
+   "yaw": -0.027,
+   "pitch": 0.083,
+   "twice": 19,
+   "draws": 338,
+   "tris": 854107,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1759,
+    "p5": 0.027,
+    "p50": 0.129,
+    "p95": 0.486
+   },
+   "arch": {
+    "draws": 34,
+    "tris": 188106,
+    "verts": 304700,
+    "deckVerts": 109991,
+    "meshes": 238,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.015,
+     "max": 0.04
+    }
+   ],
+   "ms": {
+    "mesh": 26,
+    "chunks": 63,
+    "build": 478,
+    "frames": 150,
+    "draw": 1233,
+    "save": 98
+   },
+   "lowLevel": false,
+   "seconds": 1.99,
+   "over": []
+  },
+  {
+   "name": "hub.l",
+   "deck": 1,
+   "hall": "hub",
+   "title": "The Intake Hub",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4107.53,
+    51.62,
+    4115.14
+   ],
+   "yaw": -1.702,
+   "pitch": 0.149,
+   "twice": 19,
+   "draws": 218,
+   "tris": 575558,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1317,
+    "p5": 0.02,
+    "p50": 0.09,
+    "p95": 0.396
+   },
+   "arch": {
+    "draws": 15,
+    "tris": 35234,
+    "verts": 304700,
+    "deckVerts": 109991,
+    "meshes": 238,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.103,
+     "max": 7.04
+    }
+   ],
+   "ms": {
+    "mesh": 0,
+    "chunks": 43,
+    "build": 49,
+    "frames": 93,
+    "draw": 789,
+    "save": 86
+   },
+   "lowLevel": false,
+   "seconds": 1.02,
+   "over": []
+  },
+  {
+   "name": "atelier.l",
+   "deck": 1,
+   "hall": "atelier",
+   "title": "The Atelier of Faces",
+   "view": "cam",
+   "notes": [],
+   "pos": [
+    4117.46,
+    51.62,
+    4069.71
+   ],
+   "yaw": -3.052,
+   "pitch": 0.119,
+   "twice": 19,
+   "draws": 312,
+   "tris": 603036,
+   "programs": 63,
+   "luma": {
+    "mean": 0.1704,
+    "p5": 0.027,
+    "p50": 0.122,
+    "p95": 0.49
+   },
+   "arch": {
+    "draws": 9,
+    "tris": 20888,
+    "verts": 304700,
+    "deckVerts": 109991,
+    "meshes": 238,
+    "programs": 6,
+    "fresh": 0,
+    "all": 31
+   },
+   "racks": {
+    "draws": 0,
+    "tris": 0
+   },
+   "upd": [
+    {
+     "part": "halls.js",
+     "ms": 0.062,
+     "max": 4.05
+    }
+   ],
+   "ms": {
+    "mesh": 4,
+    "chunks": 62,
+    "build": 24,
+    "frames": 59,
+    "draw": 742,
+    "save": 114
+   },
+   "lowLevel": false,
+   "seconds": 0.94,
+   "over": []
+  }
+ ],
+ "shaderErrors": [],
+ "sheets": [
+  "sheet_deck1.jpg",
+  "sheet_deck2.jpg",
+  "sheet_deck3.jpg"
+ ],
+ "init": {
+  "laps": {
+   "load": 27,
+   "paint": 886,
+   "world": 1473,
+   "chunks": 81,
+   "conduits": 832,
+   "halls": 37,
+   "racks": 0
+  },
+  "build": {
+   "halls.js": 37
+  },
+  "parts": [
+   "halls.js"
+  ],
+  "racks": "ways.js"
+ },
+ "timing": {
+  "dump": 2.24,
+  "open": 0.22,
+  "init": 3.34,
+  "first": 21.36,
+  "cpuFirst": 13.98,
+  "sheets": 1.36,
+  "cpu": 21.32,
+  "all": 34.53
+ },
+ "errors": [],
+ "ignored": [],
+ "verts": 304700,
+ "programs": 63,
+ "twice": 19,
+ "hubPrograms": 31,
+ "newPrograms": 0,
+ "meanLuma": 0.1381
+}

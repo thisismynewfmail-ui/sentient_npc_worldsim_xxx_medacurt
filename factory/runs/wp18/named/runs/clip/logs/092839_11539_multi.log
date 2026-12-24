@@ -1,0 +1,14 @@
+# hrun clip light 3000 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/multi.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/jobs_b2.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:28:39+00:00
+# start 2026-12-23T09:28:51+00:00 on light4
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/berth.txt rc 0 110 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/frame.txt rc 0 95 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/loom.txt rc 0 73 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/memory.txt rc 0 74 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/cradle.txt rc 0 82 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/organ.txt rc 0 220 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/maw.txt rc 0 34 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/echo.txt rc 0 74 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/dynamo.txt rc 0 199 s
+/tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/b2/cocoon.txt rc 0 80 s
+# rc=0  1040s (after 12s in the queue)

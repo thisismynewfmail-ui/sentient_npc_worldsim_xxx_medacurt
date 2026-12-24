@@ -1,0 +1,52 @@
+{
+ "views": [
+  "day",
+  "eye"
+ ],
+ "size": [
+  512,
+  384
+ ],
+ "rows": [
+  {
+   "kind": "frame",
+   "i": 1,
+   "name": "sanguine",
+   "n": 140,
+   "f": 1,
+   "bad": false,
+   "said": "held 0 m from the model's seat; 1.49 x 3.07 x 1.53 m, from -0.01 to 3.06; touches floor, wall; 0.2 % of it inside rock",
+   "people": [
+    {
+     "s": 0,
+     "carried": false,
+     "off": 0,
+     "turn": 0,
+     "near": 0.2
+    }
+   ],
+   "solid": 3216,
+   "inRock": 0.2,
+   "inOther": 0,
+   "inTheirs": 0,
+   "beyond": 0,
+   "touches": [
+    "floor",
+    "wall"
+   ],
+   "stub": false,
+   "size": [
+    1.49,
+    3.07,
+    1.53
+   ],
+   "low": -0.01,
+   "high": 3.06,
+   "draws": 34,
+   "errors": [],
+   "ms": 45351
+  }
+ ],
+ "errors": [],
+ "shaderErrors": []
+}

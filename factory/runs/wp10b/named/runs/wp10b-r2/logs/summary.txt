@@ -17,3 +17,7 @@ wp10b-r2 test_hollow_shaders rc=0 60s fails=0 log=/tmp/claude-0/s/700943689241/s
 wp10b-r2 test_hollow_biomech rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b-r2/logs/130929_21764_test_hollow_biomech.log
 wp10b-r2 python3 rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b-r2/logs/131257_2084_python3.log
 wp10b-r2 test_hollow_biomech rc=1 21s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b-r2/logs/131506_13998_test_hollow_biomech.log
+wp10b-r2 test_hollow_biomech rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b-r2/logs/235132_28592_test_hollow_biomech.log
+wp10b-r2 python3 rc=0 55s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b-r2/logs/235206_29585_python3.log
+wp10b-r2 node rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b-r2/logs/235319_5752_node.log
+wp10b-r2 test_hollow_biomech rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b-r2/logs/235344_8922_test_hollow_biomech.log

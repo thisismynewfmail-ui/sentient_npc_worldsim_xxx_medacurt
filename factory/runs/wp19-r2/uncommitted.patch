@@ -1,6 +1,6 @@
 diff --git a/tests/test_hollow_crowd_manager.py b/tests/test_hollow_crowd_manager.py
 new file mode 100644
-index 00000000..57bf5569
+index 00000000..43983892
 --- /dev/null
 +++ b/tests/test_hollow_crowd_manager.py
 @@ -0,0 +1,392 @@
@@ -330,7 +330,7 @@ index 00000000..57bf5569
 +    tmp = tempfile.mkdtemp(prefix="hollow_crowdman_")
 +    try:
 +        three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
-+        for sub in ("", "hollow"):
++        for sub in ("", "hollow", "weapons", "android"):
 +            os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
 +            for name in os.listdir(os.path.join(ROOT, "web", "js", sub)):
 +                if name.endswith(".js"):

@@ -1,0 +1,49 @@
+patching file web/js/hollow/standins.js
+patching file web/js/hollow/poses.js
+patching file web/js/hollow/standins.js
+patching file web/js/hollow/index.js
+== tree_cm0
+FAIL every stand-in sits where the server seats that slot (I-6: 2 cm, 0.02 rad), from the tile as it is sent: 217 seats of 10 kinds (off: {'dynamo': {'n': 15, 'off': 10, 'worst': 1.9, 'none': 0}})
+FAIL a wheel with one of its three walkers in the snapshot shows three women, none within 0.9 m of another (15 wheels; closest 0.10 m)
+FAIL walking in from 100 m at 5 m/s: each of 73 women drawn by exactly one figure in each of 841 frames (nobody 6107, for up to 108 frames; twice 0; ['berth', 71.6, 0, 'not built'] )
+FAIL standing 68 m off: each of 73 women drawn by exactly one figure in each of 300 frames (nobody 5860, for up to 293 frames; twice 0; ['frame', 66.3, 0, 'not built'] )
+FAIL a deck hidden and shown again at 45 m: each of 73 women drawn by exactly one figure in each of 390 frames (nobody 1680, for up to 270 frames; twice 0; ['frame', 64.4, 0, 'not built'] )
+FAIL the camera jumping 10 <-> 52 m: each of 73 women drawn by exactly one figure in each of 420 frames (nobody 183, for up to 2 frames; twice 0; ['frame', 51, 0, 'tier 1'] )
+FAIL a device that breaks, goes dormant or grows, emptied in the same push, shows nobody (['broken, standin, frame', 'broken, standin, dynamo', 'broken, live, frame', 'broken, live, dynamo'])
+FAIL a woman still in a broken or dormant device is drawn once, near and far ([('broken, still in it, camera 10 -> 40 m', 120), ('broken, still in it, camera 40 -> 10 m', 120), ('dormant, still in it, camera 10 -> 40 m', 120), ('dormant, still in it, camera 40 -> 10 m', 120)])
+FAIL an effect that makes a held woman start reaches the women of the device it moves, live and stand-in, and nobody 9 m away ([['live', '1.0 m over the anchor', False, True], ['live', '1.6 m over the anchor', False, True], ['standin', '1.0 m over the anchor', False, True], ['standin', '1.6 m over the anchor', False, True]])
+FAIL the echo's face, and any pose's that says `shut`, is never held open on her own model ({'exprs': 22, 'echo': {'n': 770, 'open': 0, 'ex': None}, 'zz_shutlive': {'n': 770, 'open': 226, 'ex': ['struggle', 'happy', 'happy']}})
+FAIL no two boxes of a figure share a plane (['boxes 0 and 1, z-'])
+FAIL her soles stand on her place, within 3 cm ([-0.072, -0.072] m)
+
+12 checks failed in 24.1 s
+== tree_cm1
+ok   every stand-in sits where the server seats that slot (I-6: 2 cm, 0.02 rad), from the tile as it is sent: 217 seats of 10 kinds (off: none)
+ok   a wheel with one of its three walkers in the snapshot shows three women, none within 0.9 m of another (15 wheels; closest 1.00 m)
+FAIL walking in from 100 m at 5 m/s: each of 73 women drawn by exactly one figure in each of 841 frames (nobody 6107, for up to 108 frames; twice 0; ['berth', 71.6, 0, 'not built'] )
+FAIL standing 68 m off: each of 73 women drawn by exactly one figure in each of 300 frames (nobody 5860, for up to 293 frames; twice 0; ['frame', 66.3, 0, 'not built'] )
+FAIL a deck hidden and shown again at 45 m: each of 73 women drawn by exactly one figure in each of 390 frames (nobody 1680, for up to 270 frames; twice 0; ['frame', 64.4, 0, 'not built'] )
+FAIL the camera jumping 10 <-> 52 m: each of 73 women drawn by exactly one figure in each of 420 frames (nobody 183, for up to 2 frames; twice 0; ['frame', 51, 0, 'tier 1'] )
+ok   a device that breaks, goes dormant or grows, emptied in the same push, shows nobody (12 cases)
+ok   a woman still in a broken or dormant device is drawn once, near and far (4 cases)
+FAIL an effect that makes a held woman start reaches the women of the device it moves, live and stand-in, and nobody 9 m away ([['live', '1.0 m over the anchor', False, True], ['live', '1.6 m over the anchor', False, True], ['standin', '1.0 m over the anchor', False, True], ['standin', '1.6 m over the anchor', False, True]])
+FAIL the echo's face, and any pose's that says `shut`, is never held open on her own model ({'exprs': 22, 'echo': {'n': 770, 'open': 0, 'ex': None}, 'zz_shutlive': {'n': 770, 'open': 226, 'ex': ['struggle', 'happy', 'happy']}})
+FAIL no two boxes of a figure share a plane (['boxes 0 and 1, z-'])
+FAIL her soles stand on her place, within 3 cm ([-0.072, -0.072] m)
+
+8 checks failed in 28.7 s
+== tree_cm2
+ok   every stand-in sits where the server seats that slot (I-6: 2 cm, 0.02 rad), from the tile as it is sent: 217 seats of 10 kinds (off: none)
+ok   a wheel with one of its three walkers in the snapshot shows three women, none within 0.9 m of another (15 wheels; closest 1.00 m)
+ok   walking in from 100 m at 5 m/s: each of 73 women drawn by exactly one figure in each of 841 frames (nobody 0, for up to 0 frames; twice 0;  )
+ok   standing 68 m off: each of 73 women drawn by exactly one figure in each of 300 frames (nobody 0, for up to 0 frames; twice 0;  )
+ok   a deck hidden and shown again at 45 m: each of 73 women drawn by exactly one figure in each of 390 frames (nobody 0, for up to 0 frames; twice 0;  )
+ok   the camera jumping 10 <-> 52 m: each of 73 women drawn by exactly one figure in each of 420 frames (nobody 0, for up to 0 frames; twice 0;  )
+ok   a device that breaks, goes dormant or grows, emptied in the same push, shows nobody (12 cases)
+ok   a woman still in a broken or dormant device is drawn once, near and far (4 cases)
+ok   an effect that makes a held woman start reaches the women of the device it moves, live and stand-in, and nobody 9 m away (8 cases)
+ok   the echo's face, and any pose's that says `shut`, is never held open on her own model ({'exprs': 22, 'echo': {'n': 770, 'open': 0, 'ex': None}, 'zz_shutlive': {'n': 770, 'open': 0, 'ex': None}})
+ok   no two boxes of a figure share a plane (none)
+ok   her soles stand on her place, within 3 cm ([-0.021, -0.021] m)
+
+ALL OK in 26.7 s

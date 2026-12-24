@@ -33,3 +33,14 @@
   it. Proposal: a band called Steady is tone 0, or tone 1 says "watch".
 - `panel.q` costs about 5 us a float (`round_d` checks the type of each three times): with a slot map of six places it is a third of the Held tab's pass. A fast path for a finite float would give every kind room.
 - A long skirt has no seated shape: on any bench wider than her the bench's ends cut the cone's sides (here about 150 cm2 a side at 1.50 m; the loom has the same). It belongs in person.js.
+
+## Second half of the repair round (merged with factory-next of 12:43 and after; this replaces what is said above where they differ)
+- Settled by the merge: test_hollow_safety, framework2, minds2, controls_fuzz (S4 runs), cantor2, kind --world are green with the drover live.
+- **tests/hivetwin.py `compare` (I-CARE)**: a field of MED_DOWN that a captive would have GAINED in the twin (tone, by walking) counts as harm when a player's `ease`, `lock` or `override` stops the round: "care0 end:tone 0.8486 against 0.8", where
+  0.8 is what she had before the act. No kind that gives tone or bone can have a stop and pass. Fix: `compare(..., began=start)` with `min(bv, began[nid][f]) - ov > t` for MED_DOWN, `began=start` passed in `twin_check`. Tried on a copy: 10 verbs, nobody
+  worse, on 5 seeds of 6; the sixth (FUZZ_SEED 4) names only the dynamo's walker (pain 0.144 against 0.238). She is also named after the drover's `cell` at FUZZ_SEED 3, which touches nobody: a wheel's stumble falling differently in the two twins.
+- **tests/test_hollow_factory_client.py line ~1439**: `ONLY` is a name of the page's JS, not of the Python: `--kind <key>` ends in a NameError for any kind. All its checks before that line pass; on a copy with the name repaired: ALL OK.
+- **tests/test_hollow_people.py, the fit section**: a kind with `carried: true` moves its women with `slotFrame`, but `run()` holds them at the static seats while the boom turns past them (forearm 8.9 cm at seat 1). `runs/d3-drover/verify/fit_carried.py`
+  patches the same harness to place them by `slotFrame`: six seats, 576 moments each, nothing inside anybody; what is left is the seated long skirt of the 1.50 m woman, cut by the kerb's ends.
+- **panel.q**: `test_hollow_panel_kind`'s values pass for six places is 0.26-0.29 ms on quiet cores and 0.38-0.49 beside other runs (limit 0.3). A quarter of it is `q` -> `round_d`. A bit-identical fast path (checked on 200 000 floats, all decimals):
+  `if type(v) is float and type(dec) is int and 0 <= dec <= 9: t = v * P10[dec] + 0.5; return None if v - v != 0.0 else math.floor(t) / P10[dec] + 0.0` (fall through when t is not finite).

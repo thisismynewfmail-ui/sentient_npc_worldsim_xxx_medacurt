@@ -1206,3 +1206,13 @@ The messages after this summary are the most recent messages from before compact
 ## 2026-12-23T13:18Z
 
 [Image: original 1950x2516, displayed at 1693x2184. Multiply coordinates by 1.15 to map to original image.]
+
+## 2026-12-23T23:50Z
+
+The coordinator sent a message while you were working:
+The pause is over: go on with WP-33 halls, part T (sheet tool, judge, tests), exactly where your notes stand (runs/halls/t/notes.md, 13:05).
+1. New base: factory-next is be88ae38 now (= the owner's main; arsenal and androids inside). Merge it into fp/halls first (signed, no rebase); it merges cleanly.
+2. READ F/design/dark.md: the content rules v2. If your judge or tests/test_hollow_words.py-like checks refuse human bone, skulls, faces or hands in architecture, take that out; everything else (nothing sexual, no nudity, nobody young) stays checked.
+3. Finish: jobs/m3 (the halls of the moment judged with the rails), its verdict to shared.md, and your final message (commits; what the director must look at). It has to work for halls that do not exist yet: a fourth deck or wings (the Harrow and the Breakers) are being designed right now; write in runs/halls/shared.md in ten lines how a new hall gets into the sheet tool and the judge.
+4. One new measure, small: "no bare room". For every hall of the plan, from three standing points at eye height, the share of the picture that is plain wall, floor or ceiling without a relief or an object in front (by depth and normal, whatever is cheapest), printed per hall and refused above a limit you set by looking at the sheets. The owner's words: "NO EMPTY BOX ROOMS, EVERY ONE MUST BE AMAZING".
+Aim for your final message within about an hour. The machine is shared with a dozen agents: heavy and browser runs through hrun only.

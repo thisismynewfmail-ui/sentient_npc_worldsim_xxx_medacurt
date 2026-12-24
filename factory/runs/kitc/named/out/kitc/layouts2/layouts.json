@@ -1,0 +1,227 @@
+{
+ "views": [
+  "day",
+  "eye"
+ ],
+ "size": [
+  512,
+  384
+ ],
+ "rows": [
+  {
+   "kind": "galley",
+   "i": 1,
+   "name": "part 0; galley_hall (1 of 2)",
+   "n": 10,
+   "f": 1,
+   "bad": false,
+   "said": "8 places; 11.98 x 5.09 x 5.62 m, from -0.72 to 4.37; touches floor, wall; 5.4 % of it inside rock",
+   "people": [
+    {
+     "s": 0,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 1,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 2,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 3,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 4,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 5,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 6,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 7,
+     "carried": false,
+     "near": 0.12
+    }
+   ],
+   "solid": 21181,
+   "inRock": 5.4,
+   "inOther": 0,
+   "inTheirs": 0,
+   "beyond": 0,
+   "touches": [
+    "floor",
+    "wall"
+   ],
+   "stub": false,
+   "size": [
+    11.98,
+    5.09,
+    5.62
+   ],
+   "low": -0.72,
+   "high": 4.37,
+   "draws": 154,
+   "errors": [],
+   "ms": 45223
+  },
+  {
+   "kind": "galley",
+   "i": 2,
+   "name": "part 1; galley_hall",
+   "n": 5,
+   "f": 2,
+   "bad": false,
+   "said": "8 places; 5.62 x 5.09 x 11.98 m, from -0.72 to 4.37; touches floor, wall; 5.4 % of it inside rock",
+   "people": [
+    {
+     "s": 0,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 1,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 2,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 3,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 4,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 5,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 6,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 7,
+     "carried": false,
+     "near": 0.11
+    }
+   ],
+   "solid": 21181,
+   "inRock": 5.4,
+   "inOther": 0,
+   "inTheirs": 0,
+   "beyond": 0,
+   "touches": [
+    "floor",
+    "wall"
+   ],
+   "stub": false,
+   "size": [
+    5.62,
+    5.09,
+    11.98
+   ],
+   "low": -0.72,
+   "high": 4.37,
+   "draws": 149,
+   "errors": [],
+   "ms": 9730
+  },
+  {
+   "kind": "galley",
+   "i": 3,
+   "name": "part 0; galley_hall (2 of 2)",
+   "n": 5,
+   "f": 3,
+   "bad": false,
+   "said": "8 places; 11.98 x 5.09 x 5.62 m, from -0.72 to 4.37; touches floor, wall; 5 % of it inside rock",
+   "people": [
+    {
+     "s": 0,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 1,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 2,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 3,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 4,
+     "carried": false,
+     "near": 0.11
+    },
+    {
+     "s": 5,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 6,
+     "carried": false,
+     "near": 0.12
+    },
+    {
+     "s": 7,
+     "carried": false,
+     "near": 0.11
+    }
+   ],
+   "solid": 21181,
+   "inRock": 5,
+   "inOther": 0,
+   "inTheirs": 0,
+   "beyond": 0,
+   "touches": [
+    "floor",
+    "wall"
+   ],
+   "stub": false,
+   "size": [
+    11.98,
+    5.09,
+    5.62
+   ],
+   "low": -0.72,
+   "high": 4.37,
+   "draws": 154,
+   "errors": [],
+   "ms": 7580
+  }
+ ],
+ "errors": [],
+ "shaderErrors": []
+}

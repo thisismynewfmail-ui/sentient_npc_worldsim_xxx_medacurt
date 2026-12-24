@@ -1,0 +1,8 @@
+19:     near / far (draws, triangles; batched: + the batch's): berth 7/2 6046/896, frame 7/2 7950/1742, cocoon 3/0 12894/3414, loom 2/0 3026/608, memory 14/4 3202/786, cradle 8/4 8350/2228, organ 6/3 5464/1188, dynamo 7/4 21824/5464, maw 7/3 6516/1514, echo 8/4 4736/1484, vine 7/3 2630/780, skinvat 7/4 4836/664, rest 0/0 3292/786, nexus 4/4 2096/736, tally 9/4 13558/2650, carillon 9/4 12714/3226
+20:     frame() ms a device (warm): berth 0.0009, frame 0.0057, cocoon 0.0017, loom 0.0063, memory 0.0237, cradle 0.0086, organ 0.0048, dynamo 0.0037, maw 0.0009, echo 0.0052, vine 0.0020, skinvat 0.0008, rest 0.0002, nexus 0.0009, tally 0.0077, carillon 0.0122
+47:ok   the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted ([])
+49:ok   the Memory Loom with person.js's women of 1.50-1.92 m (posed by poses.js): 21 looms built near and their halos fitted ([]; [])
+51:ok   the Memory Loom through the game's own path (entities.js between two snapshots, the hub's pushes): women of 1.50-1.92 m put in from the cell beside the chair and from the one before it, let go, the next one put into it at once - the halo comes down onto each of them and the lens opens before her eyes ([]; [])
+52:ok   ... nothing solid of it in a head in any drawn frame, on her way in, seated, let go or put in next (0 of 56 deeper than 0.6 px: []; the nearest (0.34, 1.85, 'let go', 'panic', 'from before', 'bone', 0))
+66:FAIL ... a device that breaks or grows back is frozen, not who is in it: broken with its slots occupied, broken as it is emptied, growing as it is emptied, emptied - [12, 12, 12, 12] figures before, [12, 0, 0, 0] after; those kept go on breathing (['berth'])
+81:1 FAILED in 106.6s

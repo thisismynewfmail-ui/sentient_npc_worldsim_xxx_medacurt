@@ -1,0 +1,19 @@
+# hrun halls-b light 560 :: node /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/gal.mjs --native /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/t/gl --web /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/mix_n1/web --halls flight_works.l,mending_hall.l,racks.l,keepers_hall.l,mill_hall.l,sang_long,hub.l,atelier.l --size large --doctrine harvest --seed 4242 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/n1 --cache /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/cache --ways /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1 --cams /tmp/claude-0/s/700943689241/scratchpad/factory/runs/halls/b/tools/cams.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/art-h2  queued 2026-12-23T23:53:39+00:00
+# start 2026-12-23T23:53:39+00:00 on light4
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/n1
+no racks: a fixture is of the hive harvest 1234 alone, unturned
+the drawn hive: large harvest 4242 (dump 2.24 s), architecture: halls.js, the racks: ways.js; 8 shots
+flight_works.l  15.56s  luma 0.112 (0.02..0.31)  238 draws 623k tris  halls 27 draws 63k tris built in 2331 ms  racks 0 draws 0k tris
+mending_hall.l  2.56s  luma 0.187 (0.04..0.55)  213 draws 736k tris  halls 29 draws 123k tris built in 423 ms  racks 0 draws 0k tris
+racks.l  1.78s  luma 0.105 (0.02..0.27)  441 draws 764k tris  halls 7 draws 17k tris built in 375 ms  racks 0 draws 0k tris
+keepers_hall.l  0.98s  luma 0.085 (0.02..0.25)  326 draws 796k tris  halls 29 draws 72k tris built in 29 ms  racks 0 draws 0k tris
+mill_hall.l  2.51s  luma 0.138 (0.03..0.39)  278 draws 689k tris  halls 21 draws 56k tris built in 1459 ms  racks 0 draws 0k tris
+sang_long  1.99s  luma 0.176 (0.03..0.49)  338 draws 854k tris  halls 34 draws 188k tris built in 478 ms  racks 0 draws 0k tris
+hub.l  1.02s  luma 0.132 (0.02..0.40)  218 draws 576k tris  halls 15 draws 35k tris built in 49 ms  racks 0 draws 0k tris
+atelier.l  0.94s  luma 0.170 (0.03..0.49)  312 draws 603k tris  halls 9 draws 21k tris built in 24 ms  racks 0 draws 0k tris
+8 of 8 shots, mean luma 0.138, 31 hub programs of 32 (0 new), 63 programs in all (19 compiled twice), 0 browser errors, 0 shader errors; 34.53 s, 21.32 s of work (the first shot at 21.36 / 13.98): {"dump":2.24,"open":0.22,"init":3.34,"first":21.36,"cpuFirst":13.98,"sheets":1.36,"cpu":21.32,"all":34.53}
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/n1/sheet_deck1.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/n1/sheet_deck2.jpg
+sheet: /tmp/claude-0/s/700943689241/scratchpad/factory/out/halls-b/n1/sheet_deck3.jpg
+# rc=0  35s (after 0s in the queue)

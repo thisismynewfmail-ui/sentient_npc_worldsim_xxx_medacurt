@@ -1,0 +1,6 @@
+#!/bin/bash
+export PYTHONDONTWRITEBYTECODE=1
+T=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2/tree_f3b; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18-rv/fix2
+cd $T
+python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/stands_all.py $T $O/stands.json
+python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/rv/rvh.py $T /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/p_all_live.mjs all --people --data $O/stands.json > $O/all_live.out 2>&1; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/fix2/sum_all.py $O/all_live.out

@@ -1,0 +1,137 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "The Memory Loom's ten threads go into her head (web/js/hollow/tether.js:477-504). This package's own comment above them (7cf6804) says \"never into it\", and its report says \"nothing pierces her\". Audit D4 (MUST) and errata D-6 want filaments resting on the hair.",
+   "evidence": "The threads hang from a fixed ring 1.62 m up; a head taller than that stands through it, and WP-18's manager now draws the ring somewhere else (haloOf). Real models in the real hub (probes/int/h12_filaments.mjs, log 105000_32291), settled, points inside her head of 80: 0 at 1.50 m, 1 at 1.60, 3 at 1.67, 33 at 1.72 (2.0 cm deep), 69 at 1.80 (5.6 cm), 69 at 1.85 (7.4 cm), 70 at 1.92 (11.7 cm). The hung ends are 0.28-0.40 m off the drawn ring. out/wp19-rv/real/loom_heads.png: threads over the hair at 1.50 m, stumps in her crown at 1.67 m, none to be seen at 1.80 and 1.92 m because they are inside. The first verifier checked the new name, not the place. WP-18's re-verdict has the same as its finding 1; this is an independent measurement.",
+   "fix": "runs/wp18/rv/fix/1_boundary_filaments.patch (hang them from haloOf's ring, end them just over the hair; brings a check for test_hollow_ufo_client.py), together with 3_loom_entering.patch. Tried in my own probe (log 105114_11004): 0 of 80 points at every height, the nearest 1.3-2.0 cm outside, the hung ends on the ring."
+  },
+  {
+   "kind": "bug",
+   "problem": "First finding 5 is not fixed in the merged game: the wheel's stand-ins of slots 0 and 2 change places again. The repair corrected the table in standins.js, but the crowd asks WP-18's definition first, and KIND.dynamo.seats (web/js/hollow/devices.js:1138) still has the mirrored seats. No tile carries g on the trunk (sentient/hollow/devices.py:354, TILE_V2 = False), so nothing corrects it.",
+   "evidence": "Real hub, manager and crowd on the server's own devices (h4_seats, log 091623_1617; h11_wheel, log 104917_22836): 28 of 42 dynamo stand-ins in 14 hives are 1.90 m from their place; of the other nine kinds 0 of 696. With one walker live, another woman's stand-in stands 0.10 m from her and the third place is empty; a woman who changes between live and stand-in jumps 1.9 m. Seen in Chromium: out/wp19-rv/real/dynamo.png. The first verdict had asked to tell WP-18. The suite cannot see it: section K asks standinSpec(kind, null) (tests/test_hollow_standins.py:766), never the definition the game uses.",
+   "fix": "runs/wp18/rv/fix/2_wheel_seats.patch: seats [[1, -3, 0, 0], [0, -3, 0, 0], [-1, -3, 0, 0]]. Tried (log 103023_13658): 0 of 738 seats off in all ten kinds, walkers 1.00 m apart. Section K should ask hub.kindDef(kind) as well (the test of finding 8 does). Later the coordinator's TILE_V2 hand-off (runs/wp13/handoff_chunk_hdev_tile.patch) sends g and settles it from the server's side too."
+  },
+  {
+   "kind": "bug",
+   "problem": "Women vanish at the hand-over: past her crowd radius a live woman is drawn by nobody until the manager first calls the crowd for her device. (a) At a device that is not built yet, nobody draws her at all: the server sends people up to 72 m, the manager builds from 64 m. (b) When a far device is shown again (deck, F6 cutaway, coming back), for 2 frames. (c) When the camera jumps from near to far, for 1-2 frames. CLIENT 4.4 wants exactly one figure in every frame, and the repair's own comment says \"never a frame without her\".",
+   "evidence": "h3_trans (log 090819_22320; 73 women, v1 large, 72 m snapshots): walking in at 5 m/s, 63 women are drawn by nobody for up to 106 frames (1.8 s); whoever stops at 68 m does not see them at all; decks hidden and shown at 14-65 m, F6 at 45 m, jumps to 50 m: 2 frames each time. Cause: drawsAt() (standins.js:799) is true for every device the manager has not hidden, so entities.js:700-703 hides her model before the crowd has a figure of her, and far devices call the crowd only every third frame (devices.js:2886). f55d0d9 covered hide() alone. Section M cannot see it: its far device is called on every frame, and none is ever left uncalled. WP-25's deck hiding (factory-next) makes (b) common.",
+   "fix": "runs/wp19-rv/fix/2_drawn_by_nobody.patch: drawsAt() is true only for a device the manager drives now (a set filled by device() and emptied by hide()); flush() draws a woman handed over since her device's last call in that same frame, or gives her back to her model when no figure is free. Tried: no violation in any of h3's 26 scenarios (log 105255_32169) nor in h1's fly-through (log 103636_9232)."
+  },
+  {
+   "kind": "bug",
+   "problem": "The crowd is never told about a broken or growing device: devices.js:2886 returns before the stand-ins are called. Whoever was drawn there when it broke stays drawn, and a woman still in it can vanish or be drawn twice. The repair passed this on (STATUS.md: \"CHECK AT WP-18's MERGE\"); nobody did it.",
+   "evidence": "h2_broken (log 090544_11241): everyone let go and broken: 1 in one push: the figure is still there after all 900 frames watched, and a live woman led away is drawn twice. A woman still in a broken or dormant device: nobody draws her when the camera goes from 10 to 40 m, two figures when it comes from 40 to 10 m. Not reachable on factory today (economy.py:3671 refuses to break an occupied device), but on factory-next: WP-16's growth._break lets everyone go and breaks the device in one call. The same as WP-18's re-verdict, finding 4.",
+   "fix": "runs/wp18/rv/fix/4_broken_standins.patch: call the crowd before the return. PENDING"
+  },
+  {
+   "kind": "minor",
+   "problem": "`shut: true` holds only for the crowd's figure. poses.js:230 promises that her face is never held open, as the Echo's, but holdPose closes the face in its echo case alone (poses.js:423).",
+   "evidence": "a2_faces (log 091941_18887): a registered pose with shut: true is open-mouthed on her own model in 5,712 of 32,640 cases of expression, mode, lids and struggle; the Echo in 0. On factory no pose registers `shut` yet. The first that does, the Lung (wip/d1-lung, pose_lung.js), had to bring its own list of closed-mouth faces to get round this; only mode hum still gets through it (102 of 4,416 cases), and the Lung's mind has no such mode. So nothing is wrong on screen today, but every device has to know about it.",
+   "fix": "runs/wp19-rv/fix/4_shut_on_her_model.patch: shutFace after a pose with def.shut, and no humming mouth for it. Tried: 5,712 -> 0 and, on the Lung, 102 -> 0; every other case unchanged."
+  },
+  {
+   "kind": "minor",
+   "problem": "The hair flickers through every crowd figure's forehead: the front of the hair cap and the front of the head lie in one plane (web/js/hollow/standins.js:228-229, both at z -4 px). It comes from CLIENT 4.2's table, box 1.",
+   "evidence": "a3_coplanar (log 094428_25641): 360 of 360 figures, 42 % of the face; a6_rays: 7,918 undecided pixels at 7.6 m. In out/wp19-rv/real (kicks_crowd.png, curl.png, heads.png) the forehead is hair, skin or a torn mix from one frame to the next, at 7.6, 15 and 30 m.",
+   "fix": "runs/wp19-rv/fix/5_figure_boxes.patch: box 1's centre z 0.3 -> 0, so its front is at -4.3 px; the same in the design's table. Tried: 7,918 -> 8 pixels."
+  },
+  {
+   "kind": "minor",
+   "problem": "The crowd's shoes hang below the ground she stands on: boxes 14 and 15 run from 1.2 px under the ankle up to the ankle (web/js/hollow/standins.js:238; CLIENT 4.2, rows 14 and 15), but the ankle is her sole.",
+   "evidence": "h7_feet (log 095001_7152, real devices, women of 1.50-1.92 m): the shoes' lowest corner is 6.1-8.5 cm under her place and at most 2.5 cm of a corner is over it, so they are buried in the anchor's plate and a figure with bare shins looks barefoot (curl.png).",
+   "fix": "The same patch: centre y 0.5, height 1.4, width shinW + 0.3; the same in the design's table. Tried: the lowest corner 1.6-2.6 cm under her place, as a shoe pressed into the plate."
+  },
+  {
+   "kind": "minor",
+   "problem": "No suite runs WP-18's manager and WP-19's crowd together. test_hollow_standins.py brings a manager of its own, test_hollow_factory_client.py runs the manager without a crowd. So findings 2, 3 and 4 passed every gate.",
+   "evidence": "Both suites are green on the trunk (section 3 of postverdict.md). A test that joins the real parts is red there: PENDING",
+   "fix": "Take runs/wp19-rv/fix/test_hollow_crowd_manager.py into tests/ (real hub, manager, crowd and people layer on hive_gen's devices; light lane). With the patches: PENDING"
+  }
+ ],
+ "checked_ok": [
+  "Merge 29d15fa is exactly git's own merge; the package's 20 commits are signed and attributed and touch only the 9 allowed files; later merges changed none of this package's checks for the worse.",
+  "First finding 1 (garments): fixed. 2,940 real outfits, half of them dyed in her skin tone, and 63,000 random and default looks: every garment is drawn whole, never nearer than 96 to her skin; server and browser looks identical. Sheets read: nobody looks undressed.",
+  "First finding 2 (the Echo's face): fixed. Never open-mouthed: 32,640 live cases, 630 crowd cases, and the sheets.",
+  "First finding 3 as reported (sling, beam, hidden device): fixed; what is left of the same fault is finding 3.",
+  "First finding 4 (a broken pose keeps nothing): fixed; NaN and junk in every field, live and crowd, leave her standing, all joints finite.",
+  "First finding 6 (carried kinds): fixed; stand-ins and live women ride the slot frame (0 at 10 m, 2 cm at 30 m), and keep the last good place when it throws or gives NaN.",
+  "First finding 7 (heap): fixed at the root. The crowd alone makes about 0 B a frame over 24,000 frames; with the real manager and 73 stand-ins it adds 0-4 B a frame once warm.",
+  "First finding 8 (test gaps): closed; 22 of the repairer's 23 mutations are caught, the one missed is the one he declared. No test was weakened. The gaps left are finding 8.",
+  "First finding 9 (ropes): fixed; with real models no rope is ever drawn to a hidden model, none is missing on a drawn one.",
+  "First finding 10 (crown): fixed. In all ten kinds a crowd woman wears a crown exactly while her snapshot has one: on, off, on again, taken off while near and then seen from far.",
+  "First finding 11 (dock kick): fixed. One launch, one dock, at the right times through a reroute, a trip sent twice, two trips at once, junk lengths and a passenger who is gone; the crowd's figure moves too.",
+  "First finding 12 (speech bubble): fixed; steady in 48 of 48 frames from 18 to 27.8 m.",
+  "Boundaries, read on re-rendered sheets (crowd, 18 holds from 3 sides, cradle, 10 kicks x 6 holds live and crowd, 12 outfits, wheel): every woman clothed, every pose and kick neutral, nothing sexual, kicks small.",
+  "Built-in poses are unchanged by the repair: 1,247,400 numbers compared, 0 differ.",
+  "Life cycle: chunks gone and back, half of the occupants replaced by pushes, dispose and next world: nobody lost, nobody twice, no figure left over, no error."
+ ],
+ "tests": [
+  {
+   "name": "test_hollow_standins.py (trunk)",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_people.py, --no-browser and full with Chromium (trunk)",
+   "result": "rc 0, rc 0; 0 failures"
+  },
+  {
+   "name": "test_hollow_ufo_client.py, test_hollow_devices.py, test_hollow_factory_client.py (trunk)",
+   "result": "rc 0 each"
+  },
+  {
+   "name": "test_motion_client.py, test_placement.py, test_client_state.py, test_hollow_biomech.py, test_hollow_words.py (trunk)",
+   "result": "rc 0 each"
+  },
+  {
+   "name": "First verifier's probes (findings 1, 2, 3, 4, 5)",
+   "result": "1, 2, 3, 4 fixed; 5 right in the v1 table only (36 seats)"
+  },
+  {
+   "name": "Repairer's 23 mutations",
+   "result": "22 caught, 1 missed (declared)"
+  },
+  {
+   "name": "h1, h3: hand-over with the real manager, 26 scenarios",
+   "result": "trunk: women drawn by nobody in all 26; with patch 2: none"
+  },
+  {
+   "name": "h4, h11: seats and wheel, 14 hives",
+   "result": "trunk: 28 of 42 wheel places off by 1.90 m, other kinds 0 of 696; with the seat patch 0 of 738"
+  },
+  {
+   "name": "h2: broken, dormant, growing devices",
+   "result": "PENDING"
+  },
+  {
+   "name": "h12: Memory Loom threads, 7 heights",
+   "result": "trunk: up to 70 of 80 points in her head, 11.7 cm deep; with WP-18's patches 1 and 3: none"
+  },
+  {
+   "name": "h5 hand-over jumps, h8 ropes, carried places and bubble, h10 life cycle, h13 crown and dock",
+   "result": "all as wanted, but for finding 2's 1.9 m and finding 3's one frame on a camera jump"
+  },
+  {
+   "name": "h9: heap of the whole hub, 71 devices, 73 stand-ins",
+   "result": "crowd 0-4 B a frame once warm; the whole frame about 1 kB (not this package's, see notes)"
+  },
+  {
+   "name": "a1 looks, a2 faces, a3/a6 shared planes, a4 NaN, h7 feet",
+   "result": "looks, NaN and the Echo right; findings 5, 6 and 7"
+  },
+  {
+   "name": "Chromium sheets: crowd, holds, cradle, kinds, outfits, wheel, kicks, heads, loom",
+   "result": "rendered with a clean console and read"
+  },
+  {
+   "name": "NEW test_hollow_crowd_manager.py",
+   "result": "PENDING"
+  },
+  {
+   "name": "Suites on scratch copies with the patches",
+   "result": "PENDING"
+  }
+ ],
+ "notes": "Checked on factory 3756b6c, still its tip at the end. PENDING The three patches of mine and WP-18's 1-4 apply together. For the coordinator, not findings: (1) Until TILE_V2 is on, every stand-in wears the same default look. (2) The heap of the whole Hollow frame is about 1 kB, over CLIENT 0.4's 256 B, made by the berth's and the cradle's frame (devices.js:279, 1008) and by ufo.js:735 (_stopHums, every frame with no ship). (3) A berth stand-in is 4.4-4.8 cm off for women of 1.50 and 1.92 m; I-6 judges 1.70 m only. (4) The crowd holds 256 figures: enough today (74 places a hive), not for the 303-331 places of a large hive with every planned kind; then whoever comes last is not drawn (first come, first served). (5) A garment too near her skin colour is recoloured only in the crowd, so 15-45 % of outfits change one colour at the hand-over, and the crowd is lit green like the devices: both are as designed. (6) WP-27's shot of a cradle place drawn by nobody fits finding 3. (7) index.js still sends a unit's hand to the device's middle; WP-26 owns that. Limits: Node and headless Chromium on a loaded machine; nobody has looked at it in the running game."
+}

@@ -1,0 +1,127 @@
+# hrun clip light 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/probe.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip sweep.js {"kind":"frame","cell":4,"max":120} /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/base/frame.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip  queued 2026-12-23T09:06:24+00:00
+# start 2026-12-23T09:08:05+00:00 on light1
+errors []
+frame: 18 devices, 12 modes x 3 feelings, 1944 measurements, 139.8 s
+   145 mm  n    2  elbowL | inst chitin  @-0.52,0.93,0.01 [0.04x0.10x0.07]  worst 1.92 bdress f1 sag - at -0.507,0.932,-0.011  {1: 1.92 bdress}
+   145 mm  n    7  elbowL | inst chitin  @-0.52,0.92,0.01 [0.05x0.10x0.06]  worst 1.92 bdress f1 faint - at -0.509,0.937,-0.004  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    7  elbowR | inst chitin  @0.52,0.92,0.01 [0.05x0.10x0.06]  worst 1.92 bdress f1 faint - at 0.509,0.937,-0.004  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    7  elbowR | inst chitin  @0.52,0.93,-0.02 [0.05x0.11x0.11]  worst 1.92 bdress f1 sag sadness at 0.511,0.927,-0.053  {1: 1.92 bdress}
+   145 mm  n    3  elbowR | inst chitin  @0.51,0.93,-0.01 [0.05x0.10x0.09]  worst 1.92 broad f1 count - at 0.5,0.931,-0.028  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    3  elbowL | inst chitin  @-0.52,0.93,0.00 [0.04x0.10x0.07]  worst 1.92 bdress f1 sag - at -0.507,0.932,-0.012  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    5  elbowL | inst chitin  @-0.52,0.93,-0.01 [0.04x0.11x0.10]  worst 1.92 bdress f1 sag fear at -0.51,0.922,-0.044  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n   23  elbowL | inst chitin  @-0.51,0.93,-0.01 [0.06x0.10x0.09]  worst 1.92 bdress f1 endure - at -0.498,0.927,-0.03  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    2  elbowL | inst chitin  @-0.51,0.93,-0.00 [0.06x0.10x0.09]  worst 1.92 bdress f1 count - at -0.499,0.93,-0.027  {1: 1.92 bdress}
+   145 mm  n    3  elbowR | inst chitin  @0.52,0.92,-0.01 [0.05x0.12x0.09]  worst 1.92 bdress f1 faint fear at 0.514,0.919,-0.032  {1: 1.92 bdress}
+   145 mm  n    3  elbowL | inst chitin  @-0.52,0.92,-0.01 [0.05x0.12x0.09]  worst 1.92 bdress f1 faint fear at -0.514,0.919,-0.032  {1: 1.92 bdress}
+   145 mm  n    3  elbowR | inst chitin  @0.52,0.92,-0.01 [0.05x0.11x0.09]  worst 1.92 bdress f1 faint fear at 0.514,0.919,-0.031  {1: 1.92 bdress}
+   145 mm  n    3  elbowL | inst chitin  @-0.52,0.92,-0.01 [0.05x0.11x0.09]  worst 1.92 bdress f1 faint fear at -0.514,0.919,-0.031  {1: 1.92 bdress}
+   145 mm  n    5  elbowL | inst chitin  @-0.52,0.92,0.01 [0.05x0.11x0.07]  worst 1.92 broad f1 faint - at -0.51,0.931,-0.01  {1: 1.92 broad}
+   145 mm  n    5  elbowR | inst chitin  @0.52,0.92,0.01 [0.05x0.11x0.07]  worst 1.92 broad f1 faint - at 0.51,0.931,-0.01  {1: 1.92 broad}
+   145 mm  n    1  elbowR | inst chitin  @0.52,0.93,-0.00 [0.05x0.11x0.08]  worst 1.92 broad f1 sag - at 0.507,0.924,-0.023  {1: 1.92 broad}
+   145 mm  n    3  elbowR | inst chitin  @0.52,0.93,-0.01 [0.05x0.11x0.10]  worst 1.92 broad f1 despair fear at 0.509,0.926,-0.039  {1: 1.92 broad}
+   145 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.00 [0.06x0.10x0.09]  worst 1.92 bdress f1 watch - at 0.499,0.931,-0.027  {1: 1.92 bdress}
+   145 mm  n   18  elbowR | inst chitin  @0.51,0.93,-0.01 [0.06x0.10x0.09]  worst 1.92 bdress f1 watch - at 0.499,0.931,-0.027  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    1  elbowR | inst chitin  @0.51,0.93,0.01 [0.06x0.10x0.07]  worst 1.92 bdress f1 struggle sadness at 0.492,0.937,0.008  {1: 1.92 bdress}
+   145 mm  n    4  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.05x0.11x0.10]  worst 1.92 bdress f1 despair fear at -0.509,0.926,-0.045  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    5  elbowR | inst chitin  @0.52,0.93,-0.01 [0.05x0.11x0.09]  worst 1.92 broad f1 despair - at 0.502,0.922,-0.032  {1: 1.92 broad}
+   145 mm  n    1  elbowR | inst chitin  @0.52,0.93,-0.00 [0.05x0.09x0.08]  worst 1.92 broad f1 struggle - at 0.499,0.94,-0.014  {1: 1.92 broad}
+   145 mm  n    3  elbowR | inst chitin  @0.52,0.93,-0.01 [0.05x0.10x0.10]  worst 1.92 broad f1 endure fear at 0.501,0.932,-0.036  {1: 1.92 broad}
+   145 mm  n    2  elbowR | inst chitin  @0.52,0.93,-0.02 [0.04x0.11x0.11]  worst 1.92 broad f1 sag sadness at 0.511,0.927,-0.054  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.01 [0.05x0.10x0.09]  worst 1.92 broad f1 endure - at -0.501,0.927,-0.032  {1: 1.92 broad}
+   145 mm  n    3  elbowR | inst chitin  @0.52,0.93,0.01 [0.05x0.10x0.06]  worst 1.92 bdress f1 sag - at 0.506,0.938,-0.005  {1: 1.92 bdress}
+   145 mm  n    2  elbowR | inst chitin  @0.51,0.93,0.01 [0.06x0.09x0.06]  worst 1.92 bdress f1 call - at 0.495,0.941,0.002  {1: 1.92 bdress}
+   145 mm  n    1  elbowR | inst chitin  @0.52,0.93,0.00 [0.05x0.10x0.07]  worst 1.92 bdress f1 despair - at 0.505,0.935,-0.011  {1: 1.92 bdress}
+   145 mm  n    4  elbowL | inst chitin  @-0.52,0.93,-0.00 [0.05x0.10x0.08]  worst 1.92 broad f1 despair - at -0.507,0.93,-0.019  {2: 1.92 bdress; 1.92 broad}
+   145 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.00 [0.05x0.10x0.09]  worst 1.92 bdress f1 count - at -0.499,0.93,-0.026  {1: 1.92 bdress}
+   145 mm  n    3  elbowL | inst chitin  @-0.52,0.93,0.00 [0.05x0.10x0.08]  worst 1.92 bdress f1 despair - at -0.506,0.928,-0.017  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.00 [0.05x0.10x0.09]  worst 1.92 broad f1 count - at 0.5,0.931,-0.027  {1: 1.92 broad}
+   145 mm  n    4  elbowR | inst chitin  @0.52,0.93,-0.02 [0.05x0.10x0.10]  worst 1.92 bdress f1 despair sadness at 0.508,0.93,-0.046  {1: 1.92 bdress}
+   145 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.00 [0.05x0.10x0.08]  worst 1.92 bdress f1 count - at -0.499,0.93,-0.026  {1: 1.92 bdress}
+   145 mm  n   12  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.05x0.12x0.11]  worst 1.92 broad f1 limp sadness at -0.515,0.919,-0.053  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n   12  elbowR | inst chitin  @0.52,0.93,-0.02 [0.05x0.12x0.11]  worst 1.92 broad f1 limp sadness at 0.515,0.919,-0.053  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    4  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.04x0.11x0.11]  worst 1.92 broad f1 sag sadness at -0.511,0.928,-0.055  {2: 1.92 broad; 1.92 bdress}
+   145 mm  n    1  elbowR | inst chitin  @0.52,0.93,0.01 [0.05x0.10x0.07]  worst 1.92 bdress f1 despair - at 0.504,0.937,-0.006  {1: 1.92 bdress}
+   145 mm  n    1  elbowR | inst chitin  @0.52,0.93,-0.01 [0.04x0.11x0.10]  worst 1.92 broad f1 sag fear at 0.51,0.921,-0.039  {1: 1.92 broad}
+   145 mm  n    1  elbowL | inst chitin  @-0.52,0.93,0.00 [0.05x0.10x0.07]  worst 1.92 bdress f1 despair - at -0.506,0.928,-0.017  {1: 1.92 bdress}
+   145 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.00 [0.05x0.10x0.08]  worst 1.92 bdress f1 endure - at 0.5,0.935,-0.019  {1: 1.92 bdress}
+   144 mm  n    6  elbowR | inst chitin  @0.52,0.92,-0.00 [0.05x0.11x0.09]  worst 1.92 broad f1 limp fear at 0.513,0.918,-0.028  {1: 1.92 broad}
+   144 mm  n    6  elbowL | inst chitin  @-0.52,0.92,-0.00 [0.05x0.11x0.09]  worst 1.92 broad f1 limp fear at -0.513,0.918,-0.028  {1: 1.92 broad}
+   144 mm  n    1  elbowR | inst chitin  @0.52,0.93,0.01 [0.05x0.09x0.06]  worst 1.92 bdress f1 despair - at 0.504,0.937,-0.005  {1: 1.92 bdress}
+   144 mm  n    2  elbowR | inst chitin  @0.52,0.93,-0.00 [0.05x0.10x0.08]  worst 1.92 bdress f1 endure - at 0.502,0.934,-0.02  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    1  elbowR | inst chitin  @0.52,0.93,0.00 [0.05x0.09x0.07]  worst 1.92 broad f1 endure - at 0.501,0.942,-0.007  {1: 1.92 broad}
+   144 mm  n    1  elbowR | inst chitin  @0.51,0.94,-0.01 [0.06x0.10x0.10]  worst 1.92 bdress f1 call sadness at 0.498,0.936,-0.037  {1: 1.92 bdress}
+   144 mm  n    1  elbowR | inst chitin  @0.51,0.93,0.03 [0.06x0.09x0.06]  worst 1.92 bdress f1 struggle fear at 0.492,0.924,0.042  {1: 1.92 bdress}
+   144 mm  n    1  elbowR | inst chitin  @0.51,0.94,-0.02 [0.05x0.10x0.11]  worst 1.92 broad f1 struggle fear at 0.501,0.936,-0.048  {1: 1.92 broad}
+   144 mm  n    1  elbowL | inst chitin  @-0.52,0.93,0.00 [0.04x0.10x0.08]  worst 1.92 broad f1 sag - at -0.507,0.926,-0.018  {1: 1.92 broad}
+   144 mm  n    5  elbowL | inst chitin  @-0.51,0.93,-0.01 [0.06x0.10x0.10]  worst 1.92 broad f1 plead - at -0.497,0.932,-0.036  {1: 1.92 broad}
+   144 mm  n    1  elbowR | inst chitin  @0.51,0.93,0.00 [0.06x0.10x0.08]  worst 1.92 bdress f1 call - at 0.495,0.93,-0.015  {1: 1.92 bdress}
+   144 mm  n    1  elbowR | inst chitin  @0.52,0.93,0.00 [0.04x0.10x0.07]  worst 1.92 broad f1 sag - at 0.507,0.933,-0.014  {1: 1.92 broad}
+   144 mm  n    2  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.04x0.11x0.12]  worst 1.92 bdress f1 sag sadness at -0.512,0.928,-0.057  {1: 1.92 bdress}
+   144 mm  n    1  elbowL | inst chitin  @-0.52,0.93,-0.01 [0.05x0.10x0.09]  worst 1.92 broad f1 struggle - at -0.5,0.936,-0.025  {1: 1.92 broad}
+   144 mm  n    1  elbowR | inst chitin  @0.51,0.93,0.04 [0.06x0.10x0.08]  worst 1.92 bdress f1 struggle - at 0.494,0.931,0.057  {1: 1.92 bdress}
+   144 mm  n    1  elbowR | inst chitin  @0.52,0.93,-0.00 [0.05x0.11x0.09]  worst 1.92 broad f1 sag - at 0.508,0.925,-0.026  {1: 1.92 broad}
+   144 mm  n    1  elbowL | inst chitin  @-0.52,0.93,-0.01 [0.05x0.10x0.10]  worst 1.92 broad f1 endure fear at -0.504,0.933,-0.041  {1: 1.92 broad}
+   144 mm  n    2  elbowL | inst chitin  @-0.51,0.93,-0.01 [0.06x0.11x0.10]  worst 1.92 broad f1 endure - at -0.498,0.927,-0.04  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n   12  elbowR | inst chitin  @0.51,0.94,-0.02 [0.06x0.10x0.11]  worst 1.92 bdress f1 call sadness at 0.499,0.94,-0.045  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    1  elbowR | inst chitin  @0.52,0.93,-0.02 [0.04x0.11x0.12]  worst 1.92 broad f1 sag sadness at 0.512,0.929,-0.058  {1: 1.92 broad}
+   144 mm  n    4  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.05x0.11x0.11]  worst 1.92 broad f1 despair fear at -0.504,0.925,-0.051  {2: 1.92 bdress; 1.92 broad}
+   144 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.01 [0.05x0.10x0.10]  worst 1.92 broad f1 endure fear at 0.502,0.934,-0.041  {1: 1.92 broad}
+   144 mm  n    1  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.05x0.11x0.12]  worst 1.92 broad f1 despair sadness at -0.51,0.932,-0.058  {1: 1.92 broad}
+   143 mm  n    2  elbowR | inst chitin  @0.52,0.94,-0.03 [0.05x0.10x0.12]  worst 1.92 broad f1 endure sadness at 0.505,0.938,-0.057  {1: 1.92 broad}
+   143 mm  n    3  elbowR | inst chitin  @0.51,0.93,-0.02 [0.06x0.10x0.10]  worst 1.92 broad f1 plead fear at 0.497,0.93,-0.048  {1: 1.92 broad}
+   143 mm  n    3  elbowR | inst chitin  @0.51,0.94,-0.03 [0.06x0.10x0.12]  worst 1.92 bdress f1 plead fear at 0.493,0.932,-0.066  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.05x0.10x0.10]  worst 1.92 broad f1 endure fear at -0.505,0.933,-0.043  {1: 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.02 [0.07x0.11x0.12]  worst 1.92 broad f1 call - at 0.487,0.927,-0.061  {1: 1.92 broad}
+   143 mm  n   11  elbowL | inst chitin  @-0.51,0.94,-0.02 [0.06x0.10x0.11]  worst 1.92 bdress f1 plead fear at -0.497,0.932,-0.058  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.52,0.93,-0.02 [0.05x0.10x0.11]  worst 1.92 broad f1 endure fear at -0.505,0.932,-0.047  {1: 1.92 broad}
+   143 mm  n    5  elbowL | inst chitin  @-0.52,0.93,-0.03 [0.05x0.11x0.12]  worst 1.92 broad f1 despair sadness at -0.51,0.933,-0.059  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    8  elbowL | inst chitin  @-0.51,0.93,-0.02 [0.06x0.10x0.11]  worst 1.92 bdress f1 count fear at -0.497,0.93,-0.057  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    5  elbowR | inst chitin  @0.52,0.93,-0.03 [0.05x0.11x0.12]  worst 1.92 broad f1 sag sadness at 0.511,0.929,-0.064  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    2  elbowR | inst chitin  @0.51,0.93,-0.01 [0.06x0.11x0.10]  worst 1.92 bdress f1 talk - at 0.495,0.926,-0.044  {1: 1.92 bdress}
+   143 mm  n   10  elbowR | inst chitin  @0.51,0.93,-0.02 [0.06x0.10x0.11]  worst 1.92 bdress f1 endure fear at 0.497,0.929,-0.056  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.02 [0.05x0.11x0.11]  worst 1.92 bdress f1 endure fear at -0.5,0.927,-0.057  {1: 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.94,-0.03 [0.07x0.10x0.13]  worst 1.92 bdress f1 call fear at -0.49,0.933,-0.075  {1: 1.92 bdress}
+   143 mm  n    1  elbowR | inst chitin  @0.51,0.94,-0.03 [0.06x0.11x0.12]  worst 1.92 bdress f1 endure fear at 0.495,0.93,-0.065  {1: 1.92 bdress}
+   143 mm  n    4  elbowR | inst chitin  @0.51,0.93,-0.02 [0.06x0.11x0.11]  worst 1.92 broad f1 endure - at 0.495,0.925,-0.053  {1: 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.03 [0.06x0.11x0.13]  worst 1.92 broad f1 endure fear at 0.492,0.928,-0.072  {1: 1.92 broad}
+   143 mm  n    3  elbowL | inst chitin  @-0.51,0.94,-0.03 [0.06x0.10x0.12]  worst 1.92 broad f1 struggle fear at -0.495,0.932,-0.065  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    7  elbowL | inst chitin  @-0.51,0.94,-0.04 [0.06x0.10x0.13]  worst 1.92 bdress f1 talk sadness at -0.496,0.941,-0.078  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    3  elbowR | inst chitin  @0.51,0.94,-0.03 [0.05x0.10x0.12]  worst 1.92 bdress f1 endure sadness at 0.5,0.937,-0.07  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    3  elbowL | inst chitin  @-0.51,0.93,-0.02 [0.06x0.11x0.11]  worst 1.92 bdress f1 struggle - at -0.493,0.922,-0.05  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.95,-0.04 [0.06x0.09x0.13]  worst 1.92 bdress f1 struggle sadness at -0.497,0.947,-0.079  {1: 1.92 bdress}
+   143 mm  n    5  elbowL | inst chitin  @-0.51,0.94,-0.04 [0.06x0.09x0.14]  worst 1.92 bdress f1 plead sadness at -0.494,0.946,-0.088  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.02 [0.06x0.10x0.10]  worst 1.92 broad f1 plead - at -0.495,0.932,-0.043  {1: 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.02 [0.05x0.10x0.10]  worst 1.92 bdress f1 endure fear at 0.502,0.934,-0.042  {1: 1.92 bdress}
+   143 mm  n    1  elbowR | inst chitin  @0.52,0.93,-0.02 [0.05x0.11x0.12]  worst 1.92 bdress f1 despair fear at 0.502,0.921,-0.062  {1: 1.92 bdress}
+   143 mm  n    2  elbowR | inst chitin  @0.51,0.93,-0.01 [0.06x0.10x0.10]  worst 1.92 broad f1 endure - at 0.501,0.93,-0.038  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    7  elbowR | inst chitin  @0.51,0.94,-0.04 [0.06x0.10x0.13]  worst 1.92 bdress f1 count sadness at 0.498,0.94,-0.078  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.51,0.94,-0.04 [0.05x0.10x0.13]  worst 1.92 bdress f1 endure sadness at 0.5,0.939,-0.078  {1: 1.92 bdress}
+   143 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.02 [0.07x0.11x0.11]  worst 1.92 bdress f1 call - at 0.489,0.925,-0.049  {1: 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.50,0.95,-0.05 [0.08x0.09x0.15]  worst 1.92 bdress f1 struggle - at -0.475,0.95,-0.091  {1: 1.92 bdress}
+   143 mm  n    7  elbowL | inst chitin  @-0.51,0.94,-0.04 [0.06x0.10x0.14]  worst 1.92 broad f1 endure sadness at -0.497,0.94,-0.087  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.50,0.94,-0.04 [0.08x0.10x0.14]  worst 1.92 broad f1 struggle fear at 0.481,0.936,-0.088  {1: 1.92 broad}
+   143 mm  n    7  elbowR | inst chitin  @0.51,0.94,-0.04 [0.06x0.10x0.14]  worst 1.92 bdress f1 endure sadness at 0.501,0.939,-0.087  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n   21  elbowL | inst chitin  @-0.51,0.94,-0.03 [0.06x0.10x0.13]  worst 1.92 broad f1 endure sadness at -0.496,0.939,-0.076  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.94,-0.04 [0.07x0.10x0.14]  worst 1.92 bdress f1 call fear at -0.487,0.936,-0.08  {1: 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.03 [0.06x0.11x0.13]  worst 1.92 bdress f1 struggle fear at -0.499,0.93,-0.076  {1: 1.92 bdress}
+   143 mm  n    2  elbowL | inst chitin  @-0.52,0.94,-0.03 [0.05x0.10x0.12]  worst 1.92 bdress f1 endure sadness at -0.502,0.935,-0.068  {1: 1.92 bdress}
+   143 mm  n    6  elbowL | inst chitin  @-0.51,0.93,-0.02 [0.05x0.10x0.11]  worst 1.92 broad f1 endure fear at -0.499,0.928,-0.055  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    3  elbowR | inst chitin  @0.51,0.94,-0.04 [0.06x0.09x0.14]  worst 1.92 bdress f1 talk sadness at 0.498,0.943,-0.087  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.52,0.93,-0.03 [0.05x0.11x0.13]  worst 1.92 broad f1 despair sadness at 0.502,0.929,-0.074  {1: 1.92 broad}
+   143 mm  n    2  elbowR | inst chitin  @0.51,0.94,-0.04 [0.06x0.10x0.15]  worst 1.92 broad f1 struggle fear at 0.498,0.938,-0.094  {1: 1.92 broad}
+   143 mm  n    2  elbowL | inst chitin  @-0.51,0.94,-0.04 [0.07x0.10x0.13]  worst 1.92 broad f1 call fear at -0.486,0.932,-0.078  {2: 1.92 broad; 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.49,0.95,-0.06 [0.09x0.09x0.18]  worst 1.92 broad f1 struggle fear at -0.466,0.949,-0.125  {1: 1.92 broad}
+   143 mm  n    9  elbowR | inst chitin  @0.51,0.94,-0.03 [0.06x0.10x0.13]  worst 1.92 bdress f1 watch sadness at 0.497,0.939,-0.076  {2: 1.92 bdress; 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.50,0.95,-0.05 [0.08x0.09x0.15]  worst 1.92 broad f1 struggle sadness at 0.478,0.949,-0.096  {1: 1.92 broad}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.02 [0.07x0.11x0.10]  worst 1.92 bdress f1 plead - at -0.49,0.925,-0.048  {1: 1.92 bdress}
+   143 mm  n    1  elbowR | inst chitin  @0.50,0.94,-0.04 [0.07x0.09x0.14]  worst 1.92 bdress f1 struggle sadness at 0.484,0.946,-0.08  {1: 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.50,0.95,-0.05 [0.08x0.09x0.16]  worst 1.92 bdress f1 struggle fear at -0.475,0.949,-0.11  {1: 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.94,-0.04 [0.06x0.09x0.15]  worst 1.92 bdress f1 plead sadness at -0.492,0.946,-0.092  {1: 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.50,0.94,-0.05 [0.09x0.09x0.16]  worst 1.92 broad f1 struggle - at -0.47,0.944,-0.101  {1: 1.92 broad}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.93,-0.02 [0.06x0.11x0.10]  worst 1.92 bdress f1 plead - at -0.491,0.925,-0.048  {1: 1.92 bdress}
+   143 mm  n    1  elbowL | inst chitin  @-0.51,0.94,-0.03 [0.06x0.09x0.13]  worst 1.92 broad f1 struggle sadness at -0.497,0.942,-0.075  {1: 1.92 broad}
+   143 mm  n    1  elbowR | inst chitin  @0.51,0.93,-0.02 [0.06x0.11x0.10]  worst 1.92 broad f1 call - at 0.492,0.926,-0.048  {1: 1.92 broad}
+   143 mm  n    1  elbowL | inst chitin  @-0.49,0.96,-0.07 [0.10x0.07x0.20]  worst 1.92 broad f1 struggle sadness at -0.462,0.968,-0.142  {1: 1.92 broad}
+(143 s)
+# rc=0  145s (after 101s in the queue)

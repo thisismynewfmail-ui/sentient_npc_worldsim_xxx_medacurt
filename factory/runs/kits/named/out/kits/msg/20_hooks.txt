@@ -1,0 +1,20 @@
+KITS: the ledger counts who works, asks a kind only while it runs, and says when a hook breaks (5, FF, PP)
+
+A kind's own answer to the ledger (eco_units, eco_power, eco_reach) was asked
+of a stopped machine too, so that a jammed one went on making goods, and an
+exception in it was swallowed: the kind read as "makes nothing" and nobody
+could tell why.  One door now (_asked): only while the machine runs, unless its
+kind says it answers for a machine at rest too (eco_idle); a broken hook leaves
+the row's rule standing and is reported (once in full, then counted), which the
+suites read as an error.
+
+A woman past one of her machine's own stops, or past the end of her session,
+went on counting as at work until the Cantor moved her - in a far hive up to
+two minutes a session, in every line, stock and power sum.  Both are read once
+now: at_stop(H, hive, dev, who) is the public reader for a kind's own work, its
+panel and its look; the share of the beat before her session's end weighs what
+she made (o["w"]), at the same clock times at beats of 1, 20 and 120 s.
+Forty women cost the ledger 0.09 ms a settle instead of 0.02.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01LFebKK8VZVKJ6Rwmz7rUdx

@@ -6,26 +6,27 @@
    "id": "kitc",
    "title": "KITC The devices' shared ground, browser side",
    "notes": true,
-   "extra": "Commit and list each finished item in runs/kitc/READY.md as soon as it is green: the coordinator merges item by item. Read runs/kitc/needs_routed.md where it exists."
+   "extra": "Commit and list each finished item in runs/kitc/READY.md as soon as it is green: the coordinator merges item by item. Read runs/kitc/needs_routed.md where it exists. FIRST read runs/kitc/from_coordinator_dec24.md (newer than every other note): the new base, the content rules v2 and the speed rules.",
+   "rounds": 2
   }
  },
  "id": "kitc",
- "run": "wf_1974a3c5-11c",
- "started": "2026-12-23T12:53:26.173Z",
+ "run": "wf_a976ea58-98c",
+ "started": "2026-12-23T23:49:48.538Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "afa6683ebde94b2bc",
+   "a1669413a78ac7722",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/kitc",
- "head": "0bb2620f9c8d8d786e067283eb1ab9814c5d9030",
- "uncommitted": 15,
- "as_of": "2026-12-23T13:20Z"
+ "head": "255863afd58b220a61c402db3a97a3ab5b473e99",
+ "uncommitted": 0,
+ "as_of": "2026-12-24T00:05Z"
 }
