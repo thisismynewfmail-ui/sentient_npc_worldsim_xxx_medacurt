@@ -349,9 +349,9 @@ class Parley:
         self.s.app.broadcast({"t": "parley", "on": False, "id": self.id})
 
     def _calls_off(self, me, now):
-        """The one who has come round tells the others: those who look to them listen."""
+        """The one who has come round tells the others, and they leave it at that as well - all but somebody beside themselves with rage."""
         n, k = me.n, 0
-        lead = 0.42 if n.profession in UNIFORM else 0.3
+        lead = 0.62 if n.profession in UNIFORM else 0.5
         for x in self.sides.values():
             if x is me or x.how == "fear" or x.n.town != n.town and x.n.d.get("civ") != n.d.get("civ"):
                 continue

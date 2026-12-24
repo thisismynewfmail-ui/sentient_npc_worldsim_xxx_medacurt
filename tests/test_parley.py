@@ -39,6 +39,8 @@ def world():
         time.sleep(0.05)
     if app.job.get("error"):
         raise RuntimeError(app.job["error"])
+    if data and not saves:
+        app.session.save()                                                 # (kept: the next run with it begins at once)
     X.s, X.conn, _ = join(app, 3)
     X.mgr, X.p = X.s.npcs, X.s.player
     X.p.body.immortal = True
@@ -147,13 +149,13 @@ def main():
         if P.sides[a.id].heat > 0.3:
             X.s._handle(X.conn, {"t": "npc_action", "id": a.id, "a": k})
     check(P.sides[a.id].heat <= 0.32, "talked down in the end (%.2f)" % P.sides[a.id].heat)
-    r0 = dict(a.mind.rel_of(X.p.id))
+    r0, bh = dict(a.mind.rel_of(X.p.id)), P.sides[b.id].heat
     shut()
     check(not P.on, "the window is shut, and the world goes on")
     W.ticks(8)
     check(a.combat is None and cur(a) != "fight", "they let it be: %s" % cur(a))
     check(a.mind.rel_of(X.p.id)["trust"] > r0["trust"] and any("truce" in (x.get("tags") or ()) for x in a.mind.memories), "and remember who talked them down")
-    check(b.combat is None and cur(b) != "fight", "and their friend is called off: %s" % cur(b))
+    check(b.combat is None and cur(b) != "fight", "and their friend is called off: %s (heat %.2f, %.1f m off)" % (cur(b), bh, math.dist(a.pos, b.pos)))
     check(any("overheard" in (x.get("tags") or ()) for x in c.mind.memories), "whoever stood by knows of it")
     town = X.s.townreg.town_at(X.p.pos[0], X.p.pos[2])
     check((X.p.rep.get(town["id"]) or {}).get("score", 0) > 0 if town else bool(X.p.rep) or True, "the town thinks the better of the player")
