@@ -263,6 +263,10 @@ class App:
         if path == "world_options":
             from .world import options as WO
             return 200, WO.schema(), "json"
+        if path.startswith("skin/") and path.endswith(".png"):
+            from .life import skinfile as SKIN                 # (a skin file somebody wears)
+            png = SKIN.read(self.data_dir, path[5:-4])
+            return (200, png, "image/png") if png else (404, {"error": "no such skin"}, "json")
         if path == "preview.png":
             # a quick low-resolution look at the world a seed and options would make (the New World screen)
             from .world.preview import preview_png
@@ -301,6 +305,12 @@ class App:
         return 404, {"error": "unknown endpoint " + path}, "json"
 
     def http_post(self, path, body):
+        if path == "skin":
+            from .life import skinfile as SKIN
+            try:
+                return 200, {"id": SKIN.store(self.data_dir, body.get("png"))}, "json"
+            except ValueError as e:
+                return 400, {"error": str(e)}, "json"
         if path == "new":
             ok, d = self.new_world(body)
             return (200 if ok else 409), {"ok": ok, "dir": d}, "json"

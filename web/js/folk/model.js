@@ -27,6 +27,7 @@ import { hair } from './hair.js';
 import { wear } from './wear.js';
 import { hat, faceWear } from './hats.js';
 import { adorn } from './adorn.js';
+import { skinFile, asShown, worn, suit, headdress, layered } from './suit.js';
 import { Chains } from './chains.js';
 import { Gaze } from './gaze.js';
 import { Ways } from './ways.js';
@@ -43,6 +44,8 @@ export class PersonModel extends HumanModel {
   _joint(name, parent, x, y, z) { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; }
 
   build(app) {
+    // (looked at without some of it; wearing a skin file: suit.js - which may still be on its way here)
+    const whole = app; app = layered(app); const sf = app.skinfile ? skinFile(app.skinfile, () => { if (this.group && !this.gone && this.whole === whole) this.build(whole); }) : null; if (sf) app = asShown(sf, app); this.whole = whole;
     this._dropTools(); this.toolMesh = null; this.toolKey = null; this._freeBody();
     for (const ch of [...this.group.children]) this.group.remove(ch);
     this.app = app; this.alien = null; this._hit = null;
@@ -67,10 +70,15 @@ export class PersonModel extends HumanModel {
     C.shapeOf = shapeOf;
     underskin(C);
     const under = new Uint8ClampedArray(C.P.d);                       // (bare, before anything is painted over it: weapons/marks.js)
-    smallclothes(C, shapeOf); if (o.feet_inner) hosiery(C, o.feet_inner, shapeOf(o.feet_inner));
-    C.hat = o.hat ? shapeOf(o.hat) : null;
-    figure(C.S, P, C.L, B, C);
-    wear(C); hair(C); if (o.hat) hat(C, o.hat, C.hat); if (o.face) faceWear(C, o.face, shapeOf(o.face)); adorn(C);
+    if (sf) {
+      const on = worn(app); C.o = {}; smallclothes(C, shapeOf); C.hat = sf.hat && on.hat && !sf.own ? { style: 'beanie' } : null; C.cut = {}; C.kid = B.grow < 0.6;
+      figure(C.S, P, C.L, B, C); suit(C, sf, on); if (!headdress(C, sf, on) && on.hair) hair(C); else C.hr = C.hr || { v: 0.2, cover: 0, m: 1 };
+    } else {
+      smallclothes(C, shapeOf); if (o.feet_inner) hosiery(C, o.feet_inner, shapeOf(o.feet_inner));
+      C.hat = o.hat ? shapeOf(o.hat) : null;
+      figure(C.S, P, C.L, B, C);
+      wear(C); hair(C); if (o.hat) hat(C, o.hat, C.hat); if (o.face) faceWear(C, o.face, shapeOf(o.face)); adorn(C);
+    }
     // ---- the atlas
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = AT;
     canvas.getContext('2d').putImageData(new ImageData(C.P.d, AT, AT), 0, 0);
@@ -108,7 +116,7 @@ export class PersonModel extends HumanModel {
     if (this._parts) { for (const k in this._parts) this._parts[k].geometry.dispose(); this._parts = null; }
     for (const k of this.skirts || []) k.dispose();
   }
-  dispose() { this._freeBody(); super.dispose(); }
+  dispose() { this.gone = true; this._freeBody(); super.dispose(); }
 
   // ------------------------------------------------------------------------------------------------- each frame
   update(dt, s, ctx = {}) {

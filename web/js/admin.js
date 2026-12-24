@@ -11,6 +11,7 @@
 // The Hollow (docs/hollow.md): the world bar's Aliens group founds a hive at the middle of the view or sends a harrow-ship
 // across it ({t: 'hollow_admin'}); the selected person's panel has an "Alien abduction (UFO)" button the server's
 // npc_inspect answer keeps up to date (d.ufo = {ok, why, hive}: disabled, with the reason in words, when it can't be done).
+import { chooseSkin } from './skinfile.js';
 import * as THREE from 'three';
 import { h, clear, panel, clamp, titleCase } from './util.js';
 import { slotContent } from './ui.js';
@@ -332,6 +333,10 @@ export class Admin {
       h('label', { style: { marginLeft: '10px' } }, god, ' God mode'),
       h('label', { style: { marginLeft: '10px' }, title: 'Freeze hunger, thirst, tiredness and other needs where they are (they can still get better). Not God mode.' }, pause, ' Pause meters'),
       h('label', { style: { marginLeft: '10px' }, title: 'Switch off only their food and water meters: they never get hungry or thirsty. Everything else runs as normal.' }, nofood, ' No hunger/thirst')));
+    // a skin file to look like: its outfit and layers are worn, its arms' width is in their genes from then on (web/js/folk/suit.js)
+    if (!d.android && !(d.appearance && d.appearance.al)) b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '6px', alignItems: 'center' } }, h('label', {}, 'Look'),
+      h('button', { class: 'btn small', title: 'A 64 × 64 (or 64 × 32) PNG in the usual layout, with broad or narrow arms', onclick: () => chooseSkin((q) => send('skinfile', { file: q.id, slim: q.slim }), (e) => g.ui.notify('info', e)) }, icon('mirror'), 'Skin file…'),
+      d.appearance && d.appearance.skinfile ? h('button', { class: 'btn small', onclick: () => send('skinfile', { file: null }) }, 'Their own look') : h('span', { class: 'muted' }, 'their own')));
     if (d.sex === 'f' && !d.android && (d.age ?? 0) >= 18 && d.alive !== false) {
       // pregnancy (adult women): on/off and how far along; the belly, gait and the birth at term all follow
       const month = (f) => (f === null || f === undefined ? '' : 'month ' + Math.min(9, Math.floor(f * 9) + 1) + ' of 9');

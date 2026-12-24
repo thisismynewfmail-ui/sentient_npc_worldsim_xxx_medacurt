@@ -859,8 +859,16 @@ export class PhoneWindow {
 
 // =========================================================================== F2 inspect
 export class InspectWindow {
-  constructor(game, data) { this.game = game; this.kind = 'inspect'; this.data = data; this.tab = 'overview'; this.el = panel(data.name || 'Inspect', { style: { width: '860px', height: '80vh' }, icon: 'inspect' }); this.render(); }
+  constructor(game, data) { this.game = game; this.kind = 'inspect'; this.data = data; this.tab = 'overview'; this.el = panel(data.name || 'Inspect', { style: { width: '860px', height: '80vh' }, icon: 'inspect' }); this.off = {}; this.render(); }
+  dispose() { if (this.fig) this.fig.dispose(); this.fig = null; }
   refresh(m) { if (m && m.data && m.data.id === this.data.id) { this.data = m.data; this.render(); } }
+  // how they look, and what they look like without: a hat off and the hair is there, a coat off and the shirt is (only here: nobody is undressed by it)
+  figure(app) {
+    const o = app.outfit || {}, kid = !((app.age ?? 30) >= 18), sk = !!app.skinfile, L = (sk ? [['hat', 'Hat / hair layer'], ['hair', 'Hair'], ['jacket', 'Jacket layer'], ['sleeves', 'Sleeves'], ['legs', 'Trouser layer'], ['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes']] : [['hat', 'Hat', o.hat], ['hair', 'Hair', true], ['face', 'Face', o.face], ['jacket', 'Jacket', o.jacket], ['top', 'Top', o.outer_top], ['bottom', 'Bottom', o.outer_bottom], ['socks', 'Socks', o.feet_inner], ['shoes', 'Shoes', o.feet_outer]].filter((q) => q[2])).filter(([k]) => !kid || ['hat', 'hair', 'jacket', 'face'].includes(k));
+    if (!this.fig) { this.figEl = h('canvas', { width: 220, height: 330, class: 'npc-live' }); this.fig = new Portrait(this.figEl, { mode: 'full', fov: 28 }); this.figKey = ''; }
+    const show = () => { const key = JSON.stringify([app.outfit, app.skinfile, this.off]); if (key !== this.figKey) { this.figKey = key; this.fig.setApp(Object.assign({}, app, { layers: Object.assign({}, this.off) })); } }; show();
+    return h('div', { class: 'fig-row' }, this.figEl, h('div', { class: 'fig-layers' }, h('div', { class: 'muted' }, 'Shown'), L.map(([k, l]) => { const c = h('input', { type: 'checkbox', checked: this.off[k] !== false }); c.addEventListener('change', () => { if (c.checked) delete this.off[k]; else this.off[k] = false; show(); }); return h('label', {}, c, ' ' + l); })));
+  }
   render() {
     const g = this.game, d = this.data;
     const b = clear(this.el.body);
@@ -885,6 +893,7 @@ export class InspectWindow {
       body.appendChild(h('h3', {}, 'Skills'));
       body.appendChild(h('div', {}, Object.entries(d.skills || {}).sort((a, c) => c[1] - a[1]).slice(0, 12).map(([k, v]) => h('span', { class: 'tag' }, `${k} ${Math.round(v * 100)}`))));
     } else if (this.tab === 'inventory') {
+      if (!d.android && !app.al && app.sex) body.appendChild(this.figure(app));
       body.appendChild(h('h3', {}, 'Wearing'));
       const of = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)' } });
       for (const s of SLOT_ORDER) { const it = (d.outfit || {})[s]; const el = h('div', { class: 'slot' + (it ? '' : ' empty-slot'), 'data-hint': SLOT_HINT[s] }); if (it) { for (const c of slotContent(g, it)) el.appendChild(c); el.onmouseenter = () => g.ui.showTip(it, undefined, el); el.onmouseleave = () => g.ui.hideTip(); } of.appendChild(el); }

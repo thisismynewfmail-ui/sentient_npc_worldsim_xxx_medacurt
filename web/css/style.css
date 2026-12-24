@@ -861,6 +861,9 @@ table.grid tr:hover td { background: rgba(201, 161, 96, .07); }
 .talkwin .npc-head .col > .col > div:last-child { grid-column: 1 / -1; margin-top: 3px; }
 .talkwin .meter .ml { width: 58px; }
 .talkwin .parley:not(:empty) { margin-top: 7px; padding: 6px 10px; }
+.fig-row { display: flex; gap: 18px; align-items: center; margin: 4px 0 10px; }
+.fig-row canvas.npc-live { width: 200px; height: 300px; border: 2.5px solid transparent; border-radius: 18px; background: radial-gradient(ellipse at 50% 35%, #2c3a2a 0%, #0c0f0b 75%) padding-box, var(--frame) border-box; }
+.fig-layers { display: grid; gap: 5px; font-size: 13px; }
 .npc-doing { font-size: 12.5px; margin-bottom: 3px; }
 @media (max-width: 760px) { .talk-cols { grid-template-columns: 1fr; overflow-y: auto; } .talk-l, .talk-r { max-height: none; } .win.talkwin { max-height: 62vh; } }
 /* a word with somebody while the world holds its breath (panels.js NPCMenu.renderParley) */

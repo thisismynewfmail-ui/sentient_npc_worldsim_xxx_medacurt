@@ -260,6 +260,8 @@ class NPC:
                "hairstyle": self.d.get("hair", {}), "face": p["face"], "traits": p["traits"], "outfit": self.outfit,
                "makeup": self.d.get("makeup"), "seed": hash64(self.id) % 100000, "form": p.get("form"),
                "cu": self.d.get("culture"), "tier": int(self.d.get("wealth_tier", 2) or 0), "hairthick": round(p.get("hair_thick", 0.5), 2)}
+        if self.d.get("skinfile"):
+            app["skinfile"] = self.d["skinfile"]     # (they look like a skin file: life/skinfile.py, web/js/folk/suit.js)
         if self.d.get("species") == "hollow":
             from ..hollow import hooks as HOLLOW
             app = HOLLOW.appearance(self, app)       # the true form (web/js/hollow/alien.js), or a Mask's tell

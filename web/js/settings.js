@@ -5,6 +5,7 @@ import { apiGet, apiPost } from './net.js';
 import { ACTION_LABELS, keyName } from './input.js';
 import { icon } from './icons.js';
 import { uiConfirm } from './dialog.js';
+import { chooseSkin } from './skinfile.js';
 
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 
@@ -170,10 +171,14 @@ export class SettingsWindow {
   appearance(el) {
     el.appendChild(h('div', { class: 'muted', style: { marginBottom: '8px' } }, 'How your character looks on the inventory paper doll.'));
     el.appendChild(this.row('Body', this.select('gameplay.appearance.sex', [['m', 'Masculine'], ['f', 'Feminine']])));
-    el.appendChild(this.row('Body form', this.select('gameplay.appearance.form', [[null, 'By body (classic or slim)'], ['classic', 'Classic (4 px arms)'], ['slim', 'Slim (3 px arms)'], ['skinny', 'Skinny']])));
+    el.appendChild(this.row('Body form', this.select('gameplay.appearance.form', [[null, 'By body (classic or slim)'], ['classic', 'Classic (4 px arms)'], ['slim', 'Slim (3 px arms)'], ['thin_skin', 'Thin skin (3 px arms, small waist, full hips)'], ['skinny', 'Skinny'], ['sturdy', 'Sturdy']])));
+    // a skin file worn on a body of ours, and what of it is shown (web/js/folk/suit.js)
+    const A = () => (this.s.gameplay.appearance = this.s.gameplay.appearance || {}), put = (k, v) => { A()[k] = v; this.save(this._patch('gameplay.appearance.' + k, v)); }, cur = h('span', { class: 'muted' }, A().skinfile ? 'in use' : 'none'), L = [['hat', 'Hat / hair layer'], ['hair', 'Hair'], ['jacket', 'Jacket layer'], ['sleeves', 'Sleeve layer'], ['legs', 'Trouser layer'], ['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes']];
+    el.appendChild(this.row('Skin file', h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('button', { class: 'btn small', onclick: () => chooseSkin((q) => { put('skinfile', q.id); if (q.slim) put('form', 'thin_skin'); else if (A().form === 'thin_skin') put('form', 'classic'); cur.textContent = 'in use'; }, (e) => { cur.textContent = e; }) }, 'Choose…'), h('button', { class: 'btn small', onclick: () => { put('skinfile', null); cur.textContent = 'none'; } }, 'None'), cur), 'A 64 × 64 (or 64 × 32) PNG in the usual layout, with broad or narrow arms. What it wears comes off in layers; the body under it is made for it'));
+    el.appendChild(this.row('Shown', h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '4px 12px' } }, L.map(([k, l]) => { const c = h('input', { type: 'checkbox', checked: (A().layers || {})[k] !== false }); c.addEventListener('change', () => put('layers', Object.assign({}, A().layers, { [k]: c.checked }))); return h('label', {}, c, ' ' + l); }))));
     el.appendChild(this.row('Skin tone', this.select('gameplay.appearance.skin', [['#f8e0cc', 'Fair'], ['#f2d2b6', 'Light'], ['#e6bc98', 'Light-medium'], ['#d8aa82', 'Medium'], ['#c99a72', 'Tan']])));
     el.appendChild(this.row('Hair colour', this.select('gameplay.appearance.hair', [['#16120f', 'Black'], ['#3a2a1a', 'Dark brown'], ['#7a5a38', 'Brown'], ['#d6b26e', 'Blonde'], ['#a44e28', 'Red'], ['#c4c4c4', 'Grey']])));
-    el.appendChild(this.row('Hair style', this.select('gameplay.appearance.style', ['crew', 'buzz', 'side_part', 'messy', 'slick_back', 'shaggy', 'long_loose', 'pixie', 'bob', 'shoulder', 'layered', 'ponytail', 'high_ponytail', 'side_ponytail', 'braid', 'twin_braids', 'twin_tails', 'bun', 'messy_bun', 'bun_sticks', 'space_buns', 'long_straight', 'long_waves', 'hime', 'bald'].map((s) => [s, titleCase(s)]))));
+    el.appendChild(this.row('Hair style', this.select('gameplay.appearance.style', ['crew', 'buzz', 'side_part', 'messy', 'slick_back', 'shaggy', 'long_loose', 'pixie', 'bob', 'shoulder', 'layered', 'ponytail', 'high_ponytail', 'side_ponytail', 'braid', 'twin_braids', 'twin_tails', 'bun', 'messy_bun', 'bun_sticks', 'space_buns', 'long_straight', 'long_waves', 'hime', 'crown_braid', 'victory_rolls', 'finger_waves', 'desert_coils', 'frost_braids', 'fur_mane', 'leaf_locs', 'vine_topknot', 'court_curls', 'laurel_updo', 'sleek_bob', 'crop_fade', 'mohawk', 'half_shave', 'wired_dreads', 'plaits_ringed', 'miner_knot', 'neon_bob', 'idol_tails', 'wolf_cut', 'topknot', 'temple_loops', 'elder_fall', 'bald'].map((s) => [s, titleCase(s)]))));
     el.appendChild(this.row('Eye colour', this.select('gameplay.appearance.eye', [['#3b2416', 'Dark brown'], ['#7a5a2a', 'Hazel'], ['#4a7a3a', 'Green'], ['#3a6ab0', 'Blue'], ['#6a7a6a', 'Grey']])));
     el.appendChild(this.row('Facial hair', this.select('gameplay.appearance.facial', [['none', 'None'], ['stubble', 'Stubble'], ['moustache', 'Moustache'], ['short_beard', 'Short beard'], ['full_beard', 'Full beard']])));
   }

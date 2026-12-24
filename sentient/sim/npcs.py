@@ -7367,7 +7367,12 @@ class NPCManager:
             return
         op = msg.get("op")
         now = self.now()
-        if op == "set_age":
+        if op == "skinfile":
+            # a skin file to look like, or None: their own looks again (life/skinfile.py)
+            from ..life import skinfile as SKIN
+            if not n.d.get("android") and not n.d.get("species"):
+                SKIN.wear(n, msg.get("file") or None, msg.get("slim") if isinstance(msg.get("slim"), bool) else None)
+        elif op == "set_age":
             try:
                 age = max(0.0, min(120.0, float(msg.get("age"))))
             except (TypeError, ValueError):

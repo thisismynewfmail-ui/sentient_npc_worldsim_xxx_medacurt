@@ -91,6 +91,8 @@ for (const name of String(args.cells ? 'cells' : args.sheet || 'peoples').split(
   for (const c of S.cells) { if (c.outfit) c.app.outfit = Object.assign({}, c.app.outfit, c.outfit); if (c.bare) c.app.outfit = {}; if (c.more) Object.assign(c.app, c.more); }
   const url = await page.evaluate(async ({ S, o }) => {
     const THREE = await import('/lib/three.module.min.js'), { HumanModel, initModels } = await import('/js/models.js'), F = await import('/js/person.js');
+    // (skin files come over the wire: all of them first)
+    { const { skinFile } = await import('/js/folk/suit.js'); for (const c of S.cells) if (c.app.skinfile && !skinFile(c.app.skinfile)) await new Promise((r) => { skinFile(c.app.skinfile, r); setTimeout(r, 4000); }); }
     if (!window.__reg) { window.__reg = await (await fetch('/api/registry')).json(); initModels(window.__reg); try { const { initSprites } = await import('/js/sprites.js'), { buildBlockTextures } = await import('/js/textures.js'), { setup } = await import('/js/shapes.js'); setup(window.__reg.blocks); initSprites(window.__reg, buildBlockTextures(window.__reg.blocks, window.__reg.stations)); } catch (e) { console.error('sprites', e); } }
     const V = { front: Math.PI, three: Math.PI + 0.62, three2: Math.PI - 0.62, side: Math.PI / 2, back: 0, back3: 0.62 };
     const zoom = +(o.zoom || 1.4), cols = +(o.cols || S.cols || 8), cw = +(o.cw || S.cw || 150), ch = +(o.ch || S.ch || 300), CW = Math.round(cw * zoom), CH = Math.round(ch * zoom);
