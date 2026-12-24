@@ -20,6 +20,8 @@ from .. import CREW
 from .. import hive_gen as V1
 from . import table as T
 from .grid import Grid, BView, OpenView, UNDEF, AIR, DIRS4, disc_cells
+from .turn import Turned
+from . import variants as VR
 
 CARAPACE, BONE, FLESH, RESIN = B.HOLLOW_CARAPACE, B.HOLLOW_BONE, B.HOLLOW_FLESH, B.HOLLOW_RESIN
 DECK, GRATE, GLASS, LAMP, VEIN, CONDUIT = B.HOLLOW_DECK, B.HOLLOW_GRATE, B.HOLLOW_GLASS, B.HOLLOW_LAMP, B.HOLLOW_VEIN, B.HOLLOW_CONDUIT
@@ -63,8 +65,14 @@ def block_of(name):
 class Hive2(V1._Hive):
     """One v2 hive being built (local coordinates, as v1: the core x, z 0..59, the gate north, the surface deck y 0)."""
 
-    def __init__(self, seed, doctrine, size, strict=False):
+    def __init__(self, seed, doctrine, size, strict=False, variant=0):
         V1._Hive.__init__(self, seed, doctrine, size)
+        self.variant = int(variant)
+        self.var = VR.TABLE[self.variant]     # which hall stands where, in which form (layout.md 10.5)
+        self.frames = {}                      # a hall's (or a hall group's) name -> the frame it was built in; none: h
+        self.sectors = {}                     # a hall group's name -> its sector's frame (the turn without the shift)
+        self.mains = {}                       # a main's name -> the cells (x, z) it runs through, for tubes.place
+        self.throats = {}                     # deck -> its Long Throat's spans
         x0, x1, z0, z1, y0, y1 = GRID_BOX[size]
         self.g = Grid(x0, x1, z0, z1, y0, y1)
         self.b = BView(self.g)
@@ -106,6 +114,75 @@ class Hive2(V1._Hive):
         """AIR in the grid and no device's part (an overlay cell is never free for structure)."""
         return self.g.get(x, y, z) == AIR and (x, y, z) not in self.dcell
 
+    def block(self, x, y, z):
+        return self.g.get(x, y, z)
+
+    # --------------------------------------------------------------------------------------- the frames halls are built in
+    # (what a hall's builder asks of its frame - turn.Turned's calls, answered by the hive itself: no turn, no shift)
+    def at(self, k=0, dx=0, dz=0):
+        """The hive in another frame: k quarter turns round the column's axis, then (dx, dz) - the hive itself for none."""
+        return Turned(self, k, dx, dz) if (k & 3 or dx or dz) else self
+
+    def place(self, group, *rooms):
+        """(the frame a hall group is built in, its sector's frame: the same turn without the hall's own shift) - the hive
+        itself twice in the first plan.  `rooms`: the halls that stand in the group's frame (frame() finds them)."""
+        k, dx, dz = self.var.place(group, self.size)
+        v, s = self.at(k, dx, dz), self.at(k)
+        for name in (group,) + rooms:
+            self.frames[name] = v
+        self.sectors[group] = s
+        return v, s
+
+    def frame(self, name):
+        """The frame a hall (or a group) was built in."""
+        return self.frames.get(name, self)
+
+    def form(self, key, default=None):
+        """The form a hall takes in this variant (variants.py); `default` in the first plan."""
+        return self.var.form(key, self.size, default)
+
+    def cell(self, x, z):
+        return x, z
+
+    def cells(self, *xz):
+        return [self.cell(x, z) for (x, z) in xz]
+
+    def shift(self):
+        """A frame's shift in its own coordinates."""
+        return 0, 0
+
+    def cell3(self, c):
+        return list(c[:3])
+
+    def point(self, x, z):
+        return x, z
+
+    def face(self, f):
+        return f & 3
+
+    def box6(self, b):
+        return list(b)
+
+    def room_box(self, name):
+        return self.rooms[name]["box"]
+
+    def chest(self, x, y, z, bid, meta=0):
+        """A container of the hive's (a gullet, a vault): its block and its empty tile."""
+        self.set(x, y, z, bid, meta)
+        self.tiles[(x, y, z)] = {"type": "chest", "inv": [None] * B.CONTAINER[bid], "owner": None, "plot": "hive"}
+
+    def belt(self, lid, deck, cells, gullet):
+        """A belt line's record: its cells [x, y, z, facing] in flow order, the gullet it ends at (layout.md 13.1)."""
+        self.belt_lines.append({"id": lid, "deck": deck, "cells": cells, "gullet": list(gullet)})
+
+    def gullet_at(self, gid, deck, a, s, dock):
+        """A gullet's record, its stand and the goods dock beside it kept clear."""
+        self.gullets.append({"id": gid, "deck": deck, "a": list(a), "s": list(s), "dock": list(dock)})
+        self.reserve(tuple(s), tuple(dock))
+
+    def console(self, cell, dev, stand):
+        self.consoles.append({"cell": list(cell), "dev": dev, "stand": list(stand)})
+
     def room(self, name, deck, kind, spans=None, bx=None):
         """Record a room (a named volume: halls, corridors, landings, stairs, alcoves...)."""
         if bx is None:
@@ -119,16 +196,19 @@ class Hive2(V1._Hive):
         return "%s_%s%d" % (TAG.get(deck, "x"), kind, self.n_room[(deck, kind)])
 
     def carve_spans(self, name, spans, deck=None, floor=DECK, ceil=DECK, wall=CARAPACE, rib=5, flesh=0, centre=None,
-                    kind="hall"):
+                    kind="hall", own=None):
         """Carve a volume (layout.md 14.3): every interior cell becomes AIR; every face neighbour the plan leaves
         undefined is lined (floor below, ceiling above, wall beside - ribbed with bone every `rib` along a wall or every
         1/16 turn round `centre`, flesh where the salted noise says); the four horizontal neighbours of every floor-row
         cell are lined too (a stair, grate or slab set in a floor is enclosed).  A lining never replaces a defined cell,
         so volumes that overlap open into each other and volumes that touch share a wall.  Every carve is a named room
-        (an unnamed one gets a name of its kind)."""
+        (an unnamed one gets a name of its kind).  `own`: the frame of a hall a variant turned or moved (turn.Turned): its
+        ribs are counted in the hall's own coordinates, so they stand between the same devices."""
         g = self.g
         ids, meta = g.ids, g.meta
         idx = g.idx
+        if self.variant and deck in (2, 3) and kind not in ("stair", "shaft", "landing"):
+            spans = self._footed(spans, DECKS2[deck - 1]["top"])
         for (x, z), (y0, y1) in spans.items():
             for y in range(y0, y1 + 1):
                 i = idx(x, y, z)
@@ -137,6 +217,7 @@ class Hive2(V1._Hive):
                 ids[i] = AIR
                 meta[i] = 0
         cx, cz = centre if centre else (None, None)
+        turned = 8 * own.k if own is not None else 0       # (a quarter turn is 8 of the 32 marks round a centre)
         for (x, z), (y0, y1) in spans.items():
             i = idx(x, y0 - 1, z)
             if ids[i] == UNDEF:
@@ -151,8 +232,10 @@ class Hive2(V1._Hive):
                     if ids[i] != UNDEF:
                         continue
                     if cx is not None:
-                        along = int(round(math.atan2(nz + 0.5 - cz, nx + 0.5 - cx) * 32 / math.tau))
+                        along = int(round(math.atan2(nz + 0.5 - cz, nx + 0.5 - cx) * 32 / math.tau)) - turned
                         ribbed = rib and along % max(1, rib // 2) == 0
+                    elif own is not None:
+                        ribbed = rib and own.along(nx, nz, dx) % rib == 0
                     else:
                         ribbed = rib and (nz if dx else nx) % rib == 0
                     m = BONE if ribbed else wall
@@ -169,6 +252,14 @@ class Hive2(V1._Hive):
             name = self.auto_name(deck, kind)
         self.room(name, deck, kind, spans)
         return name
+
+    def _footed(self, spans, top):
+        """(layout variants) Where the deck above rests a pipe, a grate or resin of its floor on a footing - the very cell a
+        vault of full height would open under it - the vault stays one cell lower: two decks are always parted by a solid
+        cell, whichever halls stand over one another."""
+        ids, idx = self.g.ids, self.g.idx
+        return {(x, z): (y0, top - 1) if y1 == top and ids[idx(x, top, z)] not in (UNDEF, AIR) else (y0, y1)
+                for (x, z), (y0, y1) in spans.items()}
 
     def solid_undef(self, x0, y0, z0, x1, y1, z1, bid):
         for x in range(x0, x1 + 1):

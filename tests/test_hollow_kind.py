@@ -1609,10 +1609,12 @@ def well_stocked(bed):
     return bed
 
 
-def works(r, bed, gh, want, scale=1.0, acc=None, look=None):
+def works(r, bed, gh, want, scale=1.0, acc=None, look=None, due=None):
     """gh game hours with every place kept full of fit women and the machine tended: [(game hours, {res: amount so far})], a row
-    a step (look(): called at each)."""
+    a step (look(): called at each).  due {res: fn(bed)}: the share of the row's rate that is due now (a rate the design scales,
+    "0.125 x flow": the kind's file, RATE) - what came is counted over it, so a kind that gives what is due reads the row's number."""
     acc = {} if acc is None else acc
+    due = {x: f for x, f in (due or {}).items() if x in want}
     out = [(0.0, {x: amount(bed, x, acc) for x in want})]
     t0 = bed.now
     for dt in bed._walk(gh * GH, scale=scale, step=max(0.5, 0.5 * scale), every=max(1.0, 0.5 * scale)):
@@ -1628,6 +1630,10 @@ def works(r, bed, gh, want, scale=1.0, acc=None, look=None):
         if "heat" in want:
             acc["heat"] = acc.get("heat", 0.0) + float(bed.eco.get("heat_made") or 0.0) * dt / GH
         out.append(((bed.now - t0) / GH, {x: amount(bed, x, acc) for x in want}))
+        for x, f in due.items():
+            raw, a = out[-1][1][x], acc.setdefault("due:" + x, [out[0][1][x], out[0][1][x]])     # [raw so far, over what was due]
+            a[0], a[1] = raw, a[1] + (raw - a[0]) / max(1e-6, float(f(bed)))
+            out[-1][1][x] = a[1]
     return out
 
 
@@ -1669,7 +1675,7 @@ def rates(r, want, setup=None):
     acc, out, whole = {}, {}, []
     left = dict(want)
     for gh, scale in windows(r):
-        track = works(r, bed, gh, want, scale, acc)
+        track = works(r, bed, gh, want, scale, acc, due=getattr(r.mod, "RATE", None))
         t0, later = whole[-1][0] if whole else 0.0, bool(whole)
         whole += [(t0 + t, y) for t, y in track[1 if later else 0:]]
         for res in list(left):

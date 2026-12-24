@@ -15,6 +15,7 @@
 * requests run on a small worker pool so the simulation never blocks; when the endpoint is unreachable
   callers receive None and use the built-in generators (the game always works offline)
 """
+import itertools
 import json
 import queue
 import re
@@ -47,7 +48,8 @@ def thinking_budget(cfg):
 class LLMClient:
     def __init__(self, app):
         self.app = app
-        self.q = queue.Queue()
+        self.q = queue.PriorityQueue()       # (the lowest number first; those alike in the order they came)
+        self.seq = itertools.count()
         self.workers = []
         self.available = None
         self.last_probe = 0.0
@@ -240,19 +242,20 @@ class LLMClient:
         return {"text": text, "tool_calls": calls}
 
     def request(self, messages, callback, max_tokens=None, tools=None, json_mode=False, temperature=None, priority=5):
-        """Queue an asynchronous request; callback(result_or_None) runs on a worker thread."""
+        """Queue an asynchronous request; callback(result_or_None) runs on a worker thread.  priority: 0 for somebody who is
+        standing there waiting for the answer, before whatever is being written in the background."""
         self.stats["queued"] = self.q.qsize() + 1
-        if self.q.qsize() > 64:
+        if self.q.qsize() > 64 and priority > 0:
             callback(None)
             return False
-        self.q.put((priority, time.time(), messages, callback, max_tokens, tools, json_mode, temperature))
+        self.q.put((priority, next(self.seq), time.time(), messages, callback, max_tokens, tools, json_mode, temperature))
         return True
 
     def _worker(self):
         while True:
             item = self.q.get()
             try:
-                _, t_in, messages, cb, mt, tools, jm, temp = item
+                _, _, t_in, messages, cb, mt, tools, jm, temp = item
                 if time.time() - t_in > 60:
                     cb(None)
                     continue
@@ -260,7 +263,7 @@ class LLMClient:
                 cb(res)
             except Exception as e:
                 try:
-                    item[3](None)
+                    item[4](None)
                 except Exception:
                     pass
             finally:

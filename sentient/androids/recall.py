@@ -182,6 +182,8 @@ class Reclaim(A.Action):
                 self.phase = "there"
             return "run"
         self.t += dt
+        if not o.thing and not o.body.unconscious and math.dist(o.pos, p.pos) < 9.0:
+            ctx.engaged[o.id] = max(ctx.engaged.get(o.id, 0.0), now + 1.5)      # (it is what they are talking about: it does not walk off meanwhile)
         n.vel[0] = n.vel[2] = 0.0
         n.yaw = math.atan2(-(p.pos[0] - n.pos[0]), -(p.pos[2] - n.pos[2]))
         n.look = ("ent", p.id if int(self.t * 0.5) % 2 else o.id)
@@ -311,6 +313,11 @@ def remarks(ctx, n, now):
     return True
 
 
+def would_ask(n, o, now):
+    """Have they not just been to ask for it (or thought better of it), and are not on their way?"""
+    return n.age >= 16 and getattr(n, "_claim", None) is None and now - (n.d.get("asked_back") or {}).get(o.id, -1e9) >= 1.5 * DAY
+
+
 def candidates(ctx, n, add, now):
     """What seeing one again moves somebody to."""
     if n.age < 16 or n.d.get("party"):
@@ -325,7 +332,7 @@ def candidates(ctx, n, add, now):
     done = n.d.setdefault("asked_back", {})
     for pc in n.percepts:
         o = ctx.active.get(pc.get("id")) if pc.get("android") and pc["dist"] < 12.0 else None
-        if o is None or now - done.get(o.id, -1e9) < 1.5 * DAY or math.dist(ctx.s.player.pos, o.pos) > 14.0:
+        if o is None or not would_ask(n, o, now) or math.dist(ctx.s.player.pos, o.pos) > 14.0:
             continue
         k = was_theirs(ctx, n, o)
         if k is None:

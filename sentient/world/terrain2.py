@@ -23,7 +23,7 @@ from . import blocks as B
 from . import fauna as FA
 from . import flora
 from . import terrain as T1          # shared pure helpers (town stamping); version 1 itself is never changed
-from .chunk import Chunk, CS, H
+from .chunk import Chunk, CS, H, OLD_H
 from .worldmap import BIOMES, SEA, WATER
 
 b = B.bid
@@ -178,6 +178,7 @@ def patch_thr(frac):
 class GenContext(T1.GenContext):
     """Per-process generator state for version-2 worlds."""
     version = 2
+    top = OLD_H               # the top of the world this generation builds in (generation 4: chunk.H, terrain4.py)
 
     def __init__(self, seed, wm_features, towns):
         super().__init__(seed, wm_features, towns)
@@ -713,7 +714,7 @@ def _vegetation(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, town_col)
                 if max(abs(col(lx + 1, lz)[0] - h), abs(col(lx - 1, lz)[0] - h), abs(col(lx, lz + 1)[0] - h), abs(col(lx, lz - 1)[0] - h)) > 2:
                     continue
                 rng = random.Random(hash64(seed, "treeshape2", x, z))
-                blocks = flora.tree(kind, rng, max_t=max(8, min(flora.TALLEST.get(kind, 20), H - 8 - h)))
+                blocks = flora.tree(kind, rng, max_t=max(8, min(flora.TALLEST.get(kind, 20), ctx.top - 8 - h)))
                 _put(ch, x0, z0, lx, h + 1, lz, blocks)
                 for (dx, dz) in ((0, 0), (1, 0), (0, 1), (1, 1)) if kind in ("redwood", "jungle_big", "dark") else ((0, 0),):
                     tx, tz = lx + dx, lz + dz
@@ -903,7 +904,7 @@ def _towns(ctx, ch, x0, z0):
             if wb[0] > x1 or wb[3] < x0 or wb[2] > z1 or wb[5] < z0:
                 continue
             T1._stamp(ch, bp, pl["x0"], y, pl["z0"], pl["rot"], x0, z0, pl.get("progress"), owner_key=pl["key"], subst=pl.get("subst"),
-                      order=pl.get("order"))
+                      order=pl.get("order"), top=ctx.top)
         for f in plan["features"]:
             if f["x"] < x0 - 8 or f["x"] > x1 + 8 or f["z"] < z0 - 8 or f["z"] > z1 + 8:
                 continue
@@ -1017,7 +1018,7 @@ def _pois(ctx, ch, x0, z0):
                     continue
                 _level(ch, x0, z0, ox, oz, fw, fd, p["y"], bp.meta.get("clear", 10), bp.meta.get("ground", GRASS),
                        bp.meta.get("no_level"))
-                T1._stamp(ch, bp, ox, p["y"], oz, p["rot"], x0, z0, owner_key=p["id"])
+                T1._stamp(ch, bp, ox, p["y"], oz, p["rot"], x0, z0, owner_key=p["id"], top=ctx.top)
                 if x0 <= p["x"] <= x1 and z0 <= p["z"] <= z1:
                     ch.structures.append(p["id"])
                     ch.spawns.append({"type": "structure", "kind": p["kind"], "x": p["x"], "y": p["y"] + 1, "z": p["z"], "id": p["id"],
@@ -1135,7 +1136,7 @@ def _wild(ctx, ch, x0, z0):
                 bp = _wild_blueprint(ctx, st)
                 ox, oz = st["x"] - bp.w // 2, st["z"] - bp.d // 2
                 _level(ch, x0, z0, ox, oz, bp.w, bp.d, st["y"], 9, GRASS)
-                T1._stamp(ch, bp, ox, st["y"], oz, st["rot"], x0, z0, owner_key=st["id"])
+                T1._stamp(ch, bp, ox, st["y"], oz, st["rot"], x0, z0, owner_key=st["id"], top=ctx.top)
                 if x0 <= st["x"] <= x1 and z0 <= st["z"] <= z1:
                     ch.structures.append(st["id"])
                     ch.spawns.append({"type": "structure", "kind": st["kind"], "x": st["x"], "y": st["y"] + 1, "z": st["z"], "id": st["id"]})
@@ -1220,15 +1221,15 @@ def _formations(ctx, ch, x0, z0):
                     continue
                 k = f["kind"]
                 if k == "arch":
-                    _arch(ch, x0, z0, f)
+                    _arch(ch, x0, z0, f, ctx.top)
                 elif k == "hoodoos":
                     for (px, pz, gy, r, ht) in f["pillars"]:
-                        _pillar(ch, x0, z0, px, pz, gy, r, ht, f["off"])
+                        _pillar(ch, x0, z0, px, pz, gy, r, ht, f["off"], ctx.top)
                 elif k == "stack":
                     _stack(ctx, ch, x0, z0, f)
 
 
-def _arch(ch, x0, z0, f):
+def _arch(ch, x0, z0, f, roof=OLD_H):
     """A natural stone arch: two legs on the ground and a band of banded rock curving between them, open beneath."""
     dx, dz = math.cos(f["a"]), math.sin(f["a"])
     half = f["span"] * 0.5
@@ -1247,19 +1248,19 @@ def _arch(ch, x0, z0, f):
             yc = y0 + rise * math.sqrt(max(0.0, 1.0 - t * t))
             top = int(round(yc)) + thick - 1
             bottom = int(round(yc)) if abs(u) < half - leg else y0 - 2      # the legs stand on the ground
-            for y in range(max(2, bottom), min(H - 3, top) + 1):
+            for y in range(max(2, bottom), min(roof - 3, top) + 1):
                 ch.set(lx, y, lz, _band(y, off))
 
 
-def _pillar(ch, x0, z0, px, pz, gy, r, ht, off):
+def _pillar(ch, x0, z0, px, pz, gy, r, ht, off, roof=OLD_H):
     """A hoodoo: a slender column of soft banded rock under a cap of harder stone."""
     for lx in range(max(0, int(px - r - 2) - x0), min(CS - 1, int(px + r + 2) - x0) + 1):
         for lz in range(max(0, int(pz - r - 2) - z0), min(CS - 1, int(pz + r + 2) - z0) + 1):
             d = math.hypot(lx + x0 + 0.5 - px - 0.5, lz + z0 + 0.5 - pz - 0.5)
             if d <= r:
-                for y in range(max(2, gy - 2), min(H - 3, gy + ht) + 1):
+                for y in range(max(2, gy - 2), min(roof - 3, gy + ht) + 1):
                     ch.set(lx, y, lz, _band(y, off))
-            if d <= r + 1.1 and gy + ht + 1 < H - 3:
+            if d <= r + 1.1 and gy + ht + 1 < roof - 3:
                 ch.set(lx, gy + ht + 1, lz, SANDSTONE)
 
 
@@ -1274,9 +1275,9 @@ def _stack(ctx, ch, x0, z0, f):
             if d > f["r"]:
                 continue
             top = f["top"] - int(max(0.0, d - f["r"] * 0.6) * 1.5)
-            for y in range(max(2, f["y"] - 1), min(H - 3, top) + 1):
+            for y in range(max(2, f["y"] - 1), min(ctx.top - 3, top) + 1):
                 ch.set(lx, y, lz, rock)
-            if top < H - 3 and rock != BASALT:
+            if top < ctx.top - 3 and rock != BASALT:
                 ch.set(lx, top, lz, GRASS if hash01(f["seed"], wx, wz, "stg") < 0.7 else MOSS)
 
 
@@ -1580,10 +1581,13 @@ def _works3(ctx, xa, za, xb, zb):
             for rz in range((za - 60) // 128, (zb + 60) // 128 + 1):
                 for p in ctx.poi_by_region.get((rx, rz), ()):
                     out.append((p["x"], p["z"], 30))
-    for rx in range((xa - 40) // 256, (xb + 40) // 256 + 1):
-        for rz in range((za - 40) // 256, (zb + 40) // 256 + 1):
-            for st in _wild_structures(ctx, rx, rz):
-                out.append((st["x"], st["z"], 15 if st["kind"] == "camp" else 10))
+    if getattr(ctx, "alone", None) is not None:
+        out += ctx.alone(xa, za, xb, zb)                           # (generation 4: what stands alone in the country is wilds4's)
+    else:
+        for rx in range((xa - 40) // 256, (xb + 40) // 256 + 1):
+            for rz in range((za - 40) // 256, (zb + 40) // 256 + 1):
+                for st in _wild_structures(ctx, rx, rz):
+                    out.append((st["x"], st["z"], 15 if st["kind"] == "camp" else 10))
     if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
         for rx in range((xa - 30) // FORM_REGION, (xb + 30) // FORM_REGION + 1):
             for rz in range((za - 30) // FORM_REGION, (zb + 30) // FORM_REGION + 1):
@@ -1720,6 +1724,7 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
     R = max(REACH3_TREES, max(FEAT3_R.values()))
     x1, z1 = x0 + CS - 1, z0 + CS - 1
     works = _works3(ctx, x0 - R - 14, z0 - R - 14, x1 + R + 14, z1 + R + 14)
+    laid = ctx.laid(x0 - R, z0 - R, x1 + R, z1 + R) if getattr(ctx, "laid", None) is not None else None
     # the landmark giants first (every chunk the same way), with room left round them
     giants = []
     span = R + GIANT_CLEAR + 1
@@ -1732,7 +1737,7 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
         reach = flora.REACH3[kind][0]
         if gx + reach + 1 < x0 or gx - reach > x1 or gz + reach + 1 < z0 or gz - reach > z1:
             continue
-        blocks = flora.tree3(kind, random.Random(gseed), s, max_t=min(flora.TALLEST3.get(kind, 30), H - 8 - gh))
+        blocks = flora.tree3(kind, random.Random(gseed), s, max_t=min(flora.TALLEST3.get(kind, 30), ctx.top - 8 - gh))
         _put(ch, x0, z0, gx - x0, gh + 1, gz - z0, blocks)
         _bare3(ch, gx - x0, gz - z0, surf_y, True)
     for lx in range(-R, CS + R):
@@ -1746,6 +1751,8 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
             h, biome, info = col(lx, lz)
             if _bad3(info) or h < WATER + 1:
                 continue
+            if laid is not None and (x, z) in laid:
+                continue                                           # (generation 4: a town has laid this ground - terrain4.laid_near)
             bname = BIOMES[biome]
             kind, lean = _tree3_at(ctx, x, z, lx, lz, h, bname, ht, col)
             if kind is not None:
@@ -1763,7 +1770,7 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
                     continue
                 s = _vigor3(ctx, x, z, h)
                 blocks = flora.tree3(kind, random.Random(hash64(seed, "tree3", x, z)), s,
-                                     max_t=max(8, min(flora.TALLEST3.get(kind, 20), H - 8 - h)), lean=lean)
+                                     max_t=max(8, min(flora.TALLEST3.get(kind, 20), ctx.top - 8 - h)), lean=lean)
                 _put(ch, x0, z0, lx, h + 1, lz, blocks)
                 _bare3(ch, lx, lz, surf_y, kind in TWO_BY_TWO3)
                 continue
