@@ -136,6 +136,8 @@ ERA_INVENTIONS = {
                ("longevity therapy", "longevity"), ("holographic light", "holo"), ("weather control", "weather"), ("arcologies", "arcology"),
                ("the neural link", "neural"), ("antimatter cells", "antimatter")],
 }
+# (generation 4 tells of nothing the world has none of: in place of the motor car, what stands in its kitchens)
+NOT_THERE = {"car": ("the refrigerator", "cold")}
 # when a kind of settlement is left out of a world, the nearest kind allowed takes its place
 KIND_FALLBACK = {"metropolis": ["city", "town"], "city": ["town", "metropolis", "village"], "town": ["village", "city", "farm"],
                  "industrial": ["town", "city", "mining"], "village": ["town", "hamlet", "farm", "fishing"], "hamlet": ["village", "camp", "farm"],
@@ -180,11 +182,15 @@ class History2(History):
         if n_civs is None:
             n_civs = 6 if worldmap.size < 4096 else (9 if worldmap.size <= 4096 else (11 if worldmap.size <= 8192 else
                                                                                       (13 if worldmap.size <= 16384 else 15)))
+            if int(getattr(worldmap, "worldgen", 2) or 2) >= 4:
+                n_civs += 1                                    # (generation 4: more land, and more peoples on it)
         super().__init__(seed, worldmap, years, n_civs)
         from .options import hist_opts
         self.opts = hist_opts(opts) if opts else {}       # world options the history depends on (none: as before options)
         self.era = self.opts.get("era", "mixed")
         self.inventions = ERA_INVENTIONS.get(self.era, N.INVENTIONS)
+        if int(getattr(worldmap, "worldgen", 2) or 2) >= 4:
+            self.inventions = [NOT_THERE.get(q[1], q) for q in self.inventions]
         self.precursors = []
         self.trade_routes = []
         self.version = 2
@@ -386,6 +392,11 @@ class History2(History):
             r.shuffle(tail)
             order = head + tail
         terrain = (getattr(self.wm, "opts", None) or {}).get("terrain")
+        if int(getattr(self.wm, "worldgen", 2) or 2) >= 4 and self.era == "mixed":
+            # generation 4: every world has its scavengers in the blight and its two modern peoples; who else rises is its own story
+            new, old = order[:2], [c for c in order[2:] if c != "ashen"]
+            r.shuffle(old)
+            order = new + (["ashen"] if any(t["biome"] == "wasteland" for t in towns) else []) + old
         if terrain and terrain != "continents":
             # a world of one kind of land (ice, canyons, islands...): the peoples at home in it rise first
             fit = {c: sum(1 for t in towns if t["biome"] in V2_CULTURE_BIOMES.get(c, ())) / float(max(1, len(towns))) for c in order}

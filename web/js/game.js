@@ -4,6 +4,7 @@ import { Emitter, clamp, titleCase, h } from './util.js';
 import { Link, apiGet, apiPost } from './net.js';
 import { World } from './world.js';
 import { Environment } from './env.js';
+import { FarLand } from './far/index.js';
 import { Entities } from './entities.js';
 import { Player } from './player.js';
 import { UI } from './ui.js';
@@ -28,9 +29,25 @@ import { Androids } from './android/index.js';
 import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
 import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
+import { keepPrograms, warmPrograms } from './shaders.js';
 
 // what the server says of weapons, and of bodies under them: weapons/index.js shows it
 const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'kicked', 'slam', 'doused', 'purse', 'npc_wind', 'vomit', 'cough', 'bash', 'scoop', 'thrown', 'scrub']);
+
+// what a furnishing of the kit is for (its "use": sentient/sim/kituse.py): pressing E, and pressing it crouched
+const USE_WORDS = {
+  drink: ['pick up (crouch: drink it here)', 'drink it here'], eat: ['pick up (crouch: eat it here)', 'eat it here'], take_fruit: ['take one', 'eat one here'], clear: ['clear away'], sit: ['sit'], write: ['write'],
+  mirror: ['look at yourself'], switch: ['switch'], draw: ['draw the curtain'], cook: ['cook'], wash_hands: ['wash'], brew: ['make tea'], brew_coffee: ['make coffee'], chop: ['cook'], tea: ['pour a cup'], pour: ['take a bottle'], relieve: ['use'],
+  bathe: ['wash'], dry: ['dry off'], drink_water: ['drink'], play_music: ['play'], play_game: ['play a round'], throw_darts: ['throw'], paint: ['paint'], stargaze: ['look through it'], globe: ['turn it'],
+  watch_fish: ['watch'], watch_bird: ['listen'], read: ['read'], news: ['read'], phone: ['ring somebody'], time: ['what time is it?'], smell: ['smell'], bin: ['look through it (crouch: throw away what you hold)', 'throw away what you hold'],
+  mend: ['sew'], spin: ['spin'], toys: ['play'], pray: ['pray'], train: ['practise'], buy: ['buy'], weigh: ['weigh what you carry'], vend: ['buy something'], post: ['post a letter'], notices: ['read'], signpost: ['read'], prices: ['read the prices'], hours: ['read the hours'], history: ['read'], dead: ['read the names'], trough: ['drink'], rock: ['rock it'], travel: ['choose a journey'],
+  grave: ['read'], warm: ['warm yourself'], forage: ['gather', 'look'], rummage: ['search'], valve: ['turn'], gauges: ['read'], examine: ['examine yourself'], medicine: ['take something'], tinker: ['work'], look: ['look'],
+};
+function kitName(reg, b, meta) {
+  const v = (meta || 0) >> 2, K = reg.kit || {}, L = b.vt === 'drink' ? K.drinks : b.vt === 'food' ? K.foods : null;
+  const n = L && L[v] ? L[v][0].replace(/_/g, ' ') : b.label;
+  return n[0].toUpperCase() + n.slice(1);
+}
 
 export class Game extends Emitter {
   constructor(boot) {
@@ -58,13 +75,15 @@ export class Game extends Emitter {
 
   async start() {
     const scene = this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(this.settings.controls.fov || 90, window.innerWidth / window.innerHeight, 0.05, 1200);
+    this.camera = new THREE.PerspectiveCamera(this.settings.controls.fov || 90, window.innerWidth / window.innerHeight, 0.05, 3400);
     this.world = new World(this);
     this.world.viewDist = this.settings.graphics.view_distance || 7;
     this.world.init(this.reg, this.tex, scene);
     this.world.signs = new SignBoards(this, this.world);       // the lettering on signs (signs.js)
     this.env = new Environment(this);
     this.env.init(scene, this.camera);
+    this.far = new FarLand(this);                              // the land and the towns beyond the loaded chunks (far/)
+    this.far.init(scene, this.reg, this.tex, this.env);
     this.entities = new Entities(this);
     this.entities.init(scene);
     this.arsenal.init(scene);
@@ -81,6 +100,7 @@ export class Game extends Emitter {
     this.breeders = new BreederMachines(this);    // the Breeder machine: its canister, frame and accent light (breeder.js)
     this.hollow = new Hollow(this);               // the Hollow: devices, harrow-ships, tethers, effects (hollow/index.js)
     this.androids = new Androids(this);           // androids: machines with heads in them, parts, their windows (android/index.js)
+    warmPrograms(this.renderer, scene, this.camera, this.arsenal.stains.ready(this.world));      // (what a fight will want: compiled now, not at the first shot)
     this._bindActions();
     this._bindMessages();
     await this.link.connect();
@@ -138,6 +158,7 @@ export class Game extends Emitter {
       () => { if (this.breeders) this.breeders.dispose(); this.breeders = null; },
       () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
       () => { if (this.androids) this.androids.dispose(); this.androids = null; },
+      () => { if (this.far) this.far.dispose(); this.far = null; },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
       () => { if (this.beacon) this.beacon.dispose(); this.beacon = null; this.marker = null; this.mapView = null; },
@@ -154,7 +175,7 @@ export class Game extends Emitter {
     return { sex: a.sex || 'm', age: 28, h: a.height || 1.78, w: 72, fat: a.fat ?? 0.18, build: 0, skin: a.skin || '#e6bc98', eye: a.eye || '#4a6a8a',
       hair: a.hair || '#3a2a1a', hairtex: 'straight', hairstyle: { style: a.style || (a.sex === 'f' ? 'shoulder' : 'crew'), facial: a.facial || 'none' },
       face: a.sex === 'f' ? { hips: 0.4, shoulders: -0.3, jaw: -0.3, bust: 0.4, eye_size: 0.4 } : { shoulders: 0.3, jaw: 0.3 }, traits: [], outfit: this.inv.outfit || {}, seed: 4242,
-      form: a.form || null };
+      form: a.form || null, skinfile: a.skinfile || null, layers: a.layers || null };
   }
 
   // ------------------------------------------------------------------ messages
@@ -170,6 +191,7 @@ export class Game extends Emitter {
       this.player.ready = true;
       this.tags = m.player.tags || {};
       this.hud = m.player.hud;
+      this.env.skyLift = m.gen >= 4 ? 44 : 0;
       this.env.setClock(m.clock);
       this.env.setWeather(m.weather);
       this.favorite = m.favorite;
@@ -262,10 +284,24 @@ export class Game extends Emitter {
     on('android_picked', (m) => { if (this.androids) this.androids.onPicked(m); });
     on('hotbar', (m) => { if (Number.isInteger(m.i)) this.selectHotbar(m.i); });
     // the factory and the recycler (android/works.js)
+    on('plant', (m) => { if (this.androids) this.androids.onPlant(m); });
+    on('andop', (m) => { if (this.androids) this.androids.onOp(m); });
+    for (const t of ['plant_panel', 'plant_intake', 'plant_store', 'plant_sure', 'plant_close']) on(t, (m) => { if (this.androids) this.androids.onPlantWindow(m); });
     on('andw', (m) => { if (this.androids) this.androids.onWorks(m); });
     on('andw_close', () => { if (this.androids) this.androids.onWorksClose(); });
     on('andw_sure', (m) => { if (this.androids) this.androids.onSure(m); });
-    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
+    // a word with somebody: everything else stands still until the last window is shut (sentient/ai/parley.py)
+    on('parley', (m) => { this.parley = m.on ? m : null; const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.id && w.obj.parley) w.obj.parley(m); });
+    on('board', (m) => { const w = this.ui.find('board'); if (w && w.obj) w.obj.refresh(m); else this.openWin(new P.BoardWindow(this, m)); });
+    on('offer', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.who && w.obj.offer) w.obj.offer(m); });
+    on('deal_over', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.offerOver) w.obj.offerOver(m.id); });
+    on('phone', (m) => this.openWin(new P.PhoneWindow(this, m)));
+    // (somebody else who is in it speaks up: in the same window)
+    on('parley_say', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.addLog) w.obj.addLog('o', m.name + ': ' + m.text); });
+    // (they have had enough, and end it themselves: a blow, a run, a turned back)
+    on('parley_over', (m) => { this.parley = null; const w = this.ui.find('npc'); setTimeout(() => { if (w && w.obj && w.obj.id === m.id) this.ui.close(w); }, m.why === 'leave' ? 1100 : 450); });
+    on('sheathe', () => { this.player.drawn = false; this.player.wTold = 0; });
+    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m), { veil: 'talk' }); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
       const w = this.ui.find('npc');
@@ -289,6 +325,8 @@ export class Game extends Emitter {
     on('container_close', () => { const w = this.ui.find('container'); if (w) this.ui.close(w); });
     on('station', (m) => { const w = this.ui.find('station'); if (w) w.obj.refresh(m); else this.openWin(new P.StationWindow(this, m)); });
     on('read', (m) => this.openRead(m.title, m.text));
+    on('write_open', (m) => { const it = this.inv && this.inv.slots[m.slot]; if (it) this.openWrite(m.slot, it); });
+    on('travel_open', () => this.openMap());
     on('sign_edit', (m) => this.openWin(signEditor(this, m), { sticky: true }));
     // the NPC Display Stand: its settings panel (docked on the right, the world still seen), its live state, the presets
     on('display_open', (m) => {
@@ -512,6 +550,12 @@ export class Game extends Emitter {
       // the collar snapping shut (or opening): a heavy metallic clack
       this.audio.chain(1.0, true);
       setTimeout(() => this.audio.chain(0.6, false), 90);
+    } else if (m.kind === 'steam' || m.kind === 'smoke' || m.kind === 'sparks' || m.kind === 'build' || m.kind === 'post') {
+      // small things that happen to things: a kettle boils, a belt feeds the fire or the breaker, a road is tamped down, a letter drops
+      const at = m.pos, d = at ? Math.hypot(at[0] - this.player.pos[0], at[1] - this.player.pos[1], at[2] - this.player.pos[2]) : 99, P = this.env && this.env.particles; if (d > 44) return;
+      const loud = Math.max(0.06, 1 - d / 30);
+      if (P && m.kind !== 'post') P.puff(m.kind === 'build' ? 'dust' : m.kind, at[0], at[1] + (m.kind === 'steam' ? 0.9 : 0.1), at[2], m.kind === 'build' ? 7 : 9);
+      if (m.kind === 'steam') this.audio.breath && this.audio.breath(loud); else if (m.kind === 'post') this.audio.place('wood'); else if (m.kind === 'build') this.audio.hit(m.mat || 'stone', loud * 0.8); else this.audio.breath && this.audio.breath(loud * 0.6);
     } else if (m.kind === 'music') this.audio.music(m.inst, m.skill);
     else if (m.kind === 'privacy') this.ui.notify('npc', m.text || 'They want some privacy.');
     else if (m.text) this.ui.notify('npc', m.text);
@@ -558,6 +602,7 @@ export class Game extends Emitter {
   }
 
   onUIClosed() {
+    if (this.parley) { this.parley = null; this.link.send({ t: 'npc_bye' }); }
     this.input.uiMode = false;
     // (after Escape, the pointer comes back once the key is up: input.js lockSoon)
     if (this.running && !this.admin.active && !this.player.dead) this.input.lockSoon();
@@ -708,9 +753,18 @@ export class Game extends Emitter {
   }
 
   // ------------------------------------------------------------------ loop
+  // the next picture.  Where there is time to spare, as soon as the screen wants one.  On a machine that has none, a picture that begins the moment the last one is
+  // done leaves nothing else a turn: what the server says is taken in at a message or two a picture, and the world one sees falls a second, and then a minute, behind the
+  // one that is there.  So there it waits a breath first, in which everything that has come is read (tests/test_link.py; net.js)
+  _next(t) {
+    const gap = t - (this._cb || t); this._cb = t; this._slow = (this._slow || 0) * 0.9 + (gap > 22 ? 0.1 : 0);
+    if (this._slow > 0.25) setTimeout(() => requestAnimationFrame(this._frame), 2); else requestAnimationFrame(this._frame);
+  }
+
   _frame(t) {
     if (!this.running) return;
-    requestAnimationFrame(this._frame);
+    const t0 = performance.now();
+    this._next(t);
     const maxFps = this.settings.graphics.max_fps || 0;
     if (maxFps && t - this.last < 1000 / maxFps - 1) return;
     const dt = Math.min(0.1, (t - this.last) / 1000);
@@ -723,6 +777,7 @@ export class Game extends Emitter {
     // the camera drawn: the overseer's (F6) while in that view or flying between it and your eyes, else your own
     if (this.admin.camOn) this.admin.update(dt);
     const view = this.admin.camOn ? this.admin.camera : this.camera;
+    this.far.update(dt, view.position);
     this.env.update(dt, view.position);
     this.entities.update(dt, view);
     this.arsenal.update(dt);
@@ -739,9 +794,12 @@ export class Game extends Emitter {
     this.ui.updateCompass(p.yaw);
     this._targetText();
     document.getElementById('underwater').style.opacity = this.underwater ? '1' : '0';
-    this.renderer.render(this.scene, view);
+    this.entities.aside(view);                           // (whoever is well out of the picture)
+    try { this.renderer.render(this.scene, view); } finally { this.entities.aside(null); }
     this.player.renderViewmodel(this.renderer);          // (nothing while the arm is out of sight: player.js)
+    keepPrograms(this.renderer);
     this.input.endFrame();
+    this.entities.frameTook(performance.now() - t0);
   }
 
   // collar chains: the one in your hand runs from your hand to their collar; one nobody holds hangs from the collar
@@ -907,7 +965,12 @@ export class Game extends Emitter {
       else this.ui.setTarget('', '', '');
       return;
     }
-    this.ui.setTarget('', '', '');            // blocks and things on the ground are not labelled under the crosshair
+    // blocks and things on the ground are not labelled under the crosshair - but for the furnishings one can use: what they are for
+    const t = p.target, b = t && t.id && this.reg.blocks[t.id], w = b && b.use && USE_WORDS[b.use];
+    const works = b && String(b.name).startsWith('plant_') && this.androids ? this.androids.pointed(b, t) : null;
+    if (works) this.ui.setTarget(works[0], works[1], '');
+    else if (w) this.ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
+    else this.ui.setTarget('', '', '');
   }
 }
 

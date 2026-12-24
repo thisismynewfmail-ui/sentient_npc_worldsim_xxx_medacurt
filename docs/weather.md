@@ -176,7 +176,25 @@ lamps), and steam and smoke also take on the colour of the air they drift in (wa
 **Glow (`glow.js`).** Additive halos round the nearest lamps (lanterns, hanging and paper lanterns, rune lamps, neon,
 LED panels, lamps, torches, campfires, braziers), pulled toward the camera so the lamp's own faces don't cut them,
 flickering for flames; strong at dusk and night, and indoors (low sky light) by day as well. They fade into the haze
-and fog with distance like the world does, and spread wider in fog and mist.
+and fog with distance like the world does, and spread wider in fog and mist. A lamp or lit sign of the kit glows where its glass
+is and in its colour: the mesher packs the piece's look and facing above its emitter's kind (`emitters.js` `emitWord`), and
+`glow.js` `PLACE`, `LAMP_AT`, `LAMP_GLASS` say where; a lamp post glows at its head only. All the lamps of a town together
+(`Glow.town`) light the night over it from below: the horizon, and the underside of a closed deck of cloud (`env.js`).
+
+**Wet ground (`world.js` `wetMirror`).** While the ground is wet (`uWet`) its upper faces give back what is above them: the sky at a
+glancing look, and by night the nearest ten lamps and signs under the open sky (`uGlint`, chosen by `Glow._glint`) as streaks
+drawn out toward the eye, a tall sign along its whole height. Water stands in hollows (a noise) and mirrors there most; while it
+rains (`uDrops`) drops set rings in it.
+
+**Snow (`far/shaders.js` `snowTone`).** Fallen snow has a tone of its own below white, so that `film()` (which rolls the highlights off
+as film does) leaves room for what lies in it: low drifts and wind ripples, brighter where they lean toward the sun, blue in the hollows.
+The world and the horizon use the same function.
+
+**Water.** The surface has a face for the eye above and one for the eye below; only the one that looks at the eye is drawn. From above it
+is the horizon's water (`far/shaders.js` `WATER_FRAG`): it gives back `skyColor` the more the flatter one looks along it, and splinters of the
+sun. Under water (`env.js` `_sea`, `uUnder`) the colour and how far one sees follow the depth and how warm it is there, the net of light the
+waves cast plays over the bottom (`net`), the water takes the reds first, and the surface is a round window onto the sky with
+a mirror of the deep about it. Blades of grass, flowers and crops take the light of the ground they stand on.
 
 ## Settings (Settings > Graphics)
 

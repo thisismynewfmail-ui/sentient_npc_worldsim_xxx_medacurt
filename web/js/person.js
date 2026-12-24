@@ -544,6 +544,7 @@ const PART_JOINT = { head: 'head', neck: 'head', chest: 'chest', back: 'chest', 
 export class HumanModel {
   constructor(app, opts = {}) {
     if (app && app.android && new.target === HumanModel && HumanModel.Android) return new HumanModel.Android(app, opts);   // (made, not born: android/model.js)
+    if (new.target === HumanModel && HumanModel.Person && HumanModel.Person.takes(app)) return new HumanModel.Person(app, opts);   // (anybody born here: folk/model.js)
     this.group = new THREE.Group();
     this.opts = opts;
     this.t = Math.random() * 10;
@@ -569,7 +570,15 @@ export class HumanModel {
     this._co = {}; this.chore = null; this._choreOn = false;
     this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false, face: NEAR_FACE };
     this._tA = { fwd: NaN, side: NaN };
-    this.build(app);
+    if (!opts.later) this.build(app);
+  }
+
+  // The body `new HumanModel(app)` makes, a piece at a time: {model, gen}, gen.next() until it is done - so that somebody coming into view does not
+  // hold up the frame they come into view in (entities.js). null: one who is only made in one go.
+  static begin(app, opts = {}) {
+    const K = !app ? null : app.android ? HumanModel.Android : HumanModel.Person && HumanModel.Person.takes(app) ? HumanModel.Person : null;
+    if (!K || !K.prototype.stages) return null;
+    const model = new K(app, { ...opts, later: true }); return { model, gen: model.stages(app) };
   }
 
   // body measures in skin pixels
@@ -931,7 +940,7 @@ export class HumanModel {
     m.scale.setScalar(1 / this.s);
     m.rotation.set(-Math.PI / 2 + 0.3, 0, 0);
     this.j.gripR.add(m);
-    this.heldMesh = m;
+    this.heldMesh = m; if (m.userData.light) m.userData.light(this.lightF ?? 1, this.torchF || 0);
   }
 
   setLight(f, torch = 0) {
@@ -945,6 +954,7 @@ export class HumanModel {
       m.userData.uLight.value = this.lightF + (this.flickF || 0);
       if (m.userData.uTorch) m.userData.uTorch.value = this.torchF || 0;
     }
+    if (this.heldMesh && this.heldMesh.userData.light) this.heldMesh.userData.light(this.lightF, this.torchF || 0);
   }
 
   // pregnancy 0..1: the belly shows from about the third month and grows to term
@@ -1883,7 +1893,7 @@ export class HumanModel {
       W.f += ((wp[2] || 0) - W.f) * (1 - Math.exp(-dt * 5)); W.s = wp[3] < 0 ? -1 : 1;
     } else W.name = null;
     const o = W.o, age = (this.app && this.app.age) ?? 30;
-    o.T = this.t; o.t = W.t; o.f = W.f; o.s = W.s; o.v = seedPhase(this.app, 0.53) / (Math.PI * 2); o.kid = 1 - this.B.grow; o.old = age > 64 ? 1 : 0;
+    o.T = this.t; o.t = W.t; o.f = W.f; o.s = W.s; o.v = seedPhase(this.app, 0.53) / (Math.PI * 2); o.kid = 1 - this.B.grow; o.old = age > 64 ? 1 : 0; o.short = this.B.grip ? 1 : 0;
     o.moving = moving; o.busy = busy; o.dy = 0; o.quick = 1; o.prop = null; o.low = false; o.part = (wp && wp[5]) || null; o.face = (wp && wp[6]) || 0;
     // face down on the ground: a way to go, and the way back
     const down = !!wp && (wp[0] === 'flat' || wp[0] === 'dive') && !moving && !s.sit && !off;

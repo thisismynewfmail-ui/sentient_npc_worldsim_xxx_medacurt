@@ -18,7 +18,7 @@ from collections import OrderedDict
 from ..core.rng import hash64, hash01, hash32, clamp
 from ..core.noise import Perlin
 from . import blocks as B
-from .chunk import Chunk, CS, H
+from .chunk import Chunk, CS, H, OLD_H
 from .worldmap import WorldMap, BIOMES, SEA, WATER
 from ..build.blueprint import rotate_xz, rotate_meta, substituted
 from ..build.city_engine import plan_town, plot_blueprint
@@ -545,7 +545,7 @@ def _carve_sphere(ch, x0, z0, px, py, pz, rx, ry, rz, surf_y, water_lv, town_col
     lz0 = max(0, int(math.floor(pz - rz)) - z0)
     lz1 = min(CS - 1, int(math.ceil(pz + rz)) - z0)
     y0 = max(2, int(math.floor(py - ry)))
-    y1 = min(H - 2, int(math.ceil(py + ry)))
+    y1 = min(OLD_H - 2, int(math.ceil(py + ry)))
     ids = ch.ids
     meta = ch.meta
     for lx in range(lx0, lx1 + 1):
@@ -611,7 +611,7 @@ def _ores(ctx, ch, cx, cz, biome_n):
             z = rng.randint(1, CS - 2)
             y = rng.randint(ylo, yhi)
             for _ in range(rng.randint(max(1, size // 2), size)):
-                if 0 <= x < CS and 0 <= z < CS and 2 <= y < H:
+                if 0 <= x < CS and 0 <= z < CS and 2 <= y < OLD_H:
                     i = ((x << 4) | z) * H + y
                     if ids[i] in REPLACEABLE_STONE and ids[i] not in (DIRT, GRAVEL):
                         ids[i] = oid
@@ -645,7 +645,7 @@ def _vegetation(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n, town_col):
                 tx, tz = lx + dx, lz + dz
                 if 0 <= tx < CS and 0 <= tz < CS:
                     ty = h + 1 + dy
-                    if ty >= H:
+                    if ty >= OLD_H:
                         continue
                     cur = ch.get(tx, ty, tz)
                     if B.SHAPE[blk] == "cube" and blk in B.LOG.values():
@@ -771,10 +771,11 @@ def _towns(ctx, ch, x0, z0):
                 ch.set(fx, y + 1, fz, WELL)
 
 
-def _stamp(ch, bp, ox, oy, oz, rot, x0, z0, progress=None, owner_key=None, subst=None, order=None):
+def _stamp(ch, bp, ox, oy, oz, rot, x0, z0, progress=None, owner_key=None, subst=None, order=None, top=OLD_H):
     """Write the part of a rotated blueprint that falls inside this chunk (a building under construction: as far as
     it has got - progress counting in its construction `order` - with the materials its builders substituted - subst
-    {str(block): block}, a substitute's own substitute followed to the end)."""
+    {str(block): block}, a substitute's own substitute followed to the end).  top: the top of the world of the
+    generation that builds it (nothing goes above)."""
     items = bp.ordered(order) if progress is not None else None
     if items is not None:
         items = items[:max(0, int(progress))]
@@ -792,14 +793,14 @@ def _stamp(ch, bp, ox, oy, oz, rot, x0, z0, progress=None, owner_key=None, subst
         if not (0 <= lx < CS and 0 <= lz < CS):
             continue
         wy = oy + y
-        if not (1 <= wy < H):
+        if not (1 <= wy < top):
             continue
         ch.set(lx, wy, lz, bid, rotate_meta(bid, meta, rot) if bid else 0)
     for (x, y, z), data in bp.tiles.items():
         rx, rz = rotate_xz(x, z, w, d, rot)
         lx = ox + rx - x0
         lz = oz + rz - z0
-        if 0 <= lx < CS and 0 <= lz < CS and 1 <= oy + y < H:
+        if 0 <= lx < CS and 0 <= lz < CS and 1 <= oy + y < top:
             if ch.get(lx, oy + y, lz) != 0:
                 td = dict(data)
                 td["plot"] = owner_key

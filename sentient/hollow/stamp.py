@@ -39,6 +39,9 @@ DIRT = B.bid("dirt")
 COARSE = B.bid("coarse_dirt")
 _VEIN = B.bid("hollow_vein")
 BLIGHT_R = 14                 # beyond the skirt: trees and plants die this far out round a hive
+# (hive["apron"], on the tall land of generation 4: site.choose takes a rise of nine blocks over the compound, and a bank of
+# five before the gate is a wall - nobody in or out on foot.  The dead ring is graded: one up or down for every two out,
+# and past the sixth one for one, eleven at its edge)
 _PLANTISH = set()
 for _b in B.BLOCKS:
     _t = _b["tags"]
@@ -51,7 +54,7 @@ _GRASSY = {B.bid(n) for n in ("grass", "podzol", "mycelium", "dry_grass", "moss_
 class ChunkWrites:
     """What one chunk receives from one hive: column shaping, raw cells, runs of cells (v2), tiles, the blight ring and a
     spawn box."""
-    __slots__ = ("hid", "cols", "cells", "tiles", "blight", "box", "displays", "runs")
+    __slots__ = ("hid", "cols", "cells", "tiles", "blight", "box", "displays", "runs", "apron")
 
     def __init__(self, hid, box):
         self.hid = hid
@@ -62,6 +65,7 @@ class ChunkWrites:
         self.box = box        # (x0, z0, x1, z1): spawn records inside are dropped
         self.displays = []    # world cells of display stands (registered after an in-place stamp)
         self.runs = []        # (index, ids: array("H"), meta: bytes): a column's cells y0..y0+n-1, sorted by index (v2)
+        self.apron = []       # (lx, lz, highest, lowest y of the ground): the land beyond the skirt graded up and down to it
 
 
 def transform(hive, plan):
@@ -188,6 +192,10 @@ def _blight_and_columns(hive, plan, to_world, cw):
             if math.hypot(dx, dz) > BLIGHT_R:
                 continue
             cw(X, Z).blight.append((X & 15, Z & 15, oy))
+            if hive.get("apron"):
+                k = int(math.hypot(dx, dz) + 0.5)
+                k = (k + 1) // 2 if k <= 6 else k - 3
+                cw(X, Z).apron.append((X & 15, Z & 15, oy + k, oy - k))
 
 
 def present_ids(hive):
@@ -351,6 +359,39 @@ def _apply_runs(c, runs):
                     tiles.pop(i, None)
 
 
+def _apply_apron(ids, meta, tiles, cols):
+    """The land of the dead ring cut down, or filled up, to its grade: the land only - water, and what anybody has built,
+    are left as they are."""
+    for lx, lz, hi, lo in cols:
+        base = ((lx << 4) | lz) * H
+        y = H - 1
+        while y > 1 and (not ids[base + y] or not B.SOLID[ids[base + y]] and not B.IS_LIQUID[ids[base + y]]):
+            y -= 1
+        b = ids[base + y]
+        if y <= 1 or B.IS_LIQUID[b] or "natural" not in B.BLOCKS[b]["tags"]:
+            continue
+        if y > hi:
+            for yy in range(hi + 1, min(H, y + 3)):
+                if ids[base + yy]:
+                    ids[base + yy] = 0
+                    meta[base + yy] = 0
+                    tiles.pop(base + yy, None)
+            for yy in range(hi, max(1, hi - 3), -1):
+                if yy == hi or not B.SOLID[ids[base + yy]]:
+                    ids[base + yy] = COARSE if yy == hi else DIRT
+                    meta[base + yy] = 0
+        elif y < lo:
+            for yy in range(y, lo):
+                ids[base + yy] = DIRT
+                meta[base + yy] = 0
+            ids[base + lo] = COARSE
+            meta[base + lo] = 0
+            if ids[base + lo + 1] and not B.SOLID[ids[base + lo + 1]]:
+                ids[base + lo + 1] = 0
+                meta[base + lo + 1] = 0
+                tiles.pop(base + lo + 1, None)
+
+
 def apply(c, e):
     """Write one hive's share into chunk c's arrays (c is not visible to anyone else yet, or is a private clone)."""
     ids, meta, tiles = c.ids, c.meta, c.tiles
@@ -384,6 +425,8 @@ def apply(c, e):
                 meta[base + y] = 0
             if B.SOLID[b] and b not in _PLANTISH:
                 break
+    if e.apron and ("hive:" + e.hid) not in (c.structures or ()):      # (once: whatever is built there afterwards stays)
+        _apply_apron(ids, meta, tiles, e.apron)
     if e.runs:
         _apply_runs(c, e.runs)
     for i, b, m in e.cells:
