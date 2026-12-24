@@ -407,15 +407,15 @@ def _model(ctx):
 MOVING = """
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: (t, k) => (k === 'createImageData' || k === 'getImageData' ? (a, b, w, h) => ({ data: new Uint8ClampedArray(4 * (w || a) * (h || b)) }) : () => ({ addColorStop() {} })), set: () => true }) }) };
 const THREE = await import(DATA.three), KIND = (await import('./js/hollow/kind_spinneret.js')).default, { DeviceVisuals } = await import('./js/hollow/devices.js');
-const mat = new THREE.MeshBasicMaterial(), D = Object.create(DeviceVisuals.prototype);
-Object.assign(D, { S: { g: { quad: new THREE.PlaneGeometry(1, 1) }, m: new Proxy({}, { get: (t, k) => (k === 'mv' ? () => mat : mat) }) }, frameN: 1 });
+const mat = new THREE.MeshBasicMaterial(), mats = {}, named = (k) => mats[k] || (mats[k] = Object.assign(new THREE.MeshBasicMaterial(), { name: k })), D = Object.create(DeviceVisuals.prototype);
+Object.assign(D, { S: { g: { quad: new THREE.PlaneGeometry(1, 1) }, m: new Proxy({}, { get: (t, k) => (k === 'mv' ? () => mat : named(String(k))) }) }, frameN: 1 });
 const start = (st) => {
   const dev = { yaw: 0, ox: 0, oy: 0, oz: 0, cos: 1, sin: 0, seed: 3, ph: 0, u: { uLL: { value: 1 }, uGlowC: new THREE.Color() }, st: Object.assign({}, KIND.demo.st, st), cfg: {}, pw: 1, pwK: 1, glowK: 1, look: {} };
   const v = { grp: new THREE.Group(), att: new THREE.Group(), nears: [], gdv: { uI: 0.001 } };
   KIND.build(D, dev, v); dev.vis = v;
   return { dev, v, t: 0 };
 };
-const run = (o, s, each) => { for (let i = 0; i < s * 30; i++) { D.frameN++; o.t += 1 / 30; KIND.frame(D, o.dev, o.v, { dt: 1 / 30, t: o.t, full: true, occ: [null] }); if (each) each(); } };
+const run = (o, s, each, who = null) => { for (let i = 0; i < s * 30; i++) { D.frameN++; o.t += 1 / 30; KIND.frame(D, o.dev, o.v, { dt: 1 / 30, t: o.t, full: true, occ: [who] }); if (each) each(); } };
 const W = new THREE.Vector3(), skins = (v) => { const L = []; v.grp.traverse((m) => { const u = m.userData && m.userData.dv; if (u && u.uBones) L.push([m.geometry, u.uBones]); }); return L; };
 const points = (v, fn) => { for (const [g, B] of skins(v)) { const p = g.attributes.position, k = g.attributes.aK; for (let i = 0; i < p.count; i++) fn(W.fromBufferAttribute(p, i).applyMatrix4(B[Math.round(k.getX(i))])); } };
 const out = { box: [9, 9, 9, -9, -9, -9], body: 0, front: 0, face: 9, bones: 0 };
@@ -448,6 +448,16 @@ seal.dev.st.seal = true; run(seal, 12); lamp = 0; run(seal, 5, () => { lamp = Ma
 const reach = (i, T) => { let r = 0; const p = T.pos, n = T.per * 3; const c = [0, 0, 0]; for (let k = 0; k < T.ring; k++) for (let j = 0; j < 3; j++) c[j] += p[i * n + k * 3 + j] / T.ring; for (let k = 0; k < T.ring; k++) r = Math.max(r, Math.hypot(p[i * n + k * 3] - c[0], p[i * n + k * 3 + 1] - c[1], p[i * n + k * 3 + 2] - c[2])); return r; };
 const silk = start({ bob: 0.05 }); run(silk, 6); out.thin = reach(13, silk.v.thread); silk.dev.st.bob = 1; silk.dev.cfg.sheen = '#40ff40'; run(silk, 6); out.thick = reach(13, silk.v.thread);
 out.green = silk.v.sheen.g > 3 * silk.v.sheen.r;
+// the two lines, on a woman's arms (two joints are all of her it asks for): out, rinsed, filled; what runs in them
+const elbow = (s) => { const j = new THREE.Object3D(); j.position.set(s * 0.42, 1.12, 0.02); j.rotation.x = 1.3; j.scale.setScalar(0.055); j.updateMatrixWorld(true); return j; };
+const her = { j: { elbowL: elbow(-1), elbowR: elbow(1) }, B: { armW: 4, armD: 4, lowerArm: 6 } }; D._model = (e) => (e ? her : null); D._raise = () => {};
+const size = (T, i) => { const n = T.per * 3, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let k = 0; k < n; k++) { lo[k % 3] = Math.min(lo[k % 3], T.pos[i * n + k]); hi[k % 3] = Math.max(hi[k % 3], T.pos[i * n + k]); } return Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); };
+const midY = (T, i) => { let y = 0; for (let k = 0; k < T.per; k++) y += T.pos[(i * T.per + k) * 3 + 1] / T.per; return y; };
+const ln = start({ sp: 1, ln: 2 }), T = ln.v.blood; run(ln, 8, null, 1); out.lineMat = ln.v.att.children.map((m) => m.material && m.material.name);
+out.full = [size(T, 0), size(T, 1), size(T, 2), size(T, 3)]; out.red = [ln.v.bloodDv.uColor.r, ln.v.bloodDv.uI];
+const go = [0, 0]; let y0 = [midY(T, 4), midY(T, 5)]; run(ln, 3, () => { for (const k of [0, 1]) { const y = midY(T, 4 + k); go[k] += Math.sign(y - y0[k]); y0[k] = y; } }, 1); out.go = go;      // (they hang down to the rails: down is out)
+Object.assign(ln.dev.st, { sp: 0, ln: 1 }); run(ln, 12, null, 1); out.rinsed = [size(T, 0), size(T, 1), size(T, 2), size(T, 3), size(T, 4), size(T, 5)]; out.dull = [ln.v.bloodDv.uColor.r, ln.v.bloodDv.uI];
+ln.dev.st.ln = 0; run(ln, 12, null, 1); out.away = [0, 1, 2, 3, 4, 5].map((i) => size(T, i));
 console.log(JSON.stringify(out));
 """
 
@@ -466,6 +476,12 @@ def _moving(ctx):
     ctx.check(d["shut"] < d["open"] - 0.02, "sealed, the claws clench over the core (%.3f -> %.3f m from its middle)" % (d["open"], d["shut"]))
     ctx.check(d["lamp"] > 0.5 and d["lamp1"] < 0.02 and d["core"] > 0.1 and d["core1"] < 0.01, "and its light and the clue's go out (%.2f -> %.2f, %.2f -> %.2f)" % (d["core"], d["core1"], d["lamp"], d["lamp1"]))
     ctx.check(d["thick"] > 1.8 * d["thin"] and d["green"], "the silk on the live spindles grows with what is wound, in the silk's own colour (%.0f -> %.0f mm)" % (d["thin"] * 1000, d["thick"] * 1000))
+    ctx.check("cryst" in d["lineMat"] and "vein" not in d["lineMat"] and min(d["full"]) > 0.05 and d["red"][0] > 0.3 and d["red"][1] > 0.3,
+              "the lines with her blood in them are solid and red, day or night (%s, red %.2f, light %.2f)" % (d["lineMat"], d["red"][0], d["red"][1]))
+    ctx.check(d["go"][0] < -20 and d["go"][1] > 20, "it runs out of her left arm and back into her right one (%s)" % d["go"])
+    ctx.check(min(d["rinsed"][:4]) > 0.05 and max(d["rinsed"][4:]) < 1e-6 and d["dull"][0] < 0.08 and d["dull"][1] < 0.08,
+              "rinsed they are still in her arms, dark, and nothing runs (red %.2f, light %.2f)" % tuple(d["dull"]))
+    ctx.check(max(d["away"]) < 1e-6, "withdrawn there is no line at her arms")
 
 
 def checks(ctx):

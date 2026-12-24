@@ -45,7 +45,8 @@ trough; three hooked palps draw the strand out; it runs over the guide hook, thi
 hanging (`ten`), to the two spindles, whose silk grows from a bare core to the flanges (`bob`); a full bobbin rolls over and
 is set down on a peg (`rk`, one peg a bobbin), and is lifted off when somebody fetches it. The band from the wheel turns the
 spindles, sixteen turns to three of the wheel; at the full draw that is 8 radians a second, the number the panel shows. The
-two lines lie on their rails, or run dark into her arms, or are filled and flowing (`ln`). Sealed (`seal`), the five claws
+two lines lie on their rails, or hang black and empty from the crooks of her arms, or stand red with her blood, which runs
+out of her left arm to the trough and back into her right one, thick places and all (`ln`). Sealed (`seal`), the five claws
 clench on the core and every light of the gland, the trough, the thread and the clue goes out. Without power, or stopped,
 everything runs down and stands still.
 

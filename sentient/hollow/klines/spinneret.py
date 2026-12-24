@@ -51,6 +51,8 @@ LINES = {
         ("They'll tie up a machine with me. And the machine will take somebody.",
          "They'll tie up some bloody machine with me. And it'll take somebody."),
         ("{kin} used to say I'd leave things half spun. Not this.", "{kin} used to say I'd leave things half spun. Not this. Gods, not this."),
+        ("When there's no thread left in me there's still the rest of me. They'll have a machine for that.",
+         "When there's no thread left in me there's still the bloody rest of me. They'll have a machine for that."),
         ("If I'm cut now, will it close? I keep thinking about it.", "If I'm cut now, will it even close? I can't stop bloody thinking about it."),
     ],
     # ---- what the machine does (the row's events)
