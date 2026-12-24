@@ -2269,9 +2269,9 @@ KIND.organ = {
 // --- dynamo: a great wheel of black ribs and membrane turning about the axle, a coil at the hub throwing green arcs
 // Three walk abreast in it, the outer two a metre from the middle (the hives' `walk` cells): their arms swing out to |x|
 // 1.56 m (a broad woman of 1.92 m in a kimono), so the rims, the spokes and the membranes beyond the reach of their heads
-// stand at WHEEL_HW and only close in on the axle over them. The slats of the tread run through the rims' own middle: their
-// tops pass at the walkers' soles (the hall's floor, 3.5 m under the axle), not over their ankles
-const WHEEL_HW = 1.68, WHEEL_TREAD = WHEEL_R + 0.03;
+// stand at WHEEL_HW and only close in on the axle over them. The slats of the tread run through the outer half of the rims:
+// their tops pass where the walkers' soles ride (3 to 6 cm under the hall's floor, 3.5 m under the axle), not over their toes
+const WHEEL_HW = 1.68, WHEEL_TREAD = WHEEL_R + 0.078;
 const SPOKE = [[0.5, 0.95], [1.05, 1.5], [1.6, 1.66], [2.7, 1.7], [WHEEL_R - 0.04, WHEEL_HW]];   // [how far from the axle, how far out]
 const SPOKE_A = [0, 0.03, 0.06, 0.1, 0.12];                             // (their sweep round the axle)
 const spokeX = (r) => { let i = 1; while (i < SPOKE.length - 1 && SPOKE[i][0] < r) i++; const a = SPOKE[i - 1], b = SPOKE[i]; return a[1] + (b[1] - a[1]) * cl((r - a[0]) / (b[0] - a[0]), 0, 1); };

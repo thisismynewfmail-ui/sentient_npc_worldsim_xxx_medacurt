@@ -50,7 +50,8 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
 
   * every registered pose (a kind's own, pose_<key>.js): G9 with the extras its device gives it, at three heights; the jolt a
     flinch; its own `checks`, asserted; the crowd's figure within 2 cm of her;
-  * the machine and her body: no solid part of any kind inside her or through her skirt, at every seat of it.
+  * the machine and her body: no solid part of any kind - v1's ten that hold someone as the factory's - inside her or
+    through her skirt, at every seat of it, where the game puts her, what moves included.
 
     python tests/test_hollow_people.py [--no-browser]
     ... --kind <key>[,<key>]        the last two for these kinds alone, in full (seconds, no browser)
@@ -2347,13 +2348,6 @@ def poses_checks(res):
 FIT_PAD, FIT_REST, FIT_LIMIT = 0.02, 0.055, {"hand (holds on)": 0.1, "hair": 0.1}
 
 
-# v1's machines, drawn before this rule was a check: the deepest a part of each goes (cm, over the full sweep) and the
-# number of parts in her skirt's walls, held to what they are (a centimetre and two
-# parts' slack for the coarser sweep) - never worse; a factory kind has no line here
-FIT_V1 = {"berth": (14.4, 11), "frame": (14.5, 3), "loom": (2.1, 0), "memory": (10.4, 1), "cradle": (7.6, 4), "organ": (26.4, 4),
-          "dynamo": (13.0, 12), "echo": (3.2, 2)}
-
-
 def fit_limit(k):
     return FIT_LIMIT.get(k.split(" | ")[-1], FIT_REST if k.endswith(" on)") else FIT_PAD)
 
@@ -2428,12 +2422,6 @@ def fit_checks(res):
             continue
         bad = [(s, fit_faults(seat, r["h"])) for s, seat in enumerate(r["seats"])]
         n = sum(seat["points"] for seat in r["seats"])
-        if k in FIT_V1:
-            deep = max([v["v"] * 100 for seat in r["seats"] for q, v in seat["hits"] if v["v"] > fit_limit(q)] or [0])
-            walls = max(sum(1 for x in b if x.startswith("through")) for _, b in bad)
-            check(not r["errors"] and n > 0 and deep <= FIT_V1[k][0] + 1.0 and walls <= FIT_V1[k][1] + 2, "%s (v1's, drawn before this rule) no deeper in her than "
-                  "it was: %.1f cm of %.1f, %d parts through a skirt of %d (%s)" % (k, deep, FIT_V1[k][0], walls, FIT_V1[k][1], r["errors"][:2] or "no errors"))
-            continue
         check(not r["errors"] and n > 0 and not any(b for _, b in bad), "nothing of %s inside her body or through her skirt, at every seat (%d; %d points of it within "
               "her reach)%s%s" % (k, len(bad), n, "".join("\n       seat %d: %s" % (s, x) for s, b in bad for x in b[:5]), " " + str(r["errors"][:2]) if r["errors"] else ""))
     if stubs:
