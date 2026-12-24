@@ -1,0 +1,27 @@
+# worktree shots on 03155e8a319b64b39b61f6b3ea107fed8f8516fd
+diff --git a/tools/hollow_devices_gallery.mjs b/tools/hollow_devices_gallery.mjs
+index 0edb8d30..3eeff08f 100644
+--- a/tools/hollow_devices_gallery.mjs
++++ b/tools/hollow_devices_gallery.mjs
+@@ -245,7 +245,7 @@ async function pageSetup({ data, opt }) {
+   G.kinds = KINDS;
+ 
+   // ---- a tiny world (chunks as world.js keeps them; the anchors' tiles; stand-in meshes for the blocks themselves)
+-  const H = 128, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
++  const H = 192, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+   const reg = { blocks: data.blocks, items: data.items || {}, clothes: data.clothes || {} };
+   const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
+   const chunks = new Map();
+diff --git a/web/js/hollow/kind_orchard.js b/web/js/hollow/kind_orchard.js
+index 4fb64466..79b85c0b 100644
+--- a/web/js/hollow/kind_orchard.js
++++ b/web/js/hollow/kind_orchard.js
+@@ -302,7 +302,7 @@ const KIND = {
+   demo: { st: { dr: [0.7, 0.7, 0.35, 0.7, 0.9, 0.7], fr: 0.7, tx: 1, warm: 0.4, ln: 0, up: 1, po: 0 }, st2: { dr: [0.7, 0, 0.35, 0.7, 0.9, 0.7], fr: 0.2, tx: 1, warm: 1, ln: 2, up: 0, po: 0 }, occ: 6 },
+   reads: ['dr', 'fr', 'tx', 'warm', 'ln', 'up', 'po'],
+   budget: { draws: 14, drawsFar: 4, tris: 30000 },
+-  view: [2.6, 9.0, 0.06, 0.55, 1.9], detail: [-0.95, 1.5, 1.0, 2.9, 0.5, 0.05], cam: [9.5, 3.2, -0.12],
++  view: [0.7, 5.2, 0.1, 0.55, 1.6], detail: [0, 0.7, 0, 4.4, 0.25, 0.0], cam: [9.5, 3.2, -0.12],
+   beacons: GROW.map((g, k) => { const p = at(k, FX, g[3] - 0.18, FZ); return [p[0], p[1], p[2], 0.55, '#e8a040', (d) => (0.25 + 0.6 * c01(d.st.fr)) * d.glowK]; }),
+   pick: [[-0.5, 0, -0.5, 0.5, 4.2, 0.5], [-0.62, 0, 2.9, 0.45, 1.15, 3.45], ...SEATS.map((s) => [s[0] - 0.5, 0, s[2] - 0.5, s[0] + 0.5, 1.25, s[2] + 0.5])],
+   // (for the loading arms: gel and salt go into the cup from above; the full flasks hang in the rack)

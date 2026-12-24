@@ -1,65 +1,74 @@
-# d2-orchard: the last steps of the agent that had not finished (stage: repair 2; run wf_3557ab0d-7f5; written 2026-12-23T23:58Z)
+# d2-orchard: the last steps of the agent that had not finished (stage: repair 2; run wf_6cf00ee5-af4; written 2026-12-24T23:50Z)
 
-## agent a0e19e66c65d0fe4f
+## agent afe96d19e2135d474
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; ls $S 2>&1|head -40; cat $S/gate.sh; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/plan/bin/hrun | head -60; ls /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees
-$F/plan/bin/hrun d2-orchard light 600 tests/test_hollow_people.py --no-browser --kind orchard|tail -1; grep -v "^ok" $(ls -t $F/runs/d2-orchard/logs/*people.log|head -1)|cut -c1-250
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git diff d219a82a factory-next --stat -- sentient/hollow/kspec/orchard.py docs/hollow-kinds/orchard.md web/js/hollow tests/kinds/orchard.py| tail -30; git show factory-next:sentient/hollow/kspec/orchard.py | head -30; grep -n '"id"\|\b5[0-9][0-9]\b' .claude/worktrees/fp-d2-orchard/sentient/hollow/kspec/orchard.py .claude/worktrees/fp-d2-orchard/docs/hollow-kinds/orchard.md | cut -c1-200
-- GOT   [… earlier output omitted; full output: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/bd9vfgcww.output] / DN=12; case "$pkg" in d1-*) DN=6;; d2-*) DN=9;; d3-*) DN=11;; d4-*) DN=13;; d5-*) DN=14;; d6-*) DN=
-- GOT   docs/hollow-kinds/orchard.md     | 2 +- /  sentient/hollow/kspec/orchard.py | 2 +- /  web/js/hollow/devices.js         | 9 ++++++--- /  3 files changed, 8 insertions(+), 5 deletions(-) / """KindSpec row: the Replenishment Orchard, a stub until WP-D2.4 (sentient/hollow
-- SAID  While the fit gate runs, I'll read the server side of the two remaining bugs.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; git log --format=%h%x20%s 72363219..HEAD --no-merges --author-date-order | grep D2.4; git show c8803713 | head -330; git show ab07f301 | head -120
-- DID   Bash:  | ls -la /tmp/claude-0/s/066931837401/scratchpad/ /tmp/claude-0/s/066931837401/scratchpad/d2-orchard 2>&1 | head -60; ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs | head -40; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard | head -50; tail -3 /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/bd9vfgcww.output
-- GOT   81e8b557 WP-D2.4: the trunk's foot is seven roots pressed together, not a skirt / 87bfb9f2 WP-D2.4: the couches stand on knuckled roots of bone, the hive's supply comes up through the floor / ab07f301 WP-D2.4: a look at one woman no longer counts the whole tree / c8
-- GOT   /tmp/claude-0/s/066931837401/scratchpad/: / total 380 / drwx------ 20 root root   4096 Dec 23 23:50 . / drwx------  3 root root   4096 Dec 23 09:37 .. / drwxr-xr-x  4 root root   4096 Dec 23 13:18 d2-orchard / drwxr-xr-x  2 root root   4096 Dec 23 12:12 d2-orchard-rv2 / d
-- SAID  Both repairs hold up on reading. Now for the fit result and the helper scripts.
-- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; ls $S | tail -30; for f in gate.sh acc.sh acc_heavy.out acc_light.out; do echo "== $f"; cat $S/$f; done; tail -5 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/235036*people.log | cut -c1-300; ps aux | grep test_hollow_people | head -3; uptime
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md; grep -nE "^#+ |^[0-9]+\. " $F | tail -5; awk '/^(\*\*)?1(1[0-9]|[2-9][0-9])\./{p=1} p' $F | cut -c1-420 | head -120
-- GOT   ed8.py / fit.out / gate.sh / k.sh / keep.js / keep.py / keep2.js / keep3.js / keep4.js / ko.js / new_dev.py / new_ks.py / old_orchard.py / own.py / pair.py / pk / pr.py / prof.py / prof3.py / prof4.py / prof5.py / prof6.py / shoot.sh / shot.py / tris.py / w.py / walls.py / wid.py / world.out / wt / == gate.sh / /tmp/clau
-- GOT   255:143. **A number in the row is per working woman and hour** unless `eco_units` says otherwise. A row that means "per string", "per beam", "per dose" or "per injury" must answer `eco_units` with the number of those (an Arbour with two resting women ate 20 ge
-- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs; grep -v "^ok" $L/131835*people.log | cut -c1-250; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; grep -n "uFlow\|uSpeed\| in:\| out:" web/js/hollow/kind_orchard.js | cut -c1-240; grep -c '' /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/bd9vfgcww.output; cat /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/shoot.sh
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   # hrun d2-orchard light 600 :: python3 -B tests/test_hollow_people.py --no-browser --kind orchard / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-or
+- GOT   == her hands start at the framework's core (the old fault) (1/1 ) / Traceback (most recent call last): / Traceback (most recent call last): / Traceback (most recent call last): / tests/test_hollow_panel_client.py => d2-orchard test_hollow_panel_client rc=0 9s fails=0 
+- SAID  `devices.js` now reads the chunk height as 192, and the gallery builds its own world. I'll check how it builds it.
+- DID   Bash:  | cd /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/view; grep -n "128\|WORLD_H\|Uint8Array\|Uint16Array\|chunks" tools/hollow_*gallery*.mjs tools/lib/*.mjs tools/*.mjs 2>/dev/null | sort -u | cut -c1-220 | head -30; grep -n "\bH\b" web/js/hollow/devices.js | grep -v "^.*//.*\bH\b.*Hollow" | grep "H)\|H +\|\* H\|H \*\|< H" | cut -c1-200 | head; grep -n "WORLD_H" web/js/shapes.js; ps aux | grep -c "test_hollow_kind"; cat /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/mut.out
+- GOT   tools/android_gallery.mjs:33:const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }), errors = []; / tools/arsenal_play.mjs:29:const W = 1280, H = 720; / tools/atlas_preview.mjs:43:  const img = new Uint8Array(W * Hh * 4); / tools/device_galle
+- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt && git worktree add -q --detach $S/shots fp/d2-orchard; cd $S/shots && sed -i '248s/H = 128/H = 192/' tools/hollow_devices_gallery.mjs && git diff --stat
+cat >> $F/runs/d2-orchard/needs.md <<'E'
+
+## Dec 24, repair 2 (for the coordinator: URGENT for every package that reads pictures)
+13. `tools/hollow_devices_gallery.mjs` line 248 still builds its little world 128 high (`const H = 128`); since 51769db0 / a901da45 `devices.js` reads tiles at `WORLD_H` = 192. So NO machine is drawn on any device sheet of factory-next (3076f61c): the bare stand
+- GOT   tools/hollow_devices_gallery.mjs | 2 +- /  1 file changed, 1 insertion(+), 1 deletion(-) / d2-orchard node rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/234427_17435_node.log / d2-orchard node rc=0 12s fails=0 log=/tmp/cla
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/n1/orchard.png
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/n2/orchard.png
+- DID   Bash:  | cd /tmp/claude-0/s/066931837401/scratchpad/d2-orchard; python3 -B -c "
+import json
+for n in ('n1','n2'):
+  d=json.load(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/%s/report.json'%n))['kinds']['orchard'];print(n,d['pixels'],d['standins'],d['deviceErrors'],[g for g in d['gates'] if not g['ok']])"; sed -n 575,625p shots/tools/hollow_devices_gallery.mjs | cut -c1-240; cat mut.out; tail -4 acc_light3.out
 - GOT   
-- DID   Bash:  | until ! pgrep -f "test_hollow_people.py --no-browser --kind orchard" >/dev/null; do sleep 2; done; grep -v "^ok" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/*people.log|head -1)|cut -c1-250; bash /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/gate.sh | cut -c1-200
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt; git log --oneline -3 factory-next; git log -1 --format=%cd factory-next; grep -rn "orchard" --include=*.md docs | head; sed -n 1,30p .claude/worktrees/fp-d2-orchard/docs/hollow-kinds/orchard.md | cut -c1-200; git show factory-next:docs/hollow-kinds/orchard.md; cat /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md 2>/dev/null | head -0; tail -60 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | cut -c1-200 | tail -8
-- GOT   Command running in background with ID: bf7dgykgy. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/bf7dgykgy.output. If it exits while you are still working you will be notified,
-- GOT   be88ae38 Merge pull request #92 from thisismynewfmail-ui/claude/nice-carson-fy74v9 / df8d91e1 Yard machines: the twenty small robots rebuilt out of other androids / 4a89bbe2 Merge pull request #87 from thisismynewfmail-ui/claude/bold-tesla-5qkxg2-wip/factory-next / 
-- DID   Bash:  | sleep 100; cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/bf7dgykgy.output; tail -4 $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/*people.log|head -1)|cut -c1-200
-- GOT   # hrun d2-orchard light 600 :: python3 -B tests/test_hollow_people.py --no-browser --kind orchard / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-or
-- SAID  The skirt gate now passes. I'll commit that, then merge factory-next.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard
-bash $D/ci.sh "WP-D2.4: the couch is a pan and a back, and no skirt goes through either
-
-The people suite now measures every machine against her cloth. The couch's shell
-ran unbroken under and behind her, so the back wall of a long skirt stood in it.
-The pan ends where a skirt falls, the back stands behind that on the knot of
-its root, the ribs at her sides hold the two together." web/js/hollow/kind_orchard.js
-git merge --no-ff --no-commit factory-next 2>&1 | tail -5; git status --short | grep -E "^(U.|.U|AA)"; git diff | head -80
-- GOT   signed / 523d4489 WP-D2.4: the couch is a pan and a back, and no skirt goes through either / Auto-merging docs/hollow-kinds/orchard.md / CONFLICT (content): Merge conflict in docs/hollow-kinds/orchard.md / Auto-merging sentient/hollow/kspec/orchard.py / CONFLICT (conten
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; git checkout --ours docs/hollow-kinds/orchard.md sentient/hollow/kspec/orchard.py && sed -i 's/"id": 502/"id": 580/' sentient/hollow/kspec/orchard.py
-grep -n "\b502\b\|<<<<\|>>>>" $(cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/allow.txt); python3 - <<'E'
-p="docs/hollow-kinds/orchard.md"; t=open(p).read()
-a='Deck 2, the Recovery Wing; six reclined couches; a care device.'
-assert t.count(a)==1; open(p,"w").write(t.replace(a,a+' Block 580.'))
+- GOT   
+- GOT   n1 {'coverage': 0.1112, 'hue': 42, 'n': 19219, 'declared': None, 'glow': '#5dff8a', 'hueDiff': None, 'coverageOk': True, 'hueOk': None} {'places': 6, 'drawn': ['standin', 'standin', 'standin', 'standin', 'standin', 'standin'], 'figures': 6} [] [] / n2 {'coverage
+- SAID  The tree is drawn again, and each couch stands on splayed bone roots. My second pair of cameras used the wrong format, so I'll take a larger look from behind a couch and at the trunk's foot.
+- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; sed -i 's/480x360/800x600/' $S/shots.sh; bash $S/shots.sh n2 "[0.7, 5.2, 0.1, 0.55, 1.6]" "[0, 0.7, 0, 4.4, 0.25, 0.0]"; cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/n2; python3 -B -c "
+from PIL import Image
+i=Image.open('orchard.png');print(i.size);W,H=800,618
+a=i.crop((0,0,W,H));b=i.crop((2*W,2*H,3*W,3*H));o=Image.new('RGB',(2*W,H));o.paste(a,(0,0));o.paste(b,(W,0));o.save('crop.png')"
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/n2/crop.png
+- GOT   d2-orchard node rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/logs/234505_18448_node.log / (2400, 2400)
+- GOT   
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard; mkdir -p $O/repair2 && cp $O/n1/orchard.png $O/repair2/sheet.png && cp $O/n2/crop.png $O/repair2/behind_couch.png && cp $O/n1/report.json $O/repair2/ && rm -rf $O/cmp $O/n2; S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; until grep -q "== no mutation" $S/mut.out && tail -1 $S/mut.out | grep -q "ok, "; do sleep 3; done; sed -n '/unseen/,$p' $S/mut.out; echo; grep -v "fails=0" $S/acc_light3.out; echo; cat $S/acc_heavy3.out
+- DID   Monitor: light and heavy acceptance runs of the Orchard | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; n=0; while true; do for f in light heavy; do grep -q ALLDONE $S/acc_${f}3.out && ! grep -q $f $S/.seen 2>/dev/null && { echo $f >> $S/.seen; echo "$f done"; grep -v "fails=0\|Traceback" $S/acc_${f}3.out | cut -c1-260; }; done; [ "$(sort -u $S/.seen 2>/dev/null | wc -l)" = 2 ] && { rm $S/.seen; exit 0; }; sleep 5; done
+- GOT   Command running in background with ID: b1vr0g6lt. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/b1vr0g6lt.output. If it exits while you are still working you will be notified,
+- GOT   Monitor started (task b41ymt0dd, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
+- SAID  While those run, I'll check fit and the held tab's cost, which was the time finding.
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; ls $F/runs/d2-orchard/fit.sh && cat $F/runs/d2-orchard/fit.sh; ls $F/runs/devkit/demo/look; cat > /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/pk5.sh <<'E'
+F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard
+for i in 1 2 3 4 5; do $F/plan/bin/hrun d2-orchard timed 600 tests/test_hollow_panel_kind.py --kind orchard >/dev/null 2>&1; grep -h " ms" $(ls -t $F/runs/d2-orchard/logs/*panel_kind.log|head -1) | cut -c1-200; done
 E
-git add docs/hollow-kinds/orchard.md sentient/hollow/kspec/orchard.py
-printf 'Merge factory-next: the owner'"'"'s main and all merged work; the Orcha
-- GOT   Updated 2 paths from the index / 1 / 082fc825 Merge factory-next: the owner's main and all merged work; the Orchard is block 580 /  docs/hollow-kinds/orchard.md      | 128 +++--- /  sentient/hollow/dev_orchard.py    | 836 +++++++++++++++++++++++++++++++++++++- /  sentie
-- SAID  Merged and signed, and the light acceptance suites are running. I'll render from a separate scratch worktree so the camera edits can't race with them.
-- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=/home/user/sentient_npc_worldsim_xxx_medacurt; ls $S/wt | head -3; cd $R; git worktree prune -n; git worktree add --detach $S/view fp/d2-orchard >/dev/null 2>&1; cd $S/view && git log --oneline -1; ls -d $R/node_modules .claude/worktrees 2>/dev/null; ls -la $R/.claude/worktrees/fp-d2-orchard | grep -i node; grep -n "4\.\?0.*view\|view" tools/hollow_devices_gallery.mjs | head -12
-cat > $S/view.sh <<'E'
-# view.sh <out> ["<view>" "<detail>"]
-cd /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/view; F=/tmp/claude-0/s/700943689241/scratchpad/factory; git checkout -q -- web/js/hollow/kind_o
-- GOT   README.md / docs / main.py / 082fc825 Merge factory-next: the owner's main and all merged work; the Orchard is block 580 / 31://   review.md           the reader's checklist: the content gate, a look section per kind, a box per cell (CLIENT 10.5) / 147:    viewer = geta
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/m1/orchard.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-orchard/m2/orchard.png
-- GOT   
-- GOT   
-- SAID  The black pedestals are gone: each couch stands on splayed bone roots, seen from behind by day. Next I'll prove the "warm" check by mutation in the scratch tree.
-- DID   Bash:  | cd /tmp/claude-0/s/066931837401/scratchpad/d2-orchard/view; git checkout -q -- .; grep -n "limb\|34.5" tests/kinds/orchard.py | cut -c1-200; F=/tmp/claude-0/s/700943689241/scratchpad/factory
-run(){ $F/plan/bin/hrun d2-orchard light 600 tests/test_hollow_kind.py --kind orchard >/dev/null 2>&1; grep "FAIL\|ok, " $(ls -t $F/runs/d2-orchard/logs/*hollow_kind.log|head -1) | cut -c1-260|head -6; }
-grep -n 's\["limb"\] = clamp(f_(n.body.temp, 37.0), \*LIMB)      # (before' sentient/hollow/dev_orchard.py
-echo "== M1: her hands read the framework's clamped core"; sed -i 's/s\["limb"\] = clamp(f_(n.body.temp, 37.0), \*LIMB)      # (before.*/s["limb"] = 36.6/' sentient/hollow/dev_orchard.py; git diff -
-- GOT   41:        bed.dev["proc"]["s"][her.slot]["limb"] = 36.2 / 241:    for name, temp in (("cold", 34.5), ("warm", 37.0), ("feverish", 38.9)): / 248:            shown = bed.dev["proc"]["s"][her.slot]["limb"] / 264:    limb = [] / 267:        her = bed.put("rested", temp=3
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+bash /tmp/claude-0/s/066931837401/scratchpad/d2-orchard
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard/fit.sh / H=/tmp/claude-0/s/700943689241/scratchpad/factory; D=$H/runs/d2-orchard; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/orchard-scratch / $H/plan/bin/hrun d2-orchard light
+- SAID  The held tab takes 0.18 to 0.24 ms at a load average of 12, and passes 5 of 5 timed runs, so that finding is settled. Next, the mutation results.
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/516c94e8-f69d-5518-93fa-e9044b380404/tasks/b1vr0g6lt.output; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; $F/plan/bin/hrun d2-orchard light 400 $F/runs/devkit/demo/look/check_fit.py orchard --repo $PWD --modes rest,refuse:1,despair:0:1 | tail -1;  tail -n +4 $(ls -t $F/runs/d2-orchard/logs/*check_fit*|head -1)|cut -c1-240 | tail -15; sed -n 480,495p sentient/hollow/dev_orchard.py; grep -n "def begin\|def thaw" -A14 sentient/hollow/dev_orchard.py | cut -c1-160
+- GOT   == unseen, her hands stay cold (1/1 ) / ok   orchard (seed 6547775): 187 ok, 0 failed, 4 skipped, 10.7 s (OWN 5.72, U2 0.84, U4 0.77) / == the arms' point away from the cup (1/1 ) / FAIL OWN  the arms put in over the cup and take out over the rack's middle flask / FAI
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; ls tests/kinds/__init__.py tests/hollow*.py tests/test_hollow_kind.py; grep -n "def away\|def back\|def put\|def run" -A28 tests/kinds/__init__.py | sed -n 1,190p | cut -c1-190
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; grep -n "\.catch_up(" -B14 -A6 sentient/hollow/*.py | cut -c1-200 | head -120
+- GOT   tests/hollowstand.py / tests/kinds/__init__.py / tests/test_hollow_kind.py / 891:    def away(self): / 892-        """The player far off: the hive's work there goes unseen.""" / 893-        self.H.s.player.pos = [4000.5, 61.0, 4000.5] / 894- / 895-    def equip(self, *keys)
+- GOT   sentient/hollow/dev_drover.py-459-            p["rest"] = None / sentient/hollow/dev_drover.py-460-        if p["e"] <= REST_E + 1e-9: / sentient/hollow/dev_drover.py-461-            p["rest"] = p["rest"] or "body" / sentient/hollow/dev_drover.py-462- / sentient/hollo
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; grep -n "    def " tests/kinds/__init__.py | sed -n '/away/,$p'; grep -n "def come\|def back\|def home\|_from_record\|def load" -A22 tests/kinds/__init__.py | cut -c1-170 | head -60; grep -n "_temp\|temp_band" -B3 -A3 sentient/hollow/devices.py | cut -c1-170 | sed -n 1,70p
+- GOT   891:    def away(self): / 895:    def equip(self, *keys): / 904:    def woman(self, who="rested", **over): / 930:    def _at_home(self, n, age): / 950:    def try_put(self, who="rested", slot=None, dev=None, out=False, by=None, how="keeper", end_t=None, **over): / 969: 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; python3 -B - <<'E'
+p="tests/kinds/orchard.py"; t=open(p).read()
+a='''    ctx.near("two hours thaw her hands alike, seen or not", limb[1], limb[0], rel=0.0, tol=0.02)
+'''
+assert t.count(a)==1
+t=t.replace(a,a+'''    bed = ctx.bed(mind=False)                           # (and one put in while nobody was there: her record says how cold)
+    her = bed.put("rested", out=True, temp=34.5)
+    bed.run(2 * O.GH)
+    bed.come(her)
+    bed.run(1)
+    ctx.near("one put in unseen has thawed as long as she has lain there", bed.dev["proc"]["s"][her.slot]["limb"], 34.5 + 2 * O.WARM_H, rel=0.0, tol=0.02)
+''')
+open(p,"w").write(t)
+- GOT   ok   orchard (seed 6547775): 188 ok, 0 failed, 4 skipped, 11.3 s (OWN 5.64, U8 1.02, U2 0.97) /  sentient/hollow/dev_orchard.py | 2 +- /  tests/kinds/orchard.py         | 6 ++++++ /  2 files changed, 7 insertions(+), 1 deletion(-) / MUT / FAIL OWN  one put in unseen has
+- SAID  That guard now goes red under the mutation and green without it. I'll commit it, then check the suites.
+- DID   Bash:  | D=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-orchard; bash $D/ci.sh "WP-D2.4: a check that a woman put in unseen has thawed as long as she has lain there
+
+Breaking the line that first reads her warmth from her record left the suite
+green. It goes red now." tests/kinds/orchard.py
+cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard; git status --short | head -5; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/d2-orchard --allow $D/allow.txt | tail -4; for c in $(git log --format=%h factory-next..HEAD --no-merges) 03155e8a 082fc825; do git 
+- GOT   signed / 5d95f86d WP-D2.4: a check that a woman put in unseen has thawed as long as she has lain there / ok   tests/kinds/orchard.py / ok   web/js/hollow/kind_orchard.js / ok   web/js/hollow/pose_orchard.js / CLEAN (7 files) / # Replenishment Orchard (`orchard`) /  / The Holl
+- SAID  The chores suite has two red lines, one about the ganglion and one about the Cradle. I'll run it on factory-next itself to prove they aren't from this package.
+- DID   Bash:  | S=/tmp/claude-0/s/066931837401/scratchpad/d2-orchard; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -B2 -A14 Traceback $F/runs/d2-orchard/logs/234322_15357_test_hollow_panel_client.log | cut -c1-200 | head -40; cd $S/view && git checkout -q -- . && git checkout -q --detach factory-next && $F/plan/bin/hrun d2-orchard light 600 tests/test_hollow_chores.py | tail -1; grep "FAIL" $(ls -t $F/runs/d2-orchard/logs/*chores.log|head -1) | cut -c1-200; sleep 200; tail -5 $S/acc_light3.out | cut -c1-250; tail -5 $S/acc_heavy3.out | cut -c1-250

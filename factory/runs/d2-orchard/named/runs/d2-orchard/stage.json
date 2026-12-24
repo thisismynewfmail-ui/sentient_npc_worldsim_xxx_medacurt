@@ -11,8 +11,8 @@
   }
  },
  "id": "d2-orchard",
- "run": "wf_3557ab0d-7f5",
- "started": "2026-12-23T23:50:20.285Z",
+ "run": "wf_6cf00ee5-af4",
+ "started": "2026-12-24T23:41:48.102Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a0e19e66c65d0fe4f",
+   "afe96d19e2135d474",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-orchard",
- "head": "082fc825913f782b916ad0cad6aecb2fefb207b4",
+ "head": "5d95f86d400cc756119802056e8c8debfa4a2ca0",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:58Z"
+ "as_of": "2026-12-24T23:50Z"
 }

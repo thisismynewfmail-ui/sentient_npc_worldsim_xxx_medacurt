@@ -1,3 +1,14 @@
+# NEWEST ENTRY (Dec 24, 23:50 UTC): read this first
+
+- Your shell may start in the worktree fp-ways4, whoever you are. Your own tree is /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-orchard: go there first and check `git branch --show-current` before every merge and commit.
+- One check, one repair, done (design/dark.md section 4, read it again: it changed). Nobody verifies after the repair, so the repairer proves each repair itself (a check that was red and is green) and looks at its own final pictures.
+- Only `bug` and `boundary` findings are repaired; everything else goes as one line into later.md. Findings whose only ground was the old "no gore, no lasting harm, no skulls" are void. The hard limits of dark.md section 2 stand unchanged.
+- The world is 192 high (chunk.H, never write 128). Transport stubs are blocks 993-1001. `hollow.takeable` refuses whoever is not dressed: a stand-in needs an outfit. Suites that copy web/js take the folders weapons, android and kit along.
+- FIRST merge the newest factory-next into the branch, before anything else: `git fetch origin claude/bold-tesla-5qkxg2-wip/factory-next && git merge --no-edit FETCH_HEAD` (signed, with the attribution lines, never rebased or forced). The expected conflict is the block number in kspec/<key>.py and its docs page: `python3 -B F/plan/tools/resolve_kind.py` (F is the factory folder) keeps the package's text and takes factory-next's number.
+- Leave the final pictures where the report names them: the coordinator of this machine looks at them.
+
+---
+
 # From the main coordinator, Dec 23 10:55 UTC (passed on by helper machine 7; applies to builder, verifiers and repairers)
 1. The per-kind runner is in factory-next (1418ad4): `tests/test_hollow_kind.py --kind orchard` (also --only, --live, --list, --self-test). Merge factory-next into the branch (signed merge), run it, remove work-rounds it makes needless.
    phrase/tap, head pain, pins locks, st.clue, resting machines and the framework's record I/O no longer count against a kind. Only G4 (a pregnant woman is refused) stays red until the package kitd lands: not yours. --world follows later.
