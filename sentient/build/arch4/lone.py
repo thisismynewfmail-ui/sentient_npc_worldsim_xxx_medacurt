@@ -5,14 +5,14 @@ Their engines turn: the sails on their hub (kit "mill_sails"), the lens and its 
 """
 import math
 
-from ...world import blocks as B
+from ...world import blocks as B, kit as K
 from ..blueprint import PH_FLOOR, PH_WALL, PH_ROOF, PH_OPEN, PH_FURNISH
 from ..house_engine import N_, E_, S_, W_
 from ..structures.engine import BuildFailed
 from ..structures.megas3 import flights
 from .great import KID, M, NEIGH, b, chamfer, disc, rect, rim
 from .grounds import Grounds
-from .places import LEFT, dye
+from .places import LEFT, STAIR_OF, dye
 
 # mill walls: foot, body, what the cap is roofed with, its form
 MILLS = {"hearth": ("stone_bricks", "plaster_white", "thatch", "cone"), "iron": ("bricks", "bricks", "roof_slate", "cone"), "sun": ("sandstone_bricks", "plaster_white", "thatch", "cone"), "frost": ("cobblestone", "planks_dark", "roof_shingle", "hip"),
@@ -289,6 +289,102 @@ class Lone(Grounds):
             bp.room("keeper" if k == 0 else "stairwell" if k > 1 else "kitchen", cx - R + 1, cz - R + 1, cx + R - 1, cz + R - 1, 4 * k + 1, "home" if k < 2 else "staff", floor=k)
         bp.anchor("stairs", sx + 1, 1, sz, face=E_, stand=(sx, 1, sz), floor=0, kind2="stairwell", floors=n)
         self.close(n, Yt + 8 + r)
+
+    # ================================================================================================ the pagoda
+    def _b_pagoda(self):
+        """Roof over roof, each reaching out past the walls under it and turned up at its corners; a mast of rings on the last."""
+        w, d, cx, cz, bp, c = self.w, self.d, self.cx, self.cz, self.bp, self.c
+        Rm = (min(w, d, 13) - 1) // 2
+        if Rm < 4:
+            raise BuildFailed("pagoda: no room")
+        n = max(3, min(5 if self.tier >= 2 else 4, (self.headroom - 12) // 4))
+        R0 = Rm - 1 if Rm >= 5 else Rm                                                       # (its eaves need the room: one block past the lot, no more)
+        rad = [max(3, R0 - (k * (R0 - 3) + n // 2) // max(1, n - 1)) for k in range(n)]
+        red, dark, tile = {"neo": ("lacquer_red", "planks_dark", "roof_kawara"), "verdant": ("planks_jungle", "log_jungle", "roof_green"), "elder": ("white_composite", "ancient_trim", "jade_block")}.get(c, ("planks_acacia", "planks_dark", "roof_shingle"))
+        red, dark, tile = b(red), b(dark), b(tile)
+        step = STAIR_OF.get(tile, b("stairs_marble"))
+        pale = b("plaster_white" if c != "elder" else "ancient_tiles")
+        gold = M["gold"] if self.tier >= 2 else M["brass"]
+        self.bp.air(0, 1, 0, w - 1, 6, d - 1)
+        sq = lambda r: rect(cx - r, cz - r, cx + r, cz + r)                                  # noqa: E731
+        self.ground(sq(rad[0]), floor=b("tatami") if c == "neo" else self.floorb, pave=self.pv[0])
+        shoji = KID["window_shoji" if c != "elder" else "window_lattice"]
+        for k in range(n):
+            r = rad[k]
+
+            def skin(x, z, f, q, r=r, k=k):
+                e = max(abs(x - cx), abs(z - cz)) == r and abs(x - cx) == abs(z - cz)
+                t = (x - cx) if f in (0, 2) else (z - cz)
+                if e or f < 0 or (t % 2 == 0 and abs(t) == r - (r & 1)) or r >= 5 and abs(t) == 2:
+                    return red
+                if q == 3:
+                    return dark
+                if q == 1:
+                    return pale if k else dark if abs(t) > 1 else pale
+                return (shoji, K.meta(f, self.postm if c != "neo" else M["black_lacquer"]))
+            self.storey(4 * k, sq(r), skin, floor=dark if c != "neo" else b("parquet"), edge=dark)
+            Y = 4 * k + 4
+            up = rad[k + 1] if k + 1 < n else None
+            out = min(r + 2, Rm + 1)
+            bp.phase = PH_ROOF
+            if up is not None:                                                                # a skirt of tiles between this storey and the next
+                for t in range(up + 1, out + 1):
+                    y = Y - 1 + (out - t)
+                    for (x, z) in rim(sq(t)):
+                        a, e = x - cx, z - cz
+                        f = E_ if a == -t else W_ if a == t else S_ if e == -t else N_
+                        if abs(a) == t and abs(e) == t:
+                            f = S_ if e < 0 else N_
+                        bp.set(x, y, z, step, f)
+                        if t <= r:
+                            for yy in range(Y, y):
+                                bp.set(x, yy, z, tile)
+            else:
+                for q in sq(r):
+                    bp.set(q[0], Y, q[1], dark)
+                top = self.hip(cx - out, cz - out, cx + out, cz + out, Y - 1, tile, tip=False, deck=False)
+            for i, (sx, sz) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):              # the corners turn up; a bell or a lantern under each
+                bp.set(cx + sx * out, Y, cz + sz * out, KID["eave_tip"], K.meta((N_, E_, S_, W_)[i], M["kawara"] if c == "neo" else self.carve))
+                if k:
+                    self.put(cx + sx * out, Y - 2, cz + sz * out, "lantern_eave", 0, dye("red") if c == "neo" else dye("teal"))
+            for f, (dx, dz) in enumerate(NEIGH):                                             # brackets under the eaves, a rail before the upper windows
+                lx, lz = abs(dz), abs(dx)
+                for t in range(-r, r + 1, 2):
+                    q = (cx + dx * (r + 1) + lx * t, Y - 2, cz + dz * (r + 1) + lz * t)
+                    if k and not (bp.blocks.get(q) or (0,))[0]:
+                        self.put(q[0], q[1], q[2], "corbel", f, M["lacquer"] if c == "neo" else self.carve)
+        # the mast
+        for i, (kind, mm) in enumerate((("urn_stone", gold), ("post", gold), ("cornice", None), ("post", gold), ("post", gold), ("finial", gold))):
+            if kind == "cornice":
+                bp.set(cx, top + i, cz, b("gold_block") if self.tier >= 2 else b("brass_block"))
+            else:
+                self.put(cx, top + i, cz, kind, 0, mm)
+        sx, sz = cx - 2, cz
+        flights(bp, sx, sz, 0, 4 * (n - 1), B.STAIRS["dark"], b("planks_dark"), b("planks_dark"))
+        self.way_in(cx, cz - rad[0])
+        well = {(x, z) for x in range(sx + 1, sx + 4) for z in (sz, sz + 1)}
+        rooms = (["house_shrine", "incense", "candle_stand", "floor_cushion", "floor_cushion", "vase"], ["bookcase", "low_table", "floor_cushion", "bookcase"], ["trunk", "floor_cushion", "folding_screen"], ["low_table", "floor_cushion", "bookcase"],
+                 ["telescope", "floor_cushion", "trunk"])
+        for k in range(n):
+            r = rad[k]
+            inner = sq(r) - set(rim(sq(r)))
+            ent = [(cx, cz - r + 1), (sx, sz), (sx, sz + 1)] if k == 0 else [(sx, sz + 1), (sx, sz)]
+            items = list(rooms[-1] if k == n - 1 else rooms[min(k, 3)])
+            if k == 0:
+                items = ["station:" + s for s in self.spec.get("stations") or ()] + items
+            left = self.fit(4 * k, inner - well, ent, items)
+            if k == 0:
+                self.left_stations = [s[8:] for s in left if isinstance(s, str) and s.startswith("station:")]
+                for (x, y, z), v in list(bp.blocks.items()):
+                    if v[0] == KID["house_shrine"]:
+                        f = v[1] & 3
+                        bp.anchor("worship", x, y, z, face=f, block=v[0], stand=(x + NEIGH[f][0], y, z + NEIGH[f][1]))
+            bp.phase = PH_FURNISH
+            if not (bp.blocks.get((cx + 1, 4 * k + 3, cz - 1)) or (0,))[0] and ((bp.blocks.get((cx + 1, 4 * k + 4, cz - 1)) or (0,))[0]):
+                self.put(cx + 1, 4 * k + 3, cz - 1, "lantern_eave", 0, dye("cream") if c == "neo" else dye("white"))
+            bp.room("shrine" if k == 0 else "stairwell", cx - r + 1, cz - r + 1, cx + r - 1, cz + r - 1, 4 * k + 1, "public", floor=k)
+        bp.anchor("stairs", sx + 1, 1, sz, face=E_, stand=(sx, 1, sz), floor=0, kind2="stairwell", floors=n)
+        self.close(n, top + 6)
 
     # ================================================================================================ the market hall
     def _b_market_hall(self):

@@ -406,6 +406,68 @@ class TownPlanner4(TownPlanner3):
         self._left += self._outskirts(blocks)
         self._allocate(blocks)
 
+    def _plan_lane(self):
+        """A hamlet: one lane, homes on either side of it, and beside it a green with the well everybody goes to."""
+        rng, R = self.rng, self.R
+        along_x = rng.random() < 0.5
+        L = int(R * 0.95)
+        cx, cz, lie = self.cx, self.cz, self.lie
+        if along_x:
+            self._paint_street(cx - L, cz, cx + L, cz + 1, 1)
+        else:
+            self._paint_street(cx, cz - L, cx + 1, cz + L, 1)
+        base = self._base_tier()
+
+        def lot(pos, w, s, deep):
+            """A lot so wide along the lane at pos, on this side of it."""
+            if along_x:
+                return {"x0": cx + pos, "x1": cx + pos + w - 1, "z0": cz - deep if s == 0 else cz + 2, "z1": cz - 1 if s == 0 else cz + 1 + deep, "rot": S_ if s == 0 else N_}
+            return {"z0": cz + pos, "z1": cz + pos + w - 1, "x0": cx - deep if s == 0 else cx + 2, "x1": cx - 1 if s == 0 else cx + 1 + deep, "rot": E_ if s == 0 else W_}
+        # the green: on the side that is drier and lies more level
+        best = None
+        for s in (0, 1):
+            g = lot(-6, 13, s, 12)
+            wet = sum(lie.wet(x, z) for x in range(g["x0"], g["x1"] + 1, 3) for z in range(g["z0"], g["z1"] + 1, 3))
+            q = wet * 5 + lie.fall(g["x0"], g["z0"], g["x1"], g["z1"]) + rng.random()
+            if wet <= 1 and (best is None or q < best[0]):
+                best = (q, g)
+        green = best[1] if best else None
+        if green is None:
+            self._paint_street(cx - 3, cz - 3, cx + 4, cz + 4, 1)
+            self.features.append({"type": "well", "x": cx, "z": cz - 2})
+        demand = self.demand()
+        plots = []
+        pos = -L + 2
+        while pos < L - 8:
+            w = rng.randint(9, 12)
+            for s in (0, 1):
+                pl = lot(pos, w, s, 13)
+                mx, mz = (pl["x0"] + pl["x1"]) / 2.0, (pl["z0"] + pl["z1"]) / 2.0
+                if math.hypot(mx - cx, mz - cz) > R * 0.97:
+                    continue
+                if green is not None:
+                    if pl["x0"] <= green["x1"] + 1 and pl["x1"] >= green["x0"] - 1 and pl["z0"] <= green["z1"] + 1 and pl["z1"] >= green["z0"] - 1:
+                        continue                                      # (keep the green free)
+                elif pl["x0"] <= cx + 5 and pl["x1"] >= cx - 4 and pl["z0"] <= cz + 5 and pl["z1"] >= cz - 4:
+                    continue
+                tier = int(round(clamp(base + rng.uniform(-0.6, 0.6), 0, 3)))
+                pl.update({"district": "residential" if abs(pos) < L * 0.5 else "farm", "block": 0, "tier": tier, "variant": rng.randint(0, 99)})
+                pl["front_d"] = 13
+                pl["front_w"] = w
+                plots.append(pl)
+            pos += w + 2
+        self.districts.append({"id": 0, "type": "residential", "tier": int(round(base)), "x0": cx - R, "z0": cz - R, "x1": cx + R, "z1": cz + R, "variant": 0})
+        self._assign_stores(plots, demand[:2])
+        for pl in plots:
+            if not pl.get("assigned"):
+                self._assign_home(pl)
+        if green is not None:
+            green.update({"kind": "plaza", "district": "residential", "block": 0, "tier": int(round(clamp(base, 0, 3))), "variant": rng.randint(0, 99), "bw": 11, "bd": 10, "front_w": 13, "front_d": 12, "store": None,
+                          "assigned": True, "label": "Green", "name": "The Green", "extra": {"square": "small"}})
+            plots.append(green)
+        for pl in plots:
+            self._finalize_plot(pl)
+
     def _lay(self, x0, z0, x1, z1, level, jetty=False):
         """Lay a street: a lesser one stops at the water; a main one goes over a river on a bridge, but into a lake or the sea only as
         far as a jetty goes, where people fish or trade by water."""

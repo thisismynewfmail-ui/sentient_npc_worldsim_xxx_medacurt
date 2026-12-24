@@ -216,7 +216,7 @@ Mixed is the world as before eras: towns without `era` are planned and built exa
 * **Kinds of settlement**: a kind left out becomes the nearest kind allowed (`history2.KIND_FALLBACK`).
 * **Sites of the lost age** (0 none .. 2 many) and their kinds: `place_pois` regions shrink or grow, only the kinds chosen.
 * **Ruins** (0 few .. 2 many): the share of unclaimed sites that are the lost age's ruins, towns razed in the wars raised
-  again or small places abandoned, and the wild ruins, crypts and towers (`terrain2._wild_structures`).
+  again or small places abandoned, and the wild ruins, crypts and towers (`terrain2._wild_structures`; generation 4: `wilds4.site`).
 * **The hidden people** on or off (`History2._found_hidden`).
 * **Where you start** (a player option): a town, a city, a village, hamlet, farm, fishing or mining town, fortress,
   monastery, a capital, anywhere, or the wilderness (`Session._wild_spawn`: dry, level ground 120-260 blocks from a town, by

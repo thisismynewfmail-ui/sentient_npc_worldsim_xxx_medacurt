@@ -335,7 +335,7 @@ def _cells_of(chunks):
 def _great(ctx, x0, z0, size, out):
     """The titans, the dead things of the blight, the ruins of the lost age and the lone houses that have their middle on this tile."""
     if getattr(ctx, "g4", False):
-        from . import blight4, wild4
+        from . import blight4, wild4, wilds4
         for gx in range(x0 // wild4.TITAN_CELL, (x0 + size) // wild4.TITAN_CELL + 1):
             for gz in range(z0 // wild4.TITAN_CELL, (z0 + size) // wild4.TITAN_CELL + 1):
                 s = wild4.titan_site(ctx.wm, ctx.seed, ctx.towns, gx, gz)
@@ -348,8 +348,11 @@ def _great(ctx, x0, z0, size, out):
                     d = blight4.dead_thing(ctx, gx, gz)
                     if d:
                         out += boxes(_cells_of(d[0]), 2, s[2])
+        for gx, gz, s in wilds4.near(ctx, x0, z0, x0 + size, z0 + size, 0):
+            if x0 <= s[0] < x0 + size and z0 <= s[1] < z0 + size:
+                out += boxes(_cells_of(wilds4.standing(ctx, gx, gz)[0]), 2, s[2])
     from . import terrain2 as T2
-    if getattr(ctx, "version", 1) >= 2:
+    if getattr(ctx, "version", 1) >= 2 and not getattr(ctx, "g4", False):
         for rx in range((x0 - 40) // 256, (x0 + size + 40) // 256 + 1):
             for rz in range((z0 - 40) // 256, (z0 + size + 40) // 256 + 1):
                 for st in T2._wild_structures(ctx, rx, rz):
