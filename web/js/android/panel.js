@@ -180,7 +180,7 @@ export class AndroidWindow {
   refresh(st) {
     if (!st) { this.board.key = ''; this.sig.low = ''; st = this.st; }
     const inv = this.game.inv || {};
-    if (st !== this.st && st.log && this.st.log && JSON.stringify(st.log.slice(-1)) !== JSON.stringify(this.st.log.slice(-1))) { this.pending = []; this.thinking = false; }
+    if (st !== this.st && st.log && this.st.log && JSON.stringify(st.log.slice(-1)) !== JSON.stringify(this.st.log.slice(-1))) { this.pending = []; const l = st.log[st.log.length - 1]; if (!l || l[0] !== 'you') this.thinking = false; }      // (your own words are in its log at once; the answer is what one waits for)
     this.st = st;
     this.el.setTitle(st.name);
     this._once('app', st.app || this.sig.app, () => { if (st.app) this.portrait.setApp(st.app); });
@@ -331,7 +331,7 @@ export class AndroidWindow {
     const hot = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)', marginTop: '6px' } });
     for (let i = 0; i < 9; i++) hot.appendChild(ui.slot('i:' + i, (inv.slots || [])[i] || null, { cls: 'hot' }));
     b.append(h('div', {}, h('h3', {}, st.room > 2 ? she(st, 'What [it] carries') : 'Behind the jaw'), its), h('div', {}, h('h3', {}, she(st, st.wears ? 'What [it] wears' : 'On [its] head')), h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(3, 46px)' } }, wear)),
-      h('div', {}, h('h3', {}, 'Your pack'), mine, hot, h('div', { class: 'muted', style: { fontSize: '11px', marginTop: '4px' } }, she(st, 'Shift-click gives [im] something, or fits a part.'))));
+      h('div', {}, h('h3', {}, 'Your pack'), mine, hot, h('div', { class: 'muted', style: { fontSize: '11px', marginTop: '4px' } }, she(st, 'Shift-click dresses [im], fits a part, or gives [im] something to carry.'))));
   }
 
   _story(st) {

@@ -828,6 +828,7 @@ class AndroidManager:
 
     def _carry(self, now):
         """Whoever is carried goes where their carrier goes."""
+        from . import hooks as AH
         p, mgr = self.s.player, self.mgr
         hand = p.held()
         for n in list(mgr.active.values()):
@@ -838,10 +839,12 @@ class AndroidManager:
                 fx, fz = -math.sin(p.yaw), -math.cos(p.yaw)
                 n.pos = [p.pos[0] + fx * 0.45, p.pos[1] + 1.05, p.pos[2] + fz * 0.45]
                 n.yaw = p.yaw
-                dark = not (hand and hand.get("aid") == n.id or n.ad.get("rig") and any(it and it.get("aid") == n.id for it in p.inv.slots[:9]))      # (a lantern is as good on the belt)
+                dark = not (hand and hand.get("aid") == n.id)      # (what is not in the hand is in the bag, a lantern like the rest)
                 was = bool(n.ad.get("dark"))
                 if dark != was:
                     n.ad["dark"] = dark
+                    if dark:
+                        n.ad.pop("up", None)                      # (nobody has hold of the string)
                     if now - n.ad.get("c_t", 0) > 2.0 and self.rng.random() < 0.8:
                         AP.say(mgr, n, "in_bag" if dark else "out_bag")
                     n.d["aware"] = {}
@@ -852,7 +855,7 @@ class AndroidManager:
                 fx, fz = -math.sin(o.yaw), -math.cos(o.yaw)
                 n.pos = [o.pos[0] + fx * 0.4, o.pos[1] + 1.0, o.pos[2] + fz * 0.4]
                 n.yaw = o.yaw
-                n.ad["dark"] = o.held != HEAD
+                n.ad["dark"] = not AH.shown(mgr, o, n)
 
     # ------------------------------------------------------------------ kicked, thrown, rolling
     def kick(self, by, n, power=1.0, yaw=None, line=True):
