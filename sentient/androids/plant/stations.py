@@ -1047,9 +1047,12 @@ class Drop(Work):
             w.say("p_drop_cling")
         elif what == "open":
             c["hung"] = 0
+            p.through()
             if w:
                 w.say("p_drop_fall")
+                w.hist("let fall through a hole in the floor, into a box")
                 w.remember("dropped", "the hook opened, and I went down through a hole in the floor into a box", imp=1.0)
+                w.save()
         elif what == "edge":
             t = w.torso if w else c.get("part")
             on = [q for q in LIMBS if t and (t.get("on") or {}).get(q)]

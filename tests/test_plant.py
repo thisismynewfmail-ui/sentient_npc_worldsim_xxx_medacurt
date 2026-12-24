@@ -1,9 +1,10 @@
 """The reclamation works (sentient/androids/plant, docs/recycling.md): a building with thirty machines in it that take androids apart, and what one can do about it.
 
-    python3 tests/test_plant.py              all of it, its three parts at the same time (about 60 s)
+    python3 tests/test_plant.py              all of it, its four parts at the same time (about 60 s)
     python3 tests/test_plant.py build        the building, for several peoples: raised, walkable, every machine where its layout says; what the browser is given
     python3 tests/test_plant.py line         the line: nobody is ever in two places or in none; every machine has something to do; handing somebody in, having them
                                              back; the red button, one machine stopped, a hole in a belt, a hook let go; the shop; put away and taken out again
+    python3 tests/test_plant.py drop         whoever there are too many of: off the hook, through the hatch, into the box; and a works from before there was one
     python3 tests/test_plant.py town         who works there and what they do about it; who comes in with an old one, for a part, or because they are sorry
 
 SENTIENT_TEST_WORLD names a world to copy (test_androids.py), else one is made (about 40 s more).
@@ -319,6 +320,128 @@ def line():
     return T
 
 
+# ================================================================================================ too many
+def drop():
+    T, h, e, p = ground()
+    from sentient.androids.plant import layout as LY
+    from sentient.androids.plant.flow import Plant
+    from sentient.world import blocks as B
+    m, s, pl, L = h.m, h.s, h.p, p.lay
+    # ---- there is no going round and round: nothing a hook runs on leads back to where it came from
+    after = collections.defaultdict(set)
+    for q in L.ed.values():
+        if q["k"] == "rail":
+            after[q["a"] or q["id"]].add(q["b"] or L.ed[q["join"]]["b"] if q.get("join") else q["b"])
+
+    def reach(a, seen=()):
+        return any(b == t or (b not in seen and reach_to(b, t, seen + (b,))) for t in (a,) for b in after.get(a, ()))
+
+    def reach_to(a, t, seen):
+        return any(b == t or (b not in seen and reach_to(b, t, seen + (b,))) for b in after.get(a, ()))
+    round_ = [k for k in after if reach(k)]
+    check("w" not in L.ed and not round_, "nobody is sent round and round until there is room: no rail comes back to where it began %s" % round_)
+    ends = {q["b"] for q in L.ed.values() if q["id"] == "x" or q.get("join") == "x"} - {None}
+    x, d, k = L.ed["x"], L.st["drop"], L.st["compactor"]
+    check(x["a"] == "arbiter" and x["b"] == "drop" and L.ed["x0"].get("join") == "x" and ends <= {"drop"}, "from the Arbiter, and from the yard at the back, one rail; and it ends over the Drop")
+    check(abs(d["x"] - k["x"]) < 3 and abs(d["z"] - k["z"]) < 3 and d["h"] > k["h"] + 5 and len(L.hatch) == 6, "which hangs over a hole in the deck, with the Compactor's mouth under it")
+    c0 = [p.pl.cell(*q) for q in L.hatch]
+    check(all(not s.world.get(*q) for q in c0), "the hole is there")
+    # ---- more than there are benches for
+    bad, was, n0 = [], {}, p.count_["cubes"]
+    look = collections.OrderedDict()
+    fell, legs = 0, collections.Counter()
+    t0 = time.time()
+    for i in range(1500):
+        if i % 60 == 0:
+            p.over = 0.0
+        run(h, p, 0.5, None)
+        for q in p.c.values():
+            at = tuple(str(v) for v in q["at"][:2])
+            if q["at"][0] == "e" and at[1] in ("x", "x0"):
+                look.setdefault(q["id"], []).append(p.now())
+            if was.get(q["id"]) != at and at[0] == "s" and at[1] == "drop":
+                fell += 1
+                legs[q["k"]] += 1
+            was[q["id"]] = at
+        if i % 40 == 0 and p.sound():
+            bad.append(p.sound()[:2])
+        if time.time() - t0 > 40 and fell >= 8:
+            break
+    long = max((v[-1] - v[0] for v in look.values()), default=0)
+    check(fell >= 8 and not bad, "of %d that were too many every one was let fall, and nobody was lost over it %s" % (fell, bad[:2]))
+    check(p.count_["cubes"] - n0 >= 5, "and came out of the Compactor square (%d)" % (p.count_["cubes"] - n0))
+    check(long < 260, "nobody hung about up there longer than it takes (%.0f s at most, from the wall to the hatch)" % long)
+    # ---- one of them, all the way down
+    for _ in range(30):
+        c = p.overflow_of(True)
+        w = p.who(c)
+        if w.awake():
+            break
+        p.gone(c)
+    p.put_on(c, "x", L.ed["x"]["len"] - 1.5)
+    nm, path = w.first, []
+    for _ in range(700):
+        run(h, p, 0.25)
+        c = next((q for q in p.c.values() if q.get("aid") == w.id), None)
+        if c is None:
+            break
+        a = (c["at"][0], str(c["at"][1]), c["k"])
+        if not path or path[-1] != a:
+            path.append(a)
+        if c["k"] == "cube" and c["at"][0] == "e":
+            break
+    st = [q[1] for q in path if q[0] == "s"]
+    check(st[:2] == ["drop", "compactor"] and path[-1][2] == "cube", "%s goes: %s" % (nm, " > ".join("%s%s" % (q[1], " as a cube" if q[2] == "cube" else "") for q in path)))
+    n = m.person(w.id) or m.bring(w.id)
+    mem = json.dumps(n.mind.memories, default=str)
+    check(n.form() == "cube" and "hole in the floor" in mem and ("shape of a box" in mem or "made into a cube" in mem), "and is still somebody, who remembers the hole in the floor, and the walls")
+    # ---- it waits for the box; and what is put across the hatch goes down it too
+    s.world.set(*c0[1], B.bid("planks_oak"), 0, None)
+    run(h, p, 1)
+    check(s.world.get(*c0[1]), "a plank across the hatch lies there ...")
+    c = p.overflow_of(False)
+    p.put_on(c, "x", L.ed["x"]["len"] - 1.5)
+    for _ in range(400):
+        run(h, p, 0.25)
+        if not s.world.get(*c0[1]):
+            break
+    check(not s.world.get(*c0[1]), "... until somebody is dropped")
+    p.st["drop"]["on"] = False
+    c = p.overflow_of(True)
+    p.put_on(c, "x", L.ed["x"]["len"] - 1.5)
+    run(h, p, 12)
+    check(c["at"][0] == "e", "stopped, it lets nobody go: they hang in front of it")
+    p.st["drop"]["on"] = True
+    # ---- a works from before: a loop under the roof with people on it, a deck without a hole
+    d = json.loads(json.dumps(p.to_json()))
+    ids = [k for k, v in d["c"].items() if v["at"][0] == "e" and v.get("hung")][:3]
+    for i, k in enumerate(ids):
+        for v in d["e"].values():
+            if k in v:
+                v.remove(k)
+        d["c"][k]["at"] = ["e", "w", 3.0 + i * 2]
+        d["e"].setdefault("w", []).append(k)
+    d["policy"]["good"] = "hang"
+    d.pop("hatched", None)
+    q = Plant(m, p.key, p.name, p.lay, p.pl)
+    q.load(d)
+    check(len(ids) == 3 and not q.sound() and all(q.c[k]["at"][1] != "w" for k in ids) and q.policy["good"] == "unmake", "whoever was going round when it was put away is on the hooks to the Drop now: %s" % [q.c[k]["at"][:2] for k in ids])
+    deck, mine = B.bid("metal_grate"), B.bid("planks_oak")
+    for i, c in enumerate(c0):
+        s.world.set(*c, mine if i == 4 else deck, 0, None)
+    p.hatched = []
+    for c in sorted({(q[0] >> 4, q[2] >> 4) for q in c0}):
+        m.plants.hatch(p, c[0] * 16, c[1] * 16)
+    got = [s.world.get(*c) for c in c0]
+    check(got == [mine if i == 4 else 0 for i in range(6)] and len(p.hatched) == 6, "an older deck has the hole cut in it, out of its own plates and nothing else")
+    s.world.set(*c0[0], deck, 0, None)
+    for c in sorted({(q[0] >> 4, q[2] >> 4) for q in c0}):
+        m.plants.hatch(p, c[0] * 16, c[1] * 16)
+    check(s.world.get(*c0[0]) == deck, "once: what is laid there afterwards is not taken away again")
+    del LY
+    return T
+
+
 def build_words():
     s = open(os.path.join(ROOT, "web/js/android/plant/windows.js"), encoding="utf-8").read()
     i = s.index("const BEAT = ") + 13
@@ -460,7 +583,7 @@ def town():
 def main():
     part = sys.argv[1] if len(sys.argv) > 1 else None
     if part is None:
-        ps = [(q, subprocess.Popen([sys.executable, os.path.abspath(__file__), q], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for q in ("build", "line", "town")]
+        ps = [(q, subprocess.Popen([sys.executable, os.path.abspath(__file__), q], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)) for q in ("build", "line", "drop", "town")]
         code = 0
         for q, r in ps:
             out, _ = r.communicate()
@@ -468,7 +591,7 @@ def main():
             code = code or r.returncode
         sys.exit(code)
     t = time.time()
-    T = {"build": build, "line": line, "town": town}[part]()
+    T = {"build": build, "line": line, "drop": drop, "town": town}[part]()
     print("%s: %d checks, %d failed (%.0f s)%s" % (part, N[0], len(FAILS), time.time() - t, "" if not FAILS else "\n  " + "\n  ".join(FAILS)), flush=True)
     if hasattr(T, "leave"):
         T.leave(1 if FAILS else 0)
