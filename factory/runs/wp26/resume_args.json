@@ -1,10 +1,11 @@
 {
- "base": "factory",
+ "base": "factory-next",
  "packages": [
   {
    "id": "wp26",
    "title": "WP-26 Chores, fx and sound (CLIENT, I-D)",
    "notes": true,
+   "extra": "FIRST, the repairer: look at the unfinished edit in the worktree (web/js/hollow/chores.js) and commit what is right, then merge factory-next (the owner's main plus all merged work) into fp/wp26 with a signed merge commit, never a rebase. It conflicts in tests/test_hollow_chores.py and web/js/person.js: read both sides, keep both sides' intent. Then finish the repair. Drop findings whose only ground was the old no-gore rules (dark.md 3). Block numbers moved: the 14 first machines 472-485, the 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (make_npc gives an outfit). Suites that copy web/js take the folders weapons and android along. Speed: start independent suites side by side in one call through hrun (its lanes keep the machine safe), write probes that finish in about a minute unless a reliable answer needs longer; every check is still run.",
    "have": {
     "build": true,
     "verdict": "FAIL",
