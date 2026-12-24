@@ -6,28 +6,28 @@
    "id": "ways4",
    "title": "WAYS4 The other movers and the arms",
    "notes": true,
-   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/interface.md. The scratchpad /tmp/claude-0/s/066931837401/scratchpad is shared by all agents of this machine: use only a folder of your own in it (ways4/, verifiers ways4-v/), never delete or change anything else there."
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/coordinator_notes.md is the whole brief and /tmp/claude-0/s/700943689241/scratchpad/factory/design/transport.md its plan section (plan.md has none). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/from_coordinator.md in full, its newest entry first. Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/READY.md for every finished, green, signed commit; names other packages call go into /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways4/interface.md. The scratchpad /tmp/claude-0/s/066931837401/scratchpad is shared by all agents of this machine: use only a folder of your own in it (ways4/, verifiers ways4-v/), never delete or change anything else there."
   }
  },
  "id": "ways4",
- "run": "wf_07e00d28-aeb",
- "started": "2026-12-23T12:43:30.101Z",
+ "run": "wf_b5c8d742-a52",
+ "started": "2026-12-23T23:50:21.146Z",
  "now": "verify",
  "have": {
   "build": true
  },
  "agents": [
   [
-   "build",
+   "verify",
    null,
-   "a2a2820dc2362297f",
-   "done",
+   "a727457d83a3cb089",
+   "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/ways4",
- "head": "477ca58dc29bf5095cd214d1d6673b5c75cdb9ca",
+ "head": "bd838497610f88b1a1b25c388d47bbbde36e6ef0",
  "uncommitted": 0,
- "as_of": "2026-12-23T13:19Z"
+ "as_of": "2026-12-23T23:58Z"
 }
