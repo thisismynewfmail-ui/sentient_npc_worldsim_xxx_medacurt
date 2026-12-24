@@ -8,6 +8,7 @@ import { hexToRgb } from './util.js';
 import { CLOUD_GLSL, cloudUniforms } from './cloudfield.js';
 import { ANIM_GLSL } from './kit/anim.js';
 import { EDGE_GLSL } from './far/shaders.js';
+import { SKY_GLSL } from './skyshade.js';
 import { modelOf, connOf, setTables } from './kit/index.js';
 import { names as kitTextures } from './kit/paint.js';
 import { finishNames } from './kit/finish.js';
@@ -121,7 +122,7 @@ void main() {
     float top = 1.0 - aUv.y / 16.0;
     float s = sin(uTime * 2.1 + wp.x * 0.9 + wp.z * 0.7);
     wp.xz += uWindDir * s * 0.09 * top * (0.3 + uWind);
-  } else if (flag == 3.0 && aNor.y > 0.5) {
+  } else if (flag == 3.0 && abs(aNor.y) > 0.5) {
     wp.y += (sin(uTime * 1.3 + wp.x * 0.9) + cos(uTime * 1.07 + wp.z * 0.8)) * 0.025 * (0.6 + uWind) - 0.04;
   }
   vWorld = wp.xyz;
@@ -204,6 +205,11 @@ uniform vec3 uHivePw;
 uniform int uLive[8];
 uniform vec4 uLamps[4];          // lights that go about (android/lamps.js): x, y, z, how bright
 uniform int uLampN;
+uniform vec4 uGlint[10];         // lamps and lit signs a wet street mirrors (glow.js): x, y, z, how bright; their colours, and half their height
+uniform vec4 uGlintC[10];
+uniform int uGlintN;
+uniform float uDrops;            // how hard it rains
+uniform vec2 uUnder;             // the eye is under water: where its surface is, and 1
 in vec3 vSign;
 in vec3 vUv;
 in vec4 vTint;
@@ -216,6 +222,7 @@ in float vDist;
 in float vCloudLit;
 flat in float vFlag;
 out vec4 fragColor;
+${SKY_GLSL.replace(/uSunDir/g, 'uSkySun')}
 ${EDGE_GLSL}
 float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float vnoise(vec2 p) {
@@ -277,6 +284,46 @@ vec2 signInk(float L, vec2 uv, float fp, vec2 fw) {
   float s = mix(smoothstep(0.0, 1.0, c), c, smoothstep(1.0, 2.0, fp));
   return vec2(mix(s, 0.1, smoothstep(4.0, 10.0, fp)), c);
 }
+// the net of light the waves cast on what lies under them
+float net(vec2 p) {
+  p = floor(p * 16.0) / 16.0;
+  float a = 1.0 - abs(vnoise(p * 0.8 + vec2(uTime * 0.21, uTime * 0.13)) * 2.0 - 1.0), b = 1.0 - abs(vnoise(p * 1.15 - vec2(uTime * 0.16, uTime * -0.19) + 9.0) * 2.0 - 1.0);
+  return pow(a * b, 5.0) * 2.4;
+}
+
+// wet ground gives back what is above it: the sky at a glancing look, and by night every lamp and sign as a streak drawn out toward
+// the eye - bright and whole where water stands in the hollows, broken on the rough stone between.  Rain sets rings in the puddles
+vec3 wetMirror(float wet, vec3 P, vec3 light) {
+  vec2 q = floor(P.xz * 16.0) / 16.0;
+  vec3 V = normalize(cameraPosition - P);
+  float pud = smoothstep(0.44, 0.6, vnoise(q * 0.42 + 7.0) * 0.66 + vnoise(q * 1.9) * 0.34), mir = wet * mix(0.3, 1.0, pud);
+  float fr = 0.04 + 0.96 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0), dist = length(cameraPosition.xz - P.xz);
+  float ring = 0.0;
+  if (uDrops > 0.02 && dist < 26.0) {
+    vec2 c = floor(P.xz * 1.6), o = vec2(h2(c + 3.0), h2(c + 11.0)) * 0.6 + 0.2;
+    float t = fract(uTime * (0.7 + 0.5 * h2(c)) + h2(c + 5.0)), r = length(floor((fract(P.xz * 1.6) - o) * 10.0 + 0.5) / 10.0);
+    ring = (1.0 - smoothstep(0.03, 0.1, abs(r - t * 0.42))) * (1.0 - t) * uDrops * pud;
+  }
+  vec3 up = mix(uFogColor, uAmbColor * uDaylight, 0.35);
+  vec3 col = up * mir * (fr * 0.62 + 0.03) + (up * 0.5 + light * 0.08) * ring * 0.5;
+  if (uGlintN > 0) {
+    vec3 shine = vec3(0.0);
+    float H = max(0.4, cameraPosition.y - P.y), broken = 0.55 + 0.9 * h2(q * 3.1 + floor(uTime * 5.0) * uDrops * 0.13) * (1.0 - 0.6 * pud) - 0.35 * (1.0 - pud);
+    for (int i = 0; i < uGlintN; i++) {
+      float h = uGlint[i].y - P.y, hh = uGlintC[i].w;
+      if (h < 0.3 || h - hh > 18.0) continue;
+      vec2 F = uGlint[i].xz - cameraPosition.xz, rel = q - cameraPosition.xz;
+      float L = max(length(F), 0.01);
+      vec2 dir = F / L;
+      float a0 = L * H / (H + h + hh), a1 = L * H / (H + max(0.2, h - hh)), along = dot(rel, dir), side = abs(dot(rel, vec2(-dir.y, dir.x)));     // (where its image lies, from its top to its foot)
+      float a = along < a0 ? (along - a0) / (a0 * 0.42 + 0.5) : along > a1 ? (along - a1) / ((L - a1) * 0.75 + 0.35) : 0.0, s = side / (0.15 + 0.03 * max(along, 0.0) + ring * 0.3);
+      shine += uGlintC[i].rgb * uGlint[i].w * exp(-s * s - a * a);
+    }
+    col += shine * mir * broken * (0.4 + 0.6 * fr) * mix(1.5, 2.6, pud);
+  }
+  return col;
+}
+
 void main() {
   if (vWorld.y > uCut) discard;
   if (uFarOn > 0.5 && smoothstep(uFogNear, uFogFar, length(vWorld.xz - cameraPosition.xz)) > ign(gl_FragCoord.xy)) discard;
@@ -285,6 +332,8 @@ void main() {
   vec2 signFw = fwidth(vSign.xy);
   float signFp = max(signFw.x * float(textureSize(uSignTex, 0).x), signFw.y * float(textureSize(uSignTex, 0).y));
   if (flag == 3.0) {
+    // the surface has two faces, one for the eye above and one for the eye below it: only the one that looks at it is drawn
+    if (abs(vNormal.y) > 0.5 && (cameraPosition.y - vWorld.y) * vNormal.y < 0.0) discard;
     // animated water: scroll two layers
     vec4 t2 = texture(uAtlas, vec3(vUv.xy + vec2(uTime * 0.02, uTime * 0.013), vUv.z));
     tex = mix(tex, t2, 0.5);
@@ -386,6 +435,8 @@ void main() {
   // the hive's halls go dark as its power fails (its lamps are lumen nodes fed by it)
   blkF *= mix(1.0, 0.35 + 0.65 * smoothstep(0.05, 0.6, hivePw), hiveOn);
   vec3 N = normalize(vNormal + vec3(0.0001));
+  bool plant = flag == 4.0 || flag == 5.0 || flag == 7.0 || flag == 10.0;
+  if (plant) N = normalize(N * 0.35 + vec3(0.0, 1.0, 0.0));       // (blades and leaves turn every way: they take the light of the ground they stand on)
   for (int i = 0; i < uLampN; i++) {
     vec3 to = uLamps[i].xyz - vWorld;
     float d = length(to), near = clamp(1.0 - d / 10.0, 0.0, 1.0);
@@ -413,6 +464,7 @@ void main() {
 #ifdef KIT
   aoF = ao;
 #endif
+  vec3 bare = col;
   col *= light * dirShade * aoF;
 #ifdef KIT
   // polish and glaze: a highlight from the sun and one from the lamps' glow about it, stronger at a glancing look
@@ -437,7 +489,6 @@ void main() {
   if (N.y < 0.45) expo = 0.0;        // (snow lies on a piece's upper faces only)
 #endif
   float snowAmt = 0.0;
-  bool plant = flag == 4.0 || flag == 5.0 || flag == 7.0 || flag == 10.0;
   // (skipped outright where no snow can lie: no lasting snow and too little depth anywhere near to pass any threshold)
   if (uGroundFx > 0.5 && expo > 0.001 && flag != 3.0 && flag != 6.0 && !plant && max(uSnowMax * vExtra.y * 1.5, vExtra.z) > 0.12 && N.y > -0.5) {
     bool top = N.y > 0.5;
@@ -455,7 +506,7 @@ void main() {
       snowAmt = step(vUv.y * 32.0, rows) * cover * step(0.5, vExtra.x);
     }
     if (snowAmt > 0.0) {
-      vec3 snowCol = vec3(0.93, 0.955, 1.0) * snowGrain(top ? vWorld.xz : vec2(vWorld.x + vWorld.z, vWorld.y)) * light * mix(1.0, dirShade, 0.6) * aoF;
+      vec3 snowCol = snowTone(top ? vWorld.xz : vec2(vWorld.x + vWorld.z, vWorld.y), uSunDir, top ? 1.0 : 0.5) * light * mix(1.0, dirShade, 0.6) * aoF;
       float glint = step(0.997, h2(floor(vWorld.xz * 32.0) + floor(uTime * 0.5))) * sunF * 0.25;
       col = mix(col, snowCol + glint, snowAmt * 0.97);
     }
@@ -465,7 +516,7 @@ void main() {
   float wet = uWet * wetE * (1.0 - snowAmt) * uGroundFx;
   if (wet > 0.001 && flag != 3.0) {
     col *= 1.0 - 0.3 * wet;
-    if (N.y > 0.5) col += vec3(0.06, 0.07, 0.09) * wet * uDaylight * vnoise(vWorld.xz * 2.0 + uTime * 0.2);
+    if (N.y > 0.5) col += wetMirror(wet, vWorld, light);
   }
   col = film(col);
   if (flag == 6.0) col = max(col, tex.rgb * 0.92);
@@ -479,11 +530,38 @@ void main() {
   if (uKitBlend < 0.5) alpha = 1.0;
   else alpha = clamp(alpha + vExtra.w * pow(1.0 - abs(dot(N, normalize(cameraPosition - vWorld))), 3.0) * 0.45, 0.0, 1.0);
 #endif
-  if (flag == 3.0) {
+  if (flag == 3.0 && N.y > 0.5) {
+    // the same water as at the horizon (far/shaders.js): it gives back the sky, the more of it the flatter one looks along it, and the
+    // sun in splinters; straight down one looks into it
+    vec2 q = floor(vWorld.xz * 16.0) / 16.0, a = q * 0.21, b = q * 0.047, c = q * 1.7;
+    vec2 n = (vec2(vnoise(a + uTime * 0.22), vnoise(a.yx - uTime * 0.19)) - 0.5) * 0.09 + (vec2(vnoise(b - uTime * 0.05), vnoise(b.yx + uTime * 0.06)) - 0.5) * 0.05
+      + (vec2(vnoise(c + uTime * 0.6), vnoise(c.yx - uTime * 0.5)) - 0.5) * 0.07 * clamp(1.0 - vDist * 0.03, 0.0, 1.0);
+    vec3 E = normalize(cameraPosition - vWorld), Nw = normalize(vec3(n.x, 1.0, n.y)), R = reflect(-E, Nw);
+    R = normalize(vec3(R.x, abs(R.y), R.z));
+    float F = 0.05 + 0.72 * pow(1.0 - clamp(dot(E, Nw), 0.0, 1.0), 4.0), sd = max(0.0, dot(R, uSunDir));
+    col = mix(col * 0.86, skyColor(R), F * skyF);
+    col += uSunColor * uDaylight * vCloudLit * skyF * (pow(sd, 260.0) * 2.2 + pow(sd, 24.0) * 0.16);
+    alpha = mix(0.7, 0.97, F);
+  } else if (flag == 3.0) {
     float fres = clamp(1.0 - abs(vNormal.y) * 0.5, 0.0, 1.0);
     col = mix(col, uSkyColor * uDaylight * 0.6 + vec3(0.02, 0.05, 0.1), 0.25);
     col += vec3(0.25, 0.3, 0.35) * pow(sunF, 18.0) * uDaylight;
     alpha = 0.72 + 0.15 * fres;
+  }
+  if (uUnder.y > 0.5 && vWorld.y < uUnder.x + 0.3) {
+    // seen under water: the net of light on the bottom, and what the water between takes away - the reds first; the surface from
+    // below is a round window onto the sky, and past its rim a mirror of the deep
+    vec3 way = vWorld - cameraPosition;
+    float dp = max(0.0, uUnder.x - vWorld.y);
+    if (flag == 3.0) {
+      float up = way.y / max(vDist, 0.01) + (vnoise(vWorld.xz * 0.9 + uTime * 0.5) + vnoise(vWorld.xz * 2.3 - uTime * 0.7) - 1.0) * 0.16, win = smoothstep(0.6, 0.74, up);
+      col = mix(uFogColor * 1.25, vec3(0.72, 0.93, 1.0) * (0.12 + 0.9 * uDaylight), win); alpha = mix(0.94, 0.62, win);
+    } else {
+      float day = max(uDaylight, 0.24) * (0.35 + 0.65 * smoothstep(0.02, 0.5, sky));
+      col = max(col, bare * dirShade * aoF * mix(vec3(1.0), uFogColor * 2.2, 0.4) * day * 0.62);        // (light goes every way under water: nothing down there is black by day)
+      col *= 1.0 + net(vWorld.xz + vWorld.y * 0.4) * day * exp(-dp * 0.07) * (N.y > 0.2 ? 1.25 : 0.4);
+      col *= exp(-(vDist * 0.45 + dp * 0.35) * vec3(0.075, 0.018, 0.012));
+    }
   }
   // colours a touch richer (highlights have rolled off already: film())
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
@@ -515,6 +593,11 @@ export function makeChunkMaterials(atlasTex) {
     uGroundFx: { value: 1 }, uTintOn: { value: 1 }, uWindowLit: { value: 0 }, uHour: { value: 12 },
     // lights that go about: a lantern in the hand, a courser with a cold fire in its ribs (android/lamps.js)
     uLamps: { value: Array.from({ length: 4 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uLampN: { value: 0 },
+    uUnder: { value: new THREE.Vector2(-1e4, 0) },
+    // the sky as env.js has it now, for what the water gives back of it (skyshade.js)
+    uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uBottom: { value: new THREE.Color() }, uSunGlow: { value: new THREE.Color() }, uDuskCol: { value: new THREE.Color(1.0, 0.5, 0.24) },
+    uDusk: { value: 0 }, uOvercast: { value: 0 }, uSkySun: { value: new THREE.Vector3(0, 1, 0) },
+    uGlint: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uGlintC: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uGlintN: { value: 0 }, uDrops: { value: 0 },
     // sun shadows (shadows.js; off by default)
     uShadowMap: { value: null }, uShadowMat: { value: new THREE.Matrix4() }, uShadowOn: { value: 0 },
     // sign lettering: signs.js puts its atlas of lettering layers here and each style's ink and board paint

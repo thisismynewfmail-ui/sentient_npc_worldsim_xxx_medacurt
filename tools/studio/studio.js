@@ -62,7 +62,7 @@ function animal(b, i) {
     if (m.setLight) m.setLight(b.light ?? 1);
     m.group.position.set(...b.at); m.group.rotation.y = b.yaw || 0; scene.add(m.group); return m;
 }
-// s: { eye, look, fov, tod (0..1: 0.5 noon), w, h, season, cloud, rain, snow (depth 0..), wet, night lamps..., cut }
+// s: { eye, look, fov, tod (0..1: 0.5 noon), w, h, season, cloud, rain, snow (depth 0..), wet, under (the eye is under water), temp, night lamps..., cut }
 async function shot(s) {
   const w = s.w || 1280, h = s.h || 720;
   renderer.setPixelRatio(1);
@@ -80,6 +80,7 @@ async function shot(s) {
     snowf: { x0: 0, z0: 0, G: 16, cell: 4096, v, gen: 3 } });
   for (const c of world.chunks.values()) if (c.nearMeshes) for (const m of c.nearMeshes) m.visible = (s.far ? false : true) !== m.userData.lod;
   animals(s.beasts);
+  game.underwater = !!s.under; env.sea = null; if (s.temp !== undefined) env.weather.temp = s.temp;
   env.time = s.time ?? 3.3; if (env.air) env.air.fresh = true, env.air.t = 0; if (s.live) for (let i = 0; i < s.live * 20; i++) env.update(0.05, camera.position);
   env.update(0.016, camera.position); env.shadows.t = 0; env.update(0.016, camera.position);
   world.materials.shared.uCut.value = s.cut ?? 9999;

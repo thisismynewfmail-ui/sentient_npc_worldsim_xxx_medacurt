@@ -675,15 +675,13 @@ P.mossy_cobblestone = (t) => {
 // granite: interlocking crystals - pink feldspar, glassy grey quartz, black mica - over gentle lumps
 function graniteGrains(t, polished) {
   const r = t.r;
-  const w = worley(r, 12, 0.95), lumps = fbm(r, 3, 3), fine = vnoise(r, 16);
-  const pink = R('#6a3f37', '#7f4d43', '#94604f', '#a8705d', '#ba806b', '#ca927c', '#d8a690');
-  const quartz = R('#7c7472', '#938a87', '#aaa19d', '#c0b8b2', '#d6cfc8');
-  const mica = R('#2a2228', '#362d34', '#433940', '#52474e');
-  const lit = polished ? null : relief(lumps, { light: 1.8, shadow: 0.2, cavity: 0.8 });
+  const w = worley(r, 15, 0.95), lumps = fbm(r, 2, 4, 0.55), fine = vnoise(r, 16);
+  const pink = R('#7d564c', '#8b6256', '#996e60', '#a67a6b', '#b28676', '#bd9283', '#c79f90'), quartz = R('#8d827d', '#9b908a', '#a99e98', '#b7aca5', '#c5bbb4'), mica = R('#54484a', '#605355', '#6c5f60', '#786b6b');
+  const lit = polished ? null : relief(lumps, { light: 2.2, shadow: 0.35, cavity: 0.9, len: 3 });
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = y * S + x, p = w.pts[w.id[k]], kind = p[2] < 0.66 ? pink : p[2] < 0.93 ? quartz : mica;
-    const v = 0.42 + (((p[2] * 7) % 1) - 0.5) * 0.3 + (fine[k] - 0.5) * 0.1 + (lumps[k] - 0.5) * 0.35 + (lit ? lit[k] * 0.6 : 0) - clamp(w.f1[k] / 2.6) * 0.12;
-    t.px(x, y, kind[Math.max(0, Math.min(kind.length - 1, Math.round(clamp(v) * (kind.length - 1) + dith(x, y) * 0.3)))]);
+    const k = y * S + x, p = w.pts[w.id[k]], kind = p[2] < 0.7 ? pink : p[2] < 0.93 ? quartz : mica, m = 0.44 + (lumps[k] - 0.5) * 0.42 + (lit ? lit[k] * 0.75 : 0);
+    const v = m + (((p[2] * 7) % 1) - 0.5) * 0.24 + (fine[k] - 0.5) * 0.1, at = (ramp, q) => ramp[Math.max(0, Math.min(ramp.length - 1, Math.round(clamp(q) * (ramp.length - 1) + dith(x, y) * 0.25)))];
+    t.px(x, y, mixc(at(pink, m), at(kind, v), kind === pink ? 0.6 : 0.52));                    // (each grain keeps to the tone of the rock it lies in)
   }
   return t;
 }
@@ -1909,15 +1907,14 @@ P.porcelain = (t) => {
   t.bevel(0, 0, W, W, 1.03, 0.84); t.bevel(1, 1, W - 1, W - 1, 1.02, 0.93);
   return t;
 };
-P.terrazzo = (t) => {
-  const r = t.r;
-  t.mapc(fbm(r, 4, 2).map((v) => 0.4 + v * 0.3), R('#b8b3aa', '#c4bfb6', '#cfcbc2', '#d9d5cc', '#e2ded6'), 0.4);
-  const chips = [R('#7a5a4a', '#946e5c'), R('#4e5e6e', '#66788a'), R('#f2f0ea', '#ffffff'), R('#2e2e32', '#46464c'), R('#a8743e', '#c48c52'), R('#6e8a6a', '#88a684')];
-  for (const [x, y, s] of scatter(r, 60, 1)) {
-    const c = chips[Math.floor(s * 53) % chips.length], big = s > 0.7;
-    t.pw(x, y, c[1]); t.pw(x + 1, y, c[0]); if (big) { t.pw(x, y + 1, c[0]); t.pw(x + 1, y + 1, c[0]); }
-  }
-  for (let k = 0; k < 5; k++) t.over(4 + k, 9 - k, WHITE, 0.25);
+P.terrazzo = (t) => { // marble chips ground flat in pale cement and polished: many small quiet ones, a few larger, a sheen over all
+  const r = t.r, f = fbm(r, 3, 3), g = vnoise(r, 16);
+  t.mapc(Float32Array.from(f, (v, k) => 0.42 + (v - 0.5) * 0.3 + (g[k] - 0.5) * 0.12), R('#bdb7ac', '#c5bfb4', '#ccc7bc', '#d3cec4', '#dad5cb'), 0.35);
+  const chips = [C('#a68a78'), C('#8d949a'), C('#efece4'), C('#7f7b78'), C('#bd9d78'), C('#98a391'), C('#e6ddcd'), C('#a3a09a')];
+  const chip = (x, y, w, h, c, a) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (w > 1 && h > 1 && (i === 0 && j === 0 || i === w - 1 && j === h - 1) && r() < 0.55) continue; t.over(x + i, y + j, mul(c, 1.05 - (i + j) * 0.05), a); } };
+  for (const [x, y, s] of scatter(r, 46, 1)) chip(x, y, 1, s > 0.55 ? 1 : 2, chips[Math.floor(s * 97) % chips.length], 0.5);
+  for (const [x, y, s] of scatter(r, 15, 4)) chip(x, y, s > 0.4 ? 2 : 3, s > 0.7 ? 3 : 2, chips[Math.floor(s * 53) % chips.length], 0.62);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t.over(x, y, WHITE, Math.max(0, Math.sin(((x + y * 0.6) / S) * Math.PI * 2)) * 0.07);
   return t;
 };
 P.adobe = (t) => { // sun-dried mud blocks under a thin rendered skin: soft rounded courses, straw flecks
@@ -2177,21 +2174,21 @@ P.iron_bars = (t) => {
   return t;
 };
 // -- lights
-P.neon = (t, p) => { // a glass tube bent into a sign on a dark board, glowing on the board around it
-  t.fill(C('#0e0e12'));
-  const r = t.r, c = C(p || '#3cf0ff'), core = mixc(c, WHITE, 0.6);
-  const board = fbm(r, 4, 2);
-  for (let k = 0; k < N; k++) t.over(k & W, k >> 5, C('#1c1c24'), board[k] * 0.6);
-  const sh = shape(), kind = r.int(0, 3);
-  sh.rect(4, 4, 27, 5); sh.rect(4, 26, 27, 27); sh.rect(4, 4, 5, 27); sh.rect(26, 4, 27, 27);
-  if (kind === 0) { sh.rect(10, 11, 21, 12); sh.rect(10, 19, 21, 20); }
-  else if (kind === 1) { sh.ring(16, 16, 6, 1, 0.8); sh.rect(15, 10, 16, 21); }
-  else if (kind === 2) { for (let i = 0; i < 10; i++) { sh.rect(10 + i, 10 + i, 11 + i, 11 + i); sh.rect(21 - i, 10 + i, 22 - i, 11 + i); } }
-  else { sh.line(9, 21, 13, 11); sh.line(13, 11, 18, 21); sh.line(18, 21, 22, 11); sh.line(10, 21, 14, 11); sh.line(14, 11, 19, 21); sh.line(19, 21, 23, 11); }
-  const g = blur(Float32Array.from(sh.m), 2);
-  for (let k = 0; k < N; k++) t.over(k & W, k >> 5, c, clamp(g[k] * 1.4) * 0.5);
-  t.fillShape(sh, c);
-  for (let k = 0; k < N; k++) if (sh.m[k] && !sh.has((k & W) - 1, k >> 5) || sh.m[k] && !sh.has(k & W, (k >> 5) - 1)) t.px(k & W, k >> 5, core);
+P.neon = (t, p) => { // glass tubes along a dark channel, running on from block to block whichever way they are laid, their light on the metal behind
+  const r = t.r, c = C(p || '#3cf0ff'), core = mixc(c, WHITE, 0.72), board = fbm(r, 3, 3), sh = shape(), kind = ['#ff50c8', '#3cf0ff', '#5aff78', '#ffbe3c', '#ff3c3c', '#466eff', '#be50ff'].indexOf(p);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t.px(x, y, mixc(C('#121217'), C('#23232c'), board[y * S + x] * 0.8 + (y % 16 === 0 || x % 16 === 0 ? 0.25 : 0)));
+  const H = (y, w = 2) => sh.rect(0, y, W, y + w - 1), V = (x, w = 2) => sh.rect(x, 0, x + w - 1, W);
+  if (kind === 0) { H(7); H(23); }                                                             // two lines
+  else if (kind === 1) { V(7); V(23); H(15, 2); }                                                // a ladder
+  else if (kind === 2) { for (let k = 0; k < 2; k++) for (let i = 0; i < 8; i++) for (let q = 0; q < 2; q++) { sh.rect((k * 16 + i + q) & W, 8 + i, (k * 16 + i + q) & W, 8 + i); sh.rect((k * 16 + i + q) & W, 23 - i, (k * 16 + i + q) & W, 23 - i); } }      // arrows, on and on
+  else if (kind === 3) { H(3); H(28); sh.rect(10, 9, 21, 10); sh.rect(15, 9, 16, 23); sh.rect(8, 15, 23, 16); sh.line(14, 17, 9, 23); sh.line(17, 17, 22, 23); }     // a character between two lines
+  else if (kind === 4) { H(4, 3); H(15, 2); H(25, 3); }                                          // three bars
+  else if (kind === 5) { H(15); V(15); for (const [x, y] of [[15, 15]]) sh.rect(x - 4, y - 4, x + 5, y + 5); }      // a circuit: a node, lines out of it four ways
+  else for (let x = 0; x < S; x++) { const y = 15.5 + Math.sin((x / S) * Math.PI * 4) * 6; sh.rect(x, Math.round(y) - 1, x, Math.round(y)); }                       // a wave
+  if (kind === 5) for (let y = 13; y < 19; y++) for (let x = 13; x < 19; x++) sh.m[y * S + x] = 0;
+  const g = blur(Float32Array.from(sh.m), 3), g1 = blur(Float32Array.from(sh.m), 1);
+  for (let k = 0; k < N; k++) t.over(k & W, k >> 5, c, clamp(g[k] * 1.5) * 0.42 + clamp(g1[k]) * 0.2);
+  for (let k = 0; k < N; k++) if (sh.m[k]) { const x = k & W, y = k >> 5, up = sh.m[(((y + W) & W) * S) + x], lf = sh.m[y * S + ((x + W) & W)]; t.px(x, y, !up || !lf ? core : mixc(c, WHITE, 0.2)); }
   return t;
 };
 P.lamp_block = (t) => { // a lantern of amber glass in a bronze frame, brightest at its heart

@@ -10,7 +10,13 @@ float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00
 // highlights as film takes them: above two thirds they are drawn together toward white, and never cut off (sunlit snow keeps its drifts)
 vec3 film(vec3 c) { return min(c, 0.68) + 0.32 * (1.0 - exp(-max(c - 0.68, 0.0) / 0.32)); }
 // fallen snow is not one white: wind-laid drifts, a soft unevenness, a grain
-float snowGrain(vec2 p) { vec2 q = floor(p * 16.0) / 16.0; float a = sin(q.x * 0.43 + sin(q.y * 0.31) * 1.7) * sin(q.y * 0.39 + sin(q.x * 0.27) * 1.9), b = sin(q.x * 2.1 + q.y * 1.3) * sin(q.y * 2.6 - q.x * 0.8); return 0.9 + 0.055 * a + 0.03 * b + 0.05 * (fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453) - 0.5); }
+// fallen snow: low drifts and the ripples the wind left on them, brighter where they lean toward the sun and blue with the sky in the hollows
+float snowH(vec2 q) { return sin(q.x * 0.43 + sin(q.y * 0.31) * 1.7) * sin(q.y * 0.39 + sin(q.x * 0.27) * 1.9) + 0.2 * sin(q.x * 1.5 + q.y * 1.05 + sin(q.y * 0.6 - q.x * 0.21) * 1.6); }
+vec3 snowTone(vec2 p, vec3 sun, float fine) {
+  vec2 q = floor(p * 16.0) / 16.0, s = sun.xz / max(0.3, length(sun.xz)) * (sun.y < 0.0 ? -0.6 : 0.6);
+  float k = (snowH(q) - snowH(q + s)) * 1.5 + 0.16 * snowH(q) + 0.16 * (fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453) - 0.5);
+  return mix(vec3(0.6, 0.685, 0.84), vec3(0.89, 0.905, 0.925), clamp(0.58 + k * 0.85 * fine, 0.0, 1.0));
+}
 float hazeOf(float d, float k) { float q = d * k; return (1.0 - exp(-q)) * mix(0.88, 1.0, smoothstep(1.2, 3.6, q)); }
 `;
 
@@ -125,7 +131,7 @@ void main() {
   top *= 1.0 + (h2(cell) - 0.5) * 0.17 * fine + (h2(floor(vWorld.xz / 4.0) + 7.0) - 0.5) * (0.1 + 0.22 * wood) * mid + (vnoise(vWorld.xz / 21.0) - 0.5) * (0.1 + 0.16 * wood);
   side *= 1.0 + (h2(vec2(floor(vWorld.y), dot(cell, vec2(1.0, 57.0)))) - 0.5) * 0.2 * fine;
   float sn = vMisc.z > 0.5 ? 0.0 : snowOn(vWorld, vSide.a * 2.0, max(vMisc.x, vMisc.y * step(uAltSnowY, vWorld.y)), fine);
-  vec3 white = vec3(0.93, 0.955, 1.0) * mix(0.9, snowGrain(vWorld.xz), fine);
+  vec3 white = snowTone(vWorld.xz, uSunDir, fine);
   top = mix(top, white, sn * mix(0.97, 0.7, wood)); side = mix(side, white, sn * 0.16);
   float wet = uWet * (1.0 - sn) * uGroundFx;
   vec3 col = mix(lit(top, vec3(0.0, 1.0, 0.0), vCloud), lit(side, vec3(nh.x, 0.0, nh.y), vCloud), w) * 0.94 * (1.0 - 0.26 * wet);
@@ -219,7 +225,7 @@ void main() {
       emit = mix(vec3(1.0, 0.72, 0.36), vec3(0.95, 0.85, 0.66), fract(l * 37.0)) * q * on * 1.05;
     }
   }
-  if (up) alb = mix(alb, vec3(0.93, 0.955, 1.0) * mix(0.9, snowGrain(vWorld.xz), fine), snowOn(vWorld - vec3(0.0, 1.0, 0.0), mod(sa, 128.0) / 64.0, 0.0, fine) * 0.95);
+  if (up) alb = mix(alb, snowTone(vWorld.xz, uSunDir, fine), snowOn(vWorld - vec3(0.0, 1.0, 0.0), mod(sa, 128.0) / 64.0, 0.0, fine) * 0.95);
   vec3 col = film(lit(alb, vN, vCloud) * 0.94);
   if (glow) col = max(col, vSide.rgb * 1.05);
   col = max(col, emit);

@@ -7,7 +7,7 @@
 // normally and lit by the light where they started, and glowing ones (embers, fireflies) added on top. Nothing is
 // allocated per frame. Shown while Settings > Graphics "Weather particles" and "Ambient particles" are both on.
 import * as THREE from 'three';
-import { EK, EMIT_STRIDE } from './emitters.js';
+import { EK, EMIT_STRIDE, kindOf } from './emitters.js';
 import { BIOME_ID } from './biomes.js';
 import { clamp } from './util.js';
 
@@ -187,7 +187,7 @@ export class Particles {
       if (!c || !c.emit) continue;
       const e = c.emit;
       for (let i = 0; i < e.length; i += EMIT_STRIDE) {
-        const kind = e[i + 3];
+        const kind = kindOf(e[i + 3]);
         if (kind === EK.glow) continue;
         out[k] = c.cx * 16 + e[i]; out[k + 1] = e[i + 1]; out[k + 2] = c.cz * 16 + e[i + 2];
         out[k + 3] = kind; out[k + 4] = e[i + 4]; out[k + 5] = Math.random(); out[k + 6] = Math.random();

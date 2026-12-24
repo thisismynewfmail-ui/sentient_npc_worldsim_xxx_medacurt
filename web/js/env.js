@@ -4,6 +4,7 @@
 import { PERSON_LIGHT } from './person.js';
 import * as THREE from 'three';
 import { clamp, lerp, rng } from './util.js';
+import { inLiquid } from './physics.js';
 import { Clouds } from './clouds.js';
 import { Particles } from './particles.js';
 import { Glow } from './glow.js';
@@ -287,6 +288,15 @@ export class Environment {
     if (a.k < 0.02) { a.hor.fromArray(W.hor); a.top.fromArray(W.top); } else { a.hor.lerp(this._v.tmp.fromArray(W.hor), f); a.top.lerp(this._v.tmp.fromArray(W.top), f); }
     a.lit.lerp(this._v.tmp.fromArray(W.lit), f); a.k = lerp(a.k, W.k, f); a.haze = lerp(a.haze, W.haze, f); a.ash = lerp(a.ash, W.ash, f); return a;
   }
+  // the water the eye is in (null: none): where its surface is, how deep under it one is, how warm it is there
+  _sea(cam) {
+    if (!this.game.underwater) return (this.sea = null);
+    const w = this.game.world, x = Math.floor(cam.x), z = Math.floor(cam.z); let y = Math.floor(cam.y);
+    while (y < cam.y + 60 && inLiquid(w, x, y + 1, z)) y++;
+    const temp = (this.weather && this.weather.temp !== undefined) ? this.weather.temp : 14, warm = smoothstep(8, 24, temp), o = this.sea;
+    return (this.sea = { top: y + 0.9, deep: Math.max(0, y + 0.9 - cam.y), warm: o ? o.warm + (warm - o.warm) * 0.05 : warm });
+  }
+
   _airOf(id) { if (!this._airT) { this._airT = []; for (const k in AIR) if (BIOME_ID[k] !== undefined) this._airT[BIOME_ID[k]] = AIR[k]; } return this._airT[id]; }
 
   // ------------------------------------------------------------------ per frame
@@ -333,10 +343,17 @@ export class Environment {
     // ... and what the country does to it (at night it is only a darker dark - but the blight glows a little, from below)
     const air = this._air(dt, camPos), ak = air.k * (gs.fog === false ? 0.6 : 1) * (1 - greyK * 0.45), dim = day * 0.92 + 0.05;
     top.lerp(v.tmp.copy(air.top).multiplyScalar(dim), ak * 0.8); hor.lerp(v.tmp.copy(air.hor).multiplyScalar(dim).add(v.air.setRGB(0.05, 0.016, 0.006).multiplyScalar(air.ash * (1 - day))), ak);
+    // over a town the night is never quite black: its lamps light the air above it from below, and the underside of the clouds
+    const lit = this.glow && this.glow.town, gt = v.town || (v.town = { k: 0, c: new THREE.Color(1, 0.8, 0.6) });
+    if (lit) { const kt = 1 - Math.exp(-dt * 0.7); gt.k = lerp(gt.k, lit.k, kt); gt.c.lerp(v.tmp.setRGB(...lit.col), kt); }
+    const gn = gt.k * night * (gs.glow === false ? 0 : 1);
+    if (gn > 0.01) { hor.add(v.tmp.copy(gt.c).multiplyScalar(gn * (0.075 + 0.085 * deckK))); top.add(v.tmp.copy(gt.c).multiplyScalar(gn * (0.008 + 0.06 * deckK))); }
     // the haze is the colour of the horizon, paler in fog (darker in a storm); the sky's horizon is the same colour, so
     // the faded edge of the world, the sky and far clouds meet without a seam
     const fogCol = v.fog.copy(hor).lerp(v.tmp.setRGB(0.76, 0.79, 0.83).multiplyScalar((day * 0.9 + 0.1) * (1 - c.storm * 0.5) * (1 - clamp(precip) * 0.15)), c.fog * 0.6);
-    if (this.game.underwater) fogCol.setRGB(0.05, 0.16, 0.3);
+    // under water: clear and green-blue in the warm seas, dark and close in the cold; the light falls off with the depth
+    const sea = this._sea(camPos);
+    if (sea) fogCol.setRGB(0.03, 0.115, 0.18).lerp(v.tmp.setRGB(0.035, 0.31, 0.37), sea.warm).multiplyScalar((0.1 + 0.95 * this.daylight) * Math.exp(-Math.max(0, sea.deep - 2) * 0.05));
     const su = this.skyMat.uniforms;
     su.uTop.value.copy(top);
     su.uHorizon.value.copy(fogCol);
@@ -348,6 +365,8 @@ export class Environment {
     su.uDusk.value = dusk;
     su.uNight.value = night;
     su.uOvercast.value = Math.max(overcast, greyK);
+    const wu = this.game.world.materials.shared;
+    if (wu.uSkySun) { for (const n of ['uTop', 'uHorizon', 'uBottom', 'uSunGlow', 'uDuskCol']) wu[n].value.copy(su[n].value); wu.uDusk.value = dusk; wu.uOvercast.value = su.uOvercast.value; wu.uSkySun.value.copy(sunDir); }
     this.sky.position.copy(camPos);
     this.stars.position.copy(camPos);
     this.stars.rotation.x = ang * 0.5;
@@ -378,7 +397,8 @@ export class Environment {
     let haze = 0.0016 + c.fog * 0.022 + c.rain * 0.004 + c.snow * 0.009 + overcast * 0.0012 + air.haze;
     if (!fogOn) { haze = 0; far = vd * 1.02; near = vd * 0.9; }
     if (sh.uFarOn.value > 0.5) { far = vd * 0.95; near = vd * 0.76; }          // (the horizon goes on from there: far/index.js; the weather is in the haze alone)
-    if (this.game.underwater) { near = 2; far = 22; haze = 0.08; }
+    if (sea) { near = 3; far = lerp(24, 52, sea.warm); haze = lerp(0.07, 0.034, sea.warm); }
+    sh.uUnder.value.set(sea ? sea.top : -1e4, sea ? 1 : 0);
     sh.uFogNear.value = near;
     sh.uFogFar.value = far;
     sh.uHaze.value = haze;
@@ -409,6 +429,7 @@ export class Environment {
     // snow cover and wet ground (the server's regional depth, eased) and biome colours
     sh.uSnow.value = c.snowCover;
     sh.uWet.value = c.wet;
+    if (sh.uDrops) sh.uDrops.value = c.rain;
     sh.uSnowField.value.set(this.snowField);
     let smax = 0;
     for (let i = 0; i < 16; i++) if (this.snowField[i] > smax) smax = this.snowField[i];
