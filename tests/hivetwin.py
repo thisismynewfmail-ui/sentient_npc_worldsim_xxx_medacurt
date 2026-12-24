@@ -46,6 +46,7 @@ import hollowstand as HS                                    # noqa: E402
 GAME_HOUR = 50.0
 MED_UP = ("plasma", "strain", "hoarse", "hb", "plt", "hush")          # higher is worse
 MED_DOWN = ("bone", "tone")                                            # lower is worse
+FITNESS = ("tone",)                                                      # ... but a gain forgone is no harm: compare()
 BODY_UP = ("blood_lost", "temp_off", "thirst", "hunger", "pain")       # in the world only
 TOL = {"plasma": 0.005, "strain": 0.005, "hoarse": 0.005, "hb": 0.005, "plt": 0.005, "hush": 0.01, "bone": 0.002,
        "tone": 0.005, "memgap": 0.5, "blood_lost": 5.0, "temp_off": 0.05, "thirst": 0.01, "hunger": 0.01, "pain": 0.02,
@@ -148,6 +149,7 @@ def window(H, hive, secs, dt=50.0, world_dt=1.0, lever=None):
     kind (her exposure), the hive's worst held count and planned hours."""
     from sentient.hollow import beat2
     roster = list(hive.get("captives") or ())          # (the window's roster: taken before the lever acts)
+    start = harm(H, hive, roster)                      # (everyone as the window finds her, before the lever)
     if lever is not None:
         lever(H, hive)
     worst = {"people": {}, "hive": {"held": 0.0, "planned_h": 0.0}}
@@ -183,7 +185,7 @@ def window(H, hive, secs, dt=50.0, world_dt=1.0, lever=None):
     end = harm(H, hive, roster)
     for nid, acc in hours.items():
         worst["people"].setdefault(nid, {}).update(acc)
-    return {"end": end, "worst": worst, "power": float(hive.get("power", 1.0)), "lumen": hive.get("lumen"),
+    return {"start": start, "end": end, "worst": worst, "power": float(hive.get("power", 1.0)), "lumen": hive.get("lumen"),
             "roster": list(roster)}
 
 
@@ -193,10 +195,12 @@ def compare(base, other, tol=None):
     planned held hours (F1(2): never more hours, never more women).  Every woman either run saw counts: one alive in
     her twin (or never in it) who is dead in the lever's run, or gone from the hive with no way out recorded, is (nid,
     "alive", True, False); one who got away (escaped, freed ...) is not compared at the end (her body is her own
-    again)."""
+    again).  Fitness a machine would have given her (FITNESS: the Drover's Ring walks tone into her) and the lever
+    stopped is no harm: there she is worse only below what she had as the window began - and no better in her twin."""
     tol = dict(TOL, **(tol or {}))
     out = []
     lost = set()
+    began = (base.get("start") or {}).get("people") or {}
     for part in ("end", "worst"):
         bp, op = base[part]["people"], other[part]["people"]
         for nid in sorted(set(bp) | set(op)):
@@ -214,6 +218,8 @@ def compare(base, other, tol=None):
                 if not isinstance(bv, float) or f not in o:
                     continue
                 ov = o[f]
+                if f in FITNESS and nid in began and f in began[nid]:
+                    bv = min(bv, began[nid][f])
                 t = tol.get(f, 0.01)
                 if (f in MED_DOWN and bv - ov > t) or (f not in MED_DOWN and ov - bv > t):
                     out.append((nid, "%s:%s" % (part, f), round(bv, 4), round(ov, 4)))
@@ -404,6 +410,16 @@ def self_test(seed=5):
             worse, ta, tb = check(H, hid, lv, secs, seed=seed)
             _check(not worse, "a neutral lever (%s) is not caught (%d differences%s)" % (
                 name, len(worse), (": %s" % worse[:3]) if worse else ""))
+
+        # 3b. fitness: a machine that walks tone into her, stopped by the lever, harms nobody; a lever that takes tone she
+        #     had does - and so does a mending of the bone held up (only fitness is excused)
+        def trace(start, end):
+            who = lambda v: {"people": {"w": {"alive": True, "out": None, "tone": v[0], "bone": v[1]}}, "hive": {}}     # noqa: E731
+            return {"start": who(start), "end": who(end), "worst": who(end)}
+        walked, a0 = trace((0.5, 0.6), (0.8, 0.9)), (0.5, 0.6)
+        got = [sorted({w[1] for w in compare(walked, trace(a0, end))}) for end in ((0.5, 0.9), (0.4, 0.9), (0.8, 0.6))]
+        _check(got == [[], ["end:tone", "worst:tone"], ["end:bone", "worst:bone"]],
+               "a gain of tone forgone is no harm, tone lost is, and so is a bone's mending held up (%s)" % got)
 
         # 4. a death is caught wherever it happens (boundary 4): out of the world, her index written as the game's
         #    records write it (npcs._death: alive False, state dead) - the beat then takes her off the hive's roster -
