@@ -844,6 +844,17 @@ table.grid tr:hover td { background: rgba(201, 161, 96, .07); }
   background: radial-gradient(ellipse at 50% 35%, #2c3a2a 0%, #0c0f0b 75%) padding-box, var(--frame) border-box; box-shadow: 0 0 0 1px var(--ink), inset 0 0 18px #000; }
 .npc-name { font: 600 22px var(--head); color: var(--brass2); text-shadow: 0 1px 0 #000; }
 .npc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+/* a word with somebody while the world holds its breath (panels.js NPCMenu.renderParley) */
+.parley:not(:empty) { margin-top: 10px; padding: 8px 10px; border: 1px solid rgba(214, 176, 74, 0.35); border-radius: 8px; background: rgba(20, 16, 10, 0.45); display: flex; flex-direction: column; gap: 6px; }
+.pl-still { display: flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: 0.4px; opacity: 0.9; }
+.pl-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.pl-row.me { font-size: 14px; }
+.pl-row.deaf { opacity: 0.5; }
+.pl-others { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 14px; }
+.pl-bar { margin-left: auto; width: 64px; height: 6px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.pl-bar.wide { width: 190px; height: 9px; }
+.pl-bar i { display: block; height: 100%; transition: width 0.35s ease, background 0.35s ease; }
+.pl-pay { gap: 10px; align-items: center; margin-top: 4px; }
 /* a held captive's own entries (the server names them: "Open the pod", "Device"): the Hollow's green */
 .btn.hollow { color: #e4ffec; background: linear-gradient(180deg, #2f6243, #163a26 55%, #0b1e13) padding-box, linear-gradient(180deg, #b4ffcc, #12452a) border-box; }
 .btn.hollow:hover { box-shadow: 0 0 0 1px var(--ink), inset 0 1px 0 rgba(255, 255, 255, .25), 0 2px 5px rgba(0, 0, 0, .5), 0 0 14px rgba(93, 255, 138, .4); }

@@ -6,10 +6,13 @@ axis sweeping (Y, then X and Z with automatic step-up to 0.6 blocks).
 
 Path nodes are feet cells (x, y, z) with a walking surface height s in
 [y-0.1, y+0.6].  A node needs at least 1.8 blocks of headroom to walk, or 1.5
-blocks to pass while ducking.  Moves: 8 directions on flat ground (diagonals
+blocks to pass while ducking - and whoever is willing (a path's cost function
+says how willing: .crawl, the price of each cell of it) goes on hands and knees
+through anything down to 0.95: a gap under a wall, a hole one block high, even one
+a block up, which they climb into.  Moves: 8 directions on flat ground (diagonals
 only when both side cells are clear), steps up to 0.6, climbing stairs in their
 ascending direction, drops of up to 3 blocks, ladders, doors (opened and
-closed as they pass) and swimming.  Costs encode doors, ducking, water,
+closed as they pass) and swimming.  Costs encode doors, ducking, crawling, water,
 hazards and other people's private rooms.
 """
 import heapq
@@ -21,6 +24,7 @@ from ..world.chunk import H
 W_HALF = 0.3
 STAND_H = 1.8
 DUCK_H = 1.45
+CRAWL_H = 0.95     # on hands and knees
 STEP = 0.6
 GRAV = 26.0
 HOP_V = 8.1        # take-off speed of a hop onto a ledge of up to a block (apex ~1.25 blocks: a little margin)
@@ -212,6 +216,11 @@ def headroom(world, x, y, z, s):
     return ceil - s
 
 
+def height_of(ent):
+    """How much room a body takes up the way it is now: upright, ducked, on hands and knees."""
+    return CRAWL_H if getattr(ent, "crawl", False) else DUCK_H if ent.crouch else STAND_H
+
+
 def embedded(world, pos, w=W_HALF, h=STAND_H):
     """True if a standing body at pos overlaps solid blocks (stuck inside a fence, wall or furniture)."""
     return _overlaps(world, pos[0] - w + 0.02, pos[1] + 0.05, pos[2] - w + 0.02, pos[0] + w - 0.02, pos[1] + min(h, DUCK_H) - 0.05,
@@ -370,6 +379,29 @@ def node_ok(world, x, y, z):
     return r
 
 
+def crawl_ok(world, x, y, z):
+    """(surface, clearance) if a body gets through this cell on hands and knees and no other way.  Cached as node_ok is."""
+    nc = getattr(world, "nav_cache", None)
+    ck = (x >> 4, z >> 4)
+    d = nc.get(ck) if nc is not None else None
+    key = (x, y, z, "crawl")
+    if d is not None:
+        r = d.get(key, _MISS)
+        if r is not _MISS:
+            return r
+    r = None
+    s = surface(world, x, y, z)
+    if s is not None:
+        hr = headroom(world, x, y, z, s)
+        if CRAWL_H <= hr < DUCK_H:
+            r = (s, hr)
+    if nc is not None and world.chunks.get(ck) is not None:
+        if d is None:
+            d = nc[ck] = {}
+        d[key] = r
+    return r
+
+
 def is_ladder(world, x, y, z):
     v = world.get(x, y, z)
     return bool(v) and B.CLIMB[v]
@@ -443,19 +475,25 @@ class PathSearch:
     """A* from feet cell start to goal that can run a little at a time (step(budget) expands up to `budget`
     nodes), so path planning is spread over game ticks instead of stalling them.  near > 0 accepts any node within
     that distance of goal.  When done, .result is a list of waypoints [(x, y, z, s, flags)] or None; .partial()
-    gives the path to the reachable node closest to the goal.  flags: 'duck', 'door', 'ladder', 'swim', 'drop'."""
+    gives the path to the reachable node closest to the goal.  flags: 'duck', 'crawl', 'door', 'ladder', 'swim', 'drop'."""
 
     def __init__(self, world, start, goal, max_nodes=3000, cost_fn=None, near=0.0, allow_swim=True, can_open_doors=True):
         self.world, self.goal, self.max_nodes, self.cost_fn = world, tuple(goal), max_nodes, cost_fn
         self.near, self.allow_swim, self.can_open_doors = near, allow_swim, can_open_doors
         # locked doors are walls unless the walker has the key: the cost function may carry who that is (.keys)
         self.keys = getattr(cost_fn, "keys", None)
+        # ... and how it feels about going on hands and knees: what each cell of it costs them, None: not for anything
+        self.crawl = getattr(cost_fn, "crawl", None)
         self.done = False
         self.result = None
         self.failed = False
         sx, sy, sz = start
         st = node_ok(world, sx, sy, sz)
         clinging = False
+        low = False
+        if st is None:
+            st = crawl_ok(world, sx, sy, sz)         # (in a crawlspace: they go on from there as they are)
+            low = st is not None
         if st is None and is_ladder(world, sx, sy, sz):
             st = (float(sy), STAND_H)    # holding on to a ladder or scaffolding: the way starts where they cling
             clinging = True
@@ -483,7 +521,7 @@ class PathSearch:
         self.openh = [(self.h(*self.start), 0.0, self.start)]
         self.came = {self.start: None}
         self.gcost = {self.start: 0.0}
-        self.info = {self.start: (st[0], "ladder" if clinging else ("duck" if st[1] < STAND_H else ""))}
+        self.info = {self.start: (st[0], "ladder" if clinging else "crawl" if low else ("duck" if st[1] < STAND_H else ""))}
         self.expanded = 0
         self.best = (self.h(*self.start), self.start)
 
@@ -530,6 +568,7 @@ class PathSearch:
                 self.done = True
                 return True
             s_cur = info[cur][0]
+            low = "crawl" in info[cur][1]          # (on hands and knees already: out of it as they are, and up once outside)
             # on a ladder: never off it across its back - the panel is in the way (at its foot, or a ledge behind it)
             here = world.get(x, y, z)
             back = B.DIRS[(world.get_meta(x, y, z) + 2) & 3] if here and B.SHAPE[here] == "ladder" else None
@@ -573,20 +612,22 @@ class PathSearch:
                         flag = "drop"
                     # going down: the neighbour column must be open from where we land up to head height at
                     # the top (never step or drop "through" a floor, a table or the upper storey)
-                    body = DUCK_H if hr < STAND_H else STAND_H
+                    body = CRAWL_H if low else DUCK_H if hr < STAND_H else STAND_H
                     if rise < -0.1 and not column_clear(world, nx, nz, s_n, s_cur + body - 0.05):
                         # (under a low hood from the snow before a door: with the head drawn in)
-                        if body == DUCK_H or rise < -1.2 or not column_clear(world, nx, nz, s_n, s_cur + DUCK_H - 0.05):
+                        if body != STAND_H or rise < -1.2 or not column_clear(world, nx, nz, s_n, s_cur + DUCK_H - 0.05):
                             continue
                         body = DUCK_H
                     # headroom while the body moves up from the current cell
                     if rise > 0:
                         room = headroom(world, x, y, z, s_cur)
                         if room < rise + body - 0.05:
-                            if body == DUCK_H or flag == "jump" or room < rise + DUCK_H - 0.05:
+                            if body != STAND_H or flag == "jump" or room < rise + DUCK_H - 0.05:
                                 continue
                             body = DUCK_H                # (and up out from under it)
                     if diag:
+                        if low:
+                            continue                     # (nobody squeezes round a corner on their knees)
                         ok1 = node_ok(world, x + dx, ny, z) or node_ok(world, x + dx, y, z)
                         ok2 = node_ok(world, x, ny, z + dz) or node_ok(world, x, y, z + dz)
                         if not ok1 or not ok2 or abs(rise) > 0.1:
@@ -624,6 +665,8 @@ class PathSearch:
                     # step down - at any height of the column, from a roof or a floor beside it: they step across onto it
                     # and climb down (so a roof reached from a column is never a dead end; a ladder only from its open
                     # side or along it, never across its back)
+                    if self.crawl is not None and not diag and self._crawl_in(x, y, z, nx, nz, dx, dz, s_cur, low, gc):
+                        continue
                     if not diag and node_ok(world, x, y, z):
                         frm = (-dx, -dz)
                         for ny in (y, y - 1):
@@ -680,6 +723,37 @@ class PathSearch:
         if near < 0:
             self.result = _reconstruct(came, info, self.best[1])
         return True
+
+
+    def _crawl_in(self, x, y, z, nx, nz, dx, dz, s_cur, low, gc):
+        """On hands and knees into the column beside (x, y, z), where nobody can walk: level with the feet, a step up or down, or a
+        hole a block up in the wall, which is climbed into.  Getting down on the knees costs something, and every cell of it."""
+        world = self.world
+        for ny in (y, y + 1, y - 1):
+            ok = crawl_ok(world, nx, ny, nz)
+            if ok is None:
+                continue
+            rise = ok[0] - s_cur
+            if rise > 1.05 or rise < -1.05:
+                continue
+            if rise > 0 and headroom(world, x, y, z, s_cur) < rise + CRAWL_H - 0.05:
+                continue
+            if rise < -0.1 and not column_clear(world, nx, nz, ok[0], s_cur + CRAWL_H - 0.05):
+                continue
+            f = world.get(nx, ny, nz)
+            if (f and B.SHAPE[f] in _PASS_SHAPES) or f == LAVA or world.get(nx, ny - 1, nz) == LAVA:
+                continue
+            extra = self.cost_fn(nx, ny, nz) if self.cost_fn else 0.0
+            if extra is None:
+                continue
+            nk, ng = (nx, ny, nz), gc + 1.0 + self.crawl + (0.0 if low else 1.5) + (1.5 if rise > STEP else 0.0) + extra
+            if ng < self.gcost.get(nk, 1e18):
+                self.gcost[nk] = ng
+                self.came[nk] = (x, y, z)
+                self.info[nk] = (ok[0], "climb crawl" if rise > STEP else "crawl")
+                heapq.heappush(self.openh, (ng + self.h(nx, ny, nz), ng, nk))
+            return True
+        return False
 
 
 def find_path(world, start, goal, max_nodes=3000, cost_fn=None, near=0.0, allow_swim=True, can_open_doors=True):
@@ -911,8 +985,15 @@ class Mover:
                 cx, cz = tx + 0.5 - ox * 0.11, tz + 0.5 - oz * 0.11
                 dx, dz = cx - ent.pos[0], cz - ent.pos[2]
                 dist = math.hypot(dx, dz)
-        ent.crouch = "duck" in flag or (self.i > 0 and "duck" in self.path[self.i - 1][4])
-        sp = self.speed * (0.55 if ent.crouch else 1.0)
+        was = self.path[self.i - 1][4] if self.i > 0 else ""
+        # down on hands and knees a step before the low place, and until they are out from under it
+        crawl = "crawl" in was or ("crawl" in flag and dist < 1.1)
+        if getattr(ent, "crawl", False) and not crawl and collides(world, ent.pos, h=DUCK_H):
+            crawl = True
+        ent.crawl = crawl
+        ent.crouch = crawl or "duck" in flag or "duck" in was
+        tall = height_of(ent)
+        sp = max(0.45, min(self.speed * 0.42, 1.3)) if crawl else self.speed * (0.55 if ent.crouch else 1.0)
         if "ladder" in flag:
             ent.vel[0] = dx * 4
             ent.vel[2] = dz * 4
@@ -926,6 +1007,13 @@ class Mover:
             ent.vel[0] = dx / dist * min(sp, dist / dt if dt > 0 else sp)
             ent.vel[2] = dz / dist * min(sp, dist / dt if dt > 0 else sp)
             ent.yaw = math.atan2(-dx, -dz)
+        if "climb" in flag and "crawl" in flag and ts - ent.pos[1] > 0.02 and dist < 1.15:
+            # a hole in a wall, a block up: hands on its sill, and up into it
+            ent.vel[1] = 1.7
+            np_, nv, og, hit = move_entity(world, ent.pos, ent.vel, dt, h=CRAWL_H, gravity=False)
+            ent.pos, ent.vel, ent.on_ground = [np_[0], min(np_[1], ts + 0.01), np_[2]], [nv[0], 0.0, nv[2]], False
+            self.progress_t += dt
+            return "stuck" if self.progress_t > 3.0 else "moving"
         swim = "swim" in flag or is_water(world, int(math.floor(ent.pos[0])), int(math.floor(ent.pos[1] + 0.5)), int(math.floor(ent.pos[2])))
         if swim:
             ent.vel[1] = 1.6 if ts + 0.2 > ent.pos[1] else -0.4
@@ -935,11 +1023,11 @@ class Mover:
             # stepping off a ladder or scaffolding - onto a ledge or a roof: they hold on until their feet are on it
             # (climbing up to it first), instead of sliding down the rungs as they step across
             ent.vel[1] = max(-2.2, min(2.2, (ts - ent.pos[1]) * 6.0)) if abs(ts - ent.pos[1]) > 0.02 else 0.0
-            np_, nv, og, hit = move_entity(world, ent.pos, ent.vel, dt, h=DUCK_H if ent.crouch else STAND_H, gravity=False)
+            np_, nv, og, hit = move_entity(world, ent.pos, ent.vel, dt, h=tall, gravity=False)
         else:
-            np_, nv, og, hit = move_entity(world, ent.pos, ent.vel, dt, h=DUCK_H if ent.crouch else STAND_H)
+            np_, nv, og, hit = move_entity(world, ent.pos, ent.vel, dt, h=tall)
         ent.pos, ent.vel, ent.on_ground = np_, nv, og
-        if hit and og and (ts - ent.pos[1]) > 0.6:
+        if hit and og and (ts - ent.pos[1]) > 0.6 and not crawl:
             ent.vel[1] = hop_v(ts - ent.pos[1], dt)          # hop onto the ledge, with a little to spare
         # waypoint reached?
         if dist < 0.35 and abs(ent.pos[1] - ts) < 0.7:
