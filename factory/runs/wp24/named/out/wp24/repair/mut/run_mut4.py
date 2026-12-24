@@ -30,6 +30,7 @@ M = [
  ("follow: never loses her", C, "if d > STAY_LOST:", "if False:"),
  ("follow: saw her give it up", C, "saw = ctx.now() -", "saw = False and ctx.now() -"),
  ("follow: hold with her off", C, "add(max(base, _hold_over(n)) if with_her else base, HollowStayWith", "add(base, HollowStayWith"),
+ ("follow: a door that gave to both", C, "            if self.pushed:\n                self._saw_door(npc, ctx, was) ", "            if False:\n                self._saw_door(npc, ctx, was) "),
  ("plan: place behind her", C, "if pgoal and self._behind(npc, ctx, pgoal):", "if False:"),
  ("plan: place seen unproved", S, '    _know(me, p["rid"], 0.9, now)\n    return True', "    return True"),
  ("doors: route's own door", C, "g = ROUTE.graph(H, hive) if leg is not None", "g = None if leg is not None"),

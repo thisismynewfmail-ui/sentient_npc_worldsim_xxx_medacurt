@@ -126,7 +126,8 @@ Append after the paragraph (new subsections of the same section):
 > **Beside the one who went first (`HollowStayWith`).** She goes after her on her own feet, along the way she has seen her
 > go (its cells, `TRAIL_STEP` at a time, the next bit looked for while she still walks; until she is by it, to where it
 > begins by the hive's router), running while she runs, and stands by her when she stops; at a door that holds them she is
-> at a leaf of her own, her fists on it beside hers, and when the other gives it up she has seen it hold. A door that has
+> at a leaf of her own, her fists on it beside hers, and when the other gives it up she has seen it hold (and one
+> that gives under both their hands, both know for one that gives). A door that has
 > shut between them is hers to try by herself: slack, it gives to her weight and she is on after her; held, she has lost
 > her. She loses her too - nobody is ever set down beside anybody - when three ways looked for take her nowhere or she is
 > 40 m off, and goes her own way. The way found shut is not run again at once, by herself or behind another. A plan's
