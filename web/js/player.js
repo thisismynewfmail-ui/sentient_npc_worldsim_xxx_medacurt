@@ -16,6 +16,7 @@ const PLACE_WAIT = 0.5;      // s a block waits for you to get out of its cell (
 // blocks the server lets you place where you stand (sentient/sim/session.py place_block)
 const NO_BODY_CHECK = new Set(['carpet', 'layer', 'torch', 'sign', 'painting', 'banner', 'door']);
 const INTERACTIVE_SHAPES = new Set(['door', 'gate', 'floodgate', 'bed', 'chest', 'chair', 'pew', 'sofa', 'stool', 'bench', 'toilet', 'bathtub', 'sign', 'gravestone', 'painting']);
+const HANDS_ON = new Set(['hollow_device', 'android', 'plant']);
 const INTERACTIVE_FURN = new Set(['seat', 'storage', 'wardrobe', 'bed', 'bookshelf', 'lectern', 'water_source', 'sink', 'toilet', 'bath', 'keg', 'terminal', 'vendor', 'register', 'training', 'grave', 'art', 'altar']);
 // what in the hand leads someone on a chain: the NPC Collar, and the Hollow's tow tether - which works exactly like it
 // (the server's COLLAR_KEYS)
@@ -703,8 +704,8 @@ export class Player {
     if (b.name === 'statue' || b.name === 'well' || b.name === 'fountain') return true;
     if (b.name === 'display_stand') return true;        // the NPC Display Stand: its settings panel (displaymenu.js)
     if (b.name === 'breeder') return true;              // the Breeder machine: its control panel (breedermenu.js)
-    if (b.tags && b.tags.includes('hollow_device')) return true;   // a device of the Hollow: its panel (hollow/devpanel.js)
-    return false;
+    // a device of the Hollow: its panel (hollow/devpanel.js);  whatever androids are put into, whatever shape it has;  a works' own machines, belts and red buttons (android/plant)
+    return !!b.tags && b.tags.some((k) => HANDS_ON.has(k));
   }
 
   _breakTime(b, hd) {
@@ -839,8 +840,8 @@ export class Player {
     if (drop > 0) { this.arm.position.y -= drop * 0.55; this.arm.rotation.x += drop * 0.6; }
     this.vmRoot.visible = !this.sleeping && !this.dead && drop < 0.999 && !this.sitting;
     const L = this.game.world.lightAt(this.pos[0], this.pos[1] + 1.2, this.pos[2]);
-    const day = this.game.env ? this.game.env.daylight : 1;
-    const lf = clamp(Math.max(Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)), 0.08, 1.05);
+    const day = this.game.env ? this.game.env.daylight : 1, ga = this.game.androids;
+    const sb = [Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)], lf = clamp(Math.max(...(ga && ga.glow ? ga.glow(this.pos[0], this.pos[1] + 1.2, this.pos[2], ...sb) : sb)), 0.08, 1.05);
     if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf);
     this.vmScene.children[0].intensity = 0.25 + lf * 0.6;
     this.vmScene.children[1].intensity = lf * 0.6;
