@@ -1,6 +1,8 @@
 """The Grading Carousel's own checks (WP-D3.1; written against tests/kinds/__init__.py)."""
 import json
+import os
 import random
+import re
 
 from sentient.hollow import alloc as AL
 from sentient.hollow import cantor as CANTOR
@@ -240,8 +242,18 @@ def _heals(ctx, c):
     c(not bad, "junk in the wheel's record heals (%d cases)%s" % (17 * len(JUNK), "" if not bad else ": %d bad: %s" % (len(bad), "; ".join(bad[:4]))))
 
 
+def _by_plate(ctx, c):
+    """The model asks who stands at a plate by the plate (dev.slots): f.occ is the list of who is there, whatever her plate,
+    and read by its number the arms went to the wrong woman's hand on every wheel that was not full."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, "..", "..", "web", "js", "hollow", "kind_carousel.js"), encoding="utf-8") as f:
+        src = re.sub(r"//[^\n]*", "", f.read())
+    c("f.occ[" not in src and "dev.slots[" in src, "the model finds a woman by her plate, not by her turn in a list")
+
+
 def checks(ctx):
     c, near = ctx.check, ctx.near
+    _by_plate(ctx, c)
     _returning(ctx, c)
     _far_truth(ctx, c)
     _spared(ctx, c)

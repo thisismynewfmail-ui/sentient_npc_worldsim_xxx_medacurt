@@ -111,20 +111,20 @@ LINES = {
 }
 
 THOUGHTS = {
-    "carousel.enter": ["There's a gap where the last one stood. Her heel marks are still in the dust.", "Don't look up at the arms.", "Six plates. Three of us are crying. I'm not going to be the fourth."],
+    "carousel.enter": ["There's a gap where the last one stood. Her heel marks are still in the dust.", "This rail is worn to a grip. Somebody held it like this before me. Hard.", "Don't look up at the arms.", "Six plates. Three of us are crying. I'm not going to be the fourth."],
     "carousel.endure": ["It doesn't hate me. That's the worst of it.", "I was judged at the fair once, for jam. Second prize.", "Knees soft. Eyes level. Let it go by."],
     "carousel.panic": ["Where's the floor going -", "It's behind me it's behind me it's behind me", "Small breaths. No. Any breaths."],
     "carousel.plead": ["Things that measure can be argued with. Can't they?", "If I'm useless, do they let you go? What do they do?", "Somebody built this. Somebody has a face."],
     "carousel.watch": ["Clack, clack, clack, and then the hiss. Seven beats.", "The strong ones went down the stairs. The quiet ones didn't.", "That bar moves the whole wheel. One bar."],
-    "carousel.falter": ["Not too weak. Weak enough to be dull.", "Aunt Pell sold a lame horse as sound. I can sell a sound one lame.", "Let it write a stranger down and send her in my place."],
+    "carousel.falter": ["Not too weak. Weak enough to be dull.", "Aunt Pell sold a lame horse as sound. I can sell a sound one lame.", "Let it write a stranger down and send her in my place.", "Too strong and they use you up. Too weak and... where do the too weak go?"],
     "carousel.whisper": ["Her fingers are freezing. So are mine.", "If two of us say it, it's a plan.", "I know her hand better than her face."],
     "carousel.weigh": ["I've lost some since the raid. It knows that before I do.", "Flour, wool, me.", "It sank a finger's breadth. That's all I come to."],
-    "carousel.lancet": ["Five drops. I've given more to a rose bush.", "Don't watch the threads. Watch the gate.", "It'll know my blood before it knows my name."],
+    "carousel.lancet": ["Five drops. I've given more to a rose bush.", "Don't watch the threads. Watch the gate.", "It'll know my blood before it knows my name.", "How many before me in that cup? Nobody wiped it."],
     "carousel.horn": ["Breathe like an old woman. Breathe like Gran.", "Cold rim. Smells of other people's fear.", "It would have liked my high C."],
     "carousel.bell": ["Everybody jumps. Everybody.", "It waited till I'd stopped waiting.", "It learned something just then. I wish I knew what."],
     "carousel.pane": ["There you are. You've been in there all this time.", "It beats faster when I look. Don't look.", "Crooked, but it healed."],
     "carousel.bander": ["It's light. It weighs less than the ring they took.", "If it goes out, will they think I'm gone?", "Soft as a cuff. I hate how soft it is."],
-    "carousel.gate": ["Left, I think. The others went left.", "It will never know what I left out.", "Remember her: brown plait, from the ferry, holds on tight."],
+    "carousel.gate": ["Left, I think. The others went left.", "It will never know what I left out.", "Remember her: brown plait, from the ferry, holds on tight.", "Nobody says which gate is for the ones who read as nothing."],
     "carousel.still": ["Hold on to this quiet.", "One hand could do that. One hand out there.", "Even it can be made to wait."],
     "sight.carousel": ["None of them can see the arm coming.", "Somebody down there is squeezing back.", "I hope she breathes small."],
 }

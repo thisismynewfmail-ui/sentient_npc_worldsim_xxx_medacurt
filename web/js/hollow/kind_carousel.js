@@ -271,7 +271,7 @@ function treadles(dev, v, f) {
   const A = v.tread.instanceMatrix.array, st = dev.st;
   let moved = 0;
   for (let i = 0; i < N; i++) {
-    const w = (i + v.k) % 6 === WEIGH && !v.going && f.occ[i] ? 0.022 * v.un[WEIGH] : 0, want = (st.cuf | 0) >> i & 1 ? 0.028 : w, d = want - v.dip[i];
+    const w = (i + v.k) % 6 === WEIGH && !v.going && dev.slots[i] ? 0.022 * v.un[WEIGH] : 0, want = (st.cuf | 0) >> i & 1 ? 0.028 : w, d = want - v.dip[i];
     if (Math.abs(d) > 0.0002) { v.dip[i] += d * (1 - Math.exp(-f.dt * 5)); A[i * 16 + 13] = TOP - v.dip[i]; moved = 1; }
   }
   if (moved) v.tread.instanceMatrix.needsUpdate = true;
@@ -351,7 +351,7 @@ function beads(D, dev, v, f) {
       if (i < N) { p.copy(BEAD0).applyMatrix4(B[12 + i]); want = (0.15 + 0.9 * v.un[i]) * v.s.armK; }
       else if (i < 12) {
         const a = s.turn + (i - 6) * STEP; p.x = Math.cos(a) * 2.985; p.y = 0.315; p.z = Math.sin(a) * 2.985;
-        z.y = 0.007; z.x = z.z = 0.026; want = f.occ[i - 6] || (dev.occ && dev.occ[i - 6]) ? 0.9 : 0.12;
+        z.y = 0.007; z.x = z.z = 0.026; want = dev.slots[i - 6] || (dev.occ && dev.occ[i - 6]) ? 0.9 : 0.12;
       } else if (i === 12) { p.copy(DISH).applyMatrix4(B[12 + WEIGH]); z.x = z.z = 0.105; z.y = 0.006; want = 0.75 * v.un[WEIGH] * v.s.armK; }
       else if (i === 13) { p.copy(HEART).applyMatrix4(B[12 + PANE]); z.x = z.z = 0.019 + 0.006 * s.beat; z.y = z.x * 1.25; want = v.show * (0.7 + 0.3 * s.beat); kind = 1; }
       else if (i < LB) { p.copy(v.pawlAt); kind = 2; if (i === 14) { p.y += 0.13; z.x = z.y = z.z = 0.02; } else { p.y -= 0.02; z.x = z.z = 0.03 + 0.03 * s.hot; z.y = 0.02 + 0.02 * s.hot; } want = 0.1 + 0.8 * s.warm; if (s.hot > want) want = s.hot; }
@@ -373,11 +373,12 @@ function beads(D, dev, v, f) {
   v.beads.instanceMatrix.needsUpdate = true; v.beads.instanceColor.needsUpdate = true;
 }
 // 6. the bracelets: round her sleeves where her model is here; let go (st.cuf), or with nobody there, they hang open from their
-// brackets. Her right wrist is kept for what reaches for it. Then the stack on its horn: one ring a band the hive has ready
+// brackets. Her right wrist is kept for what reaches for it. (who stands at plate i is dev.slots[i]: f.occ only lists who is
+// here, in no order.) Then the stack on its horn: one ring a band the hive has ready
 function bracelets(D, dev, v, f) {
   const p = v.p, q = v.q, z = v.scl, M = v.m;
   for (let i = 0; i < N; i++) {
-    const m = D._model(f.occ[i]), held = (f.occ[i] || (dev.occ && dev.occ[i])) && !((dev.st.cuf | 0) >> i & 1) ? 1 : 0;
+    const m = D._model(dev.slots[i]), held = (dev.slots[i] || (dev.occ && dev.occ[i])) && !((dev.st.cuf | 0) >> i & 1) ? 1 : 0;
     v.shut[i] += (held - v.shut[i]) * 0.08;
     const at = m ? D._cuffPoints(m, v.pts6[i]) : null, pts = v.shut[i] > 0.5 ? at : null, a = v.s.turn + i * STEP, c = Math.cos(a), n = Math.sin(a), op = 1 - v.shut[i];
     v.seen[i] = at ? 1 : 0;
