@@ -46,6 +46,9 @@ come), so one long step is many short ones. A rest that ran out inside a step st
 | `watch` | watch | curious, or resting: she studies the reel, the threads, the looms |
 | `despair` | despair | nine days of it, and little hope |
 
+What she says of her own body follows the machine (`ah.mh`, kept by `tick` and `ease`): her hands work, or lie in her lap with the
+sleeves drawn back, or the threads lie still.
+
 Events: `taken` (she sees the reel has a quarter of her trade), `eased` (the sleeves drew back), `undone` (the reel ran backwards).
 
 ## The panel
