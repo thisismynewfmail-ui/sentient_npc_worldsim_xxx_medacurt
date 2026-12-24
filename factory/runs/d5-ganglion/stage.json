@@ -13,7 +13,7 @@
  "id": "d5-ganglion",
  "run": "wf_ef50f8e5-69d",
  "started": "2026-12-23T23:50:20.416Z",
- "now": "re-verify 1",
+ "now": "finished",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -36,5 +36,5 @@
  "branch": "fp/d5-ganglion",
  "head": "88a24f240ebc51988abf6f1359724546f12142d2",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:58Z"
+ "as_of": "2026-12-24T23:40Z"
 }
