@@ -9,6 +9,7 @@ import './wild.js';
 import './places.js';
 import './arch.js';
 import './old.js';
+import './made.js';
 export * from './model.js';
 export { finishNames } from './finish.js';
 export { setTables, tables, paletteFor, STYLES } from './palette.js';

@@ -376,6 +376,7 @@ class Tend(S2.Ways, _Work):
     """What they do all day, and all night."""
     name = "plant_tend"
     label = "minding the machines"
+    at_ = None                    # which of the ways of it, just now (control.py DOING)
 
     def run_(self):
         n, p, st = self.n, self.p, self.st
@@ -410,7 +411,9 @@ class Tend(S2.Ways, _Work):
                 x -= w
                 if x <= 0:
                     break
+            self.at_ = a
             did = yield from getattr(self, "_" + a)(sid, mid)
+            self.at_ = None
             if did:
                 last = a
             else:

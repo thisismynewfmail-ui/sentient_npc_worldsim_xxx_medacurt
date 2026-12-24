@@ -11,6 +11,7 @@
 Those who work there have seen people sit in that chair before (staff.py `saw`: "desk").  They like it.  It is only when somebody is let go that they do not.
 """
 from . import cargo as C
+from . import grand as GR
 from . import stations as S
 from . import stations2 as S2
 
@@ -79,6 +80,12 @@ NOW = {
     "row": [("clench", "Have them all take hold")],
     "tip": [("now", "Have a cart in")],
 }
+# what each of them is at (staff.py Tend, staff2.py Ways), as somebody sees it who only has a lens
+DOING = {"lever": "has a hand on a lever", "watch": "watching", "taunt": "talking to somebody who cannot leave", "prod": "prodding somebody", "toy": "has hold of somebody's foot", "gossip": "talking behind a hand", "visitor": "has seen a visitor",
+         "round": "going round", "sweep": "sweeping", "mock": "doing an impression of somebody", "fire": "looking into the fire", "knock": "knocking on a cube", "polish": "polishing somebody", "rite": "standing very still", "run_it": "running the house",
+         "tannoy": "speaking to all of them", "judge": "judging", "shovel": "shovelling", "dangle": "hanging over somebody", "swing": "crossing overhead", "snip": "snipping", "whet": "whetting its shears", "haul": "carrying limbs", "toss": "throwing limbs",
+         "peer": "looking into somebody's eye", "words": "taking down last words", "read_out": "reading them out", "prowl": "on the prowl", "bark": "barking at somebody", "sniff": "has found somebody", "conduct": "conducting", "glean": "picking up what fell",
+         "pester": "pulling at somebody's toes", "try_on": "trying on a face", "fit_one": "fitting a face", "horn": "sounding the horn", "chalk": "writing on the slate"}
 LEVELS = [(24, "T", "The top of the house"), (12, "M", "The upper floor"), (0, "G", "The street"), (-12, "F", "The fire")]
 SHORT = {"basic": "b", "fembot": "f", "nandroid": "n", "labor": "l", "tracked": "t", "errand": "o"}
 
@@ -146,7 +153,7 @@ class Desk:
         ed = [{"id": e["id"], "k": e["k"], "v": e["v"], "a": e.get("a"), "b": e.get("b"), "pts": [[round(v, 1) for v in q] for q in e["pts"]]} for e in L.ed.values() if not e.get("hide")]
         cams = [[n, [round(v, 2) for v in p.pl.p(*e)], [round(v, 2) for v in p.pl.p(*t)]] for n, e, t in getattr(L, "cams", ())]
         return {"t": "plant_desk", "a": "open", "key": p.key, "name": p.name, "w": L.w, "d": L.d, "rot": p.pl.rot, "org": [round(v, 2) for v in p.pl.p(0, 0, 0)], "st": st, "ed": ed, "cams": cams, "levels": [q for q in LEVELS if q[0] in L.levels()],
-                "said": S2.SAID, "wares": {k: v[2] for k, v in S2.WARES.items()}, "beats": {b[0]: b[3] if len(b) > 3 else b[0] for b in BEATS.get(L.name, ())}, "void": list(getattr(L, "void", ())), "pod": list(getattr(L, "podc", ()) or ())}
+                "said": S2.SAID, "wares": {k: v[2] for k, v in S2.WARES.items()}, "beats": {b[0]: b[3] if len(b) > 3 else b[0] for b in BEATS.get(L.name, ())}, "void": list(getattr(L, "void", ())), "pod": list(GR.POD) if L.name == "grand" else []}
 
     def live(self, p):
         now = self.m.now()
@@ -163,7 +170,7 @@ class Desk:
             sm = self.m.mgr.index.get(aid) or {}
             units.append([c["id"], sm.get("first") or c.get("nm"), SHORT.get(sm.get("acls"), "b"), c.get("grade") or "", c["at"][1] if len(c["at"]) > 1 else "", 1 if c.get("by") == self.s.player.id else 0, "free" if c.get("spare") else c.get("fate") or "", 1 if c.get("bare") else 0, c["k"]])
         out = {"t": "plant_desk", "a": "live", "key": p.key, "run": p.run, "st": st, "units": units, "sp": p.sp, "count": p.count_, "judge": p.judge, "rate": getattr(p, "rate", 1.0), "steam": round(getattr(p, "steam", 1.0), 2),
-               "routes": getattr(p, "routes", {}), "orders": getattr(p, "orders", {}), "wares": getattr(p, "wares", {}), "stock": p.stock, "log": [[round(now - t, 1), k, w] for t, k, w in list(p.log)[-40:]], "staff": self.staff(p), "ask": self.asking(p),
+               "routes": getattr(p, "routes", {}), "orders": getattr(p, "orders", {}), "wares": getattr(p, "wares", {}), "stock": p.stock, "log": [[round(now - t, 1), k, w, round(t, 1)] for t, k, w in list(p.log)[-40:]], "staff": self.staff(p), "ask": self.asking(p),
                "calls": getattr(p, "calls", [])[-4:]}
         self.s.app.broadcast(out)
 
@@ -215,7 +222,8 @@ class Desk:
             x, h, z = p.pl.back(*n.pos)
             br = self.s.npcs.brains.get(n.id)
             cur = getattr(br, "current", None)
-            out.append([n.id, n.d["first"], n.ad["works"][1], round(x, 1), round(h, 1), round(z, 1), getattr(cur, "label", "") or "", n.label()])
+            what = DOING.get(getattr(cur, "at_", None) or "") or getattr(cur, "label", "") or ""
+            out.append([n.id, n.d["first"], n.ad["works"][1], round(x, 1), round(h, 1), round(z, 1), what, n.label()])
         return out
 
     def asking(self, p):
