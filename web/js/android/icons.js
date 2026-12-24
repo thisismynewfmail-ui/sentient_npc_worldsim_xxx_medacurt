@@ -6,6 +6,7 @@ import { androidMaterial } from './mat.js';
 import { still } from '../portrait.js';
 import { setLookIcons, setBlockPictures } from '../sprites.js';
 import { stand, KINDS } from './machines.js';
+import { Device, DEV } from './dev/index.js';
 
 const done = new Map();
 const HOLD = { torso: [2.72, 0.12, 0], head: [2.62, 0.1, 0], l_arm: [2.5, 0.05, 0.62], r_arm: [3.7, 0.05, -0.62], l_leg: [2.4, 0.05, 0.5], r_leg: [3.8, 0.05, -0.5] };      // how each is held up to be looked at
@@ -54,6 +55,7 @@ setLookIcons((inst) => (inst.look && !inst.rig ? partCanvas(inst.look, inst.body
 // the machines, the bins, the pods as things in a pack (blocks that are drawn by fixtures.js have no cube to show)
 const SHOWN = { limb_bin: ['n.3.la.3.777777700000', 'b.4.ra.3.777777700000', 'f.7.la.2.777777700000', 'l.2.ra.3.777777700000'], limb_heap: ['b.9.ll.2.777777700000', 'n.6.ra.2.777777700000', 'f.2.rl.1.777777700000'], body_stand: ['n.2.t.4.777777700000+n.2.la.4.777777700000'] };
 setBlockPictures((name) => {
+  if (DEV[name]) { warm(); const D = new Device(name, { seed: 3, raw: true }); for (let i = 0; i < 6; i++) { D.step(0.1, { light: 1, torch: 0, on: 1, level: 0.5, d: 3 }); } for (const f of D.fxs) if (!f.isMesh || !f.material.isMeshBasicMaterial) D.group.remove(f); D.group.updateMatrixWorld(true); const low = []; D.R.in.traverse((q) => { if (q.isMesh && q.matrixWorld.elements[13] < -0.2) low.push(q); }); for (const q of low) q.removeFromParent(); const c = still(D.group, { w: 96, h: 96, fit: 0.95, yaw: Math.PI - 0.62, pitch: 0.3 }); D.dispose(); return c; }
   if (!KINDS.includes(name)) return null; warm(); const m = stand(name, { seed: 3, items: SHOWN[name] || [], wear: 0.05 }); if (!m) return null; m.step(0.01, { light: 1 });
   const c = still(m.group, { w: 96, h: 96, fit: 0.95, yaw: Math.PI - 0.62, pitch: 0.42 }); m.dispose(); return c;
 });

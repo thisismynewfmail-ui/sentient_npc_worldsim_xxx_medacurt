@@ -6,4 +6,5 @@ import './town.js';
 import './town2.js';
 import './house.js';
 import './house2.js';
-export { Device, DEV, FX, PX, HEAT, HOT, forget } from './device.js';
+import './stands.js';
+export { Device, DEV, NECK, FX, PX, HEAT, HOT, forget } from './device.js';

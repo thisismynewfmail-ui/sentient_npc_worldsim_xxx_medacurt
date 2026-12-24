@@ -32,7 +32,7 @@ export class Androids {
   onPlant(m) {
     if (!this.game.scene) return; let p = this.plants.get(m.key);
     if (m.a === 'full') { if (p) p.dispose(); try { this.plants.set(m.key, new PlantView(this.game, m)); } catch (e) { console.error('a plant:', e); this.plants.delete(m.key); } }
-    else if (!p) return; else if (m.a === 'ev') p.onEv(m.ev); else if (m.a === 'mv') p.onMv(m.l); else if (m.a === 'gone') { p.dispose(); this.plants.delete(m.key); }
+    else if (!p) return; else if (m.a === 'ev') p.onEv(m.ev); else if (m.a === 'mv') p.onMv(m.l, m.r); else if (m.a === 'gone') { p.dispose(); this.plants.delete(m.key); }
   }
   _plants(dt) { let air = null; for (const p of this.plants.values()) { try { p.update(dt); } catch (e) { p.fail('a frame', e); } if (p.air.k > (air ? air.k : 0)) air = p.air; } this.air = air; }
   // somebody on a hook, a belt, a shelf: [x, y, z, how tall, how wide, are they to be seen], from their snapshot's ad.pl

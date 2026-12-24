@@ -3,7 +3,7 @@
 import { Arm, Cue, G, M, HOTC, keys, lerp, clamp, smooth, seeded, TAU, PAT, KIND, fin, withPat, U } from './rig.js';
 import * as FX from './fx.js';
 
-const m = (v) => v * 16, NECK = m(2.92);
+const m = (v) => v * 16, NECK = m(2.92), mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
 // ================================================================================================ the arbiter
 const arbiter = {
@@ -24,61 +24,28 @@ const arbiter = {
     S.arms = [[-26, 60, 4], [16, 42, 30], [22, 150, -12], [-22, 40, -28]].map((p, i) => new Arm(R, 'a' + i, '', p, { L1: [52, 50, 54, 44][i], L2: [50, 48, 52, 42][i], T: 17, h: 10, r: 4.6, tool: i === 1 ? 'claw3' : 'claw4', seed: 40 + i, rest: [[-50, 90, -20], [40, 80, 40], [40, 190, -40], [-44, 70, -46]][i], bend: -1 })); R.lamp('w', 'base', [0, 0, 0], (L) => { for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * TAU; L.ball(Math.sin(a) * 26.5, 238, Math.cos(a) * 26.5, 1.8, M.glow(i % 2 ? HOTC.red : HOTC.amber)); } }); S.look = [0, 60, -60]; S.lid = 0.3; S.said = null;
   },
   step(S, dt, run) {
-    const { R, n } = S; let see = null, wide = 0.45;
-    S.arms.forEach((A, i) => {
-      const r = S.runs.find((q) => +String(q.name).slice(-1) === i), T = r && S.tok(r); if (!T) { const q = [[-50, 84, -26], [40, 74, 44], [42, 180, -44], [-46, 62, -48]][i]; A.to(q[0] + Math.sin(S.t * 0.5 + i) * 5, q[1] + Math.sin(S.t * 0.7 + i * 2) * 6, q[2] + Math.cos(S.t * 0.4 + i) * 5, 2).aim(Math.sin(S.t * 0.3 + i) * 0.3, -1, 0).grip(0.4 + 0.4 * Math.sin(S.t * 1.1 + i * 1.7)); return; }
-      const c = r.cue, t = r.t, a = c.t('take'), u = c.t('up'), l = c.t('look'), s = c.t('say'), p = c.t('place'), way = String(r.name).split('_')[1], P0 = S.port(r.port), P1 = S.E(T.d.to || c.arg('say') || 'tr').p, big = T.obj.big, rail = i === 0 || i === 2, H = (big ? T.obj.neck : T.obj.h) / U, from = big && rail ? [P0[0], P0[1] - m(0.78), P0[2]] : [P0[0], P0[1] + H * 0.8, P0[2]], eye = [[-22, 146, -42], [20, 128, -44], [26, 168, -46], [-24, 120, -46]][i];
-      const to = big && ['ru', 'rf', 'w'].includes(T.d.to) ? [P1[0], P1[1] - m(0.78), P1[2]] : [P1[0], P1[1] + H * 0.8, P1[2]], k1 = c.k(t, a, l), k2 = c.k(t, s + 0.2, p), arc = (k) => Math.sin(k * Math.PI) * 14, pos = t < s + 0.2 ? [lerp(from[0], eye[0], k1), lerp(from[1], eye[1], k1) + arc(k1), lerp(from[2], eye[2], k1)] : [lerp(eye[0], to[0], k2), lerp(eye[1], to[1], k2) + arc(k2), lerp(eye[2], to[2], k2)];
-      // turned over in front of it: once round; or shaken; or let slip, and caught
-      const turn = way === 'long' ? TAU * 2 : TAU, ry = Math.PI + turn * c.k(t, l - 0.4, s + 0.3), shk = way === 'shake' ? c.bump(t, l + 0.2, l + 0.8, 0.12) * Math.sin(t * 40) * 3 : 0, slip = way === 'drop' ? c.bump(t, u, u + 0.28, 0.16) * 12 : 0; pos[0] += shk; pos[1] -= slip; if (shk) T.obj.jolt(dt * 4);
-      if (t < a - 0.05) { if (big && rail) S.hang(T, [P0[0], P0[1] - m(0.78), P0[2]], { ry: S.railYaw(r.port) }); else S.put(T, [P0[0], P0[1], P0[2]], { ry: 0, mode: big ? 'lie' : 'sit' }); } else if (t < p + 0.25) { if (big) S.hang(T, pos, { ry, fear: 1, swing: 0.5 }); else S.put(T, [pos[0], pos[1] - H * 0.8, pos[2]], { ry, mode: 'sit', fear: 1 }); } else if (big && T.d.hung) S.hang(T, to, { ry: S.railYaw(T.d.to, 0) }); else S.put(T, [to[0], to[1] - H * 0.8, to[2]], { ry: 0, mode: big ? 'lie' : 'sit' });
-      const go = t < a ? from : pos; A.to(go[0], go[1] + (big ? 2 : 1.5), go[2], t < a ? 7 : 20).aim(0, -1, t > a ? 0 : -0.1).grip(t > a - 0.1 && t < p + 0.1 ? 0.92 : 0).twist(t > a ? ry : 0); if (t > p + 0.35) A.to(to[0] * 0.8, to[1] + 22, to[2] * 0.8 - 4, 5).grip(0);
-      if (t > a && t < p) { see = pos; wide = t > l - 0.3 && t < s ? 1 : 0.6; if (t > s - 0.05 && t < s + 0.12) wide = 0; }
-    });
+    const { R, n } = S; let see = null, wide = 0.45; const busy = new Set(), eye = R.at('eye', [0, 0, 0], S.v1), ex = [eye.x, eye.y, eye.z];
+    for (const r of S.runs) {
+      const i = +String(r.name).slice(-1), T = S.tok(r), A = S.arms[i]; if (!T || !A) continue; const c = r.cue, t = r.t, a = c.t('take'), u = c.t('up'), l = c.t('look'), s = c.t('say'), ps = c.has('pass') ? c.t('pass') : 1e9, p = c.t('place'), way = String(r.name).split('_')[1], to = T.d.to || c.arg('say') || 'tr', C = T.obj, body = C.big || C.torso, P0 = S.port(r.port), e1 = S.E(to).p, rail = i === 0, hung = body && ['ru', 'rf', 'x'].includes(to), top = [[-22, 146, -44], [20, 126, -46]][i] || [0, 140, -46], ry0 = S.railYaw(r.port), ry1 = S.railYaw(to, 0); busy.add(A);
+      const from = rail && body ? [P0[0], P0[1] - m(0.78), P0[2]] : P0, dest = hung ? [e1[0], e1[1] - m(0.78), e1[2]] : e1, look = Math.atan2(-(ex[0] - top[0]), -(ex[2] - top[2])), full = Math.PI * 2 * (way === 'long' ? 2 : 1) * (r.seed % 2 ? 1 : -1), arc = (k, h) => Math.sin(clamp(k) * Math.PI) * h, near = (x) => x + Math.round((ry0 - x) / TAU) * TAU, ryE = r.ryE ?? (r.ryE = near(look)), ryZ = r.ryZ !== undefined && r.to === to ? r.ryZ : (r.to = to, r.ryZ = near(ry1) + full + (Math.abs(near(ry1) - ryE) > Math.PI ? Math.sign(ryE - near(ry1)) * TAU : 0));
+      const shk = way === 'shake' ? c.bump(t, l + 0.2, l + 0.9, 0.12) * Math.sin(t * 38) * 3.2 : 0, fall = way === 'drop' ? clamp((t - u) / 0.3) : 0, slip = way === 'drop' && t > u ? (t < u + 0.3 ? fall * fall * 15 : 15 * (1 - smooth((t - u - 0.36) / 0.55))) : 0; if (shk) C.jolt(dt * 4);
+      const kt = c.k(t, a + 0.1, u), kr = c.k(t, l - 0.35, s + 0.15), k2 = ps < 1e8 ? c.k(t, ps + 0.5, p) : c.k(t, s + 0.25, p), pos = t < s + 0.2 ? mix3(from, top, kt) : mix3(top, dest, k2), ry = t < s + 0.2 ? lerp(ry0, ryE, kt) + full * kr : lerp(ryE + full, ryZ, k2); pos[1] += t < s ? arc(kt, 12) : arc(k2, 10); pos[0] += shk; pos[1] -= slip;
+      // (off the belt and up; up off the hook; or down on the belt that it goes on by)
+      let ring = pos; const st = { ry, fear: 1, near: 1, look: t > u - 0.4 && t < s + 0.4 ? S.world(ex) : undefined, expr: T.d.k === 'unit' ? [slip > 1 ? 'scream' : t > s ? 'scared' : 'worried', 1] : undefined }; if (rail && body && t < a) S.hang(T, from, { ry: ry0, near: 1, fear: 0.9 }); else if (!rail && t < u) ring = S.sling(T, pos, c.k(t, a, a + 0.85), { p: P0, ry: ry0 }, st); else if (!hung && t > p - 0.95) ring = S.sling(T, pos, 1 - c.k(t, p - 0.95, p), { p: dest, ry: ry1 }, st); else if (body) S.hang(T, pos, { ...st, hook: t > p - 0.05, swing: t > p ? 1 : 0.55 }); else ring = S.sling(T, pos, 1, { p: dest, ry: ry1 }, st);
+      const y0 = body ? 1.6 : 0.6; if (t < a) A.by(from[0], from[1] + (rail || !body ? (body ? 1.6 : C.h / U * 0.8) : 3), from[2], a - t, 'tk' + r.seed, 10).aim(0, -1, -0.05).grip(0); else if (t < p && !(t > ps + 0.3)) { const k = slip > 1 && t < u + 0.34 ? 11 : 70; A.to(ring[0], ring[1] + y0, ring[2], k).aim(0, -1, 0).grip(slip > 0.4 && t < u + 0.3 ? 0.25 : 0.94).twist(ry); }
+      // (and up: one gives them to the other, and for a moment both have them)
+      if (ps < 1e8) { const B = S.arms[2]; busy.add(B); const d = [2.2, 4.5, 1]; if (t < ps) B.by(top[0] + d[0], top[1] + d[1], top[2] + d[2], ps - t, 'ps' + r.seed, 14).aim(-0.2, -1, -0.12).grip(0); else if (t < p) B.to(ring[0] + d[0] * (1 - k2), ring[1] + lerp(d[1], 1.6, k2), ring[2] + d[2] * (1 - k2), 70).aim(-0.2 * (1 - k2), -1, -0.12 * (1 - k2)).grip(0.94).twist(ry); else B.to(dest[0] + 2, dest[1] + 26, dest[2] + 10, 5).grip(0); if (t > ps + 0.3) A.to(top[0] - 20, top[1] - 20, top[2] + 22, 4).aim(0.2, -1, 0).grip(0.1); }
+      if (t > p && !(ps < 1e8)) A.to(dest[0] * 0.85, dest[1] + 26, dest[2] * 0.85 - 3, 5).aim(0, -1, 0).grip(0);
+      // a fourth, that is only curious: lifts a chin, turns a wrist over
+      const D = S.arms[3]; if (body && C.m && t > u && t < s + 0.2 && !busy.has(D)) { busy.add(D); const q = kr < 0.5 && C.m.j.head.visible ? S.at(T, 'head', [0, 0.4, -2.4]) : C.m.arm[r.seed % 2 ? 'L' : 'R'] ? S.at(T, r.seed % 2 ? 'handL' : 'handR') : S.at(T, 'chest', [0, 2, -2]), d = Math.hypot(q[0] + 22, q[1] - 50, q[2] + 28); if (d < 98) D.to(q[0], q[1] - (kr < 0.5 ? 0.6 : 0), q[2], 9).aim(0.25, kr < 0.5 ? 0.35 : -0.5, 0.75).grip(0.35 + 0.35 * Math.sin(t * 6)); else busy.delete(D); }
+      if (t > a && t < p + 0.3) { see = ring; wide = t > l - 0.3 && t < s ? 1 : 0.6; if (t > s - 0.05 && t < s + 0.12) wide = 0; }
+    }
+    S.arms.forEach((A, i) => { if (busy.has(A)) return; const q = [[-50, 84, -26], [40, 74, 44], [42, 180, -44], [-46, 62, -48]][i]; A.to(q[0] + Math.sin(S.t * 0.5 + i) * 5, q[1] + Math.sin(S.t * 0.7 + i * 2) * 6, q[2] + Math.cos(S.t * 0.4 + i) * 5, 2).aim(Math.sin(S.t * 0.3 + i) * 0.3, -1, 0).grip(0.4 + 0.4 * Math.sin(S.t * 1.1 + i * 1.7)); });
     // the eye goes to whoever it is
     const L = S.look, g = see || [Math.sin(S.t * 0.37) * 60, 70 + Math.sin(S.t * 0.61) * 40, -80 + Math.sin(S.t * 0.23) * 30]; for (let i = 0; i < 3; i++) L[i] += (g[i] - L[i]) * (1 - Math.exp(-dt * (see ? 6 : 1.6))); n.st1.rotation.x = -1.1 + clamp((L[1] - 120) / 200, -0.4, 0.5) + Math.sin(S.t * 0.8) * 0.05; n.st0.rotation.y = clamp(-Math.atan2(L[0], -(L[2] + 16)) * 0.5, -0.9, 0.9); n.st2.rotation.x = 0.5 - n.st1.rotation.x * 0.4 - 0.3;
     const e = R.at('eye', [0, 0, 0], S.v1), d = S.v2.set(L[0] - e.x, L[1] - e.y, L[2] - e.z).normalize(); S.face(n.eye, d); S.lid += (wide - S.lid) * (1 - Math.exp(-dt * (wide === 0 ? 30 : 9))); for (let i = 0; i < 6; i++) n['lid' + i].rotation.x = lerp(0.04, -1.25, S.lid * S.on); S.pup.scale.setScalar(0.7 + 0.5 * (1 - S.lid) + 0.05 * Math.sin(S.t * 9)); R.lit('pup', 0.3 + 0.7 * S.on); S.beam.visible = !!see && S.lid > 0.7; if (S.beam.visible) { S.beam.position.copy(S.world([e.x + d.x * 13, e.y + d.y * 13, e.z + d.z * 13])); S.point(S.beam, d); } R.lit('w', 0.5 + 0.5 * Math.sin(S.t * 2));
   },
-  beat(S, run, what) { const T = S.tok(run); if (what === 'take') { S.sound('clamp', 1); if (T) T.obj.jolt(0.7); } else if (what === 'up') S.sound('servo', 1); else if (what === 'look') S.sound('iris', 0.8); else if (what === 'say') { S.sound('shutterclick', 0.9); S.sound('horn', 0.4); } else if (what === 'place') S.sound('clank', 0.8); },
-};
-
-// ================================================================================================ the unmaking frame
-const JOINT = { l_arm: [-0.2, 0.93], r_arm: [0.2, 0.93], l_leg: [-0.1, 0.5], r_leg: [0.1, 0.5] };       // where each comes off, as shares of the way from sole to neck
-const unmaker = {
-  make(S) {
-    const { R } = S; R.node('base', '', [0, 0, 0], (K) => {
-      G.floor(K, 110, 110, { f: M.plate }); G.drain(K, 0, 0, 40, 40); for (const a of [-1, 1]) for (const b of [-1, 1]) { K.box(a * 46, 12, b * 46, 18, 24, 18, M.iron, { ch: 1.6 }); K.box(a * 46, 25, b * 46, 14, 2, 14, M.haz, { ch: 0.3 }); }
-      for (const s of [-1, 1]) { G.post(K, s * 48, 0, 0, 98, 10, M.rust, { haz: 18 }); G.spine(K, [s * 42, 6, 6], [s * 42, 94, 6], 3, 0); G.loom(K, [s * 46, 92, 8], [s * 46, 10, 10], 5, 0.7, { sag: 0, w: 4, seed: 7 + s }); } G.beam(K, [-54, 100, 0], [54, 100, 0], 11, M.rust, { ribs: 9 }); K.lathe([[92, 20], [86, 24], [82, 20]], M.iron, { cap: true, sides: 12 });
-      // trays, with the shape of what goes in each cut into them
-      for (const s of [-1, 1]) { K.box(s * 26, 13, -44, 26, 3, 14, M.dull, { ch: 0.5 }); K.rod([s * 26, 1, -44], [s * 26, 12, -44], 2, M.iron); K.box(s * 26, 14.8, -44, 20, 0.4, 4, M.black, { ch: 0 }); } K.box(0, 16, 44, 24, 3, 12, M.dull, { ch: 0.5 }); K.rod([0, 1, 44], [0, 15, 44], 2, M.iron);
-    });
-    // a ring over them with lamps in it; it goes round to whichever joint is next
-    R.node('halo', '', [0, 82, 0], (K) => { K.ring(0, 0, 0, 23, 1.8, M.steel); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; K.lathe([[1, 2], [-1, 2.8]].map(([y, r]) => [y, r, r, Math.sin(a) * 23, Math.cos(a) * 23]), M.iron, { cap: true }); } }); R.lamp('lamps', 'halo', [0, -1.4, 0], (L) => { for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; L.disc(Math.sin(a) * 23, 0, Math.cos(a) * 23, 2.2, M.glow('#ffe6c0'), { r: [Math.PI / 2, 0, 0], th: 0.4 }); } });
-    // two hold, two take off: one with a driver, one with a saw
-    S.arms = [[-1, -1, 'claw3'], [1, -1, 'claw3'], [-1, 1, 'jaws'], [1, 1, 'saw']].map(([a, b, tool], i) => new Arm(R, 'a' + i, '', [a * 46, 25, b * 46], { L1: 44, L2: 42, T: i === 3 ? 17 : 14, h: 9, r: 4, tool, seed: 50 + i, rest: [a * 30, 60, b * 30], bend: -1 })); S.sp = S.add(FX.sparks(70, { speed: 2.6, spread: 1.4, life: 0.6 })); S.cone = S.add(FX.cone(3.6, 0.9, 1.8, 0xffe0b0, 0.14)); S.cone.position.copy(S.world([0, 80, 0])); S.drip = S.add(FX.sparks(20, { color: 0x3fb8a8, speed: 0.3, spread: 0.4, life: 0.8, size: 0.035 }));
-  },
-  step(S, dt, run) {
-    const { n } = S, T = run && S.tok(run), c = run && run.cue, t = run ? run.t : 0; let spark = 0, sp = [0, 40, 0], halo = S.t * 0.2;
-    if (T) {
-      const unit = T.d.k === 'unit', H = T.obj.neck / U, foot = NECK - H, offs = c.all('off'), lays = c.all('lay'), hd = c.t('head'), lh = c.t('lay_head'), bd = c.t('body'), held = S.toks((x) => x.at[0] === 's' && x.at[1] === S.id && x.at[2] === 'held'), trunk = held.find((x) => x.at[3] === 'torso'), quick = String(run.name).startsWith('quick');
-      // whoever it is hangs in the middle, turned to whatever is next, till there is only the head: then that goes up, and over
-      let next = offs.findIndex(([u]) => t < u + 0.4); if (next < 0) next = offs.length - 1; const slot = offs[next] && offs[next][1], face = Math.PI + (slot ? { l_arm: 0.5, r_arm: -0.5, l_leg: 0.26, r_leg: -0.26 }[slot] : 0); S.ry = lerp(S.ry ?? Math.PI, face, Math.min(1, dt * 3));
-      if (unit && t < hd) S.hang(T, [0, NECK, 0], { ry: S.ry, fear: 1, mode: 'held', arms: [0.35 + Math.sin(t * 6) * 0.08, 1.25, 0.2, 0.35 - Math.sin(t * 5) * 0.08, 1.25, 0.2], legs: [0.12, -0.12, 0.12, -0.12], swing: 0.3 }); else if (unit) { const k = c.k(t, hd, hd + 0.7), q = c.k(t, hd + 0.8, lh); S.put(T, [0, lerp(NECK, 40, q) + 10 * k * (1 - q), lerp(0, 49, q)], { ry: Math.PI + q * 0.8, mode: 'sit', fear: 1 }); } else if (T.d.k === 'part' && t < bd) S.hang(T, [0, NECK, 0], { ry: S.ry });
-      if (trunk) { const q = c.k(t, bd - 0.7, bd), P1 = S.E('u4').p; S.put(trunk, [lerp(0, P1[0] - 8, q), lerp(NECK - 12 / 16 * 1, P1[1], q), lerp(0, P1[2], q)], { ry: S.ry + q * 1.57, mode: q > 0.6 ? 'lie' : 'hang' }); }
-      // each limb: a grip on it, the driver at the joint, a quarter turn, and off it comes; then over to its belt
-      offs.forEach(([u, s], j) => {
-        const lay = (lays.find(([, q]) => q === s) || [u + 1])[0], part = held.find((x) => x.at[3] === s), si = s[0] === 'l' ? -1 : 1, J = JOINT[s], arm = s.endsWith('arm'), cr = Math.cos(S.ry - Math.PI), sr = Math.sin(S.ry - Math.PI), w = si * (arm ? 4.4 : 1.8), jp = [-w * cr, foot + H * J[1], w * sr], hp = arm ? [jp[0] - si * 9 * cr, jp[1] - 1, jp[2] + si * 9 * sr] : [jp[0], jp[1] - 13, jp[2]], G1 = S.arms[jp[0] < 0 ? 0 : 1], G2 = S.arms[j % 2 && !quick ? 2 : 3], from = u - (quick ? 1.0 : 1.7), P1 = S.E(part && part.d.grade > 'C' ? 'u2' : 'u1').p, out = [P1[0], P1[1] + 4, P1[2] + 3];
-        if (t > from && t < lay + 0.3) {
-          const k = c.k(t, u, lay); if (t < u) { G1.to(hp[0], hp[1], hp[2], 8).aim(si * cr * (arm ? 0.6 : 0.8), -0.3, 0.4).grip(t > u - 0.5 ? 0.9 : 0); G2.to(jp[0], jp[1] + 0.5, jp[2] + 1, 9).aim(-jp[0] * 0.1, -0.5, -0.7).grip(t > u - 0.75 ? 1 : 0.1); if (t > u - 0.75) { spark = 1; sp = jp; if (T.obj) T.obj.jolt(dt * 2.4); } } else { const p = [lerp(hp[0], out[0], k), lerp(hp[1], out[1], k) + Math.sin(k * Math.PI) * 10, lerp(hp[2], out[2], k)]; G1.to(p[0], p[1] + 2, p[2], 16).aim(0, -1, -0.1).grip(t < lay ? 0.9 : 0); if (part) S.put(part, [p[0], p[1] - 1, p[2]], { ry: S.ry + k * 2.4, rx: lerp(arm ? 0 : 0, 0, k), rz: lerp(arm ? si * 1.25 : 0, 0, k), mode: k > 0.75 ? 'lie' : 'raw' }); G2.to(jp[0] * 2.2, jp[1] + 14, 24, 5).grip(0.1); }
-        }
-      });
-      const seize = c.bump(t, c.t('seize'), offs.length ? offs[0][0] - 1.8 : c.t('seize') + 0.6, 0.4); if (seize > 0.05) S.arms.slice(0, 2).forEach((A, i) => { const s = i ? 1 : -1; A.to(s * 7, foot + H * 0.55, -3, 8).aim(-s, -0.2, 0.3).grip(0.8 * seize); });
-      const upTo = offs.length ? lays[lays.length - 1][0] + 0.2 : c.t('seize') + 0.6; if (t > upTo) { const A = S.arms[0], B = S.arms[1]; if (unit && t < lh + 0.2) { const q = T.obj.g.position, p = S.local(q); A.to(p[0] - 2, p[1] + 8, p[2], 10).aim(0.3, -1, 0).grip(t > hd - 0.3 ? 0.85 : 0); if (t > hd - 0.9 && t < hd + 0.1) { spark = 1; sp = [0, NECK, -3]; S.arms[3].to(1, NECK - 1, -4, 8).aim(-0.2, -0.3, 0.9).grip(1); } } else A.to(-30, 58, -26, 4).grip(0.1); if (t < bd) B.to(3, NECK - 14, -5, 8).aim(-0.4, -0.3, 0.8).grip(t > hd - 0.5 ? 0.9 : 0.2); }
-      halo = slot ? { l_arm: 0.6, r_arm: -0.6, l_leg: 0.2, r_leg: -0.2 }[slot] : 0; S.drip.k = offs.some(([u]) => t > u && t < u + 3) ? 0.7 : 0; S.drip.at(S.world([0, foot + H * 0.55, 0]), S.dir([0, -1, 0]));
-    } else { S.drip.k = 0; S.arms.forEach((A, i) => { const a = i % 2 ? 1 : -1, b = i < 2 ? -1 : 1; A.to(a * (27 + Math.sin(S.t * 0.5 + i) * 5), 58 + Math.sin(S.t * 0.8 + i * 2) * 6, b * (26 + Math.cos(S.t * 0.6 + i) * 5), 2).aim(-a * 0.3, -1, 0).grip(i === 3 ? 0 : 0.4 + 0.4 * Math.sin(S.t * 1.4 + i)); }); }
-    for (const A of S.arms) if (run && !T) A.grip(0); n.halo.rotation.y += (halo - n.halo.rotation.y) * Math.min(1, dt * 3); n.halo.rotation.z = Math.sin(halo) * 0.16; S.sp.k = spark; if (spark) S.sp.at(S.world(sp), S.dir([0.4, 0.2, -1])); S.R.lit('lamps', T ? 1 : 0.35); S.cone.u.uK.value = T ? 0.16 : 0.06;
-  },
-  beat(S, run, what, arg) { if (what === 'seize') S.sound('clamp', 1); else if (what === 'off') { S.sound('snap', 1); S.sound('saw', 0.7, 0.6); const T = S.tok(run); if (T) T.obj.jolt(1.1); S.fire([arg && arg[0] === 'l' ? 6 : -6, arg && arg.endsWith('arm') ? 44 : 30, -3], 14, 1); } else if (what === 'lay') S.sound('clatter', 0.7); else if (what === 'head') { S.sound('winch', 0.6); S.sound('snap', 1); S.fire([0, NECK, -3], 16, 1); } else if (what === 'body') S.sound('thud', 1); },
+  beat(S, run, what) { const T = S.tok(run); if (what === 'take') { S.sound('clamp', 1); if (T) T.obj.jolt(0.7); } else if (what === 'up') S.sound('servo', 1); else if (what === 'look') S.sound('iris', 0.8); else if (what === 'say') { S.sound('shutterclick', 0.9); S.sound('horn', 0.4); } else if (what === 'pass') { S.sound('clamp', 1); if (T) T.obj.jolt(0.8); } else if (what === 'place') S.sound('clank', 0.8); },
 };
 
 // ================================================================================================ the harness puller
@@ -144,5 +111,5 @@ const mains = {
   beat() {},
 };
 
-export default { arbiter, unmaker, gutter, points, vault, mains };
+export default { arbiter, gutter, points, vault, mains };
 void keys; void seeded; void Cue; void U;

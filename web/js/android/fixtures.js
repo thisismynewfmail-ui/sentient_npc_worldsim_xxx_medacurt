@@ -1,4 +1,4 @@
-// Where the androids' machines stand in the running world (machines.js makes them; the server's side: sentient/androids/machines.py,
+// Where the androids' machines stand in the running world (dev/ makes them, machines.js the bins and heaps; the server's side: sentient/androids/machines.py,
 // works.py).  The chunk mesher leaves these blocks out ("furniture": "amount"); each one near the camera is built here from its block,
 // its facing (the block's meta) and its tile:
 //
@@ -15,14 +15,11 @@ import * as THREE from 'three';
 import { clamp } from '../util.js';
 import { build, stand, free } from './machines.js';
 import { loose } from './model.js';
-import { Device, DEV, FX, PX, HEAT, forget } from './dev/index.js';
+import { Device, DEV, NECK, FX, PX, HEAT, forget } from './dev/index.js';
 import { litBy } from './mat.js';
 import { WORLD_H } from '../shapes.js';
-import { parseLook, KEYS } from './designs.js';
 
 const H = WORLD_H, NEAR = 58, FAR = 70, KEEP = 56;               // metres: built within NEAR of the camera, freed past FAR; so many shapes kept
-// the ones that are fitted to the head that is in them: a band at its brow, hooks at its lids (dark.js)
-const SHAPED = new Set(['head_merry', 'head_proxy', 'head_dreamer', 'head_overseer', 'head_litany', 'head_judge', 'head_saint', 'head_loyal', 'head_threnody', 'head_knell', 'head_planter', 'head_switch', 'head_numbers']);
 const STATIONS = ['assembly_cradle', 'android_desk', 'recycler_press'];
 const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];               // which way each facing looks (blocks.py DIRS)
 const AROUND = [[0, 0, 0], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
@@ -36,7 +33,7 @@ export class Fixtures {
     this.kind = new Map(); this.at = {};
     for (const b of game.reg.blocks) if (b && !String(b.name).startsWith('plant_') && (b.furniture === 'amount' || STATIONS.includes(b.name))) this.kind.set(b.id, b.name);      // (a plant's own are drawn by plant/view.js)
     this.is = new Uint8Array(game.reg.blocks.length); for (const id of this.kind.keys()) this.is[id] = 1;             // (every block of a new chunk is looked up: a table)
-    for (const m of (game.reg.androids || {}).machines || []) this.at[m.k] = m.at;
+    for (const m of (game.reg.androids || {}).machines || []) this.at[m.k] = NECK[m.k] = m.at;
     this.group = new THREE.Group(); this.group.name = 'android-machines'; if (game.scene) game.scene.add(this.group);
     this._onBlock = this._onBlock.bind(this); if (game.world && game.world.listeners) game.world.listeners.push(this._onBlock);
     this._off = game.on ? game.on('chunk', (c) => this.onChunk(c)) : null;
@@ -49,7 +46,7 @@ export class Fixtures {
     if (!f || f.kind !== kind) { if (f) this._remove(f); f = { key, kind, pos: [x, y, z], seed: hash(x, y, z), vis: null, far: 0, light: [1, 0], lt: Math.random() * 0.5 }; this.map.set(key, f); }
     const t = tile && (tile.type === 'amount' || tile.type === 'abin') ? tile : null; f.f = t && Number.isInteger(t.f) && t.type === 'abin' ? t.f & 3 : meta & 3; f.tile = t; f.items = t && t.l || []; if (f.occ && this.who.get(f.occ) === f) this.who.delete(f.occ); f.occ = t && t.occ || null; if (f.occ) this.who.set(f.occ, f); f.on = !t || t.on !== false;
     // (what it is built from: another, and it is built again)
-    const dev = DEV[kind]; f.cls = f.occ && t && t.look && (dev || SHAPED.has(kind)) ? String(t.look)[0] : ''; const want = dev ? [kind, f.occ ? 1 : 0, f.cls].join('|') : [kind, f.seed % 24, f.occ ? 1 : 0, f.cls, f.kind === 'head_plinth' && t && t.look ? parseModel(t.look) : '', f.items.join(',')].join('|');
+    const dev = DEV[kind]; f.cls = f.occ && t && t.look && dev ? String(t.look)[0] : ''; const want = dev ? [kind, f.occ ? 1 : 0, f.cls].join('|') : [kind, f.seed % 24, f.items.join(',')].join('|');
     if (want !== f.want) { f.want = want; f.stale = !!f.vis; }
     return f;
   }
@@ -77,28 +74,28 @@ export class Fixtures {
   // (somebody who is being made: nobody has seen them yet)
   hidden(id) { const t = this.hid.get(id); if (t === undefined) return false; if (performance.now() > t) { this.hid.delete(id); return false; } return true; }
   // the one at a place (or just under it) does what it does
-  work(p) { for (const dy of [0, 1, 2]) { const f = p && this.map.get(Math.floor(p[0]) + ',' + (Math.floor(p[1] + 0.01) - dy) + ',' + Math.floor(p[2])); if (f && f.vis) { f.vis.v.work(); return f; } } return null; }
+  work(p) { for (const dy of [0, 1, 2]) { const f = p && this.map.get(Math.floor(p[0]) + ',' + (Math.floor(p[1] + 0.01) - dy) + ',' + Math.floor(p[2])); if (f && f.vis) { if (f.vis.dev) f.vis.dev.work(); return f; } } return null; }
 
   // ---------------------------------------------------------------- what is drawn
   _shape(f) {
     let b = this.shapes.get(f.want); if (b) { this.shapes.delete(f.want); this.shapes.set(f.want, b); return b; }
-    const t = f.tile || {}; b = build(f.kind, { seed: 1 + f.seed % 24, occ: !!f.occ, cls: f.cls, items: f.items, model: t.look ? parseModel(t.look) : null }); b.refs = 0; this.shapes.set(f.want, b);
+    b = build(f.kind, { seed: 1 + f.seed % 24, items: f.items }); b.refs = 0; this.shapes.set(f.want, b);
     if (this.shapes.size > KEEP) for (const [k, v] of this.shapes) { if (this.shapes.size <= KEEP) break; if (v.refs <= 0 && v !== b) { free(v); this.shapes.delete(k); } }
     return b;
   }
   _build(f) {
     if (DEV[f.kind]) { const [dx, dz] = DIR[f.f], D = new Device(f.kind, { game: this.game, seed: 1 + f.seed, neck: this.at[f.kind], occ: !!f.occ, cls: f.cls, pos: [f.pos[0] + 0.5, f.pos[1], f.pos[2] + 0.5], yaw: Math.atan2(-dx, -dz) }); D.d = f.d ?? 9; this.group.add(D.group); f.vis = { b: null, v: D, dev: D, g: D.group, head: null }; f.stale = false; return; }
     const b = this._shape(f), v = stand(f.kind, { built: b, seed: f.seed, on: f.on }); b.refs++; const g = new THREE.Group(), [dx, dz] = DIR[f.f]; g.position.set(f.pos[0] + 0.5, f.pos[1], f.pos[2] + 0.5); g.rotation.y = Math.atan2(-dx, -dz); g.add(v.group);
-    // (nothing of it moves but what turns: the rest is placed once)
-    const spins = new Set(v.spin); g.traverse((o) => { if (spins.has(o)) return; o.updateMatrix(); o.matrixAutoUpdate = false; }); this.group.add(g); f.vis = { b, v, g, head: null }; f.stale = false;
+    g.traverse((o) => { o.updateMatrix(); o.matrixAutoUpdate = false; });      // (nothing of it moves: placed once)
+    this.group.add(g); f.vis = { b, v, g, head: null }; f.stale = false;
   }
   _drop(f) { const s = f.vis; if (!s) return; f.vis = null; if (s.head) { s.head.dispose(); if (s.head.group.parent) s.head.group.parent.remove(s.head.group); } s.v.dispose(); if (s.b) s.b.refs--; if (s.g.parent) s.g.parent.remove(s.g); }
 
   // whoever is in it, for as long as they are not in this browser's world themselves: a head as it was last seen
   _head(f, near) {
     const s = f.vis, look = f.occ && f.tile && f.tile.look, want = look && near && !(this.game.entities && this.game.entities.map.has(f.occ) && this.game.entities.map.get(f.occ).model) ? look : null;
-    if ((s.head ? s.head.key : null) === want) return; if (s.head) { s.head.dispose(); if (s.head.group.parent) s.head.group.parent.remove(s.head.group); s.head = null; } if (!want) return;
-    const h = loose(want, null, { on: 1 }), at = this.at[f.kind] || [0, 0.3, 0]; if (!h) return; h.key = want; if (s.dev) { this.group.add(h.group); h.group.rotation.order = 'YXZ'; } else { h.group.position.set(at[0], at[1], -at[2]); s.g.add(h.group); } s.head = h; h.update(0.05);
+    if ((s.head ? s.head.key : null) === want) return; if (s.head) { s.head.dispose(); if (s.head.group.parent) s.head.group.parent.remove(s.head.group); s.head = null; } if (!want || !s.dev) return;
+    const h = loose(want, null, { on: 1 }); if (!h) return; h.key = want; this.group.add(h.group); s.head = h; h.update(0.05);
   }
 
   // the light it stands in: the best of its own cell and those round it
@@ -122,7 +119,7 @@ export class Fixtures {
           const D = s.dev, oc = f.kind === 'head_vane' && f.occ && g.entities && g.entities.map.get(f.occ); SPH.center.set(f.pos[0] + 0.5, f.pos[1] + 1.2, f.pos[2] + 0.5); const seen = f.d < 3 || FR.intersectsSphere(SPH); s.g.visible = seen; D.step(dt, { light: L, torch, on, level: f.tile && f.tile.lv || 0, d: f.d, unseen: !seen, real, wind: oc && oc.last ? (oc.last.yaw || 0) - D.yaw : undefined });
           if (s.head) { const h = s.head, q = D.headAt(), x = q.x || {}; h.group.visible = seen && q.show; h.group.position.set(...q.p); h.group.rotation.set(q.r[0], q.r[1], q.r[2], 'YXZ'); h.model.setLight(L, torch); if (f.d < 24 && seen) { D.dress(h.model); h.update(dt, { ad: { f: 'head', m: f.kind, c: 1 }, expr: x.expr || ['neutral', 0], look: x.look ? [x.look.x, x.look.y, x.look.z] : null, speech: x.say ? 1 : 0, uncon: !!x.dark, yaw: q.r[1] }, { worldPos: h.group.position }); } } continue;
         }
-        const oc = f.kind === 'head_vane' && f.occ && this.game.entities && this.game.entities.map.get(f.occ); s.v.step(dt, { light: L, torch, on, level: f.tile && f.tile.lv || 0, wind: oc && oc.last ? (oc.last.yaw || 0) - s.g.rotation.y : undefined }); if (s.head) { s.head.model.setLight(L, torch); if (f.d < 24) s.head.update(dt); }
+        s.v.step(dt, { light: L, torch });
       } catch (e) { this._fail(f.kind, e); if (f.vis) this._drop(f); f.far = 0; this._remove(f); }
     }
     if (!plant) litBy(HEAT, c, dt);
@@ -133,5 +130,3 @@ export class Fixtures {
     for (const f of [...this.map.values()]) this._drop(f); this.map.clear(); for (const b of this.shapes.values()) free(b); this.shapes.clear(); forget(); if (this.group.parent) this.group.parent.remove(this.group); this.game = null;
   }
 }
-// what the card on a plinth says: the model
-function parseModel(look) { const p = parseLook(look); return p && KEYS[p.c] ? String(KEYS[p.c][p.m] || '').replace(/_/g, ' ') : null; }

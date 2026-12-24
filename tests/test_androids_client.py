@@ -8,7 +8,7 @@
   * a head as a thing: on the ground (on it, not over it, however it lies), kicked, in a machine, picked by the crosshair;
   * a limb let go of falls, lies down flat and stays; a head and an armful are held between two hands;
   * in every dress and skirt there is, standing, walking, running, stepping back and aside, her legs stay under the cloth;
-  * every machine builds, with somebody in it and without; a bin shows no more and no less than is in it.
+  * every bin, heap and rail builds, and shows no more and no less than is in it (the machines: test_devices.py).
 
     python3 tests/test_androids_client.py            (Node.js 20 or later; about 25 s)
 """
@@ -169,11 +169,11 @@ MACHINES_JS = HEAD_JS + r"""
 const MA = await import(R + 'js/android/machines.js'), part = (c, m, s, q = 3) => D.lookOf(c, m, s, q), tri = (g) => (g ? g.index.count / 3 : 0);
 out.kinds = {};
 for (const k of MA.KINDS) for (const seed of [1, 6, 11]) for (const occ of [false, true]) {
-  const arms = Array.from({ length: 12 }, (_, i) => part(D.CLASSES[i % 4], i, i % 2 ? 'l_arm' : 'r_arm', 1 + i % 5)), items = !occ ? [] : k === 'limb_bin' || k === 'limb_heap' ? arms : k === 'body_stand' ? [part('fembot', 3, 'torso') + '+' + part('fembot', 3, 'l_leg')] : [];
-  let b; try { b = MA.build(k, { seed, occ, items, model: 'ROSEMARY' }); } catch (e) { note(`${k}: ${e.stack.split('\n').slice(0, 2).join(' ')}`); continue; }
-  let t = 0; for (const g of [...Object.values(b.geos), ...b.moves.map((m) => m.geo)]) { if (!g) continue; t += tri(g); for (const a of ['position', 'normal', 'aCol']) if (!g.attributes[a].array.every(fin)) { note(`${k}: ${a} is not a number`); break; } }
-  const q = out.kinds[k] || (out.kinds[k] = { empty: 0, full: 0, parts: 0, box: null }); q[occ ? 'full' : 'empty'] = Math.max(q[occ ? 'full' : 'empty'], t); q.parts = Math.max(q.parts, tri(b.geos.parts)); const bb = b.geos.base.boundingBox; q.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z].map((v) => +v.toFixed(1));
-  const s = MA.stand(k, { built: b, seed }); for (let i = 0; i < 20; i++) { s.step(0.1, { light: 0.8, torch: 0.2, on: 1 }); if (i === 3) s.work(); } s.dispose(); MA.free(b);
+  const arms = Array.from({ length: 12 }, (_, i) => part(D.CLASSES[i % 4], i, i % 2 ? 'l_arm' : 'r_arm', 1 + i % 5)), items = !occ ? [] : k === 'body_stand' ? [part('fembot', 3, 'torso') + '+' + part('fembot', 3, 'l_arm')] : arms;
+  let b; try { b = MA.build(k, { seed, items }); } catch (e) { note(`${k}: ${e.stack.split('\n').slice(0, 2).join(' ')}`); continue; }
+  let t = 0; for (const g of Object.values(b.geos)) { if (!g) continue; t += tri(g); for (const a of ['position', 'normal', 'aCol']) if (!g.attributes[a].array.every(fin)) { note(`${k}: ${a} is not a number`); break; } }
+  const q = out.kinds[k] || (out.kinds[k] = { empty: 0, full: 0, parts: 0, box: null }); q[occ ? 'full' : 'empty'] = Math.max(q[occ ? 'full' : 'empty'], t); q.parts = Math.max(q.parts, tri(b.geos.parts)); b.geos.base.computeBoundingBox(); const bb = b.geos.base.boundingBox; q.box = [bb.min.x, bb.min.y, bb.min.z, bb.max.x, bb.max.y, bb.max.z].map((v) => +v.toFixed(1));
+  const s = MA.stand(k, { built: b, seed }); for (let i = 0; i < 4; i++) s.step(0.1, { light: 0.8, torch: 0.2 }); s.dispose(); MA.free(b);
 }
 done();
 """
@@ -269,9 +269,9 @@ def main():
         check(str(q["books"]).startswith("book*6") and not q["after"], "an armful is an armful until it is put down")
     if mc:
         K = mc["kinds"]
-        check(len(K) >= 76 and all(v["full"] > 60 for v in K.values()), "%d machines, bins and stations: %s" % (len(K), {k: v["full"] for k, v in K.items() if v["full"] <= 60}))
+        check(set(K) == {"limb_bin", "limb_heap", "body_stand"} and all(v["full"] > 60 for v in K.values()), "bins, heaps and rails: %s" % {k: v["full"] for k, v in K.items()})
         check(all(K[k]["parts"] > 500 for k in ("limb_bin", "limb_heap", "body_stand")), "what is in a bin is seen in it")
-        big = [k for k, v in K.items() if v["box"][0] < -14 or v["box"][3] > 14 or v["box"][2] < -12.6 or v["box"][5] > 10.6 or v["box"][1] < (-4.5 if k == "head_trophy" else -0.8)]
+        big = [k for k, v in K.items() if v["box"][0] < -14 or v["box"][3] > 14 or v["box"][2] < -12.6 or v["box"][5] > 10.6 or v["box"][1] < -0.8]
         check(not big, "none of them stands far out of its block" + (": %s" % {k: K[k]["box"] for k in big} if big else ""))
         check(max(v["full"] for v in K.values()) < 45000, "the heaviest is %d triangles" % max(v["full"] for v in K.values()))
     print("%s (%.0f s)" % ("ALL PASSED" if not FAILS else "%d FAILED: %s" % (len(FAILS), "; ".join(x[:120] for x in FAILS)), time.time() - t0))

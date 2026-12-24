@@ -2,9 +2,11 @@
 // the hook is their own model, face and all; what the compactor makes of them is their own parts pressed into a box, and the face on the front of
 // it is still theirs, and still moves.
 //
-//   Cargo(d)   one piece: .set(d) it looks different now; .pose(mode, dt, st) how it holds itself; .free()
-//      modes   hang     by the ring in the neck: limp, or kicking, or reaching up for the hook - each in its own time
-//              stand    on its feet, held     lie    on a belt, on a table     sit    a head in its cradle     box    a thing
+//   Cargo(d)   one piece: .set(d) it looks different now; .pose(mode, dt, st) how it holds itself (act.js); .free()
+//      modes   hang     by the ring in the neck     stand  on its feet     lie    on a belt, on a table     sit    a head in its cradle     box    a thing
+//              held     its limbs are the machine's (st.ctl)     heap   thrown down somewhere     fall   on the way there     raw    as whoever has hold of it has it
+//      .hangAt(ring, yaw, dt, ax, az, o)  .layOn(p, yaw, dt, o)  .to(p, q, dt)     where it is: and never in two places one after another without having gone there
+//   Limb(look)      an arm or a leg by itself: its joints still move, for a while
 //   pressed(looks, [w, h, d], seed, head)   parts pressed into a box: one geometry
 import * as THREE from 'three';
 import { AndroidModel, loose } from '../model.js';
@@ -13,6 +15,9 @@ import { androidMaterial } from '../mat.js';
 import { LOOK_PX, shadeHex } from '../kit.js';
 import { parseLook } from '../designs.js';
 import { U, M, G, Kit, KIND, PAT, fin, withPat, clamp, lerp, smooth, seeded, TAU, hash1 } from './rig.js';
+import { part } from '../model.js';
+import { Act, nape } from './act.js';
+import { own, BUILD } from '../mimes.js';
 
 const geos = new Map(), KEEP = 90;
 function kept(key, make) { let e = geos.get(key); if (e) { geos.delete(key); geos.set(key, e); return e; } e = make(); if (!e) return null; e.refs = 0; geos.set(key, e); if (geos.size > KEEP) for (const [k, v] of geos) { if (geos.size <= KEEP) break; if (v.refs > 0 || v === e) continue; geos.delete(k); if (v.geo) v.geo.dispose(); } return e; }
@@ -80,27 +85,74 @@ const THINGS = {
 const metalIngot = fin('#8b8f92', { k: KIND.chrome, gloss: 0.3 });
 const thing = (k, seed = 0) => kitGeo(k + ':' + seed, (K) => THINGS[k](K, seeded(seed * 13 + 5)));
 
+// ------------------------------------------------------------------------------------------------- an arm, a leg
+// The group's origin is the joint it came out of; it hangs down from there.  What is still in it goes on for a while: fingers shut and open, an elbow jumps, and
+// now and then one goes along the belt a hand's breadth at a time.
+const Va = new THREE.Vector3(), Vb = new THREE.Vector3(), Qa = new THREE.Quaternion(), Qb = new THREE.Quaternion(), Ea = new THREE.Euler(0, 0, 0, 'YXZ'), UPV = new THREE.Vector3(0, 1, 0), XV = new THREE.Vector3(1, 0, 0), Ma = new THREE.Matrix4();
+export class Limb {
+  constructor(look, mat, dice) {
+    const p = parseLook(look), d = part(p), arm = this.arm = p.s.endsWith('arm'), s = LOOK_PX; d.used = 1; this.look = look; this.slot = p.s; this.r = dice; this.g = new THREE.Group(); const n = (q, y) => { const o = new THREE.Object3D(); o.position.y = y; q.add(o); return o; }, put = (o, k) => { if (d.geos[k]) o.add(new THREE.Mesh(d.geos[k], mat)); }; this.a = n(this.g, 0); this.a.scale.setScalar(s); this.b = n(this.a, -(arm ? d.U : d.A)); this.c = n(this.b, -(arm ? d.L : d.B)); if (arm) { put(this.a, 'upper'); put(this.b, 'fore'); put(this.c, 'hand'); this.f = n(this.c, -d.knuckle); put(this.f, 'fingers'); } else { put(this.a, 'thigh'); put(this.b, 'shin'); put(this.c, 'foot'); }
+    this.l1 = (arm ? d.U : d.A) * s; this.l2 = (arm ? d.L : d.B) * s; this.len = this.l1 + this.l2 + (arm ? d.H * s : 0); this.w = (d.w || 2) * s; this.side = p.s[0] === 'l' ? 1 : -1; this.e = this.want = 0.3; this.h = this.hw = 0; this.k = this.kw = 0.5; this.ev = 0; this.t = dice() * 9; this.next = dice() * 3; this.live = 0.35 + dice() * 0.65; this.act = null; this.set();
+  }
+  set() { const s = this.arm ? 1 : -1; this.b.rotation.x = s * this.e; this.c.rotation.x = this.arm ? this.h : -0.4 + this.h; if (this.f) this.f.rotation.z = this.side * this.k; }
+  // hold: {e, h, k} if somebody else says how it is bent
+  step(dt, hold) {
+    this.t += dt; const L = this.live; this.live = Math.max(0.08, L - dt * 0.006); if ((this.next -= dt) < 0) { const r = this.r(); this.act = r < 0.42 ? 'shut' : r < 0.66 ? 'jump' : r < 0.84 && this.arm && L > 0.4 ? 'walk' : 'still'; this.at = 0; this.next = 0.8 + this.r() * 5 * (1.6 - L); } this.at = (this.at || 0) + dt; const A = this.act, a = this.at; let e = hold ? hold.e : 0.32, h = hold && hold.h !== undefined ? hold.h : 0, k = hold && hold.k !== undefined ? hold.k : 0.45;
+    if (A === 'shut') { const q = Math.sin(a * 5) * Math.exp(-a * 0.6) * L; k += q * 0.9; h += q * 0.3; } else if (A === 'jump') { const q = Math.exp(-a * 3.2) * Math.sin(a * 21) * L; e += Math.max(-0.3, q) * 0.9; h += q * 0.6; } else if (A === 'walk') { const q = Math.sin(a * 4.2); e += 0.35 * (0.5 + 0.5 * q) * L; h += 0.5 * Math.cos(a * 4.2) * L; k = 0.3 + 0.8 * Math.max(0, q) * L; }
+    this.ev += ((e - this.e) * 170 - this.ev * 14) * Math.min(dt, 0.035); this.e = clamp(this.e + this.ev * Math.min(dt, 0.035), 0.02, 2.2); const q = Math.min(1, dt * 13); this.h += (h - this.h) * q; this.k += (clamp(k, 0, 1.6) - this.k) * q; this.set();
+  }
+  // where its wrist is, or its ankle, or a point of its forearm (t: 0 the elbow, 1 the wrist), from its root, as it is bent now
+  grip(t, out) { const s = this.arm ? 1 : -1, x = s * this.e; return out.set(0, -this.l1 - Math.cos(x) * this.l2 * t, -Math.sin(x) * this.l2 * t); }
+  // which way up it lies on something, along a direction of the ground: on its side, so its elbow is bent along the ground
+  flat(yaw, out, flip = false) { Va.set(-Math.sin(yaw), 0, -Math.cos(yaw)); if (flip) Va.negate(); Vb.crossVectors(UPV, Va.clone().negate()); Ma.makeBasis(UPV, Va.clone().negate(), new THREE.Vector3().crossVectors(UPV, Va.clone().negate())); return out.setFromRotationMatrix(Ma); }
+}
+
+// ------------------------------------------------------------------------------------------------- a head by itself, strapped down: what it can still do
+const NODS = {
+  basic: [['still', 3], ['pan', 2.6], ['tick', 1.6], ['jerk', 0.6]], fembot: [['turn', 2], ['no', 1.3], ['strain', 1.6], ['tilt', 1], ['still', 0.8]], nandroid: [['peer', 2.2], ['yes', 1.4], ['no', 0.9], ['rock', 1.4], ['strain', 0.5], ['still', 0.4]], labor: [['still', 2], ['strain', 1.6], ['turn', 0.8], ['rock', 0.6]], tracked: [['pan', 2], ['still', 2], ['tick', 1]], errand: [['strain', 1.6], ['tick', 1.2], ['still', 1.4], ['rock', 0.8]],
+};
+class Nod {
+  constructor(cls, key, r) { this.r = r; this.L = NODS[cls] || NODS.basic; const o = own(cls, key); this.q = o.q * (BUILD[cls] || BUILD.basic).quick * (0.85 + r() * 0.3); this.step_ = (BUILD[cls] || BUILD.basic).step; this.k = 'still'; this.t = 0; this.len = r() * 3; this.x = [0, 0, 0]; this.v = [0, 0, 0]; this.s = r() < 0.5 ? 1 : -1; this.j = 0; }
+  step(dt, on, fear, strap, out) {
+    this.t += dt; if (this.t > this.len) { let x = this.r() * this.L.reduce((a, q) => a + q[1], 0); this.k = 'still'; for (const [k, w] of this.L) { x -= w * (k === 'strain' ? 0.5 + fear : 1); if (x <= 0) { this.k = k; break; } } this.t = 0; this.len = 1.4 + this.r() * 4; this.s = this.r() < 0.5 ? 1 : -1; } const t = this.t * this.q, s = this.s, sm = Math.sin, T = [0, 0, 0], K = this.k;
+    if (!on) { T[0] = 0.12; T[2] = s * 0.05; } else if (K === 'pan') { const n = Math.floor(t / 0.8) % 6; T[1] = [0, 0.5, 1, 1, 0.5, 0][n] * 0.42 * s; } else if (K === 'tick') T[2] = (Math.floor(t * 2.4) % 2 ? 0.14 : -0.02) * s; else if (K === 'jerk') T[1] = 0.3 * s * (t % 1.4 < 0.1 ? 1 : 0); else if (K === 'turn') T[1] = 0.4 * s * sm(t * 0.9); else if (K === 'no') T[1] = 0.24 * sm(t * 7) * Math.exp(-t * 0.35); else if (K === 'yes') T[0] = 0.16 * Math.max(0, sm(t * 6)) * Math.exp(-t * 0.3); else if (K === 'tilt') { T[2] = 0.24 * s; T[1] = 0.1 * s; } else if (K === 'peer') { const n = Math.floor(t * 1.5 + s); T[1] = (sm(n * 12.9) * 0.4); T[0] = sm(n * 7.1) * 0.12; } else if (K === 'rock') { T[2] = 0.13 * sm(t * 2.6); T[0] = 0.05 * sm(t * 5.2); } else if (K === 'strain') { const b = Math.max(0, sm(t * 1.9)); T[1] = 0.34 * s * b + 0.03 * sm(t * 41) * b; T[0] = -0.1 * b; T[2] = 0.1 * s * b; }
+    const L = strap ? 0.55 : 1, w = this.step_ ? 260 : 120, c = this.step_ ? 18 : 15, h = Math.min(dt, 0.035); this.j *= Math.exp(-dt * 4); for (let i = 0; i < 3; i++) { this.v[i] += ((T[i] * L - this.x[i]) * w - this.v[i] * c + (this.r() - 0.5) * this.j * 90) * h; this.x[i] = clamp(this.x[i] + this.v[i] * h, -0.6, 0.6); out[i] = this.x[i]; }
+  }
+}
+
 // ------------------------------------------------------------------------------------------------- one piece of it
+const bareHead = (look) => String(look).split('.')[0] + '.0.h.3.777777700000', AXZ = [0, 0], RIN = new THREE.Vector3();
 export class Cargo {
-  constructor(d) { this.g = new THREE.Group(); this.id = d.id; this.seed = hash1(d.aid || d.id); this.r = seeded(this.seed + 5); this.light = [1, 0]; this.t = this.r() * 20; this.mat = null; this.act = { k: 'limp', t: 0, next: 1 + this.r() * 4, w: 0 }; this.vx = this.vz = 0; this.kick = 0; this.d = null; this.key = ''; this.set(d); }
+  constructor(d) { this.g = new THREE.Group(); this.id = d.id; this.seed = hash1(d.aid || d.id); this.r = seeded(this.seed + 5); this.light = [1, 0]; this.t = this.r() * 20; this.mat = null; this.vx = this.vz = 0; this.kick = 0; this.d = null; this.key = ''; this.acc = 0; this.sw = [0, 0]; this.o = { p: new THREE.Vector3(), q: new THREE.Quaternion(), v: 0, w: 0, dp: new THREE.Vector3(), dq: new THREE.Quaternion(), k: 0, t: 0, T: 0.3, at: -9 }; this.jumps = 0; this.last = 0; this.now = 0; this.set(d); }
   _want(d) { return d.k === 'unit' || d.k === 'cube' ? [d.k, d.head, d.body, d.k === 'unit' ? JSON.stringify(d.outfit || {}) : d.sz, d.blind || 0].join('|') : [d.k, (d.of || []).join('~'), d.gut || 0, Array.isArray(d.it) ? d.it.length : d.it].join('|'); }
-  set(d) { this.d = d; const k = this._want(d); if (k === this.key) { this._flags(d); return false; } this.key = k; this._clear(); this._build(d); this._flags(d); this._lit(); return true; }
-  _clear() { if (this.m) { this.m.dispose(); this.m = null; } if (this.mat && this.matOwn) this.mat.dispose(); this.mat = null; this.matOwn = false; for (const e of this.used || []) e.refs--; this.used = []; if (this.own) for (const g of this.own) g.dispose(); this.own = []; for (const c of [...this.g.children]) this.g.remove(c); this.cr = this.st = null; }
+  // true: it has been made anew
+  set(d) { const was = this.d; this.d = d; const k = this._want(d); if (k === this.key) { this._flags(d); return false; } if (was && this._lost(was, d)) { this.key = k; this._flags(d); return false; } this.key = k; this._clear(); this._build(d); this._flags(d); this._lit(); return true; }
+  // the same body with a limb less: that limb is not there any more, and that is all
+  _lost(a, b) {
+    if (!this.m || !this.big || a.k !== b.k) return false; const A = a.k === 'unit' ? a.body : (a.of || [])[0], B = b.k === 'unit' ? b.body : (b.of || [])[0]; if (!A || !B || b.k === 'unit' && (a.head !== b.head || JSON.stringify(a.outfit || {}) !== JSON.stringify(b.outfit || {}) || (a.blind || 0) !== (b.blind || 0))) return false; const la = String(A).split('+'), lb = String(B).split('+'); if (la[0].split('.').slice(0, 3).join('.') !== lb[0].split('.').slice(0, 3).join('.')) return false; const S = { la: 'l_arm', ra: 'r_arm', ll: 'l_leg', rl: 'r_leg' }, of = (L) => new Set(L.slice(1).map((q) => S[q.split('.')[2]])), x = of(la), y = of(lb); for (const q of y) if (!x.has(q)) return false; for (const q of x) if (!y.has(q)) this.lose(q); return true;
+  }
+  lose(slot) { if (this.m && this.big && this.m.lose(slot)) { this._lit(); return true; } return false; }
+  _clear() { if (this.m) { this.m.dispose(); this.m = null; } this.act = this.nod = this.limb = this.pg = null; if (this.mat && this.matOwn) this.mat.dispose(); this.mat = null; this.matOwn = false; for (const e of this.used || []) e.refs--; this.used = []; if (this.own) for (const g of this.own) g.dispose(); this.own = []; for (const c of [...this.g.children]) this.g.remove(c); this.cr = this.st = null; }
   _mesh(e, mat, par = this.g) { if (!e) return null; e.refs++; this.used.push(e); const m = new THREE.Mesh(e.geo, mat); par.add(m); return m; }
   _build(d) {
-    this.big = false; this.h = 0.3; this.neck = 0;
+    this.big = this.bare = this.torso = this.empty = false; this.h = 0.3; this.neck = 0; this.drawn = 0;
     if (d.k === 'unit' && d.head) {
       const m = this.m = new AndroidModel({ android: 1, head: d.head, body: d.body || null, outfit: d.outfit || {}, seed: this.seed, dirt: 0.35, sex: d.sex || 'f', blind: d.blind || 0 }); this.g.add(m.group); this.mat = m.mat; this.big = !!d.body; m.power = d.on ? 1 : 0; this.h = m.dims.H; this.neck = m.dims.H - m.head.h * m.s;
-      if (!d.body) { this.cr = this._mesh(thing('cradle'), this.cm = this._own(androidMaterial())); this.cr.position.y = 0; this.st = this._mesh(thing('strap'), this.cm); m.group.position.y = 2.4 * U; this.h += 0.15; }
+      if (!d.body) { this.cr = this._mesh(thing('cradle'), this.cm = this._own(androidMaterial())); this.cr.position.y = 0; this.st = this._mesh(thing('strap'), this.cm); m.group.position.y = 2.4 * U; this.h += 0.15; const h = m.looks.head; this.nod = new Nod(h.c, h.key, this.r); } else { this.act = new Act(m, this.r); this._ring(); }
     } else if (d.k === 'cube' && (d.of || []).length) {
       const s = d.sz || 0.5; let m = null; if (d.head) m = this.m = new AndroidModel({ android: 1, head: d.head, body: null, outfit: {}, seed: this.seed, dirt: 0.5, sex: 'f', blind: d.blind || 0 }); if (m) { m.power = d.on ? 1 : 0; m.update(0.05, { ad: { f: 'head', m: 'android_rack', c: d.on ? 1 : 0 }, uncon: !d.on }, {}); }
       const geo = pressed(d.of, [s, s, s], this.seed, m); this.own.push(geo); this.mat = m ? m.mat : this._own(androidMaterial()); if (!m) this.mat.userData.uPower.value = 0; const q = new THREE.Mesh(geo, this.mat); this.g.add(q); this.h = s;
     } else if (d.k === 'cube') { const s = d.sz || 0.5, geo = pressed([], [s, s, s], this.seed, null); this.own.push(geo); this.mat = this._own(androidMaterial()); this.g.add(new THREE.Mesh(geo, this.mat)); this.h = s; }
     else if (d.k === 'flat') { const geo = pressed((d.of || []).slice(0, 3), [1.12, 0.13, 0.84], this.seed, null); this.own.push(geo); this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.g.add(new THREE.Mesh(geo, this.mat)); this.h = 0.13; }
     else if (d.k === 'part' && d.of) {
-      const e = partGeo(d.of[0]); this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.pg = new THREE.Group(); this.g.add(this.pg); if (e) { this._mesh(e, this.mat, this.pg); this.size = e.size; this.mid = e.mid; this.torso = e.mid > 0; this.h = this.torso ? e.size[2] * 0.7 : 0.16; this.big = this.torso && d.of[0].includes('+'); this.neck = this.torso ? e.size[1] : 0; if (/\.h\./.test(d.of[0].split('+')[0])) { this.torso = false; this.empty = true; } }
+      const L = d.of[0], slot = (L.split('+')[0].split('.')[2]) || 't';
+      if (slot === 't' && L.includes('+')) { const m = this.m = new AndroidModel({ android: 1, head: bareHead(L), body: L, outfit: {}, seed: this.seed, dirt: 0.4, sex: 'f' }); m.behead(); this.g.add(m.group); this.mat = m.mat; this.big = this.bare = this.torso = true; this.neck = m.dims.H - m.head.h * m.s; this.h = this.neck + 0.05; m.update(0.05, { ad: { f: 'whole', l: 'walk', c: 0, dk: 1 }, yaw: 0, speed: 0, mv: [0, 0], anim: 'idle' }, {}); this.act = new Act(m, this.r); this._ring(); }
+      else if (/^(la|ra|ll|rl)$/.test(slot)) { this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.limb = new Limb(L.split('+')[0], this.mat, this.r); this.g.add(this.limb.g); this.size = [this.limb.w, this.limb.len, this.limb.w]; this.h = 0.16; }
+      else { const e = partGeo(L); this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.pg = new THREE.Group(); this.g.add(this.pg); if (e) { this._mesh(e, this.mat, this.pg); this.size = e.size; this.mid = e.mid; this.torso = slot === 't'; this.h = this.torso ? e.size[2] * 0.7 : 0.16; this.neck = this.torso ? e.size[1] : 0; if (slot === 'h') { this.torso = false; this.empty = true; } } }
     } else { const seed = this.seed % 5, k = d.k; this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 1; if (k === 'goods' || k === 'rags') { this._mesh(thing('tote'), this.mat); this._things(d); } else this._mesh(thing(k === 'metal' ? 'metal' : k === 'ingot' ? 'ingot' : 'shred', k === 'ingot' ? 0 : seed), this.mat); this.h = k === 'ingot' ? 0.2 : 0.4; }
   }
+  // the ring in the nape, that the hook goes through
+  _ring() { const m = this.m, e = kitGeo('nape', (K) => { K.ring(0, 0, 0, 1.5, 0.42, M.steel, { r: [Math.PI / 2, 0, 0], seg: 5 }); K.box(0, -1.9, -0.3, 1.6, 1.5, 0.9, M.iron, { ch: 0.2 }); }); this.rm = this.rm || this._own(androidMaterial()); const q = this._mesh(e, this.rm, m.j.chest); q.scale.setScalar(1 / m.s); q.position.set(0, m.j.neck.position.y + 0.35, 1.5); }
   _own(m) { this.matOwn = true; (this.mats = this.mats || []).push(m); return m; }
   // what is in the tray: folded cloth, a purse, a frame with somebody in it
   _things(d) { const e = kitGeo('in:' + (this.seed % 9), (K) => { const r = seeded(this.seed % 9 + 2), H = ['#7083cc', '#8a3a34', '#c9b48a', '#3f5a48', '#d8d0c0', '#5a4a6a']; for (let i = 0; i < 4; i++) K.box((r() - 0.5) * 8, 1.9 + i * 0.7, (r() - 0.5) * 4, 4 + r() * 3, 1, 3 + r() * 2, fin(H[Math.floor(r() * H.length)], { k: KIND.cloth, gloss: 0.06 }), { ch: 0.3, r: [0, r() * 2, 0.1] }); K.box(3, 4.8, 1, 2.6, 3.4, 0.4, M.brass, { ch: 0.1, r: [-0.4, 0.5, 0] }); K.box(3.05, 4.85, 0.8, 1.9, 2.6, 0.3, fin('#d8c8a8'), { ch: 0, r: [-0.4, 0.5, 0] }); K.ball(-3, 4.6, -1, 0.9, M.brass); }); this._mesh(e, this.mat); void d; }
@@ -108,44 +160,49 @@ export class Cargo {
     if (this.st) this.st.visible = !!d.strap; if (d.k === 'ingot') this.mat.userData.uHeat.value.set(1e4, 1, d.lid ? 0.95 : 0, 0); if (this.m && this.m.power !== undefined && !this.m._drawn) this.m.power = d.on ? 1 : 0;
   }
   setLight(l, t) { this.light[0] = l; this.light[1] = t; this._lit(); }
-  _lit() { const [l, t] = this.light; if (this.m) this.m.setLight(l, t); for (const m of [this.mat, this.cm]) if (m) { m.userData.uLight.value = l; m.userData.uTorch.value = t; } }
+  _lit() { const [l, t] = this.light; if (this.m) this.m.setLight(l, t); for (const m of [this.mat, this.cm, this.rm]) if (m) { m.userData.uLight.value = l; m.userData.uTorch.value = t; } }
   // the uniforms of whatever it is drawn with
   get fx() { return this.mat.userData; }
   clearFx() { const u = this.fx; u.uCrush.value.set(0, 0, 0, 0); u.uCut.value.set(0, 0, 0, 0); u.uScan.value.set(0, 0, 0, 0); if (this.d.k !== 'ingot') u.uHeat.value.set(0, 0, 0, 0); u.uFlash.value = 0; }
-  jolt(k) { this.kick = Math.min(1.6, this.kick + k); }
+  jolt(k) { this.kick = Math.min(1.6, this.kick + k); if (this.act) this.act.kick(Math.min(1.6, k)); if (this.nod) this.nod.j = Math.min(1.5, this.nod.j + k * 1.4); if (this.limb) this.limb.ev += (this.r() - 0.5) * k * 16; }
+  startle(p, k) { if (this.act) this.act.startle(p, k); else if (this.nod && this.d.on) this.nod.j = Math.min(1.2, this.nod.j + k * 0.7); }
 
-  // ---- how it holds itself.  st: {on, expr: [name, how much], look: [x, y, z] | null, talk, fear 0..1, sway: [forward, sideways] pushes, yaw (of what it hangs from), far}
+  // ---- how it holds itself.  st: {on, expr: [name, how much], look: [x, y, z] | null, talk, fear 0..1, yaw (of what it hangs from), far, cam, camd, next, prev, near, still, ctl}
   pose(mode, dt, st = {}) {
-    this.t += dt; const m = this.m; this.kick *= Math.exp(-dt * 1.8);
-    if (this.pg) { this.pg.rotation.set(0, 0, 0); this.pg.position.set(0, 0, 0); if (mode === 'hang') { this.pg.position.y = -this.neck; } else if (mode === 'raw') { /* as whoever holds it has it */ } else if (this.torso) { this.pg.rotation.x = -Math.PI / 2; this.pg.position.set(0, this.h * 0.62, this.size[1] * 0.5); } else if (this.empty) { this.pg.rotation.z = 1.3; this.pg.position.set(0.12, 0.14, 0); } else { this.pg.rotation.x = Math.PI / 2 + 0.06; this.pg.rotation.z = (this.seed % 7) * 0.12 - 0.3; this.pg.position.set(0, 0.09, -this.size[1] * 0.5); } this.g.rotation.order = 'YXZ'; }
-    if (!m) return;
-    if (st.far && m._drawn) return;
-    const on = st.on ?? this.d.on, q = this.q || (this.q = { ad: {} }), wp = this.wp || (this.wp = new THREE.Vector3()); this.g.getWorldPosition(wp); q.expr = st.expr || (on ? ['scared', 0.6] : ['neutral', 0]); q.speech = st.talk ? 1 : 0; q.look = st.look || null; q.yaw = st.yaw || 0; q.speed = 0; q.mv = [0, 0]; q.uncon = false;
-    if (!this.big) { if (this.d.blind) q.expr = [q.expr[0], q.expr[1]]; q.ad = { f: 'head', m: 'android_rack', c: on ? 1 : 0, dk: on ? 0 : 1 }; m.update(dt, q, { worldPos: wp }); return; }
-    q.anim = 'idle'; q.ad = { f: 'whole', l: 'walk', c: on ? 1 : 0, dk: on ? 0 : 1, g: st.glitch || 0 }; m.update(dt, q, { worldPos: wp, far: st.far });
-    if (mode === 'stand') return;
-    const j = m.j, A = this.act, fear = st.fear ?? 0.5, k = 1 - Math.exp(-dt * 7);
-    // what it is doing about it: nothing; reaching up behind its neck; kicking; arms round itself; a hand out
-    if ((A.next -= dt) < 0) { const r = this.r(); A.k = !on ? 'limp' : mode === 'held' ? 'held' : r < 0.26 - fear * 0.16 ? 'limp' : r < 0.52 ? 'hook' : r < 0.74 ? 'kick' : r < 0.88 ? 'hug' : 'out'; A.next = (A.k === 'limp' ? 2.5 : 1.6) + this.r() * 4; A.t = 0; } A.t += dt; if (!on) A.k = 'limp'; if (mode === 'held') A.k = 'held';
-    const t = this.t, ks = this.kick, w1 = Math.sin(t * 1.3 + this.seed), w2 = Math.sin(t * 1.7 + 2), sh = 0.02 + fear * 0.05, tr = on ? Math.sin(t * 31) * sh * 0.5 : 0; let L = [0.08 + w1 * 0.04, 0.12, 0.22, 0.06 - w1 * 0.04, 0.12, 0.2], H = [0.1 + w1 * 0.04, -0.22, 0.02 - w1 * 0.05, -0.1], hd = [0.12, 0];
-    if (A.k === 'hook') { const u = smooth(A.t / 0.7), a = Math.sin(t * 5.2) * 0.12; L = [2.72 * u, 0.34, 1.2 * u + a, 2.62 * u, 0.3, 1.3 * u - a]; H = [0.24 + a, -0.5, 0.1 - a, -0.3]; hd = [-0.42 * u, a]; }
-    else if (A.k === 'kick') { const f = t * (5 + fear * 3), e = 0.35 + fear * 0.4; H = [Math.sin(f) * e + 0.3, -0.5 - Math.cos(f) * e * 0.7, -Math.sin(f) * e + 0.3, -0.5 + Math.cos(f) * e * 0.7]; L = [0.7 + Math.sin(f * 0.8) * 0.3, 0.6, 0.5, 0.7 - Math.sin(f * 0.8) * 0.3, 0.6, 0.5]; hd = [0.3, Math.sin(f * 0.5) * 0.4]; }
-    else if (A.k === 'hug') { L = [0.86, -0.42, 1.7, 0.92, -0.4, 1.62]; H = [0.55, -0.9, 0.6, -1.0]; hd = [0.42, 0]; }
-    else if (A.k === 'out') { const u = smooth(A.t / 0.9); L = [0.1, 0.16, 0.2, 1.45 * u, 0.1, 0.24 + Math.sin(t * 3) * 0.06]; hd = [0.12, -0.2]; }
-    else if (A.k === 'held' && st.arms) { L = st.arms; H = st.legs || H; hd = st.head || [on ? Math.sin(t * 2.2) * 0.14 : 0.5, on ? Math.sin(t * 1.3 + this.seed) * 0.4 : 0]; }
-    if (!on) hd = [0.62, 0.1];
-    const P = this.jp || (this.jp = { L: L.slice(), H: H.slice(), h: hd.slice() }); for (let i = 0; i < 6; i++) P.L[i] += (L[i] - P.L[i]) * k; for (let i = 0; i < 4; i++) P.H[i] += (H[i] - P.H[i]) * k; for (let i = 0; i < 2; i++) P.h[i] += (hd[i] - P.h[i]) * k * 0.7;
-    const S = ks * Math.sin(t * 26) * 0.3; j.hips.position.y = m.B.legLen; j.hips.rotation.set(0.02 + S * 0.2, 0, w2 * 0.02); j.spine.rotation.set(0.03, 0, 0); j.chest.rotation.set(-0.02 + tr, 0, S * 0.14);
-    j.shoulderL.rotation.set(P.L[0] + S, 0, -P.L[1] - ks * 0.3); j.elbowL.rotation.set(P.L[2] + tr * 2, 0, 0); j.shoulderR.rotation.set(P.L[3] - S, 0, P.L[4] + ks * 0.3); j.elbowR.rotation.set(P.L[5] - tr * 2, 0, 0);
-    j.hipL.rotation.set(P.H[0] + S * 0.6, 0, -0.04); j.kneeL.rotation.set(P.H[1], 0, 0); j.hipR.rotation.set(P.H[2] - S * 0.6, 0, 0.04); j.kneeR.rotation.set(P.H[3], 0, 0); j.ankleL.rotation.set(-0.5, 0, 0); j.ankleR.rotation.set(-0.46, 0, 0);
-    // (its head: at what it is looking at, if there is anything, besides)
-    let hy = P.h[1], hx = P.h[0]; if (q.look && on) { const dx = q.look[0] - wp.x, dy = q.look[1] - wp.y - this.neck, dz = q.look[2] - wp.z, a = Math.atan2(-dx, -dz) - (st.yaw || 0); hy = clamp(Math.atan2(Math.sin(a), Math.cos(a)), -1.0, 1.0); hx = clamp(-Math.atan2(dy, Math.hypot(dx, dz) || 0.01), -0.6, 0.7); } this.hy = lerp(this.hy || 0, hy, k * 0.6); this.hx = lerp(this.hx || 0, hx, k * 0.6); j.neck.rotation.set(-this.hx * 0.5, this.hy * 0.4, 0); j.head.rotation.set(-this.hx * 0.5 + tr, this.hy * 0.6 + S * 0.4, Math.sin(t * 0.9) * 0.05);
+    this.t += dt; this.mode = mode; this.kick *= Math.exp(-dt * 1.8); if (this.limb) { this.limb.step(dt, st.hold); return; }
+    if (this.pg) { if (this.empty) { const r = mode === 'raw' || mode === 'hang'; this.pg.rotation.z = r ? 0 : 1.3; this.pg.position.set(r ? 0 : 0.12, r ? 0 : 0.14, 0); } return; }
+    const m = this.m; if (!m) return; if (st.far && this.drawn) { this.acc += dt; if (this.acc < 0.09) return; dt = this.acc; this.acc = 0; }
+    const on = st.on ?? this.d.on, q = this.q || (this.q = { ad: {} }), wp = this.wp || (this.wp = new THREE.Vector3()), A = this.act; this.g.getWorldPosition(wp); const hard = st.expr && /scream|agony|pain|seized/.test(st.expr[0]) && st.expr[1] > 0.4, face = !hard && A && A.face && on ? A.face : null; q.expr = face || st.expr || (on ? ['scared', 0.6] : ['neutral', 0]); q.speech = st.talk || A && on && A.talk > 0.5 ? 1 : 0; q.look = A && A.look || st.look || null; q.yaw = st.yaw || 0; q.speed = 0; q.mv = [0, 0]; q.uncon = false; q.anim = 'idle';
+    if (!this.big) { q.ad = { f: 'head', m: 'android_rack', c: on ? 1 : 0, dk: on ? 0 : 1, g: st.glitch || 0 }; m.update(dt, q, { worldPos: wp, far: st.far }); if (this.nod && this.d.k === 'unit') { const o = this.no || (this.no = [0, 0, 0]); this.nod.step(dt, on, st.fear ?? 0.5, !!(this.st && this.st.visible), o); const h = m.j.head.rotation; h.x -= o[0]; h.y += o[1]; h.z += o[2]; } this.drawn = 1; return; }
+    if (A.chassis && !this.bare) { const D = A.drive(dt, on && mode !== 'stand', st.near || 0), e = A.bcls === 'errand' ? m.s : 1; q.speed = Math.abs(D.v) * e; q.mv = [D.v * e, 0]; q.anim = D.tool > 0.1 ? 'sweep' : D.act; }
+    if (!this.bare || !this.drawn) { q.ad = { f: 'whole', l: 'walk', c: on ? 1 : 0, dk: on ? 0 : 1, g: st.glitch || 0 }; if (mode === 'stand' && st.anim) q.anim = st.anim; m.update(dt, q, { worldPos: wp, far: st.far }); } this.drawn = 1;
+    if (mode === 'stand') { A.stand(dt); return; }
+    const S = this.sw; RIN.copy(wp); st.pos = [wp.x, wp.y + (mode === 'lie' || mode === 'heap' ? 0.2 : this.neck), wp.z]; st.pitch = S[0]; st.roll = S[1]; st.ax = AXZ[0]; st.az = AXZ[1]; st.on = on; st.fear = st.fear ?? 0.5; st.yaw = st.yaw || 0; if (mode === 'fall' || mode === 'heap') st.near = 1; A.step(dt, mode, st);
   }
-  // it swings from its neck as what carries it goes: pushes, in metres a second a second, ahead and to the side
+  // it swings from its neck as what carries it goes: pushes, in metres a second a second, ahead and to the side.  What it does itself moves it as well: its middle wants to be under the hook
   swing(dt, ax, az) {
-    const h = Math.min(dt, 0.04), w = 13.5, c = 0.9, kicks = this.big && this.m && this.act.k === 'kick', S = this.sw || (this.sw = [0, 0]);
-    this.vx += (-w * S[0] - c * this.vx - ax * 0.55 + (kicks ? Math.sin(this.t * 6) * 1.7 : 0) + this.kick * 4 * Math.sin(this.t * 9)) * h; this.vz += (-w * S[1] - c * this.vz - az * 0.55 + (kicks ? Math.cos(this.t * 4.3) * 0.9 : 0)) * h;
-    S[0] = clamp(S[0] + this.vx * h, -0.7, 0.7); S[1] = clamp(S[1] + this.vz * h, -0.5, 0.5); return S;
+    const h = Math.min(dt, 0.04), S = this.sw, A = this.act, M_ = this.md || (this.md = [0, 0]), F = A ? A.build.force : 0.6; let rx = 0, rz = 0; if (A) { A.middle(M_); rx = -Math.atan2(M_[0], 0.82) * 0.9; rz = Math.atan2(M_[1], 0.82) * 0.8; } AXZ[0] = ax; AXZ[1] = az; const w = 11.6, c = 0.85;
+    this.vx += (-w * (S[0] - rx) - c * this.vx - ax * 0.62 + this.kick * 3 * Math.sin(this.t * 9) * F) * h; this.vz += (-w * (S[1] - rz) - c * this.vz - az * 0.62 + this.kick * 2 * Math.sin(this.t * 7.3 + 1) * F) * h; S[0] = clamp(S[0] + this.vx * h, -0.75, 0.75); S[1] = clamp(S[1] + this.vz * h, -0.55, 0.55); return S;
+  }
+
+  // ---- where it is.  p: the ring it hangs from
+  hangAt(p, yaw, dt, ax, az, o = {}) { const S = this.swing(dt, ax, az), want = o.swing ?? 1, A = this.act, k = this.swk = this.swk === undefined ? want : this.swk + clamp(want - this.swk, -dt * 1.6, dt * 1.6); Ea.set((o.rx || 0) + S[0] * k, yaw + (A ? A.tw : 0), (o.rz || 0) + S[1] * k); Qa.setFromEuler(Ea); if (this.m && this.big) nape(this.m, Va).applyQuaternion(Qa).negate(); else Va.set(0, this.torso ? -this.neck : 0, 0).applyQuaternion(Qa); Va.add(p); if (A) Va.y += A.up * k; this.to(Va, Qa, dt); }
+  // p: what is under the middle of it;  yaw: the way it goes;  o.pitch: of what it lies on.  Most of them on their backs, some feet first
+  layOn(p, yaw, dt, o = {}) { const q = this.lieAt(p, yaw, o); this.to(q.p, q.q, dt, o.v || 0, this.limb ? o.v || 0 : 0); }
+  // (the same, only said: {p, q}, for whoever is about to put it down there)
+  lieAt(p, yaw, o = {}) {
+    const lie = this.lay_ || (this.lay_ = { flip: this.r() < 0.42, turn: (this.r() - 0.5) * 0.5, face: this.r() < 0.8 }), pit = o.pitch || 0; Ea.set(pit, yaw, 0); Qb.setFromEuler(Ea);
+    if (this.limb) { const L = this.limb; L.flat(o.turn !== undefined ? o.turn : lie.turn, Qa, lie.flip); Qa.premultiply(Qb); Va.set(0, -L.len * 0.5, 0).applyQuaternion(Qa).negate(); Vb.set(0, L.w * 0.5 + 0.012, 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
+    if (this.torso && this.pg) { Qa.setFromAxisAngle(XV, Math.PI / 2); if (lie.flip) Qa.premultiply(new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI)); Qa.premultiply(Qb); Va.set(0, -this.neck * 0.5, 0).applyQuaternion(Qa); Vb.set(0, this.h * 0.62, 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
+    if (this.big && this.m) { const A = this.act, H = this.neck, roll = A ? A.roll : 0, up = lie.face || o.back ? 1 : -1; Qa.setFromAxisAngle(XV, up * Math.PI / 2); if (lie.flip !== (up > 0)) Qa.premultiply(new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI)); Qa.multiply(new THREE.Quaternion().setFromAxisAngle(UPV, roll)); Qa.premultiply(Qb); Va.set(0, -H * 0.56, 0).applyQuaternion(Qa); Vb.set(0, (this.m.B.chestD * 0.5 + 0.35) * this.m.s * (1 + 0.35 * Math.abs(Math.sin(roll))), 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
+    Va.copy(p); return { p: Va, q: Qb };
+  }
+  // here it is wanted, turned so.  If that is not where it was a moment ago it goes there: quickly, and as if it had weight
+  // (v, w: how fast what it is on goes, and turns it, if that is known: a capsule in a tube is not somebody jumping about)
+  to(p, q, dt, v = 0, w = 0) {
+    const o = this.o, g = this.g, gap = this.now - o.at; if (v > o.v) o.v = v; if (w > o.w) o.w = w; if (gap > 0.34 || o.at < 0 || !g.visible) { o.k = 0; o.v = o.w = 0; } else {
+      const d = p.distanceTo(o.p), a = 2 * Math.acos(Math.min(1, Math.abs(q.dot(o.q)))), h = Math.max(dt, 1e-3); if (d > 0.075 + 2.6 * o.v * h && d < 5 || a > 0.24 + 3 * o.w * h) { o.dp.copy(g.position).sub(p); o.dq.copy(g.quaternion).multiply(Qb.copy(q).invert()); if (o.dq.w < 0) o.dq.set(-o.dq.x, -o.dq.y, -o.dq.z, -o.dq.w); o.t = 0; o.T = clamp(0.24 + 0.2 * o.dp.length() + 0.12 * a, 0.26, 0.9); o.k = 1; o.v = Math.min(8, d / h); o.w = Math.min(14, a / h); this.jumps++; this.last = d; this.lastA = a; } else { const e = Math.min(1, h * 14); o.v += (d / h - o.v) * e; o.w += (a / h - o.w) * e; } }
+    o.p.copy(p); o.q.copy(q); o.at = this.now; if (o.k) { o.t += dt; const k = 1 - smooth(o.t / o.T); if (k <= 0) { o.k = 0; g.position.copy(p); g.quaternion.copy(q); } else { g.position.copy(p).addScaledVector(o.dp, k); g.quaternion.identity().slerp(o.dq, k).multiply(q); } } else { g.position.copy(p); g.quaternion.copy(q); }
   }
   free() { this._clear(); for (const m of this.mats || []) m.dispose(); this.mats = null; if (this.g.parent) this.g.parent.remove(this.g); }
 }

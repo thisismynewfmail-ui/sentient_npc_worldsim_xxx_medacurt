@@ -76,11 +76,34 @@ LINES = {
     "p_told_pot": {"flat": ["It is a very bright room."], "fem": ["No. NO. Not that, I'll do the table, I'll do the TABLE -"], "nan": ["Is that a sunrise? Indoors? ...Oh. Oh no. Oh, please."], "lab": ["Hot work ahead."]},
     "p_told_scrap": {"flat": ["'Scrap.' It said 'scrap'. I have a name on file."], "fem": ["You didn't even turn me OVER."], "nan": ["There's been a mistake. It said - did you hear what it said? About ME?"], "lab": ["Heard worse. Not often."]},
     "p_told_vault": {"flat": ["Storage. That is not the worst word I have heard today."], "fem": ["Shelf. I can do a shelf. I've been on shelves."], "nan": ["With the others? There are OTHERS? Oh, how lovely. How many?"], "lab": ["Put by. Good. Put me by."]},
-    "p_told_wait": {"flat": ["I am to wait. I can see where from. It is high."], "fem": ["How long? How long up there? HOW LONG?"], "nan": ["Round again? I don't mind. The view's very interesting. I shan't look down."], "lab": ["Round and round, then."]},
+    "p_told_over": {
+        "flat": ["'One too many.' I had not been told there was a number.", "Surplus. That is a word for things. I will look it up."], "fem": ["Too many what? Too many of WHAT? There's one of me! There's only ever been one of me!", "So make ROOM! Shove up! There's always bloody room!"],
+        "nan": ["Oh, but I can stand! I don't need a bench, I'm very good at standing!", "Shall I come back tomorrow? I could come back tomorrow. I'd be no trouble tomorrow."], "lab": ["No bench free. No matter. ...Which way's that hook go?", "Overtime. That's what we are. Overtime."],
+    },
+    # under the roof, on the way to it
+    "p_over": {
+        "flat": ["This rail has one end. I have looked for the other.", "I count nine hooks behind me. They are coming back empty.", "I am eleven metres up. It is the best view I have been given.", "The one ahead went down through the floor. It was not lowered."],
+        "fem": ["Don't look down. Don't look down. I looked down.", "Why's it only going one way? Why's nobody coming BACK?", "There's a hole. There's a hole in the - what's under the hole? Somebody tell me what's UNDER it!", "I can see the street from here. There's a woman with an umbrella. HEY! HEY, UP HERE!"],
+        "nan": ["It's like the big wheel. We went on the big wheel. We came down again, that time.", "Oh, you can see all the little lamps! ...There's a little box. Somebody has left the lid up.", "Mind your heads, everybody! Mind your - oh, it's only me with a head."],
+        "lab": ["Good and high. Done roofs higher.", "Hear that? Goes quiet, then a bang. Quiet. Bang.", "That's a drop, that is. Know a drop when I hear one."],
+    },
+    "p_drop": {
+        "flat": ["There is a box. There is a lid. The lid is open.", "I have worked it out. It takes nine tenths of a second."], "fem": ["No. No, no, I can see in. I can see IN it. There's a HAND in it -", "Close it. Close the lid. Somebody shut that bloody LID!"],
+        "nan": ["That's very deep. Is there somebody down there to catch us? There's usually somebody.", "Excuse me, only I think the hook's coming un-"], "lab": ["Long way down to a small box.", "Seen this end of it before. Used to sweep up."],
+    },
+    "p_drop_cling": {
+        "flat": ["I have hold of it. I am rated for forty kilograms a hand. I weigh more.", "I have found that I would like to stay up here."], "fem": ["I'm not letting go! You hear me? You'll have to COME and GET me!", "Hold on. Hold on hold on hold on hold on -"],
+        "nan": ["I've got it! I've got the - it's quite all right, I've only to hang on till somebody comes - somebody? Somebody, please?", "Slippery! It's so slippery, who greased this, who would GREASE it -"], "lab": ["Got it. Can hold this all day. ...Shaking it, are you. Go on, then.", "Nnh. Still here."],
+    },
+    "p_drop_fall": {"flat": ["Oh", "I am"], "fem": ["NO NO NO N", "DON'T YOU D"], "nan": ["Oh my goodn", "Mother!"], "lab": ["Hup", "Heads below."]},
     # ================================================================ taken down
     "p_unmaker": {
         "flat": ["Four arms. I have two. I have two for the present."], "fem": ["Please, I'll - tell me what you WANT, there's got to be something you want -", "Slowly. If you're going to. No - quickly. No -"],
         "nan": ["I've folded my hands. I thought you'd want them folded. Is that not right?", "Would you tell me what each one is as you do it? I think I'd mind it less."], "lab": ["Eight bolts to a shoulder. Turn the third one gently, it's crossed."],
+    },
+    "p_unmaker_crown": {
+        "flat": ["It has my head in its hand. It is a firm grip. It is quite warm.", "I would like to look at the rest of me while it is still there."], "fem": ["Not that. Not that one. You've had all the others, leave me THAT one.", "Is that all that's left? Is that - is that ME down there?"],
+        "nan": ["Oh, that tickles. Is it a hat? Are you giving me a h", "Mind my hair, please, it took all morning, it took all - oh, that isn't very important now, is it."], "lab": ["That's the last bolt. Get on with it.", "Quarter turn left. It's a left-hand thread. Idiots, I ask you."],
     },
     "p_unmaker_limb": {
         "flat": ["The {part} is on the belt. I am still receiving from it.", "I can see my {part}. It is going away."], "fem": ["That's my {part}! That's MINE, bring that - it's still moving. Why's it still moving?", "Not my - oh. Oh, there it goes."],

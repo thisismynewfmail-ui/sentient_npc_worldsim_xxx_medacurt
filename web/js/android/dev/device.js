@@ -17,13 +17,17 @@ import { loose } from '../model.js';
 import { HOT, HEAT } from '../mat.js';
 
 export { THREE, Rig, Arm, G, M, HOTC, U, KIND, PAT, Kit, fin, withPat, keys, clamp, lerp, smooth, seeded, TAU, FX };
-export const DEV = {};
+export const DEV = {}, NECK = {};                   // (NECK: where each kind has one, as the server says: fixtures.js)
 const UP = new THREE.Vector3(0, 1, 0), shapes = new Map(), KEEP = 70;
 export const bumpf = (t, a, b, w = 0.4) => smooth((t - a + w) / w) * (1 - smooth((t - b) / w));
 
 // what is being done just now
 class Op {
-  constructor(m) { for (const q of ['fn', 'arg', 'v', 'dur', 'at', 'by', 'bp', 'id', 'seed']) this[q] = m[q]; this.v = this.v || 0; this.t = 0; this.x = m.x || {}; this.r = seeded((m.seed || 1) + 17); this.did = new Set(); this.n = [this.r(), this.r(), this.r(), this.r(), this.r(), this.r()]; }
+  constructor(m) { for (const q of ['fn', 'arg', 'v', 'dur', 'at', 'by', 'bp', 'id', 'seed']) this[q] = m[q]; this.v = this.v || 0; this.t = 0; this.x = m.x || {}; this.r = seeded((m.seed || 1) + 17); this.did = new Set(); this.n = [this.r(), this.r(), this.r(), this.r(), this.r(), this.r()]; this._way(); }
+  // no two times are alike: each has its own pace between its moments (it begins, comes to it and ends when it is said to), sticks somewhere or does not, and
+  // whoever is in it holds their head in some way of their own
+  _way() { const q = seeded((this.seed || 1) * 31 + this.v * 7 + 3), A = Math.max(0.5, this.at || 1), n = 1 + Math.floor(q() * 2); this.w = { n, a: (q() - 0.5) * 2 * Math.min(0.34, 0.11 * A / n), b: (q() - 0.5) * 0.2 * Math.min(2, (this.dur || 1) - A) }; this.stick = q() < 0.4 && A > 2 ? { t: A * (0.25 + q() * 0.45), l: 0.22 + q() * 0.3 } : null; this.h = Array.from({ length: 6 }, () => q()); this.t0 = 0; }
+  pace(s) { const A = this.at || 1, w = this.w; let t = s; if (s < A) { t += w.a * Math.sin(s / A * Math.PI * w.n) ** 2 * (w.n > 1 ? Math.sign(Math.sin(s / A * Math.PI * w.n)) : 1); const k = this.stick; if (k && s > k.t && s < k.t + k.l * 3) { const u = (s - k.t) / k.l; t += u < 1 ? -(s - k.t) : -k.l * (1 - (u - 1) / 2); } } else if (this.dur > A) t += w.b * Math.sin((s - A) / (this.dur - A) * Math.PI) ** 2; return Math.max(this.t, t); }
   k(a, b) { return smooth((this.t - a) / Math.max(1e-3, b - a)); }
   bump(a, b, w = 0.4) { return bumpf(this.t, a, b, w); }
   once(name, t) { if (this.t < t || this.did.has(name)) return false; this.did.add(name); return true; }
@@ -32,13 +36,13 @@ class Op {
 }
 
 export class Device {
-  // o: {game, seed, pos: [x, y, z] of its floor's middle, yaw, neck: [right, up, out] in blocks, occ, cls, on}
+  // o: {game, seed, pos: [x, y, z] of its floor's middle, yaw, neck: [right, up, out] in blocks, occ, cls, on, raw: for a picture of it - every joint its own mesh}
   constructor(kind, o = {}) {
-    const d = this.def = DEV[kind]; this.kind = kind; this.game = o.game || null; this.occ = !!o.occ; this.cls = o.cls || ''; this.seed = o.seed || 1; const sc = this.sc = 1 + this.seed % 3, key = [kind, sc, d.shaped ? (this.occ ? 1 : 0) + this.cls : ''].join('|'), like = shapes.get(key); this.key = key;
+    const d = this.def = DEV[kind]; this.kind = kind; this.game = o.game || null; this.occ = !!o.occ; this.cls = o.cls || ''; this.seed = o.seed || 1; const sc = this.sc = 1 + this.seed % 3, raw = !!o.raw, key = [kind, sc, d.shaped ? (this.occ ? 1 : 0) + this.cls : ''].join('|'), like = raw ? null : shapes.get(key); this.key = key;
     this.r = seeded(sc * 131 + hash1(kind)); this.z = seeded(this.seed * 77 + 5); this.R = new Rig({ wear: d.wear ?? 0.42, seed: sc * 7 + hash1(kind) % 60, like: like || null }); this.n = this.R.n; this.group = new THREE.Group(); this.pos = o.pos || [0, 0, 0]; this.yaw = o.yaw || 0; this.R.place(...this.pos, this.yaw); this.group.add(this.R.root);
-    const a = o.neck || [0, 0.5, 0]; this.at = [a[0] * 16, a[1] * 16, -a[2] * 16]; this.top = { n: 7.8, f: 7.0, b: 6.6, l: 6.0, t: 5.0 }[this.cls] || 7.0; this.t = this.z() * 60; this.on = 1; this.op = null; this.d = 9; this.fxs = []; this.things = new Set(); this.spins = {}; this.want = {}; this.val = {}; this.hd = new THREE.Vector3(); this.hr = [0, 0, 0]; this.hx = null; this.shk = 0; this.lv = 0; this.p = {}; this.fx = {}; this.hid = false; this.twitch = 0; this.pool = Array.from({ length: 10 }, () => new THREE.Vector3()); this.pi = 0; this.skip = 0;
+    const a = o.neck || NECK[kind] || [0, 0.5, 0]; this.at = [a[0] * 16, a[1] * 16, -a[2] * 16]; this.top = { n: 7.8, f: 7.0, b: 6.6, l: 6.0, t: 5.0 }[this.cls] || 7.0; this.t = this.z() * 60; this.on = 1; this.op = null; this.d = 9; this.fxs = []; this.things = new Set(); this.spins = {}; this.want = {}; this.val = {}; this.hd = new THREE.Vector3(); this.hr = [0, 0, 0]; this.hx = null; this.shk = 0; this.lv = 0; this.p = {}; this.fx = {}; this.hid = false; this.flin = [0, 0, 0]; this.twitch = 0; this.pool = Array.from({ length: 10 }, () => new THREE.Vector3()); this.pi = 0; this.skip = 0;
     try { d.make(this); } catch (e) { console.error('a machine, ' + kind, e); }
-    for (const A of this.R.arms) A.now(); this.R.bake(this.group, true); if (!like) shapes.set(key, { ...this.R.made, refs: 0 }); const s = shapes.get(key); s.refs++; shapes.delete(key); shapes.set(key, s); if (shapes.size > KEEP) for (const [k, v] of shapes) { if (shapes.size <= KEEP) break; if (v.refs <= 0) { shapes.delete(k); for (const g of v.geos) g.dispose(); } }
+    for (const A of this.R.arms) A.now(); this.R.low = this.pos[1] - 0.42; if (raw) { this.R.step(0.02); return; } this.R.bake(this.group, true); if (!like) shapes.set(key, { ...this.R.made, refs: 0 }); const s = shapes.get(key); s.refs++; shapes.delete(key); shapes.set(key, s); if (shapes.size > KEEP) for (const [k, v] of shapes) { if (shapes.size <= KEEP) break; if (v.refs <= 0) { shapes.delete(k); for (const g of v.geos) g.dispose(); } }
     this.R.sync();
   }
 
@@ -54,7 +58,7 @@ export class Device {
   get(name, d = 0) { return this.val[name] ?? d; }
 
   // ---- what is heard, thrown off, lit and shaken
-  sound(name, v = 1, dur) { if (this.d < 26 && this.game) play(this.game.audio, name, v * 0.8 / (1 + this.d * 0.2), dur); }
+  sound(name, v = 1, dur) { if (this.op && v > 0.45) { const q = this.r; this.flin[0] += (q() - 0.35) * 0.12 * v; this.flin[1] += (q() - 0.5) * 0.22 * v; this.flin[2] += (q() - 0.5) * 0.16 * v; } if (this.d < 26 && this.game) play(this.game.audio, name, v * 0.8 / (1 + this.d * 0.2), dur); }
   fire(p, n = 8, k = 1) { const a = this.game && this.game.arsenal; if (!a || this.d > 26) return; const w = this.world(p); a.sparks([w.x, w.y, w.z], [(Math.random() - 0.5) * k, 0.5 * k, (Math.random() - 0.5) * k], 0xffc070, Math.min(14, n)); }
   puff(p, n = 3, o = {}) { const a = this.game && this.game.arsenal; if (!a || this.d > 26) return; const w = this.world(p); a.smoke([w.x, w.y, w.z], { n: Math.min(5, n), size: o.size || 0.34, color: o.color || 0x8a7a68, rise: o.rise || 0.6, life: o.life || 1.0 }); }
   hot(p, k) { if (k > 0.03 && this.d < 18) { const w = this.world(p); HEAT.push([w.x, w.y, w.z, k * this.on]); } }
@@ -96,7 +100,7 @@ export class Device {
   step(dt, e) {
     this.d = e.d ?? 5; const far = (this.d > 22 || e.unseen) && !this.op; if (far) { this.skip += dt; if (this.skip < (this.d > 36 || e.unseen ? 0.5 : 0.16)) return; dt = Math.min(this.skip, 0.2); this.skip = 0; } if (this.R.baked) this.R.baked.grade(this.d < 13 ? 0 : this.d < 22 ? 1 : this.d < 36 ? 2 : 3);
     this.on += ((e.on ?? 1) - this.on) * (1 - Math.exp(-dt * 4)); this.lv = e.level || 0; this.wind = e.wind; this.t += dt; this.hd.set(0, 0, 0); this.hr[0] = this.hr[1] = this.hr[2] = 0; this.hx = null; this.hid = false; this.fx.flash = 0; this.fx.heat = this.fx.cut = null; this.R.setLight(e.light ?? 1, e.torch || 0); this.twitch *= Math.exp(-dt * 2.4); this.shk *= Math.exp(-dt * 7);
-    const o = this.op; try { this.def.step(this, dt, o); if (o) { o.t += e.real ?? dt; const f = this.def.ops[o.fn] || this.def.ops['*'] || COMMON[o.fn] || COMMON['*']; f.call(this.def.ops, this, o, dt); if (o.t >= o.dur) this._over(); } } catch (err) { if (!this.sick) { this.sick = 1; console.error('a machine, ' + this.kind + (o ? ' at ' + o.fn : ''), err); } if (o) this._over(); }
+    const o = this.op; try { this.def.step(this, dt, o); if (o) { o.t0 += e.real ?? dt; o.t = o.pace(o.t0); const k = o.stick; if (k && o.t0 > k.t && !o.did.has('stick')) { o.did.add('stick'); this.sound('ratchet', 0.4); this.buzz(0.8); } const f = this.def.ops[o.fn] || this.def.ops['*'] || COMMON[o.fn] || COMMON['*']; f.call(this.def.ops, this, o, dt); const h = o.h, u = Math.min(1, o.t0 * 2, (o.dur - o.t0) * 2) * 0.075, F = this.flin, T = o.t0; this.hr[0] += u * h[0] * Math.sin(T * (0.7 + h[1] * 1.7) + h[2] * 6) + F[0]; this.hr[1] += u * 1.6 * h[3] * Math.sin(T * (0.5 + h[4] * 1.3) + h[5] * 6) + F[1]; this.hr[2] += u * 1.3 * (h[1] - 0.3) * Math.sin(T * (0.6 + h[0] * 1.5) + h[3] * 6) + F[2]; for (let q = 0; q < 3; q++) F[q] *= Math.exp(-dt * 6); if (o.t0 >= o.dur) this._over(); } } catch (err) { if (!this.sick) { this.sick = 1; console.error('a machine, ' + this.kind + (o ? ' at ' + o.fn : ''), err); } if (o) this._over(); }
     for (const k in this.want) { const [v, r] = this.want[k]; this.val[k] += (v - this.val[k]) * (1 - Math.exp(-dt * r)); } for (const k in this.spins) { const s = this.spins[k]; s.v += (s.w - s.v) * (1 - Math.exp(-dt * (s.r || 4))); if (this.n[k]) this.n[k].rotation[s.ax || 'x'] += s.v * dt; }
     if (this.shk > 0.004) { this.R.in.position.set((Math.random() - 0.5) * this.shk * 0.05, (Math.random() - 0.5) * this.shk * 0.03, (Math.random() - 0.5) * this.shk * 0.05); this.hd.x += (Math.random() - 0.5) * this.shk * 0.8; this.hd.y += (Math.random() - 0.5) * this.shk * 0.5; } else if (this.R.in.position.x) this.R.in.position.set(0, 0, 0);
     for (const A of this.R.arms) A.step(dt); this.R.step(dt); this.R.sync(); for (const T of this.things) if (T.step) T.step(dt); if (this.d < 24) for (const f of this.fxs) if (f.material && f.material.uniforms && f.material.uniforms.uPx) f.material.uniforms.uPx.value = PX.v;
