@@ -1444,8 +1444,15 @@ class NPCManager:
             n.crawl = False
             n.crouch = False
         n.duck = hr < nav.STAND_H and not n.crawl
+        n.headroom = hr
         if n.duck or n.crawl:
             n.crouch = True
+        elif n.crouch and not moving and not n.d.get("species"):
+            # through the low place, and standing about: up again - but for whoever is down on purpose (stalking a noise by night, behind
+            # cover from a gun, on one knee in a fight)
+            cur = br.current
+            if cur is None or not (cur.name in ("investigate", "fight") or type(cur).__module__.endswith(".gunpoint")):
+                n.crouch = False
         if n.speech and now - n.speech_t > 6:
             n.speech = None
 
@@ -1568,6 +1575,12 @@ class NPCManager:
             for k in [k for k, e in lkp.items() if now - e[1] > 900.0]:
                 lkp.pop(k, None)
         view_yaw = self._view_yaw(n)
+        # ... and from how high they could look if they had to: up on their toes; under a low ceiling, as far up as it lets them
+        tall = None
+        if n.age >= 12 and not (n.crawl or n.sitting or n.sleeping or n.d.get("android") or n.d.get("species")):
+            up = min(n.eye_height(False), (n.headroom or 9.0) - 0.15) if n.duck else 0.0 if n.crouch else min(eye[1] - n.pos[1] + 0.27, 1.63)
+            if up > eye[1] - n.pos[1] + 0.02:
+                tall = (eye[0], n.pos[1] + up, eye[2])
         for tid, tpos, kind in targets:
             dd = math.dist(tpos, n.pos)
             if dd < 2.2 and kind != "creature":
@@ -1584,6 +1597,9 @@ class NPCManager:
                 tl = max(tl, lf)
             v, dist, ang = P.view_check(w, eye, view_yaw, (tpos[0], tpos[1] + 1.6, tpos[2]), (tpos[0], tpos[1] + 1.1, tpos[2]),
                                         fov, far, max(tl, light * 0.4))
+            if v <= 0 and tall and dd < 14.0:         # (a wall or a fence as high as their eyes: up on their toes, and over it)
+                v, dist, ang = P.view_check(w, tall, view_yaw, (tpos[0], tpos[1] + 1.6, tpos[2]), (tpos[0], tpos[1] + 1.1, tpos[2]),
+                                            fov, far, max(tl, light * 0.4))
             v *= k_field
             if kind == "player":
                 stealth = (0.55 if p.crouch else 1.0) * (1.0 - p.skills.get("stealth", 0.15) * 0.4)

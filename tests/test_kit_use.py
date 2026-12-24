@@ -73,7 +73,7 @@ def main():
     def use(sneak=False, on=0):
         del sent[:]
         it.use_block(conn, {"x": x, "y": y + on, "z": z, "sneak": sneak})
-        return [m for m in sent if m.get("t") in ("notify", "read", "station", "container", "chest", "sit", "write_open", "shop", "fx", "inv", "travel_open") or m.get("text")]
+        return [m for m in sent if m.get("t") in ("notify", "read", "station", "container", "chest", "sit", "write_open", "shop", "fx", "inv", "travel_open", "board", "phone") or m.get("text")]
 
     # ---- one of everything
     e0 = dict(getattr(errors, "_seen", {}) or {})

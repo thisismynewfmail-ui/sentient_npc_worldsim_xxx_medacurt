@@ -893,16 +893,16 @@ export class InspectWindow {
       body.appendChild(h('h3', {}, 'Skills'));
       body.appendChild(h('div', {}, Object.entries(d.skills || {}).sort((a, c) => c[1] - a[1]).slice(0, 12).map(([k, v]) => h('span', { class: 'tag' }, `${k} ${Math.round(v * 100)}`))));
     } else if (this.tab === 'inventory') {
-      if (!d.android && !app.al && app.sex) body.appendChild(this.figure(app));
-      body.appendChild(h('h3', {}, 'Wearing'));
+      const side = h('div', { class: 'fig-side' }), row = h('div', { class: 'fig-both' }, !d.android && !app.al && app.sex ? this.figure(app) : null, side); body.appendChild(row);      // (how they look, and beside it what they have)
+      side.appendChild(h('h3', {}, 'Wearing'));
       const of = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)' } });
       for (const s of SLOT_ORDER) { const it = (d.outfit || {})[s]; const el = h('div', { class: 'slot' + (it ? '' : ' empty-slot'), 'data-hint': SLOT_HINT[s] }); if (it) { for (const c of slotContent(g, it)) el.appendChild(c); el.onmouseenter = () => g.ui.showTip(it, undefined, el); el.onmouseleave = () => g.ui.hideTip(); } of.appendChild(el); }
-      body.appendChild(of);
-      body.appendChild(h('h3', {}, 'Carrying'));
+      side.appendChild(of);
+      side.appendChild(h('h3', {}, 'Carrying'));
       const inv = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)' } });
       for (const it of (d.inv && d.inv.slots) || []) { const el = h('div', { class: 'slot' + (it ? '' : ' empty-slot') }); if (it) { for (const c of slotContent(g, it)) el.appendChild(c); el.onmouseenter = () => g.ui.showTip(it, undefined, el); el.onmouseleave = () => g.ui.hideTip(); } inv.appendChild(el); }
-      body.appendChild(inv);
-      if (d.wardrobe) { body.appendChild(h('h3', {}, 'Wardrobe')); body.appendChild(h('div', { class: 'muted' }, Object.keys(d.wardrobe).map(titleCase).join(', '))); }
+      side.appendChild(inv);
+      if (d.wardrobe) { side.appendChild(h('h3', {}, 'Wardrobe')); side.appendChild(h('div', { class: 'muted' }, Object.keys(d.wardrobe).map(titleCase).join(', '))); }
     } else if (this.tab === 'mind') {
       body.appendChild(h('h3', {}, 'Emotions (and why)'));
       for (const [k, v] of Object.entries(d.emotions || {}).sort((a, c) => c[1] - a[1])) {

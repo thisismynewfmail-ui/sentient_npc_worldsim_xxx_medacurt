@@ -219,7 +219,8 @@ export class Strike {
       // (off a wall it comes back the way it went: there is nowhere on for it to go)
       const k = Math.sin(Math.min(1, u * 1.15) * Math.PI / 2), own = P.then === 'bounce' && !(this.wall && P.go === 'edge'); mix(H1, own ? H2 : H0, own ? k : k * 0.5, o); if (P.mid && !own && !lb) this._by(o, 1 - k * 0.5); } else if (then === 'stick') {
       // it bites, stays, is worked loose and comes away
-      const k = smooth((u - 0.45) / 0.55); mix(H1, from, k * 0.75, o); if (u < 0.5) { o.F.x += Math.sin(u * 40) * 0.12; o.b[BOW] += 0.05; }
+      const k = smooth((u - 0.45) / 0.55); mix(H1, from, k * 0.75, o); if (C.k < 1 && this.P.cx !== undefined) { const q = Math.sin(k * Math.PI); o.F.y -= q * 2.2; o.F.z -= q * 1.6; o.F.x += q; }      // (short arms: down before them, not up against them)
+       if (u < 0.5) { o.F.x += Math.sin(u * 40) * 0.12; o.b[BOW] += 0.05; }
     } else if (then === 'pull') { const k = smooth((u - 0.22) / 0.78); mix(H1, H2, k, o); } else {
       // (a thrust that met nothing: on past, off their balance)
       const k = smooth((u - 0.4) / 0.6); mix(H1, H2, k, o); o.F.z -= Math.sin(u * Math.PI) * 1.4; o.b[BOW] += Math.sin(u * Math.PI) * 0.16; o.b[IN] += Math.sin(u * Math.PI) * 1.6;
@@ -260,7 +261,7 @@ export class Strike {
     if (deep && !P.low) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
     T = this._there(o, T, C);
     // (their faces do not meet over it: how much further in they could go)
-    const w1 = o.b[BOW], nr = C.k < 1 ? (8.9 - C.R) * 0.75 : 0; this.room = y0 < -8 || !C.b ? 99 : nr + 2.2 * Math.cos(w1) - (Math.max(y0, 10.7) - y0) * Math.sin(w1) - T.z - 10.2;
+    const w1 = o.b[BOW], nr = C.k < 1 ? 2.2 + (8.9 - C.R) * 0.5 : 0; this.room = y0 < -8 || !C.b ? 99 : nr + 2.2 * Math.cos(w1) - (Math.max(y0, 10.7) - y0) * Math.sin(w1) - T.z - 10.2;
     // from the shoulder it is struck with to the place
     const s = P.left ? -1 : 1;
     _S.set(s * C.sx, C.sy, 0);
@@ -286,7 +287,7 @@ export class Strike {
       o.F.copy(to).addScaledVector(o.D, -M.sx + 0.3);
       _d.copy(o.F).sub(_S); const d = _d.length(); if (d > R) o.F.copy(_S).addScaledVector(_d, R / d);
       clear(o.F, C);
-      return Math.max(0, d - R) + Math.min(0, -o.F.z - 5);
+      return Math.max(0, d - R) + Math.min(0, -o.F.z - (C.k < 1 ? 3 : 5));
     }
     const rv = this.rv || 0, len = this.rev ? (rv - M.b) * 0.93 : Math.max(1.5, M.tx * this.on) - (o.at || 0);
     if (this.rev) { o.at = rv; if (o.L !== 'at') o.L = Math.min(M.f - 0.5, rv + 2.7); }
