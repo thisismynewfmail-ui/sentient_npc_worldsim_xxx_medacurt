@@ -925,7 +925,7 @@ class Bed:
         her.set(**prof)
         if who == "rested" and "woman" in self.ctx.reach:
             self.ctx.reach["woman"](self, her, 0.0)
-            her.set(**over)
+            her.set(**{k: v for k, v in over.items() if k != "sex"})      # (what she was made with, no field of hers)
         b = n.body
         b.consciousness = 1.0
         n.stats.setdefault("courage", 0.5)

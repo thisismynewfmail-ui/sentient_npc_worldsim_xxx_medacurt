@@ -2070,6 +2070,19 @@ def harms(name, up):
     return (up > 0) != ((num(rest) and rest > 0.5) or key in ("energy", "blood", "consciousness", "spo2", "stamina", "immune", "hygiene"))
 
 
+RECKONED = ("consciousness", "hr", "sys_bp", "spo2")       # (fields of a body which its own step draws from the others)
+
+
+def reckoned(rule):
+    """{field: a value for which the rule holds} of what a body reckons for itself, wherever a stop is about it."""
+    out = {}
+    for path, up, v in thresholds(rule):
+        where, _, x = path.partition(".")
+        if where == "body" and x in RECKONED:
+            out[x] = v + (1.0 if up else -1.0) * (0.02 if x == "consciousness" else 1.0)
+    return out
+
+
 def spared(r, text, bring, holds, rule, makes):
     goes_on = dict(getattr(r.mod, "GOES_ON", None) or {})
     A, B, C = r.ctx("stops").beds(3, mind=False)
@@ -2083,6 +2096,11 @@ def spared(r, text, bring, holds, rule, makes):
         return r.fail("the runner cannot bring about: %s (%s)" % (text.strip(","), left))
     if not any(o for b in (A, B, C) for o in b.dev["occ"]):
         return r.ok(True, "%s the machine has let her go already: it takes nothing more of her and makes nothing" % text)
+    if rule is not None:                                    # (what her body reckons anew at every step stays where the rule wants it, or the
+        for b in (A, B, C):                                 #  stop is over after the first: a pulse, a faint)
+            for w in b.women.values():
+                if w.held and w.body is not None:
+                    w.pin(**{x: getattr(w.body, x) if holds(b) else v for x, v in reckoned(rule).items()})
     # -- the machine at such a moment against one that does nothing: what its row does to her, and what the rule is about, go no further
     B.halted = True
     a, b = (x.women[x.dev["occ"][0]] for x in (A, B))
@@ -2093,9 +2111,13 @@ def spared(r, text, bring, holds, rule, makes):
         if path.split(".")[0] in ("med", "body"):
             fields.setdefault(path, 1.0 if up else -1.0)
     fields = {x: up for x, up in fields.items() if value_of(a, x) is not None}
-    acts = player_after(r, A, a, fields) if A.dev["occ"][0] else []
+
+    def again(bed):                                         # (a wound closes, a pulse comes down: the stop is asked about while it lasts)
+        if rule is not None and any(bed.dev["occ"]) and not holds(bed):
+            bring(bed)
+    acts = player_after(r, A, a, fields, again) if A.dev["occ"][0] else []
     v0 = {x: value_of(a, x) for x in fields}
-    K.together([A, B], 0.5 * GH, seed=r.seed)
+    K.together([A, B], 0.5 * GH, seed=r.seed, before=lambda _i: [again(b) for b in (A, B)])
     worse = {}
     for x, up in sorted(fields.items()):
         va, vb = value_of(a, x), value_of(b, x)
@@ -2135,14 +2157,16 @@ def spared(r, text, bring, holds, rule, makes):
              if not bad else "%s after the player's %s" % (text, "; ".join("%s: %s" % x for x in bad)))
 
 
-def player_after(r, bed, her, fields):
+def player_after(r, bed, her, fields, again):
     """Every act the panel offers the player now, each in a copy of the machine of its own, and a quarter of a game hour after it:
-    [(the act, what of her load is higher than without it - "" when nothing is)]."""
+    [(the act, what of her load is higher than without it - "" when nothing is)].  again(bed): the stop brought about anew where it
+    has passed."""
     span = 0.25 * GH
     plain, track = bed.twin(), []
     p = plain.women[her.nid]
     t0 = plain.now
     for _dt in plain._walk(span + 20.0, step=1.0, every=1.0):
+        again(plain)
         track.append((plain.now - t0, {x: value_of(p, x) if p.held else None for x in fields}))
     there = {}
     for (v, place), ao in bed.offers(her.slot).items():
@@ -2154,12 +2178,14 @@ def player_after(r, bed, her, fields):
             t = bed.twin()
             if not t.act(v, place, arg):
                 continue
-            t.run(span, step=1.0, every=1.0)
+            t.run(span, step=1.0, every=1.0, until=lambda b: again(b))
             w = t.women.get(her.nid)
             if w is None or not w.held or w.dev is not t.dev:
                 out.append((v, ""))
                 continue
-            base = min(track, key=lambda x: abs(x[0] - (t.now - t0)))[1]
+            when = sorted(track, key=lambda x: abs(x[0] - (t.now - t0)))[:5]     # (a held button takes a second or two of hers)
+            base = {x: max((v[x] for _t, v in when if v[x] is not None), key=lambda v, sign=sign: sign * v, default=None)
+                    for x, sign in fields.items()}
             up = ["%s %.4f, %.4f without it" % (x, value_of(w, x), base[x]) for x, sign in sorted(fields.items())
                   if base[x] is not None and value_of(w, x) is not None and sign * (value_of(w, x) - base[x]) > 0.005]
             out.append((v if arg is None else "%s %s" % (v, arg[0]), "; ".join(up)))
