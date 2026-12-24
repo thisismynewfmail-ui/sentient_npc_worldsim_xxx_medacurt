@@ -48,8 +48,8 @@ const strutPath = (x) => [[x, 0.0, 0.2], [x, 0.5, 0.0], [x, 1.04, -0.36], [x, 1.
 const RIB_W = [0.14, 0.085, 0.115, 0.075, 0.125, 0.09, 0.13];
 // a stall's wall, flat, between the rib's back half and the strut; at her shoulder it has a gill, and before the gill hangs a leaf of hide
 // (`stepLeaf`, one a wall) that gives way when a woman broader than her stall leans against it
-const GILL = [1.31, 0.01, 0.22, 0.215], LEAF = 0.46;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
-const around = (n, k, f) => { const o = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), sn = Math.sin(a), q = k * Math.pow(c ** 4 + sn ** 4, -0.25); o.push(f(GILL[0] + GILL[2] * sn * q, GILL[1] + GILL[3] * c * q)); } return o; };
+const GILL = [1.32, -0.005, 0.245, 0.245], LEAF = 0.44;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
+const around = (n, k, f) => { const o = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), sn = Math.sin(a), q = k * Math.pow(c ** 8 + sn ** 8, -0.125); o.push(f(GILL[0] + GILL[2] * sn * q, GILL[1] + GILL[3] * c * q)); } return o; };
 function wall(x, a, b, flip) {
   const line = (p, n) => new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(v[2], v[1], 0)), false, 'centripetal').getSpacedPoints(n).map((v) => new THREE.Vector2(v.x, v.y));
   const sh = new THREE.Shape([...line(a, 9), ...line(b, 9).reverse()]); sh.holes.push(new THREE.Path(around(12, 1, (y, z) => new THREE.Vector2(z, y))));
@@ -63,7 +63,7 @@ function wall(x, a, b, flip) {
 // the leaf at x = 0: a shallow scale, both its sides
 function leaf() {
   const pos = [], ix = [], N1 = 12, ring = (k, x) => around(N1, k, (y, z) => pos.push(x, y, z));
-  for (const s of [1, -1]) { const v = pos.length / 3; pos.push(0.016, GILL[0], GILL[1]); ring(0.7, 0.014); ring(1.2, 0.004);
+  for (const s of [1, -1]) { const v = pos.length / 3; pos.push(0.016, GILL[0], GILL[1]); ring(0.7, 0.014); ring(1.12, 0.004);
     for (let i = 0; i < N1; i++) { const j = (i + 1) % N1, a = v + 1 + i, b = v + 1 + j, t = [v, a, b, a, a + N1, b, b, a + N1, b + N1]; for (let q = 0; q < 9; q += 3) ix.push(t[q], t[q + (s > 0 ? 2 : 1)], t[q + (s > 0 ? 1 : 2)]); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((q, i) => (i % 3 ? [q] : [])), 2)); g.setIndex(ix); g.computeVertexNormals();
   return g;
@@ -177,7 +177,7 @@ const KIND = {
   demo: { st: { w: 0.9, jam: 0, stall: 0, n: 6, c: 999999, box: 0 }, st2: { w: 0.72, jam: 0, stall: 4, n: 6, c: 969049, box: 0 }, occ: 6 },
   reads: ['w', 'jam', 'stall', 'n', 'c', 'box'],
   budget: { draws: 12, drawsFar: 4, tris: 30000 },
-  view: [1.4, 10.5, 0.2, -2.55, 2.55], detail: [0.55, 1.0, -1.6, 3.1, -1.75, 0.3], cam: [10, 3, -0.15],
+  view: [1.4, 10.5, 0.2, -2.55, 2.55], detail: [0.5, 1.0, -3.0, 3.0, -1.75, 0.3], cam: [10, 3, -0.15],
   beacons: [[0.2, 1.6, -3.5, 1.5, 'glow', (d) => (0.35 + 0.65 * (d.vis && d.vis.s ? d.vis.s[4] : 0)) * d.glowK]],
   pick: [[-2.5, 0, -7, 1.7, 3.1, 0.6]],
   service: { unjam: ['lever', [1.72, 1.18, -2.72]], restart: ['lever', [1.72, 1.18, -2.72]], _: ['tend', [1.6, 0.85, -2.6]] },     // (the brake, below)
@@ -208,7 +208,7 @@ const KIND = {
       }
       const a = rib.slice(0, 5), b = st.slice(0, 5);
       // (the wall is flat: a broad woman's sleeves have a finger's room on either side of her; its seams are cords)
-      if (!far) for (const [u, v] of [[0.2, 0.16], [0.42, 0.4], [0.62, 0.63], [0.82, 0.84]]) {
+      if (!far) for (const [u, v] of [[0.2, 0.16], [0.4, 0.38], [0.7, 0.7], [0.84, 0.86]]) {
         const P = alongPath(a, u), Q = alongPath(b, v);
         sinew.push(sweep([P, [x, (P[1] + Q[1]) / 2 - 0.07, (P[2] + Q[2]) / 2], Q], (t) => 0.011 + 0.012 * Math.abs(2 * t - 1) ** 3, { radial: 3, nseg: 4 }));
       }
