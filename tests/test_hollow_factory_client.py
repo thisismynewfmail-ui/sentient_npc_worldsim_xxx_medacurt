@@ -831,6 +831,18 @@ if (MODE === 'all' && !ONLY) out.cradle = G(() => {
     for (let i = 0; i < far.bone.attributes.position.count; i++) bed.far[code(far.bone.attributes.aP, i)]++;
     bed.farFlesh = !!far.flesh;
     bed.ribs = near ? [ribsUnderHide(v.pad.geometry), ribsUnderHide(far.bone)] : [];
+    // pressed by a shoulder, a knee and a long sleeve (a made-up outline): how deep, a rib through its hide, how high it is over
+    // them; and let go for two seconds
+    if (v.bed) {
+      const deep = (x, z) => Math.min(Math.hypot(x + 0.6, z + 0.2) < 0.16 ? -3.72 : 9, Math.hypot(x - 0.1, z - 0.1) < 0.1 ? -3.66 : 9, Math.abs(x + 0.2) < 0.25 && Math.abs(z + 0.5) < 0.05 ? -3.7 : 9);
+      const low = { field(G) { for (let i = 0; i < G.nx; i++) for (let j = 0; j < G.nz; j++) G.y[i * G.nz + j] = deep(G.x0 + i * G.h, G.z0 + j * G.h); } };
+      v.bed.dt[0] = 9; v.bed.press(null); v.bed.dt[0] = 0.05; v.bed.press(low);
+      const p = v.bed.geometry.attributes.position; let over = -9;
+      for (let i = 0; i < p.count; i++) over = Math.max(over, p.getY(i) - deep(p.getX(i), p.getZ(i)));
+      bed.press = { deep: +v.bed.deep.toFixed(3), over: +over.toFixed(4), ribs: ribsUnderHide(v.bed.geometry) };
+      v.bed.dt[0] = 0.1; v.bed.press(null); bed.press.up1 = +v.bed.deep.toFixed(3);
+      v.bed.dt[0] = 2; v.bed.press(null); bed.press.up = +v.bed.deep.toFixed(4);
+    }
     for (const k of ['over', 'strap', 'inner']) bed[k] = +bed[k].toFixed(4);
   }
   // the rock: the cradle turns with her (holdGroup's turn, less the lie) when she is held
@@ -1073,8 +1085,10 @@ if (MODE === 'people' && !ONLY) {
   globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
   globalThis.document = { createElement: () => new Canvas() };
   const PM = await import(JS + '/person.js');
+  await import(JS + '/folk/index.js');                                     // (the people as the game draws them)
+  const DRESSED = { outer_bottom: { k: 'work_trousers', col: '#4a4438', shape: { kind: 'pants' } }, inner_top: { k: 'blouse', col: '#d8d0c0', shape: { kind: 'shirt', sleeve: 'long', neck: 'ruffle' } } };
   const WOMAN = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' },
-    face: { hips: 0.4, bust: 0.2 }, outfit: {}, seed: 909, form: 'slim' };
+    face: { hips: 0.4, bust: 0.2 }, outfit: DRESSED, seed: 909, form: 'slim' };
   const HEIGHTS = [1.5, 1.6, 1.67, 1.72, 1.8, 1.85, 1.92];
   let nid = 0;
   const woman = (game, h, at, kind, mode, pos, extra) => {
@@ -1178,17 +1192,18 @@ if (MODE === 'people' && !ONLY) {
       for (const c of cases) {
         const dev = D.devAt(c.at[0], c.at[1], c.at[2]);
         if (!dev.vis) continue;
-        const give = dev.vis.pad ? dev.vis.pad.position.y : 0;
+        const bed = dev.vis.bed;
         inv.copy(dev.vis.rockIn.matrixWorld).invert();
         c.e.model.group.traverse((o) => {
           if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes.position) return;
           M.multiplyMatrices(inv, o.matrixWorld);
           const pos = o.geometry.attributes.position;
           for (let k = 0; k < pos.count; k++) {
-            V.fromBufferAttribute(pos, k).applyMatrix4(M);
+            if (o.isSkinnedMesh) o.getVertexPosition(k, V); else V.fromBufferAttribute(pos, k);
+            V.applyMatrix4(M);
             c.n++;
             if (V.x < -1.22 || V.x > 0.42 || V.z < -0.88 || V.z > 0.38) continue;
-            const gap = V.y - cradleBedTop(V.x, V.z) - give;
+            const gap = V.y - cradleBedTop(V.x, V.z) - (bed ? bed.at(V.x, V.z) : 0);
             if (!rest) { if (gap < c.gapL) c.gapL = gap; if (gap < 0) c.belowL++; continue; }
             if (gap < c.gap) { c.gap = gap; c.gapAt = [+V.x.toFixed(3), +V.y.toFixed(3), +V.z.toFixed(3)]; }
             if (gap < 0) c.below++;
@@ -1564,6 +1579,10 @@ def judge(res):
               "over it, %.2f m from its middle line)" % (b["over"] * 1000, b["strap"] * 1000, b["inner"]))
         check(len(b["ribs"]) == 2 and all(o == 0 and n > 300 for o, n, _ in b["ribs"]),
               "... and no rib comes up through the hide, near or far (points of horn over it, of all under it, the least under it: %s)" % b["ribs"])
+        p = b.get("press") or {}
+        check(p and p["deep"] > 0.05 and p["over"] <= 0 and p["ribs"][0] <= 0.005 * p["ribs"][1] and p["ribs"][2] > -0.004 and 0 < p["up1"] < p["deep"] and p["up"] == 0,
+              "... it gives where something lies lower on it, hide, ribs and tendons together, all of it under that and no rib through the hide, and comes up again "
+              "by and by (%s)" % p)
         check(abs(C["rock"]["rx"] - 0.03) < 0.005 and abs(C["rock"]["rz"] + 0.04) < 0.005 and not C["errs"],
               "the cradle rocks with her (holdGroup's turn less the lie) (%s; %s)" % (C["rock"], C["errs"][:3]))
     Hl = res.get("halo")

@@ -737,7 +737,7 @@ const STRUT = { r: 0.024 }, STRUT_L = new THREE.Vector3(-0.765, 1.03, 0), STRUT_
 function fitCuffs(m, v) {
   const B = m.B, hh = 0.8;
   let hem = 99;                                                             // (the lowest hem, over her knee)
-  for (const { p } of m.skirts) hem = Math.min(hem, p.topY - p.len + B.thighLen);
+  for (const { p } of m.skirts || []) hem = Math.min(hem, p.topY - p.len + B.thighLen);
   for (let i = 0; i < 4; i++) {
     const arm = i < 2, side = i & 1 ? 1 : -1, back = B.armD / 2 - 0.5;
     let yc = -B.lowerArm + 1.6;
@@ -1922,11 +1922,16 @@ class PressedBed {
       const x = G.x0 + u * BED_H, z = G.z0 + v * BED_H, k = u * nz + v;
       this.top[k] = cradleBedTop(x, z); this.least[k] = Math.min(0, bedHull(x, z) + 0.045 - this.top[k]);
     }
-    this.deep = 0;                                                          // (how far down the deepest of it is)
+    this.dt = new Float64Array(1); this.deep = 0;                           // (how far down the deepest of it is)
   }
-  // press it: her outline posed in the cradle's frame, or null (nobody there: it comes up again); dt since the last time
-  press(low, dt) {
-    const G = this.G, { nx, nz, y } = G, d = this.d, a = this.a, b = this.b, up = BED_UP * dt;
+  // how deep it is pressed at (x, z) (for the tests)
+  at(x, z) {
+    const G = this.G, d = this.d, fu = cl((x - G.x0) / BED_H, 0, G.nx - 1.001), fv = cl((z - G.z0) / BED_H, 0, G.nz - 1.001), u = fu | 0, v = fv | 0, s = fu - u, t = fv - v, k = u * G.nz + v;
+    return (d[k] * (1 - t) + d[k + 1] * t) * (1 - s) + (d[k + G.nz] * (1 - t) + d[k + G.nz + 1] * t) * s;
+  }
+  // press it: her outline posed in the cradle's frame, or null (nobody there: it comes up again); dt[0]: since the last time
+  press(low) {
+    const G = this.G, nx = G.nx, nz = G.nz, y = G.y, d = this.d, a = this.a, b = this.b, up = BED_UP * this.dt[0];
     if (low) {
       low.field(G);
       for (let k = 0; k < nx * nz; k++) { const w = y[k] - BED_GAP - this.top[k]; y[k] = w < 0 ? w : 0; }
@@ -2061,7 +2066,7 @@ KIND.cradle = {
     D._own.push(v.bed.geometry);
     v.press = D._mesh(v.bed.geometry, S.m.flesh, dev.u, near);
     v.press.visible = false;
-    v.low = new Outline(); v.low.to = new THREE.Matrix4(); v.fitM = null; v.pressT = 0; v.pressN = 0;
+    v.low = new Outline(); v.low.to = new THREE.Matrix4(); v.atM = new THREE.Matrix4(); v.atX = v.atY = v.atZ = v.atA = NaN; v.fitM = null; v.pressN = 0;
     // the canopy's membrane, lit lavender from within, and the soft light it throws down on her
     v.mDv = { uLL: dev.u.uLL, uTint: rawCol(0.36, 0.33, 0.42), uAlpha: 0.55, uVeinC: rawCol(0.62, 0.48, 0.82), uVein: 0.45,
       uInnerC: rawCol(0.66, 0.5, 1.0), uInner: 0, uSeed: dev.seed % 13 };
@@ -2106,17 +2111,18 @@ KIND.cradle = {
     const M = D._m.multiplyMatrices(v.rock.matrix, v.rockIn.matrix);
     for (let i = 0; i < 3; i++) v.cords.set(i, v.cordTop[i], D._v[0].copy(v.cordEnd[i]).applyMatrix4(M), 0.04, i ? 0.024 : 0.03);
     v.cords.commit();
-    // the bed gives under her (in its own rocking frame): every frame while she is laid onto it, thirty times a second once
+    // the bed gives under her (in its own rocking frame): every frame while she is laid onto it, twenty times a second once
     // she lies there - she and the bed rock as one, only her hair, her breath and what she struggles with still move
     if (f.full && v.pad) {
-      v.pressT += f.dt; v.pressN++;
+      v.bed.dt[0] += f.dt; v.pressN++;
       if (m && v.fitM !== bodyOf(m)) { v.fitM = bodyOf(m); v.low.add(m, FACE_JOINTS, true); v.pressN = 0; }
-      const lies = w > 0.99 && v.pressN > 90;
-      if ((m || v.bed.deep > 0.001) && !(lies && v.pressT < 0.03)) {
-        if (m) { v.low.to.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz).multiply(M).invert(); v.low.pose(dev); }
+      const lies = (w > 0.99 || !ht) && v.pressN > 90;
+      if ((m || v.bed.deep > 0.001) && !(lies && v.bed.dt[0] < 0.045)) {
+        if (v.atX !== dev.ox || v.atY !== dev.oy || v.atZ !== dev.oz || v.atA !== dev.yaw) { v.atX = dev.ox; v.atY = dev.oy; v.atZ = dev.oz; v.atA = dev.yaw; v.atM.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz); }
+        if (m) { v.low.to.multiplyMatrices(v.atM, M).invert(); v.low.pose(dev); }
         else v.fitM = null;
-        v.bed.press(m ? v.low : null, v.pressT);
-        v.pressT = 0;
+        v.bed.press(m ? v.low : null);
+        v.bed.dt[0] = 0;
       }
       v.press.visible = !!m || v.bed.deep > 0.001; v.pad.visible = !v.press.visible;
     }
@@ -2237,6 +2243,7 @@ KIND.organ = {
     v.sinews = D._flex(6, 6, 5, S.m.sinew, dev.u, v.att);
     const [rx, ry, rz, rs] = WING_REST;
     v.wingRest = new THREE.Matrix4().makeScale(rs, rs, rs).setPosition(rx, ry, rz);   // (hung on their sinews over the empty place, in the device's frame)
+    v.wingHung = new THREE.Matrix4(); v.restX = v.restY = v.restZ = v.restA = NaN;   // (the same in the world)
     v.wingFit = new THREE.Matrix4();                                      // (on her: in her chest's frame)
     v.wingOn = new THREE.Matrix4();                                       // (the same in the world, the last she had them)
     v.wingK = 0; v.fitM = null;
@@ -2271,7 +2278,11 @@ KIND.organ = {
     v.wingK = cl(v.wingK + (m ? f.dt : -f.dt) * 3, 0, 1);
     const wk = v.wingK * v.wingK * (3 - 2 * v.wingK), W = v.wings.matrix, P = D._v[0], Q = D._v[1];
     if (m) v.wingOn.multiplyMatrices(m.j.chest.matrixWorld, v.wingFit);
-    W.multiplyMatrices(D._m.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz), v.wingRest);
+    if (v.restX !== dev.ox || v.restY !== dev.oy || v.restZ !== dev.oz || v.restA !== dev.yaw) {   // (where they hang in the world: once, unless it is set elsewhere)
+      v.restX = dev.ox; v.restY = dev.oy; v.restZ = dev.oz; v.restA = dev.yaw;
+      v.wingHung.multiplyMatrices(D._m.makeRotationY(dev.yaw).setPosition(dev.ox, dev.oy, dev.oz), v.wingRest);
+    }
+    W.copy(v.wingHung);
     const a = W.elements, b = v.wingOn.elements;
     for (let n = 0; n < 16; n++) a[n] += (b[n] - a[n]) * wk;
     v.wings.matrixWorldNeedsUpdate = true;
@@ -4684,6 +4695,20 @@ export class DeviceVisuals {
     return out;
   }
 
+  // wrists and ankles (world) from the joints, the cuffs' radii (as display.js measures them)
+  _cuffPoints(m, v) {
+    const B = m.B, j = m.j, s = m.s;
+    const pts = v.pts || (v.pts = CUFFS.map(() => ({ pos: new THREE.Vector3(), quat: new THREE.Quaternion(), r: 0.05 })));
+    const ra = (Math.max(B.armW, B.armD) / 2 + 0.45) * s, rl = (Math.max(B.shinW, B.shinD) / 2 + 0.45) * s;
+    for (let i = 0; i < 4; i++) {
+      const c = pts[i], joint = j[CUFFS[i]], arm = i < 2, p = c.pos;
+      p.x = 0; p.y = arm ? -B.lowerArm + 1.6 : -B.shinLen + 1.5; p.z = 0;
+      joint.localToWorld(p);
+      this._worldQuat(joint, c.quat);
+      c.r = arm ? ra : rl;
+    }
+    return pts;
+  }
   // the floor under a hanging device: the top of the first solid block below it (else `max` blocks down)
   _floorBelow(dev, from, max) {
     const w = this.game.world, T = this.game.reg && this.game.reg.blocks;
