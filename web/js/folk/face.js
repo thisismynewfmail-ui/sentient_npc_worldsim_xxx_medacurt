@@ -41,6 +41,7 @@ export const EXPR = {
 };
 const HEART = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'], TEXT = Object.keys(ZERO);
 
+const along = (v, A, B) => { let i = 0; while (i < A.length - 2 && v > A[i + 1]) i++; return B[i] + ((clamp(v, A[i], A[i + 1]) - A[i]) / Math.max(1e-6, A[i + 1] - A[i])) * (B[i + 1] - B[i]); };
 export class FolkFace {
   constructor(app, C, m) {
     this.canvas = document.createElement('canvas'); this.canvas.width = this.canvas.height = N; this.g = this.canvas.getContext('2d'); this.img = this.g.createImageData(N, N);
@@ -103,8 +104,13 @@ export class FolkFace {
   }
 
   // ------------------------------------------------------------------------------------------------- what is asked of it
+  // a place on the front of the head as the wounds have it (life/anatomy.py INSIDE: the eyes at one height and one width in every head) and as it is
+  // on this one, whose genes put them where they are: whoever is shot in the eye that is seen is shot in the eye, and the mark is there
+  _places() { return [[0, this.gap / 32, (this.gap + this.W) / 32, 1], [0, 0.14, 0.74, 1], [0, this.T / 64, this.bot / 64, 1], [0, 0.5, 0.73, 1]]; }
+  toPlace(u, v) { const [ax, bx, ay, by] = this._places(), x = 2 * u - 1; return [0.5 + (Math.sign(x) * along(Math.abs(x), ax, bx)) / 2, along(v, ay, by)]; }
+  fromPlace(u, v) { const [ax, bx, ay, by] = this._places(), x = 2 * u - 1; return [0.5 + (Math.sign(x) * along(Math.abs(x), bx, ax)) / 2, along(v, by, ay)]; }
   setMarks(list, under) {
-    void under; const mine = (list || []).filter((q) => q[0] === 0 && !q[3]); if (!mine.length && !this.worn) return;
+    void under; const mine = (list || []).filter((q) => q[0] === 0 && !q[3]).map((q) => { const [u, v] = this.fromPlace(q[4], q[5]); return [...q.slice(0, 4), u, v, ...q.slice(6)]; }); if (!mine.length && !this.worn) return;
     this.mn++; if (!mine.length) { this.worn = this.over = null; return; }
     // (weapons/marks.js paints a face of 16 x 16: ours at a quarter, painted there, and what changed laid over ours)
     const S = new Uint8ClampedArray(1024), D = this.base; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) for (let k = 0; k < 4; k++) S[(y * 16 + x) * 4 + k] = D[((y * 4 + 2) * N + x * 4 + 2) * 4 + k];

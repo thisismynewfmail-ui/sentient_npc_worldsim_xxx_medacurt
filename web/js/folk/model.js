@@ -206,6 +206,7 @@ export class PersonModel extends HumanModel {
     if (b.j === 'head' && loc[1] < (face === 0 ? 0.25 : 0.8)) { part = 'neck'; v = 0.5; }
     if (face === 1 && (b.j === 'chest' || b.j === 'spine')) { part = 'back'; v = b.j === 'chest' ? clamp(v) * 0.6 : 0.6 + clamp(v) * 0.4; }
     if (face === 1 && b.j === 'hips') part = 'buttocks';
+    if (part === 'head' && face === 0 && this.face && this.face.toPlace) [u, v] = this.face.toPlace(clamp(u), clamp(v));      // (an eye is an eye wherever this face has it)
     const r = (q) => Math.round(clamp(q) * 100) / 100;
     return { part, face, u: r(u), v: r(v) };
   }
