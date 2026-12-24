@@ -1,57 +1,127 @@
-# d2-vigil: the last steps of the agent that had not finished (stage: repair 2; run wf_744b7693-8aa; written 2026-12-24T00:09Z)
+# d2-vigil: the last steps of the agent that had not finished (stage: repair 2; run wf_5c6b2d2a-8d7; written 2026-12-24T23:49Z)
 
-## agent a223d4b0450c46a1b
+## agent a71502b14158c1c06
 
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil && ls -la . from_main 2>&1; cat resume_note.md; cat coordinator_notes.md; cat ../../plan/cloud/REMOTE.md
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil && cat reverdict.json; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && git status --short | head; git log --oneline -15
-- GOT   .: / total 252 / drwxr-xr-x  10 root root  4096 Dec 23 23:48 . / drwxr-xr-x 151 root root  4096 Dec 23 23:48 .. / -rw-r--r--   1 root root   196 Dec 23 09:37 allow.txt / -rw-r--r--   1 root root  7268 Dec 23 11:17 builder_report.json / -rw-r--r--   1 root root 12985 Dec 2
-- GOT   { /  "verdict": "FAIL", /  "findings": [ /   { /    "kind": "bug", /    "problem": "Client finding 4 is only half fixed: in the game the junction's clue is still not on the machine until somebody has opened a panel on it (or used a verb). The halos round the crown's eye
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil && cat last_steps.md; cat notes.md from_coordinator.md from_main/coordinator_look.md from_main/resume_note.md from_main/notes.md stage.json; ls from_main/draft reverify2 logs | tail -60; diff coordinator_notes.md from_main/coordinator_notes.md | head -80
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && git diff; echo =======; git show HEAD; git log --oneline HEAD..factory-next | wc -l; git log -3 --oneline factory-next
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory; cat design/dark.md; tail -60 design/decisions.md; cat runs/d2-vigil/report.md runs/d2-vigil/needs.md
-- GOT   # d2-vigil: the last steps of the agent that had not finished (stage: repair 2; run wf_5a40d6e2-f29; written 2026-12-23T13:20Z) /  / ## agent a8a9d9da7c0d917ee /  / - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; F=/tmp
-- GOT   <persisted-output> / Output too large (30.5KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tool-results/bmj4fim6i.txt /  / Preview (first 2KB): / diff --git a/docs/hollow-kinds/vigil.
-- GOT   <persisted-output> / Output too large (33.4KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tool-results/bzfevd3w3.txt /  / Preview (first 2KB): / # DARK: the owner's direction of Dec 
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/design/dark.md; cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/needs.md
-- DID   Bash:  | sed -n 45,400p /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tool-results/bmj4fim6i.txt | cut -c1-260 | head -330
-- DID   Bash:  | cat /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/report.md | cut -c1-900; ls /tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2 /tmp/claude-0/s/157414047693/scratchpad/d2-vigil
-- GOT   # DARK: the owner's direction of Dec 23, 23:38 UTC, and the content rules v2 (binding; replaces boundaries 4 and 7 of decisions.md) /  / ## 1. The owner's words /  / > "continue... Spawn AS MANY AGENTS AS NEEDED TO GET THIS DONE! BE EFFICIENT AND GET THIS WHOLE REST O
-- GOT   # WP-D2.6 `vigil`: repair round 1 (newest; the builder's report follows below and is out of date where they differ) /  / All 8 server and 9 client findings were confirmed and repaired on fp/d2-vigil. The per-kind suite passes at five seeds. The fit check that fail
-- GOT   @@ -445,16 +445,18 @@ console.log(JSON.stringify(out)); /      if got is not None: /          ctx.check(got["gz1"] < -0.5 and got["gz-1"] > 0.5, "her eyes go to the side she means (her right is the picture's left: %.1f / %.1f)" % (got["gz1"], got["gz-1"])) /        
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && git log --oneline HEAD..factory-next | wc -l; git log -3 --format='%h %ci %s' factory-next;git diff docs; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; cat $S/batch.txt $S/k.txt $S/batch.sh $S/shot.sh; tail -8 $S/a.js; cat $S/tpl.mjs | cut -c1-400|head -60; ls /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && git add docs/hollow-kinds/vigil.md tests/kinds/vigil.py web/js/hollow/kind_vigil.js && git commit -qm "vigil: the net follows the cloth she really wears: short sleeves, puffed ones, and somebody dressed anew
+- GOT   #!/usr/bin/env python3 / """Does the machine stay out of her body and her clothes? One kind against real women, in seconds, without a browser. /  /   python3 -B check_fit.py kind_<key>.js [pose_<key>.js] [--repo <checkout>] [--slot 0] [--modes ...] [--allow 0.02] /  / T
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; sed -n 20,106p $S/tools/client/check.mjs | cut -c1-260; grep -n "devAt(" $S/tree/web/js/hollow/devices.js | head -5; cut -c1-90 $S/batch.txt | tail -8; cat $S/tools/look/_mods.py | cut -c1-220 | head -90
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; cd $S/tree/web/js/hollow; grep -n "  devAt(\|  set(blocks\|_fail(\s*what\|  _add\|console.warn\|console.error" devices.js | head -20; grep -n "stand\b\|blocks.set\|const G\|gameOf\|H: 192\|height" $S/tree/tests/test_hollow_factory_client.py | head -20 | cut -c1-220
+- GOT   const PO = await import(JS + '/hollow/poses.js'); / await import(JS + '/hollow/poses_all.js'); / const DATA = JSON.parse(fs.readFileSync(new URL(ROOTURL + '/data.json'), 'utf8')); / const out = { kind: KINDKEY }; / const K = kindDef(KINDKEY), M = kindMeta(KINDKEY); / if
+- GOT   3140:  devAt(x, y, z) { return this.devs.get(x + ',' + y + ',' + z) || null; } / 4321:    if (n === 1 && this._errs.size <= 40) console.error('hollow devices: ' + where + ' failed', err); / 3:counting typed arrays installed before anything is imported, a stand-in 
+- SAID  The world is 192 blocks high now, which is the second thing those tools haven't followed. I'll patch both in the private copy.
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2
+sed -i 's/^const H = 128, idx/const H = 192, idx/' $S/tools/client/check.mjs
+python3 -B - <<E
+p='$S/tools/look/_mods.py'; s=open(p).read()
+a='''    for sub in ("", "hollow"):
+        d = os.path.join(repo, "web", "js", sub)'''
+b='''    root = os.path.join(repo, "web", "js")
+    for d, _, _ in os.walk(root):
+        sub = os.path.relpath(d, root).replace(".", "", 1) if d == root else os.path.relpath(d, root)
+        os.makedirs(os.path.join(tmp, sub), exist_ok=True)'''
+assert a in s; s=s.replace(a,b)
+c="((?:\\\\.\\\\.?/)+(?:hollow/)?[a-z_0-9]+)"
+assert c in s
+s=s.replace(c,"((?:\\\\.\\\\.
+- GOT   ok   its own bytes were sampled / FAIL kind_vigil.js makes 152.9 bytes a frame in the suite's scene, in demo.st2 (0) ['setFromEuler (three.module.min.js:6) 66.9', 'lights (kind_vigil.js:367) 64.5', 'frame (kind_vigil.js:235) 17.1', 'sin (:0) 2.6', 'cos (:0) 1.9'
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2
+grep -rn "128" $S/tools/look/_device.mjs | head -4 | cut -c1-160; sed -i 's/\bH = 128\b/H = 192/' $S/tools/look/_device.mjs
+cd $S/tree; $F/plan/bin/hrun d2-vigil light 600 $S/tools/look/check_fit.py web/js/hollow/kind_vigil.js web/js/hollow/pose_vigil.js --repo $S/tree; sed -n '5,40p' $(ls -t $F/runs/d2-vigil/logs/*check_fit.log | head -1) | cut -c1-260
+sed -n 1,60p web/js/hollow/kind_vigil.js | cut -c1-220; grep -n "export function timingGlow" -A14 web/js/hollow/*.js | cut -c1-220; grep -n "export function glowStep" -A8 web/js/hollow/*.js | cut -c1-200; grep -n "rtNow" web/js/hollow/*.j
+- GOT   23:export const H = 128, Y = 40, X0 = 8; / d2-vigil check_fit rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/logs/234214_2212_check_fit.log /      208249 points of the machine within her reach, 576 moments; seat at (0.00, 0.08, 
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; cd $S/tree; grep -n "PHASE_PERIOD\b" -r web/js/hollow/panel_math.js | head -4; grep -n "export function timingPhase" -A6 web/js/hollow/panel_math.js; grep -n "demo:" -A6 web/js/hollow/kind_vigil.js | cut -c1-300; grep -n "FAIL" $(ls -t $F/runs/d2-vigil/logs/*saves.log | head -1) | cut -c1-500
+python3 -B - <<'E'
+p='web/js/hollow/kind_vigil.js'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r("{ s.openAt = s.open; v.door.rotation.y = -1.8 * s.open; }","{ s.openAt = s.open; turn(v.door.quaternion, 1, -1.8 * s.open); }")
+r("{ s.turnAt = 
+- GOT   18:// (EXPOSURE, PHASE_PERIOD, TIMING_WIN, HOLD_MARGIN, holdOk, GAME_HOUR); FUNCS, the functions a widget source may name as / 35:export const PHASE_PERIOD = 2.4; / 688:export function timingPhase(rt, t0, period = PHASE_PERIOD) { / 696:export function timingOk(rt, t
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; cd $S/tree; grep -rn "\(door\|eyes\|perch\)\.rotation" web/js/hollow/*vigil* tests/kinds/vigil.py
+python3 -B - <<'E'
+p='web/js/hollow/kind_vigil.js'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+i=s.index("  // the junction's clue: the halos"); j=s.index("  const col = v.soft.instanceColor.array;")
+s=s[:i]+"  clueStep(D, st, s, f, still);\n"+s[j:]
+r("// the second half of a frame:","""// the junction's clue: the halos round the crown breathe on the server's time, dimmest where the frame is loose
+function clueStep(D, st, s, f, still)
+- GOT   ok   its own bytes were sampled / FAIL kind_vigil.js makes 32.9 bytes a frame in the suite's scene, in demo.st2 (0) ['lights (kind_vigil.js:382) 32.9'] / ok   the suite's own measure: 16 bytes a frame for a device of this kind (64) / ok   frame() 0.0473 ms a device,
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; cd $S/tree; 
+python3 -B - <<'E'
+p='web/js/hollow/kind_vigil.js'; s=open(p).read()
+a="  pulseStep(dev, 0.3 * s.live, f);"; assert a in s
+s=s.replace(a,"  pulseStep(dev, s.live ? 0.3 : 0, f);"); open(p,'w').write(s)
+E
+$F/plan/bin/hrun d2-vigil light 300 $S/tools/client/run.py --kind vigil --tree $S/tree >/dev/null; grep -hE "bytes|FAIL|frame\(\)|Cannot" $(ls -t $F/runs/d2-vigil/logs/*_run.log | head -1) | cut -c1-420
+mkdir -p $S/base && git -C /home/user/sentient_npc_worldsim_xxx_medacurt archive factory-next | tar x -C $S/base; cd $S/base; $F/plan/bin/hrun d2-vigil light 600 tests/test_h
+- GOT   ok   its own bytes were sampled / FAIL kind_vigil.js makes 32.2 bytes a frame in the suite's scene, in demo.st2 (0) ['lights (kind_vigil.js:382) 32.2'] / ok   the suite's own measure: 16 bytes a frame for a device of this kind (64) / FAIL frame() 0.0513 ms a device,
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; cd $S/tree; cp web/js/hollow/kind_vigil.js $S/before_split.js
+python3 -B - <<'E'
+p='web/js/hollow/kind_vigil.js'; s=open(p).read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r("  // the bead: every eight seconds while the relay sends","""  sheets(v, st, s, dt, still, shut);
+  clueStep(D, st, s, f, still);
+  const col = v.soft.instanceColor.array;
+  for (let i = 0; i < SHEETS; i++) {
+    const g = i === 0 ? s.pool : i === 1 ? s.back : i === 2 ? s.roof : i === 3 ? s.bead : i === 4 ? s.heart : s.clue, j = i * 3;
+    if (i === 4) { col[j] = g; col[j +
+- GOT   ok   its own bytes were sampled / FAIL kind_vigil.js makes 67.0 bytes a frame in the suite's scene, in demo.st2 (0) ['lights (kind_vigil.js:382) 67.0'] / ok   the suite's own measure: 32 bytes a frame for a device of this kind (64) / ok   frame() 0.0451 ms a device,
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; cp $S/before_split.js $W/web/js/hollow/kind_vigil.js; cd $W; git diff --stat; grep -n "clue" tests/kinds/vigil.py | cut -c1-200; sed -n 425,448p tests/kinds/vigil.py | cut -c1-260; grep -n "clue" web/js/hollow/kind_vigil.js | tail -12 | cut -c1-160
+- GOT   web/js/hollow/kind_vigil.js | 32 +++++++++++++++++++++----------- /  1 file changed, 21 insertions(+), 11 deletions(-) / 393:    # ---- 19. the junction's clue is on the machine from the start: nobody has opened a panel, an empty lantern or a lit one / 401:        w
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W
+python3 -B - <<'E'
+p='web/js/hollow/kind_vigil.js'; s=open(p).read()
+s=s.replace("\nfunction clueStep(","\nexport function clueStep(",1); open(p,'w').write(s)
+p='tests/kinds/vigil.py'; s=open(p).read()
+a="    ctx.check(V.light_at(bed.H, bed.dev[\"a\"]) > 0.3,"; assert s.count(a)==1
+s=s.replace(a,'''    # ---- 22. the halos of the crown are dimmest exactly while the server takes the frame, by its clock with a panel open and without
+    got = ctx.node("""
+const { clueStep } = await import('./js/hollow/kin
+- GOT   d2-vigil test_hollow_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/logs/234739_11680_test_hollow_kind.log / ok   OWN  the crown's halos: dimmest while the frame can be caught, brightest while it cannot ({'out': [[True, Tr
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W
+git add web/js/hollow/kind_vigil.js tests/kinds/vigil.py && git commit -qm "vigil: the clue on the crown makes no numbers; a turning part is written straight into its quaternion
 
-How far the sleeve comes is read once from what is painted on her arms, so the ties and pads of a woman in short sleeves lie on
-her arms and not in the air beside them; the net is cut again when her outfit changes. Own check 21 also measures a bare arm.
-The page says so and names the hood's end.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKK
-- GOT   166 / be88ae38 2026-12-23 08:04:40 -0800 Merge pull request #92 from thisismynewfmail-ui/claude/nice-carson-fy74v9 / df8d91e1 2026-12-23 15:56:56 +0000 Yard machines: the twenty small robots rebuilt out of other androids / 4a89bbe2 2026-12-23 07:24:18 -0800 Merge pu
-- GOT   1 / Auto-merging docs/hollow-kinds/vigil.md / Auto-merging sentient/hollow/kspec/vigil.py / CONFLICT (content): Merge conflict in sentient/hollow/kspec/vigil.py / Automatic merge failed; fix conflicts and then commit the result. / 1 / M  README.md / A  concept_builds/exteri
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && git diff sentient/hollow/kspec/vigil.py; git status --short | grep -E '^(U|A|D)(U|A|D)'; git log --oneline HEAD..factory-next -- 'sentient/hollow/*vigil*' 'web/js/hollow/*vigil*' tests/kinds/vigil.py docs/hollow-kinds/vigil.md; git branch -a --contains df8d91e1; tail -60 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md | cut -c1-600
-- GOT   diff --cc sentient/hollow/kspec/vigil.py / index 3c1028c1,73a32e1b..00000000 / --- a/sentient/hollow/kspec/vigil.py / +++ b/sentient/hollow/kspec/vigil.py / @@@ -9,58 -10,14 +9,67 @@@ ROW = dict /       deck=(0, 1, 2, 3), /       hall=("courtyard", "vestibule", "spoke1_w"
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && git checkout --ours sentient/hollow/kspec/vigil.py && sed -i 's/"id": 516/"id": 594/' sentient/hollow/kspec/vigil.py && grep -rn "\b516\b" docs/hollow-kinds/vigil.md tests/kinds/vigil.py web/js/hollow/*vigil* sentient/hollow/*/vigil.py sentient/hollow/dev_vigil.py; git diff HEAD MERGE_HEAD -- docs/hollow-kinds/vigil.md | grep '^+' | head -20; git add sentient/hollow/kspec/vigil.py && git commit -qm "Merge factory-next into fp/d2-vigil for repair round 2 (the kind's block is 594 now)
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKKwT4ttPuLwQENziDB";
-- GOT   Updated 1 path from the index / docs/hollow-kinds/vigil.md:3:Status: live (WP-D2.6). Block 516, `sentient/hollow/dev_vigil.py`. / +++ b/docs/hollow-kinds/vigil.md / +Status: planned, wave D2 (WP-D2.6). Its row (`sentient/hollow/kspec/vigil.py`) is a stub with `live=
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && sed -i '3s/Block 516/Block 594/' docs/hollow-kinds/vigil.md; F=/tmp/claude-0/s/700943689241/scratchpad/factory; S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2
-grep -niE "brood|egg|hatch|larva|birth|pregnan|womb|naked|undress|child|girl" $(cat $F/runs/d2-vigil/allow.txt) | cut -c1-200
-(setsid bash $S/batch.sh >/dev/null 2>&1 &) ; sed -n 1,200p $S/tpl.mjs | grep -n "who\|clue" | cut -c1-200 | head; diff <(grep -v XX tools/hollow_devices_gallery.mjs) $S/tpl.mjs | cut -c1-220 | head -120; ls /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees | wc -l; uptime
-- GOT   626a627,650 / >  / >     { / >       const P0 = people.find((e) => e.raw && e.raw.at[0] === so.x && e.raw.at[2] === so.z), base = JSON.parse(JSON.stringify(M.demo.st)); / >       const LK = { slim: { outfit: { outer_top: { k: 'clothes:blouse', col: '#7a4a90' }, outer_
-- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; sed -i '/undershirt/d' $S/b.js; cd $S && timeout 560 bash -c 'bash shot.sh b; bash shot.sh c'; cat batch.txt | cut -c1-90
-- GOT   d2-vigil node rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/logs/234938_3745_node.log / index.html / report.json / review.md / together.png / vigil.png / d2-vigil node rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil/b/vigil.png
-- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil/c/vigil.png
+Since the junction's beat is on the machine from the start its halos run in every frame, and the panel's curve made boxed numbers
+each time: 73 bytes a frame where the client suite allows 64, 16 now. The curve is laid out once from panel_math's own function.
+Own check 22: the halos are dimmest exactly while the server takes the
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; cd $W; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+# clue dim shown second, on an eased lantern; the exact pictures after the merge
+python3 -B - <<E
+open('$S/d.js','w').write("""[
+ {l:'as the game sends it, night', night:1, who:[1.67,'slim'], cam:[1.42,4.2,.3,.05]},
+ {l:'clue bright night', st:{clue:{loop:1.457}}, night:1, clue:'hi', cam:[2.2,2.6,0,.05]},
+ {l:'clue dim night', st:{clue:{loop:1.457}}, night:1, clue:'lo', cam:[2.2,2.6,0,.05]},
+ {l:'clue dim day behind', st:{clue:{loop:1.457}}, clue:'lo', cam:[2.2,2.6,2.6,.05]},
+ {l:'glass open, perch down
+- GOT   1 / FAIL frame() 0.0513 ms a device, the middle of 600 frames (0.05) / 2 FAILED in 6.2 s / d2-vigil test_hollow_saves rc=0 31s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/logs/234507_8154_test_hollow_saves.log / standins | d2-vigil test_h
+- GOT   d2-vigil node rc=1 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/logs/234828_12459_node.log
+- SAID  Both server mutations turn their checks red, and the restored code is green. `saves` passed on the bare base but failed once here, so I need to know whether that's chance or mine.
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; cd $W; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d2-vigil/logs
+tail -12 $L/234828_12459_node.log | cut -c1-300; grep -h FAIL $(ls -t $L/*chores.log | head -1) | cut -c1-900
+echo; (for i in 1 2 3; do cd $W; $F/plan/bin/hrun d2-vigil light 600 tests/test_hollow_saves.py; cd $S/base;  $F/plan/bin/hrun d2-vigil light 600 tests/test_hollow_saves.py; done > $S/saves.txt 2>&1; cd $S/base; $F/plan/bin/hrun d2-vigil light 600 tests/test_hollow_chores.py >> $S/saves.txt; echo DONE >> $S/saves.txt) & 
+sleep 1; wc -l $W/tools/hollow_devices_gallery.mjs
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; cd $W; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$F/runs/d2-vigil/logs
+grep -vE '^#' $L/234828_12459_node.log | cut -c1-300|head -20;  grep -h FAIL $(ls -t $L/*chores.log | head -1) | cut -c1-900; git show cd0719dc:tools/hollow_devices_gallery.mjs | diff - $S/tpl.mjs | cut -c1-700; git diff --stat cd0719dc HEAD -- tools/hollow_devices_gallery.mjs
+- GOT   Command running in background with ID: btmiy33w2. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tasks/btmiy33w2.output. If it exits while you are still working you will be notified,
+- GOT   out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil/d / [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / 1 kinds: vigil; gpu: ANGLE (Google, 
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; cd $W; grep -nE "128|WORLD_H|192" tools/hollow_devices_gallery.mjs | cut -c1-240 | head; grep -n "WORLD_H\b" web/js/*.js | head -4; grep -n "192\|128" web/js/hollow/devices.js | grep -iE "height|idx|WORLD|const H" | head | cut -c1-200; git log --oneline -3 factory-next -- tools/hollow_devices_gallery.mjs | cat; git -C . log -1 --format=%ci factory-next
+- GOT   21://   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive / 226:  const W = opt.w, Hh = opt.h, PW = 1280, PH = 860; / 248:  const H = 128, DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]]; / 1027:      for
+- SAID  The shared picture tool `hollow_devices_gallery.mjs` is broken for every kind for the same reason: it still assumes a 128-block world. I'll patch my temporary copy and route the fault.
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; cd $W; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+sed -i 's/  const H = 128, DIRS/  const H = 192, DIRS/' $S/tpl.mjs; cat $S/saves.txt | cut -c1-90; pgrep -af "test_hollow_saves|chores" | head -3 | cut -c1-120
+timeout 115 bash $S/shot.sh d | tail -3; grep -h "TypeError" $(ls -t $F/runs/d2-vigil/logs/*_node.log | head -1)
+- GOT   12382 /bin/bash -c source /root/.claude/shell-snapshots/snapshot-bash-dcqroivkpdga.sh 2>/dev/null || true && \builtin ex / 12612 /bin/bash /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d3-lavage light 1500 tests/test_hollow_cho / 12622 /bin/bash /t
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-vigil/d/vigil.png
+- DID   Bash:  | S=/tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+cat > $S/saves.sh <<E
+export PYTHONDONTWRITEBYTECODE=1
+for i in 1 2 3; do for d in $W $S/base; do cd \$d; echo \$d; $F/plan/bin/hrun d2-vigil light 600 tests/test_hollow_saves.py; done; done
+cd $S/base; for t in chores plan_msg; do $F/plan/bin/hrun d2-vigil light 600 tests/test_hollow_\$t.py; done; $F/plan/bin/hrun d2-vigil heavy 600 tests/test_hollow_kind.py --kind cradle --world; echo DONE
+E
+bash $S/saves.sh > $S/saves.txt 2>&1
 - GOT   
-- GOT   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d2-vigil && git add docs/hollow-kinds/vigil.md && git commit -qm "vigil: the page names the block's new number
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKKwT4ttPuLwQENziDB" && git cat-file -p HEAD | grep -c ^gpgsig
-R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/reverify2; head -20 $R/clue.py $R/fuzz_probe.py; for p in clue fuzz_probe; do PYTHONDONTWRITEBYTECODE=1 timeout 100 python3 -B $R/$p.py $PWD 2>&1 | tail -12; done; git log --format='%h %G? %s' factory-next..HEAD | head -5
-- DID   Bash:  | timeout 580 bash -c 'until grep -q DONE /tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2/batch.txt; do sleep 5; done'; cut -c1-75 /tmp/claude-0/s/157414047693/scratchpad/d2-vigil-rp2/batch.txt
-- GOT   1 / ==> /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-vigil/reverify2/clue.py <== / import sys,os / sys.path.insert(0,os.getcwd()) / from tests import kinds as K / from tests.kinds import vigil as TV / from sentient.hollow import panel as P / for tag in ("as built
-- GOT   kind_1 | d2-vigil test_hollow_kind rc=0 9s fails=0 log=/tmp/claude-0/s/7009 / kind_2 | d2-vigil test_hollow_kind rc=0 14s fails=0 log=/tmp/claude-0/s/700 / kind_77 | d2-vigil test_hollow_kind rc=0 7s fails=0 log=/tmp/claude-0/s/700 / kind_4242 | d2-vigil test_hollow
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+- GOT   Command running in background with ID: b8uhu37jj. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/11f8d959-1604-5b2c-bea3-6eafe50f74e8/tasks/b8uhu37jj.output. If it exits while you are still working you will be notified,
