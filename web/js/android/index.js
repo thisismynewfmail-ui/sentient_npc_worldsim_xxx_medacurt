@@ -26,7 +26,7 @@ export class Androids {
 
   // your own kite, while it is up: the string goes from your hand
   _kite(dt) {
-    const g = this.game, L = g.inv && g.inv.slots ? g.inv.slots : [], it = g.scene && g.camera ? L.slice(0, 9).find((q) => q && q.rig === 'kite' && q.rs && q.rs.up) : null;
+    const g = this.game, L = g.inv && g.inv.slots ? g.inv.slots : [], it = g.scene && g.camera ? [L[g.inv.hotbar]].find((q) => q && q.rig === 'kite' && q.rs && q.rs.up) : null;
     if (!it) { if (this.kite) { this.kite.dispose(); this.kite = null; } return; }
     if (this.kite && this.kite.look !== it.look) { this.kite.dispose(); this.kite = null; } if (!this.kite) { this.kite = new Aloft(it.look, g.scene); this.kite.look = it.look; }
     const c = g.camera.position, y = g.player.yaw || 0, q = this.who(it.aid) || {}; this.kite.step(dt, new THREE.Vector3(c.x + Math.cos(y) * 0.28 - Math.sin(y) * 0.45, c.y - 0.3, c.z - Math.sin(y) * 0.28 - Math.cos(y) * 0.45), Math.max(0.12, g.env ? g.env.daylight : 1), { expr: q.expr || ['scared', 0.6], speech: q.speech ? 1 : 0, uncon: !!q.uncon, yaw: 0, ad: { c: 1, f: 'head', car: 1 } });

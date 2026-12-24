@@ -12,15 +12,16 @@ import random
 from ..core.rng import hash64, hash01
 from . import blocks as B, kit as K
 from . import flora
+from ..build.blueprint import rotate_xz
 from . import terrain as T1
 from . import terrain2 as T2
 from .chunk import Chunk, CS, H
 from .lie import lie_of
-from . import wild4
+from . import wild4, wilds4
 from .terrain2 import (AIR, ASH, BASALT, BEDROCK, BI, BIOMES, CLAY, COARSE, CRACKED, DEEPSLATE, DIRT, DRY_GRASS, FERN, FLOWER, FREEZING, GRANITE, GRASS, GRASS_TIP, GRAVEL, ICE,
                        LAVA, LEAF_IDS, LIMESTONE, LITTER, MOSS, MUD, OBSIDIAN, OPEN3_PAD, PACKED_ICE, PODZOL, RED_SAND, SAND, SANDSTONE, SCRAP, SEA, SNOW_BLOCK, SNOW_LAYER, SNOWY,
                        STONE, STONE_BRICKS, SURF, TALL_GRASS, TERRA_BANDS, WATER, WATER_B, _cave_life3, _caves, _formations, _open_points3, _ores, _pois, _vegetation3,
-                       _wild, patch_thr)
+                       patch_thr)
 
 b = B.bid
 KID = B.KIT_ID
@@ -29,10 +30,53 @@ LOGS = set(B.LOG.values())
 BLIGHT_HIDE, BLIGHT_SINEW, BLIGHT_BONE, BLIGHT_VEIN = b("blight_hide"), b("blight_sinew"), b("blight_bone"), b("blight_vein")
 
 
+def laid_near(ctx, xa, za, xb, zb):
+    """The cells between these corners that a town has laid - streets, lots, the banks round them - or that something standing alone in the
+    country keeps clear (wilds4.py), as a set, or None: no wild tree has its foot there (its trunk would be cleared away, and its
+    crown hang in the air beyond)."""
+    out = None
+    for _gx, _gz, s in wilds4.near(ctx, xa, za, xb, zb):
+        r = s[6]
+        if s[0] + r < xa or s[0] - r > xb or s[1] + r < za or s[1] - r > zb:
+            continue
+        out = set() if out is None else out
+        for x in range(max(xa, s[0] - r), min(xb, s[0] + r) + 1):
+            for z in range(max(za, s[1] - r), min(zb, s[1] + r) + 1):
+                if (x - s[0]) ** 2 + (z - s[1]) ** 2 <= r * r:
+                    out.add((x, z))
+    for t in ctx.towns:
+        R = t["r"] * 1.24 + 46
+        if t["x"] + R < xa or t["x"] - R > xb or t["z"] + R < za or t["z"] - R > zb:
+            continue
+        plan, plots = T1.town_plot_list(ctx, t["id"])
+        if "sy" not in plan:
+            continue
+        out = set() if out is None else out
+        st, yard = plan["streets"], plan.get("yard") or {}
+        for x in range(xa, xb + 1):
+            for z in range(za, zb + 1):
+                if (x, z) in st or (x, z) in yard:
+                    out.add((x, z))
+        for pl in plots:
+            if pl.get("spec") and not pl.get("demolished"):
+                p = pl.get("pad") or [pl["x0"] - 1, pl["z0"] - 1, pl["x1"] + 1, pl["z1"] + 1]
+                for x in range(max(xa, p[0]), min(xb, p[2]) + 1):
+                    for z in range(max(za, p[1]), min(zb, p[3]) + 1):
+                        out.add((x, z))
+    return out
+
+
 class GenContext(T2.GenContext):
     """Per-process generator state for generation-4 worlds."""
     top = H
     g4 = True
+
+    def laid(self, xa, za, xb, zb):
+        return laid_near(self, xa, za, xb, zb)
+
+    def alone(self, xa, za, xb, zb):
+        """What stands alone in or near the box: [(x, z, radius)]."""
+        return [(s[0], s[1], s[6]) for _gx, _gz, s in wilds4.near(self, xa, za, xb, zb, 40)]
 
 
 def _hold_water(cols):
@@ -276,7 +320,7 @@ def generate(ctx, cx, cz):
     wild4.grow(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
     towns(ctx, ch, x0, z0, cols, surf_y, biome_n)
     _pois(ctx, ch, x0, z0)
-    _wild(ctx, ch, x0, z0)
+    wilds4.stamp(ctx, ch, x0, z0)
     if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
         _formations(ctx, ch, x0, z0)
     snow(ctx, ch, x0, z0, biome_n, water_lv)
@@ -355,6 +399,10 @@ def towns(ctx, ch, x0, z0, cols, surf_y, biome_n):
                 y = lie.y((pl["x0"] + pl["x1"]) / 2.0, (pl["z0"] + pl["z1"]) / 2.0)
             T1._stamp(ch, bp, pl["x0"], y, pl["z0"], pl["rot"], x0, z0, pl.get("progress"), owner_key=pl["key"], subst=pl.get("subst"), order=pl.get("order"), top=H - 2)
         _streets_clear(ch, x0, z0, plan)
+        for pl in plots:
+            if pl.get("spec") and not pl.get("demolished") and pl.get("progress") is None and not pl["spec"].get("ruined") and pl.get("y") is not None \
+                    and pl["x0"] - 3 <= x1 and pl["x1"] + 3 >= x0 and pl["z0"] - 3 <= z1 and pl["z1"] + 3 >= z0:
+                _feet(ch, x0, z0, pl, ctx.blueprint(pl["key"], pl))
         for f in plan["features"]:
             if f["x"] < x0 - 8 or f["x"] > x1 + 8 or f["z"] < z0 - 8 or f["z"] > z1 + 8:
                 continue
@@ -364,9 +412,43 @@ def towns(ctx, ch, x0, z0, cols, surf_y, biome_n):
 RAILS = frozenset(KID[k] for k, _m in RAIL.values()) | {KID["iron_rail"]}
 
 
+PILASTERS = frozenset(KID[k] for k in ("pilaster", "buttress"))
+PILLARS = PILASTERS | {KID[k] for k in ("column", "post", "downpipe")}
+
+
+def _feet(ch, x0, z0, pl, bp):
+    """The ground about a house may lie lower than its floor: what stands against its walls there begins on a corbel at the height of the
+    floor; a post, a column and a rain pipe go down to the ground."""
+    if bp is None:
+        return
+    feet = bp.meta.get("feet4")
+    if feet is None:
+        feet = bp.meta["feet4"] = [(x, z) for (x, y, z), v in bp.blocks.items() if y == 1 and v[0] in PILLARS and not (0 <= x < bp.w and 0 <= z < bp.d)]
+    for (x, z) in feet:
+        a, c = rotate_xz(x, z, bp.w, bp.d, pl["rot"])
+        lx, lz, y = pl["x0"] + a - x0, pl["z0"] + c - z0, pl["y"] + 1
+        if not (0 <= lx < CS and 0 <= lz < CS):
+            continue
+        k = ch.get(lx, y, lz)
+        if k not in PILLARS:
+            continue
+        low = y - 1
+        while low > y - 12 and (ch.get(lx, low, lz) == AIR or B.REPLACEABLE[ch.get(lx, low, lz)] and ch.get(lx, low, lz) != WATER_B):
+            low -= 1
+        if low == y - 1:
+            continue
+        m = ch.get_meta(lx, y, lz)
+        if k in PILASTERS:
+            ch.set(lx, y, lz, KID["corbel"], m)
+        elif low > y - 12:
+            for yy in range(low + 1, y):
+                ch.set(lx, yy, lz, k, m)
+
+
 def _streets_clear(ch, x0, z0, plan):
     """A street is a street: what a house on a slope puts out over it at the height of a head - a band, a sill, the tub by a door that
-    is a storey higher - is not there, and the paving is whole under it.  (What reaches out higher up stays.)"""
+    is a storey higher - is not there, and the paving is whole under it.  (What reaches out higher up stays; but nothing hangs in the
+    air that ought to stand: a pillar against the wall begins above the street on a corbel, any other is not there at all.)"""
     streets, sy, bridge, kit = plan["streets"], plan["sy"], plan["bridge"], B.IS_KIT
     for lx in range(CS):
         for lz in range(CS):
@@ -381,10 +463,19 @@ def _streets_clear(ch, x0, z0, plan):
                 ch.set(lx, y, lz, mat)
             if half and kit[ch.get(lx, y + 1, lz)]:
                 ch.set(lx, y + 1, lz, B.STEP_OF.get(mat, B.SLAB["stone"]))
+            last = AIR
             for yy in range(y + 1 + half, y + 4 + half):
-                cur = ch.get(lx, yy, lz)
+                cur = last = ch.get(lx, yy, lz)
                 if kit[cur] and cur not in RAILS:
                     ch.set(lx, yy, lz, AIR)
+            yy = y + 4 + half
+            if last in PILLARS and ch.get(lx, yy, lz) == last:
+                if last in PILASTERS and ch.get(lx, yy + 1, lz) == last:
+                    ch.set(lx, yy, lz, KID["corbel"], ch.get_meta(lx, yy, lz))
+                else:
+                    while yy < H - 1 and ch.get(lx, yy, lz) == last:
+                        ch.set(lx, yy, lz, AIR)
+                        yy += 1
 
 
 def _ground4(ctx, ch, x0, z0, cols, surf_y, biome_n, t, plan, plots):

@@ -371,7 +371,7 @@ export class Entities {
       if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);
       e.obj.add(e.model.group);
     } else if (s.type === 'item') {
-      const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);
+      const m = makeItemMesh({ k: s.k, n: s.n, col: s.col, v: s.kv }, 0.38);
       e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
       e.obj.add(m);
     } else if (s.type === 'ufo') {
@@ -547,7 +547,7 @@ export class Entities {
         // (a weapon as it is, the way you held it)
         lie = this.game.arsenal.dropped(inst.w, inst.w.id); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw + Math.PI / 2), v);
       } else if (this.game.androids && this.game.androids.lookOf(inst)) { lie = this.game.androids.lying(this.game.androids.lookOf(inst), inst.body, inst.look || inst.k); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw), v); }
-      else mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38);
+      else mesh = makeItemMesh({ k: inst.k, n, col: inst.col, v: inst.v }, 0.38);
     } catch (err) { return; }
     const g = { k: inst.k, n, born: now, created: now, mesh, lie, e: null, snaps: 0, sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], v, this.game.world) };
     this._addGhost(g, now);
@@ -717,16 +717,18 @@ export class Entities {
     const world = this.game.world;
     this._modelFor(e);
     const st = this._place(e, rdt, now);
+    // a head somebody is carrying: it is drawn in their hands, or in what they have about them (android/held.js, worn.js), and never a second time
+    // where it is said to be.  Your own: in your hand as you see it - and, from the overseer's eye, where you stand, for there is nobody else to hold it
+    const car = st.s && st.s.ad && st.s.ad.car;
+    if (car || e._car) {
+      e._car = car || null; const mine = car === (this.game.playerId || 'player');
+      const gone = !!car && !(mine && this.game.admin && this.game.admin.camOn); e.obj.visible = !gone;
+      // (what it says is still said, over whoever has it; but they are not two people, so it has no name tag)
+      if (gone) { e.pos = st.pos; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return mine || !st.s ? null : Object.assign({}, st, { voice: true }); }
+    }
     // somebody is being spoken to, and everything else in the world stands still where it was (parley.py; game.js parley): in the
     // middle of a step, an arm raised, off the ground
     const talk = this.game.parley; if (talk && talk.id !== e.id && e._posed && e.pos && !e.stale) { e.dist = Math.hypot(e.pos[0] - cam.x, e.pos[1] - cam.y, e.pos[2] - cam.z); st.pos = e.pos; return st; }
-    // a head somebody is carrying: it is drawn in their hands (android/held.js), not where it is said to be
-    const car = st.s && st.s.ad && st.s.ad.car;
-    if (car || e._car) {
-      e._car = car || null; const mine = car === (this.game.playerId || 'player'), who = car && !mine ? this.map.get(car) : null;
-      const gone = !!car && (mine ? !(this.game.admin && this.game.admin.camOn) : !!(who && who.model && who.last && who.last.hh)); e.obj.visible = !gone;
-      if (gone) { e.pos = st.pos; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return null; }
-    }
     if (st.s && st.s.breed && this.game.breeders) this.game.breeders.place(e, st, rdt);   // held in the Breeder's frame (breeder.js)
     else if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
     // held in one of the Hollow's devices: the figure turned where its pose needs it (on its side in the cradle, reclined
@@ -901,15 +903,15 @@ export class Entities {
   // a person's name tag and speech bubble: over their head while the camera can see it. Animals and things have none
   // (the crosshair still names what you look at, and F7 / F10 show the creatures).
   _labels(e, s, st, dist, lc) {
-    if (s.type !== 'npc' || !e.obj.visible) return;            // (the admin cutaway hides people above the cut)
+    if (s.type !== 'npc' || !e.obj.visible && !st.voice) return;            // (the admin cutaway hides people above the cut)
     const sp = this.speech.get(e.id);
-    const wantTag = dist < TAG_DIST && !s.dead && this.game.settings.gameplay.show_names !== false;
+    const wantTag = !st.voice && dist < TAG_DIST && !s.dead && this.game.settings.gameplay.show_names !== false;
     const wantBubble = !!sp && dist < BUBBLE_DIST && this.game.settings.gameplay.show_bubbles !== false;
     if (!wantTag && !wantBubble) return;
     const { v, w2, h2, now } = lc;
     // (over the head as the model stands: one of the Hollow stands taller than the man its look was grown from)
     const hgt = e.model && e.model.dims ? e.model.dims.H : this.apps.get(e.id)?.h || 1.7;
-    v.set(st.pos[0], st.pos[1] + hgt + 0.35, st.pos[2]);
+    v.set(st.pos[0], st.pos[1] + (st.voice ? 1.2 : hgt + 0.35), st.pos[2]);
     // (down on the ground: over the head where it lies)
     if (e.model && e.model.fall && e.model.fall.on) { e.model.j.head.getWorldPosition(v); v.y += 0.5; }
     v.project(lc.camera);

@@ -250,6 +250,31 @@ def main():
     s.townreg.town_at = was
     w.set(x, y, z, 0, 0)
 
+    # ---- carried and set down: the look it had, the way it stands
+    from sentient.sim.session import block_drops
+    me = ("player", p.id)
+    chair = I.piece(KID["armchair"], K.variant("iron", 3))
+    ok = s.place_block(x, y, z, KID["armchair"], chair, 0.0, 1, me)
+    m = w.get_meta(x, y, z)
+    back = block_drops(w.get(x, y, z), m, None, None, s.rng)
+    check(ok and m >> 2 == K.variant("iron", 3) and m & 3 == 2 and back == [chair], "an armchair is set down facing you, and taken up again the one it was: %s" % I.name_of(chair))
+    check(block_drops(KID["table_lamp_off"], K.meta(1, 7), None, None, s.rng)[0]["k"] == "b:k_table_lamp" and block_drops(KID["curtain_shut"], 0, None, None, s.rng)[0]["k"] == "b:k_curtain", "a lamp that is out is a lamp, a drawn curtain a curtain")
+    w.set(x, y, z, 0, 0)
+    ok = s.place_block(x, y, z, KID["wardrobe"], I.piece(KID["wardrobe"], 0), 0.0, 1, me)
+    check(ok and not s.place_block(x, y + 1, z, B.bid("stone"), None, 0.0, 1, me) and w.get(x, y + 1, z) == 0, "nothing goes into the upper half of a wardrobe")
+    w.set(x, y, z, 0, 0)
+    w.set(x, y + 1, z, B.bid("stone"), 0)
+    check(not s.place_block(x, y, z, KID["wardrobe"], None, 0.0, 1, me), "and no wardrobe where there is no height for it")
+    hang = s.place_block(x, y, z, KID["pendant"], None, 0.0, 0, me)
+    w.set(x, y, z, 0, 0)
+    w.set(x, y + 1, z, 0, 0)
+    check(hang and not s.place_block(x, y, z, KID["pendant"], None, 0.0, 1, me), "a lamp hangs from a ceiling, not from the air")
+    check(not s.place_block(x, y, z, KID["wall_clock"], None, 0.0, 1, me), "a clock wants a wall")
+    w.set(x, y, z + 1, B.bid("stone"), 0)
+    check(s.place_block(x, y, z, KID["wall_clock"], None, 0.0, 2, me) and w.get_meta(x, y, z) & 3 == 0, "... and hangs on it, its face to the room")
+    w.set(x, y, z, 0, 0)
+    w.set(x, y, z + 1, 0, 0)
+
     # ---- somebody else's
     p.home = None
     p.pos = list(home)

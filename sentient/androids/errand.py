@@ -1477,7 +1477,7 @@ def _shear(c, tg):
             ctx.s.entities.drop(left, tuple(q.pos), owner=None)
         k += 1
         c.did += 1
-    c.say("e_shorn" if k else "e_herd_none", 1.0, n=k)
+    c.say("e_shorn" if k else "cant_reach" if tries else "e_herd_none", 1.0, n=k)
 
 
 # ====================================================================== 13. the knacker
@@ -1576,12 +1576,17 @@ def _strip(c, aid):
     """Off, one after another, and up on the rail.  Dark or not: the difference is what the ones standing round remember."""
     n, ctx, m = c.n, c.ctx, DU.M(c.ctx)
     o = ctx.active.get(aid)
-    did(n, "x" + aid, ctx.now())
     if o is None:
-        return
-    yield from c.walk(cell(o.pos), near=2.0)
+        return did(n, "x" + aid, ctx.now())
+    try:
+        yield from c.walk(cell(o.pos), near=2.0)
+    except Bother:
+        did(n, "x" + aid, ctx.now())
+        raise
+    did(n, "x" + aid, ctx.now())                                  # (once it is there: called away on the way, it has still to be done)
     awake = o.alive and not o.body.unconscious
     if awake and n.phen["temper"].get("empathy", 0.4) * K.CLASS[n.ad["cls"]]["feel"] > 0.36 and float(n.ad.get("gov", 0.6)) < 0.62:
+        c.wont = True
         c.say("e_wont", 1.0, who=o.d["first"])                    # (there are heads that will not do that, whatever the frame is for)
         n.mind.remember(ctx.now(), "refused", "I would not cut up %s, who was looking at me" % o.d["first"], o.id, [round(v) for v in n.pos], 0.2, 0.7, tags=["android"])
         return
@@ -1673,7 +1678,7 @@ def _strip_all(c, tg):
             yield from _strip(c, min(L, key=lambda o: math.dist(o.pos, at)).id)
         except Bother:
             continue
-    if not c.did:
+    if not c.did and not getattr(c, "wont", False):
         c.say("e_strip_none", 1.0)
 
 
@@ -2136,6 +2141,11 @@ def _sett(n):
     return False
 
 
+def _indoors(ctx, x, y, z):
+    """Is that somebody's floor?  (A plot is wider than its house: a palace has lawns, and a road may cross them.)"""
+    return ctx.s.townreg.building_at(x, z) is not None and not outdoors(ctx, (x, y, z))
+
+
 @runs("paviour", "pave")
 def _pave(c, tg):
     """From where they said to where they stand: two stones wide, along the way one would walk it."""
@@ -2155,7 +2165,7 @@ def _pave(c, tg):
         dx, dz = nx[0] - q[0], nx[2] - q[2]
         side = (-(dz > 0) + (dz < 0), (dx > 0) - (dx < 0)) if dx or dz else (1, 0)
         cells = [(q[0], q[1] - 1, q[2]), (q[0] + side[0], q[1] - 1, q[2] + side[1])]
-        todo = [x for x in cells if w.get(*x) in SOIL and (not w.get(x[0], x[1] + 1, x[2]) or B.REPLACEABLE[w.get(x[0], x[1] + 1, x[2])]) and ctx.s.townreg.building_at(x[0], x[2]) is None]
+        todo = [x for x in cells if w.get(*x) in SOIL and (not w.get(x[0], x[1] + 1, x[2]) or B.REPLACEABLE[w.get(x[0], x[1] + 1, x[2])]) and not _indoors(ctx, x[0], x[1] + 1, x[2])]
         if not todo:
             continue
         if math.dist(q, n.pos) > 2.2:
@@ -2199,7 +2209,7 @@ def _fill(c, tg):
         ring = [top.get((x + dx, z + dz)) for dx in (-1, 0, 1) for dz in (-1, 0, 1) if dx or dz]
         ring = [v for v in ring if v is not None]
         hi = sorted(ring)[len(ring) // 2] if len(ring) >= 6 else y
-        if 1 <= hi - y <= 4 and sum(1 for v in ring if v >= hi) >= 4 and ctx.s.townreg.building_at(x, z) is None and w.get(x, y, z) in (0, None) and w.get(x, y - 1, z) in SOIL | {B.bid("stone"), COBBLE}:
+        if 1 <= hi - y <= 4 and sum(1 for v in ring if v >= hi) >= 4 and not _indoors(ctx, x, hi, z) and w.get(x, y, z) in (0, None) and w.get(x, y - 1, z) in SOIL | {B.bid("stone"), COBBLE}:
             pits.append((x, y, z, hi))
     k = 0
     for x, y, z, hi in sorted(pits, key=lambda q: math.dist(q[:3], n.pos))[:24]:

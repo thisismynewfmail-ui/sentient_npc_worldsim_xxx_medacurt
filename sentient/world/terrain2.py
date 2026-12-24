@@ -1581,10 +1581,13 @@ def _works3(ctx, xa, za, xb, zb):
             for rz in range((za - 60) // 128, (zb + 60) // 128 + 1):
                 for p in ctx.poi_by_region.get((rx, rz), ()):
                     out.append((p["x"], p["z"], 30))
-    for rx in range((xa - 40) // 256, (xb + 40) // 256 + 1):
-        for rz in range((za - 40) // 256, (zb + 40) // 256 + 1):
-            for st in _wild_structures(ctx, rx, rz):
-                out.append((st["x"], st["z"], 15 if st["kind"] == "camp" else 10))
+    if getattr(ctx, "alone", None) is not None:
+        out += ctx.alone(xa, za, xb, zb)                           # (generation 4: what stands alone in the country is wilds4's)
+    else:
+        for rx in range((xa - 40) // 256, (xb + 40) // 256 + 1):
+            for rz in range((za - 40) // 256, (zb + 40) // 256 + 1):
+                for st in _wild_structures(ctx, rx, rz):
+                    out.append((st["x"], st["z"], 15 if st["kind"] == "camp" else 10))
     if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
         for rx in range((xa - 30) // FORM_REGION, (xb + 30) // FORM_REGION + 1):
             for rz in range((za - 30) // FORM_REGION, (zb + 30) // FORM_REGION + 1):
@@ -1721,6 +1724,7 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
     R = max(REACH3_TREES, max(FEAT3_R.values()))
     x1, z1 = x0 + CS - 1, z0 + CS - 1
     works = _works3(ctx, x0 - R - 14, z0 - R - 14, x1 + R + 14, z1 + R + 14)
+    laid = ctx.laid(x0 - R, z0 - R, x1 + R, z1 + R) if getattr(ctx, "laid", None) is not None else None
     # the landmark giants first (every chunk the same way), with room left round them
     giants = []
     span = R + GIANT_CLEAR + 1
@@ -1747,6 +1751,8 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
             h, biome, info = col(lx, lz)
             if _bad3(info) or h < WATER + 1:
                 continue
+            if laid is not None and (x, z) in laid:
+                continue                                           # (generation 4: a town has laid this ground - terrain4.laid_near)
             bname = BIOMES[biome]
             kind, lean = _tree3_at(ctx, x, z, lx, lz, h, bname, ht, col)
             if kind is not None:

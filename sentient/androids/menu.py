@@ -727,6 +727,11 @@ class Menu:
                     self.fit(conn, n, a)
                     self.refresh(force=True)
                     return True
+                # (a garment goes on - what was there comes back into the pack; the rest goes into its compartment)
+                if n is not None and it and self._near(n) and it["k"].startswith("cloth:") and self.takes_on(n, it.get("slot")) and self.s.interact.xfer(a, "p:%s:%s" % (n.id, it["slot"])):
+                    self.s.push_inventory(conn)
+                    self.refresh(force=True)
+                    return True
                 if n is not None and it and self._near(n):
                     self.give(conn, n, i)
                     self.refresh(force=True)
@@ -785,6 +790,11 @@ class Menu:
         elif way == "in":
             n.mind.feel("gratitude", 0.2, p.id, "%s gave me %s" % (p.name, nm), None, now)
         return True
+
+    @staticmethod
+    def takes_on(n, slot):
+        """Can it have that on?  Anything there is, on a body that is cut like a person's; on any other, what goes on a head."""
+        return slot in ("hat", "face") or n.can_wear()
 
     def give(self, conn, n, i):
         """Something out of the pack into its compartment."""

@@ -33,6 +33,32 @@ apart, an engine of muscle still beating, wrecks. All of them can be walked into
 wide stretch of country, a tree fifty or sixty blocks high with a room in its foot or a stair nailed round it. People see them from
 far off as landmarks (`ai/landscape.py`).
 
+### What stands alone in the country (`sentient/world/wilds4.py`)
+
+At most one to a cell of 88 blocks, each a pure function of (seed, cell): a **tomb**, a **shrine**, a **watchtower**, a **ruin** (a house of that
+people's own library, fallen in and grown over; three in ten a whole hamlet of them round a dry well) or a **camp**. Each is of the people whose
+country it is - the nearest town's within 620 blocks, else the land's own - and no two peoples bury, pray or keep watch alike:
+
+| | tomb | shrine | tower |
+|---|---|---|---|
+| hearth | barrow, mausoleum | trilithons, runes, round temple | lookout on legs, round keep |
+| iron | mausoleum over its vault | obelisk of vows | signal mast, keep |
+| sun | stepped tomb, temple cut into a crag | domed sanctuary with its water | mud tower |
+| frost | barrow, crag | ring of runes, trilithons | tower of staves, lookout |
+| verdant | stepped tomb, barrow | tree with an altar in its roots | house in a tree |
+| aurelian | crag, mausoleum | round temple | keep |
+| meridian | mausoleum, ossuary | the two slabs | lookout, mast |
+| ashen | ossuary: ribs over a pit | idol of scrap | stacked boxes |
+| stone | crag, stepped tomb, barrow | trilithons, vows | keep |
+| neo | mound behind a gate, mausoleum | way of gates up the hill | mast |
+| elder | stepped tomb, mausoleum | ring for a star | leaning spire |
+
+They are built in local coordinates on the ground as it lies there (`Site`: `pad` levels a footing and banks the land to it, `way` walks a path out
+to the natural ground a step at a time, `gr` asks how high the land is), the front looking down the hill, a tower at the top of its rise.
+`terrain4.laid_near` and `GenContext.alone` keep wild trees and their crowns out of the clearing; `farview._great` shows them on the
+horizon. Tiles: chests with `loot` "crypt", "ancient" or "wreck", or none (a lonely chest, `sim/interact.py`), and what is written there.
+`tests/test_wilds4.py` walks into every design of every people.
+
 ## Towns that lie on the land
 
 A town has no level of its own. `lie.py` surveys the ground under each site; the planner takes every level from it, in half
@@ -46,6 +72,9 @@ blocks (`plan["sy"][(x, z)]` is `2 * y`, or `2 * y + 1` with a half step on the 
   A village's square is its whole middle block. Gardens, burial grounds (one grave is always open), fields and camps are laid out in
   the same way (`grounds.py`); mills, lights, market halls and mines have builders of their own (`lone.py`);
 * a share of the lots is kept for homes (`HOME_SHARE`), by the size and the trade of the place;
+* a house knows how much ground of its own it has before its door (`spec["apron"]`): a portico stands on that, never in the street. Whatever
+  stands beside a house has something under it: over a street a pillar begins on a corbel (`_streets_clear`), where the ground lies lower than
+  the floor posts and pipes go down to it (`_feet`), and no builder may leave one hanging (`arch4._grounded`);
 * nothing stands in a street that has no use. There are no parked cars, and there will be none.
 
 Houses in the denser quarters stand wall to wall (`spec["party"]`: which sides are shared; `spec["clip"]`: how far a roof may reach).

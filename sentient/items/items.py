@@ -579,6 +579,18 @@ def block_item(bid):
     return "b:" + B.block_name(bid)
 
 
+def piece(bid, v=0, n=1):
+    """A furnishing of the kit as one carries it (world/kit.py): with the look it had (`v`), and named for it; a lamp that was put out is a
+    lamp, a drawn curtain a curtain."""
+    kind = B.BLOCKS[bid]["kit"]
+    base = kind[:-4] if kind.endswith("_off") else "curtain" if kind == "curtain_shut" else kind
+    it = make("b:k_" + base, n)
+    if v:
+        it["v"] = int(v) & 63
+        it["name"] = B.KIT.label_of(base, it["v"])
+    return it
+
+
 def make(key, n=1, **kw):
     if key in WG.BASE_KEYS and not isinstance(kw.get("w"), dict):
         # a procedural weapon wanted by its base key (the creative palette, a recipe, a loot table): a fresh one is rolled

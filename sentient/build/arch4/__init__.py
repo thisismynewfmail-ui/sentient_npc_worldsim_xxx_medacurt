@@ -38,7 +38,42 @@ def build_structure(spec):
                 top = max([c[1] for c, v in bp.blocks.items() if c[0] == wall and v[0]] or [0])
                 for c in [c for c in bp.blocks if out(c[0]) and -5 < c[1] < top - 1]:
                     del bp.blocks[c]
+    if not spec.get("ruined"):
+        _grounded(bp)
     return bp
+
+
+def _grounded(bp):
+    """Nothing that ought to stand hangs in the air: a pillar against a wall that begins over a door, or over anything open, begins on a
+    corbel; a column is carried down to the ground, where the way is free, or is not there."""
+    from ...world import blocks as B
+    KID, bl = B.KIT_ID, bp.blocks
+    wall, free = {KID["pilaster"], KID["buttress"]}, {KID["column"], KID["post"]}
+
+    def at(c):
+        v = bl.get(c)
+        return v[0] if v else 0
+    kept = {tuple(int(q) for q in a["stand"]) for a in bp.anchors if a.get("stand")}
+    for (x, y, z), v in sorted(bl.items(), key=lambda q: q[0][1]):
+        if y < 2 or v[0] not in wall and v[0] not in free or at((x, y - 1, z)) or bl.get((x, y, z), (0,))[0] != v[0]:
+            continue
+        if v[0] in wall:
+            if at((x, y + 1, z)) == v[0]:
+                bl[(x, y, z)] = (KID["corbel"],) + tuple(v[1:])
+            else:
+                del bl[(x, y, z)]
+            continue
+        low = y - 1
+        while low >= 1 and not at((x, low, z)) and (x, low, z) not in kept:
+            low -= 1
+        if low == 0 or at((x, low, z)) and B.SOLID[at((x, low, z))]:
+            for q in range(low + 1, y):
+                bl[(x, q, z)] = v
+        else:
+            q = y
+            while at((x, q, z)) == v[0]:
+                del bl[(x, q, z)]
+                q += 1
 
 
 # what stands there where a great work (great.py) finds no room
@@ -141,14 +176,23 @@ def _place(spec):
     return None
 
 
+KIN = {"deep_hall": "stone_deep_hall", "bank_hq": "skyscraper"}
+
+
 def _build(spec):
     from . import dress
     from .places import BUILDERS
     kind = spec.get("kind")
+    if spec.get("arch") == "pagoda_temple" and min(int(spec.get("w", 9)), int(spec.get("d", 9))) >= 9:
+        bp = _place(dict(spec, kind="pagoda"))
+        if bp is not None:
+            return bp
     if kind in BUILDERS and not spec.get("arch"):
         bp = _place(spec)
         if bp is not None:
             return bp
+    if kind in KIN and not spec.get("arch"):         # (what the planner calls by its trade and the library by its form)
+        spec = dict(spec, arch=KIN[kind])
     if spec.get("arch"):
         from ..structures import catalogue as C
         a0 = C.get(spec["arch"])
@@ -161,7 +205,7 @@ def _build(spec):
             spec.pop("stations", None)
         if a0 is not None and a0.builder:
             return dress.other(_build_mega3(dict(spec, gen=3), a0), spec)
-    if kind in GEN2_KINDS or (kind in GEN2_TOWER_KINDS and not spec.get("arch")):
+    if kind in GEN2_KINDS and kind not in KIN or (kind in GEN2_TOWER_KINDS and not spec.get("arch")):
         return dress.other(_gen2_checked(spec), spec)
     from .engine import Engine4
     from .language import style_for

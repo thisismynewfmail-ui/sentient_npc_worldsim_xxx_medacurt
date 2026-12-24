@@ -31,8 +31,12 @@ GRASS, DIRT, SAND, STONE = b("grass"), b("dirt"), b("sand"), b("stone")
 ROADS = {"asphalt": b("asphalt"), "cobble_road": b("cobble_road"), "gravel": b("gravel"), "path": b("path")}
 
 
+PILLAR = ("column", "post", "pilaster", "buttress", "arch_left", "arch_right", "pinnacle", "stepped_plinth")
+
+
 def _mass():
-    """What of a block counts from afar: 0 nothing, 1 a mass with its colour, 2 glass, 3 a mass without a colour of its own (kit pieces)."""
+    """What of a block counts from afar: 0 nothing, 1 a mass with its colour, 2 glass, 3 a mass without a colour of its own (kit pieces), 4 a
+    pillar: thin, but something stands on it."""
     out = bytearray(len(B.BLOCKS))
     for q in B.BLOCKS:
         i, n, sh = q["id"], q["name"], q["shape"]
@@ -40,15 +44,15 @@ def _mass():
             continue
         if sh == "kit":
             t = q["tags"]
-            out[i] = 2 if q.get("kit", "").startswith("window") and q.get("kit") != "window_box" else 3 if "build" in t or "awning" in t or "civic" in t else 0
+            out[i] = 4 if q.get("kit") in PILLAR else 2 if q.get("kit", "").startswith("window") and q.get("kit") != "window_box" else 3 if "build" in t or "awning" in t or "civic" in t else 0
         elif "leaves" in n:
             out[i] = 1
         elif "glass" in n or "pane" in n:
             out[i] = 2 if "stand" not in n else 0
         elif sh in ("cube", "slab", "stairs", "station") and q["solid"]:
             out[i] = 1
-        elif sh in ("wall", "fence"):
-            out[i] = 3
+        elif sh in ("wall", "fence", "post", "lamp_post") or n in ("iron_post", "scaffold"):
+            out[i] = 4
     return out
 
 
@@ -75,7 +79,7 @@ def boxes(cells, s, floor=None):
         if not mass[bid] or floor is not None and y < floor:
             continue
         k = (x // s, y // s, z // s)
-        vox[k] = vox.get(k, 0) + 1
+        vox[k] = vox.get(k, 0) + (5 if mass[bid] == 4 else 1)
         if x < lo[0]:
             lo[0] = x
         if x > hi[0]:
@@ -92,6 +96,32 @@ def boxes(cells, s, floor=None):
     full = {k for k, n in vox.items() if n >= need}
     if not full:
         return []
+    # nothing hangs in the air: what is not joined to the foot of the thing gets a leg to stand on, down to whatever is below it
+    base = min(k[1] for k in full)
+    held, stack = set(), [k for k in full if k[1] <= base + 1]
+    held.update(stack)
+    rest = full - held
+    while True:
+        while stack:
+            i, j, k = stack.pop()
+            for di in (-1, 0, 1):
+                for dj in (-1, 0, 1):
+                    for dk in (-1, 0, 1):
+                        q = (i + di, j + dj, k + dk)
+                        if q in rest:
+                            rest.discard(q)
+                            held.add(q)
+                            stack.append(q)
+        if not rest:
+            break
+        c = min(rest, key=lambda q: (q[1], q[0], q[2]))
+        j = c[1] - 1
+        while j > base and (c[0], j, c[2]) not in held:
+            full.add((c[0], j, c[2]))
+            j -= 1
+        rest.discard(c)
+        held.add(c)
+        stack.append(c)
     a = [min(k[i] for k in full) - 1 for i in range(3)]
     e = [max(k[i] for k in full) + 1 for i in range(3)]
     # what can be reached from outside (the ground under it is closed)
@@ -114,7 +144,7 @@ def boxes(cells, s, floor=None):
     # what the outside of each is made of
     for (x, y, z), bid in cells.items():
         m = mass[bid]
-        if not m or m == 3:
+        if not m or m >= 3:
             continue
         h = hull.get((x // s, y // s, z // s))
         if h is None:
@@ -268,6 +298,10 @@ def _trees3(ctx, lv, x0, z0, size, col, out):
     for (gx, gz, *_r) in giants:
         near.setdefault((gx >> 4, gz >> 4), []).append((gx, gz))
     fh, k = T2._fh, K["tree"]
+    laid = None
+    if getattr(ctx, "g4", False):
+        from .terrain4 import laid_near
+        laid = laid_near(ctx, x0, z0, x0 + size - 1, z0 + size - 1)
     for lx in range(size):
         for lz in range(size):
             x, z = x0 + lx, z0 + lz
@@ -275,7 +309,7 @@ def _trees3(ctx, lv, x0, z0, size, col, out):
             if ht >= gate:
                 continue
             h, biome, info = col(lx, lz)
-            if T2._bad3(info) or h < WATER + 1:
+            if T2._bad3(info) or h < WATER + 1 or laid is not None and (x, z) in laid:
                 continue
             bname = BIOMES[biome]
             wide = 1.0
@@ -301,7 +335,7 @@ def _cells_of(chunks):
 def _great(ctx, x0, z0, size, out):
     """The titans, the dead things of the blight, the ruins of the lost age and the lone houses that have their middle on this tile."""
     if getattr(ctx, "g4", False):
-        from . import blight4, wild4
+        from . import blight4, wild4, wilds4
         for gx in range(x0 // wild4.TITAN_CELL, (x0 + size) // wild4.TITAN_CELL + 1):
             for gz in range(z0 // wild4.TITAN_CELL, (z0 + size) // wild4.TITAN_CELL + 1):
                 s = wild4.titan_site(ctx.wm, ctx.seed, ctx.towns, gx, gz)
@@ -314,8 +348,11 @@ def _great(ctx, x0, z0, size, out):
                     d = blight4.dead_thing(ctx, gx, gz)
                     if d:
                         out += boxes(_cells_of(d[0]), 2, s[2])
+        for gx, gz, s in wilds4.near(ctx, x0, z0, x0 + size, z0 + size, 0):
+            if x0 <= s[0] < x0 + size and z0 <= s[1] < z0 + size:
+                out += boxes(_cells_of(wilds4.standing(ctx, gx, gz)[0]), 2, s[2])
     from . import terrain2 as T2
-    if getattr(ctx, "version", 1) >= 2:
+    if getattr(ctx, "version", 1) >= 2 and not getattr(ctx, "g4", False):
         for rx in range((x0 - 40) // 256, (x0 + size + 40) // 256 + 1):
             for rz in range((z0 - 40) // 256, (z0 + size + 40) // 256 + 1):
                 for st in T2._wild_structures(ctx, rx, rz):

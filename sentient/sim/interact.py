@@ -728,6 +728,8 @@ class Interact:
                 nid, _, slot = k.partition(":")
                 n = self.s.npcs.active.get(nid)
                 # (a child's clothes, and those of somebody the Hollow holds, stay as they are: npcs._clothes_stay)
+                if n is not None and n.d.get("android") and not self.s.androids.menu.takes_on(n, slot):
+                    return None                              # (a labour robot, a head by itself: a hat, and that is all)
                 return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS and not self.s.npcs._clothes_stay(n) else None
         except (TypeError, ValueError):
             return None
@@ -760,6 +762,19 @@ class Interact:
     def _same_ref(self, a, b):
         return a[0] == b[0] and a[1] is b[1] and a[2] == b[2]
 
+    def _box_changed(self, put=False):
+        """The slots of the open container have changed: the world has that to save (its lists are changed where they lie), and - if
+        something was put in - whoever builds there knows that the player keeps things in it (world.players_box)."""
+        p = self.s.player
+        if not p.open or p.open.get("kind") != "container":
+            return
+        x, y, z = p.open["pos"]
+        w = self.s.world
+        tile = w.get_tile(x, y, z)
+        if tile is not None and put and tile.get("owner") != p.id:
+            tile["left"] = p.id
+        w.tile_changed(x, y, z)
+
     def xfer(self, a, b, n=None):
         ra, rb = self._ref(a), self._ref(b)
         if not ra or not rb or self._same_ref(ra, rb):
@@ -790,6 +805,8 @@ class Interact:
                 return False
             self._set(rb, src)
             self._set(ra, dst)
+            if "c" in (ra[0], rb[0]):
+                self._box_changed(True)
             self._after_xfer(ra, rb, src)
             self._after_xfer(rb, ra, dst)
             self._npc_notice([(ra, src, "out"), (rb, src, "in"), (rb, dst, "out"), (ra, dst, "in")])
@@ -797,6 +814,8 @@ class Interact:
         src["n"] -= take
         if src["n"] <= 0:
             self._set(ra, None)
+        if "c" in (ra[0], rb[0]):
+            self._box_changed(rb[0] == "c" and ra[0] != "c")
         self._after_xfer(ra, rb, part)
         return True
 
@@ -890,6 +909,8 @@ class Interact:
         moved = dict(src)
         moved["n"] = src["n"] - (left["n"] if left else 0)
         self._set(ra, left)
+        if ra[0] == "c" or ra[0] == "i" and tile is not None:
+            self._box_changed(ra[0] == "i" and moved["n"] > 0)
         if moved["n"] > 0:
             self._npc_notice([(ra, moved, "out")])
             self._after_xfer(ra, ("i", p.inv.slots, 0) if ra[0] != "i" else ("c", None, 0), moved)
@@ -926,6 +947,8 @@ class Interact:
                         part = dict(it)
                         part["n"] = int(n)
                         it["n"] -= int(n)
+                    if ra[0] == "c":
+                        self._box_changed()
                     self._after_xfer(ra, ("i", None, 0), part)
                     self._npc_notice([(ra, part, "out")])
                     self.s._throw(part)

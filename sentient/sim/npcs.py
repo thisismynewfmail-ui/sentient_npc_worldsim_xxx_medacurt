@@ -1552,7 +1552,7 @@ class NPCManager:
         # the player
         # (a head on a shelf, in a lamp, on the ground is no figure in the street: it is noticed from close by, not from across it)
         targets = ([] if hide_p else [(p.id, p.pos, "player")]) + \
-            [(o.id, o.pos, "npc") for o in self.active.values() if o is not n and not (o.d.get("android") and o.thing and math.dist(o.pos, n.pos) > 13.0)]
+            [(o.id, o.pos, "npc") for o in self.active.values() if o is not n and not (o.d.get("android") and o.thing and (math.dist(o.pos, n.pos) > 13.0 or ANDROIDS.stowed(o)))]
         for c in self.s.creatures.near(n.pos, 64):
             targets.append((c.id, c.pos, "creature"))
         old_aware = n.d.get("aware") or {}
@@ -5473,10 +5473,15 @@ class NPCManager:
                                   "rel": self.rel_view(n)})
         if self.llm_ok():
             self.stats["llm"] += 1
-            msgs = SOC.llm_reply_payload(n, text, self, p.name, p.id)
-            self.s.app.llm.request(msgs, lambda r: self.s.inbox.put((None, {"t": "_llm_reply", "id": n.id, "res": SOC.parse_llm_reply(r),
-                                                                             "text": text})), max_tokens=200, tools=SOC.TOOLS)
+            try:
+                msgs = SOC.llm_reply_payload(n, text, self, p.name, p.id)
+            except Exception:
+                errors.report("what a language model is told of somebody", who=n.id)
+                apply(None)                         # (they have been spoken to, and answer: out of their own head)
+                return
             n._pending_apply = apply
+            self.s.app.llm.request(msgs, lambda r: self.s.inbox.put((None, {"t": "_llm_reply", "id": n.id, "res": SOC.parse_llm_reply(r),
+                                                                             "text": text})), max_tokens=200, tools=SOC.TOOLS, priority=0)
         else:
             apply(None)
 
@@ -6617,7 +6622,7 @@ class NPCManager:
         seen = {}
         for n in self.active.values():
             d = math.dist(n.pos, ppos)
-            if d > 72:
+            if d > 72 or n.d.get("android") and ANDROIDS.stowed(n):       # (a head in a bag is nowhere to be seen)
                 continue
             shown = self._shown_anim(n, prev.get(n.id), tick)
             seen[n.id] = (tick, n.pos[0], n.pos[2])
@@ -6976,7 +6981,11 @@ class NPCManager:
         if t == "_llm_reply":
             n = self.active.get(msg["id"])
             if n and hasattr(n, "_pending_apply"):
-                n._pending_apply(msg.get("res"))
+                try:
+                    n._pending_apply(msg.get("res"))
+                except Exception:
+                    errors.report("a language model's answer", who=n.id)
+                    self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": n.speech or "...", "action": "none", "emotion": None, "rel": self.rel_view(n)})
             return True
         if t == "_sign_text":
             line = self.sign_line(msg.get("line"))

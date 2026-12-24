@@ -154,6 +154,8 @@ class ItemEntity:
     def snapshot(self):
         d = {"id": self.id, "type": "item", "k": self.item["k"], "n": self.item["n"], "p": [round(c, 2) for c in self.pos],
              "col": self.item.get("col"), "q": self.item.get("q")}
+        if self.item.get("v"):
+            d["kv"] = self.item["v"]               # (a furnishing: which of its looks)
         if isinstance(self.item.get("w"), dict):
             from ..items import weapongen as WG
             d["wid"] = WG.remember(self.item)          # a dropped weapon: the browser draws its own model (and asks its spec)

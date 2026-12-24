@@ -6,7 +6,7 @@
 // rain look under a roof); and each chunk reports what in it gives off ambient particles or glows (emitters).
 import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H, sinkInto } from './shapes.js';
 import { packBiomes, BIOME_STRIDE } from './biomes.js';
-import { EK } from './emitters.js';
+import { EK, emitWord, kindOf } from './emitters.js';
 import { modelOf, connOf, setTables, modelled } from './kit/index.js';
 
 const H = WORLD_H;
@@ -15,6 +15,8 @@ let FACES = null;     // Uint16Array(n*6): layer per face [bottom, top, north, s
 let FRONT = null;     // Int32Array(n): front layer or -1
 let COLOR = null;     // block base colours (for flowers)
 let LEAVESMASK = null;
+let LAMPPOST = null;    // Uint8Array(n): a lamp on a post of several blocks
+let ROAD = null;        // Uint8Array(n): paint on a road: 1 a line, 2 a crossing
 let EMIT = null;        // Uint8Array(n): what a block gives off (EK in emitters.js), 0 nothing
 let EVERGREEN = null;   // Uint8Array(n): needle and palm foliage keeps its colour through the seasons
 let COVERS = null;      // Uint8Array(n): blocks that keep rain and snow off what is under them (not thin layers)
@@ -34,6 +36,8 @@ const EVERGREEN_LEAVES = ['leaves_pine', 'leaves_spruce', 'leaves_redwood', 'lea
 
 function buildTables() {
   const n = T.n;
+  LAMPPOST = new Uint8Array(n); for (let i = 0; i < n; i++) LAMPPOST[i] = T.name[i] === 'k_street_light' ? 1 : 0;
+  ROAD = new Uint8Array(n); for (let i = 0; i < n; i++) ROAD[i] = /^(step_)?asphalt_line/.test(T.name[i]) ? 1 : /^(step_)?asphalt_zebra/.test(T.name[i]) ? 2 : 0;
   EMIT = new Uint8Array(n); EVERGREEN = new Uint8Array(n); COVERS = new Uint8Array(n);
   const named = { coffee_cup: EK.cup, stove: EK.kitchen, cooking_range: EK.kitchen, noodle_counter: EK.kitchen, espresso_machine: EK.kitchen,
     bakery_oven: EK.kitchen, chimney_top: EK.chimney, campfire: EK.campfire, brazier: EK.brazier, leaves_maple: EK.maple,
@@ -339,9 +343,13 @@ function meshChunk(m) {
   // what gives off particles or glows: leaves only where they hang over open air (they fall from there), lamps
   // only where some side of them can be seen; both thinned out evenly to a few dozen per chunk
   const emit = [], leafC = [], glowC = [];
-  function addEmitter(k, id, x, y, z, lx, lz) {
+  function addEmitter(k, id, x, y, z, lx, lz, mt) {
+    if (T.shape[id] === 'kit') {
+      if (LAMPPOST[id] && getId(x, y + 1, z) === id) return;       // (a lamp post: its head gives the light, not every joint of it)
+      if (k === EK.glow || k === EK.brazier || k === EK.campfire) k = emitWord(k, mt);
+    }
     if (k >= EK.maple && k <= EK.deciduous) { if (getId(x, y - 1, z) === 0) leafC.push(lx, y, lz, k, id); return; }
-    if (k === EK.glow) {
+    if (kindOf(k) === EK.glow) {
       if (opq[getId(x + 1, y, z)] && opq[getId(x - 1, y, z)] && opq[getId(x, y + 1, z)] && opq[getId(x, y - 1, z)]
         && opq[getId(x, y, z + 1)] && opq[getId(x, y, z - 1)]) return;
       glowC.push(lx, y, lz, k, id);
@@ -365,8 +373,8 @@ function meshChunk(m) {
       const sh = T.shape[id];
       const mt = meta[base + y];
       if (sh === 'none') continue;
-      if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz); continue; }   // (a model stands in for it: its light alone)
-      if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz);
+      if (bare && bare[id]) { if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz, mt); continue; }   // (a model stands in for it: its light alone)
+      if (EMIT[id]) addEmitter(EMIT[id], id, x, y, z, lx, lz, mt);
       if (T.furniture[id] === 'amount') continue;          // (the androids' machines and bins: android/fixtures.js draws them)
       if (sh === 'kit' || MODEL[id]) { kitPiece(id, mt, x, y, z, lx, lz); continue; }
       if (sh === 'cube' || sh === 'station') {
@@ -488,11 +496,20 @@ function meshChunk(m) {
     }
     let L = faceLayer(id, mt, f);
     if (L < VARY.length && VARY[L]) { const q = pickOf(m.cx * 16 + lx, y, m.cz * 16 + lz); if (q) L = VARY[L] + q - 1; }
-    b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], L, tints, flag, lights, flip, seas);
+    b.quad(cs, f === 1 && ROAD[id] ? roadTurn(uvs, id, x, y, z) : rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], L, tints, flag, lights, flip, seas);
   }
 
   // which of a texture's four versions the block at a place of the world shows
   function pickOf(x, y, z) { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 3) & 3; }
+
+  // what is painted on a road runs along it: a line toward its neighbours of the line (a step up or down as well), the bars of a
+  // crossing across the way the crossing goes
+  function roadTurn(uvs, id, x, y, z) {
+    const q = ROAD[id], is = (a, b) => { for (let d = -1; d <= 1; d++) if (ROAD[getId(a, y + d, b)] === q) return true; return false; };
+    let ax = 0, az = 0;
+    for (const s of [1, -1]) { for (let k = 1; k <= 6 && is(x + k * s, z); k++) ax++; for (let k = 1; k <= 6 && is(x, z + k * s); k++) az++; }
+    return (q === 1 ? ax > az : az > ax) ? uvs.map(([u, v]) => [v, u]) : uvs;
+  }
 
   function rotUV(uvs, id, mt, f) {
     // beds: orient the pillow towards the head
@@ -578,7 +595,7 @@ function meshChunk(m) {
         }
         else if (T.shape[id] === 'lamp_post') tint = [255, 255, 255, 0];
         const fl = tint[3];
-        b.quad(cs, rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], layer, fl === 5 || fl === 6 ? tint : tintFor(LK, colO, fl), fl, lights, false,
+        b.quad(cs, f === 1 && ROAD[id] ? roadTurn(uvs, id, x, y, z) : rotUV(uvs, id, mt, f), d.n[0], d.n[1], d.n[2], layer, fl === 5 || fl === 6 ? tint : tintFor(LK, colO, fl), fl, lights, false,
           seasonFor(LK, colO, fl, id));
       }
     }

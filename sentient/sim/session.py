@@ -16,6 +16,7 @@ import zlib
 from .. import VERSION
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
+from ..world import kit as KIT
 from ..world.genesis import create_world
 from ..world.worldmap import WorldMap, map_png_bytes, BIOMES, BIOME_INFO
 from ..world.history import History
@@ -377,8 +378,9 @@ class Session:
         if self.thread and self.thread is not threading.current_thread():
             self.thread.join(timeout=5)
         gc.unfreeze()                  # what this world kept out of the collector's way can be collected again (see _gc_settle)
-        # the map's last view and marker, sent as the map closed just before "Save & quit", go into the save too (the
-        # other messages wait in the inbox as they were; never wait long for a wedged game thread's lock)
+        # the map's last view and marker, sent as the map closed just before "Save & quit", go into the save too, and so does
+        # the last thing moved into a chest or a pocket (the other messages wait in the inbox as they were; never wait long for
+        # a wedged game thread's lock)
         if self.lock.acquire(timeout=2.0):
             try:
                 keep = []
@@ -388,7 +390,7 @@ class Session:
                     except queue.Empty:
                         break
                     msg = item[1]
-                    if isinstance(msg, dict) and msg.get("t") in ("map_view", "map_marker", "map_bookmark"):
+                    if isinstance(msg, dict) and msg.get("t") in ("map_view", "map_marker", "map_bookmark", "inv"):
                         try:
                             self._handle(item[0], msg)
                         except Exception:
@@ -959,9 +961,17 @@ class Session:
                 return False
         if hasattr(self, "npcs") and B.SOLID[bid] and self.npcs.occupies(x, y, z):
             return False
+        below = self.world.get(x, y - 1, z)
+        if below and B.BLOCKS[below].get("kit") and KIT.BY_KIND[B.BLOCKS[below]["kit"]]["tall"]:
+            return False                            # (the upper half of a wardrobe, a statue, a street lamp)
         f = facing_from_yaw(yaw)
         meta = 0
-        if shape == "stairs":
+        if shape == "kit":
+            meta = self._kit_stands(x, y, z, KIT.BY_KIND[B.BLOCKS[bid]["kit"]], f, face)
+            if meta is None:
+                return False
+            meta |= (int((inst or {}).get("v") or 0) & 63) << 2
+        elif shape == "stairs":
             meta = f
             if hit and hit[1] - y > 0.5 and face not in (1,):
                 meta |= 4
@@ -1028,6 +1038,33 @@ class Session:
         self.world.set(x, y, z, bid, meta, actor, tile=tile)
         self._after_place(x, y, z, bid, meta, actor)
         return True
+
+    def _kit_stands(self, x, y, z, d, f, face):
+        """Which way a furnishing set down here looks (its front, 0-3), or None: it cannot stand, or hang, here."""
+        w = self.world
+        if d["tall"]:
+            up = w.get(x, y + 1, z)
+            if up is None or up and not B.REPLACEABLE[up]:
+                return None
+        if d["mount"] == "wall":
+            # against the wall it was put to; else against whichever there is, the one behind it as one looks first
+            first = {2: 0, 3: 2, 4: 3, 5: 1}.get(face)
+            for q in dict.fromkeys(([first] if first is not None else []) + [(f + 2) & 3, (f + 3) & 3, (f + 1) & 3, f]):
+                dx, dz = B.DIRS[q]
+                wall = w.get(x - dx, y, z - dz)
+                if wall and B.SOLID[wall] and B.SHAPE[wall] not in ("kit", "carpet", "layer"):
+                    return q
+            return None
+        if d["mount"] == "ceiling":
+            up = w.get(x, y + 1, z)
+            if not up or not (B.SOLID[up] or B.BLOCKS[up].get("kit")):
+                return None
+        elif d["mount"] == "top":
+            under = w.get(x, y - 1, z)
+            kd = B.BLOCKS[under].get("kit") if under else None
+            if not under or not (kd and KIT.BY_KIND[kd]["top"] or not kd and B.SOLID[under]):
+                return None
+        return (f + 2) & 3                          # (its front to whoever puts it down)
 
     def _knock_out(self, x, y, z, cur, bid):
         """Block bid is going into (x, y, z), where cur is: a flower with genes of its own standing there (planted, or
@@ -1163,7 +1200,13 @@ class Session:
             n = max(1, min(int(msg.get("n", 1)), int(d.get("stack", 64) or 64)))
         except (TypeError, ValueError):
             n = 1
-        left = p.inv.add(I.make(k, n))
+        kit = d.get("block") and B.BLOCKS[d["block"]].get("kit")
+        if kit:
+            try:
+                v = max(0, min(63, int(msg.get("v") or 0)))
+            except (TypeError, ValueError):
+                v = 0
+        left = p.inv.add(I.piece(d["block"], v, n) if kit else I.make(k, n))
         if left:
             self.send(conn, {"t": "notify", "kind": "info", "text": "Your pack is full."})
         self.push_inventory(conn)
@@ -1664,6 +1707,8 @@ def block_drops(bid, meta, tile, tool, rng):
         return [I.make("honeycomb", 1 + rng.randint(0, 2))]
     if name == "scrap_heap":
         return [I.make("scrap_metal", 2 + rng.randint(0, 3))] + ([I.make("gear")] if rng.random() < 0.2 else [])
+    if B.BLOCKS[bid].get("kit"):
+        return [I.piece(bid, (meta or 0) >> 2)]
     key = "b:" + name
     if I.get(key):
         return [I.make(key)]
