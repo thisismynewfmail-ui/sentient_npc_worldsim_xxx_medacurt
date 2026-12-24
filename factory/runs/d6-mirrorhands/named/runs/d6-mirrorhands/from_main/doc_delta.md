@@ -1,6 +1,6 @@
 # d6-mirrorhands: docs text for the closer
 
-**Table of kinds**: `mirrorhands`, Mirror Hands, block 514 (stool), deck 3, hall `atelier_hands`, tier C, one place (`mirrorhands`, seated, working). Page: docs/hollow-kinds/mirrorhands.md.
+**Table of kinds**: `mirrorhands`, Mirror Hands, block 592 (stool), deck 3, hall `atelier_hands`, tier C, one place (`mirrorhands`, seated, working). Page: docs/hollow-kinds/mirrorhands.md.
 
 **What it does**: glass sleeves copy the hand trade of a seated woman into the hive's library, `eco.study.hands[skill]`, +0.25 a game hour x fidelity (1 - 0.8 x her will to spoil it). Weaving speeds the looms, medicine speeds mending. Two true hours cut a spool; a Wright cranks it into the looms, a Drone carries it off. A spoiled pattern makes a loom jam, 0.02 a game hour x its falsehood; the hive never learns why.
 
