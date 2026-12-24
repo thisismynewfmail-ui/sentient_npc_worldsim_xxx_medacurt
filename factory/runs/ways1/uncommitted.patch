@@ -13,7 +13,7 @@ index 0dd3fddd..7f1d41ab 100644
          return f & 3
  
 diff --git a/sentient/hollow/hive2/ways.py b/sentient/hollow/hive2/ways.py
-index e68d6bfe..6ff1eebf 100644
+index e68d6bfe..bd9226e9 100644
 --- a/sentient/hollow/hive2/ways.py
 +++ b/sentient/hollow/hive2/ways.py
 @@ -15,6 +15,7 @@ from ...world import blocks as B
@@ -59,7 +59,7 @@ index e68d6bfe..6ff1eebf 100644
      n = max(1, int(math.ceil((b - a) / 1.4)))
      h = (b - a) / n / 2
      out = []
-@@ -497,30 +513,42 @@ def _arc(r, y, a, b):
+@@ -497,30 +513,43 @@ def _arc(r, y, a, b):
      return out
  
  
@@ -71,8 +71,7 @@ index e68d6bfe..6ff1eebf 100644
      """(the angle the lane leaves the circle at, the angle it is back at, the corners between)."""
 -    spoke, side, off, rho, y1 = dodge
 -    q = QUARTER[spoke]
-+    q, side, off, rho, y1 = dodge                       # (q: 0 east, 1 south, 2 west, 3 north)
-     e = 1.0                                             # the turn into the wall begins this far before the hatch's line
+-    e = 1.0                                             # the turn into the wall begins this far before the hatch's line
 -    ph = 0.0
 -    for _ in range(60):                                 # the circle's tangent point whose tangent meets w = -off after e
 -        ph = -math.asin(min(1.0, (off + e * math.cos(ph)) / r))
@@ -92,15 +91,18 @@ index e68d6bfe..6ff1eebf 100644
 -
 -
 -def lane(r, y, dodges, a=None, b=None):
++    q, side, off, rho, y1 = dodge                       # (q: 0 east, 1 south, 2 west, 3 north)
++    e0 = 1.0                                            # the turn into the wall begins this far before the hatch's line
 +    ends, sides = [], []
 +    off0 = off
 +    for w in (-1, 1):                                   # (either side by itself: the Throat may wind at one)
-+        rr, off = r, off0
++        rr, off, e = r, off0, e0
 +        if bend:
 +            at = 90.0 * q + w * math.degrees(math.asin(min(1.0, off / r)))
 +            if abs((at - bend[0] + 180.0) % 360.0 - 180.0) < 45.0:
 +                rr += bend[1](at % 360.0)
-+                off = TRIAL or off
++                off, e = (TRIAL or {}).get((q, side, w), (off, e))
++                if TRIAL is not None: TRIAL.setdefault((q, side, w), (off, e))
 +        ph = 0.0
 +        for _ in range(60):                             # the circle's tangent point whose tangent meets w = -off after e
 +            ph = -math.asin(min(1.0, (off + e * math.cos(ph)) / rr))
@@ -124,7 +126,7 @@ index e68d6bfe..6ff1eebf 100644
      """A lane of the Long Throat, clockwise from above (east, south, west, north): the circle of radius r round the column at
      height y - whole, or from angle a to b.  Where mains hang through the ring along a spoke it ducks into the rock
      (`dodges`: (spoke, side, off, rho, y1) - it leaves by a hatch `off` metres before the spoke's axis through the ring's
-@@ -529,7 +557,7 @@ def lane(r, y, dodges, a=None, b=None):
+@@ -529,7 +558,7 @@ def lane(r, y, dodges, a=None, b=None):
      tau = 2 * math.pi
      cuts = []
      for d in dodges:
@@ -133,7 +135,7 @@ index e68d6bfe..6ff1eebf 100644
          while a is not None and p < a:
              p, q = p + tau, q + tau
          cuts.append((p, q, c))
-@@ -537,25 +565,30 @@ def lane(r, y, dodges, a=None, b=None):
+@@ -537,25 +566,30 @@ def lane(r, y, dodges, a=None, b=None):
      pts = []
      if a is not None:
          for p, q, c in cuts:
@@ -169,7 +171,7 @@ index e68d6bfe..6ff1eebf 100644
              + [end(r1, a, -1), end(r0, a, -1)])
  
  
-@@ -650,108 +683,235 @@ WHEEL_GAP = 3.0 / 28.0                                  # from the gap's middle
+@@ -650,108 +684,236 @@ WHEEL_GAP = 3.0 / 28.0                                  # from the gap's middle
  OVER = 7.25                                             # a rail this high over the feet clears a spoke's roof
  
  
@@ -219,7 +221,7 @@ index e68d6bfe..6ff1eebf 100644
 +    if main is None:
 +        return [[x, hi, za, rc], [x, hi, zb, rc]]
 +    d = 1.0 if zb > za else -1.0
-+    lo = math.floor((main[2] - over - 0.03) * 100) / 100.0
++    lo = math.floor((main[2] - over - 0.01) * 100) / 100.0
 +    z0, z1 = (main[0], main[1]) if d > 0 else (main[1], main[0])
 +    run = (hi - lo) / math.tan(math.radians(28)) + flat
 +    out = [[x, hi, za, rc], [x, hi, z0 - d * run, 1.5], [x, lo, z0 - d * flat, 1.5], [x, lo, z1 + d * flat, 1.5],
@@ -270,9 +272,9 @@ index e68d6bfe..6ff1eebf 100644
 +        """Corners in the coordinates of more than one frame: (frame, corners), ..."""
 +        return [[fr.point(p[0], p[2])[0], p[1], fr.point(p[0], p[2])[1], p[3]] for fr, pts in parts for p in pts]
 +
-+    def clear(line):
-+        """A small throat along one side of a spoke or along the other: the side no capsule comes down on."""
-+        return next((q for q in (line(-1), line(1)) if _free_of_mains(h, q, "post")), line(-1))
++    def clear(line, where=(-1, 1)):
++        """A small throat along one side of a spoke or along the other: the first of the places no capsule comes down on."""
++        return next((q for q in map(line, where) if _free_of_mains(h, q, "post")), line(where[0]))
 +
 +    # the Long Throat: two lanes a deck, ducking into the rock where the mains hang through the ring at their halls' spokes
 +    sec = h.var.sector
@@ -383,7 +385,7 @@ index e68d6bfe..6ff1eebf 100644
 +    way("d2.post.heart", "post", 2, clear(lambda q: join(
 +        (v, [[62.35, F2 + 6.4, 9.5, 0], [62.35, F2 + 7.9, 9.5, 0.4]]),
 +        (s, [[62.35, F2 + 7.9, 30 + 3.8 * q, 0.6], [61.2, F2 + 7.9, 30 + 3.8 * q, 0.3], [61.2, y, 30 + 3.8 * q, 0.3],
-+             [x, y, 30 + 3.8 * q, 0.6], [x, F2 + 1.5, 30 + 3.8 * q, 0]]))), 0.9,
++             [x, y, 30 + 3.8 * q, 0.6], [x, F2 + 1.5, 30 + 3.8 * q, 0]])), (-1, 1, -1.2, 1.2, -0.8, 0.8)), 0.9,
          [["haem", 3], ["medicine", 2], ["gems", 1]], ("landing_d2",), loop=False,
          ends=[(0.0, "load", ["haem", "gems"]), (1.0, "drop", ["medicine", "haem"])])
 -    zc = -0.6 if h.size == "small" else -2
@@ -393,7 +395,7 @@ index e68d6bfe..6ff1eebf 100644
 +    v, s = h.frame("choir_crown"), h.sectors["crown"]
 +    way("d2.post.cantor", "post", 2, clear(lambda q: join(
 +        (s, [[30 - 3.5 * q, F2 + 1.5, z, 0], [30 - 3.5 * q, y, z, 0.5], [30 - 3.5 * q, y, zc, 0.4], [30 - 3.5 * q, F2 + 7.6, zc, 0.4]]),
-+        (v, [[30 - 3.5 * q, F2 + 7.6, -5, 0.6], [30 - 1.5 * q, F2 + 7.6, -5, 0.6], [30 - 1.5 * q, F2 + 7.6, -9, 0]]))), 0.9,
++        (v, [[30 - 3.5 * q, F2 + 7.6, -3.4, 0.6], [30 - 1.5 * q, F2 + 7.6, -3.4, 0.6], [30 - 1.5 * q, F2 + 7.6, -9, 0]]))), 0.9,
          [["designs", 1]], (), loop=False, silent=True, ends=[(0.0, "load", ["designs"]), (1.0, "drop", ["designs"])])
      # deck 3
 -    b_ = R["loom_hall"]["box"]
@@ -446,12 +448,12 @@ index e68d6bfe..6ff1eebf 100644
          way("d3.screw.%d" % (i + 1), "auger", 3, [[x, F3 + 0.3, b_[5] + 0.4, 0], [x, F3 + 7.4, b_[5] + 0.4, 0]], 0.5,
 -            [["salt", 4], ["resin", 1]], (), loop=False, ends=[(0.0, "load", ["salt"]), (1.0, "drop", ["salt"])])
 -    way("d3.post.gel", "post", 3, [[37.4, F3 + 5.3, 45.5, 0], [37.4, F3 + 5.3, 35.4, 0.5], [30 if h.size == "small" else 33.5, F3 + 5.3, 35.4, 0]], 0.8,
--        [["gel", 4], ["salt", 1]], ("gut_annex", "landing_d3"), loop=False, ends=[(0.0, "load", ["gel"]), (1.0, "drop", ["gel"])])
--    if h.size != "small":                               # round the well's landing: what the Palates want and give
 +            [["salt", 4], ["resin", 1]], (), loop=False, ends=[(0.0, "load", ["salt"]), (1.0, "drop", ["salt"])], fr=v)
 +    v = h.frame("gut_annex")
-+    way("d3.post.gel", "post", 3, [[37.4, F3 + 5.3, 45.5, 0], [37.4, F3 + 5.3, 35.4, 0.5], [30 if small else 33.5, F3 + 5.3, 35.4, 0]], 0.8,
-+        [["gel", 4], ["salt", 1]], ("gut_annex", "landing_d3"), loop=False, ends=[(0.0, "load", ["gel"]), (1.0, "drop", ["gel"])], fr=v)
++    way("d3.post.gel", "post", 3, clear(lambda x: join((v, [[37.4, F3 + 5.3, 45.5, 0], [37.4, F3 + 5.3, 35.4, 0.5], [x, F3 + 5.3, 35.4, 0]])),
++                                        (30, 32, 34, 36.2) if small else (33.5, 35, 36.2)), 0.8,
+         [["gel", 4], ["salt", 1]], ("gut_annex", "landing_d3"), loop=False, ends=[(0.0, "load", ["gel"]), (1.0, "drop", ["gel"])])
+-    if h.size != "small":                               # round the well's landing: what the Palates want and give
 +    if not small:                                       # round the well's landing: what the Palates want and give
          way("d3.post.palates", "post", 3, lane(6.6, F3 + 6.6, ()), 0.8, [["food", 3], ["salt", 2], ["gel", 2]],
              ("landing_d3",))
@@ -472,7 +474,7 @@ index e68d6bfe..6ff1eebf 100644
      # deck 1: one long line through the Atelier, the Flight Works, the Intake Hall and the Hub
      # (out by the Atelier's west wall, a dip into the Flight Works' north end, over the Keepers' Hall and the north spoke
      # in the rock, down through the Intake Hall, a look into the Hub, round behind the Tally's room and home)
-@@ -785,17 +945,18 @@ def _halls(h):
+@@ -785,17 +947,18 @@ def _halls(h):
      way("d1.post.flight", "post", 1, [[22.4, F1 + 1.5, 7.6, 0], [22.4, F1 + 4.6, 7.6, 0.5], [22.4, F1 + 4.6, 16.4, 0.5],
                                        [22.4, F1 + 1.5, 16.4, 0]], 0.9, [["designs", 1], ["gems", 1], ["tools", 1]], (), loop=False,
          ends=[(0.0, "load", ["designs"]), (1.0, "drop", ["gems", "tools"])])

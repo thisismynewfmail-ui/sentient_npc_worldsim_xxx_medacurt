@@ -1,0 +1,306 @@
+diff --git a/docs/hollow-kinds/decanter.md b/docs/hollow-kinds/decanter.md
+index 6cdc3322..4108413b 100644
+--- a/docs/hollow-kinds/decanter.md
++++ b/docs/hollow-kinds/decanter.md
+@@ -9,8 +9,8 @@ The Hollow call it Morauhl-Ulm, "the wheel of stopped glass".
+ ## What it is
+ 
+ A wheel of twenty-four flasks turning slowly in a frame of black bone, square-shouldered and ribbed. Nozzles fill them
+-from the mains with haem, ichor, serum and gel, and a claw presses each stopper home. What is bottled does not spoil,
+-and a ward can live on it when its main fails.
++from the mains with haem, ichor, serum and gel, and a claw presses each stopper home and hangs the day on its neck. What
++is bottled does not spoil, and a ward can live on it when its main fails.
+ 
+ It fills haem, ichor, serum and gel from the mains into flasks for the racks. What is bottled does not spoil (20 % on
+ that fluid's cap), and the halls of care are served from flasks when their main fails.
+diff --git a/docs/hollow-kinds/hoist.md b/docs/hollow-kinds/hoist.md
+index 8d9c7d5b..48e34254 100644
+--- a/docs/hollow-kinds/hoist.md
++++ b/docs/hollow-kinds/hoist.md
+@@ -9,7 +9,8 @@ The Hollow call it Ouraeth-Kael, "the marrow that climbs".
+ ## What it is
+ 
+ A chain as thick as an arm, running over toothed wheels of bone up a shaft through three decks. Buckets of black chitin
+-climb on it, a crate in each, and a counterweight slides down past them: the hive's second way up, beside the capsules.
++climb on it, a crate in each, and a counterweight slides down past them: the hive's second way up. On the wall beside it
++somebody scratched a mark for every bucket, as high as she could reach.
+ 
+ It lifts the bulk crates from the Marshalling Yard to the Fold, a crate every few seconds, for as long as the line shaft
+ turns. The care goods - haem, serum, medicine, gel, clot-silk - ride the goods capsules on air, and so does everything
+diff --git a/docs/hollow-kinds/litter.md b/docs/hollow-kinds/litter.md
+index b906f672..123c4b9b 100644
+--- a/docs/hollow-kinds/litter.md
++++ b/docs/hollow-kinds/litter.md
+@@ -9,8 +9,8 @@ The Hollow call it Kheirael-Nai, "the carried, standing".
+ ## What it is
+ 
+ A low step under a hatch, and the frame that stops there: open ribs of bone, a footboard, a back brace, a padded bar. A
+-woman who is moved between two halls stands in it, awake, her hands on its ribs, and is carried at walking pace over the
+-heads of the others to the next step.
++woman who is moved between two halls stands in it, awake, her hands where others have worn the ribs smooth, and is
++carried at walking pace over the heads of the rest to the next step.
+ 
+ Every eighth hanger of the Fold's, the wards', the ring's and the Recovery Wing's ways may be a litter. When the hive
+ moves a woman between two halls that both have a litter step, and the way runs, she rides instead of being walked: she
+diff --git a/docs/hollow-kinds/packer.md b/docs/hollow-kinds/packer.md
+index 74cd5794..3938b7f7 100644
+--- a/docs/hollow-kinds/packer.md
++++ b/docs/hollow-kinds/packer.md
+@@ -9,7 +9,8 @@ The Hollow call it Zhoukaer-Rau, "the walker under load".
+ ## What it is
+ 
+ A walking rack on six legs, without a head, its ribs closed round a stack of crates. It goes where no rail does, at the
+-pace of someone tired, by a lamp that burns on a cell of its own: when the ways stand still, it still walks.
++pace of someone tired, and the floor is worn into its road. Its lamp burns on a cell of its own: when the ways stand
++still, it still walks.
+ 
+ It carries crates to the places no rail reaches - the Transport Racks, the pens, a waiting ship - on its lane round the
+ Long Throat, and it carries for the Drones when a way stands. Its crib is in the Marshalling Yard.
+diff --git a/docs/hollow-kinds/press.md b/docs/hollow-kinds/press.md
+index e389dd01..816d954e 100644
+--- a/docs/hollow-kinds/press.md
++++ b/docs/hollow-kinds/press.md
+@@ -9,7 +9,8 @@ The Hollow call it Vouraek-Seth, "one blow, one breath".
+ ## What it is
+ 
+ Two jaws of black bone under a hanging weight, and a die between them. Once a breath the weight comes down, slowly, and
+-a husk of warm resin is a plate. It keeps time with the Lung, and the floor keeps time with it.
++a husk of warm resin is a plate. It keeps time with the Lung, and the floor keeps time with it. Now and then a plate
++comes out with the print of a hand in it. It is used like the others.
+ 
+ It presses resin and spoiled plates into new plates and into the racks' cassettes, one slow blow a breath of the Lung:
+ 0.3 of resin gives 0.2 of plates a game hour. When the Lung falters, so does it.
+diff --git a/docs/hollow-kinds/reacher.md b/docs/hollow-kinds/reacher.md
+index 3f1ac418..823c4e10 100644
+--- a/docs/hollow-kinds/reacher.md
++++ b/docs/hollow-kinds/reacher.md
+@@ -9,8 +9,8 @@ The Hollow call it Khaerak-Venn, "the hand above the hall".
+ ## What it is
+ 
+ A girder of fused ribs riding on rails under the vault, a trolley along it, and a grab on a sinew below. It takes
+-cassettes off the racks, lays them into the stacks and loads the harrow-ships. One lens watches what it carries, and it
+-flinches back from anyone who stands beneath.
++cassettes off the racks, lays them into the stacks and loads the harrow-ships. One lens watches what it carries. It has
++learned how hard it may close, and it flinches back from anyone who stands beneath.
+ 
+ One works over the Marshalling Yard, one over the Loom Hall, one over the Flight Works. It is the arm between the racks,
+ the stacks and the ships: how fast the stacks give and take is its doing, and a raid whose ship it loaded leaves better
+@@ -26,7 +26,7 @@ supplied.
+ ## What it never does
+ 
+ It touches nobody: a warm-body stop halts every moving part within 1.2 m of a person - the visitor, a captive, one of
+-the Hollow - and visibly: the parts flinch back. Its grab closes on cassettes alone.
++the Hollow - and visibly: the parts flinch back. Its grab closes on what was laid down for it, never on somebody.
+ 
+ ## The row
+ 
+diff --git a/docs/hollow-kinds/shunt.md b/docs/hollow-kinds/shunt.md
+index 3aa2c34c..3ac2f4a4 100644
+--- a/docs/hollow-kinds/shunt.md
++++ b/docs/hollow-kinds/shunt.md
+@@ -8,9 +8,9 @@ The Hollow call it Eshourn-Tesh, "the hand on the ways".
+ 
+ ## What it is
+ 
+-A waist-high post of fused vertebrae under the rail, its crown a fan of levers. It halts its way, slows it, sets the
+-points overhead, and lets a hook down that brings one rack to the hand. On its face the whole way runs in small, rack by
+-rack.
++A waist-high post of vertebrae under the rail, fused, no two of them from the same back, its crown a fan of levers worn
++bright. It halts its way, slows it, sets the points overhead, and lets a hook down that brings one rack to the hand. On
++its face the whole way runs in small, rack by rack.
+ 
+ One stands beside every way. Its lever halts the way, slows it and lets it run again; the points overhead open one
+ branch and close the other; the hook lowers one rack to the hand, and what hangs on it can be taken, or something of
+diff --git a/docs/hollow-kinds/sorter.md b/docs/hollow-kinds/sorter.md
+index d3e8a290..701abe75 100644
+--- a/docs/hollow-kinds/sorter.md
++++ b/docs/hollow-kinds/sorter.md
+@@ -8,9 +8,9 @@ The Hollow call it Ithaersk-Varr, "the crown that sorts".
+ 
+ ## What it is
+ 
+-Thirty jointed limbs of bone round a turning crown, taking the vessels from the racks that come in and hanging them on
+-the racks that leave. With the hive's nerve behind it, it is never wrong; without, goods go to the wrong hall, and it
+-does not notice.
++Thirty arms round a turning crown, bone to the wrist and black wire beyond it, taking the vessels from the racks that
++come in and hanging them on the racks that leave. Fifteen pairs, and they still work in pairs. With the hive's nerve
++behind them they are never wrong; without, goods go to the wrong hall, and nobody notices.
+ 
+ The knot of every way in the Marshalling Yard: racks come in on one side of it and leave on the other, and its limbs
+ carry the vessels across. While the nerve line stands well it sorts right. Under 0.3 it errs, and goods come late or to
+@@ -25,7 +25,7 @@ the wrong hall.
+ ## What it never does
+ 
+ It touches nobody: a warm-body stop halts every moving part within 1.2 m of a person - the visitor, a captive, one of
+-the Hollow - and visibly: the parts flinch back. Its limbs carry vessels alone.
++the Hollow - and visibly: the parts flinch back. Its hands take what hangs on a rack, never who stands beside it.
+ 
+ ## The row
+ 
+diff --git a/docs/hollow-kinds/stacks.md b/docs/hollow-kinds/stacks.md
+index d9b44c02..27722df0 100644
+--- a/docs/hollow-kinds/stacks.md
++++ b/docs/hollow-kinds/stacks.md
+@@ -8,9 +8,9 @@ The Hollow call it Azoureth-Oss, "the wall that keeps".
+ 
+ ## What it is
+ 
+-A wall of bays built like a ribcage laid open, every rib a shelf. A stacker climbs it and lays up plates, silk, stone
++A wall of bays built out of ribcages laid open, every rib a shelf. A stacker climbs it and lays up plates, silk, stone
+ and salt; and in the low bays, each under its tag, lie the bags, letters and instruments of the people who were taken.
+-The hive keeps a list of whose.
++The hive keeps a list of whose. The list is always right.
+ 
+ Every one that is built lets the hive keep more of its solid stocks (15 % on their caps), and keeps the things of the
+ people it took in bays of their own, by owner: whole, clean, tagged. Someone who looks along the tags finds whose a
+@@ -27,8 +27,8 @@ violin was, and can carry it back to her.
+ ## What it never does
+ 
+ It touches nobody: a warm-body stop halts every moving part within 1.2 m of a person - the visitor, a captive, one of
+-the Hollow - and visibly: the parts flinch back. In its bays lie goods and belongings, each belonging whole, clean and
+-under its owner's tag; never clothes taken from a person, never anything of a body.
++the Hollow - and visibly: the parts flinch back. What was somebody's lies in a bay of its own, whole and under her tag,
++never in a heap with the rest, and it is never the clothes off anyone's back.
+ 
+ ## The row
+ 
+diff --git a/sentient/hollow/kspec/decanter.py b/sentient/hollow/kspec/decanter.py
+index ce3d4c09..54b9d557 100644
+--- a/sentient/hollow/kspec/decanter.py
++++ b/sentient/hollow/kspec/decanter.py
+@@ -4,8 +4,9 @@ stands and what it makes and uses from the design of the factory's transport, se
+ ROW = dict(
+     key="decanter", name="Decanter", label="Decanter", noun="the decanter",
+     describe="A wheel of twenty-four flasks turning slowly in a frame of black bone, square-shouldered and ribbed. "
+-             "Nozzles fill them from the mains with haem, ichor, serum and gel, and a claw presses each stopper home. "
+-             "What is bottled does not spoil, and a ward can live on it when its main fails.",
++             "Nozzles fill them from the mains with haem, ichor, serum and gel, and a claw presses each stopper home "
++             "and hangs the day on its neck. What is bottled does not spoil, and a ward can live on it when its main "
++             "fails.",
+     alien=("Morauhl-Ulm", "the wheel of stopped glass"), gen=(2,), tier="B", module="dev_decanter", hooks=(),
+     deck=(2, 3), hall=("yard", "sanguine", "gut_annex"),
+     block={"id": 601, "label": "Decanter", "shape": "cube", "rgb": (84, 104, 82), "light": 5},
+diff --git a/sentient/hollow/kspec/hoist.py b/sentient/hollow/kspec/hoist.py
+index db2f2941..d5251d60 100644
+--- a/sentient/hollow/kspec/hoist.py
++++ b/sentient/hollow/kspec/hoist.py
+@@ -5,7 +5,8 @@ ROW = dict(
+     key="hoist", name="Marrow Hoist", label="Marrow Hoist", noun="the marrow hoist",
+     describe="A chain as thick as an arm, running over toothed wheels of bone up a shaft through three decks. Buckets "
+              "of black chitin climb on it, a crate in each, and a counterweight slides down past them: the hive's "
+-             "second way up, beside the capsules.",
++             "second way up. On the wall beside it somebody scratched a mark for every bucket, as high as she could "
++             "reach.",
+     alien=("Ouraeth-Kael", "the marrow that climbs"), gen=(2,), tier="B", module="dev_hoist", hooks=(),
+     deck=(3,), hall=("yard",),
+     block={"id": 598, "label": "Marrow Hoist", "shape": "cube", "rgb": (72, 62, 54), "light": 4},
+diff --git a/sentient/hollow/kspec/litter.py b/sentient/hollow/kspec/litter.py
+index 79343b2f..3cad66c6 100644
+--- a/sentient/hollow/kspec/litter.py
++++ b/sentient/hollow/kspec/litter.py
+@@ -3,9 +3,9 @@ stands and what it makes and uses from the design of the factory's transport, se
+ 
+ ROW = dict(
+     key="litter", name="Litter", label="Litter", noun="the litter",
+-    describe="A low step under a hatch, and the frame that stops there: open ribs of bone, a footboard, a back brace, "
+-             "a padded bar. A woman who is moved between two halls stands in it, awake, her hands on its ribs, and is "
+-             "carried at walking pace over the heads of the others to the next step.",
++    describe="A low step under a hatch, and the frame that stops there: open ribs of bone, a footboard, a back brace, a "
++             "padded bar. A woman who is moved between two halls stands in it, awake, her hands where others have worn "
++             "the ribs smooth, and is carried at walking pace over the heads of the rest to the next step.",
+     alien=("Kheirael-Nai", "the carried, standing"), gen=(2,), tier="B", module="dev_litter", hooks=(),
+     deck=(1, 2, 3),
+     hall=("vault_hall", "flight_works", "intake", "hub", "shelf_n", "shelf_s", "throat_d2", "recovery", "throat_d3",
+diff --git a/sentient/hollow/kspec/packer.py b/sentient/hollow/kspec/packer.py
+index 0550169d..9d9c171b 100644
+--- a/sentient/hollow/kspec/packer.py
++++ b/sentient/hollow/kspec/packer.py
+@@ -4,8 +4,8 @@ stands and what it makes and uses from the design of the factory's transport, se
+ ROW = dict(
+     key="packer", name="Packer", label="Packer", noun="the packer",
+     describe="A walking rack on six legs, without a head, its ribs closed round a stack of crates. It goes where no "
+-             "rail does, at the pace of someone tired, by a lamp that burns on a cell of its own: when the ways stand "
+-             "still, it still walks.",
++             "rail does, at the pace of someone tired, and the floor is worn into its road. Its lamp burns on a cell of "
++             "its own: when the ways stand still, it still walks.",
+     alien=("Zhoukaer-Rau", "the walker under load"), gen=(2,), tier="B", module="dev_packer", hooks=(),
+     deck=(3,), hall=("yard",),
+     block={"id": 603, "label": "Packer", "shape": "cube", "rgb": (44, 48, 46), "light": 5},
+diff --git a/sentient/hollow/kspec/press.py b/sentient/hollow/kspec/press.py
+index 610bfcb3..0d8661dd 100644
+--- a/sentient/hollow/kspec/press.py
++++ b/sentient/hollow/kspec/press.py
+@@ -5,7 +5,7 @@ ROW = dict(
+     key="press", name="Husk Press", label="Husk Press", noun="the husk press",
+     describe="Two jaws of black bone under a hanging weight, and a die between them. Once a breath the weight comes "
+              "down, slowly, and a husk of warm resin is a plate. It keeps time with the Lung, and the floor keeps time "
+-             "with it.",
++             "with it. Now and then a plate comes out with the print of a hand in it. It is used like the others.",
+     alien=("Vouraek-Seth", "one blow, one breath"), gen=(2,), tier="B", module="dev_press", hooks=(),
+     deck=(3,), hall=("loom_hall", "wright_studio"),
+     block={"id": 604, "label": "Husk Press", "shape": "cube", "rgb": (62, 46, 34), "light": 4},
+diff --git a/sentient/hollow/kspec/reacher.py b/sentient/hollow/kspec/reacher.py
+index 467910f8..f5c02b72 100644
+--- a/sentient/hollow/kspec/reacher.py
++++ b/sentient/hollow/kspec/reacher.py
+@@ -5,7 +5,8 @@ ROW = dict(
+     key="reacher", name="Reacher", label="Reacher", noun="the reacher",
+     describe="A girder of fused ribs riding on rails under the vault, a trolley along it, and a grab on a sinew below. "
+              "It takes cassettes off the racks, lays them into the stacks and loads the harrow-ships. One lens watches "
+-             "what it carries, and it flinches back from anyone who stands beneath.",
++             "what it carries. It has learned how hard it may close, and it flinches back from anyone who stands "
++             "beneath.",
+     alien=("Khaerak-Venn", "the hand above the hall"), gen=(2,), tier="B", module="dev_reacher", hooks=(),
+     deck=(1, 3), hall=("yard", "loom_hall", "flight_works"),
+     block={"id": 599, "label": "Reacher", "shape": "cube", "rgb": (58, 66, 62), "light": 4},
+diff --git a/sentient/hollow/kspec/shunt.py b/sentient/hollow/kspec/shunt.py
+index d5c6fa83..7470229b 100644
+--- a/sentient/hollow/kspec/shunt.py
++++ b/sentient/hollow/kspec/shunt.py
+@@ -3,9 +3,9 @@ and what it makes and uses from the design of the factory's transport, sections
+ 
+ ROW = dict(
+     key="shunt", name="Shunt", label="Shunt", noun="the shunt",
+-    describe="A waist-high post of fused vertebrae under the rail, its crown a fan of levers. It halts its way, slows "
+-             "it, sets the points overhead, and lets a hook down that brings one rack to the hand. On its face the "
+-             "whole way runs in small, rack by rack.",
++    describe="A waist-high post of vertebrae under the rail, fused, no two of them from the same back, its crown a fan "
++             "of levers worn bright. It halts its way, slows it, sets the points overhead, and lets a hook down that "
++             "brings one rack to the hand. On its face the whole way runs in small, rack by rack.",
+     alien=("Eshourn-Tesh", "the hand on the ways"), gen=(2,), tier="B", module="dev_shunt", hooks=(),
+     deck=(1, 2, 3),
+     hall=("vault_hall", "flight_works", "intake", "hub", "shelf_n", "shelf_s", "racks", "throat_d2", "sanguine",
+diff --git a/sentient/hollow/kspec/sorter.py b/sentient/hollow/kspec/sorter.py
+index 3676e855..b934a07f 100644
+--- a/sentient/hollow/kspec/sorter.py
++++ b/sentient/hollow/kspec/sorter.py
+@@ -3,9 +3,10 @@ it stands and what it makes and uses from the design of the factory's transport,
+ 
+ ROW = dict(
+     key="sorter", name="Sorting Crown", label="Sorting Crown", noun="the sorting crown",
+-    describe="Thirty jointed limbs of bone round a turning crown, taking the vessels from the racks that come in and "
+-             "hanging them on the racks that leave. With the hive's nerve behind it, it is never wrong; without, goods "
+-             "go to the wrong hall, and it does not notice.",
++    describe="Thirty arms round a turning crown, bone to the wrist and black wire beyond it, taking the vessels from "
++             "the racks that come in and hanging them on the racks that leave. Fifteen pairs, and they still work in "
++             "pairs. With the hive's nerve behind them they are never wrong; without, goods go to the wrong hall, and "
++             "nobody notices.",
+     alien=("Ithaersk-Varr", "the crown that sorts"), gen=(2,), tier="B", module="dev_sorter", hooks=(),
+     deck=(3,), hall=("yard",),
+     block={"id": 602, "label": "Sorting Crown", "shape": "cube", "rgb": (150, 140, 116), "light": 6},
+diff --git a/sentient/hollow/kspec/stacks.py b/sentient/hollow/kspec/stacks.py
+index b507e076..dd37766a 100644
+--- a/sentient/hollow/kspec/stacks.py
++++ b/sentient/hollow/kspec/stacks.py
+@@ -3,9 +3,9 @@ it stands and what it makes and uses from the design of the factory's transport,
+ 
+ ROW = dict(
+     key="stacks", name="Ossuary Stacks", label="Ossuary Stacks", noun="the ossuary stacks",
+-    describe="A wall of bays built like a ribcage laid open, every rib a shelf. A stacker climbs it and lays up "
++    describe="A wall of bays built out of ribcages laid open, every rib a shelf. A stacker climbs it and lays up "
+              "plates, silk, stone and salt; and in the low bays, each under its tag, lie the bags, letters and "
+-             "instruments of the people who were taken. The hive keeps a list of whose.",
++             "instruments of the people who were taken. The hive keeps a list of whose. The list is always right.",
+     alien=("Azoureth-Oss", "the wall that keeps"), gen=(2,), tier="B", module="dev_stacks", hooks=(),
+     deck=(3,), hall=("yard",),
+     block={"id": 600, "label": "Ossuary Stacks", "shape": "cube", "rgb": (178, 166, 138), "light": 3},

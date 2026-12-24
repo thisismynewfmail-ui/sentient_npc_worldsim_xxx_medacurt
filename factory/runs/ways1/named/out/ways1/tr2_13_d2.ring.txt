@@ -1,0 +1,1 @@
+13 d2.ring {'sanguine': 0, 'crown': 1, 'warm': 2, 'recovery': 3, 'galley': 0, 'sleep': 1, 'loom': 2, 'coil': 3} {2: 315, 3: 135} 6 {(0, 1, -1): (7.0, 1.0), (0, -1, -1): (7.0, 1.0)}

@@ -1,6 +1,6 @@
 # ways1: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **build** (state of 2026-12-23T13:19Z).
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **build** (state of 2026-12-23T23:58Z).
 - Branch fp/ways1: 3ccfa730 Merge fp/z6 into fp/ways1 (sixteen layouts of the lower halls). Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
