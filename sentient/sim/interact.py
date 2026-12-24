@@ -309,6 +309,8 @@ class Interact:
             return
         meta = w.get_meta(x, y, z)
         sh = SHAPE[bid]
+        if getattr(self.s, "androids", None) is not None and self.s.androids.plants.front(conn, x, y, z, bid):
+            return                                      # one of a reclamation plant's two counters (androids/plant/trade.py)
         if sh == "kit" and self.kit.use(conn, x, y, z, bid, meta, msg):
             return                                      # a furnishing of the kit (sim/kituse.py)
         name = B.BLOCKS[bid]["name"]
@@ -353,6 +355,9 @@ class Interact:
         if "android" in B.BLOCKS[bid]["tags"] and getattr(self.s, "androids", None) is not None \
                 and self.s.androids.works.use_block(conn, x, y, z, bid):
             return                                      # a machine with a head in it, a sales desk, a press... (sentient/androids/)
+        if "plant" in B.BLOCKS[bid]["tags"] and getattr(self.s, "androids", None) is not None:
+            self.s.androids.plants.use_block(conn, x, y, z, bid)      # a machine, a belt, a red button of a reclamation plant (androids/plant/)
+            return
         if B.IS_STATION[bid]:
             return self.open_station(conn, x, y, z, bid)
         if B.CONTAINER[bid]:

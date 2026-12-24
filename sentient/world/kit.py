@@ -539,6 +539,7 @@ K("camp_tripod", "Pot on its Tripod", [(4, 0, 4, 12, 12, 12)], tall=1, light=9, 
 K("curtain_shut", "Drawn Curtain", mount="wall", vt="color", conn="xy", value=5, use="draw", pair="curtain", tags=("decor", "cloth"), **_CLOTH)
 K("departure_board", "Departures", [(0, 0, 6, 16, 32, 10)], tall=1, conn="x", light=6, furniture="reading", use="travel", value=60, tags=("street", "text", "civic", "mechanical"), **_MET)
 THIRD = len(DEFS)               # (... then these, then blocks.py's painted steps of the road, then what follows)
+FOURTH = len(DEFS)              # (... then these, then blocks.py's hulls and belts of the plants, then what follows)
 
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a

@@ -35,6 +35,12 @@ def kept(sm):
     return bool(sm and sm.get("andr"))
 
 
+def at_its_post(n):
+    """One of those who run a reclamation plant (plant/staff.py): what goes on in the streets is nothing to them, they are indoors, and there is always
+    one more on the line."""
+    return bool(n.d.get("android") and n.d["android"].get("works"))
+
+
 def summary(sm, d):
     """Its line in the index (npcs.py _summary)."""
     if d.get("android"):
@@ -42,7 +48,12 @@ def summary(sm, d):
         sm["andr"] = 1
         ps = ad.get("parts") or {}
         t = ps.get("torso")
-        sm["thing"] = bool(ad.get("at") or ad.get("carried") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
+        sm["thing"] = bool(ad.get("at") or ad.get("carried") or ad.get("pl") or ad.get("cube") or t is None or (P.has_legs(t) and not any((t.get("on") or {}).values())))
+        for k, q in (("wk", "works"), ("inp", "pl")):                     # (one of those who work in a plant: plant/staff.py;  one that is in one)
+            if ad.get(q):
+                sm[k] = ad[q]
+            else:
+                sm.pop(k, None)
         sm["carrier"] = ad.get("carried")
         sm["acls"] = ad.get("cls")
         if ad.get("own") and not str(ad["own"]).startswith("town:"):
@@ -189,6 +200,10 @@ def snapshot(mgr, n, o):
         a["r"] = [round(n.tilt[0], 2), round(n.tilt[1], 2)]
         if not n.on_ground or abs(n.vel[0]) + abs(n.vel[2]) > 0.05:
             a["v"] = [round(v, 2) for v in n.vel]
+    if ad.get("pl"):
+        a["pl"] = ad["pl"]                             # (on a hook, on a belt, in a machine: the plant draws it - web/js/android/plant)
+    if ad.get("blind"):
+        a["bl"] = 1
     if ad.get("rig"):
         a["rs"] = {k: 1 for k, on in (("hood", ad.get("hood")), ("lit", (ad.get("lit") or 0) > mgr.now()), ("set", ad.get("set")), ("sprung", ad.get("sprung"))) if on}
     if b.heat > 0.5:

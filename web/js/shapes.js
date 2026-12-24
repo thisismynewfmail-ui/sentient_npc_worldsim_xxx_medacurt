@@ -143,6 +143,7 @@ function fenceBoxes(id, sh, nb) {
 function computeBoxes(id, sh, meta) {
   switch (sh) {
     case 'kit': return turnBoxes(T.boxes[id], meta & 3);
+    case 'hull': return T.boxes[id] || [];                        // (a machine of a reclamation plant, a belt: blocks.py PLANT_BLOCKS)
     case 'slab': return (meta & 1) ? [[0, 0.5, 0, 1, 1, 1]] : [[0, 0, 0, 1, 0.5, 1]];
     case 'stairs': {
       const f = meta & 3, up = meta & 4;

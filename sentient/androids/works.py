@@ -104,6 +104,8 @@ class Works:
         if B.IS_STATION[bid] and bid in (B.STATIONS["assembly_cradle"], B.STATIONS["android_desk"], B.STATIONS["recycler_press"]):
             e = s.townreg.building_at(x, z)
             name = B.BLOCKS[bid]["name"]
+            if m.plants.front(conn, x, y, z, bid):
+                return True
             if name == "recycler_press":
                 self.show(conn, e, (x, y, z), kind="recycler", tab="sell")
             else:
@@ -699,6 +701,26 @@ class Works:
         n = self.mgr.active.get(aid)
         e = self.entry(key)
         at = None
+        works = self.m.plants.all.get(key)
+        if works is not None:
+            # (no press on the counter here: back through the wall, on to the belt with the rest)
+            if n is not None:
+                at = (n.ad.get("at") or {}).get("p")
+                AP.say(self.mgr, n, "beg_off", force=True, part="head")
+                self.m.unmount(n)
+            else:
+                d = self.mgr.load_record(aid) or {"android": {}}
+                at = (d["android"].get("at") or {}).get("p")
+                d["android"]["at"] = None
+                self.mgr._write(d) if d.get("id") else None
+                f = self.m.fix.get(tuple(at or ()))
+                if f:
+                    f["aid"] = None
+            works.hand_in(aid=aid, by="shop", at="in2")
+            if e is not None and at:
+                from . import populate
+                populate.rack_one(self.m, self.town_of(e), e, at, self.mgr.rng, now)
+            return
         if n is not None:
             at = (n.ad.get("at") or {}).get("p")
             AP.say(self.mgr, n, "beg_off", force=True, part="head")

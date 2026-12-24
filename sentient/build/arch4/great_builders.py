@@ -1594,6 +1594,11 @@ class Builder(Great):
         self.close(4, max(q[1] for q in bp.blocks))
 
     # ================================================================================================ the works
+    def _b_great_reclaim(self):
+        """Where they end (reclaim.py)."""
+        from . import reclaim
+        reclaim.build(self)
+
     def _b_great_works(self):
         """Where they come from.  An office with flowers in the window, and behind it the hall."""
         w, d, bp, cult = self.w, self.d, self.bp, self.cult

@@ -62,9 +62,9 @@ GROUND = {"stadium": ((52, 50), (68, 66)), "castle": ((46, 44), (58, 56)), "biod
 GREAT_OWN = {"hearth": "great_cathedral", "iron": "great_station", "sun": "great_ziggurat", "frost": "great_gate", "verdant": "great_tree", "aurelian": "great_basilica", "meridian": "great_tower",
              "ashen": "great_wreck", "stone": "great_gate", "neo": "great_twins", "elder": "great_spire"}
 GREAT_COST = {"great_tower": 1, "great_twins": 2, "great_spire": 1, "great_basilica": 2, "great_cathedral": 2, "great_station": 2, "great_ziggurat": 3, "great_tree": 2, "great_gate": 2, "great_wreck": 2,
-              "great_colossus": 1, "great_works": 3}
+              "great_colossus": 1, "great_works": 3, "great_reclaim": 1}
 GREAT_AT = {"great_tower": 0.3, "great_twins": 0.3, "great_spire": 0.35, "great_basilica": 0.25, "great_cathedral": 0.25, "great_station": 0.5, "great_ziggurat": 0.3, "great_tree": 0.35, "great_gate": 0.55,
-            "great_wreck": 0.55, "great_colossus": 0.2, "great_works": 0.9}
+            "great_wreck": 0.55, "great_colossus": 0.2, "great_works": 0.9, "great_reclaim": 0.8}
 for _k in GREAT_COST:
     _a = CAT.ARCHETYPES[_k]
     GROUND[_k] = ((_a.min_size[0] + 2, _a.min_size[1] + 3), (_a.size[0][1] + 4, _a.size[1][1] + 6))
@@ -95,7 +95,7 @@ class TownPlanner4(TownPlanner3):
         want = []
         if t in ("city", "metropolis") or cap:
             want.append(own if own in ok else "great_colossus")
-        rest = [k for k in ok if k not in want and k != "great_works"]
+        rest = [k for k in ok if k not in want and k not in ("great_works", "great_reclaim")]
         r.shuffle(rest)
         if "great_colossus" in rest and r.random() < 0.55:                 # (not one in every city of the land)
             rest.remove("great_colossus")
@@ -105,7 +105,10 @@ class TownPlanner4(TownPlanner3):
         if self.t.get("androids") and "great_works" in ok and (t == "metropolis" or t in ("city", "industrial") and r.random() < 0.55):
             want.insert(min(1, len(want)), "great_works")
             big = [q for q in big if q[0] != "android_factory"]
-        pref = {"great_station": "commercial", "great_works": "industrial", "great_tower": "financial", "great_twins": "financial"}
+        if int(self.t.get("rev") or 0) >= 1 and self.t.get("androids") and "great_reclaim" in ok and t in ("city", "metropolis", "industrial"):       # (a city that has them has somewhere to be rid of them)
+            want.insert(min(1, len(want)), "great_reclaim")
+            big = [q for q in big if q[0] != "android_recycler"]
+        pref = {"great_station": "commercial", "great_works": "industrial", "great_reclaim": "industrial", "great_tower": "financial", "great_twins": "financial"}
         return [(k, pref.get(k, "civic"), {}) for k in want if k in ok or k == "great_colossus" and k in self.cat] + big, special
 
     def _open_places(self, big, special):
@@ -361,6 +364,7 @@ class TownPlanner4(TownPlanner3):
                 self._want.append((kind, (int(lo[0] + (hi[0] - lo[0]) * k_), int(lo[1] + (hi[1] - lo[1]) * k_))))
             rest = self._want[1:]                                # (what its people is known by has the first choice)
             self.rng.shuffle(rest)
+            rest.sort(key=lambda q: q[0] != "great_reclaim")     # (... and where they end the second: it takes more ground than anything)
             self._want[1:] = rest
         raw = self._by_rule(prm) if rule else self._mill(prm)
         blocks = []

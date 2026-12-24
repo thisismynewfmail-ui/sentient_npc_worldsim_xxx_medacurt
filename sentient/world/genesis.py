@@ -98,6 +98,8 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
     if version >= 2:
         for t in hist.towns:
             t["gen"] = version                # towns are planned and built by that generation's engines
+            if version >= 4:
+                t["rev"] = 1                  # (... as they are now: a town's plan is made again from its record each time, so what its planner learns to do later is for later worlds)
     if version >= 3:
         wm.worldgen = version                 # (map features: the chunk generator's generation-3 branches, terrain2 ctx.g3)
         from .options import android_level

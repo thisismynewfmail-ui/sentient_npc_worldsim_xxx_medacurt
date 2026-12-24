@@ -219,6 +219,7 @@ class Menu:
         out["doing"] = [o["d"] for o in ad.get("orders") or ()]
         out["she"] = PN.she(n)                                     # (every nandroid, every fembot: pronoun.py)
         out["rig"] = self.m.rigs.view(n)
+        out["plant"] = self.m.plants.about(n) if ad.get("pl") else None
         out["kin"] = self.m.kin.shown(n)
         # a yard machine: how its work stands, what it can be asked for (errand.py), and whose it is made of (yard.py)
         note, asks = self.m.errands.view(n)
@@ -237,6 +238,9 @@ class Menu:
     def doing(self, n):
         if n.ad.get("carried") == self.s.player.id:
             return "in your bag" if n.ad.get("dark") else "in your hands"
+        if n.ad.get("pl"):
+            q = self.m.plants.about(n)
+            return q["where"] if q else "in the works"
         if n.ad.get("at"):
             return "fastened into %s" % MC.art(n.ad["at"]["m"])
         if n.ad.get("rig"):
@@ -261,6 +265,8 @@ class Menu:
         mine, near = ad.get("own") == p.id, True
         out = []
         carried = ad.get("carried") == p.id
+        if ad.get("pl"):
+            return self.m.plants.acts(n)                       # (on a hook or a belt: there is getting it off, or not)
         if ad.get("rig") and self.m.rigs.wearer(n) is not None:
             return self.m.rigs.acts(n)                         # (it is on somebody: there is only talking to it, and having it off them)
         if carried:
@@ -323,6 +329,10 @@ class Menu:
                 self.s.send(conn, {"t": "android_picked", "id": n.id})
         elif op == "putdown":
             self.put_down(conn, n)
+        elif op == "rescue":
+            self.m.plants.rescue(conn, n)
+        elif op == "halt":
+            self.m.plants.halt(conn, n)
         elif op == "power":
             self.power(conn, n)
         elif op == "follow":

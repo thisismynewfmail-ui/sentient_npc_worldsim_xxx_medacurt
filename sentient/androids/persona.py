@@ -159,7 +159,15 @@ def tick_self(mgr, n, now, dt):
     elif v > 0.2:
         m.approach("contentment", min(0.5, v * 0.7), 0.05, None, "everything on me is as it should be", None, now)
     at = n.ad.get("at")
-    if at:
+    if n.ad.get("pl") or n.form() == "cube":
+        fr = (1.35 - n.stats.get("courage", .5)) * (0.45 + k)
+        if n.ad.get("pl"):
+            m.approach("fear", min(0.95, 0.75 * fr), 0.08, None, "I am in the works, and I can hear what comes next", None, now)
+            m.approach("sadness", min(0.8, 0.5 * (0.5 + k)), 0.04, None, "somebody gave me up", None, now)
+        else:
+            m.approach("shame", min(0.8, 0.4 + 0.5 * k), 0.04, None, "I am a cube", None, now)
+        n.mind.needs["purpose"] = clamp(n.mind.needs["purpose"] - 0.002 * dt)
+    elif at:
         from . import machines as MC
         kd = MC.KINDS.get(at.get("m"), {})
         # (what it makes of being that: station.py - some of them would not be anything else)
@@ -206,7 +214,9 @@ def muse(mgr, n, rng, now):
     at = n.ad.get("at")
     b, slot, why = body_view(n)
     r = rng.random()
-    if at and r < 0.55:
+    if (n.ad.get("pl") or n.form() == "cube") and r < 0.8:
+        t = X.pick(rng, n, "p_cube" if n.form() == "cube" else rng.choice(("p_line", "p_watch", "p_arbiter")), who=mgr.s.player.name)
+    elif at and r < 0.55:
         from . import machines as MC
         t = rng.choice(X.MOUNT_THOUGHTS[v]).format(place=MC.KINDS.get(at["m"], {}).get("label", "machine").lower())
     elif n.ad.get("rig") and r < 0.6:
@@ -687,7 +697,10 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
     at = n.ad.get("at")
     v, slot, why = body_view(n)
     where = ctx.place_desc(n)
-    if at:
+    works = ctx.s.androids.plants.words(n) if n.ad.get("pl") and getattr(ctx.s, "androids", None) is not None else None
+    if works:
+        body = works
+    elif at:
         kd = MC.KINDS.get(at["m"], {})
         body = "You are only a head now, fastened into %s (%s), and have been for %d days. You cannot move at all. %s" % (
             MC.art(at["m"]), kd.get("words", "a machine"), int(days_since(ctx, at.get("t"), now)), kd.get("feel", ""))
@@ -700,6 +713,8 @@ def prompt(n, ctx, other_name="the traveller", other_id=None):
         body += " Being that leaves you %s%s." % (wd, " (%s)" % why if abs(f) > 0.06 else "")
     elif n.ad.get("carried"):
         body = "You are only a head, being carried by %s%s." % (ctx.name_of(n.ad["carried"]), ", inside their bag, in the dark" if n.ad.get("dark") else "")
+    elif n.form() == "cube":
+        body = "You have been through the compactor at a reclamation works: you are a cube now, %d centimetres on a side, all of you, at %s. You can see out of one side of it, think, and talk. You cannot move at all." % (round(n.ad["cube"]["sz"] * 100), where)
     elif n.form() == "head":
         body = "You are only a head, lying on the ground at %s. You cannot move; people step round you or kick you." % where
     else:
