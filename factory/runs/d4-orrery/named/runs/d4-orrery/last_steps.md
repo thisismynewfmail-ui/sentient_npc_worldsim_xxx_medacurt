@@ -1,69 +1,95 @@
-# d4-orrery: the last steps of the agent that had not finished (stage: repair 3; run wf_e933e23a-f40; written 2026-12-24T00:09Z)
+# d4-orrery: the last steps of the agent that had not finished (stage: repair 3; run wf_b8e2f683-ee8; written 2026-12-24T23:48Z)
 
-## agent af72c8d3d682ae70a
+## agent a4d9d542c4eb542f8
 
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $F/design/dark.md
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery: / total 268 / drwxr-xr-x   9 root root  4096 Dec 23 23:49 . / drwxr-xr-x 170 root root  4096 Dec 23 23:48 .. / -rw-r--r--   1 root root   203 Dec 23 09:37 allow.txt / -rw-r--r--   1 root root  5808 Dec 23 1
-- GOT   # DARK: the owner's direction of Dec 23, 23:38 UTC, and the content rules v2 (binding; replaces boundaries 4 and 7 of decisions.md) /  / ## 1. The owner's words /  / > "continue... Spawn AS MANY AGENTS AS NEEDED TO GET THIS DONE! BE EFFICIENT AND GET THIS WHOLE REST O
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d4-orrery; cat $R/last_steps.md $R/coordinator_notes.md $R/from_coordinator.md; ls $R/verify3 $R/probes $R/logs | tail -60
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d4-orrery; cat $F/plan/cloud/continue_message.txt; for f in coordinator_look.md resume_note.md needs.md notes.md stage.json; do echo "=== $f"; cat $R/from_main/$f; done; diff $R/coordinator_notes.md $R/from_main/coordinator_notes.md; echo === ; cat $R/notes.md $R/report.md $R/repair2_report.json $R/allow.txt $R/stage.json
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "^#\|^[0-9]*\. " $F/runs/devkit/LESSONS.md | tail -50; wc $F/runs/devkit/LESSONS.md $F/plan/cloud/REMOTE.md; cat $F/plan/cloud/REMOTE.md; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; git show 433fe086; git log --oneline HEAD..factory-next | wc -l; git diff --stat factory-next...HEAD; git status --short|head
-- GOT   # d4-orrery: the last steps of the agent that had not finished (stage: repair 3; run wf_47ffa541-d95; written 2026-12-23T13:19Z) /  / ## agent a373e16c2bd2e5b90 /  / - GOT   <persisted-output> / Output too large (52.4KB). Full output saved to: /root/.claude/projects/-
-- GOT   <persisted-output> / Output too large (31.9KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/534ce15f-3e25-5c3a-b2ec-7e7eb245a89c/tool-results/bspob1d7k.txt /  / Preview (start and end): / CONTINUE. The owner has given the
-- GOT   <persisted-output> / Output too large (31.6KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/534ce15f-3e25-5c3a-b2ec-7e7eb245a89c/tool-results/buz6brekf.txt /  / Preview (start and end): / 189:105. `python3 -B tests/test_h
-- DID   Bash:  | P=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/534ce15f-3e25-5c3a-b2ec-7e7eb245a89c/tool-results; head -c 22000 $P/bspob1d7k.txt
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cut -c1-420 $F/runs/devkit/LESSONS.md | sed -n '/^110\./,$p' | head -c 28000; wc -l $F/runs/devkit/LESSONS.md
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; git show 433fe086 | head -200; git status --short|head; git log --oneline HEAD..factory-next | head -150 | cut -c1-150; uptime; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery-rv3/probes
-- GOT   CONTINUE. The owner has given the word to go on after the pause. This is REMOTE.md point 9, "go on". Run from the checkout, with your own number for <N>, whether this container is the old one or a new one (it always takes the newest tools): `git fetch -q origi
-- GOT   110. **The machine goes on drawing from a woman who has reached her stops** (Mind's-Eye, Inmost): the row's `stops` keep the Cantor from putting her IN; while she sits nobody applies them. `eco_units` leaves her out, `tick` / `work` / `bg` do nothing more to h
-- GOT   commit 433fe0868793ed40a525720aeaec70565a49b66e / Author: Claude <<address>> / Date:   Wed Dec 23 13:18:35 2026 +0000 /  /     Haem Orrery: a session's measure ends with the session (WP-D4.1) /      /     The note that keeps her measure through a lost record s
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; git merge --no-ff --no-edit -m "Merge factory-next: the owner's main and the moved block numbers (WP-D4.1)
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKGuwDYn3iCBqoiVEvf" factory-next 2>&1 | tail -5; git cat-file -p HEAD | grep -c ^gpgsig; git status --short | head; git diff --stat factory-next HEAD
-grep -rn "497\|orrery" docs/hollow-kinds/orrery.md | grep -n "[0-9][0-9][0-9]" | head; grep -n "orrery" sentient/world/blocks.py | head -3
-cat sentient/hollow/devices.py | grep -n "on_free(\|\"drawn\"" ; cat /tmp/claude-0/s/700943689241/scratchpad/fact
-- GOT   <persisted-output> / Output too large (43.3KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/534ce15f-3e25-5c3a-b2ec-7e7eb245a89c/tool-results/bhunwk0nh.txt /  / Preview (start and end): / Auto-merging docs/hollow-kinds/or
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; git diff | head -80; git status --short | grep -E "^(UU|AA|U|.U|DU)"
-- GOT   diff --cc sentient/hollow/kspec/orrery.py / index 956684c3,2c7b4cc1..00000000 / --- a/sentient/hollow/kspec/orrery.py / +++ b/sentient/hollow/kspec/orrery.py / @@@ -3,74 -4,18 +3,81 @@@ Every rate is a game hour's (50 clock s /    /   ROW = dict( /       key="orrery", name=
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; python3 -B - <<'E'
+- GOT   # The devices gallery: review /  / Made 2026-12-24T23:44:46.728Z on `acee2354` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-orrery/r5/device`. Read every picture named below (the Re
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; F=/tmp/claude-0/s/700943689241/scratchpad/factory; H=$F/plan/bin/hrun; O=$F/out/d4-orrery/r5
+$H d4-orrery browser 900 node tools/hollow_devices_gallery.mjs --kinds yoke,tally --sheets device --out $O/yoke | cut -c1-200
+grep -a "built\|FAIL\|error\|drawn\|gates\|  [a-z]*: " $(ls -t $F/runs/d4-orrery/logs/*_node.log | head -1) | cut -c1-300
+grep -n "HollowDevices\|DeviceVisuals\|built\b" tools/hollow_devices_gallery.mjs | cut -c1-200 | head -20
+grep -n "kind_orrery\|orrery" web/js/hollow/kinds_*.js web/js/hollow/poses_all.js | cut -c1-160; git status --short | head -4
+- GOT   d4-orrery node rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/234502_7875_node.log / /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-orrery/r5/yoke/together.png  {"kinds":2,"built":0,"updateMs":0.036,"updateP95":0.
+- SAID  Every machine is missing, so this comes from the merged base or the tool, not from the Orrery. I'll find the reason, because I can't check pictures without it.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; git log --oneline -4 -- tools/hollow_devices_gallery.mjs; sed -n 262,420p tools/hollow_devices_gallery.mjs | cut -c1-230; grep -n "  update(dt" -A45 web/js/hollow/devices.js | cut -c1-220 | head -90
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -rln "built 0\|0 crowd figures\|gallery.*\(empty\|nothing\)" $F/runs/*/*.md 2>/dev/null | xargs ls -t 2>/dev/null | head -8; tail -20 $F/plan/cloud/REMOTE.md | cut -c1-300; ls -t $F/runs | head -12; ls $F/out | head -60 | tr '\n' ' '; cat $F/plan/tools/look.sh | head -30
+- GOT   d95ee7a4 hollow_devices_gallery: the --compare line says how many pictures were compared and that nothing moved / 4b31bffa The devices gallery v2 (CLIENT 10.2): the game's hub and poses, 12-cell sheets, rows, effects, panels, report, review / 9d572ed7 The picture 
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp25/doc_delta.md / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19/verdict.md / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/report.md / /tmp/claude-0/s/700943689241/scratchpad/factory/runs
+- SAID  The gallery still packs its fake chunks at the old world height, and main moved that to 192. Checking.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; S=/tmp/claude-0/s/584272172897/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d4-orrery/r5
+grep -n "\bH = \|128\|192" tools/hollow_devices_gallery.mjs tools/hollow_people_gallery.mjs $F/runs/devkit/demo/look/*.mjs | cut -c1-200; grep -n "192\|CHUNK_H\|\bH = " web/js/hollow/devices.js web/js/world.js web/js/util.js| head
+rm -rf $S/d4/m; mkdir $S/d4/m; git archive HEAD | tar -x -C $S/d4/m; cd $S/d4/m; git init -q . 2>/dev/null
+sed -i 's/\bH = 128\b/H = 192/' tools/hollow_devices_gallery.mjs; grep -n "H = 192" tools/hollow_devices_gallery.mjs | cut -c1-120
+$F/plan/bin/hrun d4-orrery browser
+- GOT   tools/hollow_devices_gallery.mjs:21://   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive / tools/hollow_devices_gallery.mjs:145:    H = HS.stand_h() / tools/hollow_devices_gallery.mjs:226:  cons
+- DID   Bash:  | S=/tmp/claude-0/s/584272172897/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d4-orrery/r5; cd $S/d4/m
+grep -n "person.js\|folk\|import(" tools/hollow_devices_gallery.mjs | cut -c1-200 | head; grep -n "folk" tools/hollow_people_gallery.mjs | cut -c1-200 | head -5
+python3 - <<'E'
 import re
-p='sentient/hollow/kspec/orrery.py'; t=open(p).read()
-t,n=re.subn(r'<<<<<<< HEAD\n(.*?)=======\n.*?>>>>>>> factory-next\n',lambda m:m.group(1).replace('"id": 497','"id": 575'),t,flags=re.S); assert n==1
+p='tools/hollow_devices_gallery.mjs'; t=open(p).read()
+a="  const anchorMesh = (kind, x, y, z) => {\n"; assert a in t
+t=t.replace(a,a+"    if (window.__bare !== false) return;\n",1)
 open(p,'w').write(t)
 E
-grep -n '"id":\|<<<<\|>>>>' sentient/hollow/kspec/orrery.py; grep -rn "\b497\b" docs/hollow-kinds/orrery.md web/js/hollow/*orrery* tests/kinds/orrery.py sentient/hollow/*orrery* ; grep -n "575" docs/hollow-kinds/orrery.md
-git add sentient/hollow/kspec/orrery.py && git commit -q --no-edit; git log -1 --format=%B; git cat-file -p HEAD | grep -c ^gpgsig; git status
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery; cat probes/mut3.sh probes/own.py; cat verify3/b1.py | head -20; cat verify3/h.py; head -20 logs/summary.txt; ls named allow.txt; cat allow.txt; ls ../../out/d4-orrery | head
-- GOT   14:    block={"id": 575, "label": "Haem Orrery", "shape": "carpet", "rgb": (46, 70, 56), "light": 5}, / 95:| block | 575 `hdev_orrery` "Haem Orrery", carpet, light 5 | / Merge factory-next: the owner's main and the moved block numbers (WP-D4.1) /  / Co-Authored-By: Cl
-- GOT   S=/tmp/claude-0/s/584272172897/scratchpad/d4-orrery/r3; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; O=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/probes/own.py / f=sentient/hollow/dev_orrery.py / cp $W/tests/k
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; git commit -q --amend -m "Merge factory-next: the owner's main and the moved block numbers (WP-D4.1)
-
-The kind's row keeps its finished form with the block's new number, 575.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claude.ai/code/session_01LFebKGuwDYn3iCBqoiVEvf"; git cat-file -p HEAD | grep -c ^gpgsig; git log -1 --format='%h %P'; git status --short | head -3
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=$F/runs/d4-orrery; S=/tmp/claude-0/s/584272172897/scratchpad; mkdir -p $S/d4-orrery
-export PYTHONDONTWRITEBYTECODE=1
-cat > $S/run.sh <<E
-cd $PWD
-export PYTHONDONT
-- DID   ToolSearch:  | {"query": "select:Monitor"}
-- GOT   1 / ade2dc21 433fe0868793ed40a525720aeaec70565a49b66e be88ae3875ca25eedd11f7d4a861e318a402ac1e / #!/bin/bash / # hrun - run one suite or tool the factory's way (plan.md section 5, Appendix C). v2 (Dec 23): more lanes for more agents. / #   hrun <package> <light|heavy|
+grep -n "await import\|import .* from" tools/hollow_devices_gallery.mjs | head -20 | cut -c1-200
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-orrery/r5/device/orrery.png
+- GOT   16://                       kind's first service point, tend set: person.js poses it - with chores.js when it is on the tree) / 211:  const THREE = await import('three'); / 212:  const DV = await import('/js/hollow/devices.js'); / 213:  const PM = await import('/js/
 - GOT   
-- DID   Bash: Run the acceptance suites through hrun | bash /tmp/claude-0/s/584272172897/scratchpad/run.sh
-- DID   Bash: Run mutations and the verifier's probes on the repaired kind | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery; S=/tmp/claude-0/s/584272172897/scratchpad/d4-orrery
-sed -e "s#^go \"the committed file.*#cp $S/old_dev.py \$S/\$f; go \"the file before this repair\"#" $R/probes/mut3.sh > $S/mut3.sh; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery
-timeout 580 bash $S/mut3.sh 2>&1 | cut -c1-190
-for p in b1 b4; do echo "## $p"; python3 -B $R/verify3/$p.py 2>&1 | tail -20; done
-- GOT   Command running in background with ID: bs93w1g5x. Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/534ce15f-3e25-5c3a-b2ec-7e7eb245a89c/tasks/bs93w1g5x.output. If it exits while you are still working you will be notified,
-- GOT   === the file before this repair / BAD a lost record, leaves: 232 ml, then 1 / BAD a lost record, returns: 225 ml, then 2 / BAD far, freed, then far: her measure ends with her session / BAD far, freed, then far: 225 ml the first time, then from nothing: 248, 290, ml / BA
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; grep -n "on_free(\|_leftovers(\|sm\[\"dev\"\]\|\"dev\"\] = \|def put_record\|def release_record\|def _let_go\|def remove\|def drop" sentient/hollow/*.py | grep -v "def on_free" | head -50; grep -n '"id": f"\|:{kind}:' sentient/hollow/*.py | head; cat /tmp/claude-0/s/584272172897/scratchpad/suites.txt; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/needs_routed.md
-- DID   Monitor: failing suites and end of the run | L=/tmp/claude-0/s/584272172897/scratchpad/suites.txt; tail -n +1 -f $L | grep -E --line-buffered "rc=[1-9]|DONE" | cut -c1-220 | while read l; do echo "$l"; case "$l" in ALLDONE*) pkill -P $$ tail; break;; esac; done
-- GOT   Exit code 2 / sentient/hollow/background.py:389:            H.devices._leftovers(hive, dev, slot, nid, None, None, "death" if sm is not None else "gone") / sentient/hollow/devices.py:2445:    def put_record(self, nid, dev_id, slot=None, by=None, how="keeper", end_
-- GOT   Monitor started (task bi1g9tc1j, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; sed -n 440,530p sentient/hollow/manager.py; sed -n 2489,2560p sentient/hollow/devices.py; grep -n "def _taken_mirror" -A22 sentient/hollow/devices.py; sed -n 2751,2800p sentient/hollow/devices.py
-- GOT   tk = dict(tk) /                     tk["stage"] = "loose" /                     tk.pop("dev", None) /                     tk.pop("slot", None) /                     sm["taken"] = tk                     # (read, voice... kept) /             if sm.get("ax") and not sm.get
-- DID   Bash: Wait for the suites | L=/tmp/claude-0/s/584272172897/scratchpad/suites.txt; timeout 590 bash -c "until grep -q ALLDONE $L; do sleep 3; done"; cut -c1-90 $L
-- GOT   d4-orrery own rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4 / d4-orrery test_hollow_kind rc=1 34s fails=8 log=/tmp/claude-0/s/700943689241/scratchpad/fa / d4-orrery test_hollow_kind rc=0 62s fails=0 log=/tmp/claude-0/s/700943689241/s
-- SAID  You've hit your weekly limit · resets 11pm (UTC)
+- SAID  The machine itself still looks right. The gallery draws the old figure, though. I'll have the scratch copy load the game's own people and seat women in a long skirt, tall and small, from both sides.
+- DID   Bash:  | S=/tmp/claude-0/s/584272172897/scratchpad; cd $S/d4/m
+sed -n 100,205p tools/hollow_devices_gallery.mjs | cut -c1-240; grep -n "women\b" tools/hollow_devices_gallery.mjs | cut -c1-200 | head -20; grep -n "\.view\b\|\.detail\b\|const look = \|const shot" tools/hollow_devices_gallery.mjs | cut -c1-220; sed -n 1,30p web/js/folk/index.js | cut -c1-200; grep -n "static takes" -A4 web/js/folk/model.js
+- GOT   // kind's KindSpec row (deck, slots, live, crowned), and per kind a stand-in hive's device with a woman held in each place: / // the server's own hold snapshot for each place (Devices.snap) and the panel (Devices.panel_spec) full, failing and empty. / const PY = S
+- DID   Bash:  | S=/tmp/claude-0/s/584272172897/scratchpad; cd $S/d4/m; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+sed -n 2075,2325p tests/test_hollow_people.py | cut -c1-260; sed -n 615,700p tools/hollow_devices_gallery.mjs | cut -c1-230
+- GOT   const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map(); / const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Arra
+- DID   Bash:  | S=/tmp/claude-0/s/584272172897/scratchpad; cd $S/d4/m
+sed -n 440,482p tools/hollow_devices_gallery.mjs | cut -c1-260; sed -n 700,745p tools/hollow_devices_gallery.mjs | cut -c1-200; grep -n "drapes\|new Drape\|boxes\|skirts" web/js/folk/*.js | cut -c1-240 | head -30; sed -n 1,60p web/js/folk/mesh.js | cut -c1-260
+- GOT   }; /   const seatPlace = (e) => { /     const h = e.raw, dev = h && D.devAt(h.at[0], h.at[1], h.at[2]); /     if (!dev) return false; /     const yaw = D.seatOf(dev, h.s | 0, V); /     if (yaw === null || yaw === undefined) return false; /     e.pos = [V.x, V.y, V.z]; e.y
+- DID   Bash:  | S=/tmp/claude-0/s/584272172897/scratchpad; cd $S/d4/m; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+cat > $S/d4/mkstate.py <<'E'
+p='tools/hollow_devices_gallery.mjs'; t=open(p).read()
+def r(a,b):
+    global t; assert t.count(a)==1,(t.count(a),a); t=t.replace(a,b)
+r("  const SI = await import('/js/hollow/standins.js');","  await import('/js/folk/index.js');\n  const SI = await import('/js/hollow/standins.js');")
+r("    const errs0 = D._errs.size;\n","""    const errs0 = D._errs.size;
+    {
+      const e = people.find((q) => q.raw && q.raw.at[0] === so.x && q.raw.at[2] === so.z);
+      const base = Object.assign({}, e.app0);
+      const LK = { skirt: { outfit: { outer_bottom: { k: 'clothe
+- GOT   430:  const mkPerson = (app, id, hold, last, list = people) => { / 431-    const model = new PM.HumanModel(app); / 432-    const obj = new THREE.Group(); / 433-    obj.add(model.group); / 434-    scene.add(obj); / 435-    const e = { id, model, obj, pos: [0, 0, 0], last
+- DID   Bash:  | S=/tmp/claude-0/s/584272172897/scratchpad; cd $S/d4/m; F=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$F/out/d4-orrery/r5
+sed -i 's/const e = { id, model, obj, pos/const e = { app0: app, id, model, obj, pos/' tools/state_gallery.mjs
+$F/plan/bin/hrun d4-orrery browser 900 node tools/state_gallery.mjs --kinds orrery --sheets device --size 480x400 --out $O/fit0 | cut -c1-160; tail -9 $(ls -t $F/runs/d4-orrery/logs/*_node.log | head -1) | cut -c1-300; ls $O/fit0
+- GOT   d4-orrery node rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/234615_8329_node.log / [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-orrery/r5/fit0/orrery.png
+- GOT   
+- DID   Bash:  | rm -rf /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-orrery/r5/fit0; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; cat web/js/hollow/pose_orrery.js; grep -n "export function seat\b\|export const seat\b\|function seat(" -A45 web/js/hollow/poses.js | cut -c1-240 | head -80; grep -n "SEATS = " -A14 web/js/hollow/poses.js | cut -c1-220; grep -n "foot\|v.fy\|v.fz\|LAP" web/js/hollow/kind_orrery.js | sed -n 1,60p | cut -c1-260
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; grep -n "\.update({\|sk.update\|lap:" web/js/person.js web/js/folk/*.js | cut -c1-420; cat sentient/hollow/devices.py | grep -n "def target_ok" -A25 | head -50; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -rn -i "look.*young\|child-like\|childlike\|proportion" $F/design/*.md $F/runs/*/coordinator_look.md 2>/dev/null | cut -c1-300 | head -10; ls -t $F/design | head
+- GOT   // pose_orrery.js - her pose in the Haem Orrery: reclined on its couch, the arms a little out on their rests, her eyes on / // the rings. kind_orrery.js fills hx {rc: the couch's lean, gz: where the outer ring's bead is, drn: how full the bowl is}. / import { SEAT
+- GOT   web/js/person.js:419:    this.update({}); / web/js/person.js:421:  // a: { fwd, back, spread } leg angles (radians), lap: whether bent thighs carry it, sit 0..1, lie 0..1 (lying on the back: the skirt lies flat behind the / web/js/person.js:1626:      for (const s
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; sed -n 1600,1628p web/js/person.js | cut -c1-420; git log --format='%h %ad %s' --date=iso -5 -- web/js/folk/skirt.js
+- GOT   if (rx) { rx.step(dt, s, own); if (!fd) rx.body(s, c, gw, own && !s.sit && anim !== 'jump'); } /     else if (this.rx) this.rx.rest(); /     if (fd) F.body(c); /     // (held in a Display Stand, and its current through them: over the pose, nothing of it slowed down)
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+grep -rn "0\.61\|0\.44\|lean" web/js/hollow/kind_orrery.js docs/hollow-kinds/orrery.md tests/kinds/orrery.py sentient/hollow/dev_orrery.py | cut -c1-200
+python3 -B - <<'E'
+import re
+p='web/js/hollow/kind_orrery.js'; t=open(p).read()
+def r(a,b,n=1):
+    global t; assert t.count(a)==n,(a,t.count(a)); t=t.replace(a,b)
+r("s.rc += (0.17 + 0.44 * c01(st.tilt) - s.rc)","s.rc += (0.17 + 0.3 * c01(st.tilt) - s.rc)")
+r("    s.rc += (0.17","    // (never past 0.5: there person.js takes her for lying, and a skirt no longer lies over her lap and knees)\n    s.rc
+- GOT   web/js/hollow/kind_orrery.js:22:const HINGE = [0, 0.51, 0.398], BACK0 = 0.17;       // the back's pivot and its lean as built / web/js/hollow/kind_orrery.js:31:const LEVER = [[0, 0, 0], [-0.44, -0.05, -0.2], [-0.86, 0.0, -0.82], [-0.92, 0.07, -1.4], [-0.78, 0.12
+- DID   Bash:  | cat /tmp/claude-0/s/584272172897/scratchpad/res.txt | tail -5 | cut -c1-140; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-orrery; sed -n 340,440p web/js/hollow/kind_orrery.js | cut -c1-260; grep -n "def node_run" -A16 tests/test_hollow_people.py; sed -n 85,110p web/js/folk/model.js | cut -c1-240; sed -n 183,215p web/js/folk/model.js | cut -c1-300
+- GOT   BASE d4-orrery test_hollow_people rc=1 53s fails=40 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/234314_6588_test / BRANCH d4-orrery test_hollow_minds2 rc=0 90s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery
+- DID   Bash:  | S=/tmp/claude-0/s/584272172897/scratchpad
+cat > $S/d4/folkfit.py <<'E'
+"""The people suite's fit, round the people the GAME draws (folk/): her body as model._boxes, her cloth as the drape's own triangles.  folkfit.py <tree> [old]"""
+import sys, os, json, shutil, tempfile
+R=os.path.abspath(sys.argv[1]); sys.path[:0]=[R,R+"/tests"]; os.chdir(R)
+import test_hollow_people as T
+js=T.FIT_JS
+def r(a,b):
+    global js; assert js.count(a)==1,(js.count(a),a); js=js.replace(a,b)
+if "old" not in sys.argv:
+    r("const PO = await import('./hollow/poses.mjs');","const PO = await import('./hollow/poses.mjs'); await import('./folk/index.mjs');")
+    r("function boxesOf(m) {","function boxesOf(m) { const pt 
+- GOT   == tilt 1 and 0.4: 768 moments, 75609 points, errors [] /   BODY back.chitin | head 2.4 cm at [-0.07, 0.97, 0.54] [1.55, 'dress', 'panic'] /   CLOTH chitin | back n=14130 (limit 384) at [-0.14, 0.5, 0.28] [1.55, 'long skirt', 'endure'] /   CLOTH bone (moving) | top 

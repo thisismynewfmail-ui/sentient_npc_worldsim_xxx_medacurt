@@ -6,7 +6,8 @@
    "title": "WP-D4.1 `orrery` - Haem Orrery",
    "device": "orrery",
    "notes": true,
-   "extra": "READ FIRST: runs/d4-orrery/from_coordinator.md, everything in runs/d4-orrery/from_main/ and LESSONS 110 to 147 in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory): the owner's factory demand, the in and out points for the racks, the blocks that are no longer drawn. A verifier reports what is missing of these as findings. Merge the newest factory-next before the last tests (branch owners only). You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one).",
+   "rounds": 4,
+   "extra": "READ FIRST: design/dark.md, plan/cloud/continue_message.txt, runs/d4-orrery/from_coordinator.md, everything in runs/d4-orrery/from_main/ and LESSONS 110 to the end in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory). The branch owner merges the newest factory-next into fp/d4-orrery before anything else (signed; block numbers moved). Too dark is no finding any more, but the NEVER list of dark.md section 2 stands in full; this machine keeps its occupants alive and unharmed for good (vital floor). The owner's factory demand, the in and out points for the racks and the blocks that are no longer drawn are part of the brief. You work on a helper machine of the build farm: plan/cloud/REMOTE.md says how it keeps in step.",
    "have": {
     "build": true,
     "verdict": "FAIL",

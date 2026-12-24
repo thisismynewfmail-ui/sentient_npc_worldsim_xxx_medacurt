@@ -1,0 +1,35 @@
+d4-orrery own rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235009_2117_own.log
+d4-orrery test_hollow_kind rc=1 34s fails=8 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235037_2557_test_hollow_kind.log
+d4-orrery test_hollow_kind rc=0 62s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235009_2119_test_hollow_kind.log
+d4-orrery test_hollow_registry rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235111_3313_test_hollow_registry.log
+d4-orrery test_hollow_background rc=1 30s fails=5 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235111_3346_test_hollow_background.log
+d4-orrery test_hollow_cantor2 rc=0 41s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235131_4006_test_hollow_cantor2.log
+d4-orrery test_hollow_panel rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235212_4599_test_hollow_panel.log
+d4-orrery test_hollow_panel_math rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235234_4753_test_hollow_panel_math.log
+d4-orrery test_hollow_words rc=1 32s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235238_4803_test_hollow_words.log
+d4-orrery test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235310_5004_test_hollow_lines.log
+d4-orrery test_hollow_devices rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235311_5040_test_hollow_devices.log
+d4-orrery test_hollow_standins rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235321_5305_test_hollow_standins.log
+d4-orrery test_hollow_kept rc=0 17s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235337_5426_test_hollow_kept.log
+d4-orrery test_hollow_economy rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235354_5730_test_hollow_economy.log
+d4-orrery test_hollow_growth rc=0 178s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235141_4396_test_hollow_growth.log
+d4-orrery test_hollow_holds rc=0 87s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235439_6311_test_hollow_holds.log
+d4-orrery test_hollow_ground rc=1 11s fails=7 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235606_6845_test_hollow_ground.log
+B-DONE
+d4-orrery test_hollow_minds2 rc=1 161s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235410_5980_test_hollow_minds2.log
+d4-orrery test_hollow_framework2 rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235651_7121_test_hollow_framework2.log
+d4-orrery test_hollow_factory_client rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235653_7155_test_hollow_factory_client.log
+d4-orrery test_hollow_chores rc=1 4s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235703_7251_test_hollow_chores.log
+d4-orrery test_hollow_logistics rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235707_7295_test_hollow_logistics.log
+d4-orrery test_hollow_nopreg rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235708_7332_test_hollow_nopreg.log
+d4-orrery test_hollow_saves rc=0 20s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235713_7372_test_hollow_saves.log
+d4-orrery test_hollow_shaders rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235733_8109_test_hollow_shaders.log
+d4-orrery test_hollow_people rc=1 36s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235741_8342_test_hollow_people.log
+d4-orrery test_hollow_factory_client rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235817_8926_test_hollow_factory_client.log
+d4-orrery test_hollow_panel_kind rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235819_8983_test_hollow_panel_kind.log
+d4-orrery test_hollow_captive_mind rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235825_9065_test_hollow_captive_mind.log
+d4-orrery test_hollow_controls_fuzz rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235829_9101_test_hollow_controls_fuzz.log
+d4-orrery test_hollow_safety rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235838_9215_test_hollow_safety.log
+d4-orrery check_mind rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/logs/235845_9291_check_mind.log
+A-DONE
+ALLDONE

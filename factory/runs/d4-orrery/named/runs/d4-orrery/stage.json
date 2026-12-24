@@ -12,8 +12,8 @@
   }
  },
  "id": "d4-orrery",
- "run": "wf_e933e23a-f40",
- "started": "2026-12-23T23:49:03.740Z",
+ "run": "wf_b8e2f683-ee8",
+ "started": "2026-12-24T23:40:17.910Z",
  "now": "repair 3",
  "have": {
   "build": true,
@@ -33,14 +33,14 @@
   [
    "repair3",
    null,
-   "af72c8d3d682ae70a",
+   "a4d9d542c4eb542f8",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-orrery",
- "head": "ade2dc21ef5f80362ebc7bc5671fa9769ae3849c",
- "uncommitted": 0,
- "as_of": "2026-12-24T00:09Z"
+ "head": "acee23546274d8c08b8b014ed82fe579e3ad5bfc",
+ "uncommitted": 2,
+ "as_of": "2026-12-24T23:48Z"
 }

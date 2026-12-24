@@ -1,7 +1,7 @@
 # d4-orrery: you go on where another agent was stopped
 
-It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 3** (state of 2026-12-23T13:19Z).
-- Branch fp/d4-orrery: 433fe086 Haem Orrery: a session's measure ends with the session (WP-D4.1). Everything committed there is its work: keep it, do nothing twice.
+It was stopped from outside (a pause of the whole build or a lost machine), not for a fault, in the stage **repair 3** (state of 2026-12-24T00:09Z).
+- Branch fp/d4-orrery: ade2dc21 Merge factory-next: the owner's main and the moved block numbers (WP-D4.1). Everything committed there is its work: keep it, do nothing twice.
 - Its last steps: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/last_steps.md (read them first: they end in the middle of something).
 - Finished stages have their reports in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-orrery/ (builder_report.json, verdict*.json, repair*_report.json, reverdict.json) and its own notes (notes.md, report.md, READY.md, interface.md, needs.md) where they exist.
 - It left no uncommitted edits.
