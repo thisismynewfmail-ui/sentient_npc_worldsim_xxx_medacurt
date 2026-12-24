@@ -1,0 +1,96 @@
+# hrun d6-lexicon-rv2 heavy 1500 :: python3 -B tests/test_hollow_creative.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T23:55:51+00:00
+# start 2026-12-23T23:55:51+00:00 on heavyX
+ok   the world was made (None)
+ok   the world has hives (1)
+ok   a Sentinel on the surface
+ok   survival: a Sentinel fights the player inside the walls and strikes (tick 62, 1 screech)
+ok   F4: creative mode
+ok   at once nobody holds the player ({})
+ok   60 ticks on, still nobody ({})
+ok   600 ticks four paces in front of a Sentinel: no blow (0)
+ok   and no screech (0)
+ok   and nobody holds the player ({})
+ok   creative: the player is no watcher and looks at nobody ((False, False, False))
+ok   survival control: the player watches and is looked at ((True, True, True))
+ok   creative: no alien hears a noise of the player's (0)
+ok   survival control: they do (545)
+ok   one of the Hollow in its true form to try things with
+ok   creative: a true form's menu opens unaware - only the player's own tools, no talk ([(['thoughts', 'inventory', 'attack'], True)])
+ok   creative: a true form neither greets, nor answers, nor stops ([])
+ok   a word to it: the player is told it doesn't notice them, and no reply comes
+ok   reading its thoughts still works (and it does not stop for it)
+ok   one of the hive's Masks
+ok   survival control: the Mask answers and its full menu opens (['Shin. Just Shin. The rest is not important.']; [['talk', 'give', 'compliment', 'insult', 'push', 'attack', 'thoughts', 'inventory', 'favorite']])
+ok   creative: the Mask says nothing, does not stop, its menu opens unaware and a word gets 'doesn't notice you' ([]; [(['thoughts', 'inventory', 'favorite', 'attack'], True)]; engaged False)
+ok   creative: a push and a compliment from an open menu reach nothing
+ok   creative: the blow lands (damage is physical)
+ok   and it is not answered: no fight, no foe, no fear of the player (combat True, foe None)
+ok   it does not know where the player is, at arm's length
+ok   the hive's Cantor and its dais (n1878, [1239, 35, 439])
+ok   survival control: the Cantor speaks for the hive before the player (['The towns are near and full. ...full... The Choir grows.'])
+ok   creative: the Cantor says nothing before the player ([])
+ok   the hive's Maw
+ok   survival control: the Maw's feelers twitch after the player (1)
+ok   creative: the Maw's feelers do not twitch at the player (survival: 1)
+ok   creative: music leaves it cold, and it witnesses no theft ((False, False))
+ok   survival control: music warms it, and it saw the theft ((True, True))
+ok   someone held in one of the hive's devices, in the world (h1:frame:4)
+ok   creative: a captive freed by the player alarms no unit ([])
+ok   a wall of the hive to break ((1261, 61, 435))
+ok   creative: a hive block broken by the player raises no alarm ([]; 0.731 -> 0.731)
+ok   survival: a device of the hive whose panel offers a sabotage
+ok   creative: a device of the hive whose panel offers a sabotage
+ok   I-ALARM survival control: a sabotage through the panel is recorded and raises the alarm or is heard; a free through it raises the hive's alarm 0.35 once for one woman and tells its minds once - a crowned worker's crown comes off with her release raising nothing of its own (dynamo jam: {'sabotage': {'ok': True, 'alarm': 0.1, 'told': ['noise'], 'heard': ['bang'], 'record': True}, 'free': {'ok': True, 'out': True, 'alarm': 0.35, 'told': ['freed'], 'heard': []}})
+ok   I-ALARM creative: the same sabotage and free work - and raise no level, tell no mind, leave no record, make no noise (lexicon plug: {'sabotage': {'ok': True, 'alarm': 0.0, 'told': [], 'heard': [], 'record': False}, 'free': {'ok': True, 'out': True, 'alarm': 0.0, 'told': [], 'heard': []}})
+ok   creative: a loom or a wheel of the hive with a crowned worker on it
+ok   I-ALARM creative, a crowned worker freed through the loom's panel (ok): the crown off with her quietly - the hive's alarm 0.00, its freed count +0, minds told [], her body worse in []
+ok   one of the Hollow to catch in a capsule
+ok   J catches one of the Hollow
+ok   set down, it never knows who set it down (placed {'t': 325.75000000001717, 'by': None, 'how': 'capsule', 'from': [1254.64, 61.06, 440.36]})
+ok   a Display Stand set up by the gate ([1233, 64, 440]; 1 place(s) tried)
+ok   the Display Stand still takes one of the Hollow from a capsule (['Jiro is held in the field. Right-click the stand for its settings.'])
+ok   held, its menu opens unaware and keeps the stand's own controls (['thoughts', 'inventory', 'favorite', 'release', 'field', 'attack'])
+ok   held until it dawns on it, it blames nobody: no captor, no memory naming the player, no grudge (captor None; [])
+ok   Release from the field lets it down
+ok   let down in a rage, it neither answers nor turns on the player: no word, no fight or flight, no report, let down by nobody ([]; emote; reports 0; None/None)
+ok   and 100 ticks on it holds nothing about the player: no captor, and no memory, feeling, harm or grudge from the field names them ([]; captor None; []; []; harm 0)
+ok   another of them for the survival control
+ok   survival control: held, it knows its captor; let down in a rage, it turns on the player (captor player; ['I was imprisoned in a column of light and put on show by Wanderer']; ["You'll pay for every minute of that!", 'Come here!']; fight; reports 1; harm 1)
+ok   creative: let go while out of the world (the stand's Release with it away), it is set down by nobody and no memory or harm names the player (let go, placed by, memories, harms: (True, None, 0, 0))
+ok   survival control: the same names the player ((True, 'player', 1, 1))
+ok   set down by the field's error path, it is set down by nobody - survival control: by the player ({'creative': None, 'survival': 'player'})
+ok   a person in the world
+ok   a person still sees the creative player (aware 1.00) and answers them (['Not now!'])
+ok   survival control: a Sentinel runs to an alarm the player raised (tick 0)
+ok   creative: F4 stops it there - nobody comes on to where the player was ([]; tick None; [])
+ok   survival control: a Sentinel runs to the player's footsteps (tick 25)
+ok   creative: F4 stops it there - nobody comes on to where the player was ([]; tick None; [])
+ok   a doorway by the gate, and one of the Hollow beside it ([1232, 64, 443])
+ok   creative: a door the player opens three paces behind one of the Hollow - it hears nothing and does not glance there (opened, heard, glanced, heard later: (True, 0, False, 0))
+ok   survival control: it hears the door and glances there ((True, 2, True, 60))
+ok   one of the Hollow to join the party, and somewhere far from the player ([1295.5, 61.01, 415.5])
+ok   survival: one of the Hollow joins the party and follows the player (follow_target player, doing follow)
+ok   survival control: left far behind, it catches up (tick 16; 3 m off, in the world True, doing None)
+ok   F4: it stays in the party, but follows nobody (follow_target None, doing None)
+ok   left far behind, it is not brought to the player, nor does it come (63 m, then 63 m)
+ok   the party window's Wait and Follow reach nothing: no answer and nothing changes, only 'doesn't notice you'
+ok   fast travel would leave it where it is (coming: [])
+ok   back in survival it follows the player again (follow_target player)
+ok   and, left far behind, it catches up (tick 19; 5 m off, in the world True, doing None)
+ok   survival: a collar on it, the chain in the player's hand (doing leashed)
+ok   F4: the collar stays on, the chain in the player's hand and it in the party - and it knows no holder (doing hollow_travel; ['party'])
+ok   creative: the player's own doings with the chain on it - a yank, a hook in the ground and off it again, the chain let go of and taken up, a fast-travel arrival on it - are nobody's to it: no word, feeling, grudge or memory names the player, and taken up again it is not on Leashed ({'done': [True, True, True, True], 'said': [], 'felt': [], 'rel': ((-0.18492, 0.0, 0.4), (-0.18492, 0.0, 0.4)), 'blamed': [], 'leashed': False})
+ok   back in survival it is on the chain again (doing leashed)
+ok   survival control: the same are the player's ({'done': [True, True, True, True], 'said': ['Come back!'], 'felt': ['fear: they yanked the chain', 'fear: chained to the wall', 'fear: dragged on a chain all the way to Nowhere', 'anger: taken so far from home'], 'rel': ((-0.18492, 0.0, 0.4), (-0.24492, 0.0, 0.4)), 'blamed': ['Wanderer dragged me on the chain all the way to Nowhere (1 h 12 min)'], 'leashed': True})
+ok   creative: the collar taken off - off it comes, the chain out of the hand, and it says nothing, remembers nobody, reports nobody, neither flees from nor goes for the player ({'off': True, 'said': [], 'blamed': [], 'felt': [], 'report': False, 'aimed': False})
+ok   survival control: it answers, remembers the player and means to report them ({'off': True, 'said': ["Don't- don't come near me!", 'Somebody help!'], 'blamed': ['Wanderer kept me on a chain, then took the collar off'], 'felt': [], 'report': True, 'aimed': True})
+ok   F4 again: survival
+ok   back in survival the Hollow go for the player again (tick 42)
+ok   creative set directly: nobody holds the player 20 ticks on ({})
+ok   a reload keeps creative mode
+ok   after the reload: no blow (0), nobody holds the player ({})
+ok   no action of theirs broke ([])
+ok   no errors anywhere
+all checks passed (155 s)
+# rc=0  159s (after 0s in the queue)

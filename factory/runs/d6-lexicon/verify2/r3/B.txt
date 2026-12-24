@@ -4,3 +4,18 @@ FAIL on her side in the Hush Cradle (her whole figure turned) the floor rule is 
 == heavy tests/test_hollow_logistics.py: d6-lexicon-rv2 test_hollow_logistics rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235500_8390_test_hollow_logistics.log
 == heavy tests/test_hollow_framework2.py: d6-lexicon-rv2 test_hollow_framework2 rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235504_8526_test_hollow_framework2.log
 == heavy tests/test_hollow_saves.py: d6-lexicon-rv2 test_hollow_saves rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235509_8641_test_hollow_saves.log
+== heavy tests/test_hollow_creative.py: d6-lexicon-rv2 test_hollow_creative rc=0 159s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235551_9266_test_hollow_creative.log
+== heavy tests/test_hollow_decks.py: d6-lexicon-rv2 test_hollow_decks rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235831_11787_test_hollow_decks.log
+== heavy tests/test_hollow_controls_fuzz.py --kind lexicon: d6-lexicon-rv2 test_hollow_controls_fuzz rc=1 10s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235835_11839_test_hollow_controls_f
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+  FAILED: the twin world offers verbs to judge (0: [])
+  FAILED: I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+== timed tests/test_hollow_growth.py: d6-lexicon-rv2 test_hollow_growth rc=0 156s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235845_11892_test_hollow_growth.log
+== timed tests/test_hollow_growth.py: d6-lexicon-rv2 test_hollow_growth rc=0 146s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000121_12656_test_hollow_growth.log
+== timed tests/test_hollow_growth.py: d6-lexicon-rv2 test_hollow_growth rc=1 179s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000347_13421_test_hollow_growth.log
+FAIL W6 ... each walked out on her own feet and was free out of its walls - from the pen, from deck 3, from the stand at {'pen': 111, 'deck 3': None, 'stand': 24} s; 20 of 21 women free within 420 s ({'dormant': 20})
+  FAILED: W6 ... each walked out on her own feet and was free out of its walls - from the pen, from deck 3, from the stand at {'pen': 111, 'deck 3': None, 'stand': 24} s; 20 of 21 women free within 420 s ({'dormant': 20})
+== timed tests/test_hollow_economy.py: d6-lexicon-rv2 test_hollow_economy rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000647_13800_test_hollow_economy.log
+== timed tests/test_hollow_cantor2.py: d6-lexicon-rv2 test_hollow_cantor2 rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000650_13848_test_hollow_cantor2.log
+DONE

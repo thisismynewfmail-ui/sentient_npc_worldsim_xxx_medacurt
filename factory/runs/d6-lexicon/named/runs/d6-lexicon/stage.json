@@ -7,7 +7,7 @@
    "title": "WP-D6.3 `lexicon` - Lexicon Well",
    "device": "lexicon",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/from_coordinator.md in full (binding)."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon/from_coordinator.md in full (binding), its last section (A-C) first. If you are a verifier: you never commit to the branch, so do a trial merge of the newest factory-next in your own detached worktree, judge that tree, and name every conflict or red it brings."
   }
  },
  "id": "d6-lexicon",
@@ -36,5 +36,5 @@
  "branch": "fp/d6-lexicon",
  "head": "9a7bc1df73e3a6f40a8c87a7c4992998326ca4b3",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:57Z"
+ "as_of": "2026-12-24T00:10Z"
 }

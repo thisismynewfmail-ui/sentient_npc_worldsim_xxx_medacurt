@@ -1,0 +1,3 @@
+d6-lexicon-rv2-base test_hollow_chores rc=1 13s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2-base/logs/235918_12017_test_hollow_chores.log
+d6-lexicon-rv2-base test_hollow_words rc=1 10s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2-base/logs/235931_12080_test_hollow_words.log
+d6-lexicon-rv2-base test_hollow_kind rc=1 3s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2-base/logs/235942_12123_test_hollow_kind.log

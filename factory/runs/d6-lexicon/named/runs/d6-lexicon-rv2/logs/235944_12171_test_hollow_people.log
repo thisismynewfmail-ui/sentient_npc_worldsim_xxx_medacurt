@@ -1,0 +1,16 @@
+# hrun d6-lexicon-rv2 light 1200 :: python3 -B tests/test_hollow_people.py --kind lexicon --no-browser
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-23T23:59:44+00:00
+# start 2026-12-23T23:59:44+00:00 on light1
+ok   every kind's pose module registers what it means to and none breaks (1 poses; none refused)
+ok   G9: lexicon stays inside the neutral envelope (1288224 targets, 3 sets of extras, 1.50, 1.67 and 1.92 m)
+ok   lexicon brings its own checks (3)
+ok   lexicon, its own: lexicon: she sits upright (0.000)
+ok   lexicon, its own: lexicon: her hand lies on its plate (off by 0.0 mm)
+ok   lexicon, its own: lexicon: and still does when her voice is gone and she folds (off by 0.0 mm)
+ok   lexicon: the crowd's figure within 2 cm of the live woman (worst 0.0 mm endure 1.86 wristL {})
+FAIL nothing of lexicon inside her body or through her skirt, at every seat (1; 209422 points of it within her reach)
+       seat 0: through her skirt: cart (moving) | front, e.g. at (-0.31, 0.88, -0.55) (1.92 m, dress, endure)
+       seat 0: through her skirt: sinew | front, e.g. at (-0.33, 0.82, -0.65) (1.92 m, long skirt, endure)
+
+1 failure(s)  (196 s; --kind: the poses and the fit alone)
+# rc=1  196s (after 0s in the queue)

@@ -13,3 +13,16 @@ Traceback (most recent call last):
 TypeError: 'int' object is not iterable
 Traceback (most recent call last):
 ValueError: could not convert string to float: 'boom'
+== light tests/test_hollow_factory_client.py: d6-lexicon-rv2 test_hollow_factory_client rc=0 92s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235721_10508_test_hollow_factory_c
+== light tests/test_hollow_devices.py: d6-lexicon-rv2 test_hollow_devices rc=0 49s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235853_11943_test_hollow_devices.log
+== light tests/test_hollow_people.py --kind lexicon --no-browser: d6-lexicon-rv2 test_hollow_people rc=1 196s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/235944_12171_test_hollow_people.log
+FAIL nothing of lexicon inside her body or through her skirt, at every seat (1; 209422 points of it within her reach)
+== light tests/test_hollow_standins.py: d6-lexicon-rv2 test_hollow_standins rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000301_13107_test_hollow_standins.log
+== light tests/test_hollow_panel_client.py: d6-lexicon-rv2 test_hollow_panel_client rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000304_13159_test_hollow_panel_client
+== light tests/test_hollow_kept.py: d6-lexicon-rv2 test_hollow_kept rc=0 25s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000308_13211_test_hollow_kept.log
+Traceback (most recent call last):
+Traceback (most recent call last):
+== light tests/test_hollow_seams.py: d6-lexicon-rv2 test_hollow_seams rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000333_13265_test_hollow_seams.log
+== light tests/test_hollow_nopreg.py: d6-lexicon-rv2 test_hollow_nopreg rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000340_13325_test_hollow_nopreg.log
+== light tests/test_hollow_kind.py --kind lexicon --world: d6-lexicon-rv2 test_hollow_kind rc=0 33s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-lexicon-rv2/logs/000344_13370_test_hollow_kind.log
+DONE

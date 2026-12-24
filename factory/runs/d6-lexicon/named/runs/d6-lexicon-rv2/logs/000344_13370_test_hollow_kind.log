@@ -1,0 +1,30 @@
+# hrun d6-lexicon-rv2 light 1200 :: python3 -B tests/test_hollow_kind.py --kind lexicon --world
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/rv2-d6-lexicon  queued 2026-12-24T00:03:44+00:00
+# start 2026-12-24T00:03:44+00:00 on light1
+the real session (seed 2049240376), a small factory hive with lexicon in it
+ok   W    a new world, of seed 2049240376, no language model, the player in it in survival (19 s)
+skip W    its ledger: this tree's founding gives a factory hive none yet (WP-30), the runner did (economy.init_eco)
+ok   W    a small factory hive near Foxbury, asked for with the overseer's own message: 82 machines of 17 kinds, 8 people in it (3 s)
+
+== lexicon (seed 2049240376) in the real session
+ok   W    h1:lexicon:1 stands in the hive (deck 1, atelier, 1 places): its block at [685, 73, 1598]
+ok   W    its record holds everything st0 names
+ok   W    there is room to stand in front of it ([687, 73, 1598])
+ok   W    the founding put 1 of 1 into it; n2757 is in the world when the player comes
+ok   W    she is where the machine holds her (0.00 m from her place's own point)
+ok   W    the browsers are told how she is held: endure (116 bytes, pose 'lexicon', the machine's is 'lexicon')
+ok   W    its panel opens from where a player stands (12841 bytes, 5 tabs)
+ok   W    it stays open 30 real seconds, 5 views of it looked at: 46 live changes, 12841 bytes at most
+ok   W    no view of it is over 16384 bytes
+ok   W    a chore of its: carry, done by a drone of the hive, over (hive.devices.h1:lexicon:1.proc.cur (new) {"k": "iron_hoe", "o": null, "n": 0}; hive.devices.h1:lexicon:1.proc.load (new) 12)
+ok   W    the player leaves and she leaves the world with him; he comes back and she is in place 0 still, held as before
+ok   W    she is freed on the panel (free done): out, alive, no worse than before the act that freed her, and the hive counts it
+ok   W    she stands on free ground (690.7, 73.0, 1601.5)
+ok   W    no error in the game's loop meanwhile
+ok   W    the monitor of the panel's hands put nothing of hers back
+ok   W    the framework's guard put back nothing of its doing
+ok   lexicon (seed 2049240376): 16 ok, 0 failed, 0 skipped, 7.9 s (W 7.95)
+skip W    the hive's beat was v1's (WP-30 has not wired beat2 into this tree): its lines, chores and growth stood still; seen here is what the framework, the panel and the kind do in a real world
+ok   W    the session: 31 s, 21 s of CPU
+1 kind in the real session: nothing failed
+# rc=0  33s (after 0s in the queue)

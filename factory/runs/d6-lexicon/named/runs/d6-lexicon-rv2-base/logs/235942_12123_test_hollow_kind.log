@@ -1,0 +1,91 @@
+# hrun d6-lexicon-rv2-base light 280 :: python3 -B tests/test_hollow_kind.py --kind lexicon
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next  queued 2026-12-23T23:59:42+00:00
+# start 2026-12-23T23:59:42+00:00 on light2
+
+== lexicon (seed 1043816555): its row is not live; run as if it were
+FAIL U1   its row is not live: no hive builds one; a live row must declare needs_power, verbs, effects, chores, amb, recovery, passage, free_s, med_drift, session, exit, entry, fit, med, stops, mind, social, harsh
+ok   U1   its own class is registered: dev_lexicon.Lexicon (the row's module: dev_lexicon)
+FAIL U1   made by Devices.make from the layout's own specs (1), st = ['it', 'q', 'rt', 'salt']: variant None, 1 places, deck 1: st0 gives [], the row's st names ['it', 'q', 'rt', 'salt']
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 36 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest woman lives two game days at scale 20 (48 gh in it, let out 0 times, put back 0 times)
+ok   U3   every cap holds at its peak ()
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+skip U4   no word of its own: mind.events is empty
+skip U5   food: its row's rate is 0.0 - it comes by the event, and two game days brought none (its own checks count it)
+skip U5   tools: its row's rate is 0.0 - it comes by the event, and two game days brought none (its own checks count it)
+skip U5   medicine: its row's rate is 0.0 - it comes by the event, and two game days brought none (its own checks count it)
+ok   U6   free (release) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:lexicon:1.occ[0] "w0" -> null; hive.stats.freed 0 -> 1; women.w0.hold {"dev": "h1:lexicon:1", "kind": "lexicon", "slot": 0, "by... -> null
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 9 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: none of its own
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 0 keys in the world and out of it
+ok   U7   vals of nobody: the same 0 keys for an empty focus
+ok   U8   one 1200 s step is 1200 one-second steps (rested): 12 numbers, 0 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 1200 s step is 1200 one-second steps (worst): 14 numbers, 0 of them moved
+ok   U9   47.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+skip U9   it has no session clock: nobody's end to look at
+FAIL U-E  lexicon: 0 a game hour; the row says 0.08 x 1 (a place): off by -100.0 %, allowed 2 %; economy.made reads 0.08 now (a rate for another woman than a rested one at peace: make her so in REACH['U-E'])
+ok   U-E  of what comes by the event it made money within two hours
+skip U-E  food, medicine, tools: comes by the event, not at a rate; two hours brought none (the kind's own checks count it)
+skip U-E  hoard: drawn by the event or by the kind's own hand, not by the settle (its own checks count it)
+ok   U-S  while the floor eases her, it takes her no further (its row takes nothing of her)
+ok   U-S  while the floor eases her, none of the 1 things a hand can do there sets it on her again (free)
+ok   U-S  once a player's hand has stopped it, it takes her no further (its row takes nothing of her)
+ok   U-S  once a player's hand has stopped it, none of the 1 things a hand can do there sets it on her again (free)
+skip U-W  no will flag: nothing she does of herself reaches the machine
+ok   U-C  chores in a factory hive: regrow, repair
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:lexicon:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:lexicon:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:lexicon:1.fault true -> false; hive.devices.h1:lexicon:1.fault_t (gone) 5000.0; hive.devices.h1:lexicon:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+skip U-M  no modes of its own
+ok   MIND the words suite finds nothing in its 6 files (0 words let through by the allow-list)
+FAIL MIND the check broke: TypeError: 'NoneType' object is not subscriptable
+             _mind.check(r)
+             ~~~~~~~~~~~^^^
+           File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/kinds/_mind.py", line 124, in check
+             rule(["test_hollow_minds2: %s" % " ".join(str(y) for y in x) for x in TM.row_against_tables(kd)],
+                                                                                   ~~~~~~~~~~~~~~~~~~~~~^^^^
+           File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next/tests/test_hollow_minds2.py", line 272, in row_against_tables
+             modes, hm, rows = tuple(m["modes"]), m.get("hm") or {}, m.get("spec") or {}
+                                     ~^^^^^^^^^
+ok   G1   0 places it touches her, none of them intimate: []
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+FAIL OWN  tests/kinds/lexicon.py checks nothing: a live kind has checks of its own
+FAIL lexicon (seed 1043816555): 59 ok, 5 failed, 10 skipped, 1.7 s (U5 0.46, U4 0.25, U-E 0.20)
+     its row is not live: no hive builds one yet; before it may be: kindspec lexicon: a live row must declare needs_power, verbs, effects, chores, amb, recovery, passage, free_s, med_drift, session, exit, entry, fit, med, stops, mind, social, harsh
+     again: FUZZ_SEED=1043816555 python3 -B tests/test_hollow_kind.py --kind lexicon --only U1,U-E,MIND,OWN
+# rc=1  3s (after 0s in the queue)
