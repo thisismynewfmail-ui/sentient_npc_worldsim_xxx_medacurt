@@ -271,6 +271,12 @@ def _warm(ctx):
         bed.run(2 * O.GH, scale=10)
         limb.append(bed.dev["proc"]["s"][her.slot]["limb"])
     ctx.near("two hours thaw her hands alike, seen or not", limb[1], limb[0], rel=0.0, tol=0.02)
+    bed = ctx.bed(mind=False)                           # (and one put in while nobody was there: her record says how cold)
+    her = bed.put("rested", out=True, temp=34.5)
+    bed.run(2 * O.GH)
+    bed.come(her)
+    bed.run(1)
+    ctx.near("one put in unseen has thawed as long as she has lain there", bed.dev["proc"]["s"][her.slot]["limb"], 34.5 + 2 * O.WARM_H, rel=0.0, tol=0.02)
 
 
 def _whole(ctx):
