@@ -74,6 +74,12 @@ def seat(dev, slot):
     return s[slot]
 
 
+def side(dev, slot):
+    """Which neighbour she was helping at the last beat: 1 one seat up the row, -1 one down, 0 neither (dev.proc.to, a sign a seat)."""
+    to = (dev.get("proc") or {}).get("to")
+    return {">": 1, "<": -1}.get(to[slot], 0) if isinstance(to, str) and 0 <= slot < len(to) else 0
+
+
 def state(dev, slot, e):
     if e is None:
         return "bridged"
@@ -138,21 +144,25 @@ class Line:
         self.dry = self.wet < (WET_AT if (dev.get("proc") or {}).get("dry") is True else DRY_AT)
         self.up = self.closed() and not self.dry
         self.share, self.help, self.got = [0.0] * SEATS, {}, [0.0] * SEATS       # (got: what her neighbours take off each)
-        to = (dev.get("proc") or {}).get("to")
         for i in live:
             near = [j for j in (i - 1, i + 1) if 0 <= j < SEATS and self.kinds[j] == "cell"]
             if near:
                 e = seats[i]
                 self.share[i] = sharer(e["ah"] if e["world"] else None)
-                if e["world"]:            # the weaker neighbour: the lower quality, the more tired of equals - and she stays
-                    was = i + to[i] if isinstance(to, list) and len(to) == SEATS and to[i] else -1       # with whom she helps
-                    near = [min(near, key=lambda j: (self.q[j] - (STAY if j == was else 0.0),            # until the other is plainly worse
-                                                     -f_(self.med[j].get("strain")) - (STAY if j == was else 0.0), j))]
+                if e["world"]:
+                    near = [self.weaker(near, i + side(dev, i))]
                 self.help[i] = near       # (out of the world: both by halves, so a day in one step is a day in seconds)
                 for j in near:
                     self.got[j] += self.share[i] / len(near)
         self.ease = 1.0 - WARM_K * warm_f(dev)
         self.loads = self.fac = None                    # (made once, when first asked for)
+
+    def weaker(self, near, was):
+        """Whom of the seats `near` a sharer helps: the lower quality, of equals the more tired - and she stays with the one she
+        helped before (was) until another is plainly worse off than her."""
+        tired = lambda j: f_(self.med[j].get("strain"))
+        j = min(near, key=lambda j: (self.q[j], -tired(j), j))
+        return was if was in near and self.q[was] - self.q[j] <= STAY and tired(j) - tired(was) <= STAY else j
 
     def closed(self):
         """Would it run, had it water?  (The dry string still asks for its water: that is how it gets any again.)"""
@@ -598,7 +608,7 @@ class Galvanic(Kind):
         st["q"] = [round(v, 1) for v in ln.q]
         pr["dl"] = [round(ln.drain(i), 2) for i in range(SEATS)]
         pr["kl"] = ln.kinds
-        pr["to"] = [ln.help[i][0] - i if i in ln.help and len(ln.help[i]) == 1 else 0 for i in range(SEATS)]
+        pr["to"] = "".join("." if len(ln.help.get(i) or ()) != 1 else ">" if ln.help[i][0] > i else "<" for i in range(SEATS))
         # a deck short of its bank eats the current before the pile sees it (the battery's cells are the economy's)
         top = min(1.0, f_(ECO.power_at(hive, dev), 1.0) / 0.6) / (NOMINAL * PILE_FULL_AT)
         v, k = f_(st.get("pile")), 1 if h <= 0.1 else min(96, int(h * 4.0) + 1)
@@ -687,10 +697,9 @@ class Galvanic(Kind):
         """drn: how far down she has slumped (her strain); up: the light runs past her; op: she has her hands off the plates
         (her own will, or the player lifted them); to: the neighbour whose weight she takes, one seat up (1) or down (-1)."""
         s = f_((n.d.get("med") or {}).get("strain")) if n is not None else 0.0
-        to = (dev.get("proc") or {}).get("to")
         return {"drn": round(min(1.0, s / SHUNT), 2), "up": 1 if (dev.get("st") or {}).get("cur") else 0,
                 "op": 1 if opener(ah) or place(dev, slot)["lifted"] else 0,
-                "to": to[slot] if isinstance(to, list) and 0 <= slot < len(to) else 0}
+                "to": side(dev, slot)}
 
     def exposure(self, H, hive, dev, slot, n, sm):
         """What the string will still take of her in the next game hour, or up to her exit if that is sooner - at most: no

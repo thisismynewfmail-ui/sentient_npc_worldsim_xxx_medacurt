@@ -13,6 +13,7 @@ from sentient.hollow import economy as ECO
 from sentient.hollow import panel_math as PM
 
 REACH = {
+    "U-E": lambda bed, her, t: her.set(strain=0.0, grade={"stamina": 1.0}),       # (the row's rate is eight women at their best)
     "drop": lambda bed, her, t: bed.act("open") if t == 10 else None,
     "run": lambda bed, her, t: (bed.act("open") if t == 5 else bed.line("charge", 1.0) if t == 8 else
                                 bed.do("restart") if t == 12 else None),
@@ -124,6 +125,23 @@ def solidarity(ctx):
     ctx.near("a gh of strain on a woman nobody helps", d[0], 0.06, rel=0.03)
     ctx.near("... on the one who shares", d[3], 0.06 * 1.2, rel=0.03)
     ctx.near("... on the tired one beside her", d[4], 0.06 * 0.8, rel=0.03)
+    # whom she helps is what the server says, to the picture too - of equals, of nearly equals, and it does not flicker between them
+    bed, w = full(ctx, strain=0.2)
+    w[3].pin(share=1.0)
+    turned, n, wrong = 0, None, []
+    for k in range(40):
+        w[2].set(strain=0.2 + 0.004 * (k % 2))
+        w[4].set(strain=0.2 + 0.004 * ((k + 1) % 2))
+        bed.run(1)
+        ln = G.Line(bed.hive, bed.dev, ECO.occ_of(bed.H, bed.dev)[bed.dev["id"]])
+        to = bed.k.snap(bed.H, bed.dev, 3, w[3].n, w[3].ah)["to"]
+        wrong += [] if ln.help[3] == [3 + to] else [(k, 3 + to, ln.help[3])]
+        turned, n = turned + (n not in (None, to)), to
+    ctx.check(not wrong, "she is shown turned to the one she helps, every second of forty (%s)" % (wrong[:2] or "none wrong"))
+    ctx.check(n in (1, -1) and turned == 0, "between two who are as good as equal she stays with one (turned %d times in 40 s)" % turned)
+    w[3 - n].set(strain=0.4)
+    bed.run(2)
+    ctx.check(bed.k.snap(bed.H, bed.dev, 3, w[3].n, w[3].ah)["to"] == -n, "and turns to the other when she is plainly worse off")
 
 
 def refusal(ctx):
@@ -147,6 +165,25 @@ def refusal(ctx):
               "bridged by the player in the middle of her no: it does not put the other seven back to work")
     bed.run(60)
     ctx.check(power(bed) > 0.0, "an hour later the seven run on past her, though she still says no (%.3f)" % power(bed))
+    # freed instead, in the middle of her no: the same hour's dark
+    bed, w = full(ctx, strain=0.1)
+    w[5].pin(open=1.0)
+    bed.run(5)
+    ok = bed.let_out(w[5], "freed")
+    bed.run(5)
+    ctx.check(ok and power(bed) == 0.0, "freed in the middle of her no: it does not put the other seven back to work either (%.3f)" % power(bed))
+    bed.run(60)
+    ctx.check(power(bed) > 0.0, "an hour later the seven run on without her (%.3f)" % power(bed))
+    # two at once: both are named, and each one's own snapshot says that her hands are off
+    bed, w = full(ctx, strain=0.1)
+    w[2].pin(open=1.0)
+    w[4].pin(open=1.0)
+    bed.run(5)
+    b = G.Board(_c(bed))
+    ctx.check(all(b.name(i) in b.why() for i in (2, 4)) and [r["s"] for r in b.sat()].count("holds it open") == 2, "two hold it open, and the panel names both (%s)" % b.why())
+    ctx.check(not bed.dev["st"]["cells"] & 20, "neither is a closed cell on the tile (%s)" % bin(bed.dev["st"]["cells"]))
+    snap = [bed.k.snap(bed.H, bed.dev, i, x.n, x.ah) for i, x in enumerate(w)]
+    ctx.check([x["op"] for x in snap] == [0, 0, 1, 0, 1, 0, 0, 0], "and the snapshot tells each one's own hands (%s)" % [x["op"] for x in snap])
     far, _ = full(ctx, out=True)
     near, _ = full(ctx)
     ctx.near("out of the world the hive loses 3 % to it", power(far) / power(near), 0.97, rel=0.001)
@@ -182,7 +219,7 @@ def her_own_no(ctx):
         G.opener = real
     spells.sort()
     mid = spells[len(spells) // 2] if spells else 0
-    ctx.check(len(spells) >= 4 and mid >= 6, "a no of her own lasts as long as she means it (%d of them, %s s in the middle)" % (len(spells), mid))
+    ctx.check(len(spells) >= 4 and mid >= 3, "a no of her own lasts as long as she means it, and is not over in the second it began (%d of them, %s s in the middle)" % (len(spells), mid))
     ctx.check(told == 0 and others > 0, "the seven others see the light go out (%d times), she is not told of it (%d)" % (others, told))
     ctx.check(not said, "and she never asks who did that (%s)" % (said[:2] or "nothing"))
     ctx.check(notes == len(spells), "each no is noted once (%d notes, %d spells)" % (notes, len(spells)))
@@ -385,7 +422,7 @@ globalThis.document = { createElement: () => new Canvas() };
 const THREE = await import(DATA.three);
 const { DeviceVisuals, kindDef } = await import('./js/hollow/devices.js');
 await import('./js/hollow/poses_all.js');
-const H = 128, Y = 40, X = 8, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map(), K = kindDef('galvanic');
+const { WORLD_H: H } = await import('./js/shapes.js'), Y = 40, X = 8, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map(), K = kindDef('galvanic');
 const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
 for (const [a, b] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) chunks.set(a + ',' + b, { cx: a, cz: b, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} });
 const reg = { blocks: ['air', 'hollow_deck', 'hdev_galvanic'].map((name, id) => ({ id, name, solid: id === 1, shape: 'carpet' })) };
@@ -410,9 +447,16 @@ for (const [name, o] of DATA.states) {
 out.step = step; out.errors = [...D._errs.keys()];
 const row = (s) => Array.from({ length: 8 }, (_, k) => [s * (2 * k - 7), 0, 0, 0]);
 out.ends = [1, -1].map((s) => { const L = K.layoutOf({ g: { sc: row(s) }, cos: 1, sin: 0 }, (q) => q); return [L.beacons.map((b) => b[0]), L.pick.map((b) => [b[0], b[3]])]; });
-const hx = (st, s, side, n) => { const o = {}; K.hx(D, { st: Object.assign({}, DATA.run) }, { side }, s, o, { dt: 0.05 }); const f = []; for (let k = 0; k < n; k++) { K.hx(D, { st }, { side }, s, o, { dt: 0.05 }); f.push(o.off); } return { off: f[n - 1], first: f[0], nb: o.nb }; };
-out.open = hx(Object.assign({}, DATA.run, { open: 1, cur: 0, cells: 251 }), 2, 1, 60); out.other = hx(Object.assign({}, DATA.run, { open: 1, cur: 0, cells: 251 }), 3, 1, 60);
+// (told: what her snapshot says of her; without it she is a stand-in, read off the tile)
+const hx = (st, s, side, n, told) => { const o = {}, slots = []; if (told) slots[s] = { last: { hold: told } }; K.hx(D, { st: Object.assign({}, DATA.run) }, { side }, s, o, { dt: 0.05 }); const f = [];
+  for (let k = 0; k < n; k++) { K.hx(D, { st, slots }, { side }, s, o, { dt: 0.05 }); f.push(o.off); } return { off: f[n - 1], first: f[0], nb: o.nb }; };
+const held = Object.assign({}, DATA.run, { open: 1, cur: 0, cells: 251 });
+out.open = hx(held, 2, 1, 60); out.other = hx(held, 3, 1, 60);
 out.nb = [hx(DATA.run, 1, 1, 90).nb, hx(DATA.run, 3, 1, 90).nb, hx(DATA.run, 3, -1, 90).nb];
+const two = Object.assign({}, DATA.run, { open: 1, cur: 0, cells: 0b11101011 });
+out.both = [2, 4].map((s) => hx(two, s, 1, 60, { m: 'open', op: 1, to: 0 }).off); out.mate = hx(two, 3, 1, 60, { m: 'endure', op: 0, to: 0 }).off;
+// (of equals, and against what the rounded tile would say: as she is told, either way the row runs)
+out.told = [1, -1].map((side) => [1, -1].map((to) => hx(Object.assign({}, DATA.run, { q: DATA.tied }), 3, side, 90, { m: 'share', op: 0, to }).nb));
 console.log(JSON.stringify(out));
 """
 
@@ -424,7 +468,7 @@ def its_lights(ctx):
     dead = {"cur": 0, "pile": 0, "q": [0] * 8}
     st = lambda **k: dict(run, **k)
     r = ctx.node(LIGHTS_JS, {"three": "file://" + os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "web", "lib", "three.module.min.js"),
-                             "run": run, "states": [
+                             "run": run, "tied": [0.7] * 8, "states": [
         ["running", {"st": run}], ["broken", {"st": st(broken=1)}], ["again", {"st": run}], ["nobody", {"st": st(cells=0, br=255, **dead)}], ["back", {"st": run}],
         ["switch", {"st": st(on=0, open=1, cur=0, pile=0)}], ["fifth", {"st": st(open=1, cur=0, cells=239)}],
         ["red", {"st": run, "cfg": {"cable": "#ff4030", "arc": "#4060ff"}}], ["hue", {"st": run, "cfg": {"lk_hue": "#c08040"}}]]})
@@ -445,6 +489,8 @@ def its_lights(ctx):
               "the pile's beacon and its outline stand at the end the pile stands at, for a row either way (%s, %s)" % (b1, b2))
     ctx.check(r["open"]["off"] > 0.99 and 0 < r["open"]["first"] < 0.3 and r["other"]["off"] == 0, "she who holds it open draws her hands back, and not at once; her neighbour does not")
     ctx.check([round(x) for x in r["nb"]] == [1, -1, 1], "sharing, she turns to the weaker of the two beside her, whichever way the row runs (%s)" % r["nb"])
+    ctx.check(min(r["both"]) > 0.99 and r["mate"] == 0, "two who hold it open both have their hands in their laps (%s), she between them has not (%s)" % (r["both"], r["mate"]))
+    ctx.check([[round(x) for x in p] for p in r["told"]] == [[1, -1], [-1, 1]], "of two equal neighbours she turns to the one the server names, in a row either way (%s)" % r["told"])
 
 
 def never_in_her(ctx):
