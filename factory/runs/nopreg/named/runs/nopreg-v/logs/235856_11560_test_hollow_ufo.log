@@ -1,0 +1,77 @@
+# hrun nopreg-v heavy 1500 :: python3 -B tests/test_hollow_ufo.py
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-nopreg  queued 2026-12-23T23:58:56+00:00
+# start 2026-12-23T23:58:56+00:00 on heavyY
+ok   a world with hives (38 s)
+     (the player moved to Snowstad, 125 m from h2; it was 795 m off)
+-- the fleet
+ok   the world has hives (2)
+ok   every hive has its ship docked (a large hive two)
+ok   each hive's first ship rests on its pad
+-- refusals
+ok   a man in the world
+ok   F6 refuses a man (The Hollow take only adult women.)
+ok   no ship is launched for a man
+ok   ... and ufo_abduct sends none
+ok   F6 refuses a girl under eighteen (The Hollow take only adult women., 16.0)
+ok   no ship is launched for a girl
+ok   a woman and open ground for the beam's own check
+ok   F6 at Svala Hakonsen: a ship sets out
+ok   a ship over a girl under eighteen never beams: it turns home (['lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   ... and she is not taken
+ok   a hive with no reach cannot send its ship 600 blocks (range 400)
+ok   a hive with no Pilot alive sends no ship
+ok   cruise speed 14 blocks a second
+-- F6: a woman out in the open
+ok   a woman and open ground near the player
+ok   F6: Svala Hakonsen may be sent for
+ok   F6: a ship sets out for her
+ok   a ship has the mission
+ok   it leaves from its dock ([979.5, 57.5, 303.5])
+ok   a ship on its way for her: no second one
+ok   lift, cruise, seek, hover, beam (['lift', 'cruise', 'seek', 'hover', 'beam', 'lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   ... then home: descend, unload, docked
+ok   it cruises at about 14 blocks a second (14.0)
+ok   ... high over the land (at least 28 above it)
+ok   a snapshot for the browser ({'id': 'u2', 'type': 'ufo', 'p': [979.05, 84.0, 303.64], 'yaw': 1.87, 'st': 'cruise', 'beam': 0.0, 'bt': None, 'lights': 0.85})
+ok   the map's list ({'id': 'u2', 'pos': [979.1, 303.6], 'state': 'cruise', 'alt': 0.9, 'beam': 0.0, 'dir': [-0.956, 0.295]})
+ok   she rises in the beam ([57.6, 58.3, 59.1, 59.8, 60.6, 61.3, 62.0, 62.8, 63.5, 64.3, 65.0, 65.8])
+ok   the beam's lift grows ([0.0061, 0.0671, 0.1281, 0.1891, 0.2501, 0.3111])
+ok   everything she carried is gone the moment the beam takes her (([], 0.0))
+ok   she leaves the world with the ship: aboard, on her record ((False, {'hive': 'h2', 'stage': 'ufo'}, False, 'captive'))
+ok   her record's place rides with the ship (0.1 off)
+ok   never her clothes
+ok   her pockets and purse stay empty
+ok   home, through the intake: held ({'hive': 'h2', 'stage': 'held', 'band': 'h2/n404', 'mark': True, 'town': 't20', 'how': 'ufo', 't': 1420.5, 'dev': 'h2:berth:1', 'slot': 0, 'clk': 1448.7, 'inw': False})
+ok   the beam's effects (on, off)
+ok   the landing's effect
+ok   the strip's effect, once
+-- unloading with the player at the pad
+ok   another woman for the landing near the player
+ok   F6: a ship sets out for Brynja Hakonvik
+ok   beamed up and home with the player waiting at the pad (['lift', 'cruise', 'seek', 'hover', 'beam', 'lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   she comes off the ship into the world, on the pad and inside the compound ([984.5, 55.5, 310.5])
+ok   taken, not yet through the Maw
+ok   a Keeper is ordered to walk her through the Maw ([{'id': 'n409', 'to': 'maw', 'why': 'ufo', 't': 1494.4, 't0': 1494.4, 'by': 'n1916', 'bt': 1495.5}])
+ok   nobody came for her: the hive takes her in all the same ({'hive': 'h2', 'stage': 'held', 'town': 't20', 'how': 'ufo', 't': 1467.9, 'dev': 'h2:memory:1', 'slot': 0, 'end_t': 1550.4, 'clk': 1500.4, 'inw': True})
+-- under a roof
+ok   a woman at home, under her roof
+ok   a roof over her head
+ok   F6: a ship sets out for Eira Hakonvik
+ok   no beam through a roof (['lift', 'cruise', 'seek', 'hover', 'descend', 'landed', 'lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   it set down on open ground near her ([828, 57, 329])
+ok   and sent its Reaper in after her: ('n1912', {'k': 'fetch', 'target': 'n410', 'ufo': 'u2'})
+ok   it gave up and went home
+ok   she is home, or the Reaper brought her out (None)
+-- far from the player
+ok   the player is far from the hive's ships
+ok   far from everyone a ship's beam takes a woman out of the world: held ({'hive': 'h2', 'stage': 'held', 'band': 'h2/n109', 'mark': True, 'town': 't6', 'how': 'ufo', 't': 2725.7, 'dev': 'h2:memory:2', 'slot': 0, 'end_t': 2775.7, 'clk': 2725.65, 'inw': False})
+ok   ... and nobody saw her: she never came into the world
+ok   a raid sets out for Claudona
+ok   ... and comes home (by time)
+ok   the admin's ufo_fly sends a ship over the land
+ok   ... it hovers there a while and comes home
+-- a save and a load in flight
+ok   a woman for the flight to be saved
+ok   F6: a ship sets out for Sofia Natarajan
+/usr/local/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 15 leaked semaphore objects to clean up at shutdown: {'/mp-jg0xc40h', '/mp-pue683am', '/mp-89jd_a06', '/mp-adh3udps', '/mp-qcj_jgjr', '/mp-xfppyeez', '/mp-3swwjssq', '/mp-m87ppwf7', '/mp-efjpjpsw', '/mp-a_i4kh17', '/mp-dweik5el', '/mp-f0pihqzz', '/mp-1yabn2px', '/mp-h0lqf5sx', '/mp-cc30jiba'}
+  warnings.warn(

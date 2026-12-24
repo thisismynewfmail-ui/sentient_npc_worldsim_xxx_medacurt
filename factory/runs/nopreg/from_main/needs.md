@@ -28,7 +28,7 @@ record is right. And a birth out of the world clears the entry but not the recor
 `index[nid]["preg"]` (the base game's own out-of-world births do) can miss her. Proof: out/nopreg/probes/probe_index_preg.py,
 log 090011. The Hollow's picks read both, so they fail closed.
 
-## 3. tests/test_hollow_safety.py on the preview since the registry stubs (WP-31s; the coordinator gave the file to `kitd` too)
+## 3. CLOSED (green in the preview at 90af7d5, log 130118). tests/test_hollow_safety.py on the preview since the registry stubs (WP-31s; the coordinator gave the file to `kitd` too)
 
 Red on factory-next itself (4bf2378, unchanged tree, `--unit`: log 103636, the first two), green on this package's code
 without the stubs (d05cc58, `--unit`: log 103652). Three failures, one cause: the suite walks every registered holding kind, and
