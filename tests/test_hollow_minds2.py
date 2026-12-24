@@ -777,12 +777,12 @@ def sec_events(seed):
     check(CM._will_boost(n.hollow_cm, H.now()) == 0.0, "and it fades (%.3f after ten game hours)" % CM._will_boost(n.hollow_cm, H.now()))
     strikes = 0
     random.seed(seed + 5)
-    for i in range(40):
+    for i in range(200):
         m, dv, kk = held(H, "tap%d" % i, KIND, 9100 + i)
         m.d["ahold"]["tap_ev"] = "together"
         tick_n(H, m, dv, kk, 1)
         strikes += 1 if SOC.knows(H, m.id, "strike", 0.3, hive) > 0 else 0
-    check(8 <= strikes <= 20, "a tap passes on as a strike's sign about %d%% of the time (%d of 40)" % (CM.TAP_STRIKE_P * 100, strikes))
+    check(40 <= strikes <= 80, "a tap passes on as a strike's sign about %d%% of the time (%d of 200)" % (CM.TAP_STRIKE_P * 100, strikes))
     TEXTS.extend(harvest_texts(H))
 
 
