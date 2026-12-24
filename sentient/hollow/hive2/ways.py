@@ -15,6 +15,7 @@ from ...world import blocks as B
 from .graph import RoomIndex
 from .grid import UNDEF, AIR
 from .yard import TOP as TOP_YARD
+from . import common as C
 
 # (half width, from, to) about the rail's line, by method
 ENV = {
@@ -390,8 +391,12 @@ def prove_rock(sp, way, path=None):
     return out
 
 
+SELF = 7.0
+
+
 def prove_apart(ways, paths=None):
-    """Every place two ways' swept volumes meet outside the rock and inside it: [(way, s, other way, s), ...]."""
+    """Every place two ways' swept volumes meet outside the rock and inside it, or two stretches of one way (further than two
+    turns of a wheel apart along it): [(way, s, other way, s), ...]."""
     out, cells = [], {}
     for i, w in sorted(enumerate(ways), key=lambda e: e[1].get("span") or 0.0):       # (the wide ones last)
         env = env_of(w)
@@ -405,7 +410,11 @@ def prove_apart(ways, paths=None):
             for a in range(-n, n + 1):
                 for b in range(-n, n + 1):
                     for o in cells.get((k[0] + a, k[1] + b), ()):
-                        if o[0] != i and _meet(e, o):
+                        if o[0] == i:
+                            d = abs(o[1] - s)
+                            if (min(d, path["len"] - d) if w["loop"] else d) < SELF:
+                                continue
+                        if _meet(e, o):
                             out.append((w["id"], round(s, 1), ways[o[0]]["id"], round(o[1], 1)))
             cells.setdefault(k, []).append(e)
     return out
@@ -476,7 +485,6 @@ def rect(x0, z0, x1, z1, y, rc=1.6, ccw=False):
 
 
 AXC = (30.0, 30.0)
-QUARTER = {"e": 0, "s": 1, "w": 2, "n": 3}
 
 
 def _turn(q, u, w, y):
@@ -486,8 +494,24 @@ def _turn(q, u, w, y):
     return [AXC[0] + u, y, AXC[1] + w]
 
 
-def _arc(r, y, a, b):
-    """The corners of the circle of radius r round the column from angle a to b > a (arcs under 80 degrees)."""
+def _arc(r, y, a, b, bend=None):
+    """The corners of the circle of radius r round the column from angle a to b > a (arcs under 80 degrees); where the Long
+    Throat winds (bend: (the diagonal it winds on in degrees, (radius, bearing) -> radius there)) a corner every few degrees."""
+    if bend:
+        d = math.radians(bend[0])
+        while d - math.pi / 4 >= b:
+            d -= 2 * math.pi
+        while d + math.pi / 4 <= a:
+            d += 2 * math.pi
+        u, v = max(a, d - math.pi / 4), min(b, d + math.pi / 4)
+        if v - u > 1e-6:
+            n = max(2, int(math.ceil((v - u) / math.radians(3.0))))
+            mid = []
+            for k in range(n + 1):
+                m = u + (v - u) * k / n
+                q = bend[1](r, math.degrees(m) % 360.0)
+                mid.append([AXC[0] + q * math.cos(m), y, AXC[1] + q * math.sin(m), r if 0 < k < n else 0.0])
+            return (_arc(r, y, a, u) if u - a > 1e-6 else []) + mid + (_arc(r, y, v, b, bend) if b - v > 1e-6 else [])
     n = max(1, int(math.ceil((b - a) / 1.4)))
     h = (b - a) / n / 2
     out = []
@@ -497,39 +521,47 @@ def _arc(r, y, a, b):
     return out
 
 
-def _duck(r, y, dodge):
+def _duck(r, y, dodge, bend=None):
     """(the angle the lane leaves the circle at, the angle it is back at, the corners between)."""
-    spoke, side, off, rho, y1 = dodge
-    q = QUARTER[spoke]
-    e = 1.0                                             # the turn into the wall begins this far before the hatch's line
-    ph = 0.0
-    for _ in range(60):                                 # the circle's tangent point whose tangent meets w = -off after e
-        ph = -math.asin(min(1.0, (off + e * math.cos(ph)) / r))
-    u = r * math.cos(ph) - e * math.sin(ph)
-    th = math.acos(max(-1.0, min(1.0, -math.sin(ph) * side)))
-    rc = e / math.tan(th / 2.0)
-    half = [(u, -off, y, rc)]
-    flat = 2.2                                          # half the spoke's width and a little: over it the way runs level
-    run = (y1 - y) / math.tan(math.radians(29.0))
-    if off - 1.0 - flat >= run:                         # there is room to climb along the crossing
-        half += [(rho, -off, y, 1.0), (rho, -flat - run, y, 1.0), (rho, -flat, y1, 1.0)]
-    else:                                               # a narrow one: it climbs on the way in, then crosses
-        u0 = r + 3.4 * side
-        half += [(u0, -off, y, 1.0), (u0 + side * run, -off, y1, 1.0), (rho, -off, y1, 1.0)]
-    full = half + [(a, -b, c, d) for a, b, c, d in reversed(half)]
-    return q * math.pi / 2 + ph, q * math.pi / 2 - ph, [_turn(q, a, b, c) + [d] for a, b, c, d in full]
+    q, side, off0, rho, y1, wound = dodge               # (q: 0 east, 1 south, 2 west, 3 north)
+    ends, sides = [], []
+    for w in (-1, 1):                                   # (either side by itself: the Throat may wind at one)
+        rr, off, e = r, off0, 1.0                       # (e: the turn into the wall begins this far before the hatch's line)
+        if bend:
+            at = 90.0 * q + w * math.degrees(math.asin(min(1.0, off / r)))
+            if abs((at - bend[0] + 180.0) % 360.0 - 180.0) < 45.0:
+                rr = bend[1](r, at % 360.0)
+                off, e = wound, 0.5
+        ph = 0.0
+        for _ in range(60):                             # the circle's tangent point whose tangent meets w = -off after e
+            ph = -math.asin(min(1.0, (off + e * math.cos(ph)) / rr))
+        u = rr * math.cos(ph) - e * math.sin(ph)
+        th = math.acos(max(-1.0, min(1.0, -math.sin(ph) * side)))
+        half = [(u, -off, y, e / math.tan(th / 2.0))]
+        flat = 2.2                                      # half the spoke's width and a little: over it the way runs level
+        run = (y1 - y) / math.tan(math.radians(29.0))
+        if off - 1.0 - flat >= run:                     # there is room to climb along the crossing
+            half += [(rho, -off, y, 1.0), (rho, -flat - run, y, 1.0), (rho, -flat, y1, 1.0)]
+        else:                                           # a narrow one: it climbs on the way in, then crosses
+            u0 = rr + 3.4 * side
+            half += [(u0, -off, y, 1.0), (u0 + side * run, -off, y1, 1.0), (rho, -off, y1, 1.0)]
+        ends.append(q * math.pi / 2 + (ph if w < 0 else -ph))
+        sides.append(half)
+    full = sides[0] + [(a, -b, c, d) for a, b, c, d in reversed(sides[1])]
+    return ends[0], ends[1], [_turn(q, a, b, c) + [d] for a, b, c, d in full]
 
 
-def lane(r, y, dodges, a=None, b=None):
+def lane(r, y, dodges, a=None, b=None, bend=None):
     """A lane of the Long Throat, clockwise from above (east, south, west, north): the circle of radius r round the column at
     height y - whole, or from angle a to b.  Where mains hang through the ring along a spoke it ducks into the rock
-    (`dodges`: (spoke, side, off, rho, y1) - it leaves by a hatch `off` metres before the spoke's axis through the ring's
+    (`dodges`: (spoke, side, off, rho, y1, wound) - it leaves by a hatch `off` metres before the spoke's axis (`wound`: on a
+    side where the Throat winds, whose wall stands otherwise there) through the ring's
     outer (side 1) or inner (-1) wall, climbs to y1, crosses over the spoke's roof rho metres from the column's axis and
     comes back the same way on the other side)."""
     tau = 2 * math.pi
     cuts = []
     for d in dodges:
-        p, q, c = _duck(r, y, d)
+        p, q, c = _duck(r, y, d, bend)
         while a is not None and p < a:
             p, q = p + tau, q + tau
         cuts.append((p, q, c))
@@ -537,25 +569,30 @@ def lane(r, y, dodges, a=None, b=None):
     pts = []
     if a is not None:
         for p, q, c in cuts:
-            pts += _arc(r, y, a, p) + c
+            pts += _arc(r, y, a, p, bend) + c
             a = q
-        return pts + _arc(r, y, a, b)
+        return pts + _arc(r, y, a, b, bend)
+    if not cuts and bend:
+        a = math.radians(bend[0]) + math.pi / 4
+        return _arc(r, y, a, a + 2 * math.pi, bend)
     if not cuts:
         return [[AXC[0] + r * i, y, AXC[1] + r * j, r] for i, j in ((1, -1), (1, 1), (-1, 1), (-1, -1))]
     for i, (_p, q, c) in enumerate(cuts):
         n = cuts[(i + 1) % len(cuts)][0]
-        pts += c + _arc(r, y, q, n if n > q else n + tau)
+        pts += c + _arc(r, y, q, n if n > q else n + tau, bend)
     return pts
 
 
-def horseshoe(r0, r1, y, d0, d1, a, b):
+def horseshoe(r0, r1, y, d0, d1, a, b, bend=None):
     """Both lanes of the Long Throat as one way where the ring itself is barred: out along r0 from angle a to b, a turn in
     the open round a wheel, and back along r1."""
     w = (r0 - r1) / 2.0
 
     def end(r, t, sgn):                                 # the turn's corner: w past the lane's end along its tangent
+        if bend and abs((math.degrees(t) - bend[0] + 180.0) % 360.0 - 180.0) < 45.0:
+            r = bend[1](r, math.degrees(t) % 360.0)
         return [AXC[0] + r * math.cos(t) - sgn * w * math.sin(t), y, AXC[1] + r * math.sin(t) + sgn * w * math.cos(t), w]
-    return (lane(r0, y, d0, a, b) + [end(r0, b, 1), end(r1, b, 1)] + lane(r1, y, d1, a, b)[::-1]
+    return (lane(r0, y, d0, a, b, bend) + [end(r0, b, 1), end(r1, b, 1)] + lane(r1, y, d1, a, b, bend)[::-1]
             + [end(r1, a, -1), end(r0, a, -1)])
 
 
@@ -650,108 +687,246 @@ WHEEL_GAP = 3.0 / 28.0                                  # from the gap's middle 
 OVER = 7.25                                             # a rail this high over the feet clears a spoke's roof
 
 
+def _winding(h, deck):
+    """What bends a lane of a deck's Long Throat (_arc), or None where the ring is round."""
+    at = (h.form("meander") or {}).get(deck)
+    if at is None:
+        return None
+
+    def wind(r, b):                                     # (aslant, the lanes stand further apart along the radius: as far across)
+        slope = (C.bend(h, deck, b + 1.0) - C.bend(h, deck, b - 1.0)) / math.radians(2.0) / 28.0
+        return 28.0 + C.bend(h, deck, b) + (r - 28.0) * math.hypot(1.0, slope)
+    return at, wind
+
+
+def _crossing(h, tid, feet):
+    """The bearing (degrees) a main crosses the Long Throat at, or None."""
+    for t in h.tubes:
+        if t["id"] == tid:
+            for a, b in zip(t["pts"], t["pts"][1:]):
+                r0, r1 = (math.hypot(p[0] - AXC[0], p[2] - AXC[1]) for p in (a, b))
+                if (r0 - 28.0) * (r1 - 28.0) < 0 and feet + 2 < (a[1] + b[1]) / 2 < feet + 8:
+                    q = (28.0 - r0) / (r1 - r0)
+                    return math.degrees(math.atan2(a[2] + (b[2] - a[2]) * q - AXC[1], a[0] + (b[0] - a[0]) * q - AXC[0])) % 360.0
+    return None
+
+
+def _own(fr, X, Z):
+    """A plan's point in a frame's own coordinates (Turned.own is for cells)."""
+    x, z = fr.own(X - 0.5, Z - 0.5)
+    return x + 0.5, z + 0.5
+
+
+def _mains_at(h, fr, x, ids, wide=0.5):
+    """Where the mains cross the line x of a frame, as far as something `wide` to each side of it goes: (the least z, the
+    greatest, the lowest underside), or None."""
+    out = []
+    for t in h.tubes:
+        if t["id"] not in ids:
+            continue
+        q = [(*_own(fr, p[0], p[2]), p[1]) for p in t["pts"]]
+        for a, b in zip(q, q[1:]):
+            for e in (x - wide, x, x + wide):
+                if (a[0] - e) * (b[0] - e) < 0:
+                    u = (e - a[0]) / (b[0] - a[0])
+                    out.append((a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u - t["r"] - TUBE_PAD))
+    return (min(o[0] for o in out), max(o[0] for o in out), min(o[1] for o in out)) if out else None
+
+
+def _dive(x, za, zb, main, hi, over, rc=1.6, flat=1.8):
+    """One side of a loop, at x from za to zb (either way), that dives from height hi under a main (_mains_at): what stands
+    `over` the rail passes a hand's breadth under it."""
+    if main is None:
+        return [[x, hi, za, rc], [x, hi, zb, rc]]
+    d = 1.0 if zb > za else -1.0
+    lo = math.floor((main[2] - over - 0.03) * 100) / 100.0
+    z0, z1 = (main[0], main[1]) if d > 0 else (main[1], main[0])
+    run = (hi - lo) / math.tan(math.radians(28)) + flat
+    out = [[x, hi, za, rc], [x, hi, z0 - d * run, 1.5], [x, lo, z0 - d * flat, 1.5], [x, lo, z1 + d * flat, 1.5],
+           [x, hi, z1 + d * run, 1.5], [x, hi, zb, rc]]
+    if (z0 - d * run - za) * d < rc + 0.1:              # (no room to come down between the corner and the main)
+        out[0:3] = [[x, lo, za, rc]]
+    if (zb - z1 - d * run) * d < rc + 0.1:
+        out[-3:] = [[x, lo, zb, rc]]
+    return out
+
+
+def _free_of_mains(h, pts, m):
+    """Does an open line miss every tube of the plan?"""
+    (hw, lo, hi), = ENV[m]
+    w = {"m": m, "pts": pts, "loop": False, "rock": ()}
+    for _s, p, (tx, tz), hl, ya, yb in sweep(w):
+        for t in h.tubes:
+            r = (TUBE_CAR if t["kind"] == "trachea" else t["r"]) + TUBE_PAD
+            for a, b in zip(t["pts"], t["pts"][1:]):
+                if all(min(a[i], b[i]) - r - 1 < p[i] < max(a[i], b[i]) + r + 1 for i in range(3)) \
+                        and _tube_hit(a, b, r, p, tx, tz, hl, hw, ya + lo, yb + hi):
+                    return False
+    return True
+
+
 def _halls(h):
-    """[(id, method, deck, loop, pts, k, base mix, the halls it serves, further fields), ...] in plan order."""
+    """[(id, method, deck, loop, pts, k, base mix, the halls it serves, further fields), ...] in plan order.
+
+    A hall of decks 2 and 3 stands elsewhere, turned and in other forms, in every layout variant: its ways are written down
+    in its own coordinates (`fr`: the frame it was built in) and turned with it."""
     R = h.rooms
     out = []
-    tubes = {t["id"] for t in h.tubes}
+    small, large = h.size == "small", h.size == "large"
 
-    def way(wid, m, deck, pts, k, mix, halls, loop=True, **extra):
+    def way(wid, m, deck, pts, k, mix, halls, loop=True, fr=None, **extra):
+        if fr is not None and fr is not h:
+            pts = [[*(lambda q: (q[0], p[1], q[1]))(fr.point(p[0], p[2])), p[3]] for p in pts]
         out.append((wid, m, deck, loop, pts, k, mix, halls, extra))
 
-    # the Long Throat: two lanes a deck, ducking into the rock where the mains hang through the ring
-    y = F2 + RING_Y
-    o = [("e", 1, 7.0, 31.0, F2 + OVER), ("n", -1, 3.5, 21.3, F2 + OVER)]
-    b = [("e", -1, 7.0, 23.4, F2 + OVER), ("n", -1, 7.0, 20.0, F2 + OVER)]
+    def join(*parts):
+        """Corners in the coordinates of more than one frame: (frame, corners), ..."""
+        return [[fr.point(p[0], p[2])[0], p[1], fr.point(p[0], p[2])[1], p[3]] for fr, pts in parts for p in pts]
+
+    def clear(line, where=(-1, 1)):
+        """A small throat along one side of a spoke or along the other: the first of the places no capsule comes down on."""
+        return next((q for q in map(line, where) if _free_of_mains(h, q, "post")), line(where[0]))
+
+    # the Long Throat: two lanes a deck, ducking into the rock where the mains hang through the ring at their halls' spokes
+    sec = h.var.sector
+    y, e, n = F2 + RING_Y, sec["sanguine"], sec["crown"]
+    o = [(e, 1, 7.0, 31.0, F2 + OVER, 7.0), (n, -1, 3.5, 21.3, F2 + OVER, 3.0)]
+    b = [(e, -1, 7.0, 23.4, F2 + OVER, 3.0), (n, -1, 7.0, 20.0, F2 + OVER, 8.0)]
     mix = [["haem", 4], ["ichor", 2], ["serum", 2], ["clotsilk", 2], ["gel", 2], ["medicine", 1], ["resin", 1]]
-    gap = math.radians(90)                              # between the two return wheels the capsules' branch goes by
-    way("d2.ring", "rack", 2, horseshoe(R_OUT, R_BACK, y, o, b, gap + WHEEL_GAP, gap + 2 * math.pi - WHEEL_GAP), 0.9, mix,
-        ("throat_d2",))
-    # deck 3: the sap and the water main bar the ring in the west: the two lanes are one way, turning before the one and
-    # behind the other
-    y = F3 + RING_Y
-    o = [("e", 1, 7.0, 31.0, F3 + OVER)]
-    b = [("e", -1, 7.0, 23.4, F3 + OVER)]
+    gap = math.radians(90 * sec["recovery"])            # between the two return wheels the capsules' branch goes by
+    way("d2.ring", "rack", 2, horseshoe(R_OUT, R_BACK, y, o, b, gap + WHEEL_GAP, gap + 2 * math.pi - WHEEL_GAP, _winding(h, 2)), 0.9,
+        mix, ("throat_d2",))
+    # deck 3: the sap and the water main bar the ring beside the Galley's spoke, the water on either side of it: the two lanes
+    # are one way, turning before the one and behind the other
+    y, e, g = F3 + RING_Y, sec["coil"], 90.0 * sec["galley"]
+    o = [(e, 1, 7.0, 31.0, F3 + OVER, 7.0)]
+    b = [(e, -1, 7.0, 23.4, F3 + OVER, 5.5)]
     mix = [["plates", 4], ["lumen", 3], ["silk", 2], ["salt", 2], ["gel", 2], ["geodes", 1], ["crowns", 1]]
-    way("d3.ring", "rack", 3, horseshoe(R_OUT, R_BACK, y, o, b, math.radians(185.5), math.radians(509.0)), 0.9, mix, ("throat_d3",))
+    w = _crossing(h, "water", F3)
+    g0, g1 = (g - 31.0, g + 5.5) if w is None or (w - g + 180.0) % 360.0 < 180.0 else (g - 5.5, g + 31.0)
+    way("d3.ring", "rack", 3, horseshoe(R_OUT, R_BACK, y, o, b, math.radians(g1), math.radians(g0 + 360.0), _winding(h, 3)), 0.9, mix,
+        ("throat_d3",))
     # one loop a hall
-    b_ = R["sanguine"]["box"]
-    zh = (b_[2] + b_[5]) // 2                           # the haem main leaves the hall here, falling westward
-    z = zh + 0.5 + (29 - zh) / 6.0                      # and crosses x 73 here: the east side dives under it
-    y0, y1, z0, z1 = F2 + 8.9, F2 + 6.7, 13, b_[5] - 4
-    run = (y0 - y1) / math.tan(math.radians(28))
-    yw = F2 + 9.35                                      # the west side runs over it
-    way("d2.sanguine", "rack", 2, [[69, yw, z0, 1.6], [73, y0, z0, 1.6], [73, y0, z - 1.8 - run, 1.5], [73, y1, z - 1.8, 1.5],
-                                   [73, y1, z + 1.8, 1.5], [73, y0, z + 1.8 + run, 1.5], [73, y0, z1, 1.6], [69, yw, z1, 1.6]],
-        0.9, [["haem", 5], ["gems", 2], ["clotsilk", 2], ["salt", 1]], ("sanguine",))
-    b_ = R["recovery"]["box"]
-    way("d2.recovery", "rack", 2, rect(b_[0] + 2, b_[2] + 4, b_[3] - 1, b_[5] - (4 if h.size == "small" else 2), F2 + 7.35), 0.35,
-        [["gel", 4], ["medicine", 3], ["haem", 2], ["food", 1]], ("recovery",))
+    v, s = h.frame("sanguine"), h.sectors["sanguine"]
+    ends = h.form("sanguine") == "ends"
+    b_ = v.room_box("sanguine")
+    # the haem main leaves the hall's middle for its spoke, falling: both sides of the loop dive under it.  Off the hall's
+    # north end the Lower Ward's main comes in along the west side where the ward stands there: the loop keeps off it
+    z0, z1, hi, x = 13, b_[5] - 4, F2 + 8.5, 70.3 if ends else 69
+    over = ENV["rack"][0][2]
+    w = _mains_at(h, v, x, ("haem",))                   # (and where the main hangs low, under it nearer the middle)
+    if w and w[2] - over - 2.2 < F2 + 3.0:
+        x = 70.3
+    at = [_mains_at(h, v, q, ("haem",)) for q in (73, x)]
+    rc = min(1.6, (73 - x) / 2 - 0.02)
+    way("d2.sanguine", "rack", 2, rect(x, 12.9, 73, at[0][0] - 1.6, hi, rc) if small else       # (a small hall's ends before it)
+        _dive(73, z0, z1, at[0], hi, over, rc) + _dive(x, z1, z0, at[1], hi, over, rc),
+        0.9, [["haem", 5], ["gems", 2], ["clotsilk", 2], ["salt", 1]], ("sanguine",), fr=v)
+    v = h.frame("recovery")
+    b_ = v.room_box("recovery")
+    way("d2.recovery", "rack", 2, rect(b_[0] + 2, b_[2] + 4, b_[3] - 1, b_[5] - (4 if small else 2), F2 + 7.35), 0.35,
+        [["gel", 4], ["medicine", 3], ["haem", 2], ["food", 1]], ("recovery",), fr=v)
+    v = h.frame("warm_gallery")
+    mix, both = [["serum", 4], ["bloom", 2], ["resin", 2]], ("warm_gallery", "root_hall")
+    side = 0                                            # does the Root Hall stand along the gallery's end (1 south, -1 north)
     if "root_hall" in R:
-        rx = -25 if h.size == "large" else -22
-        pts = rect(rx, 17 if h.size == "large" else 19, -2, 42 if h.size == "large" else 41, F2 + 6.3)
+        a, b = v.room_box("warm_gallery"), h.frame("root_hall").room_box("root_hall")
+        c = [_own(v, *h.frame("root_hall").point(q, (b[2] + b[5] + 1) / 2.0)) for q in (b[0], b[3] + 1)]
+        if min(c[0][0], c[1][0]) > a[0] - 4:
+            side = 1 if c[0][1] > (a[2] + a[5]) / 2.0 else -1
+    if "root_hall" not in R:
+        way("d2.warm", "rack", 2, rect(-15, 19, -2, 41, F2 + 6.4), 0.8, mix, both, fr=v)
+    elif side:                                          # (between the thorns, and round by the rock behind them and the far end)
+        a, y = 19 if side > 0 else 41, F2 + 6.4
+        way("d2.warm", "rack", 2, [[-2, y, a, 1.6], [-2, y, 26.5, 0.6], [-19, y, 26.5, 1.6], [-19, y, a, 1.6]], 0.8, mix, both, fr=v)
+        u = h.frame("root_hall")                        # and a ring of its own under the Root Hall's dome
+        b_ = u.room_box("root_hall")
+        cx, cz, q = (b_[0] + b_[3] + 1) / 2.0, (b_[2] + b_[5] + 1) / 2.0, min(b_[3] - b_[0], b_[5] - b_[2]) / 2.0 - 1.9
+        way("d2.roots", "rack", 2, rect(cx - q, cz - q, cx + q, cz + q, F2 + 6.2, q), 0.6, mix, both, fr=u)
     else:
-        pts = rect(-15, 19, -2, 41, F2 + 6.4)
-    way("d2.warm", "rack", 2, pts, 0.8, [["serum", 4], ["bloom", 2], ["resin", 2]], ("warm_gallery", "root_hall"))
-    # a rope of buckets between the thorns, through the wall into the Root Hall
-    way("d2.combs", "rope", 2, rect(-12.6 if "root_hall" not in R else -23 if h.size == "large" else -20, 31.45, -4, 32.5, F2 + 5.6, 0.52),
-        0.7, [["serum", 3], ["bloom", 2], ["resin", 2]], ("warm_gallery", "root_hall"))
+        way("d2.warm", "rack", 2, rect(-25 if large else -22, 17 if large else 19, -2, 42 if large else 41, F2 + 6.3), 0.8, mix, both, fr=v)
+    # a rope of buckets between the thorns, through the wall into the Root Hall where it stands behind it
+    way("d2.combs", "rope", 2, rect(-12.6 if "root_hall" not in R or side else -23 if large else -20, 31.45, -4, 32.5, F2 + 5.6, 0.52),
+        0.7, [["serum", 3], ["bloom", 2], ["resin", 2]], both, fr=v)
     if "mill_gallery" in R:                             # the bobbins' raised belt, over the frames and round the gallery
-        y = F2 + 4.6
-        way("d2.bobbins", "belt", 2, [[72.9, y, 21.5, 0.6], [83.4, y, 21.5, 0.6], [83.4, y, 13.5, 0.6], [84.6, y, 13.5, 0.6],
-                                      [84.6, y, 22.7, 0.6], [72.9, y, 22.7, 0.6]], 0.8, [["clotsilk", 5], ["gems", 1]],
-            ("mill_gallery",))
+        v, y = h.frame("mill_gallery"), F2 + 4.6
+        way("d2.bobbins", "belt", 2, rect(80.55, 12.7, 84.6, 24.8, F2 + 4.7, 0.6) if ends else [[x, y, z, 0.6] for x, z in (
+            (72.9, 21.5), (83.4, 21.5), (83.4, 13.5), (84.6, 13.5), (84.6, 22.7), (72.9, 22.7))], 0.8, [["clotsilk", 5], ["gems", 1]],
+            ("mill_gallery",), fr=v)
     if "lower_ward" in R:
-        way("d2.lower", "rope", 2, rect(83.4, 30, 85.4, 43, F2 + 4.45, 0.9), 0.35, [["lumen", 3], ["ichor", 2]], ("lower_ward",))
-    # small throats: from the Sanguine Hall's west wall over the ring to the Heart; and to the Cantor's dais, silent
+        way("d2.lower", "rope", 2, rect(83.4, 30, 85.4, 43, F2 + 4.45, 0.9), 0.35, [["lumen", 3], ["ichor", 2]], ("lower_ward",),
+            fr=h.frame("lower_ward"))
+    # small throats: from the Sanguine Hall's inner wall over the ring to the landing round the Heart; and to the Cantor's
+    # dais, silent
     b_ = R["landing_d2"]["box"]
     x, z, y = b_[3] - 0.6, b_[2] + 1.4, F2 + 8.6
-    way("d2.post.heart", "post", 2, [[62.35, F2 + 6.4, 9.5, 0], [62.35, F2 + 7.9, 9.5, 0.4], [62.35, F2 + 7.9, 26.2, 0.6],
-                                     [61.2, F2 + 7.9, 26.2, 0.3], [61.2, y, 26.2, 0.3], [x, y, 26.2, 0.6], [x, F2 + 1.5, 26.2, 0]], 0.9,
+    v = h.frame("sanguine")
+    way("d2.post.heart", "post", 2, clear(lambda q: join(
+        (v, [[62.35, F2 + 6.4, 9.5, 0], [62.35, F2 + 7.9, 9.5, 0.4]]),
+        (s, [[62.35, F2 + 7.9, 30 + 3.8 * q, 0.6], [61.2, F2 + 7.9, 30 + 3.8 * q, 0.3], [61.2, y, 30 + 3.8 * q, 0.3],
+             [x, y, 30 + 3.8 * q, 0.6], [x, F2 + 1.5, 30 + 3.8 * q, 0]])), (-1, 1, -1.2, 1.2, -0.8, 0.8)), 0.9,
         [["haem", 3], ["medicine", 2], ["gems", 1]], ("landing_d2",), loop=False,
         ends=[(0.0, "load", ["haem", "gems"]), (1.0, "drop", ["medicine", "haem"])])
-    zc = -0.6 if h.size == "small" else -2
-    way("d2.post.cantor", "post", 2, [[33.5, F2 + 1.5, z, 0], [33.5, y, z, 0.5], [33.5, y, zc, 0.4], [33.5, F2 + 7.6, zc, 0.4],
-                                      [33.5, F2 + 7.6, -5, 0.6], [31.5, F2 + 7.6, -5, 0.6], [31.5, F2 + 7.6, -9, 0]], 0.9,
+    zc = -0.6 if small else -2
+    v, s = h.frame("choir_crown"), h.sectors["crown"]
+    way("d2.post.cantor", "post", 2, clear(lambda q: join(
+        (s, [[30 - 3.5 * q, F2 + 1.5, z, 0], [30 - 3.5 * q, y, z, 0.5], [30 - 3.5 * q, y, zc, 0.4], [30 - 3.5 * q, F2 + 7.6, zc, 0.4]]),
+        (v, [[30 - 3.5 * q, F2 + 7.6, -3.4, 0.6], [30 - 1.5 * q, F2 + 7.6, -3.4, 0.6], [30 - 1.5 * q, F2 + 7.6, -9, 0]]))), 0.9,
         [["designs", 1]], (), loop=False, silent=True, ends=[(0.0, "load", ["designs"]), (1.0, "drop", ["designs"])])
     # deck 3
-    b_ = R["loom_hall"]["box"]
+    v = h.frame("loom_hall")
+    b_ = v.room_box("loom_hall")
     x0, x1 = b_[0] + 2, b_[3] - 1
     way("d3.loom", "rack", 3, rect(x0, b_[2] + 3, x1, -7, F3 + 6.0), 1.0,
-        [["plates", 5], ["silk", 4], ["lumen", 2], ["crowns", 1]], ("loom_hall",))
+        [["plates", 5], ["silk", 4], ["lumen", 2], ["crowns", 1]], ("loom_hall",), fr=v)
     way("d3.loom.belt", "belt", 3, rect(x0 + 2.5, b_[2] + 5.4, x1 - 1.5, b_[2] + 6.5, F3 + 3.1, 0.55), 0.8,
-        [["plates", 3], ["crowns", 2]], ())
+        [["plates", 3], ["crowns", 2]], (), fr=v)
     z0, z1 = b_[2] + 1.6, b_[5] + 0.4
     way("d3.loom.crane", "bridge", 3, [[x0 + 0.5, F3 + 7.3, (z0 + z1) / 2, 0], [x1 - 0.5, F3 + 7.3, (z0 + z1) / 2, 0]], 0.5,
-        [["plates", 2], ["silk", 1], ["crowns", 1]], (), loop=False, span=(z1 - z0) / 2)
+        [["plates", 2], ["silk", 1], ["crowns", 1]], (), loop=False, span=(z1 - z0) / 2, fr=v)
     way("d3.post.designs", "post", 3, [[3.5, F3 + 1.5, -7.4, 0], [3.5, F3 + 4.6, -7.4, 0.4], [8.6, F3 + 4.6, -7.4, 0.4],
                                        [8.6, F3 + 1.5, -7.4, 0]], 0.9, [["designs", 3], ["tools", 1]], ("wright_studio",),
-        loop=False, ends=[(1.0, "drop", ["designs"])])
-    if h.size == "small":
-        way("d3.coil", "rack", 3, rect(74.6, 17, 77, 34, F3 + 6.0, 1.1), 1.0, [["lumen", 5], ["salt", 3]], ("coil_hall",))
-        way("d3.coil.rope", "rope", 3, rect(63, 31.3, 72, 35, F3 + 8.6, 1.0), 0.6, [["salt", 5], ["resin", 1]], ("coil_hall",))
+        loop=False, ends=[(1.0, "drop", ["designs"])], fr=h.frame("wright_studio"))
+    v = h.frame("coil_hall")
+    if small:
+        way("d3.coil", "rack", 3, rect(74.6, 17, 77, 34, F3 + 6.0, 1.1), 1.0, [["lumen", 5], ["salt", 3]], ("coil_hall",), fr=v)
+        way("d3.coil.rope", "rope", 3, rect(63, 31.3, 72, 35, F3 + 8.6, 1.0), 0.6, [["salt", 5], ["resin", 1]], ("coil_hall",), fr=v)
     else:
-        way("d3.coil", "rack", 3, rect(79, 6, 83, 42, F3 + 7.0), 1.0, [["lumen", 5], ["salt", 3]], ("coil_hall",))
-        way("d3.coil.rope", "rope", 3, rect(66.45, 7, 77.6, 41, F3 + 9.2, 1.4), 0.6, [["salt", 5], ["resin", 1]], ("coil_hall",))
+        narrow = h.form("coil") == "narrow"             # (its outer half hangs from its outer wall: the wheels leave less)
+        way("d3.coil", "rack", 3, rect(75.7, 6, 78, 42, F3 + 7.0, 1.1) if narrow else rect(79, 6, 83, 42, F3 + 7.0), 1.0,
+            [["lumen", 5], ["salt", 3]], ("coil_hall",), fr=v)
+        mix = [["salt", 5], ["resin", 1]]
+        if narrow:                                      # (no strand passes the mains between the wheels and the wall: one each side)
+            way("d3.coil.rope", "rope", 3, rect(65.4, 7, 66.45, 21.5, F3 + 8.6, 0.52), 0.6, mix, ("coil_hall",), fr=v)
+            way("d3.coil.rope.2", "rope", 3, rect(65.4, 29.5, 66.45, 42, F3 + 8.6, 0.52), 0.6, mix, ("coil_hall",), fr=v)
+        else:
+            at = [_mains_at(h, v, q, ("heat", "conduit"), 0.4) for q in (77.6, 66.45)]
+            way("d3.coil.rope", "rope", 3, _dive(77.6, 7, 41, at[0], F3 + 8.6, 0.35, 1.4) + _dive(66.45, 41, 7, at[1], F3 + 8.6, 0.35, 1.4),
+                0.6, mix, ("coil_hall",), fr=v)
     # through the Galley Hall and the Well Hall: one line, two halls
-    b_, g_ = R["well_hall"]["box"], R["galley_hall"]["box"]
+    v = h.frame("well_hall")
+    b_, g_ = v.room_box("well_hall"), v.room_box("galley_hall")
     way("d3.well", "rack", 3, rect(b_[0] + 2, g_[2] + 3, -10, b_[5] - 1, F3 + 7.5), 0.8,
-        [["water", 3], ["salt", 3], ["gel", 2], ["resin", 1]], ("well_hall", "galley_hall"))
+        [["water", 3], ["salt", 3], ["gel", 2], ["resin", 1]], ("well_hall", "galley_hall"), fr=v)
     for i, x in enumerate((b_[0] + 0.6, b_[0] + 3.4)):  # two screws at the hall's south wall: salt out of the brine
         way("d3.screw.%d" % (i + 1), "auger", 3, [[x, F3 + 0.3, b_[5] + 0.4, 0], [x, F3 + 7.4, b_[5] + 0.4, 0]], 0.5,
-            [["salt", 4], ["resin", 1]], (), loop=False, ends=[(0.0, "load", ["salt"]), (1.0, "drop", ["salt"])])
-    way("d3.post.gel", "post", 3, [[37.4, F3 + 5.3, 45.5, 0], [37.4, F3 + 5.3, 35.4, 0.5], [30 if h.size == "small" else 33.5, F3 + 5.3, 35.4, 0]], 0.8,
+            [["salt", 4], ["resin", 1]], (), loop=False, ends=[(0.0, "load", ["salt"]), (1.0, "drop", ["salt"])], fr=v)
+    v = h.frame("gut_annex")
+    way("d3.post.gel", "post", 3, clear(lambda x: join((v, [[37.4, F3 + 5.3, 45.5, 0], [37.4, F3 + 5.3, 35.4, 0.5], [x, F3 + 5.3, 35.4, 0]])),
+                                        (30, 32, 34, 36.2) if small else (33.5, 35, 36.2)), 0.8,
         [["gel", 4], ["salt", 1]], ("gut_annex", "landing_d3"), loop=False, ends=[(0.0, "load", ["gel"]), (1.0, "drop", ["gel"])])
-    if h.size != "small":                               # round the well's landing: what the Palates want and give
+    if not small:                                       # round the well's landing: what the Palates want and give
         way("d3.post.palates", "post", 3, lane(6.6, F3 + 6.6, ()), 0.8, [["food", 3], ["salt", 2], ["gel", 2]],
             ("landing_d3",))
-    b_ = R["deep_rock"]["box"]
-    way("d3.deep", "rope", 3, rect(35, 64, 50.4, b_[5] - 2, F3 + 5.5, 1.2), 0.6, [["geodes", 5], ["resin", 1]], ("deep_rock",))
+    u = h.frame("deep_rock")
+    b_ = u.room_box("deep_rock")
+    way("d3.deep", "rope", 3, rect(35, 64, 50.4, b_[5] - 2, F3 + 5.5, 1.2), 0.6, [["geodes", 5], ["resin", 1]], ("deep_rock",), fr=u)
     # screws that lift what is loose: the Deep Rock's grit, the salt cake at the gel tank
-    for wid, x, z, top, res in (("d3.screw.deep", 33.7, 62.7, 5.8, "resin"), ("d3.screw.gut", 46.4, 46.4, 5.4, "salt")):
+    for wid, x, z, top, res, fr in (("d3.screw.deep", 33.7, 62.7, 5.8, "resin", u), ("d3.screw.gut", 46.4, 46.4, 5.4, "salt", v)):
         way(wid, "auger", 3, [[x, F3 + 0.3, z, 0], [x, F3 + top, z, 0]], 0.5, [[res, 1]], (), loop=False,
-            ends=[(0.0, "load", [res]), (1.0, "drop", [res])])
-    way("d3.mill", "rope", 3, rect(42.5, 14, 46.4, 23, F3 + 5.6, 1.2), 0.7, [["crowns", 4], ["tools", 1]], ("mill_hall",))
+            ends=[(0.0, "load", [res]), (1.0, "drop", [res])], fr=fr)
+    way("d3.mill", "rope", 3, rect(42.5, 14, 46.4, 23, F3 + 5.6, 1.2), 0.7, [["crowns", 4], ["tools", 1]], ("mill_hall",),
+        fr=h.frame("mill_hall"))
     # deck 1: one long line through the Atelier, the Flight Works, the Intake Hall and the Hub
     # (out by the Atelier's west wall, a dip into the Flight Works' north end, over the Keepers' Hall and the north spoke
     # in the rock, down through the Intake Hall, a look into the Hub, round behind the Tally's room and home)
@@ -785,17 +960,18 @@ def _halls(h):
     way("d1.post.flight", "post", 1, [[22.4, F1 + 1.5, 7.6, 0], [22.4, F1 + 4.6, 7.6, 0.5], [22.4, F1 + 4.6, 16.4, 0.5],
                                       [22.4, F1 + 1.5, 16.4, 0]], 0.9, [["designs", 1], ["gems", 1], ["tools", 1]], (), loop=False,
         ends=[(0.0, "load", ["designs"]), (1.0, "drop", ["gems", "tools"])])
-    b_ = R["racks"]["box"]
-    way("d1.racks", "rack", 1, rect(b_[0] - 3, 13, b_[3] - 1, 20, F1 + 5.0), 0.7, [["food", 3], ["medicine", 2], ["gel", 2]],
-        ("racks",))
+    v = h.frame("racks")                                # (out by the rock behind it, where no ward stands there)
+    b_ = v.room_box("racks")
+    way("d1.racks", "rack", 1, rect(b_[0] - 3 if v is h or not small else b_[0] + 1, 13, b_[3] - 1, 20, F1 + 5.0), 0.7, [["food", 3], ["medicine", 2], ["gel", 2]],
+        ("racks",), fr=v)
     x = b_[3] - 2.5                                     # and a small throat from there over the link into the Deep Pens
     way("d1.post.pens", "post", 1, [[x, F1 + 3.3, b_[5] - 0.5, 0], [x, F1 + 3.3, 34.6, 0]], 0.5, [["medicine", 2], ["resin", 2]],
-        ("pens_d1",), loop=False, ends=[(0.0, "load", ["medicine", "resin"])])
+        ("pens_d1",), loop=False, ends=[(0.0, "load", ["medicine", "resin"])], fr=v)
     if getattr(h, "yard", None):
         _yard(h, way)
     # the Packers' lanes: the floor of the two rings
     for d, f in ((2, F2), (3, F3)):
-        way("d%d.lane" % d, "lane", d, lane(28.0, f, ()), 0.6, [["food", 2], ["tools", 1], ["resin", 1], ["plates", 1]], ())
+        way("d%d.lane" % d, "lane", d, lane(28.0, f, (), bend=_winding(h, d)), 0.6, [["food", 2], ["tools", 1], ["resin", 1], ["plates", 1]], ())
     return out
 
 

@@ -157,6 +157,9 @@ class Hive2(V1._Hive):
     def point(self, x, z):
         return x, z
 
+    def own(self, X, Z):
+        return X, Z
+
     def face(self, f):
         return f & 3
 
