@@ -65,7 +65,8 @@ factor times the share it gets of the ichor it asks for: with a dry gland nothin
 either, and the machine goes on asking.
 
 **It stops by itself** at the platelet floor, at an open wound, at blood loss 0.1, at consciousness 0.7, in a dark deck,
-when the gland is dry, when her session is over (four game hours at the most, half an hour at the least) or her body is
+when the gland is dry, for an hour after a wound of hers closed or she came round (a new clot is made of the very thing it
+takes), when her session is over (four game hours at the most, half an hour at the least) or her body is
 failing, in the world and out of it. A Wright's hand is needed only after a stop somebody made.
 
 **Who comes, who goes.** The Cantor puts in only a woman with a platelet deficit under 0.08, a plasma deficit under 0.25 and

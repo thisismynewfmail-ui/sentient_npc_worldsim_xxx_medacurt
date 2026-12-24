@@ -332,8 +332,18 @@ def _stops(ctx):
         bed.run(1)
     ctx.check(her.med["plt"] <= plt and _place(bed)["circuit_ml"] == 0, "and her blood goes back while it is open")
     part["bleed"] = 0.0
-    bed.run(5)
-    ctx.check(_place(bed)["hold"] is None, "closed, it draws again")
+    bed.run(0.9 * GH)
+    ctx.check(_place(bed)["hold"] == "clot" and her.med["plt"] <= plt, "closed, it leaves the new clot alone for an hour")
+    bed.run(0.2 * GH)
+    ctx.check(_place(bed)["hold"] is None and _place(bed)["eff"] > 0, "and then it draws again")
+    out = []
+    for far, steps in zip(ctx.beds(3, mind=False), (1, 7, 500)):         # (the hour runs out while nobody is near)
+        her2 = far.put("rested", out=True)
+        far.k.place(far.dev, 0).update(hold="faint", rest=["woozy", far.now + 0.6 * GH])
+        far.far(2 * GH, steps)
+        out.append(her2.med["plt"])
+    ctx.check(max(out) - min(out) < 0.002 and abs(out[0] - 1.4 * 0.08) < 0.004,
+              "out of the world too, to the second, in one step or many (%s)" % ", ".join("%.3f" % x for x in out))
     bed.bank(0.0)
     bed.run(20)
     ctx.check(_place(bed)["eff"] == 0 and _place(bed)["circuit_ml"] == 0, "a dark deck: it stands still, and nothing of hers is outside her")
@@ -434,9 +444,9 @@ const tips = (v) => { const [g, B] = skins(v)[0], p = g.attributes.position, k =
 const B_AXIS = [-1.14, -0.11];
 const seal = start({ sp: 0.8, seal: false }); let lamp = 0; run(seal, 8, () => { lamp = Math.max(lamp, seal.v.clue.uI); }); out.open = tips(seal.v); out.lamp = lamp; out.core = seal.v.gdv.uI;
 seal.dev.st.seal = true; run(seal, 12); lamp = 0; run(seal, 5, () => { lamp = Math.max(lamp, seal.v.clue.uI); }); out.shut = tips(seal.v); out.lamp1 = lamp; out.core1 = seal.v.gdv.uI;
-// the silk: nothing wound, half, full; its colour the look's
+// the silk: nothing wound, half, full; its colour the look's (tube 13: the first winding, T_WIND)
 const reach = (i, T) => { let r = 0; const p = T.pos, n = T.per * 3; const c = [0, 0, 0]; for (let k = 0; k < T.ring; k++) for (let j = 0; j < 3; j++) c[j] += p[i * n + k * 3 + j] / T.ring; for (let k = 0; k < T.ring; k++) r = Math.max(r, Math.hypot(p[i * n + k * 3] - c[0], p[i * n + k * 3 + 1] - c[1], p[i * n + k * 3 + 2] - c[2])); return r; };
-const silk = start({ bob: 0.05 }); run(silk, 6); out.thin = reach(11, silk.v.thread); silk.dev.st.bob = 1; silk.dev.cfg.sheen = '#40ff40'; run(silk, 6); out.thick = reach(11, silk.v.thread);
+const silk = start({ bob: 0.05 }); run(silk, 6); out.thin = reach(13, silk.v.thread); silk.dev.st.bob = 1; silk.dev.cfg.sheen = '#40ff40'; run(silk, 6); out.thick = reach(13, silk.v.thread);
 out.green = silk.v.sheen.g > 3 * silk.v.sheen.r;
 console.log(JSON.stringify(out));
 """

@@ -11,8 +11,9 @@ One chain of causes, and every number of it (a game hour is 50 clock seconds):
   the circuit   200 ml of her blood are outside her while it draws: lent within a minute, back in her within 15 seconds of
                 any stop, and before she is out by any way out (give_back: the RX rule).
   its stops     at a platelet deficit of 0.35 (195 of her 300: a cut of hers still closes), at any open bleed, at a blood
-                loss of 0.1 (the circuit counted) and under a consciousness of 0.7; nothing restarts it at the floor.  It
-                draws nothing from a failing body, nor once her session is over, in the world or out of it.
+                loss of 0.1 (the circuit counted) and under a consciousness of 0.7, and for an hour after a wound of hers
+                closed or she came round; nothing restarts it at the floor.  It draws nothing from a failing body, nor
+                once her session is over, in the world or out of it.
   the thread    0.667 bobbins an hour for a working woman, x her will (struggling, she jerks the lines and the thread
                 snarls: x (1 - 0.4 slack)), x economy.rate (ichor, power, the hive's rhythm, what it knows of bodies).
   the rack      six bobbins (dev["tray"]); a Drone carries them to the gullet.
@@ -48,6 +49,7 @@ CIRCUIT_ML = 200.0            # her blood in the lines and the trough while it d
 PRIME_S, RINSE_S = 60.0, 15.0           # ... lent in a minute, given back in fifteen seconds (clock s for all of it)
 LOSS_STOP, LOSS_AGAIN = 0.10, 0.08      # the blood loss it stops at; and draws again under
 CON_STOP = 0.7
+REST_S = GH                   # an hour after a wound of hers closed, or she came round, before it draws on her again
 BLOOM_GLAND = 1.0             # a sealed gland's regrowth
 STRAND = 0.1                  # a bobbin: what a braked strand wastes
 SPIN_RAD = 8.0                # the spindles at full speed, radians a second (kind_spinneret.js turns them by the same number)
@@ -56,10 +58,12 @@ ROW_ST = {"sp": 0.1, "bob": 0.05, "drip": 0.1, "ten": 0.1, "seal": 0, "snarl": 0
 UNSEEN_H = {"restart": 3.0, "unjam": 2.0, "collect": 2.0}
 REAL_GAP = 20                 # real seconds (ticks) between two words to her mind of the kinds that come round and round
 PEGS = 6
-FRESH = {"circuit_ml": 0.0, "lines": True, "hold": None, "done": False, "uh": 0.0, "spun_ml": 0.0, "eff": 0.0, "slk": 0.0}
+FRESH = {"circuit_ml": 0.0, "lines": True, "hold": None, "done": False, "uh": 0.0, "spun_ml": 0.0, "eff": 0.0, "slk": 0.0, "rest": None}
 WHY = {"still": "the spindles are braked", "sealed": "the gland is sealed", "snarled": "the spool is snarled",
        "lines": "the lines are out", "dark": "no power", "dry": "the gland is dry", "floor": "her platelets are at the floor", "blood": "her blood is low",
-       "bleed": "she has an open wound", "faint": "she is fainting", "ease": "it is done with her for now"}
+       "bleed": "she has an open wound", "faint": "she is fainting", "clot": "her wound has only just closed",
+       "woozy": "she has only just come round", "ease": "it is done with her for now"}
+SPARED = ("bleed", "clot", "blood", "faint", "woozy")         # (the holds that are her body's own)
 
 
 @register
@@ -192,21 +196,31 @@ class Spinneret(Kind):
         ah.update(ev_r=0, bob_n=int(f_((dev.get("proc") or {}).get("wound"))))
         mirror(n, med_of(n), now)
 
-    def _hold(self, p, loss, bleeding=0.0, con=1.0, over=False):
-        """The stops on her body: her session over or her body failing, an open wound, the blood loss, her consciousness
-        (each let go a little later than it takes hold)."""
-        h = p.get("hold")
+    def _hold(self, p, now, loss, bleeding=0.0, con=1.0, over=False):
+        """The stops on her body: her session over or her body failing, an open wound, her consciousness, the blood loss
+        (each let go later than it takes hold; after a wound or a faint an hour is hers: a new clot is made of what it takes)."""
+        h, rest = p.get("hold"), p.get("rest")
         if over:
             h = "ease"
         elif bleeding > 0:
-            h = "bleed"
+            h, p["rest"] = "bleed", ["clot", round(now + REST_S, 1)]
         elif con < CON_STOP + (0.1 if h == "faint" else 0.05):    # (a second early: it never draws a beat under the mark)
-            h = "faint"
+            h, p["rest"] = "faint", ["woozy", round(now + REST_S, 1)]
+        elif self._rests(p, now) > 0:
+            h = rest[0]
         elif loss >= LOSS_STOP or (h == "blood" and loss >= LOSS_AGAIN):
             h = "blood"
         else:
             h = None
         p["hold"] = h
+        if h not in ("bleed", "faint", "clot", "woozy", "ease"):
+            p["rest"] = None
+
+    def _rests(self, p, now):
+        """The clock seconds left of the hour she has after a wound or a faint (0: none)."""
+        rest = p.get("rest")
+        ok = isinstance(rest, (list, tuple)) and len(rest) == 2 and rest[0] in ("clot", "woozy")
+        return clamp(f_(rest[1]) - now, 0.0, REST_S) if ok else 0.0
 
     def _lend(self, n, p, c, now):
         """Her blood out into the circuit, or back out of it into her (ct: the clock the circuit is counted to)."""
@@ -228,7 +242,7 @@ class Spinneret(Kind):
             settle(H, n, now, now - f_(ah.get("last", now), now))
         p = self.place(dev, slot)
         was = self.why(hive, dev, p, med)
-        self._hold(p, b.blood_loss, b.total_bleed(), b.consciousness, over=ah.get("sdone") is not None)
+        self._hold(p, now, b.blood_loss, b.total_bleed(), b.consciousness, over=ah.get("sdone") is not None)
         dt = min(dtc, max(0.0, now - f_(p.get("ct"), now - dtc)))      # (what _drain gave back already is not given twice)
         run, c, plt, _, p["hold"] = self.course(hive, dev, p, med, b.blood_loss, max(1.0, b.blood_max), dt)
         self._lend(n, p, c, now)
@@ -241,7 +255,7 @@ class Spinneret(Kind):
         if why is not None and why != ah.get("why"):
             if ah.get("drew") and why != "faint":
                 evs.append("still")
-            if why in ("floor", "blood", "bleed", "faint"):
+            if why in ("floor", "blood", "bleed", "faint"):       # (the hour after is no new stop)
                 H.devices.log(dev, "stop", 1, why=WHY[why])
         ah["why"], ah["drew"] = why, bool(ah.get("drew")) and why is not None or run > 0 or (was is None and why is None)
         if why is not None and "still" in evs:
@@ -296,10 +310,16 @@ class Spinneret(Kind):
         med, p, dtc = sm_med(sm), self.place(dev, slot), max(0.0, f_(dtc))
         loss, bmax = f_(blood_now(med, now - dtc)), max(1000.0, f_(med.get("bmax"), BMAX0))
         over = bool(sm.get("failing")) or (sm.get("taken") or {}).get("sdone") is not None
-        if over or p.get("hold") != "bleed":                  # (a wound is not seen from here: that hold stays)
-            self._hold(p, loss, over=over)
-        run, c, plt, loss, p["hold"] = self.course(hive, dev, p, med, loss, bmax, dtc, REGEN / GH)
-        p["circuit_ml"], p["ct"] = c, round(now, 3)
+        run, c, plt, left = 0.0, f_(p.get("circuit_ml")), f_(med.get("plt")), dtc
+        for _ in range(2):                                    # (the hour after a wound or a faint may end within this step)
+            if over or p.get("hold") != "bleed":              # (a wound is not seen from here: that hold stays)
+                self._hold(p, now - left, loss, over=over)
+            t = min(left, self._rests(p, now - left)) if p["hold"] in ("clot", "woozy") else left
+            r1, c, plt, loss, p["hold"] = self.course(hive, dev, p, dict(med, plt=plt), loss, bmax, t, REGEN / GH)
+            p["circuit_ml"], run, left = c, run + r1, left - t
+            if left <= 1e-9:
+                break
+        p["ct"] = round(now, 3)
         blood_mark(med, loss, now)
         self._went(hive, dev, p, med, run, plt, None, now)
         stamp(med, now)
@@ -525,7 +545,7 @@ class Spinneret(Kind):
             return "snarled"
         for slot, _ in occupied(dev):
             p = self.look(dev, slot)
-            if p["done"] or p["hold"] in ("bleed", "blood", "faint"):
+            if p["done"] or p["hold"] in SPARED:
                 return "spared"
         return None
 
@@ -559,7 +579,8 @@ class Spinneret(Kind):
             "idle": k <= 0, "feed": 0.6 * self.feed(hive, dev),             # (the load on her: panel_math reads a bank, full at 0.6)
             "circuit_ml": round(f_(p["circuit_ml"]), 1), "lines": bool(p["lines"]), "rest": bool(st.get("rest")),
             "silk": [round(bob, 2), round(f_(st.get("ten")), 2)],
-            "bleed": "none" if not held else "open" if p["hold"] == "bleed" else "low" if p["hold"] in ("blood", "faint") else "closed",
+            "bleed": "none" if not held else "open" if p["hold"] == "bleed" else "low" if p["hold"] in ("blood", "faint", "woozy") else
+                     "new" if p["hold"] == "clot" else "closed",
             "arms": "none" if not held else "rest" if st.get("rest") else "raised",
             "word": "Nobody stands here." if not held else "It stands still: %s." % WHY[why] if why else
                     "It spins %d ml of her an hour and keeps what would close a cut." % round(SPUN_ML_GH * k),
@@ -573,7 +594,7 @@ class Spinneret(Kind):
             "slk": round(slk, 2), "pace": round(k, 2),
             "mill": {"e": {"out": round(k, 2), "back": round(k, 2), "broth": round(f_(st.get("drip")), 2),
                            "strand": round(f_(st.get("ten")), 2), "roll": 1.0 if rk else 0.0},
-                     "n": {"arms": 2 if p["hold"] in ("bleed", "blood", "faint") else 0, "gland": 3 if seal else 1 if sat < 0.5 else 0,
+                     "n": {"arms": 2 if p["hold"] in SPARED else 0, "gland": 3 if seal else 1 if sat < 0.5 else 0,
                            "spool": 2 if snarl else 0, "rack": 1 if rk >= PEGS else 0}},
             "turns": "%d a minute" % round(SPIN_RAD * f_(st.get("sp")) * 9.55) if k > 0 else "still",
             "broth": "%.1f ml an hour" % (KS.field("spinneret", "eats", 2)["ichor"] * units * sat), "wound_h": "%.2f an hour" % silk,
@@ -678,6 +699,7 @@ class Spinneret(Kind):
                 W.meter("circuit", "Circuit", src="fn:circuit_ml", scope="slot", lo=0, hi=200, dec=0, unit="ml",
                         tip="Her blood outside her, lent to the lines and the trough."),
                 W.lamp("bleed", "Bleed watch", {"none": ("Nobody", 0), "closed": ("No open wound", 0), "open": ("Open wound: stopped", 2),
+                                                "new": ("Just closed: waiting", 1),
                                                 "low": ("Blood low: stopped", 2)}, src="fn:bleed", scope="slot"),
                 W.lamp("arms", "Her arms", {"none": ("Nobody", 0), "raised": ("On the raised spars", 1), "rest": ("At rest", 0)},
                        src="fn:arms", scope="slot"),
