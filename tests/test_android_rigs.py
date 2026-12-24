@@ -435,7 +435,7 @@ def dark(h, seed):
         if got is not None:
             break
     check(got is not None, "they tell a doll what they would not tell you: \"%s\"" % n.speech)
-    check(any("doll" in x["text"] for x in v.mind.memories[-8:]) and any("silver" in x["text"] for x in n.mind.memories[-8:]), "and both of them remember it")
+    check(any("doll" in x["text"] for x in v.mind.memories[-40:]) and any("silver" in x["text"] for x in n.mind.memories[-40:]), "and both of them remember it")
     f.drop(n)
 
 

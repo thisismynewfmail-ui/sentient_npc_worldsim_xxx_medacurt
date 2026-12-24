@@ -28,6 +28,7 @@ import { AndroidFace } from './face.js';
 import { STILL } from './yard.js';
 import { androidMaterial } from './mat.js';
 import { Moves } from './moves.js';
+import { Nod } from './nod.js';
 import { dress } from './clothes.js';
 
 const SIDE = { l_arm: -1, l_leg: -1, r_arm: 1, r_leg: 1 };
@@ -350,6 +351,11 @@ export class AndroidModel extends HumanModel {
     const loose = !tm && !bust && !dark && !rg;
     j.neck.rotation.set(0, 0, 0); j.head.rotation.set(-this.headPitch, this.headYaw, (tm ? Math.sin(this.t * 0.6) * 0.015 : 0));
     j.hips.rotation.set(0, 0, 0); j.spine.rotation.set(0, 0, 0); j.chest.rotation.set(0, 0, 0);
+    // what it does with itself, by what it is (nod.js), as far as what it is in lets it: a neck in a clamp turns, a head in the grass can only rock
+    let nd = null; if (!dark && !bust && !rg && !ctx.still && !ctx.far && this.looks.head) {
+      const N = this.nod || (this.nod = new Nod(this.looks.head.c, this.looks.head.key, dice((this.app && this.app.seed || 1) * 7919 + 11))), e = s.expr || NONE, fear = /scared|scream|worried|agony|crying/.test(e[0] || '') ? 0.5 + 0.5 * (e[1] || 0) : 0.15; nd = this.nd || (this.nd = [0, 0, 0]); N.step(dt, true, fear, 0, nd, ALONE, wp || V1.set(0, 0, 0), s.yaw || 0);
+      const k = (ad.m ? (tm ? clamp(lim[0] / 0.7) : 0.2) : ad.car ? 0.6 : 0) * (Array.isArray(s.look) ? 0.5 : 1); if (k) { j.head.rotation.x -= clamp(nd[0], -0.4, 0.5) * k; j.head.rotation.y += clamp(nd[1], -0.6, 0.6) * k; j.head.rotation.z += nd[2] * k; }
+    }
     // ---- how it lies
     if (rg) {
       // (in something that stands up by itself, or leans on what is there)
@@ -374,7 +380,7 @@ export class AndroidModel extends HumanModel {
         const sp = this.w.length(); if (sp > 0.02) { Q1.setFromAxisAngle(V0.copy(this.w).divideScalar(sp), sp * dt); this.q.premultiply(Q1); }
         if (sp < 2.4 && !air) this.q.slerp(Q0, 1 - Math.exp(-dt * (sp < 0.6 ? 5.5 : 1.6)));                                                               // (and it settles)
       } else this.q.copy(Q0);
-      Q1.setFromAxisAngle(Y1, -yaw); Q2.copy(Q1).multiply(this.q); root.quaternion.copy(Q2);
+      Q1.setFromAxisAngle(Y1, -yaw); Q2.copy(Q1).multiply(this.q); if (nd && this.w.lengthSq() < 0.3) Q2.premultiply(Q1.setFromEuler(E0.set(-nd[0] * 0.24, nd[1] * 0.12, nd[2] * 0.3, 'YXZ'))); root.quaternion.copy(Q2);
       // resting on its own surface whichever way it lies: how far down its shell reaches below its middle
       V0.set(0, -1, 0).applyQuaternion(Q1.copy(Q2).invert()); const br = bust ? null : b.r, ex = br ? br[0][V0.x > 0 ? 1 : 0] : e[0], ey = br ? br[1][V0.y > 0 ? 1 : 0] : e[1], ez = br ? br[2][V0.z > 0 ? 1 : 0] : e[2], down = Math.sqrt((V0.x * ex) ** 2 + (V0.y * ey) ** 2 + (V0.z * ez) ** 2);
       V1.set(0, cy, 0).applyQuaternion(Q2); root.position.set(-V1.x * S, (down - V1.y) * S, -V1.z * S); this._tilted = true;
@@ -386,7 +392,7 @@ export class AndroidModel extends HumanModel {
     const roll = !ad.m && !ad.car && !bust ? (ad.r || [0, 0])[1] : 0, gx = loose || roll ? ey * Math.cos(roll) + ep * Math.sin(roll) : ey, gy = loose || roll ? ep * Math.cos(roll) - ey * Math.sin(roll) : ep;
     this.eyeYaw = lerp(this.eyeYaw, gx + Math.sin(this.t * 0.41) * 0.05, 1 - Math.exp(-dt * 14)); this.eyePitch = lerp(this.eyePitch, gy, 1 - Math.exp(-dt * 14));
     const tl = this.tells.step(dt); let talk = 0; if (s.speech && !dark) { this.talkT += dt; talk = (Math.sin(this.talkT * 15) * 0.5 + 0.5) * (Math.sin(this.talkT * 2.7) > -0.55 ? 1 : 0.05); } else this.talkT = 0;
-    if (!ctx.far) this.face.update({ expr: s.expr || ['neutral', 0], open: dark ? 0 : tl.open, gaze: [clamp(this.eyeYaw / 0.3, -1, 1), clamp(this.eyePitch / 0.3, -1, 1)], talk, blush: 0, closed: dark });
+    if (!ctx.far) this.face.update({ expr: nd && this.nod.face && (!s.expr || s.expr[0] === 'neutral' || s.expr[1] < 0.25) ? this.nod.face : s.expr || ['neutral', 0], open: dark ? 0 : tl.open, gaze: [clamp(this.eyeYaw / 0.3, -1, 1), clamp(this.eyePitch / 0.3, -1, 1)], talk, blush: 0, closed: dark });
     if (rg) rg.d.step(rg.J, { t: this.t, dt, on: this.power, rs: ad.rs || NONE, talk, worn: !!ad.car });
     V0.set(0, -1, 0).applyQuaternion(Q1.copy(root.quaternion).invert());
     for (const h of this.hairs) { const q = h.on ? 0.3 : 1, a = ad.m || ad.car ? 0 : Math.atan2(V0.z, -V0.y) * q, c = ad.m || ad.car ? 0 : Math.atan2(V0.x, -V0.y) * q, w = Math.sin(this.t * 1.4 + h.k) * 0.03; h.piv.rotation.x = lerp(h.piv.rotation.x, clamp(-a, -1.4, 1.4) + w, 1 - Math.exp(-dt * 7)); h.piv.rotation.z = lerp(h.piv.rotation.z, clamp(c, -1.4, 1.4) + w * h.side, 1 - Math.exp(-dt * 7)); }
@@ -401,6 +407,7 @@ export class AndroidModel extends HumanModel {
     return best !== null && best <= max ? best : null;
   }
 }
+const ALONE = { cam: null, camd: 99, next: null, stare: null }, dice = (z) => { z = (z % 2147483646) + 1; return () => { z = (z * 16807) % 2147483647; return (z - 1) / 2147483646; }; };
 const Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), E0 = new THREE.Euler(), Y1 = new THREE.Vector3(0, 1, 0);
 function raySphere(o, d, c, r) { const x = o.x - c.x, y = o.y - c.y, z = o.z - c.z, b = x * d.x + y * d.y + z * d.z, q = x * x + y * y + z * z - r * r, h = b * b - q; if (h < 0) return null; const t = -b - Math.sqrt(h); return t >= 0 ? t : q < 0 ? 0 : null; }
 
