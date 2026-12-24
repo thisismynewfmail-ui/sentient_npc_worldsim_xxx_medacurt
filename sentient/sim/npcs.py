@@ -170,6 +170,7 @@ class NPCManager:
         self.vendors = {}        # building key -> npc id currently serving
         self.engaged = {}        # npc id -> until time (stopped to talk to the player)
         self.truce = {}          # npc id -> until when they hold off, just after a word with the player (ai/parley.py)
+        self.snub = {}           # ... and until when they want nothing to do with the player, for what was said to them
         self.player_chat = {}
         self.events = []
         self.light_cache = {}
@@ -5386,13 +5387,13 @@ class NPCManager:
             return                                  # (a weapon on them: an order, or an answer from where they stand)
         pl = self.s.parley
         res0 = pl.hears(n, text, conn, kind, amount)      # (something between them: how the words land - ai/parley.py)
-        if res0 is not None and not self.llm_ok():
+        if res0 is not None and (not self.llm_ok() or res0.get("action")):        # (they have had enough: no words for that are needed)
             n.mind.adjust(p.id, familiarity=0.02)
             self._chat_log(n, "you", text)
             self._chat_log(n, "npc", res0["say"])
             self.say(n, res0["say"])
             pl.show("talk", 1.8)
-            self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": res0["say"], "action": "stand_down" if res0["down"] else "none", "emotion": None, "rel": self.rel_view(n)})
+            self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": res0["say"], "action": res0.get("action") or ("stand_down" if res0["down"] else "none"), "emotion": None, "rel": self.rel_view(n)})
             return
         why = self.wont_stop_for_player(n)
         if why and n.d.get("android"):
@@ -5439,8 +5440,13 @@ class NPCManager:
             if len(hist) > 12:
                 del hist[:len(hist) - 12]
             self._chat_log(n, "npc", res["say"])
+            for q in res.get("others") or ():                       # (somebody else who is in it with them has something to say: ai/parley.py)
+                o = next((o for o in self.active.values() if o is not n and str(q.get("name", "")).lower().split(" ")[0] == o.d["first"].lower() and pl.on and (o.id in pl.near or o.id in pl.sides)), None)
+                if o is not None and q.get("say"):
+                    pl.speaks(o, str(q["say"])[:220])
             if res.get("emotion"):
                 n.mind.feel(res["emotion"], res.get("intensity", 0.3), p.id, "talking with %s" % p.name, None, self.now())
+                n.mind.linger(res["emotion"], 0.5 * n.mind.emotions.get(res["emotion"], 0.0), 360.0, p.id, "talking with %s" % p.name)      # (it stays with them)
             if res.get("like"):
                 n.mind.adjust(p.id, like=res["like"])
             act = res.get("action")
@@ -6646,6 +6652,8 @@ class NPCManager:
                         "v": n.d.get("app_v", 0), "act": br.current.label if br and br.current and n.alive else None,
                         "uncon": n.body.unconscious, "party": bool(n.d.get("party")), "fav": bool(n.d.get("favorite")),
                         "god": n.is_god(), "age": round(n.age, 1), "sex": n.sex})
+            if self.s.parley.on and self.s.parley.awake(n.id):
+                out[-1]["lv"] = 1                                # (everything stands still, but this one has just heard something: ai/parley.py)
             if n.alive and not n.sitting and not n.sleeping and not n.d.get("android"):
                 self._snap_way(n, out[-1])
             if n.d.get("collar"):
@@ -7011,7 +7019,9 @@ class NPCManager:
             if not n:
                 return True
             p = self.s.player
-            if math.dist(n.pos, p.pos) > 6 and not (n.d.get("android") and math.dist(n.pos, p.pos) <= 7):
+            pl = self.s.parley
+            if math.dist(n.pos, p.pos) > 6 and not (n.d.get("android") and math.dist(n.pos, p.pos) <= 7) \
+                    and not (pl.on and (n.id in pl.sides or pl.near.get(n.id, 0.0) > 0.1)):        # (or whoever else is in this conversation)
                 return True
             if n.d.get("android") and getattr(self.s, "androids", None) is not None:
                 self.s.androids.menu.show(conn, n)          # its own window, whatever state it is in (androids/menu.py)

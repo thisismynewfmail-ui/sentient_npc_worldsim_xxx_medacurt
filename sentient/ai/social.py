@@ -299,11 +299,14 @@ TOOLS = [
                                           "action": {"type": "string", "enum": ["none", "follow", "stop_following", "wait_here", "leave", "go_home",
                                                                                  "trade", "give_gift", "attack", "stand_down", "flee", "hug", "shake_hands",
                                                                                  "wave", "nod", "laugh", "cry", "dance", "sit_down"]},
-                                          "like_change": {"type": "number", "description": "-0.2..0.2 change in how much you like them"}},
+                                          "like_change": {"type": "number", "description": "-0.2..0.2 change in how much you like them"},
+                                          "others": {"type": "array", "description": "What somebody else who is in this with you says to it, if they would speak up now (at most one or two).",
+                                                     "items": {"type": "object", "properties": {"name": {"type": "string"}, "say": {"type": "string"}}}}},
                                           "required": ["say"]}}}]
 
 
 INTENTS = [
+    ("doing", ("what are you doing", "what are you up to", "what are you all", "what's going on", "what is going on", "what's happening", "what is happening", "what's all this", "who's with you", "who are they", "who else")),
     ("greet", ("hello", "hi ", "hey", "good morning", "good evening", "greetings", "howdy")),
     ("name", ("your name", "who are you", "who're you")),
     ("job", ("what do you do", "your job", "work as", "profession", "what's your trade")),
@@ -382,6 +385,9 @@ def template_reply(rng, npc, text, ctx, player):
         # the world's lore (world/lore.py): a myth of their people, a saying, their town's legend, a festival
         out["say"] = legend_say(rng, npc, ctx) or ctx.town_blurb(npc)
         out["emotion"] = "contentment" if npc.tags.get("pious", 0) > 0.4 else None
+    elif intent == "doing":
+        pl = getattr(getattr(ctx, "s", None), "parley", None)
+        out["say"] = pl.scene_words(npc) if pl is not None else "I'm %s." % npc.d.get("activity", "just standing here")
     elif intent == "rumor":
         third, gossip = ctx.gossip_about(npc, None)
         out["say"] = ("They say %s... %s" % (third, gossip)) if third else rng.choice(["Quiet lately. Too quiet.", "Nothing worth repeating."])
@@ -510,6 +516,12 @@ def stage_directions(text):
     return spoken, acts
 
 
+def _others(a):
+    """(what somebody else who is in it says to it: [{name, say}], at most two)"""
+    q = a.get("others")
+    return [{"name": str(x.get("name", ""))[:60], "say": str(x.get("say", ""))[:220]} for x in q if isinstance(x, dict) and x.get("say")][:2] if isinstance(q, list) else []
+
+
 def parse_llm_reply(res):
     if not res:
         return None
@@ -517,12 +529,12 @@ def parse_llm_reply(res):
         if c.get("name") == "react":
             a = c.get("args") or {}
             return {"say": str(a.get("say", ""))[:400], "emotion": a.get("emotion"), "action": a.get("action", "none"),
-                    "like": max(-0.2, min(0.2, float(a.get("like_change", 0) or 0))), "intensity": float(a.get("intensity", 0.3) or 0.3)}
+                    "like": max(-0.2, min(0.2, float(a.get("like_change", 0) or 0))), "intensity": float(a.get("intensity", 0.3) or 0.3), "others": _others(a)}
     text = (res.get("text") or "").strip()
     if not text:
         return None
     j = extract_json(text)
     if j and "say" in j:
         return {"say": str(j["say"])[:400], "emotion": j.get("emotion"), "action": j.get("action", "none"),
-                "like": max(-0.2, min(0.2, float(j.get("like_change", 0) or 0)))}
+                "like": max(-0.2, min(0.2, float(j.get("like_change", 0) or 0))), "others": _others(j)}
     return {"say": text.split("\n")[0][:400], "emotion": None, "action": "none", "like": 0.0}

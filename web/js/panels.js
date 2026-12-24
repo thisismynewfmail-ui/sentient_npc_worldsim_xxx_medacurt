@@ -675,13 +675,15 @@ export class NPCMenu {
   }
   dispose() { clearInterval(this.live); this.portrait.dispose(); }
   // the world holds its breath while this window is open (sentient/ai/parley.py): who has what against you, and how set they are on it
-  parley(m) { this.pl = m; this.renderParley(); }
+  parley(m) { this.pl = m; this.renderParley(); for (const t of m.news || []) this.addLog('s', '(' + t + ')'); }
   renderParley() {
     const box = this.plBox; if (!box) return; clear(box); const m = this.pl; if (!m || !m.on) return;
-    const HOW = { fight: 'coming for you', law: 'here to take you in', fear: 'afraid of you' }, bar = (r, wide) => h('div', { class: 'pl-bar' + (wide ? ' wide' : '') }, h('i', { style: { width: Math.round(clamp(r.heat) * 100) + '%', background: r.down ? '#79ffa0' : r.heat < 0.55 ? '#ffd166' : '#ff6a5a' } }));
+    const HOW = { fight: 'coming for you', law: 'here to take you in', fear: 'afraid of you', cross: 'has taken offence' }, bar = (r, wide) => h('div', { class: 'pl-bar' + (wide ? ' wide' : '') }, h('i', { style: { width: Math.round(clamp(r.heat) * 100) + '%', background: r.down ? '#79ffa0' : r.heat < 0.55 ? '#ffd166' : '#ff6a5a' } }));
     box.appendChild(h('div', { class: 'pl-still' }, icon('clock'), 'Everything stands still while you talk.', m.ears ? h('span', { class: 'muted' }, `${m.ears} in earshot`) : null));
+    const turn = (id) => () => { this.game.link.send({ t: 'npc_interact', id }); };
+    if (m.scene && m.scene.who.length) box.appendChild(h('div', { class: 'pl-scene' }, h('span', { class: 'muted' }, `${this.msg.name.split(' ')[0]} is in the middle of ${m.scene.what}, and not alone:`), m.scene.who.map((q) => h('button', { class: 'btn tiny pl-mate ' + q.how, title: q.hears > 0.1 ? 'Turn to them (the world still waits)' : 'Too far off to hear you', disabled: q.hears > 0.1 ? null : true, onclick: turn(q.id) }, q.name, h('i', {}, { with: 'with them', against: 'against them', beside: 'beside them' }[q.how])))));
     if (m.me) box.appendChild(h('div', { class: 'pl-row me' }, h('b', {}, this.msg.name), h('span', { class: 'muted' }, m.me.down ? 'has made up their mind to let it be' : HOW[m.me.how]), bar(m.me, true)));
-    if (m.others && m.others.length) box.appendChild(h('div', { class: 'pl-others' }, m.others.map((r) => h('div', { class: 'pl-row' + (r.hears > 0.08 ? '' : ' deaf'), title: r.hears > 0.08 ? 'can hear you' : 'too far off to hear you' }, h('span', {}, r.name), h('span', { class: 'muted' }, r.down ? 'lets it be' : HOW[r.how]), bar(r)))));
+    if (m.others && m.others.length) box.appendChild(h('div', { class: 'pl-others' }, m.others.map((r) => h('div', { class: 'pl-row' + (r.hears > 0.08 ? ' turn' : ' deaf'), title: r.hears > 0.08 ? 'Turn to them (the world still waits)' : 'too far off to hear you', onclick: r.hears > 0.08 ? turn(r.id) : null }, h('span', {}, r.name), h('span', { class: 'muted' }, r.down ? 'lets it be' : HOW[r.how]), bar(r)))));
   }
   _mirror() {
     const e = this.game.entities.map.get(this.id);

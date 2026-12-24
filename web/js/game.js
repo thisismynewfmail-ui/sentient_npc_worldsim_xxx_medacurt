@@ -287,6 +287,10 @@ export class Game extends Emitter {
     on('andw_sure', (m) => { if (this.androids) this.androids.onSure(m); });
     // a word with somebody: everything else stands still until the last window is shut (sentient/ai/parley.py)
     on('parley', (m) => { this.parley = m.on ? m : null; const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.id && w.obj.parley) w.obj.parley(m); });
+    // (somebody else who is in it speaks up: in the same window)
+    on('parley_say', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.addLog) w.obj.addLog('o', m.name + ': ' + m.text); });
+    // (they have had enough, and end it themselves: a blow, a run, a turned back)
+    on('parley_over', (m) => { this.parley = null; const w = this.ui.find('npc'); setTimeout(() => { if (w && w.obj && w.obj.id === m.id) this.ui.close(w); }, m.why === 'leave' ? 1100 : 450); });
     on('sheathe', () => { this.player.drawn = false; this.player.wTold = 0; });
     on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
