@@ -1,25 +1,7 @@
-# wp26: the last steps of the agent that had not finished (stage: repair 2; run wf_1464f229-299; written 2026-12-23T23:56Z)
+# wp26: the last steps of the agent that had not finished (stage: repair 2; run wf_1464f229-299; written 2026-12-24T00:08Z)
 
 ## agent a3a68bc9ee071143e
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; git merge --abort; git status --short | head -3
-R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/repair2
-cp web/js/hollow/chores.js $R/chores_new.js; git show HEAD~1:web/js/hollow/chores.js > web/js/hollow/chores.js
-echo OLD; $R/sweeps.sh "5 6 7" 1500 12
-cp $R/chores_new.js web/js/hollow/chores.js; git status --short
-echo NEW; $R/sweeps.sh "5 6 7" 1500 12
-- GOT   OLD / 16 / 0.26 brace drone 60 f 0.48 u 1.48 s 0.08 t 1.15 L1.0 reach 0.00 on 1.13 / 0.15 brace drone 60 f 0.67 u 1.53 s 0.09 t 1.30 L1.0 reach 0.10 on 1.23 / 0.14 crank pilot 60 f 0.62 u 0.96 s -0.27 t 0.77 R1.0 reach 0.02 on 0.80 / 0.14 brace drone 30 f 0.40 u 1.29 s 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; git commit --amend -q -F - <<'EOF'
-chores.js: valve and crank go no further past their point than the other styles; a bare arm's elbow comes up before the hand
-
-The valve's two hands are kept before the shoulders like every other two-handed
-style, the crank's circle lies on the unit's side of its handle, and a bare hand
-going past the shoulder brings the elbow forward first. On the same 4,500 random
-points (three seeds) 16 cases went over 0.1 m past their point before this edit,
-the furthest 0.26 m; after it 5, the furthest 0.13 m.
-
-Co-Authored-By: Claude Opus 5.6 <<address>>
-Claude-Session: https://claud
 - DID   Bash:  | tail -c +24000 /tmp/claude-0/s/907145520656/scratchpad/m.diff
 - GOT   1 / Auto-merging web/js/person.js / CONFLICT (content): Merge conflict in web/js/person.js / Automatic merge failed; fix conflicts and then commit the result. /   545  7585 45045 /tmp/claude-0/s/907145520656/scratchpad/m.diff / diff --cc tests/test_hollow_chores.py / inde
 - GOT   iddle; so does the glass) /  +  // one case: the unit at (ux, uz) about her, facing her; each frame's hands given to see /  +  const go = (caste, job, T0, p, ux, uz, frames, see) => { /  +    const yaw = Math.atan2(ux, uz), sn = Math.sin(yaw), cs = Math.cos(yaw), k 
@@ -107,3 +89,6 @@ the hands as drawn, and nothing else comes into them meanwhile; no floor unde
 for t in client_state weapon_client androids_client placement; do $H wp26 light 900 tests/test_$t.py & done
 $H wp26 light 900 tests/test_hollow_people.py --no-browser & wait) 2>&1 | grep "rc="
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp26; git diff 98707d57 HEAD~1 -- web/js/hollow/fx.js | cat; git diff factory-next HEAD -- web/js/hollow/fx.js | cat; ls /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26-rv2 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26-rv2/probes 2>/dev/null
+- GOT   -rw-r--r-- 1 root root  42402 Dec 23 23:52 tests/test_androids.py / -rw-r--r-- 1 root root  21711 Dec 23 23:52 tests/test_androids_client.py / -rw-r--r-- 1 root root  70269 Dec 23 12:53 tests/test_culture_clothing.py / -rw-r--r-- 1 root root 199086 Dec 23 23:52 test
+- GOT   Exit code 2 / diff --git a/web/js/hollow/fx.js b/web/js/hollow/fx.js / index 3e35ecb3..6b477c27 100644 / --- a/web/js/hollow/fx.js / +++ b/web/js/hollow/fx.js / @@ -306,6 +306,8 @@ const LM_R = 220;               // the landmarks: heard from the nearest v2 hive /  const L
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
