@@ -26,7 +26,7 @@ import { feedOf, inHand, reloadAt, reloadSounds, trips } from './reload.js';
 import { ammoSpec, ammoMesh } from './ammo.js';
 import { solveArm, swivel } from './ik.js';
 import { hold, holdName, kindOf, measures, newHold, copyHold, clearHold, mixHold, INFIST, LONG, HEAVY, PISTOL, TW, BOW, SD, PW, LX, LZ, RX, RZ, DROP, FEET, NOD, LOOK, COCK, SHR, EYES, IN, LY, RY, NB } from './holds.js';
-import { Strike, strikeFor } from './strikes.js';
+import { Strike, strikeFor, BARE } from './strikes.js';
 import { Act } from './handling.js';
 import { footOf, legTo } from '../gait.js';
 
@@ -250,7 +250,8 @@ export class NpcArms {
       if (S.go < 0) S.strike(o.hit !== false); else S.hit = o.hit !== false;
       return S.until();
     }
-    const nm = o.name || strikeFor(kind, a, o.part), N = new Strike(nm, o.wind || 0.12, kind, !!o.wind && o.auto !== false);
+    // (what is in their hand by the server's account may not be there to be seen yet: it is a blow of their fists till it is)
+    const nm = this.w || BARE.has(o.name) ? o.name || strikeFor(kind, a, o.part) : strikeFor('none', null, o.part), N = new Strike(nm, o.wind || 0.12, kind, !!o.wind && o.auto !== false);
     N.told = !o.wind || !!o.sure; if (o.sure) N.hit = true; if (o.wall) { N.on = 1; N.wall = true; } N.parry = !!o.parry; N.where = o.where || null; N.n = this.nSwing = (this.nSwing || 0) + 1;
     N.from = this._asHold(newHold());
     this.swing = N; this.act = null;
