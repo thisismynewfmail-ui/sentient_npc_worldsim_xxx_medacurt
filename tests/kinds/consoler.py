@@ -80,8 +80,8 @@ const T3 = (await import('./js/hollow/biomech.js')).V3([0, 0, 0]).constructor, P
 (await import('./js/reg.js')).setReg({ clothes: {} });
 const { DeviceVisuals, kindMeta } = await import('./js/hollow/devices.js');
 await import('./js/hollow/poses_all.js');
-const THREE = await import(DATA.three), H = 128, Y = 40, X = 8, idx = ((X << 4) | X) * H, M = kindMeta('consoler');
-const chunk = { cx: 0, cz: 0, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} };
+const THREE = await import(DATA.three), H = 192, Y = 40, X = 8, idx = ((X << 4) | X) * H, M = kindMeta('consoler');
+const chunk = { cx: 0, cz: 0, H, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} };
 for (let i = 0; i < 256; i++) chunk.ids[i * H + Y - 1] = 1;
 const tile = { type: 'hdev', kind: 'consoler', dev: 'h1:consoler:1', v: 1, f: 0, occ: ['w0'], pw: 0.9, st: M.demo.st, cfg: {} };
 chunk.ids[idx + Y] = 2; chunk.tiles[String(idx + Y)] = tile;
