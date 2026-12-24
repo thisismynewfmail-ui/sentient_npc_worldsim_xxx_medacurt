@@ -109,11 +109,17 @@ export class AndroidFace {
     const P = this.P, f = KINDS[this.kind] || (this.kind.startsWith('l_') ? KINDS.l_visorbox : this.kind.startsWith('b_') ? KINDS.b_glass : KINDS.fem_mask);
     this.hl = [];
     f.call(this, P, this.c, this.cur);
-    this.wear(P);
+    this.wear(P); if (this.blind) this.sockets(P);
     if (this.stat) for (let i = 0; i < 5; i++) { const y = Math.floor(this.r() * N), h = 1 + Math.floor(this.r() * 3), dx = Math.floor((this.r() - 0.5) * 14); this.shift(y, h, dx); }
     this.tex.needsUpdate = true;
   }
   shift(y, h, dx) { const d = this.P.d, row = new Uint8Array(N * 4); for (let j = y; j < Math.min(N, y + h); j++) { row.set(d.subarray(j * N * 4, (j + 1) * N * 4)); for (let x = 4; x < N - 4; x++) { const s = clamp(x - dx, 4, N - 5); for (let k = 0; k < 4; k++) d[(j * N + x) * 4 + k] = row[s * 4 + k]; } } }
+
+  // the lenses have been taken out (the Oculist of a reclamation works): two holes, their rims, a wire or two of what they were fastened to
+  sockets(P) {
+    const doll = this.kind === 'doll', ex = doll ? 14.88 : 13.5, ey = doll ? 31.6 : this.kind.startsWith('fem_') ? 27.5 : 25, r = seeded(this.S.seed + 13), W = [[150, 52, 38], [196, 170, 84], [52, 88, 150], [120, 116, 108]];
+    for (const s of [-1, 1]) { const x = 32 + s * ex; P.oval(x, ey, doll ? 11 : 8.4, doll ? 11.6 : 7.4, [58, 52, 48], 1, 0); P.oval(x, ey, doll ? 9.4 : 7, doll ? 10 : 6, [7, 6, 8], 1, 0); for (let i = 0; i < 3; i++) { const c = W[Math.floor(r() * 4)], a = x + (r() - 0.5) * 7, b = ey + (r() - 0.5) * 5, y2 = b + 5 + r() * 9; P.line(a, b, a + (r() - 0.5) * 7, y2, 1.1, c, 1, 0); P.px(Math.round(a + (r() - 0.5) * 2), Math.round(y2), [210, 190, 150], 1, 0); } }
+  }
 
   // what the years have done to it (on faces that are a face: a screen has its own way of failing)
   wear(P) {

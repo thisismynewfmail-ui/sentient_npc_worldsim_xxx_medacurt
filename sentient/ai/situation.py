@@ -38,6 +38,7 @@ import random
 from ..core.rng import clamp
 from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 from ..world import blocks as B
+from ..world.chunk import H
 from . import nav
 from . import display_lines as DL         # the realisation of someone held in a Display Stand's field (sim/display.py)
 
@@ -186,7 +187,7 @@ def analyse(world, reg):
     open_ = 0
     for (x, y, z) in sample:
         sky = True
-        for yy in range(y + 2, min(127, y + 26)):
+        for yy in range(y + 2, min(H - 1, y + 26)):
             v = world.get(x, yy, z)
             if v and B.OPAQUE[v]:
                 sky = False

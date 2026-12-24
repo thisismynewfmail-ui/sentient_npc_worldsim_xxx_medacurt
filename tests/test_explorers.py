@@ -803,17 +803,27 @@ def main():
             st_home["road_plans"].insert(0, rp)          # (the builders work one road at a time: this one first)
             p.pos = [tgt[0] - math.cos(ang) * 30, p.pos[1], tgt[1] - math.sin(ang) * 30]
             load_around(w, p.pos[0], p.pos[2], 4)
-            st_home["road_t"] = s.clock.t
-            s.clock.t += 50.0 * 8
-            X._build_roads()
+            RW_ = getattr(s, "roadworks", None)
+            g4_ = RW_ is not None and RW_.enabled             # (generation 4: laid out over the land and built by gangs, sim/roadworks.py)
+            if g4_:
+                RW_.finish(60)
+                m_ = rp["c"][len(rp["c"]) // 2]
+                p.pos = [m_[0] + 0.5, p.pos[1], m_[1] + 0.5]
+                load_around(w, p.pos[0], p.pos[2], 4)
+                RW_.advance(home, rp, len(rp["c"]) * 0.8)
+            else:
+                st_home["road_t"] = s.clock.t
+                s.clock.t += 50.0 * 8
+                X._build_roads()
             laid = rp["built"]
             mat = B.bid(rp["mat"])
             n_laid = 0
             tops_ = {}
-            for (dd, x, z) in [c for cells in X._road_index(rp).values() for c in cells]:
+            for (dd, x, z) in ([(c[0], c[1], c[2]) for cells in RW_.cells(rp).values() for c in cells if c[4] == 0] if g4_ else
+                               [c for cells in X._road_index(rp).values() for c in cells]):
                 if dd < laid and w.get_chunk(x >> 4, z >> 4) is not None:
                     top = w.surface_y(x, z)
-                    if top and w.get(x, top, z) == mat:
+                    if top and w.get(x, top, z) in (mat, B.STEP_OF.get(mat)):
                         n_laid += 1
                     elif top:
                         nm_ = B.BLOCKS[w.get(x, top, z)]["name"]
@@ -1024,7 +1034,7 @@ def main():
         keep = {eid: {"state": e_["state"], "members": list(e_["members"]), "packs": packs(s, e_), "found": [d["key"] for d in e_["found"]],
                       "ri": e_.get("ri"), "goal": e_["goal"].get("key"), "away": e_.get("away")} for eid, e_ in X.exps.items()}
         known_before = {tid: sorted(g["known"]) for tid, g in X.guilds.items()}
-        trail_before = len(X.trail)
+        trail_before = set(X.trail)
         plans_before = {tid: len(st.get("road_plans", [])) for tid, st in s.townreg.state.items()}
         # (someone marked as out on an expedition that no longer exists - a lost file, say - must not stay in limbo)
         orphan = next((nid for nid, sm in idx.items() if sm.get("alive") and not sm.get("exp") and nid not in s.npcs.active), None)
@@ -1057,7 +1067,9 @@ def main():
         check(all(idx[m_].get("exp") == eid for eid, k_ in keep.items() if k_["away"] for m_ in k_["members"] if m_ in idx),
               "people away on an expedition are still away")
         check({tid: sorted(g["known"]) for tid, g in X.guilds.items()} == known_before, "the guilds remember what they know")
-        check(abs(len(X.trail) - trail_before) <= 2 and len(X.trail) > 0, "the trail field is kept (%d cells)" % len(X.trail))
+        # (whoever is on the road goes on laying it: what was there is what must still be there)
+        check(len(trail_before - set(X.trail)) <= 2 and len(X.trail) > 0, "the trail field is kept (%d cells of %d gone, %d there now)" % (
+            len(trail_before - set(X.trail)), len(trail_before), len(X.trail)))
         check({tid: len(st.get("road_plans", [])) for tid, st in s.townreg.state.items()} == plans_before, "road plans are kept with the towns")
         check(orphan is None or not idx[orphan].get("exp"), "someone marked as out with an expedition that is gone is home again (%s)" % (
             idx[orphan]["name"] if orphan else None))
