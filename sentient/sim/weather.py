@@ -35,6 +35,7 @@ from array import array
 from collections import deque
 
 from ..core.noise import Perlin
+from ..core import turns as TURNS
 from ..core.rng import hash64, clamp
 from ..persist import writer
 from ..world import blocks as B
@@ -236,7 +237,7 @@ class Weather:
         self.frost = [0.0] * (G * G)      # how long and hard it has been freezing (ice on still water)
         self.masses = []
         self.cyclones = []
-        self.timer = 0.0
+        self.timer = TURNS.start(0.6)            # (core/turns.py: not in the step everybody else falls due in)
         self.lightning = []
         self.snow_timer = 0.0
         self.override = None          # admin forced weather {"kind": "clear"/"rain"/"storm"/"snow"/"blizzard"/"fog"/"overcast", "until": t}
@@ -607,11 +608,21 @@ class Weather:
         x, y, z = int(math.floor(pos[0])), int(math.floor(pos[1])), int(math.floor(pos[2]))
         sheltered = False
         w = self.s.world
-        for yy in range(y + 2, min(H - 1, y + 24)):
-            v = w.get(x, yy, z)
-            if v and ROOF[v]:
-                sheltered = True
-                break
+        c = w.chunks.get((x >> 4, z >> 4)) if getattr(w, "is_grid", False) and y >= -2 else None
+        if c is not None:
+            base = (((x & 15) << 4) | (z & 15)) * H       # (straight up the column: asked for everybody, every tick)
+            over = c.ids[base + y + 2:base + min(H - 1, y + 24)] if y + 2 < H - 1 else ()
+            if any(over):
+                for v in over:
+                    if v and ROOF[v]:
+                        sheltered = True
+                        break
+        else:
+            for yy in range(y + 2, min(H - 1, y + 24)):
+                v = w.get(x, yy, z)
+                if v and ROOF[v]:
+                    sheltered = True
+                    break
         if not sheltered and not bare and self.covers:
             sheltered = any(abs(pos[0] - q[0]) < q[3] and abs(pos[2] - q[2]) < q[3] and abs(pos[1] - q[1]) < 2.4 for q in self.covers)
         raining = st["kind"] in ("rain", "sleet") and not sheltered

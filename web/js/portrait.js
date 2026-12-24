@@ -20,6 +20,7 @@ import * as THREE from 'three';
 import { HumanModel } from './models.js';
 import { PERSON_LIGHT } from './person.js';
 import { lerp } from './util.js';
+import { keepPrograms } from './shaders.js';
 
 const STUDIO = { dir: new THREE.Vector3(-0.42, 0.78, 0.46).normalize(), sun: new THREE.Color(1.0, 0.95, 0.88), amb: new THREE.Color(0.82, 0.86, 0.96), direct: 0.72 };
 const SAVED = { dir: new THREE.Vector3(), sun: new THREE.Color(), amb: new THREE.Color(), direct: 0 };
@@ -167,6 +168,7 @@ export class Portrait {
     renderer.setScissorTest(true);
     studioOn();
     try { renderer.render(this.scene, this.camera); } finally { studioOff(); }
+    keepPrograms(renderer);
     renderer.setScissorTest(false);
     this.ctx.clearRect(0, 0, w, hgt);
     this.ctx.drawImage(canvas, 0, SH - hgt, w, hgt, 0, 0, w, hgt);

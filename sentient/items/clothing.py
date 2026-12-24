@@ -1016,8 +1016,19 @@ def garment(template, rng, q=1, color=None, gender=None):
             "name": t["name"], "seed": rng.randint(0, 2 ** 30)}
 
 
+_TEMPLATES = {}                  # "cloth:<template>" -> that template (looked up for every garment of everybody, several times a tick)
+
+
 def template_of(inst):
-    return CLOTHES.get(inst["k"].split(":", 1)[1]) if inst and inst.get("k", "").startswith("cloth:") else None
+    if not inst:
+        return None
+    k = inst.get("k", "")
+    t = _TEMPLATES.get(k)
+    if t is None and k.startswith("cloth:"):
+        t = CLOTHES.get(k.split(":", 1)[1])
+        if t is not None:
+            _TEMPLATES[k] = t
+    return t
 
 
 def degrade_on_trade(inst):
@@ -1067,11 +1078,19 @@ def outfit_formality(outfit):
 UNDERWEAR_BARE = {"pelvis": 0.6, "buttocks": 0.6, "chest": 0.5}
 
 
+_EXPOSED = {"chest": 0.22, "pelvis": 0.3, "buttocks": 0.18, "abdomen": 0.06, "thighs": 0.08, "back": 0.04, "feet": 0.04,
+            "upper_arms": 0.02, "shins": 0.03, "neck": 0.01, "forearms": 0.02}
+_MODESTY = {}                    # what is worn, by kind -> what modesty_state says of it (it depends on nothing else)
+
+
 def modesty_state(outfit):
     """0 = fully dressed .. 1 = nothing on.  Weighted by what a public setting expects to be covered; standing about in
     nothing but underwear counts for a good deal more than an inch of bare skin."""
-    weights = {"chest": 0.22, "pelvis": 0.3, "buttocks": 0.18, "abdomen": 0.06, "thighs": 0.08, "back": 0.04, "feet": 0.04,
-               "upper_arms": 0.02, "shins": 0.03, "neck": 0.01, "forearms": 0.02}
+    key = tuple([inst.get("k") if inst else None for inst in outfit.values()]) if outfit else ()
+    got = _MODESTY.get(key)
+    if got is not None:
+        return got
+    weights = _EXPOSED
     outer, inner = set(), set()
     for slot, inst in (outfit or {}).items():
         t = template_of(inst)
@@ -1089,7 +1108,11 @@ def modesty_state(outfit):
         if r in outer:
             continue
         exposed += w * (UNDERWEAR_BARE.get(r, 0.0) if r in inner else 1.0)
-    return round(clamp(exposed / sum(weights.values())), 3)
+    got = round(clamp(exposed / sum(weights.values())), 3)
+    if len(_MODESTY) > 4000:
+        _MODESTY.clear()
+    _MODESTY[key] = got
+    return got
 
 
 # Peoples with a dress code of their own.  The older peoples only frown on another people's clothes (-3 in the scoring);

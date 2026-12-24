@@ -46,8 +46,11 @@ def untracked(cause):
 
 
 class World:
+    is_grid = True                   # its blocks lie in chunks, whole columns at a time (ai/nav._overlaps, ai/perception read them there)
+
     def __init__(self, save_dir, seed, wm, towns, workers=None, use_processes=True):
         self.nav_cache = {}          # (cx, cz) -> {(x, y, z): node_ok result}
+        self.nav_moves = {}          # (cx, cz) -> {(x, y, z): (height, how, the ways out of that cell)} (ai/nav.moves_from)
         self.save_dir = save_dir
         self.chunk_dir = os.path.join(save_dir, "chunks")
         os.makedirs(self.chunk_dir, exist_ok=True)
@@ -230,11 +233,23 @@ class World:
                 if d:
                     for yy in range(y - 3, y + 2):
                         d.pop((xx, yy, zz), None)
+        # ... and the ways out of a cell: a step farther every way (a neighbour's floor, the room over it, a fence beside it)
+        mv = getattr(self, "nav_moves", None)
+        if mv:
+            for xx in range(x - 2, x + 3):
+                for zz in range(z - 2, z + 3):
+                    d = mv.get((xx >> 4, zz >> 4))
+                    if d:
+                        for yy in range(y - 6, y + 6):
+                            d.pop((xx, yy, zz), None)
 
     def nav_invalidate_chunk(self, cx, cz):
+        mv = getattr(self, "nav_moves", None)
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1):
                 self.nav_cache.pop((cx + dx, cz + dz), None)
+                if mv:
+                    mv.pop((cx + dx, cz + dz), None)
 
     def get_chunk(self, cx, cz):
         return self.chunks.get((cx, cz))
@@ -412,8 +427,13 @@ class World:
                         break
                 if far:
                     drop.append(key)
+        mv = getattr(self, "nav_moves", None)
         for key in drop:
             self.nav_cache.pop(key, None)
+            if mv:
+                for dx in (-1, 0, 1):
+                    for dz in (-1, 0, 1):
+                        mv.pop((key[0] + dx, key[1] + dz), None)       # (no way on into it any more, from beside it either)
         for key in drop:
             c = self.chunks.get(key)
             if c is None:

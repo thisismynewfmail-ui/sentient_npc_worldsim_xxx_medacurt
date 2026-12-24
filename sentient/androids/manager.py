@@ -20,6 +20,7 @@ import random
 
 from ..ai import nav
 from ..core import errors
+from ..core import turns as TURNS
 from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..persist import writer
@@ -60,7 +61,8 @@ class AndroidManager:
         self.by_chunk = {}                    # (cx, cz) -> [plants waiting for their ground: {"x", "z", "k", "f", "aid", "own", "posts"}]
         self.towns = {}                       # town id -> {"n": how many, "t": when}
         self.open = None                      # the android window open at the player: {"id", "t"}
-        self.timer = self.t2 = 0.0
+        self.timer, self.t2 = TURNS.start(0.75), TURNS.start(0.2)       # (core/turns.py: not in the step the people are seen to in)
+        self.rounds = []             # what is due of the things seen to every second
         self.box_t = {}
         self.counts = {"picked": 0, "kicked": 0, "mounted": 0, "fitted": 0, "taken": 0}
         self._bins = {}                       # (x, y, z) -> signature of what a bin shows, for browsers
@@ -1041,12 +1043,16 @@ class AndroidManager:
             errors.report("androids: carried and kicked")
         if self.timer >= 1.0:
             self.timer = 0.0
-            for what, fn in (("where every head is", lambda: self.reconcile(now)), ("bringing androids into the world", self._activate),
-                             ("a town's androids", self._people_towns), ("bins", self._bins_step), ("what runs out of them", lambda: self._drip(now))):
-                try:
-                    fn()
-                except Exception:
-                    errors.report("androids: " + what)
+            self.rounds += [("where every head is", lambda: self.reconcile(self.now())), ("bringing androids into the world", self._activate),
+                            ("a town's androids", self._people_towns), ("bins", self._bins_step), ("what runs out of them", lambda: self._drip(self.now()))]
+        while self.rounds:
+            what, fn = self.rounds.pop(0)
+            try:
+                fn()
+            except Exception:
+                errors.report("androids: " + what)
+            if TURNS.few(dt):
+                break                                                        # (one of them a step)
         if self.t2 >= 0.5:
             self.t2 = 0.0
             try:
@@ -1080,16 +1086,15 @@ class AndroidManager:
                     things += 1
                 else:
                     whole += 1
+        px, pz, index, active = p.pos[0], p.pos[2], mgr.index, mgr.active
         for aid in self.ids:
-            if aid in mgr.active:
+            sm = index.get(aid)
+            pos = sm.get("pos") if sm is not None else None
+            if not pos or not -WAKE_R < pos[0] - px < WAKE_R:         # (thousands of them in the world, a few dozen of them here)
                 continue
-            sm = mgr.index.get(aid)
-            if sm is None or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
+            if aid in active or not sm.get("alive") or sm.get("state") == "capsule" or sm.get("unlaid"):
                 continue
-            pos = sm.get("pos")
-            if not pos:
-                continue
-            d = math.hypot(pos[0] - p.pos[0], pos[2] - p.pos[2])
+            d = math.hypot(pos[0] - px, pos[2] - pz)
             if d < WAKE_R:
                 near.append((d, aid, bool(sm.get("thing"))))
         near.sort()
@@ -1270,6 +1275,9 @@ class AndroidManager:
         blind = n.ad.get("dark") or n.ad.get("carried") == "box" or n.tilt[0] > 1.0 or bool(n.ad.get("blind"))
         if now >= n.next_perceive:
             n.next_perceive = now + 1.0
+            if n.moment is None:
+                n.moment = mgr._moment(n)
+                n.next_perceive += n.moment % 1.0          # (not all of the heads on a shelf at once: npcs._moment)
             if blind:
                 n.percepts, n.d["aware"] = [], {}
             else:

@@ -17,6 +17,7 @@ whoever gets to it first.
 import math
 import random
 
+from ..core import turns as TURNS
 from ..core.rng import hash64
 from ..items import items as I
 from ..world import blocks as B
@@ -113,6 +114,7 @@ class Place:
         self.at = tuple(at) if at else None
         self.spots, self.by = [], {}
         self.read_t, self.dirty, self.whole = -1e9, True, False
+        self.lead = TURNS.start(hash64(key, "turn") % 100 * 0.15)                         # (s) read again this much sooner: not all of them in one step
         self.claims, self.bad = {}, {}                                                   # spot id -> (who, until);  spot id -> not before
         self.visits = {}                                                                 # who -> {"t": since, "seen": last, "g": greeted, "r": recommended to}
         self.using = {}                                                                  # who -> [what of theirs will be left, for how long, where]
@@ -212,7 +214,7 @@ class Place:
 
     def fresh(self, now):
         """Read again if anything has changed, or it has been a while."""
-        if self.dirty and now - self.read_t > 1.0 or now - self.read_t > RESCAN or not self.whole and now - self.read_t > 5.0 or now < self.read_t:
+        if self.dirty and now - self.read_t > 1.0 or now - self.read_t > RESCAN - self.lead or not self.whole and now - self.read_t > 5.0 or now < self.read_t:
             if self.dirty:
                 for s in self.spots:
                     s.pop("s", None) if s["k"] != "floor" else None
@@ -447,7 +449,7 @@ class Places:
         self.all = {}
         self.saved = {}
         self.t = 0.0
-        self.acc = 0.0
+        self.acc = TURNS.start(0.5)
 
     def to_json(self):
         now = self.s.clock.t

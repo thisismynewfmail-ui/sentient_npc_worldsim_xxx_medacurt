@@ -98,7 +98,7 @@ export class Environment {
       vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
     });
     this.sky = new THREE.Mesh(skyGeo, this.skyMat);
-    this.sky.renderOrder = -10;
+    this.sky.renderOrder = 9;             // (the last of what is solid: it lies as far off as there is, so only what nothing stands before is worked out)
     this.sky.frustumCulled = false;
     scene.add(this.sky);
     // ---- sun and moon (blocky squares, like everything else), with soft halos

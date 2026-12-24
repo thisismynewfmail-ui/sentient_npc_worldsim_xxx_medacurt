@@ -36,6 +36,7 @@ class Plant:
         self.lay, self.pl = layout, placed
         self.c, self.n = {}, 0
         self.e = {k: [] for k in layout.ed}
+        self._big = {}               # aid -> ((how often its record was written, alive, what it is), is it big) (big)
         self.st = {k: self._new(k) for k in layout.st}
         self.run, self.off_by, self.off_t = True, None, 0.0
         self.policy = dict(POLICY)
@@ -95,6 +96,19 @@ class Plant:
 
     def big(self, c):
         """A body with limbs on it: it hangs, and it is long."""
+        aid, mgr = c.get("aid"), self.m.mgr
+        if not aid or aid in mgr.active or c["k"] == "part":
+            return self._is_big(c)
+        # (only in the books: what they say of its shape is read once, not from the disk every tick it lies on a belt)
+        v = (mgr.rec_v.get(aid, 0), bool((mgr.index.get(aid) or {}).get("alive")))
+        got = self._big.get(aid)
+        if got is None or got[0] != v:
+            if len(self._big) > 400:
+                self._big.clear()
+            got = self._big[aid] = (v, self._is_big(c))
+        return got[1]
+
+    def _is_big(self, c):
         w = self.who(c)
         t = w.torso if w else c.get("part") if c["k"] == "part" and c["part"]["s"] == "torso" else None
         return bool(t) and (bool((t.get("on") or {})) or not P.has_legs(t))
@@ -649,14 +663,14 @@ class Plant:
     def pods(self):
         """The shop's own places to stand that nobody is standing in."""
         e = self.entry
-        if not e:
+        free = [(a, (a["p"][0] + 0.5, a["p"][1], a["p"][2] + 0.5)) for a in (e.get("anchors", ()) if e else ()) if a.get("mk") == "android_pod"]
+        if not free:
             return []
-        took = []
-        for aid in self.m.ids:
-            sm = self.m.mgr.index.get(aid) or {}
-            if sm.get("pos"):
-                took.append(sm["pos"])
-        return [a for a in e.get("anchors", ()) if a.get("mk") == "android_pod" and not any(math.dist(q, (a["p"][0] + 0.5, a["p"][1], a["p"][2] + 0.5)) < 1.0 for q in took)]
+        x0, x1 = min(q[0] for _, q in free) - 1.0, max(q[0] for _, q in free) + 1.0
+        z0, z1 = min(q[2] for _, q in free) - 1.0, max(q[2] for _, q in free) + 1.0
+        # (thousands of them in the world, a handful anywhere near this shop)
+        took = [p for sm in map(self.m.mgr.index.get, self.m.ids) if sm and (p := sm.get("pos")) and x0 <= p[0] <= x1 and z0 <= p[2] <= z1]
+        return [a for a, q in free if not any(math.dist(p, q) < 1.0 for p in took)]
 
     # ------------------------------------------------------------------ the stack stands on something
     def block(self, bay, on):

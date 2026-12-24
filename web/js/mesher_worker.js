@@ -54,6 +54,28 @@ function buildTables() {
   }
 }
 
+// Which parts of the chunk are what the page has of them already: those are not sent (a door somebody opens is one part in eight - and the
+// walls, the ground and the furniture of the whole chunk went to the graphics card anew with it, every time).  sum: of every part, for next time
+function sameAsBefore(out, have) {
+  out.sum = {}; out.same = null;
+  for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) {
+    const d = out[k];
+    if (!d) continue;
+    let a = 0x811c9dc5, b = 0x1b873593, n = 0;
+    for (const key of Object.keys(d).sort()) {
+      const v = d[key];
+      if (!v || !v.buffer) { n += Number(v) || 0; continue; }
+      const w = v.byteLength >> 2, q = v.byteOffset % 4 === 0 ? new Uint32Array(v.buffer, v.byteOffset, w) : null;
+      if (q) for (let i = 0; i < w; i++) { a = Math.imul(a ^ q[i], 0x01000193); b = Math.imul((b ^ q[i]) + ((b << 13) | (b >>> 19)), 0x85ebca6b | 1); }
+      const t = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
+      for (let i = q ? w * 4 : 0; i < t.length; i++) { a = Math.imul(a ^ t[i], 0x01000193); b = Math.imul(b ^ t[i], 0x5bd1e995); }
+      n += v.byteLength;
+    }
+    const sum = out.sum[k] = (a >>> 0).toString(36) + ',' + (b >>> 0).toString(36) + ',' + n;
+    if (have[k] === sum) { (out.same || (out.same = {}))[k] = d.idx.length; out[k] = null; }
+  }
+}
+
 self.onmessage = (ev) => {
   const m = ev.data;
   if (m.type === 'init') {
@@ -74,6 +96,7 @@ self.onmessage = (ev) => {
   if (m.type === 'mesh') {
     try {
       const out = meshChunk(m);
+      sameAsBefore(out, m.have || {});
       const transfer = [];
       for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
       transfer.push(out.light.buffer);

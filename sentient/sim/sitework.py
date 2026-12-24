@@ -56,8 +56,8 @@ def survey(reg, tid, proj):
     if y is None:
         y = proj["y"] = reg.project_y(tid, proj)
     plot = proj["plot"]
-    from ..build.city_engine import plan_town
-    streets = plan_town(reg.town(tid), reg.s.seed)["streets"]
+    from ..build.city_engine import kept_plan
+    streets = kept_plan(reg.town(tid), reg.s.seed)["streets"]
     trees, cols = [], []
     for x in range(a[0], a[2] + 1):
         for z in range(a[1], a[3] + 1):

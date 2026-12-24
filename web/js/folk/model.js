@@ -32,6 +32,7 @@ import { Chains } from './chains.js';
 import { Gaze } from './gaze.js';
 import { Ways } from './ways.js';
 import { handPose } from './hands.js';
+import { settle, settled, renew } from '../matrices.js';
 
 const shapeOf = (inst) => (inst && inst.shape) || (templ(inst) || {}).shape || {};
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion();
@@ -43,7 +44,12 @@ export class PersonModel extends HumanModel {
 
   _joint(name, parent, x, y, z) { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; }
 
-  build(app) {
+  build(app) { this._no = (this._no || 0) + 1; for (const q of this._make(app)) void q; }
+  // ... a piece at a time (HumanModel.begin); not gone on with once somebody has built it anew in one go, or it is gone
+  *stages(app) { const no = this._no = (this._no || 0) + 1; for (const q of this._make(app)) { yield q; if (this.gone || this._no !== no) return; } }
+
+  // (yield: here it may be left for the next frame. Everything about a body in the making is in C and in this)
+  *_make(app) {
     // (looked at without some of it; wearing a skin file: suit.js - which may still be on its way here)
     const whole = app; app = layered(app); const sf = app.skinfile ? skinFile(app.skinfile, () => { if (this.group && !this.gone && this.whole === whole) this.build(whole); }) : null; if (sf) app = asShown(sf, app); this.whole = whole;
     this._dropTools(); this.toolMesh = null; this.toolKey = null; this._freeBody();
@@ -67,28 +73,30 @@ export class PersonModel extends HumanModel {
     j.gripTip = this._joint('gripTip', j.elbowR, 0, -B.lowerArm - 0.4, -0.3);
     // ---- the skin, and what is worn on it
     const P = C.prof = profiles(B), o = C.o;
-    C.shapeOf = shapeOf;
+    C.shapeOf = shapeOf; yield 'joints';
     underskin(C);
     const under = new Uint8ClampedArray(C.P.d);                       // (bare, before anything is painted over it: weapons/marks.js)
+    yield 'skin';
     if (sf) {
       const on = worn(app); C.o = {}; smallclothes(C, shapeOf); C.hat = sf.hat && on.hat && !sf.own ? { style: 'beanie' } : null; C.cut = {}; C.kid = B.grow < 0.6;
-      figure(C.S, P, C.L, B, C); suit(C, sf, on); if (!headdress(C, sf, on) && on.hair) hair(C); else C.hr = C.hr || { v: 0.2, cover: 0, m: 1 };
+      figure(C.S, P, C.L, B, C); yield 'figure'; suit(C, sf, on); yield 'suit'; if (!headdress(C, sf, on) && on.hair) hair(C); else C.hr = C.hr || { v: 0.2, cover: 0, m: 1 };
     } else {
       smallclothes(C, shapeOf); if (o.feet_inner) hosiery(C, o.feet_inner, shapeOf(o.feet_inner));
       C.hat = o.hat ? shapeOf(o.hat) : null;
-      figure(C.S, P, C.L, B, C);
-      wear(C); hair(C); if (o.hat) hat(C, o.hat, C.hat); if (o.face) faceWear(C, o.face, shapeOf(o.face)); adorn(C);
+      yield 'linen'; figure(C.S, P, C.L, B, C); yield 'figure';
+      yield* wear(C); hair(C); yield 'hair'; if (o.hat) hat(C, o.hat, C.hat); if (o.face) faceWear(C, o.face, shapeOf(o.face)); adorn(C);
     }
+    yield 'adorned';
     // ---- the atlas
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = AT;
     canvas.getContext('2d').putImageData(new ImageData(C.P.d, AT, AT), 0, 0);
     const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace; texture.magFilter = texture.minFilter = THREE.NearestFilter; texture.generateMipmaps = false;
     this.skin = { canvas, texture, pieces: C.pieces, info: C.info, layout: C.L, under };
-    this.face = new FolkFace(app, C, this);
+    yield 'atlas'; this.face = new FolkFace(app, C, this); yield 'face';
     // ---- one mesh on the bones
     const mat = this.mat = folkMaterial({ map: texture }), faceMat = this.faceMat = folkMaterial({ map: this.face.tex, alphaTest: 0 });
     this.materials = [mat, faceMat];
-    const mesh = this.body = new THREE.SkinnedMesh(C.S.build(), [mat, faceMat]);
+    const geo = C.S.build(); yield 'mesh'; const mesh = this.body = new THREE.SkinnedMesh(geo, [mat, faceMat]);
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, B.total * 0.5, 0), B.total * 1.4);
     this.skeleton = new THREE.Skeleton(C.list, C.list.map((_, i) => { const a = [...C.bones.values()].find((b) => b.i === i).at; return new THREE.Matrix4().makeTranslation(-a[0], -a[1], -a[2]); }));
     root.add(mesh); mesh.bind(this.skeleton, new THREE.Matrix4());
@@ -117,6 +125,8 @@ export class PersonModel extends HumanModel {
     for (const k of this.skirts || []) k.dispose();
   }
   dispose() { this.gone = true; this._freeBody(); super.dispose(); }
+  // seen again after a while (entities.js keeps the bodies of those who have gone from view): nothing of where they were then
+  back() { this._yaw = undefined; this.yawV = 0; this.ways.y = null; this.ways.vy = 0; this.ways.air = 0; this.chains.reset(); for (const k of this.skirts) k.last = null; if (this.fall) this.fall.stop(); }
 
   // ------------------------------------------------------------------------------------------------- each frame
   update(dt, s, ctx = {}) {
@@ -126,9 +136,11 @@ export class PersonModel extends HumanModel {
     const near = !ctx.far;
     this.ways.after(dt, s, ctx);
     handPose(this, dt, s);
-    this.group.updateWorldMatrix(true, false); this.root.updateWorldMatrix(false, true);
-    if (near) { const g = this.gaze.step(dt, s, ctx); this.face.show(dt, g); }
+    // every joint where it is now - once: the renderer has nothing to work out for this body after this (matrices.js)
+    const g = this.group; g.updateWorldMatrix(true, false); settle(g);
+    if (near) { const z = this.gaze.step(dt, s, ctx); if (this.face.show(dt, z)) settle(this.j.head); }          // (the lids and the brows have moved)
     this.chains.step(dt, s, ctx); for (const k of this.skirts) k.step(dt, s, this, ctx);
+    settled(g);
   }
 
   // where they are looking, as they are drawn: from between the eyes, along both of them (the vision cone of F7: debug.js) -> {at, yaw, pitch}
@@ -184,7 +196,7 @@ export class PersonModel extends HumanModel {
     return (this._hit = L);
   }
   _ray(origin, dir) {
-    this.group.updateMatrixWorld(true);
+    renew(this.group);
     let best = null; const o = _v, d = _v2;
     for (const b of this._boxes()) {
       _m.copy(this.j[b.j].matrixWorld).invert(); o.copy(origin).applyMatrix4(_m); d.copy(origin).add(dir).applyMatrix4(_m).sub(o);
@@ -213,7 +225,7 @@ export class PersonModel extends HumanModel {
   partPoint(part) {
     if (!this.j) return null;
     const J = { neck: 'head', back: 'chest', buttocks: 'hips' }, sd = part[0] === 'l' ? 'L' : 'R', jn = /hand$/.test(part) ? 'hand' + sd : /foot$/.test(part) ? 'ankle' + sd : null;
-    this.group.updateMatrixWorld(true);
+    renew(this.group);
     if (jn) return this.j[jn].localToWorld(new THREE.Vector3(0, jn[0] === 'h' ? -0.7 : 0.6, jn[0] === 'h' ? 0 : -0.8));
     const b = this._boxes().find((q) => q.part === part || q.j === J[part]) || this._boxes()[1];
     return this.j[b.j].localToWorld(new THREE.Vector3(b.c[0], part === 'neck' ? 0 : b.c[1], b.c[2]));
