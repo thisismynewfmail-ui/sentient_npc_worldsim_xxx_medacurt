@@ -471,8 +471,9 @@ def arg_for(rng, ao, junk=False):
     return None
 
 
-def act(W, conn, dev, verb, place, ao, arg, rid):
-    """One act as the browser sends it: a tap, or down - the hold's time - up."""
+def act(W, conn, dev, verb, place, ao, arg, rid, at=None):
+    """One act as the browser sends it: a tap, or down - the hold's time - up.  at("down") is called when the key is down,
+    at("up") when it has been held long enough and is about to come up: the clock has moved between the two."""
     H = W.H
     base = {"t": "hdev_act", "pos": list(dev["a"]), "a": verb, "slot": place, "rid": rid}
     if arg is not None:
@@ -481,8 +482,12 @@ def act(W, conn, dev, verb, place, ao, arg, rid):
         r = go(W, conn, ph="down", **base)
         if r is None or r.get("code") != "holding":
             return r
+        if at is not None:
+            at("down")
         H.s.tick_n += int(math.ceil(ao.hold / 0.05)) + 2
         H.s.clock.t += ao.hold
+        if at is not None:
+            at("up")
         return go(W, conn, ph="up", **{k: v for k, v in base.items() if k != "arg"})
     return go(W, conn, **base)
 
@@ -755,10 +760,18 @@ def walk(kind, seed, steps=STEPS, stats=None):
                     rel = dev["occ"][pl]
                 n_rel = H.s.npcs.active.get(rel) if rel else None
                 b0 = DV.body_mark(n_rel.body) if n_rel is not None else None    # (I-RX: every field of her body)
-                res = act(W, conn, dev, v, pl, ao, arg, step)
-                m1 = measure(W)
+                # (a held key: what its down did is read at once, and what its up does against the moment before it -
+                #  the seconds between are the machine's own: a beam standing level is that much sooner under way again)
+                was, rose = [m0], []
+
+                def at(ph):
+                    m = measure(W)
+                    if ph == "down":
+                        rose.extend("as the key went down: %s" % x for x in i_ms(was[0], m))
+                    was[0] = m
+                res = act(W, conn, dev, v, pl, ao, arg, step, at=at)
                 freed = [nid for nid in m0.get(dev["id"], {}).get("occ", ()) if nid and nid not in dev["occ"]]
-                for b_ in i_ms(m0, m1, freed):
+                for b_ in rose + i_ms(was[0], measure(W), freed):
                     bad.append("I-MS: %s %r at %s -> %s: %s" % (kind, v, pl, (res or {}).get("code"), b_))
                 if freed and n_rel is not None and rel in freed:
                     for w_ in DV.body_worse(b0, n_rel.body):      # (vitals, wounds, pain, timed effects, consciousness)
@@ -1074,14 +1087,26 @@ def needs_into(tr, seen):
 
 def twins(G, hid, lever, span, seed):
     """hivetwin's comparison (HT.check: two copies of G, the same seed, one with the lever), her needs read by
-    needs_into: (every captive's harm before the window, the twin's trace, the lever's)."""
-    out = [HT.harm(G, G.hives[hid])["people"]]
-    for lv in (None, lever):
+    needs_into: (every captive's harm before the window, the twin's trace, the lever's).  The twin nobody touches waits
+    as long as the lever took (a key held for seconds moves the clock) and what the lever itself rolls is its own: from
+    there both live the same moments with the same luck (needs_watched rolls by the clock)."""
+    took = {}
+
+    def pulled(H2, hive2):
+        rolls = random.getstate()
+        lever(H2, hive2)
+        random.setstate(rolls)
+        took.update(t=H2.s.clock.t, n=H2.s.tick_n)
+
+    def waited(H2, hive2):
+        H2.s.clock.t, H2.s.tick_n = took["t"], took["n"]
+    traces = []
+    for lv in (pulled, waited):
         T = HT.twin(G)
         seen = needs_watched(T, seed)
         random.seed(seed)
-        out.append(needs_into(HT.window(T, T.hives[hid], span, lever=lv), seen))
-    return out
+        traces.append(needs_into(HT.window(T, T.hives[hid], span, lever=lv), seen))
+    return [HT.harm(G, G.hives[hid])["people"], traces[1], traces[0]]
 
 
 # the same turn tells on two women alike within a tenth (U-EXP's own margin): a sum over the hive may differ by as much
