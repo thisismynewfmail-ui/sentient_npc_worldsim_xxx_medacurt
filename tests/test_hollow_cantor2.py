@@ -1193,8 +1193,17 @@ def f2_answers():
     sources = sorted({src for a in A.ANSWERS.values() for src in a.get("kinds", ())})
     covered = [src for src in sources if src in live.kinds]
     if covered:
-        check(A.check_answers(None) == [], "F2 ... and on the live registry: %d of the %d answer kinds live (%s) (%r)"
-              % (len(covered), len(sources), ", ".join(covered), A.check_answers(None)))
+        # (the kinds go live in waves: a source whose rest kinds - as the whole registry has them - are all still to come has
+        # nowhere to rest yet, and that is no harshness; one of them live and the answer must find it)
+        whole = A.plan_of(MODEL)
+        soon = {src: whole.rest_for(src) for src in covered
+                if whole.rest_for(src) and not any(r in live.kinds for r in whole.rest_for(src))}
+        bad = [b for b in A.check_answers(None)
+               if not any(b.endswith(": no rest kind is gentler than " + src) for src in soon)]
+        check(bad == [], "F2 ... and on the live registry: %d of the %d answer kinds live (%s) (%r)"
+              % (len(covered), len(sources), ", ".join(covered), bad))
+        if soon:
+            print("     (to rest once they are live: %s)" % ", ".join("%s to %s" % (s, " or ".join(r)) for s, r in sorted(soon.items())))
     else:
         print("skip F2 on the live registry: none of the %d answer kinds (%s) is live yet - the check is vacuous until "
               "they go live (the model above is the proof); it runs by itself once one does"

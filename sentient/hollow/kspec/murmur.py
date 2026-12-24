@@ -19,8 +19,9 @@ ROW = dict(
     # quarters (0: none - silent, at rest, worn out, the shell up, let be, no power)
     st={"ph": 0, "hope": 0.25, "cut": 0, "say": 0},
     session={"kind": "session", "cap_h": 3.0, "min_h": 0.5},
-    exit=[([["med.hoarse", ">=", 0.6]], ("shelfward",), "hoarse"),
-          ([["dev.proc.restless", ">=", 1.0]], ("shelfward",), "replaced")],          # her halls restless a game hour
+    # (her halls restless a game hour: dev_murmur notes restless_h, and the hive's answer to that note replaces her - no
+    # rule of the row's: the Cantor sees no device's process)
+    exit=[([["med.hoarse", ">=", 0.6]], ("shelfward",), "hoarse")],
     # (out of the world a woman has no feelings to read: there a steady nerve and a day in the hive stand for them)
     entry=[{"any": [[["mind.fear", "<", 0.4]],
                     [["ah.t", "==", 0.0], ["med.grade.nerve", ">=", 0.5], ["held_h", ">=", 24.0]]]},

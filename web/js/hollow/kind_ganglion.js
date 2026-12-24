@@ -355,7 +355,7 @@ const KIND = {
   view: [1.55, 4.3, 0.04, -0.5, 0.65], detail: [0, 1.65, 0, 2.1, -0.4, 0.02], cam: [4.4, 1.7, -0.04],
   beacons: [[0, 2.3, -0.1, 1.5, 'glow', (d) => 0.25 + 0.75 * c01(d.st.nv) * d.glowK]],
   pick: [[-0.95, 0, -0.55, 0.95, 3, 0.5]],
-  service: { restart: ['reach_up', [ROD_AT[0], ROD_AT[1] - 0.12, ROD_AT[2]], 'wand'], rejoin: ['reach_up', JOINT, 'wand'], _: ['tend', JOINT] },
+  service: { restart: ['reach_up', [ROD_AT[0], ROD_AT[1] - 0.12, ROD_AT[2]], 'wand'], rejoin: ['reach_up', JOINT, 'wand'], _: ['reach_up', JOINT, 'wand'] },
   sound: { r: 16, fn: 'ganglion' },
   ownGlow: true,
 

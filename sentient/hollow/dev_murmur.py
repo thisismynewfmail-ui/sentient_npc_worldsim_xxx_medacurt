@@ -290,7 +290,7 @@ class Murmur(Kind):
         st = dev["st"]
         st["ph"] = int(pr["spoken"] / PHRASE_S + 1e-6)
         st["hope"] = hope if said > 0.0 else 0.0
-        # the halls: a game hour restless and the Cantor hears of it (5.11), once; the row's exit rule moves her.  Only what
+        # the halls: a game hour restless and the Cantor hears of it (5.11), once; its answer to the note replaces her.  Only what
         # she withholds is hers: nothing while the horn is barred, less of a horn half fed, no hall whose vein is cut
         decks = reached(hive, dev)
         if self.bars(hive, dev, now, med) or not decks or p.get("rest_t") is not None:      # (a rest ended inside this stretch, too)

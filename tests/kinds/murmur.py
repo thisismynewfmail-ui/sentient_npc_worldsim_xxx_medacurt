@@ -210,7 +210,7 @@ def listeners(ctx):
 
 
 def restless(ctx):
-    """Halls that will not settle: the hive hears of it, once, and the row's rule sends her on."""
+    """Halls that will not settle: the hive hears of it, once, and its answer to the note sends her on."""
     from sentient.hollow import kindspec as KS
     for name, flags in (("silence", {"silence": 1.0, "hope": 0.0}), ("hope alone", {"silence": 0.0, "hope": 1.0}), ("the script", {"silence": 0.0, "hope": 0.0})):
         bed = ctx.bed(mind=False)
@@ -219,10 +219,11 @@ def restless(ctx):
         bed.run(2.9 * GH)
         note = ((bed.hive.get("notes") or {}).get(her.nid) or {}).get("restless_h", 0.0)
         rule = [why for when, to, why in ctx.field("exit") if KS.test(when, bed.rule_ctx(0))]
+        ask = (((bed.hive.get("eco") or {}).get("cantor") or {}).get("ask") or {}).get(her.nid)
         if name == "the script":
-            ctx.check(note == 0.0 and rule == [], "a session of the script: the halls rest (nothing noted)")
+            ctx.check(note == 0.0 and rule == [] and ask != "replaced", "a session of the script: the halls rest (nothing noted)")
         else:
-            ctx.check(note == 1.0 and rule == ["replaced"], "%s: halls restless a game hour - noted once (%s h), and she is %s" % (name, note, rule))
+            ctx.check(note == 1.0 and rule == [] and ask == "replaced", "%s: halls restless a game hour - noted once (%s h), and she is %s" % (name, note, ask))
 
 
 def _noted(bed, her):
