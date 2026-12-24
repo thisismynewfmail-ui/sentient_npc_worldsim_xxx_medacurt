@@ -392,17 +392,26 @@ def broken(med, n=None):
     return out
 
 
+BOUND_LEAVES = 0.2                  # what a dressing leaves of a wound's bleeding (the Arbour's own number)
+
+
 def bones(n, med):
     """Her broken limbs kept one between her body (a part's "frac") and her med record (inj), in the world, once a second.
     The first look since she came into it the record is the later word: a bone that cracked where nobody saw, one that came
     to hold there.  From then on her body is: a break from elsewhere is taken down, one a splint has set is struck out.
-    One that holds is over; one that knits aches less.  True when the record changed."""
+    One that holds is over; one that knits aches less.  A limb whose wound was bound where nobody saw it (bound, the
+    Mending Arbour's) is dressed, and struck off.  True when the record changed."""
     from . import dev_cradle as DCR
+    tied = med.pop("bound", None)
+    if isinstance(tied, list):
+        for name, p in body_parts(n.body):
+            if name in tied and _limb(name) and not p.get("dressed"):
+                p["dressed"], p["bleed"] = True, BOUND_LEAVES * _f(p.get("bleed"))
     was = med.get("inj") if isinstance(med.get("inj"), dict) else {}
     parts = [(name, p) for name, p in body_parts(n.body) if _limb(name) and (p.get("frac") or name in was)]
     knew, n.bones = getattr(n, "bones", None), ()
     if not parts and not was:
-        return False
+        return tied is not None
     inj = {}
     for name, p in parts:
         k = _f(was.get(name))
@@ -418,7 +427,7 @@ def bones(n, med):
             p["pain"] = min(_f(p.get("pain")), 1.0 - k / DCR.KNIT_OK)
     n.bones = tuple(inj)
     if inj == was:
-        return False
+        return tied is not None
     if inj:
         med["inj"] = inj
     else:
@@ -3399,6 +3408,7 @@ class Devices:
                     med["inj"] = dict(inj)
                 else:
                     med.pop("inj", None)
+                med.pop("bound", None)
             if not self._come_back(n, k, hive, dev, ah, now - dt * self.s.clock.scale, now, end):
                 return
         # 1. the body, as the device holds it (the vital floor may let her go here: then this update is over)
@@ -4312,7 +4322,7 @@ class Devices:
         _deficits(n.body, med, secs)
         wt = n.d.get("was_taken") if isinstance(n.d.get("was_taken"), dict) else {}
         had = "ft" in med
-        if "inj" in med and bones(n, med):
+        if ("inj" in med or "bound" in med) and bones(n, med):
             had = True
         bone = round(n.body.bone_density(), 4)
         grown = abs(_f(med.get("bone"), 1.0) - bone) >= 0.001

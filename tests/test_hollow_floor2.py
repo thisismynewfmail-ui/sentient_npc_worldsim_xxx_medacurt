@@ -2372,6 +2372,24 @@ def sec_injury():
             one_tick(H, [n])
             check(n.body.parts["l_shin"]["frac"] and n.d["med"].get("inj"), "a break nobody saw is there as she comes back into the world (in the %s)" % kind,
                   only="INJ")
+        for kind in (None, "cradle"):               # (a wound the Arbour bound where nobody saw it, and she was moved on)
+            H, hive = scene()
+            n = newcomer(H, "w7", rng, at=[0.5, 49.0, 0.5])
+            dev = at(H, hive, kind, 0, 0, 1) if kind else None
+            n.body.parts["l_thigh"]["bleed"] = 0.5
+            if dev is None:
+                H.mark_taken(n.d, hive, "a1", how="raid", stage="loose")
+                H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+            gone(H, n)
+            if dev:
+                H.devices.put_record(n.id, dev["id"], None, by="a1", how="keeper")
+            H.s.npcs.index[n.id].setdefault("med", {})["bound"] = ["l_thigh"]
+            watch(H, [], 0.5, None)
+            n = back(H, n.id)
+            watch(H, [n], 0.5, None)
+            p = n.body.parts["l_thigh"]
+            check(p["dressed"] and p["bleed"] <= 0.101 and "bound" not in n.d["med"] and "bound" not in H.s.npcs.index[n.id]["med"],
+                  "a wound bound out of sight is dressed as she comes back into the world (%s: bleed %.3f)" % (kind or "in no device", p["bleed"]), only="INJ")
 
 
 # ====================================================================== the self-test: every rule taken away, one at a time
