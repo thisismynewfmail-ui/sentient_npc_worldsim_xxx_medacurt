@@ -191,10 +191,10 @@ export class Rig {
     this.baked = new Baked(this.like ? null : L.map((o) => ({ geo: o.geometry, hose: of.get(o) || null })), { at: this.root.position.toArray(), geos: this.like ? this.like.geos : null, keep: this.like || keep }); if (!this.like && keep) this.made = { rec: this.rec, geos: this.baked.geos }; this.baked.add(group || this.root.parent || this.root); this.parts = L.map((o) => ({ o, lamp: lamp.get(o.material) || null, hose: of.get(o) || null, cut: o.material.userData.uCut.value }));
     for (const o of L) { o.layers.mask = 0; o.geometry = NIL; } for (const g of this.own) g.dispose(); this.own = []; for (const h of this.hoses) { h.geo.dispose(); h.baked = 1; } this.root.updateMatrixWorld = () => {}; this.baked.setLight(this.light, this.torch); this.sync(); return this;
   }
-  // (every frame it is seen: where its joints are now)
+  // (every frame it is seen: where its joints are now;  low: what has been put away under this height is not there)
   sync() {
     const B = this.baked; if (!B) return; THREE.Object3D.prototype.updateMatrixWorld.call(this.root, true); const W = this.in.matrixWorld;
-    this.parts.forEach((p, i) => { let q = p.o; while (q && q !== this.root && q.visible) q = q.parent; if (q !== this.root) return B.none(i); if (p.hose) { const h = p.hose; B.curve(i, Va.copy(h.A).applyMatrix4(W), Vb.copy(h.p1).applyMatrix4(W), Vc.copy(h.p2).applyMatrix4(W), Vd.copy(h.B).applyMatrix4(W), h.r * W.getMaxScaleOnAxis()); } else B.put(i, p.o.matrixWorld, p.lamp ? p.lamp.k : 1, 0, p.cut.y > 0.5 ? p.cut.w : 1e9); });
+    this.parts.forEach((p, i) => { let q = p.o; while (q && q !== this.root && q.visible) q = q.parent; if (q !== this.root || this.low !== undefined && !p.hose && p.o.matrixWorld.elements[13] < this.low) return B.none(i); if (p.hose) { const h = p.hose; B.curve(i, Va.copy(h.A).applyMatrix4(W), Vb.copy(h.p1).applyMatrix4(W), Vc.copy(h.p2).applyMatrix4(W), Vd.copy(h.B).applyMatrix4(W), h.r * W.getMaxScaleOnAxis()); } else B.put(i, p.o.matrixWorld, p.lamp ? p.lamp.k : 1, 0, p.cut.y > 0.5 ? p.cut.w : 1e9); });
   }
   setLight(l, t) { this.light = l; this.torch = t; if (this.baked) return this.baked.setLight(l, t); for (const m of this.mats) { m.userData.uLight.value = l; m.userData.uTorch.value = t; } }
   dispose() { if (this.baked) this.baked.dispose(); for (const g of this.own) g.dispose(); for (const m of this.mats) m.dispose(); for (const h of this.hoses) h.geo.dispose(); if (this.root.parent) this.root.parent.remove(this.root); this.own = []; this.mats = []; }
