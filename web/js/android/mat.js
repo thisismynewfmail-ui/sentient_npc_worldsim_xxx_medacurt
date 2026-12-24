@@ -19,6 +19,15 @@
 import * as THREE from 'three';
 import { PERSON_LIGHT } from '../person.js';
 
+// What a machine does to somebody (plant/, forge.js) is done here, to the very shape they are made of - each material carries its own:
+//   uBoxA, uBoxB, uCrush   the inside of a press, in the world: whatever is outside it is pushed in (x how much, y how far what is pressed from above
+//                          goes out at the sides, z how rumpled it comes out)
+//   uHeat   (y, band, how much): red, orange, white toward a surface of metal at that height
+//   uCut, uEdge   a plane (n, d) past which there is nothing yet, or any more - and the colour (and width) of its edge: how one is built up
+//   uScan   a plane that is a line of light on whatever it goes through
+// uHot: up to three fires near by (where, how strong), the same for everybody: hot metal lights whoever hangs over it.
+export const HOT = { uHot: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] } };
+
 let blank = null;
 function noFace() {
   if (!blank) { blank = new THREE.DataTexture(new Uint8Array([200, 200, 200, 0]), 1, 1); blank.needsUpdate = true; blank.isShared = true; }
@@ -38,7 +47,27 @@ varying vec3 vLP;
 varying vec3 vCol;
 varying vec2 vTx;
 flat varying vec4 vFx;
-flat varying vec4 vPat;`;
+flat varying vec4 vPat;
+uniform vec4 uCrush;
+uniform vec3 uBoxA, uBoxB;
+#ifdef NODES
+attribute vec4 aNode;
+uniform vec4 uN[4 * NODES];
+varying vec3 vOwn;
+#endif`;
+
+// A machine of many joints in one draw (plant/rig.js Baked): every shape in it has a number, and where that joint is just now is four rows of uN - three of a
+// matrix, and [how brightly it burns, how far its belt has run, the height above which there is nothing of it (or its share of torchlight)].  Of a hose: four points
+// of a curve (and how thick), its shape a round of the length 0..1.  Its attributes are packed (rig.js bakeGeo).
+const VERT_NODES = /* glsl */`
+int ni = int(aNode.x + 0.5) * 4; vec4 r0 = uN[ni], r1 = uN[ni + 1], r2 = uN[ni + 2], r3 = uN[ni + 3]; vec3 nn; vOwn = r3.xyz;
+if (aNode.y > 0.5) {
+  float t = position.y, u = 1.0 - t; vec3 a = r0.xyz, b = r1.xyz, c = r2.xyz, d = r3.xyz, T = normalize(u * u * (b - a) + 2.0 * u * t * (c - b) + t * t * (d - c) + vec3(1e-6, 0.0, 0.0)), ref = cross(b - a, d - a); vOwn = vec3(1.0, 0.0, r1.w);
+  if (dot(ref, ref) < 1e-7) ref = cross(T, abs(T.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)); vec3 N = normalize(cross(ref, T)), B = cross(T, N);
+  nn = N * position.x + B * position.z; transformed = u * u * u * a + 3.0 * u * u * t * b + 3.0 * u * t * t * c + t * t * t * d + nn * r0.w;
+} else { vec4 q = vec4(position, 1.0); transformed = vec3(dot(r0, q), dot(r1, q), dot(r2, q)); nn = vec3(dot(r0.xyz, normal), dot(r1.xyz, normal), dot(r2.xyz, normal)); }
+vWN = normalize(mat3(modelMatrix) * nn);
+vCol = aCol * aCol; vFx = aFx / vec4(255.0, 255.0, 1.0, 256.0); vSh = aPt.x / 8192.0; vPt = aPt.yzw / vec3(64.0, 64.0, 128.0);`;
 
 const FRAG_HEAD = /* glsl */`
 varying vec3 vWN;
@@ -54,6 +83,18 @@ uniform float uLight, uTorch, uRot, uTread, uPower, uDirt, uTime, uFlash;
 uniform vec3 uSunDir, uSunColor, uAmbColor;
 uniform float uDirect;
 uniform sampler2D uFace;
+uniform vec4 uHeat, uCut, uEdge, uScan;
+uniform vec4 uHot[3];
+#ifdef NODES
+varying vec3 vOwn;
+#define uTread vOwn.y
+#ifdef NODELIGHT
+#define uLight vOwn.x
+#define uTorch vOwn.z
+#else
+#define uPower vOwn.x
+#endif
+#endif
 float aH(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float aN(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -120,7 +161,7 @@ vec3 andPattern(vec3 col, float seed, inout float glow, inout float gloss, inout
   if (id == 21) { float a = abs(fract((t.x + t.y) / 3.0) - 0.5), b = abs(fract((t.x - t.y) / 3.0) - 0.5); return col * (min(a, b) < 0.09 ? 0.74 : 1.02); }
   if (id == 22) return col * (0.72 + 0.5 * aH(vec3(t * 2.0, seed)));
   if (id == 23) { vec2 g = vec2(t.x + mod(floor(t.y), 2.0) * 0.5, t.y); float e = length(vec2(fract(g.x) - 0.5, fract(g.y))); return col * (e > 0.55 ? 0.62 : 1.06); }
-  if (id == 25) { float p = A > 0.0 ? A : 0.9; vec2 g = abs(fract(vTx / p) - 0.5); if (max(g.x, g.y) < 0.33) cut = 1.0; return col; }
+  if (id == 25) { float p = A > 0.0 ? A : 0.9; vec2 g = abs(fract((B > 0.0 ? vec2(vTx.x + vTx.y, vTx.x - vTx.y) * 0.7071 : vTx) / p) - 0.5); if (max(g.x, g.y) < (B > 0.0 ? B : 0.33)) cut = 1.0; return col; }      // (B: how open, and then its wires run aslant)
   if (id == 26) {                                                             // lace, cut out in texels: scallops A texels wide along the lower edge, an eye in each
     float n = A > 0.0 ? A : 5.0, i = mod(gI.x + C, n), up = floor(vPt.y / TX + 0.01) - 1.0 - gI.y, m = (n - 1.0) * 0.5, e = abs(i - m);
     if ((up < 0.5 && e > m - 0.75) || (up < B && i < 0.5)) cut = 1.0;
@@ -168,6 +209,11 @@ float andStroke(int kind, float seed, float id, float sh) {
 
 const FRAG_BODY = /* glsl */`
 {
+  float edge_ = 0.0;
+#if defined(NODES) && !defined(NODELIGHT)
+  if (vWP.y > vOwn.z) discard;
+#endif
+  if (dot(uCut.xyz, uCut.xyz) > 0.25) { float cd = uCut.w - dot(vWP, uCut.xyz); if (cd < 0.0) discard; edge_ = 1.0 - smoothstep(0.0, max(uEdge.w, 0.0001), cd); }
   float back = gl_FrontFacing ? 0.0 : 1.0;
   vec3 n = normalize(vWN) * (1.0 - 2.0 * back);
   vec3 v = normalize(cameraPosition - vWP);
@@ -283,6 +329,18 @@ const FRAG_BODY = /* glsl */`
   // what is lit from inside
   float on = glow * uPower;
   outc = mix(outc, col * (1.04 + 0.22 * on), clamp(on, 0.0, 1.0));
+  // the light of hot metal near by; a line of light across it; what is melting; the edge of what is not made yet
+  for (int i = 0; i < 3; i++) if (uHot[i].w > 0.002) {
+    vec3 d = uHot[i].xyz - wpt; float q2 = dot(d, d), k = uHot[i].w / (1.0 + q2 * 0.055), w = clamp(dot(n, d * inversesqrt(q2 + 0.01)) * 0.72 + 0.28, 0.0, 1.0);
+    float kw = k * w; kw = kw / (1.0 + 0.62 * kw); outc += (col * vec3(1.5, 0.58, 0.16) + (metal ? 0.05 : 0.02) * vec3(1.0, 0.42, 0.1)) * kw;      // (however near, one still sees what it falls on)
+  }
+  if (dot(uScan.xyz, uScan.xyz) > 0.25) { float sd = abs(dot(vWP, uScan.xyz) - uScan.w); outc += vec3(0.25, 1.0, 0.85) * (1.0 - smoothstep(0.004, 0.022, sd)) + vec3(0.02, 0.14, 0.12) * (1.0 - smoothstep(0.0, 0.16, sd)); }
+  if (uHeat.z > 0.001) {
+    float hk = clamp(1.0 - (vWP.y - uHeat.x) / max(uHeat.y, 0.001), 0.0, 1.0) * uHeat.z; hk = clamp(hk + (aN(vWP * 14.0) - 0.5) * 0.22 * step(0.02, hk), 0.0, 1.0);
+    vec3 hc = mix(vec3(0.42, 0.035, 0.01), vec3(1.0, 0.36, 0.05), smoothstep(0.15, 0.6, hk)); hc = mix(hc, vec3(1.0, 0.9, 0.55), smoothstep(0.65, 1.0, hk));
+    outc = mix(outc * (1.0 - 0.5 * smoothstep(0.0, 0.3, hk)), hc * 1.12, smoothstep(0.08, 0.55, hk));
+  }
+  if (edge_ > 0.001) outc = mix(outc, uEdge.rgb * 1.25, edge_ * 0.95);
   outc += uFlash * vec3(0.55, 0.75, 1.0) * (0.25 + 0.75 * rim);
   diffuseColor = vec4(outc, 1.0);
 }`;
@@ -291,17 +349,28 @@ const FRAG_BODY = /* glsl */`
 export function androidMaterial(o = {}) {
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const u = { uLight: { value: 1 }, uTorch: { value: 0 }, uRot: { value: 0 }, uTread: { value: 0 }, uPower: { value: 1 }, uDirt: { value: 0 }, uTime: { value: 0 },
-    uFlash: { value: 0 }, uFace: { value: o.face || noFace() } };
+    uFlash: { value: 0 }, uFace: { value: o.face || noFace() }, uCrush: { value: new THREE.Vector4() }, uBoxA: { value: new THREE.Vector3() }, uBoxB: { value: new THREE.Vector3() },
+    uHeat: { value: new THREE.Vector4() }, uCut: { value: new THREE.Vector4() }, uEdge: { value: new THREE.Vector4(1, 0.6, 0.2, 0.02) }, uScan: { value: new THREE.Vector4() } };
+  if (o.nodes) { u.uN = { value: new Float32Array(o.nodes * 16) }; m.defines = { NODES: o.nodes }; if (o.lit) m.defines.NODELIGHT = 1; }
   Object.assign(m.userData, u);
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, u, PERSON_LIGHT);
+    Object.assign(sh.uniforms, u, PERSON_LIGHT, HOT);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_HEAD)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vWN = normalize( mat3( modelMatrix ) * normal );
+#ifdef NODES
+${VERT_NODES}
+#else
+vWN = normalize( mat3( modelMatrix ) * normal ); vCol = aCol; vFx = aFx; vSh = aPt.x; vPt = aPt.yzw;
+#endif
 vWP = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;
-vLP = position; vCol = aCol; vTx = uv; vFx = aFx; vPat = aPat; vSh = aPt.x; vPt = aPt.yzw;`);
+if (uCrush.x > 0.001) {
+  float h0 = fract(sin(dot(position, vec3(12.9898, 78.233, 37.719))) * 43758.5453); vec3 mid = (uBoxA + uBoxB) * 0.5, rr = vec3(h0, fract(h0 * 57.31), fract(h0 * 113.7)) * uCrush.z, w = vWP;
+  w.xz += (w.xz - mid.xz) * uCrush.y * max(0.0, w.y - uBoxB.y);
+  vWP = mix(vWP, clamp(w, uBoxA + rr, max(uBoxA + rr, uBoxB - rr)), uCrush.x); transformed = ( inverse( modelMatrix ) * vec4( vWP, 1.0 ) ).xyz;
+}
+vLP = position; vTx = uv; vPat = aPat;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <map_fragment>', FRAG_BODY);
   };
-  m.customProgramCacheKey = () => 'android-v4';
+  m.customProgramCacheKey = () => 'android-v6';
   return m;
 }

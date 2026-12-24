@@ -282,6 +282,8 @@ export class Game extends Emitter {
     on('android_picked', (m) => { if (this.androids) this.androids.onPicked(m); });
     on('hotbar', (m) => { if (Number.isInteger(m.i)) this.selectHotbar(m.i); });
     // the factory and the recycler (android/works.js)
+    on('plant', (m) => { if (this.androids) this.androids.onPlant(m); });
+    for (const t of ['plant_panel', 'plant_intake', 'plant_store', 'plant_sure', 'plant_close']) on(t, (m) => { if (this.androids) this.androids.onPlantWindow(m); });
     on('andw', (m) => { if (this.androids) this.androids.onWorks(m); });
     on('andw_close', () => { if (this.androids) this.androids.onWorksClose(); });
     on('andw_sure', (m) => { if (this.androids) this.androids.onSure(m); });
@@ -950,7 +952,9 @@ export class Game extends Emitter {
     }
     // blocks and things on the ground are not labelled under the crosshair - but for the furnishings one can use: what they are for
     const t = p.target, b = t && t.id && this.reg.blocks[t.id], w = b && b.use && USE_WORDS[b.use];
-    if (w) this.ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
+    const works = b && String(b.name).startsWith('plant_') && this.androids ? b.name === 'plant_stop' ? 'Emergency Stop' : this.androids.machineAt(t.x, t.y, t.z) || b.label : null;
+    if (works) this.ui.setTarget(works, b.name === 'plant_stop' ? 'press' : 'look', '');
+    else if (w) this.ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
     else this.ui.setTarget('', '', '');
   }
 }

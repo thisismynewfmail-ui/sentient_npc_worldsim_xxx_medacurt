@@ -204,7 +204,7 @@ def looks_of(c, w=None):
 def show(c, m):
     """What the browser is told of it (web/js/android/plant/cargo.js)."""
     out = {"id": c["id"], "k": c["k"], "nm": c.get("nm")}
-    for k in ("sz", "gut", "strap", "hung", "grade", "tag", "n", "blind", "bare", "it", "lid"):
+    for k in ("sz", "gut", "strap", "hung", "grade", "tag", "n", "blind", "bare", "it", "lid", "from", "to"):
         if c.get(k):
             out[k] = c[k]
     if c.get("aid"):

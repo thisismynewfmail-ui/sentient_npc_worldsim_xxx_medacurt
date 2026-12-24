@@ -266,7 +266,7 @@ class Menu:
         out = []
         carried = ad.get("carried") == p.id
         if ad.get("pl"):
-            return self.m.plants.acts(n)                       # (on a hook or a belt: there is getting it off, or not)
+            return self.m.plants.unit_acts(n)                  # (on a hook or a belt: there is getting it off, or not)
         if ad.get("rig") and self.m.rigs.wearer(n) is not None:
             return self.m.rigs.acts(n)                         # (it is on somebody: there is only talking to it, and having it off them)
         if carried:

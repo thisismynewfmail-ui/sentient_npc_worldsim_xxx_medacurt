@@ -367,6 +367,7 @@ class App:
         from .sim.player import SKILLS, REP_TAGS
         from .sim.clock import MONTHS, SEASONS
         from .androids import catalog as AK, livery as AL, machines as AM
+        from .androids.plant import stations as PS
         stations = [{"key": k, "label": lab, "prof": prof, "store": store, "color": "#%02x%02x%02x" % tuple(col), "motif": motif}
                     for (k, lab, prof, store, col, motif) in B.STATION_DEFS]
         species = {k: {"w": v[0], "h": v[1], "speed": v[2], "temper": v[5], "model": v[6], "color": "#%02x%02x%02x" % tuple(v[7])}
@@ -379,7 +380,7 @@ class App:
                 # the furnishings and carved pieces: what their variants mean (world/kit.py, web/js/kit/)
                 "kit": KIT.client_tables(),
                 # the androids: their classes and models by name, the machines a head can be put into (sentient/androids/)
-                "androids": {**AK.client_catalog(), "machines": AM.client(), **AL.client()}}
+                "androids": {**AK.client_catalog(), "machines": AM.client(), "plant": PS.client(), **AL.client()}}
 
     # ------------------------------------------------------------------ favourite NPC on the menu
     def profile_view(self):

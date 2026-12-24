@@ -118,3 +118,33 @@ def world(data, seed=99, size=2048):
         return app, S.load_session(app, d, lambda l, f: None)
     os.makedirs(d, exist_ok=True)
     return app, S.create_session(app, d, "Plant", seed, size, {"start": "city", "party": False}, lambda l, f: None)
+
+
+def main(data, culture="meridian", secs=240.0):
+    """A save with one in it, at work: what is on its belts after `secs` of its time.  Says where its machines are, for tools/shots.mjs."""
+    import json
+    import time
+    import test_androids as T
+    app, s = world(data)
+    s.meta["name"] = "Plant"
+    h = T.Harness(data, s)
+    x, z = meadow(s)
+    h.goto([x + 30, 100, z + 30], 4)
+    e, p = stand(s, x, z, culture)
+    at = p.pl.p(14.5, 0, 6.5)
+    s.player.pos, s.player.gamemode = [at[0], at[1] + .1, at[2]], "creative"
+    t0, n = time.time(), 0
+    while n * 0.1 < secs and time.time() - t0 < 50:
+        s.clock.t += 0.1
+        s.androids.plants.step(0.1)
+        h.sent.clear()
+        n += 1
+    O = p.pl.p(0, 0, 0)
+    print(json.dumps({"key": p.key, "corner": [round(v, 2) for v in O], "box": [e["x0"], e["y"], e["z0"], e["x1"], e["z1"]], "cargo": len(p.c)}))
+    app.settings["android"] = app.settings.get("android") or {}
+    s.save()
+    T.leave(0)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "meridian", float(sys.argv[3]) if len(sys.argv) > 3 else 240.0)

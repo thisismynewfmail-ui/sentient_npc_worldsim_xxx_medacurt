@@ -727,6 +727,13 @@ export class Entities {
       // (what it says is still said, over whoever has it; but they are not two people, so it has no name tag)
       if (gone) { e.pos = st.pos; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return mine || !st.s ? null : Object.assign({}, st, { voice: true }); }
     }
+    // on a hook, a belt, a shelf of a reclamation plant: the plant draws them, where it has them (android/plant/view.js)
+    const pl = st.s && st.s.ad && st.s.ad.pl, inn = pl && this.game.androids && this.game.androids.whereIn ? this.game.androids.whereIn(pl, e.id) : null;
+    if (inn || e._inn) {
+      e._inn = !!inn; e.obj.visible = !inn;
+      if (inn) { e.pos = st.pos = [inn[0], inn[1], inn[2]]; e.inn = inn; e.dist = Math.hypot(e.pos[0] - cam.x, e.pos[1] - cam.y, e.pos[2] - cam.z); return inn[5] ? st : null; }
+      e.inn = null;
+    }
     // somebody is being spoken to, and everything else in the world stands still where it was (parley.py; game.js parley): in the
     // middle of a step, an arm raised, off the ground (but whoever has just heard something that moves them - lv - moves)
     const talk = this.game.parley; if (talk && talk.id !== e.id && e._posed && e.pos && !e.stale && !(e.last && e.last.lv)) { e.dist = Math.hypot(e.pos[0] - cam.x, e.pos[1] - cam.y, e.pos[2] - cam.z); st.pos = e.pos; return st; }
@@ -1012,6 +1019,7 @@ export class Entities {
       const s = e.last;
       // a head on the ground, in a machine: as large as it is, wherever it lies (in somebody's hands it is theirs)
       if (s.ad && s.ad.car) continue;
+      if (e.inn) { const q = e.inn, t = q[5] ? rayCapsule(origin, dir, [q[0], q[1], q[2]], q[3], q[4], false) : null; if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t }; continue; }
       if (s.ad && e.model && e.model.rayThing && (s.ad.m || s.ad.f === 'head' || s.ad.f === 'bust')) { const t = e.model.rayThing(origin, dir, maxDist); if (t !== null && (!best || t < best.t)) best = { e, t }; continue; }
       const hgt = s.type === 'npc' ? (this.apps.get(e.id)?.h || 1.7) : s.type === 'creature' ? (s.h || 1) * (s.size || 1) : 0.4;
       const rad = s.type === 'npc' ? 0.38 : s.type === 'creature' ? Math.max(0.25, (s.w || 0.4) * (s.size || 1)) : 0.3;

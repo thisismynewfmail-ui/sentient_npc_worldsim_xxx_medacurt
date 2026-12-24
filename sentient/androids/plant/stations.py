@@ -256,7 +256,7 @@ class Separator(Work):
         elif what == "off" and w:
             q = w.off("torso")
             if q is not None:
-                s["body"] = p.make("part", part=q, nm=P.name(q), of=w.first)["id"]
+                s["body"] = p.make("part", part=q, nm=P.name(q), of=w.first, at=["s", s["id"], "held", "torso"])["id"]
                 w.feel("sadness", 0.7, "that was my body")
 
     def done(self, p, s, r, c):
@@ -451,7 +451,7 @@ class Unmaker(Work):
         elif what == "off":
             q = w.off(arg, rough) if w else P.detach(c["part"], arg)
             if q is not None:
-                k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None)
+                k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None, at=["s", s["id"], "held", arg])
                 k["grade"] = C.of_part(q)
                 s.setdefault("held", {})[arg] = k["id"]
                 if w:
@@ -465,7 +465,7 @@ class Unmaker(Work):
         elif what == "head" and w:
             q = w.off("torso", rough)
             if q is not None:
-                b = p.make("part", part=q, nm=P.name(q), of=w.first)
+                b = p.make("part", part=q, nm=P.name(q), of=w.first, at=["s", s["id"], "held", "torso"])
                 s["trunk"] = b["id"]
                 w.say("p_unmaker_head")
                 w.remember("limb", "there is only my head now", imp=1.0)
@@ -501,7 +501,7 @@ class Gutter(Work):
                 y["power_cell"] = 1
             if q["q"] >= 3:
                 y["servo_core"] = 1
-            s["got"] = p.make("metal", **{"yield": y, "nm": "what was in it", "kg": 6.0})["id"]
+            s["got"] = p.make("metal", **{"yield": y, "nm": "what was in it", "kg": 6.0, "at": ["s", s["id"], "held", "got"]})["id"]
             c["gut"] = 1
             q["q"], q["hp"] = 0, 1.0
             p.ch(c)
@@ -768,7 +768,7 @@ class Magnet(Work):
         iron = {k: y.pop(k) for k in ("scrap_metal",) if k in y}
         c["yield"], c["nm"] = iron or {"scrap_metal": 1}, "iron"
         if y:
-            s.setdefault("lets", []).append(p.make("metal", **{"yield": y, "nm": "what the magnet let by", "kg": 2.0})["id"])
+            s.setdefault("lets", []).append(p.make("metal", **{"yield": y, "nm": "what the magnet let by", "kg": 2.0, "at": ["s", s["id"], "held", "lets"]})["id"])
 
     def done(self, p, s, r, c):
         for k in s.pop("lets", None) or ():
@@ -948,7 +948,10 @@ class Compactor(Work):
                     with_.append(q["id"])
         s["with"] = with_
         o = _pick(rng, "xzy", "zxy", "yxz")
-        return "press_" + o, 15.4, [(1.2, "lid", None), (3.0, "one", o[0]), (6.2, "two", o[1]), (9.6, "three", o[2]), (12.4, "hold", None), (14.2, "door", None)]
+        parts = p.parts_in(c)
+        for k in with_:
+            parts = parts + p.parts_in(p.c[k])
+        return "press_" + o, 15.4, [(1.2, "lid", C.edge_of(parts)), (3.0, "one", o[0]), (6.2, "two", o[1]), (9.6, "three", o[2]), (12.4, "hold", None), (14.2, "door", None)]
 
     def beat(self, p, s, r, c, what, arg):
         w = p.who(c)

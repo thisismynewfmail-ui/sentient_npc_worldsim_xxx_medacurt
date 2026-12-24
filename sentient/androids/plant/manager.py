@@ -462,7 +462,7 @@ class Plants:
             out += " Your lenses have been taken out: you see nothing at all."
         return out
 
-    def acts(self, n):
+    def unit_acts(self, n):
         """The buttons of the window of somebody in here (menu.acts): [key, words, kind]."""
         p, c = self.cargo_of(n)
         out = []

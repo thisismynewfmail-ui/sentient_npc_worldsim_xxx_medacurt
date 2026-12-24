@@ -354,6 +354,8 @@ export class Environment {
     // under water: clear and green-blue in the warm seas, dark and close in the cold; the light falls off with the depth
     const sea = this._sea(camPos);
     if (sea) fogCol.setRGB(0.03, 0.115, 0.18).lerp(v.tmp.setRGB(0.035, 0.31, 0.37), sea.warm).multiplyScalar((0.1 + 0.95 * this.daylight) * Math.exp(-Math.max(0, sea.deep - 2) * 0.05));
+    // in the hall of a reclamation plant the air is a thing by itself: brown, and lit from below (android/plant/view.js)
+    const hall = !sea && this.game.androids && this.game.androids.air; if (hall && hall.k > 0) fogCol.lerp(hall.col, hall.k);
     const su = this.skyMat.uniforms;
     su.uTop.value.copy(top);
     su.uHorizon.value.copy(fogCol);
@@ -398,6 +400,7 @@ export class Environment {
     if (!fogOn) { haze = 0; far = vd * 1.02; near = vd * 0.9; }
     if (sh.uFarOn.value > 0.5) { far = vd * 0.95; near = vd * 0.76; }          // (the horizon goes on from there: far/index.js; the weather is in the haze alone)
     if (sea) { near = 3; far = lerp(24, 52, sea.warm); haze = lerp(0.07, 0.034, sea.warm); }
+    if (hall && hall.k > 0 && fogOn) { if (sh.uFarOn.value <= 0.5) { near = lerp(near, hall.near, hall.k); far = lerp(far, hall.far, hall.k); } haze = lerp(haze, hall.haze, hall.k); }
     sh.uUnder.value.set(sea ? sea.top : -1e4, sea ? 1 : 0);
     sh.uFogNear.value = near;
     sh.uFogFar.value = far;

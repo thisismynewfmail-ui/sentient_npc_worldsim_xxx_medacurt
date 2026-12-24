@@ -228,7 +228,7 @@ class Placed:
         rnd = lambda q: [round(v, 3) for v in q]                                                                                   # noqa: E731
         return {"name": L.name, "box": rnd(self.p(0, 0, 0)) + rnd(self.p(L.w, 0, L.d)),
                 "st": [{"id": s["id"], "k": s["k"], "p": rnd(self.p(s["x"], s["h"], s["z"])), "f": self.face(s["f"]), **({"bays": [rnd(self.p(*b)) for b in L.bays[s["id"]]]} if s["id"] in L.bays else {})} for s in L.st.values()],
-                "ed": [{"id": e["id"], "k": e["k"], "pts": [rnd(self.p(*q)) for q in e["pts"]], "v": e["v"], "len": e["len"], "a": e["a"], "b": e["b"], **({"hide": 1} if e.get("hide") else {})} for e in L.ed.values()],
+                "ed": [{"id": e["id"], "k": e["k"], "pts": [rnd(self.p(*q)) for q in e["pts"]], "v": e["v"], "len": e["len"], "a": e["a"], "b": e["b"], "port": e["port"], **({"hide": 1} if e.get("hide") else {})} for e in L.ed.values()],
                 "stops": [rnd(self.p(x + 0.5, h, z + 0.5)) + [self.face(f)] for x, h, z, f in L.stops]}
 
 
