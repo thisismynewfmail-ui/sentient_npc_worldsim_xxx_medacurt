@@ -25,3 +25,4 @@ SKIP (not there yet) tests/test_hollow_factory_world.py
 [tests/test_hollow_captive_mind.py] test_hollow_captive_mind rc=1 54s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18315_test_hollow_captive_mind.log
 [tests/test_hollow_body_devices.py] test_hollow_body_devices rc=0 60s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18340_test_hollow_body_devices.log
 [tests/test_town_safety.py] test_town_safety rc=1 243s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18428_test_town_safety.log
+[tests/test_hollow_town_watch.py] test_hollow_town_watch rc=124 2700s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18331_test_hollow_town_watch.log
