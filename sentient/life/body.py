@@ -144,7 +144,8 @@ class Body:
 
     def health(self):
         """0..1 overall condition for HUD meters."""
-        hp = sum(p["hp"] for p in self.parts.values()) / sum(p["max"] for p in self.parts.values())
+        parts = self.parts.values()
+        hp = sum([p["hp"] for p in parts]) / sum([p["max"] for p in parts])
         return max(0.0, min(1.0, hp * 0.6 + (1 - self.blood_loss * 2) * 0.4)) if self.alive else 0.0
 
     def total_bleed(self):
@@ -514,7 +515,8 @@ class Body:
         self.stimulant, self.sedation, self.hallucination, self.paralysis = stim, sed, hall, par
         # bleeding (ml per real second scaled to game time: wounds are urgent but survivable with care)
         bleed = 0.0
-        for p in self.parts.values():
+        parts = list(self.parts.values())
+        for p in parts:
             if p["bleed"] > 0:
                 # small wounds clot within a minute or two; binding them stops them much sooner
                 clot = 0.012 if not p["dressed"] else 0.06
@@ -527,12 +529,13 @@ class Body:
         elif self.blood < self.blood_max:
             self.blood = min(self.blood_max, self.blood + self.blood_max * 0.02 * gh)
         # pain
-        raw = sum(p["pain"] for p in self.parts.values()) / 3.0 + sum(0.15 for p in self.parts.values() if p["frac"])
+        raw = sum([p["pain"] for p in parts]) / 3.0 + sum([0.15 for p in parts if p["frac"]])
         raw += max(0.0, self.temp - 39.5) * 0.15 + max(0.0, 35.0 - self.temp) * 0.1
         self.pain = max(0.0, min(1.0, raw * (1 - sed * 0.7) * (1 - self.adrenaline * 0.35)))
-        for p in self.parts.values():
-            if not p["frac"]:
-                p["pain"] = max(0.0, p["pain"] - 0.002 * dt)
+        for p in parts:
+            pn = p["pain"]
+            if pn and not p["frac"]:
+                p["pain"] = max(0.0, pn - 0.002 * dt)
             if p["hp"] < p["max"] and p["bleed"] < 0.1:
                 p["hp"] = min(p["max"], p["hp"] + p["max"] * 0.03 * gh * (0.5 + self.immune) * (0.3 if p["frac"] else 1.0))
             if p["infect"] > 0.5:

@@ -90,11 +90,13 @@ void main() {
   float top = step(0.5, N.y), bottom = step(0.5, -N.y), side = 1.0 - top - bottom;
   float hh = clamp(vH, 0.0, 1.0);
   // tops in full light; sides darken a little toward the underside, which is in soft shade
-  float shade = top + side * mix(0.74, 1.0, hh) + bottom * 0.72;
-  float sunF = max(0.0, dot(N, uLightDir));
+  // (the foot of a side is in the same shade as the underside it meets: a step of one block in a deck is no bright line)
+  float low = side * (1.0 - smoothstep(0.04, 0.4, hh));
+  float shade = top + side * mix(0.72, 1.0, hh) + bottom * 0.72;
+  float sunF = max(0.0, dot(N, uLightDir)) * (1.0 - low);
   vec3 col = uAlbedo * (uAmb * shade + uSunCol * (0.25 * shade + 0.75 * sunF));
   // a low sun: warm light on the sides turned to it and along the tops, and a glow on the undersides
-  col += uRimCol * uRim * (pow(sunF, 1.3) * (0.4 + 0.6 * hh) + bottom * 0.45 + side * 0.15);
+  col += uRimCol * uRim * (pow(sunF, 1.3) * (0.4 + 0.6 * hh) + (bottom + low) * 0.45 + (side - low) * 0.15);
   // lightning lights the cloud from inside
   float fd = length(vW.xz - uFlashPos);
   col += vec3(0.78, 0.82, 1.0) * uFlash * exp(-fd * fd / 14000.0) * (0.45 + 0.55 * (1.0 - hh));
@@ -197,7 +199,7 @@ export class Clouds {
     h.uCloudOff.value.copy(this.hdrift);
     h.uCloudCover.value = 0.36;
     h.uCloudEvo.value = this.evo * 0.7 + 17;
-    h.uCloudBase.value = 226;
+    h.uCloudBase.value = Math.max(226, w.base + 62);
     const hc = h.uCloudCell.value;
     h.uOrigin.value.set(Math.floor((cam.x - this.hdrift.x) / hc) - (NH >> 1), Math.floor((cam.z - this.hdrift.y) / hc) - (NH >> 1));
     h.uCam.value.copy(cam);

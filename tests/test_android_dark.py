@@ -46,13 +46,39 @@ class Bench:
                 break
             h.tick(0.5)
         base = [int(math.floor(v)) for v in h.p.pos]
+        from sentient.world import blocks as B
+        w, (fx, fz) = h.s.world, B.DIRS[2]
+        base = list(nav.nearest_standable(w, *base, 3) or base)
+
+        def fine(g):
+            """Somebody can walk up to the front of it from where the player is (no terrace, no fence, no pond in between)."""
+            q = nav.nearest_standable(w, g[0] + fx, g[1], g[2] + fz, 0)
+            return q is not None and abs(q[1] - g[1]) <= 1 and bool(nav.find_path(w, tuple(q), tuple(base), max_nodes=2500, near=1.6))
         self.cells = []
         for r in range(3, 24):
             for dx in range(-r, r + 1):
                 for dz in (-r, r):
                     g = nav.nearest_standable(h.s.world, base[0] + dx, base[1], base[2] + dz, 0, True)
-                    if g and all(math.dist(g, c) > 3.0 for c in self.cells):
+                    if g and all(math.dist(g, c) > 3.0 for c in self.cells) and (len(self.cells) > 60 or fine(g)):
                         self.cells.append(tuple(g))
+
+    def beast(self, species, at, far):
+        """An animal about so far off, with open ground between it and that place (they come and go in a straight line)."""
+        from sentient.ai import nav
+        w = self.h.s.world
+        for d in (far, far - 1.0, far + 1.0, far - 2.0, far + 2.5, far - 3.0):
+            for k in range(24):
+                a, y, ok, g = k * math.tau / 24, at[1], True, None
+                for i in range(1, int(d) + 1):
+                    x, z = int(math.floor(at[0] + 0.5 + math.cos(a) * i)), int(math.floor(at[2] + 0.5 + math.sin(a) * i))
+                    g = nav.nearest_standable(w, x, y, z, 0)
+                    if g is None or abs(g[1] - y) > 1:
+                        ok = False
+                        break
+                    y = g[1]
+                if ok and g:
+                    return self.h.s.creatures.add(species, [g[0] + .5, g[1] + 0.05, g[2] + .5])
+        return self.h.s.creatures.add(species, [at[0] + far * 0.9, float(at[1]), at[2] + far * 0.45])
 
     def put(self, kind, cls="nandroid", own=True, cell=None, near=False):
         from sentient.androids import machines as MC
@@ -314,7 +340,7 @@ def house(h, seed):
     c0 = n.ad["at"]["p"]
     from sentient.sim.creatures import SPECIES
     sp = next(k for k in ("deer", "sheep", "goat", "cow", "pig", "rabbit") if k in SPECIES)
-    c = h.s.creatures.add(sp, [c0[0] + 9.5, float(c0[1]), c0[2] + 4.5])
+    c = b.beast(sp, c0, 10.0)
     d0 = math.dist(c.pos, n.pos)
     b.do(n, "come")
     check(c.pull is not None and c.pull[3] == 1, "it calls, and the %s lifts its head" % sp)
@@ -547,7 +573,7 @@ def town(h, seed):
     m.devices.hive = real
 
     n = b.put("head_threnody", "fembot")
-    c = h.s.creatures.add("wolf", [n.pos[0] + 5.0, n.pos[1], n.pos[2] + 5.0])
+    c = b.beast("wolf", n.ad["at"]["p"], 7.0)
     d0 = math.dist(c.pos, n.pos)
     for i in (0, 2, 4, 5, 7, 4):
         b.do(n, "note:%d" % i)
