@@ -319,7 +319,8 @@ def _seats(ctx):
 # the picture itself, in Node: the renderer with one lung in it for each lay of the hall, the tile's geometry the server's own
 SEEN = r"""
 const THREE = await import(DATA.three), DV = await import('./js/hollow/devices.js'); await import('./js/hollow/poses_all.js');
-const { DeviceVisuals, kindDef, kindMeta } = DV, K = kindDef('lung'), H = 128, V3 = (a, b, c) => new THREE.Vector3(a, b, c), out = {};
+const { WORLD_H: H } = await import('./js/shapes.js');
+const { DeviceVisuals, kindDef, kindMeta } = DV, K = kindDef('lung'), V3 = (a, b, c) => new THREE.Vector3(a, b, c), out = {};
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 function person(h) {                                 // her skeleton as person.js builds it
   const s = h / 32, group = new THREE.Group(), j = {}, J = (p, x, y, z) => { const o = new THREE.Object3D(); o.position.set(x, y, z); p.add(o); return o; }, root = J(group, 0, 0, 0); root.scale.setScalar(s);
