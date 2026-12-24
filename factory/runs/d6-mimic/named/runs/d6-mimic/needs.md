@@ -13,3 +13,12 @@
 7. **test_hollow_factory_client.py**: 'arbour: pose arbour,healer' is red on factory-next itself.
 8. **The in-world clue of a timing lock**: devices.js gives a kind no server real time, so the drum in the world cannot show the lock's phase; the panel's ring does. Fix: `f.rt` from the snapshot's clock.
 9. **The Mask's `seat` candidate** (WP-23) should walk a Mask to `dev["mask_seat"]`. The glass works without it (the reel is wound for the Mask sent to her town, or the worst face); with it `st.mask` is 1 and that Mask gets the reel.
+
+## Dec 24, after merging factory-next 3076f61c
+10. **For every kind: `tools/hollow_devices_gallery.mjs:248` still has `const H = 128`** while the world is 192 high: no device is drawn in any sheet ("drawn: 0.00 %"). Fix: `const H = 192`. Same line in the devkit's
+    `demo/look/_device.mjs:23` (crash: "reading 'mid'") and `demo/client/check.mjs:28`; `demo/look/_mods.py` must also take the folders weapons, android, kit along. I ran all of them so in private copies.
+11. **test_hollow_people.py, "the crowd's figure within 2 cm of the live woman"** is red for EVERY kind on factory-next 3076f61c (arbour's stub 177 mm shoulderR at 1.86 m, yoke 129, murmur 181, lexicon 182, mimic 181): the merge of main changed
+    the live model or standins.js, not the poses (all green on be88ae38). standins.js / person.js, not a kind's file.
+12. **test_hollow_controls_fuzz.py S4** fails for any kind the stand-in plan does not place ("the twin world offers verbs to judge (0)"; carillon too). Fix in `twin_world`: `HS.device(H, hive, kd)` with a woman held out for each asked kind that is missing.
+    Proven for mimic in a private copy so: 4 verbs, 0 worse, all green.
+13. Red on the merged tree and not mimic's: test_hollow_cantor2 F2 (ganglion, murmur, yoke), test_hollow_chores (ganglion `_` 1.622 m, the cradle's long skirt, the maw's collect 52 mm).
