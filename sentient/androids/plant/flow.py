@@ -52,6 +52,7 @@ class Plant:
         self.said = []                           # events since the last send
         self.wait = 8.0
         self.over = 20.0
+        self.hatched = []                                                                   # (which cells of the Drop's hatch have been cut, in a works older than it)
         self.order = self._order()
         self.dirty = True
         self.alarm, self.gap = {}, {}            # what the staff have noticed; which of them are missing (staff.py)
@@ -723,6 +724,14 @@ class Plant:
         self.put_on(c, "x0")
         return c
 
+    def through(self):
+        """What somebody has laid across the hatch goes down it as well: its leaves have a ram behind each."""
+        s = self.m.s
+        for q in self.lay.hatch:
+            c = self.pl.cell(*q)
+            if s.world.get(*c):
+                s.break_block(*c, cause=("works", self.key))
+
     def overflow_of(self, somebody):
         if somebody:
             c = self.newcomer("whole")
@@ -985,7 +994,7 @@ class Plant:
 
     def to_json(self):
         return {"name": self.name, "lay": self.lay.name, "c": self.c, "n": self.n, "e": self.e, "st": self.st, "run": self.run, "off": [self.off_by, self.off_t], "policy": self.policy, "stock": self.stock, "lost": self.lost, "spare": self.spare,
-                "tick": self.tick, "tags": self.tags, "cut": self.cut, "holes": self.holes, "count": self.count_, "wait": round(self.wait, 1), "over": round(self.over, 1)}
+                "tick": self.tick, "tags": self.tags, "cut": self.cut, "holes": self.holes, "count": self.count_, "wait": round(self.wait, 1), "over": round(self.over, 1), "hatched": self.hatched}
 
     def load(self, d):
         self.c, self.n = d.get("c") or {}, int(d.get("n") or 0)
@@ -1001,12 +1010,13 @@ class Plant:
         self.count_.update(d.get("count") or {})
         self.wait = float(d.get("wait") or 20.0)
         self.over = float(d.get("over") or 20.0)
+        self.hatched = [int(q) for q in d.get("hatched") or ()]
         if self.policy.get("good") == "hang":
             self.policy["good"] = "unmake"
         # (whoever was going round under the roof when that was how it was done: the same hooks go to the Drop now)
         stray = [c for c in self.c.values() if c["at"][0] == "e" and c["at"][1] not in self.e]
         for eid in ("x", "x0"):
-            s = self.lay.ed[eid]["len"] - 3.0 if eid in self.e else 0.0
+            s = min([self.c[k]["at"][2] for k in self.e[eid]] + [self.lay.ed[eid]["len"] - 1.1]) - 1.9 if eid in self.e else 0.0
             while stray and s > 1.0:
                 c = stray.pop(0)
                 self.e[eid].append(c["id"])
