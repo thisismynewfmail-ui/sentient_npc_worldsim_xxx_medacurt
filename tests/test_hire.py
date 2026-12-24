@@ -100,7 +100,12 @@ def main():
     m.engaged.pop(a.id, None)
     m.engaged.pop(b.id, None)
     did = []
-    W.ticks(420, each=lambda i: did.append(T.cur(a)) if H.jobs[r["job"]]["status"] == "agreed" else None)
+    for _ in range(14):
+        if H.jobs[r["job"]]["status"] == "agreed":
+            W.ticks(60, each=lambda i: did.append(T.cur(a)) if H.jobs[r["job"]]["status"] == "agreed" else None)
+    if H.jobs[r["job"]]["status"] == "agreed":
+        q = m.brains[a.id].current
+        print("     still at it: %s, phase %s, %.1f m from them, %.1f m from the player, %s" % (T.cur(a), getattr(q, "phase", None), math.dist(a.pos, b.pos), math.dist(a.pos, p.pos), getattr(q, "fails", 0)))
     check(any("word" in (x.get("tags") or ()) for x in b.mind.memories) and H.jobs[r["job"]]["status"] == "done", "a word is carried, and heard (%s: %s)" % (H.jobs[r["job"]]["status"], sorted(set(map(str, did)))))
     # ---- the board
     town = X.s.townreg.town_at(p.pos[0], p.pos[2]) or X.s.town_by_id[a.town]

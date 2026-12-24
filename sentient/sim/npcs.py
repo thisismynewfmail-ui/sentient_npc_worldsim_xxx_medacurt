@@ -5229,6 +5229,8 @@ class NPCManager:
         if text:
             self.hear_noise(n.pos, 0.8, "voice", n.id)
             ANDROIDS.said(self, n.id, n.name, text, n.pos)
+            if getattr(self.s, "minds", None) is not None:
+                self.s.minds.hear(n.id, n.d["first"], text, n.pos, getattr(n, "_to", None))
             self.s.app.broadcast({"t": "say", "id": n.id, "text": text, "name": n.d["first"]})
 
     def shout(self, n, text, kind="shout"):
@@ -5276,6 +5278,10 @@ class NPCManager:
             return False
         if any(getattr(q, "bout", None) is not None or getattr(q, "wp", None) is not None or HD.busy_with(self, q) is not None for q in (a, bb)):
             return False                          # (at blows by now, or with a weapon on them, or seeing to one: no time for small talk)
+        cv = self.convos.setdefault(a.id, {"with": bid_, "turn": 0})
+        own = self.s.minds.turn(a, bb, cv)                       # (True LLM Mode: what they say to each other is their own - ai/agent.py)
+        if own is not None:
+            return own
         speaker, listener = (a, bb) if self.convos.get(a.id, {}).get("turn", 0) % 2 == 0 else (bb, a)
         now = self.now()
         # topics from memory and intentions (news, a crime to report, something to buy) compete with small talk
@@ -5398,7 +5404,7 @@ class NPCManager:
         why = self.wont_stop_for_player(n)
         if why and n.d.get("android"):
             why = "need"                            # (an android always answers, whatever it is in the middle of: it just doesn't stop for it)
-        if why in ("hide", "flee", "busy"):
+        if why in ("hide", "flee", "busy") and not (pl.on and pl.id == n.id):         # (with the window on them the world waits: then they do answer)
             # running or hiding: a word over the shoulder, no conversation, no stopping
             line = self.brush_off(n, why)
             self._chat_log(n, "you", text)
@@ -5477,7 +5483,11 @@ class NPCManager:
                     br.switch(A.Flee(threat=p.id), self)
             self.s.app.broadcast({"t": "npc_reply", "id": n.id, "text": res["say"], "action": act, "emotion": res.get("emotion"),
                                   "rel": self.rel_view(n)})
-        if self.llm_ok():
+        if self.s.minds.speaks_for(n):
+            self.stats["llm"] += 1
+            n._pending_apply = None
+            self.s.minds.talk(n, text, conn, apply, res0)            # (True LLM Mode: they make up their own mind, and act on it - ai/agent.py)
+        elif self.llm_ok():
             self.stats["llm"] += 1
             try:
                 msgs = SOC.llm_reply_payload(n, text, self, p.name, p.id)
@@ -6969,7 +6979,7 @@ class NPCManager:
                 "collar": bool(n.d.get("collar")), "captive": n.d.get("captive"),
                 "display": self.s.displays.debug(n) if n.d.get("display") and getattr(self.s, "displays", None) is not None else None,
                 "watched_by": [self.name_of(oid) for oid, _ in getattr(n, "watched_by", [])[:4]],
-                "role": n.d.get("role"), "favorite": bool(n.d.get("favorite")), "genome_summary": {"sex": n.genome.sex_chr},
+                "role": n.d.get("role"), "favorite": bool(n.d.get("favorite")), "genome_summary": {"sex": n.genome.sex_chr}, "agent": self.s.minds.view(n),
                 **(ANDROIDS.detail(self, nid, n) if n.d.get("android") else {}), **self._hollow_detail(nid, n)}
 
     def _hollow_detail(self, nid, n):
@@ -6986,6 +6996,9 @@ class NPCManager:
 
     def on_message(self, conn, msg):
         t = msg.get("t")
+        if t == "_weights" and conn is None:
+            self.s.minds.weights(msg)
+            return True
         if t == "_llm_reply":
             n = self.active.get(msg["id"])
             if n and hasattr(n, "_pending_apply"):
@@ -7159,6 +7172,7 @@ class NPCManager:
             mm["wares"] = self.s.hire.wares()
         if not n.d.get("species") and not n.d.get("display"):
             mm["parley"] = pl.view()
+        mm["offers"] = self.s.hire.standing(n)
         mm["call"] = bool(call)
         rig = ANDROIDS.rig_item(self, n)
         if rig:
@@ -7243,7 +7257,7 @@ class NPCManager:
             self.engaged[n.id] = now + 12
         if a in ("hire", "hire_yes", "job_done", "buy_android", "sell", "tell_word", "come"):
             res = self.s.hire.act(conn, n, a, msg)               # (work and wares: econ/hire.py)
-            if res is not None:
+            if res is not None and not res.get("later"):
                 self._chat_log(n, "npc", res["say"])
                 self.say(n, res["say"])
                 self.s.parley.show(res.get("action") or "talk", 1.8)

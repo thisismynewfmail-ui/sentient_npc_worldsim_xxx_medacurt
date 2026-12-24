@@ -511,6 +511,16 @@ class Parley:
         self.s.send(conn, {"t": "parley_over", "id": n.id, "why": act})
         return {"say": line, "kind": "breaks", "down": False, "action": act}
 
+    def breaks_off(self, n, how):
+        """They end it themselves (their own mind did: ai/agent.py): how 'fight', 'fear' or 'cross'."""
+        if not self.on or n.id != self.id:
+            return
+        side = self.sides.get(n.id)
+        if side is None:
+            side = self.sides[n.id] = Side(n, how, 1.0, 1.0)
+        side.how = how if how != "fight" or side.how != "law" else "law"
+        self._breaks(side, self.mgr.now())
+
     def _rep(self, v, tag, w=0.06):
         """The name the player has here, moved a little - by one kind of thing less each time in one conversation."""
         p = self.s.player

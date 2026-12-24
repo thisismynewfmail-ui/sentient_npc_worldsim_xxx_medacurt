@@ -185,6 +185,10 @@ export class SettingsWindow {
   llm(el) {
     el.appendChild(h('div', { class: 'muted', style: { marginBottom: '8px' } }, 'NPCs think, talk and write with any OpenAI-compatible endpoint (llama.cpp server, text-generation-webui, LM Studio, vLLM...). Without one they use their built-in behaviour and phrasebook.'));
     el.appendChild(this.row('Use the LLM', this.check('llm.enabled')));
+    el.appendChild(this.row('True LLM Mode', this.check('llm.true_mode'), 'The model becomes the mind of the people near you: what they say, plan, buy, sell, hire, promise and remember is their own decision, made with tools that really happen. What they decide and keep stays with them when this is off again. Needs an endpoint that answers quickly; without an answer they live as before'));
+    el.appendChild(this.row('Thoughts per minute', this.text('llm.true_rate', { num: true, width: '120px', placeholder: '20' }), 'True LLM Mode: how often the model may be asked, all people together. Your own conversations always come first'));
+    el.appendChild(this.row('People who think', this.text('llm.true_people', { num: true, width: '120px', placeholder: '10' }), 'True LLM Mode: how many of those nearest to you think with the model; the rest live by the ordinary brain'));
+    el.appendChild(this.row('Weigh decisions', this.check('llm.weigh'), 'In every mode: when two things pull at somebody about equally hard, the model says what each is worth to them'));
     el.appendChild(this.row('Endpoint', this.text('llm.endpoint', { placeholder: 'http://10.0.0.125:5080/v1' }), 'Default http://10.0.0.125:5080/v1'));
     el.appendChild(this.row('API key', this.text('llm.api_key', { type: 'password', placeholder: '(none)' })));
     el.appendChild(this.row('Model', this.text('llm.model', { placeholder: '(server default)' })));

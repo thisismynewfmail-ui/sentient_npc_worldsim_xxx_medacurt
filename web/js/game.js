@@ -288,6 +288,8 @@ export class Game extends Emitter {
     // a word with somebody: everything else stands still until the last window is shut (sentient/ai/parley.py)
     on('parley', (m) => { this.parley = m.on ? m : null; const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.id && w.obj.parley) w.obj.parley(m); });
     on('board', (m) => { const w = this.ui.find('board'); if (w && w.obj) w.obj.refresh(m); else this.openWin(new P.BoardWindow(this, m)); });
+    on('offer', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.id === m.who && w.obj.offer) w.obj.offer(m); });
+    on('deal_over', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.offerOver) w.obj.offerOver(m.id); });
     on('phone', (m) => this.openWin(new P.PhoneWindow(this, m)));
     // (somebody else who is in it speaks up: in the same window)
     on('parley_say', (m) => { const w = this.ui.find('npc'); if (w && w.obj && w.obj.addLog) w.obj.addLog('o', m.name + ': ' + m.text); });

@@ -37,7 +37,8 @@ DEFAULT_SETTINGS = {
     "audio": {"master": 0.8, "music": 0.5, "effects": 0.8, "voices": 0.8},
     "llm": {"enabled": True, "endpoint": "http://10.0.0.125:5080/v1", "api_key": "", "model": "", "context": 8192,
             "max_tokens": 320, "max_thinking_tokens": None, "temperature": None, "top_p": None, "top_k": None, "min_p": None, "repeat_penalty": None,
-            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2},
+            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2,
+            "true_mode": False, "true_rate": 20, "true_people": 10, "weigh": True},       # (True LLM Mode, and the scales: ai/agent.py)
 }
 # the look of the world (web/js/env.js, world.js, clouds.js, particles.js, glow.js): each effect can be switched off
 DEFAULT_SETTINGS["graphics"].update({"cloud_shadows": True, "ambient_particles": True, "glow": True, "biome_colors": True,

@@ -46,7 +46,63 @@ DONE = ["That's done, then.", "There you are. As agreed.", "Job's finished. I'll
 UNPAID = ["We had an agreement!", "You said %d. Where is it?", "So that's what your word is worth."]
 
 
-class Hand(A.Action):
+class Heed(A.Stay):
+    """Somebody called after them: they stop, and wait for whoever it is."""
+    name = "heed"
+    label = "waiting for somebody who called"
+    group = "social"
+    interruptible = True
+    pinned = False
+
+    def start(self, npc, ctx):
+        self.label = self.kw.get("label") or self.label
+        return super().start(npc, ctx)
+
+
+class Going(A.Action):
+    """On the way to somebody or somewhere that may move, and what one does about it."""
+    re, sub = 0.0, None
+
+    def _near(self, npc, ctx, dt, pos, near=2.2, run=False):
+        """On the way to a place that may move: True there, None not to be reached."""
+        d = math.dist(npc.pos, pos)
+        if d <= near + 0.6:
+            self.mover = self.search = None
+            npc.vel[0] = npc.vel[2] = 0.0
+            return True
+        if d < getattr(self, "_best", 1e9) - 1.5 or math.dist(getattr(self, "_goal", pos), pos) > 4.0:
+            self._best, self.fails = d, 0                      # (getting nearer, or it has moved: it is worth going on)
+            self._goal = tuple(pos)
+        self.re -= dt
+        idle = self.mover is None and self.search is None
+        if self.re <= 0.0 and (idle or math.dist(getattr(self, "_aim", pos), pos) > max(1.6, d * 0.12)):
+            self.re, self._aim = 1.2 if d < 8.0 else 2.5, tuple(pos)
+            cell = nav.nearest_standable(ctx.world, int(math.floor(pos[0])), int(math.floor(pos[1] + 0.05)), int(math.floor(pos[2])), 2) or (int(math.floor(pos[0])), int(math.floor(pos[1])), int(math.floor(pos[2])))
+            if not self.go(npc, ctx, cell, near=near, run=run, max_nodes=int(min(9000, 2500 + d * 90))):
+                self.fails = getattr(self, "fails", 0) + 1
+                return None if self.fails > 5 else False
+        r = self.move(npc, ctx, dt)
+        if r == "stuck":
+            self.fails = getattr(self, "fails", 0) + 1
+            self.mover = self.search = None
+            return None if self.fails > 5 else False
+        npc.anim = ("run" if run else "walk") if self.mover is not None else "idle"
+        return False
+
+    def _hail(self, npc, ctx, oid, pos):
+        """Whoever they are after is walking off: they call out, and mostly the other one stops and waits."""
+        o = ctx.active.get(oid)
+        if o is None or self.t < getattr(self, "hailed", 0.0) or math.dist(npc.pos, pos) > 15.0 or math.hypot(o.vel[0], o.vel[2]) < 0.25:
+            return
+        self.hailed = self.t + 6.0
+        ctx.say(npc, random.choice(("Wait up, %s!", "%s! A moment!", "Hey, %s! Hold on!")) % o.d["first"])
+        br = ctx.brains.get(o.id)
+        cur = br.current if br is not None else None
+        if br is not None and (cur is None or cur.interruptible and cur.group in ("idle", "leisure", "social", "curiosity", "work", "travel", "home")) and not o.sleeping and o.mind.rel_of(npc.id)["like"] > -0.5:
+            br.switch(Heed(secs=8.0, face=npc.id), ctx)
+
+
+class Hand(Going):
     """Doing what they have been hired for."""
     name = "hired"
     label = "doing a job for somebody"
@@ -61,27 +117,6 @@ class Hand(A.Action):
         self.label = self.H.describe(self.job, short=True)
         self.phase, self.re, self.sub = "go", 0.0, None
         return True
-
-    def _near(self, npc, ctx, dt, pos, near=2.2, run=False):
-        """On the way to a place that may move: True there, None not to be reached."""
-        if math.dist(npc.pos, pos) <= near + 0.6:
-            self.mover = self.search = None
-            npc.vel[0] = npc.vel[2] = 0.0
-            return True
-        self.re -= dt
-        if (self.mover is None and self.search is None) or self.re <= 0.0:
-            self.re = 2.5
-            cell = nav.nearest_standable(ctx.world, int(math.floor(pos[0])), int(math.floor(pos[1] + 0.05)), int(math.floor(pos[2])), 2) or (int(pos[0]), int(pos[1]), int(pos[2]))
-            if not self.go(npc, ctx, cell, near=near, run=run):
-                self.fails = getattr(self, "fails", 0) + 1
-                return None if self.fails > 6 else False
-        r = self.move(npc, ctx, dt)
-        if r == "stuck":
-            self.fails = getattr(self, "fails", 0) + 1
-            self.mover = self.search = None
-            return None if self.fails > 4 else False
-        npc.anim = "run" if run and self.mover is not None else "walk" if self.mover is not None else "idle"
-        return False
 
     def step(self, npc, ctx, dt):
         j, now = self.job, ctx.now()
@@ -138,7 +173,8 @@ class Hand(A.Action):
         tp = ctx.entity_pos(j["by"]) or self.H.where(j["by"])
         if tp is None:
             return "run"
-        there = self._near(npc, ctx, dt, tp, 2.0)
+        self._hail(npc, ctx, j["by"], tp)
+        there = self._near(npc, ctx, dt, tp, 2.0, run=math.dist(tp, npc.pos) > 14.0)
         if there is None:
             self.H.settle(j, False, now)
             return "fail"
@@ -195,7 +231,8 @@ class Hand(A.Action):
             if tp is None:
                 self.H.settle(j, False, now, "I couldn't find them.")
                 return "fail"
-            there = self._near(npc, ctx, dt, tp, 2.0)
+            self._hail(npc, ctx, j["target"], tp)
+            there = self._near(npc, ctx, dt, tp, 2.0, run=math.dist(tp, npc.pos) > 14.0)
             if there is None:
                 self.H.settle(j, False, now, "I couldn't get to them.")
                 return "fail"
@@ -213,6 +250,8 @@ class Hand(A.Action):
         if self.t < getattr(self, "wait", 0.0):
             return "run"
         tp = ctx.entity_pos(j["by"]) or self.H.where(j["by"])
+        if tp is not None:
+            self._hail(npc, ctx, j["by"], tp)
         there = self._near(npc, ctx, dt, tp, 2.0) if tp is not None else True
         if there or there is None:
             ctx.say(npc, "I told %s. Word for word." % ctx.name_of(j["target"]).split(" ")[0])
@@ -231,6 +270,7 @@ class Hire:
         self.s = session
         self.path = os.path.join(session.dir, "hire.json")
         self.jobs, self.deals, self.next_id = {}, {}, 1
+        self.on_sale, self.texts, self.asked = {}, [], {}      # what is for sale on the boards; what else is pinned up there; what the player has been asked and not answered
         self.t_look, self.t_post, self.rng = 0.0, 0.0, random.Random()
 
     @property
@@ -238,7 +278,7 @@ class Hire:
         return self.s.npcs
 
     def save(self):
-        writer.write_json(self.path, {"jobs": list(self.jobs.values()), "next": self.next_id})
+        writer.write_json(self.path, {"jobs": list(self.jobs.values()), "next": self.next_id, "sales": list(self.on_sale.values()), "texts": self.texts})
 
     def restore(self):
         writer.flush()
@@ -247,6 +287,8 @@ class Hire:
                 d = json.load(f)
             self.jobs = {j["id"]: j for j in d.get("jobs") or []}
             self.next_id = int(d.get("next", 1))
+            self.on_sale = {q["id"]: q for q in d.get("sales") or []}
+            self.texts = list(d.get("texts") or [])
         except (OSError, ValueError, TypeError, KeyError):
             pass
 
@@ -656,10 +698,10 @@ class Hire:
             self.deals.pop(k, None)
         return d
 
-    def would_buy(self, n, thing, price):
+    def would_buy(self, n, thing, price, who=None):
         """What somebody makes of being offered it: (yes, what they would give)."""
         w, t = self.worth(thing), n.tags
-        like = max(0.0, n.mind.rel_of(self.s.player.id)["like"])
+        like = max(0.0, n.mind.rel_of(who or self.s.player.id)["like"])
         fancy = 0.55 + 0.35 * t.get("materialistic", 0) + 0.3 * t.get("curious", 0) * (1.0 if thing.get("android") else 0.3) + 0.15 * like - 0.2 * t.get("frugal", 0) - (0.35 if thing.get("android") and t.get("traditional", 0) > 0.5 else 0.0)
         food = not thing.get("android") and (I.get(thing["item"]["k"]) or {}).get("food")
         if food:
@@ -667,11 +709,11 @@ class Hire:
         give = min(round(w * clamp(fancy, 0.2, 1.25)), n.wallet * (0.8 if thing.get("android") else 0.4))
         return price <= give and price <= n.wallet, max(0, round(give))
 
-    def would_sell(self, n, thing, price):
+    def would_sell(self, n, thing, price, who=None):
         """... and of being asked to part with something of theirs: (yes, what they want for it)."""
         w, t = self.worth(thing), n.tags
         need = 0.35 * (n.wealth_tier() == 0) + 0.15 * (n.wealth_tier() == 1)
-        k = 1.05 + 0.5 * t.get("greedy", 0) - need - 0.2 * max(0.0, n.mind.rel_of(self.s.player.id)["like"])
+        k = 1.05 + 0.5 * t.get("greedy", 0) - need - 0.2 * max(0.0, n.mind.rel_of(who or self.s.player.id)["like"])
         if thing.get("android"):
             a = self.mgr.active.get(thing["android"])
             fond = (n.mind.rel.get(thing["android"]) or {}).get("like", 0.0)
@@ -681,10 +723,22 @@ class Hire:
         ask = max(1, round(w * max(0.6, k)))
         return price >= ask * 0.97, ask
 
+    @staticmethod
+    def _slot(inv, th):
+        """Where the thing is now: where it was, or wherever they have put it since."""
+        it = th["item"]
+        ok = lambda q: q and q["k"] == it["k"] and int(q.get("n", 1)) >= int(it.get("n", 1)) and q.get("name") == it.get("name")          # noqa: E731
+        s = th.get("slot")
+        if inv is None:
+            return None
+        return s if s is not None and s < len(inv.slots) and ok(inv.slots[s]) else next((i for i, q in enumerate(inv.slots) if ok(q)), None)
+
     def strike(self, d, conn=None):
         """Agreed: the money one way, the thing the other, and whose it is from now on is known to everybody it concerns.  -> None, or why not."""
         by, to, me, th, now = d["by"], d["to"], self.s.player.id, d["thing"], self.mgr.now()
         self.deals.pop(d["id"], None)
+        self.on_sale.pop(d["id"], None)
+        self.asked.pop(d["id"], None)
         if self.wallet(to) + 1e-6 < d["price"]:
             return "There isn't the money for it."
         seller, buyer = self.person(by), self.person(to)
@@ -700,8 +754,8 @@ class Hire:
                 br.switch(A.Follow(target=to, until=60.0), self.mgr)
         else:
             inv = self.s.player.inv if by == me else getattr(seller, "inv", None)
-            it, slot = th["item"], th.get("slot")
-            if inv is None or slot is None or not inv.slots[slot] or inv.slots[slot]["k"] != it["k"] or int(inv.slots[slot].get("n", 1)) < int(it.get("n", 1)):
+            it, slot = th["item"], self._slot(inv, th)
+            if slot is None:
                 return "It's gone."
             got = inv.take_slot(slot, int(it.get("n", 1)))
             if got["k"].startswith("cloth:"):
@@ -746,6 +800,28 @@ class Hire:
                 if town is not None:
                     self.show_board(conn, town)
             return True
+        if t == "board_buy":
+            d = self.on_sale.get(msg.get("id"))
+            town = self.s.townreg.town_at(p.pos[0], p.pos[2])
+            if d is not None and town is not None:
+                why = "That is your own." if d["by"] == p.id else self.strike(dict(d, to=p.id), conn)
+                if why:
+                    self.s.notify("system", why)
+                self.show_board(conn, town)
+            return True
+        if t == "job_answer":
+            j = self.jobs.get(msg.get("id"))
+            self.asked.pop(msg.get("id"), None)
+            if j is not None and j["status"] == "asked" and j["by"] != p.id:
+                if msg.get("yes"):
+                    self.agree(j, p.id)
+                else:
+                    j["status"] = "off"
+                M = getattr(self.s, "minds", None)
+                if M is not None:
+                    M.wake(j["by"], "%s %s" % (p.name, "has agreed to %s" % self.describe(j) if msg.get("yes") else "will not do it: %s" % self.describe(j, short=True)), 0.7)
+                self.s.app.broadcast({"t": "deal_over", "id": j["id"]})
+            return True
         if t == "phone_call":
             n = self.mgr.active.get(msg.get("id"))
             if n is not None and n.alive and not n.sleeping:
@@ -763,6 +839,10 @@ class Hire:
                         self.s.notify("system", why)
                 else:
                     self.deals.pop(d["id"], None)
+                    self.asked.pop(d["id"], None)
+                M, o = getattr(self.s, "minds", None), d["by"] if d["by"] != p.id else d["to"]
+                if M is not None:
+                    M.wake(o, "%s %s: %s for %d" % (p.name, "has agreed" if msg.get("yes") else "does not want that", d["name"], round(d["price"])), 0.65)
                 self.s.app.broadcast({"t": "deal_over", "id": d["id"]})
             return True
         return False
@@ -786,8 +866,50 @@ class Hire:
         return best[1] if best else None
 
     def show_board(self, conn, town, news=None):
-        self.s.send(conn, {"t": "board", "town": town["name"], "news": news, "jobs": [self.row(j) for j in self.on_board(town["id"])], "mine": [self.row(j) for j in self.of(self.s.player.id)],
+        mine = "\n\n".join("%s\n- %s" % (q["text"], q["name"]) for q in self.texts if q["town"] == town["id"] and self.mgr.now() - q["t"] < HOUR * 24 * 8)
+        news = "\n\n".join(q for q in (news, mine) if q) or None
+        self.s.send(conn, {"t": "board", "town": town["name"], "news": news, "sales": [{"id": d["id"], "by": self.mgr.name_of(d["by"]), "name": d["name"], "price": d["price"], "mine": d["by"] == self.s.player.id} for d in self.sales(town["id"])], "jobs": [self.row(j) for j in self.on_board(town["id"])], "mine": [self.row(j) for j in self.of(self.s.player.id)],
                            "kinds": [[k, v["label"], v["hours"]] for k, v in KINDS.items() if k in ("fetch", "gather", "word", "watch", "guard", "company")], "wallet": self.s.player.wallet})
+
+    # ------------------------------------------------------------------ what else is on the board, and what the player is asked
+    def for_sale(self, n, thing, price):
+        """A notice: this is for sale, whoever wants it."""
+        d = self.propose(n.id, None, thing, price)
+        self.deals.pop(d["id"], None)
+        d["town"] = n.town
+        self.on_sale[d["id"]] = d
+        for q in sorted(self.on_sale.values(), key=lambda q: q["t"])[:-60]:
+            self.on_sale.pop(q["id"], None)
+        return d
+
+    def sales(self, town):
+        out = []
+        for d in list(self.on_sale.values()):
+            o, th = self.person(d["by"]), d["thing"]
+            if o is not None and (not o.alive or th.get("android") and th["android"] in self.mgr.active and self.mgr.active[th["android"]].ad.get("own") != d["by"] or th.get("item") and self._slot(o.inv, th) is None) or self.mgr.now() - d["t"] > HOUR * 24 * 6:
+                self.on_sale.pop(d["id"], None)                 # (sold, lost, or long since off the board)
+            elif d["town"] == town:
+                out.append(d)
+        return sorted(out, key=lambda d: -d["t"])
+
+    def pin_text(self, n, text):
+        """Something somebody wrote for everybody to read."""
+        self.texts = (self.texts + [{"by": n.id, "name": n.name, "town": n.town, "text": str(text)[:300], "t": round(self.mgr.now(), 1)}])[-80:]
+
+    def put_to_player(self, kind, obj, text):
+        """Somebody offers the player something, or asks something of them: in the window if it is open, else to be answered when they talk."""
+        who = obj["by"] if obj["by"] != self.s.player.id else obj["to"]
+        self.asked[obj["id"]] = {"id": obj["id"], "kind": kind, "who": who, "text": text, "t": self.mgr.now(), "price": round(obj["price"] if kind == "deal" else obj["pay"])}
+        self.s.app.broadcast({"t": "offer", "id": obj["id"], "kind": kind, "who": who, "name": self.mgr.name_of(who), "text": text, "price": self.asked[obj["id"]]["price"]})
+        if not (self.s.parley.on and self.s.parley.id == who):
+            self.s.notify("system", "%s. (Talk to them to answer.)" % text)
+
+    def standing(self, n):
+        """What this one has put to the player and is waiting to hear about."""
+        now = self.mgr.now()
+        for k in [k for k, q in self.asked.items() if now - q["t"] > 900.0 or (q["kind"] == "deal" and k not in self.deals) or (q["kind"] == "job" and (self.jobs.get(k) or {}).get("status") != "asked")]:
+            self.asked.pop(k, None)
+        return [q for q in self.asked.values() if q["who"] == n.id]
 
     # what the dialog window offers about work and wares: for the one the window is on
     def wares(self):
@@ -808,6 +930,17 @@ class Hire:
         if n.age >= 16 and (self.androids_of(p) or self.s.player.held()):
             out.append("sell")
         return out
+
+    def _asks(self, conn, n, kind, obj, words):
+        """In True LLM Mode it is put to them in words, and they think about it (ai/agent.py)."""
+        M = getattr(self.s, "minds", None)
+        if M is None or not M.speaks_for(n):
+            return False
+        if kind:
+            from ..ai.agent import ANSWER
+            M.offers[obj["id"]] = {"id": obj["id"], "to": n.id, "by": self.s.player.id, "kind": kind, "until": self.mgr.now() + ANSWER, "text": ("%s asks you to %s" % (self.s.player.name, self.describe(obj))) if kind == "job" else "%s offers you %s for %d coins" % (self.s.player.name, obj["name"], round(obj["price"]))}
+        self.mgr.player_talk(n, words, conn)
+        return True
 
     def act(self, conn, n, a, msg):
         """A button of the window about work or wares.  -> what they say to it, or None if it was not one of these."""
@@ -834,6 +967,8 @@ class Hire:
             j = self.make(p.id, k, self._num(msg.get("pay")), hours=self._num(msg.get("hours")) or None, what=msg.get("what"), n=int(self._num(msg.get("n")) or 1), target=self._named(msg.get("target"), n.town) if k == "word" else None, text=msg.get("text"), pos=list(p.pos), via="phone" if getattr(self.s, "call", None) == n.id else "person")
             if j is None:
                 return {"say": "What is it you want, exactly?"}
+            if self._asks(conn, n, "job", j, "Would you %s? I'd pay you %d." % (KINDS[k]["says"] % (("me",) + ((str(j.get("what") or "").replace("_", " "),) if k in ("fetch", "gather") else (self.mgr.name_of(j["target"]),) if k == "word" else ("%d hours" % round(j["hours"]),))), round(j["pay"]))):
+                return {"later": True}
             return self.ask(n, j)
         if a == "hire_yes":
             j = self.jobs.get(msg.get("job"))
@@ -861,6 +996,8 @@ class Hire:
             L = self.androids_of(n.id)
             if not L:
                 return {"say": "I haven't got one to sell."}
+            if self._asks(conn, n, None, None, "Would you sell me your android, %s?" % L[0].d["first"]):
+                return {"later": True}
             th = {"android": L[0].id}
             ok, ask = self.would_sell(n, th, 0)
             if not ask:
@@ -873,6 +1010,11 @@ class Hire:
             if th is None:
                 return {"say": "Sell me what?", "wares": self.wares()}
             price = self._num(msg.get("price")) or round(self.worth(th))
+            M = getattr(self.s, "minds", None)
+            if M is not None and M.speaks_for(n):
+                d = self.propose(p.id, n.id, th, price)
+                self._asks(conn, n, "deal", d, "I'd sell you %s for %d. What do you say?" % (("my android, " + d["name"].split(",")[0]) if th.get("android") else d["name"], round(price)))
+                return {"later": True}
             ok, give = self.would_buy(n, th, price)
             if ok:
                 why = self.strike(self.propose(p.id, n.id, th, price), conn)

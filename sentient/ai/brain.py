@@ -76,6 +76,7 @@ class Brain:
         self.start_state = None
         self.last_scores = []
         self.moral_cache = {}
+        self.tilt = {}                         # what the model said things are worth to them just now: name -> (factor, until)
         self.cooldown = {}
         self.interrupt = None
         self.cur_score0 = 0.0          # the score the current action was chosen with
@@ -680,12 +681,20 @@ class Brain:
             cd = self.cooldown.get(c[1].name)
             if cd and ctx.now() < cd:
                 c[0] *= 0.25
+            w = self.tilt.get(c[1].name) if self.tilt else None
+            if w is not None:
+                c[0] *= w[0] if ctx.now() < w[1] else 1.0      # (what the model said it is worth to them: ai/agent.py weigh)
         cands.sort(key=lambda c: -c[0])
         self.last_scores = [(round(c[0], 3), c[1].name, c[2]) for c in cands[:8]]
         best = cands[0]
         cur = self.current
         if cur is not None and getattr(cur, "pinned", False):
             return cur                          # (held still from F6 or a harness: Stay)
+        if cur is not None and getattr(cur, "meant", False) and (best[0] < 1.55 or type(cur) is best[1]):
+            return cur                          # (their own decision - True LLM Mode, ai/agent.py: only what is urgent takes them from it)
+        M = getattr(ctx.s, "minds", None) if hasattr(ctx, "s") else None
+        if M is not None and not force:
+            M.weigh(n, self, cands)
         if cur is not None and force:
             # an interrupt (a scream, a gunshot, a blow): only something urgent replaces an action that can't be
             # dropped, and only something clearly better replaces one that can
@@ -759,6 +768,8 @@ class Brain:
             pass
         if ok is not None and not interrupted and hasattr(ctx, "on_action_end"):
             ctx.on_action_end(n, act, ok)              # what worked (or didn't) is remembered
+        if getattr(act, "meant", False):
+            ctx.s.minds.ended(n, act, bool(ok), interrupted)       # (and thought about: ai/agent.py)
         if self.start_state is not None and act.group in GI:
             r = self.reward(self.start_state, self.snapshot_state())
             if interrupted:

@@ -719,6 +719,12 @@ export class NPCMenu {
     const g = this.game, box = this.formBox; if (!box) return; const yes = (label, msg) => { clear(box); box.dataset.a = ''; box.appendChild(h('div', { class: 'row pl-pay' }, h('button', { class: 'btn small primary', onclick: () => { g.link.send(msg); clear(box); } }, label), h('button', { class: 'btn small', onclick: () => { if (m.deal) g.link.send({ t: 'deal', id: m.deal.id, yes: false }); clear(box); } }, 'No'))); };
     if (m.answer === 'ask') yes(`Agree to ${m.ask}`, { t: 'npc_action', id: this.msg.id, a: 'hire_yes', job: m.job }); else if (m.deal) yes(`${m.deal.buy ? 'Buy' : 'Sell'} ${m.deal.name} for ${m.deal.price}`, { t: 'deal', id: m.deal.id, yes: true }); else if (m.answer) { clear(box); box.dataset.a = ''; }
   }
+  offers() {
+    const box = this.offerBox; if (!box) return; clear(box); const g = this.game;
+    for (const q of this.msg.offers || []) { const end = (yes) => () => { g.link.send({ t: q.kind === 'job' ? 'job_answer' : 'deal', id: q.id, yes }); this.msg.offers = this.msg.offers.filter((x) => x.id !== q.id); this.offers(); }; box.appendChild(h('div', { class: 'row pl-pay pl-offer' }, h('span', { class: 'grow' }, q.text), h('button', { class: 'btn small primary', onclick: end(true) }, q.kind === 'job' ? 'Agree' : `Agree (${q.price})`), h('button', { class: 'btn small', onclick: end(false) }, 'No'))); }
+  }
+  offer(m) { this.msg.offers = (this.msg.offers || []).filter((q) => q.id !== m.id).concat([m]); this.offers(); }
+  offerOver(id) { this.msg.offers = (this.msg.offers || []).filter((q) => q.id !== id); this.offers(); }
   addLog(cls, text) { this.log.push([cls, text]); if (this.log.length > 60) this.log.shift(); this.renderLog(); }
   refresh(m) {
     if (!m) return this.render();
@@ -763,6 +769,7 @@ export class NPCMenu {
     }
     b.appendChild(acts);
     this.formBox = h('div', { class: 'workform' }); b.appendChild(this.formBox);
+    this.offerBox = h('div', {}); b.appendChild(this.offerBox); this.offers();
     this.logEl = h('div', { class: 'talklog scroll', style: { marginTop: '10px' } });
     b.appendChild(this.logEl);
     this.renderLog();
@@ -830,6 +837,7 @@ export class BoardWindow {
   refresh(m) {
     if (!m || m.t !== 'board') return; this.m = m; const g = this.game, b = clear(this.el.body), line = (j, btn) => h('div', { class: 'row board-job' }, h('div', { class: 'grow' }, h('b', {}, j.mine ? 'You' : j.by), ' — somebody to ', j.text, j.to ? h('span', { class: 'muted' }, ` (${j.to})`) : null), btn);
     if (m.news) b.appendChild(h('div', { class: 'muted board-news', style: { whiteSpace: 'pre-line', marginBottom: '10px' } }, m.news));
+    if ((m.sales || []).length) { b.appendChild(h('h3', {}, 'For sale')); for (const d of m.sales) b.appendChild(h('div', { class: 'row board-job' }, h('div', { class: 'grow' }, h('b', {}, d.mine ? 'You' : d.by), ': ', d.name), h('span', { class: 'mono' }, d.price), d.mine ? null : h('button', { class: 'btn small primary', disabled: d.price > m.wallet ? true : null, onclick: () => g.link.send({ t: 'board_buy', id: d.id }) }, 'Buy'))); }
     b.appendChild(h('h3', {}, 'Wanted')); if (!m.jobs.length) b.appendChild(h('div', { class: 'muted' }, 'Nothing just now.'));
     for (const j of m.jobs) b.appendChild(line(j, h('button', { class: 'btn small' + (j.mine ? '' : ' primary'), onclick: () => g.link.send({ t: 'board_take', id: j.id }) }, j.mine ? 'Take it down' : "I'll do it")));
     if (m.mine.length) { b.appendChild(h('h3', {}, 'Agreed')); for (const j of m.mine) b.appendChild(line(j, null)); }
@@ -893,6 +901,14 @@ export class InspectWindow {
       }
       body.appendChild(h('h3', {}, 'Needs'));
       for (const [k, v] of Object.entries(d.needs || {})) body.appendChild(h('div', { class: 'meter' }, h('span', { class: 'ml' }, k), h('div', { class: 'mb' }, h('div', { style: { left: 0, width: (v * 100) + '%', background: v < 0.3 ? '#ff4a3d' : '#79ffa0' } })), h('span', { class: 'mv' }, Math.round(v * 100))));
+      const ag = d.agent;       // (True LLM Mode: what they have made up their own mind about, and kept - sentient/ai/agent.py)
+      if (ag) {
+        body.appendChild(h('h3', {}, 'Their own mind' + (ag.busy ? ' (thinking…)' : ag.thinks ? ' (thinks with the model)' : ag.on ? '' : ' (True LLM Mode is off)')));
+        if (ag.goal) { body.appendChild(h('div', {}, h('b', {}, ag.goal), ag.why ? h('span', { class: 'muted' }, ' — ' + ag.why) : null)); (ag.steps || []).forEach((t, i) => body.appendChild(h('div', { class: 'muted', style: { paddingLeft: '14px' } }, (i < ag.at ? '☑ ' : '☐ ') + t))); }
+        for (const [w, t] of ag.views || []) body.appendChild(h('div', { class: 'muted' }, h('b', {}, w + ': '), t));
+        for (const e of (ag.journal || []).slice().reverse()) body.appendChild(h('div', { class: 'muted' }, '• ' + e[1] + (e[2] ? ` (${e[2]})` : '')));
+        if (ag.kept > 14) body.appendChild(h('div', { class: 'muted' }, `…and ${ag.kept - 14} older entries`));
+      }
       body.appendChild(h('h3', {}, 'Thoughts'));
       for (const t of (d.thoughts || []).slice().reverse()) body.appendChild(h('div', { class: 'muted' }, '“' + t[1] + '”'));
       body.appendChild(h('h3', {}, 'Memories'));
