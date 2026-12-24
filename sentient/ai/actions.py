@@ -68,7 +68,8 @@ class Action:
         old = self.mover
         keep = (old is not None and not old.done and getattr(old, "goal", None) is not None
                 and math.dist(old.goal, self.goal) < 8.0)
-        self.search = nav.PathSearch(ctx.world, start, self.goal, max_nodes=max_nodes, cost_fn=ctx.path_cost(npc), near=near)
+        self.straight = False
+        self.search = self._seek(npc, ctx, start, near)
         self.mover = old if keep else None
         if self.search.failed:
             self.search = None
@@ -77,6 +78,21 @@ class Action:
         if self.search.done:
             return self._finish_search(npc, ctx) != "stuck"
         return True
+
+    def _seek(self, npc, ctx, start, near):
+        """The search for a way from here to the goal - or, a long way across a town, to the next corner on the way there (its streets
+        are known: ctx.corner, ai/streetwise.py)."""
+        ask = None if self.__dict__.get("straight") else getattr(ctx, "corner", None)
+        via = ask(npc, start, self.goal) if ask is not None else None
+        if via is not None and not self._minor_barred(npc, ctx, via):
+            s = nav.PathSearch(ctx.world, start, via, max_nodes=min(self.max_nodes, 4000), cost_fn=ctx.path_cost(npc), near=2.3)
+            if not s.failed:
+                s.via = True
+                return s
+        n = self.max_nodes
+        if n > 900 and ctx.world.get(*self.goal) is None:
+            n = 900                              # (where nothing is loaded there is no way to be found: as near to it as may be)
+        return nav.PathSearch(ctx.world, start, self.goal, max_nodes=n, cost_fn=ctx.path_cost(npc), near=near)
 
     @staticmethod
     def _minor_barred(npc, ctx, cell):
@@ -110,6 +126,14 @@ class Action:
         if not path:
             start = search.start if hasattr(search, "start") else feet_cell(npc)
             goal = self.goal
+            if getattr(search, "via", False):
+                # no way to that corner after all (somebody has built there, a door is locked): the whole way, then, step by step
+                self.straight = True
+                self.search = self._seek(npc, ctx, start, self.near)
+                self.search.leg = getattr(search, "leg", False)
+                if not self.search.failed:
+                    return "moving"
+                self.search = None
             d = math.hypot(goal[0] - start[0], goal[2] - start[2])
             if d > 40 and not getattr(search, "midpoint", False):
                 mx = int(start[0] + (goal[0] - start[0]) / d * 30)
@@ -172,8 +196,7 @@ class Action:
             if len(path) - self.mover.i <= 4 and path and math.dist(path[-1][:3], self.goal) > 2.5 + self.near:
                 self.mover.leg_ahead = True
                 end = tuple(path[-1][:3])
-                self.search = nav.PathSearch(ctx.world, end, self.goal, max_nodes=self.max_nodes, cost_fn=ctx.path_cost(npc),
-                                             near=max(1.0, self.near))
+                self.search = self._seek(npc, ctx, end, max(1.0, self.near))
                 self.search.leg = True
                 if self.search.failed:
                     self.search = None

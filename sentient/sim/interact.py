@@ -2070,12 +2070,14 @@ class Interact:
             pos = msg.get("pos")
             if pos and len(pos) == 3:
                 p.pos = [float(pos[0]), float(pos[1]), float(pos[2])]
+                s.jumped()
                 s.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
         elif op == "tp_town":
             t = s.town_by_id.get(msg.get("id"))
             if t:
                 x, y, z = s.townreg.spawn_point(t)
                 p.pos = [x + 0.5, y + 0.05, z + 0.5]
+                s.jumped()
                 s.send(conn, {"t": "correct", "pos": p.pos, "respawn": True})
         elif op == "spawn":
             sp = msg.get("sp")

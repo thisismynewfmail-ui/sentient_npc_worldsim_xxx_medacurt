@@ -460,6 +460,8 @@ class Explorers:
             return False
         if sm.get("ax") or sm.get("taken"):
             return False                  # the Hollow has them (sentient/hollow/): one of theirs, or taken
+        if sm.get("andr") and (sm.get("thing") or sm.get("beat") or sm.get("acls") in ("tracked", "errand") or sm.get("aown") == self.s.player.id):
+            return False                  # a head in a machine, a sweeper on its round, a yard machine - or one of the player's own
         if nid in self.by_member or sm.get("exp"):
             return False
         if not 16 <= sm.get("age", 0) <= 68:

@@ -36,7 +36,14 @@ def check(ok, text):
 
 
 class Yard(E.Field):
-    """A meadow with nobody in it but those that are put there."""
+    """A meadow with nobody in it but those that are put there (and no explorers' guild that asks one of them along, nor a
+    landmark in sight that one of them goes off to look at)."""
+
+    def __init__(self, h, seed):
+        super().__init__(h, seed)
+        for g in h.s.explorers.guilds.values():
+            g["next_t"] = 1e18
+        h.s.explorers._outings = lambda: None
 
     def one(self, cls, mdl=0, dx=0, dz=0, own=None, form="whole", role="maid", bare=False, **temper):
         h, c = self.h, self.cell(dx, dz)
@@ -55,6 +62,8 @@ class Yard(E.Field):
                 n.tags[q] = v
         n.ad["gov"] = 0.4
         n._kin_t = 1e18                                       # (nothing of its own accord, till it is wanted)
+        from sentient.androids import duty as DU
+        n._did = {k: h.mgr.now() + 1e9 for k in DU.OWN}       # (nor off to draw something at a table in the town, or read there)
         if bare:
             n.outfit = {}
         if own == h.p.id:

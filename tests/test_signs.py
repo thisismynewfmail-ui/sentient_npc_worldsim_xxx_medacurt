@@ -440,8 +440,26 @@ def server_part(seed, data):
     for k in st["stock"]:
         st["stock"][k] = 900.0
     st["treasury"], st["dev"], st["projects"] = 5000.0, 10 ** 4, []
-    if not [e for e in reg.buildings[tid] if e["status"] == "lot"]:
-        reg.edge_lots(tid, 2)
+    rw = getattr(s, "roadworks", None)
+
+    def lots_ready():
+        """Somewhere to build: a lot of the town's, or some of its edge - and a lane they lie on is laid (generation 4)."""
+        ready = lambda: [e for e in reg.buildings[tid] if e["status"] == "lot" and (rw is None or not rw.enabled or rw.reached(e))]      # noqa: E731
+        if not ready():
+            reg.edge_lots(tid, 2)
+        if not ready() and rw is not None and rw.enabled:     # (no ground left within the town: the council lays out a lane)
+            st["stake_t"] = -1e18
+            for w_ in st.get("lanes") or ():
+                w_["n"], w_["status"] = len(w_["c"]), "done"
+            rw.want_lots(t, st)
+            rw.finish(30.0)
+        if not ready():
+            for e in reg.buildings[tid]:
+                lane = rw.find(tid, e["lane"]) if e["status"] == "lot" and e.get("lane") else None
+                if lane is not None:
+                    lane["n"], lane["status"] = len(lane["c"]), "done"
+        return ready()
+    lots_ready()
     needs = reg._town_needs
     reg._town_needs = lambda t_, st_: (lambda r: (r[0] or ["bakery"], r[1], r[2], r[3]))(needs(t_, st_))
     reg.planner.choose = lambda f, rng, allowed: ("store", BM.KIND_OPTIONS.index("store"), [0.0] * len(BM.KIND_OPTIONS))
@@ -449,8 +467,7 @@ def server_part(seed, data):
 
     def start_shop():
         st["projects"], st["dev"] = [], 10 ** 4
-        if not [e for e in reg.buildings[tid] if e["status"] == "lot"]:
-            reg.edge_lots(tid, 2)
+        lots_ready()
         reg._maybe_start_project(t, st)
         pr = st["projects"][0] if st["projects"] else None
         if pr is None:

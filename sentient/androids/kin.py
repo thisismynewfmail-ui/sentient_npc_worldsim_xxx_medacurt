@@ -772,11 +772,12 @@ class Kin:
         """"Tell Dorothea I'm coming back", "go and see Tess": {"say", ...} or None (it was not that)."""
         if not able(n):
             return None
-        # (by name, and a name can be two words: "Nova 56", "Edith and Others".  The longest that fits, then the nearest of that name)
+        # (by name, and a name can be two words: "Nova 56", "Edith and Others".  The longest that fits, then the nearest of that name -
+        # and if nobody's whole name is in it, whoever is called that for short: "Nova")
         m1 = m2 = o = None
-        for q in sorted(self.mgr.active.values(), key=lambda q: (-len(q.d["first"]), math.dist(q.pos, n.pos))):
-            nm = q.d["first"]
-            i = (text or "").lower().find(nm.lower()) if q is not n and q.alive and nm else -1
+        about = sorted((q for q in self.mgr.active.values() if q is not n and q.alive and q.d["first"]), key=lambda q: (-len(q.d["first"]), math.dist(q.pos, n.pos)))
+        for q, nm in [(q, q.d["first"]) for q in about] + [(q, q.d["first"].split()[0]) for q in about if " " in q.d["first"]]:
+            i = (text or "").lower().find(nm.lower())
             if i < 0:
                 continue
             t = text[:i] + "\x00" + text[i + len(nm):]
@@ -787,10 +788,11 @@ class Kin:
         if o is None:
             return None
         if m1:
-            n.ad.setdefault("words", []).append([o.id, who, m1.group(2).strip().rstrip("."), round(now, 1)])
+            words = m1.group(2).strip()
+            n.ad.setdefault("words", []).append([o.id, who, words.rstrip("."), round(now, 1)])
             del n.ad["words"][:-4]
             n.d["kin_due"] = 0
-            return {"say": X.pick(random, n, "kr_word", text=m1.group(2).strip()), "emotion": None, "like": 0.02}
+            return {"say": X.pick(random, n, "kr_word", text=words), "emotion": None, "like": 0.02}
         if is_android(o):
             k = seen(n, o)
             k["due"] = round(now, 1)
@@ -880,6 +882,8 @@ class _To(A.Action):
             if not self.opens(n, o, ctx, K_):
                 return "done"
         on = K_.talking(n)
+        # (nobody is left standing in the middle of a sentence - but for something urgent, or for whoever may tell it what to do)
+        self.interruptible = not on or bool(n.ad.get("ask") or n.ad.get("orders"))
         if able(o) if is_android(o) else True:
             ctx.engaged[o.id] = max(ctx.engaged.get(o.id, 0.0), ctx.now() + 1.2)
         n.anim = "talk" if n.speech and ctx.now() - n.speech_t < 2.2 and n.body.gait() == "walk" else "idle"

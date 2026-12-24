@@ -294,7 +294,7 @@ def node_check(laid=None):
     try:
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         # every client module (only those the run imports are loaded; models.js is the stub below), the arsenal's beside them
-        for sub in ("", "weapons", "kit"):
+        for sub in ("", "weapons", "kit", "far"):
             os.makedirs(os.path.join(tmp, sub), exist_ok=True)
             for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js", sub)) if f.endswith(".js")):
                 with open(os.path.join(ROOT, "web", "js", sub, name + ".js"), "r", encoding="utf-8") as f:

@@ -72,6 +72,7 @@ class RoadWorks:
         self.jobs = []               # [what, generator, done(result)]
         self.nets = {}               # town id -> {(x, z): level}: the streets of the towns something is being laid out from
         self._fut = {}
+        self._wise = {}              # town id -> (what it was made of, ai/streetwise.Streets)
         self._cells = {}             # way id -> {chunk: [(i, x, z, level, how far out, bridge)]}
         self._spots = {}             # chunk -> [(town id, way id)]
         self._dirty = True
@@ -162,6 +163,28 @@ class RoadWorks:
             self.nets.pop(next(iter(self.nets)))
         self.nets[tid] = v
         return v
+
+    def streetwise(self, tid):
+        """The streets of a town as those who live there know them, to find their way by (ai/streetwise.py): the planned ones and as much
+        as is laid of the lanes since.  None while they are being looked up."""
+        v = self.net(tid)
+        if v is None:
+            return None
+        ws = self.ways(tid)
+        key = (id(v), len(v), sum(int(w.get("n", 0)) // 12 for w in ws))
+        s = self._wise.get(tid)
+        if s is None or s[0] != key:
+            from ..ai.streetwise import Streets
+            cells = dict(v)
+            for w in ws:
+                n = int(w.get("n", 0))
+                for c, q in G.spread(w).items() if n else ():
+                    if q[1] < n:
+                        cells.setdefault(c, q[0])
+            if len(self._wise) > 8:
+                self._wise.pop(next(iter(self._wise)))
+            s = self._wise[tid] = (key, Streets(cells))
+        return s[1]
 
     def _green(self, t):
         """A village that was born while the world ran began as a green with a fire on it: its middle."""
@@ -573,10 +596,10 @@ class RoadWorks:
             for (i, x, z, h, d, br) in by.get(key, ()):
                 if a <= i < e:
                     done += self._cell(tid, w, i, x, z, h, d, br, cult)
-        for sp in (w.get("spurs") or {}).values():
+        for own, sp in (w.get("spurs") or {}).items():
             for (x, z, h, i) in sp:
                 if a <= i < e and (only is None or (x >> 4, z >> 4) == only) and world.get_chunk(x >> 4, z >> 4) is not None:
-                    done += self._cell(tid, w, i, x, z, h, 0, 0, cult)
+                    done += self._cell(tid, w, i, x, z, h, 0, 0, cult, own)
         for l_ in w.get("lamps") or ():
             if (only is None or (l_[0] >> 4, l_[1] >> 4) == only) and world.get_chunk(l_[0] >> 4, l_[1] >> 4) is not None:
                 i = min(range(len(w["c"])), key=lambda q: abs(w["c"][q][0] - l_[0]) + abs(w["c"][q][1] - l_[1])) if len(l_) < 7 else l_[6]
@@ -587,11 +610,12 @@ class RoadWorks:
         self.stats["cells"] += done
         return done
 
-    def _cell(self, tid, w, i, x, z, h, d, br, cult):
-        """One cell of a way brought to its level.  0 if somebody's work is in the way (it is left alone)."""
+    def _cell(self, tid, w, i, x, z, h, d, br, cult, own=None):
+        """One cell of a way brought to its level.  0 if somebody's work is in the way (it is left alone).  own: the house whose step out
+        to the lane this is - across the front of its own lot, where the hill stands higher than its door or a tree stands before it."""
         world, reg = self.s.world, self.s.townreg
         e = reg.building_at(x, z)
-        if e is not None and e.get("status") != "lot" and not e.get("green"):
+        if e is not None and e.get("status") != "lot" and not e.get("green") and e.get("key") != own:
             return 0
         y, odd = h >> 1, h & 1
         get, cause = world.get, ("construction", w["id"])

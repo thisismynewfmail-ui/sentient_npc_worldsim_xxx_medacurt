@@ -653,6 +653,9 @@ class Economy:
             price = self.price(tid, inst) * markup
             if price > npc.wallet * 0.8:
                 continue
+            need = inst["w"]["st"].get("ammo")
+            if need and not npc.inv.count(need) and (npc.inv.slots.count(None) < 2 or not any(q.get("k") == need for q in st["inv"])):
+                continue                                  # (no rounds to be had for it, or nowhere to put them: what use is it?)
             a = WM.appeal(npc, inst, None)
             if a > 0.1 and (best is None or a - price / 1500.0 > best[0]):
                 best = (a - price / 1500.0, i, price)

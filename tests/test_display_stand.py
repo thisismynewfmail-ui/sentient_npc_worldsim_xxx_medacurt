@@ -575,6 +575,13 @@ def catch_put(o, c):
         return None
     n = put_in(c, o.id)
     if n is None or not n.d.get("display"):
+        X.s._tick(0.05)
+        for _ in range(440):                               # (the field has only just let somebody go: it takes its time)
+            X.s._tick(0.05)
+        if o.id not in X.mgr.active or X.mgr.active[o.id].d.get("display") is None:
+            stand_at(c)
+            n = put_in(c, o.id)
+    if n is None or not n.d.get("display"):
         note("(couldn't hold %s: %s)" % (o.name, X.ws.notes()[-3:]))
         return None
     return n
@@ -2441,7 +2448,9 @@ def sec_scope():
                 with open(path, encoding="utf-8") as fh:
                     if re.search(r"\b(TR|trauma)\.(add|exposure|bump)\(", fh.read()):
                         feeders.add(os.path.relpath(path, ROOT).replace(os.sep, "/"))
-    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py", "sentient/ai/weaponmind.py", "sentient/ai/gunpoint.py"},
+    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py", "sentient/ai/weaponmind.py", "sentient/ai/gunpoint.py",
+                                    "sentient/ai/shocked.py"},                 # (the Shock Stick's own current: the arsenal's, and the stand's)
+
           "only the stand's own modules and the arsenal's feed the trauma model (%s)" % sorted(feeders))
     late_morning()
     stand_at(X.M1, dx=-6.0, dz=0.5)
@@ -2532,9 +2541,9 @@ def sec_scope():
         s._tick(0.05)
         if out_t is None and m2.pos[0] > x1 + 3.2:
             out_t = k
-        if out_t is not None and k > out_t + 40:
+        if out_t is not None and (k > out_t + 400 or k > out_t + 40 and any(m.get("kind") == "escape" for m in m2.mind.memories[-12:])):
             break
-    check(out_t is not None and any(m.get("kind") == "escape" for m in m2.mind.memories[-8:]),
+    check(out_t is not None and any(m.get("kind") == "escape" for m in m2.mind.memories[-12:]),
           "a wall opened: they get out, relieved, and remember it, as before (after %.1f s)" % ((out_t or 0) * 0.05))
     check(not m2.d.get("trauma"), "getting out of being locked in and the capsule feed no trauma either")
 
@@ -3123,11 +3132,9 @@ def browser_stage():
     marks = [(t["x"], t["z"], t.get("r", 60)) for t in s.towns] + [(sm["pos"][0], sm["pos"][2], 0) for sm in mgr.index.values()
                                                                     if sm.get("alive") and sm.get("pos") and (sm["pos"][0] or sm["pos"][2])]
     cands = []
-    for r in (200, 240, 280, 320, 400, 480, 560, 640):
-        for k in range(16):
-            ang = k * math.pi / 8
-            x, z = home[0] + math.cos(ang) * r, home[2] + math.sin(ang) * r
-            if not (80 < x < 2048 - 80 and 80 < z < 2048 - 80):
+    for x in range(90, s.wm.size - 90, 40):                # (all over the map: the land is settled more closely than it was)
+        for z in range(90, s.wm.size - 90, 40):
+            if math.hypot(x - home[0], z - home[2]) < 180:
                 continue
             cands.append((min(math.hypot(mx - x, mz - z) - mr for mx, mz, mr in marks), x, z))
 
@@ -3143,13 +3150,13 @@ def browser_stage():
     def cold(c):                                    # (snow on the ground - lasting snow up high - is a poor backdrop for a field of light)
         name, hgt = biome(c)
         return hgt > 78 or any(k in name for k in ("snow", "tundra", "ice", "glacier", "frozen", "taiga", "alpine", "peak", "mountain", "highland"))
-    cands = [c for c in cands if c[0] > 110 and not wet(c)]
-    cands.sort(key=lambda c: (cold(c), -c[0]))
+    cands = [c for c in cands if c[0] > 90 and not wet(c)]
+    cands.sort(key=lambda c: (cold(c), -min(c[0], 170), math.hypot(c[1] - home[0], c[2] - home[2])))
     if not check(bool(cands), "a stage far from anyone (%.0f m from the nearest town or person)" % (cands[0][0] if cands else -1)):
         return None
     water = {B.bid(k) for k in ("water", "lava") if k in B.BY_NAME} if hasattr(B, "BY_NAME") else set()
     spot = None
-    for dmin, x, z in cands[:4]:
+    for dmin, x, z in cands[:14]:
         p.pos = [x, 120.0, z]
         p.vel = [0.0, 0.0, 0.0]
         cx, cz = int(x) >> 4, int(z) >> 4
@@ -3189,6 +3196,20 @@ def browser_stage():
     note("the stage: %s holds %s, %s holds %s (underdressed), %s is empty" % (S1, a.name, S2, u.name, S3))
     cfg = {"data": X.data, "world": None, "stands": {"S1": list(S1), "S2": list(S2), "S3": list(S3)}, "held": {"S1": a.id, "S2": u.id},
            "capsule": c3.id, "names": {"S1": a.name, "S2": u.name}}
+    # (everybody else back to their own lives, and nobody sets out: they would come and let the two go - as they should, any other day)
+    for nid in list(mgr.active):
+        if nid not in (a.id, u.id):
+            mgr.release(nid)
+            sm = mgr.index.get(nid) or {}
+            sm["pos_valid"] = False
+            sm.pop("resume", None)
+    mgr.resume_ids.clear()
+    mgr.loose.clear()
+    for q in s.explorers.guilds.values():
+        q["next_t"] = 1e18
+    for hn in (a, u):
+        for r_ in hn.mind.rel.values():
+            r_["like"] = 0.0
     app.unload()
     writer.flush()
     cfg["world"] = app.list_saves()[0]["dir"]

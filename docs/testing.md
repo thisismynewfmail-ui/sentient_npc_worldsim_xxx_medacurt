@@ -117,6 +117,7 @@ Run from the repository root with Python 3.10+ (and Node.js for the collision te
 | `python tests/test_founding.py` | ~2 min | settlers set out, found a village, move from tents into houses |
 | `python tests/test_town_life.py [seed]` | ~2 min | a town through an evening and a night: shops shut and locked, lamps, sleep, the places open late, nobody locked in |
 | `python tests/test_android_rounds.py` | ~2 min | sweepers and the other small machines where they belong, going their rounds along the streets and doing their work |
+| `python tests/test_streetwise.py [seed]` | ~1 min | people cross towns of every size from door to door along the streets, a leg at a time, looking at a small part of the places one long search would; every town has people for its counters and beds for its people |
 | `python tests/test_wilds4.py [seed]` | ~1.5 min | what stands alone in the country of generation 4: every tomb, shrine, tower, ruin and camp of every people is set on real ground, walked up to from the open country, entered, climbed; every chest can be reached, nothing hangs in the air, no wild tree stands in one, and they keep clear of towns, roads and one another |
 | `python tests/test_wild4.py` | ~1 min | what grows and lives in the wild of generation 4: titans whole across their chunks and climbed, reefs under water, the animals of each country |
 | `python tests/test_kit.py` | ~15 s (Node.js) | the kit's table and every model of it in every variant; what was taken out stays out |

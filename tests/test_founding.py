@@ -104,6 +104,9 @@ def main():
 
     # ---- it grows
     p.pos = [t["x"] + 900.0 if t["x"] < 1000 else t["x"] - 900.0, 150.0, float(t["z"])]
+    for nid in list(mgr.by_town[t["id"]]):                   # (the player has gone: nobody stands about on the ground that is built on)
+        if nid in mgr.active:
+            mgr.release(nid)
     st["stock"].update({k: 9999.0 for k in st["stock"]})
     st["treasury"] = 5000.0
     grew, kinds, joined0 = [], set(), len(mgr.by_town[t["id"]])
@@ -133,7 +136,8 @@ def main():
     check(t["type"] in ("village", "town"), "a camp has become a %s" % t["type"])
     check(any(e["kind"] == "field" for e in built), "with fields of its own")
     check(len(mgr.by_town[t["id"]]) > joined0, "others have come to live there (%d people where there were %d)" % (len(mgr.by_town[t["id"]]), joined0))
-    tents = [nid for nid in mgr.by_town[t["id"]] if mgr.index[nid].get("home") == camp["key"]]
+    # (a house may stand on the ground of the camp by now, under its old number)
+    tents = [nid for nid in mgr.by_town[t["id"]] if mgr.index[nid].get("home") == camp["key"]] if camp["kind"] == "camp" else []
     check(not tents, "nobody sleeps in a tent any more")
     check(camp["kind"] != "camp", "and the camp has been struck")
     bad = []

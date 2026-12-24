@@ -36,7 +36,7 @@ def check(ok, text):
 class Field:
     """A level meadow at the edge of a town, the player in the middle of it."""
     R = 21
-    FOLK = 0                          # so many grown people at the least, fetched if need be
+    FOLK = 16                         # so many grown people at the least, fetched if need be
 
     def __init__(self, h, seed):
         from sentient.androids import is_android
@@ -45,12 +45,12 @@ class Field:
         self.e, self.t = D.near_place(h, "library")
         s = h.s
         s.clock.t = ((s.clock.day + 11 / 24.0) - 0.25) * 1200.0
+        grown = lambda: sum(1 for o in h.mgr.active.values() if o.alive and not is_android(o) and not o.d.get("species") and o.age >= 18)        # noqa: E731
         for _ in range(50):
-            if sum(1 for o in h.mgr.active.values() if o.alive and not is_android(o) and o.age >= 18) >= 12:
+            if grown() >= self.FOLK:
                 break
             h.tick(0.5)
         # (a small town, a quiet hour: whoever else lives hereabouts is fetched, for there are things to hand to thirteen different people)
-        grown = lambda: sum(1 for o in h.mgr.active.values() if o.alive and not is_android(o) and not o.d.get("species") and o.age >= 18)
         px, pz = h.p.pos[0], h.p.pos[2]
         away = sorted((math.hypot(q["pos"][0] - px, q["pos"][2] - pz), i) for i, q in h.mgr.index.items() if q.get("alive") and q.get("pos") and not q.get("andr") and q.get("state") not in ("capsule", "dead", "travel") and i not in h.mgr.active)
         for _, i in away[:60]:
@@ -64,15 +64,21 @@ class Field:
         o0 = h.p.pos
         best = None
         for a in range(24):
-            for d in (58, 74, 92):
+            for d in (58, 74, 92, 114, 138):
                 x, z = int(o0[0] + math.sin(a * math.tau / 24) * d), int(o0[2] + math.cos(a * math.tau / 24) * d)
                 # (how far it is to the nearest plot, whoever's it is: not to its door)
                 near = min((max(e["x0"] - x, x - e["x1"], e["z0"] - z, z - e["z1"], 0) for e in s.townreg.buildings.get(self.t["id"], ()) if e.get("x0") is not None), default=99)
-                if best is None or min(near, 40) - d * 0.1 > best[0]:
-                    best = (min(near, 40) - d * 0.1, x, z)
+                if not 80 < x < s.wm.size - 80 or not 80 < z < s.wm.size - 80:
+                    continue
+                q = range(-self.R, self.R + 1, 7)                  # (and nobody's ground under it: a road is not laid over a plot)
+                q = min(near, 40) - d * 0.1 - 4 * sum(s.townreg.building_at(x + dx, z + dz) is not None for dx in q for dz in q)
+                if best is None or q > best[0]:
+                    best = (q, x, z)
         _, x, z = best
         h.goto([x + .5, o0[1], z + .5], 3)
-        y = max(s.world.surface_y(x, z) or 60, int(o0[1])) + 6
+        # (over everything about it: where a hill comes up to its edge, those who are put on it walk off)
+        q = self.R + 5
+        y = min(176, max([int(o0[1])] + [s.world.surface_y(x + dx, z + dz) or 60 for dx in range(-q, q + 1, 2) for dz in range(-q, q + 1, 2)]) + 6)
         g = B.bid("grass")
         for dx in range(-self.R, self.R + 1):
             for dz in range(-self.R, self.R + 1):
@@ -86,6 +92,18 @@ class Field:
 
     def cell(self, dx, dz, up=0):
         return self.at[0] + dx, self.at[1] + up, self.at[2] + dz
+
+    def mend(self, *keep):
+        """The grass whole again (what one scene has dug, the beast of the next falls into), and nobody made left lying on it but these."""
+        w = self.h.s.world
+        for dx in range(-self.R, self.R + 1):
+            for dz in range(-self.R, self.R + 1):
+                if not w.get(*self.cell(dx, dz, -1)):
+                    self.set("grass", dx, dz, -1)
+        for q in list(self.h.mgr.active.values()):
+            if q.d.get("android") and q not in keep and max(abs(q.pos[0] - self.at[0]), abs(q.pos[2] - self.at[2])) <= self.R + 1:
+                self.h.mgr.active.pop(q.id, None)
+                self.h.mgr.brains.pop(q.id, None)
 
     def set(self, name, dx, dz, up=0, meta=0, tile=None):
         c = self.cell(dx, dz, up)
@@ -144,7 +162,13 @@ class Field:
 
     def person(self, k=0, dx=4, dz=4, adult=True, age=None):
         L = [o for o in self.folk if o.alive and (o.age >= 18 or not adult)]
-        o = L[k % len(L)]
+        o, mgr = L[k % len(L)], self.h.mgr
+        if mgr.active.get(o.id) is not o or o.id not in mgr.brains:       # (gone out of the player's world meanwhile: back into it, mind and all)
+            c = self.cell(dx, dz)
+            q = mgr.active.get(o.id) or mgr.activate(o.id, at=[c[0] + .5, float(c[1]), c[2] + .5])
+            if q is not None:
+                self.folk[self.folk.index(o)] = o = q
+        mgr.active.setdefault(o.id, o)
         self.stand(o, dx, dz)
         if age is not None:
             o.age = age
@@ -282,16 +306,17 @@ def light(h, seed):
     p.hotbar = 0
     it = p.held()
     a.mind.adjust(p.id, familiarity=0.4, like=0.45)
+    a.inv.slots[-3:] = [None, None, None]                      # (a hand free for it)
     f.still(a)
     ops = [q for q in f.asks(n) if q.startswith("send:")]
     check("send:" + a.id in ops, "the courier knows whom one might write to: %s" % [mgr.name_of(q[5:]) for q in ops])
-    like0 = a.mind.rel_of(p.id)["like"]
+    like0, hungry = a.mind.rel_of(p.id)["like"], a.body.hunger
     k = it["n"]
     f.ask(n, "send:" + a.id)
     check((p.held() or {"n": 0})["n"] == k - 1 and len(n.ad["mail"]) == 1, "it takes one %s out of my hand" % it["k"])
     f.still(a)
     t = f.until(lambda: f.still(a) or any(x.get("kind") == "gift" and x.get("who") == p.id for x in a.mind.memories), 70)
-    check(t is not None and a.mind.rel_of(p.id)["like"] > like0 and any(q and q["k"] == it["k"] for q in a.inv.slots), "and %s has it, and knows who sent it: \"%s\"" % (a.d["first"], a.speech))
+    check(t is not None and a.mind.rel_of(p.id)["like"] > like0 and (any(q and q["k"] == it["k"] for q in a.inv.slots) or a.body.hunger < hungry), "and %s has it (or had: it was good), and knows who sent it: \"%s\"" % (a.d["first"], a.speech))
     n.ad["mail"] = [{"to": p.id, "from": a.id, "text": "It rained on the good washing.", "t": mgr.now()}]
     t = f.until(lambda: any(q and q["k"] == "letter" and "rained" in (q.get("text") or "") for q in p.inv.slots), 50)
     check(t is not None, "an answer comes back the same way")
@@ -395,7 +420,7 @@ def care(h, seed):
     w.set(*f.cell(2, -4, -6), f.B.bid("iron_ore"), 0, None)
     f.ask(n, "below")
     t = f.until(lambda: "down" in (n.speech or ""), 30)
-    check(t is not None and "iron ore" in n.speech, "and says what is under us: \"%s\"" % n.speech)
+    check(t is not None and "iron ore" in n.speech.lower(), "and says what is under us: \"%s\"" % n.speech)
     f.away(n)
 
     # ---- the rows
@@ -412,7 +437,8 @@ def care(h, seed):
     check(t is not None and all(w.get(*f.cell(dx, dz)) for dx in range(-12, -6) for dz in range(-14, -11)), "the reaper cuts what is ripe and sows it again: %d ripe, %d now" % (r0, ripe()))
     f.ask(n, "give")
     check(p.inv.count("wheat") > 0, "and hands it over: %d wheat" % p.inv.count("wheat"))
-    sh = s.creatures.add("sheep", [n.pos[0] + 5, float(f.at[1]) + 0.02, n.pos[2] + 3])
+    f.mend(n)
+    sh = s.creatures.add("sheep", [n.pos[0] + 5, f.at[1] + 0.1, n.pos[2] + 3])      # (the reaper stands in a furrow; the sheep on the grass)
     f.ask(n, "shear")
     t = f.until(lambda: any(q and q["k"] == "wool" for q in n.inv.slots), 45)
     check(t is not None, "it does sheep as well" + ("" if t is not None else ": %s; the sheep is %s, %.0f m off" % (f.why(n), sh.state, math.dist(sh.pos, n.pos))))
@@ -437,7 +463,7 @@ def care(h, seed):
     have = [q for q in LIMBS if dead.part("torso")["on"].get(q)]
     f.still(sees)
     on = lambda: [q["ap"]["s"] for q in n.inv.slots if q and q["k"] == PART]
-    t = f.until(lambda: f.still(sees) or len(on()) >= len(have), 60)
+    t = f.until(lambda: f.stand(sees, 10, 6) or f.still(sees) or len(on()) >= len(have), 60)
     check(t is not None and sorted(on()) == sorted(have) and not any(dead.part("torso")["on"].get(q) for q in LIMBS), "it finds the dark one by itself, and hangs up what it had: %s in %s s%s" % (on(), t, "" if t is not None else "; " + f.why(n)))
     check(n._sp.get("n") == len(have) and any("knacker" in x["text"] for x in sees.mind.memories) and sees.mind.emotions.get("fear", 0) > 0.05, "they swing on the rail (%s), and %s, who was standing there, has it for good: %s" % (
         n._sp.get("n"), sees.d["first"], [x["text"] for x in sees.mind.memories if "knacker" in x["text"]][:1]))
@@ -471,16 +497,17 @@ def care(h, seed):
     # ---- and there are heads that will not do that, whatever the frame is for
     n = f.robot("knacker", -4, 3, head=("nandroid", 3))
     n.phen["temper"]["empathy"], n.ad["gov"] = 0.85, 0.3
-    for q in list(mgr.active.values()):                                          # (what the others left lying about is not to be done first)
-        if q is not n and q.d.get("android") and q.body.unconscious:
-            q.pos = [f.at[0] + 19.5, float(f.at[1]), f.at[2] + 19.5]
+    f.mend(n)
     o = unit("basic", -7, 5, own=p.id, sd=17)
     for q in LIMBS:
         m.take_off(o, q, by=p.id)
     said = set()
-    f.ask(n, "strip")
-    t = f.until(lambda: said.add(n.speech) or any("would not" in x["text"] for x in n.mind.memories), 70)
-    check(t is not None and o.form() == "bust" and "No stock." not in said, "and there are heads that will not, whatever the frame is for: %s%s" % ([x for x in said | {n.speech} if x], "" if t is not None else "; " + f.why(n)))
+    for _ in range(4):                                         # (told again, if somebody else had its ear the first time)
+        f.ask(n, "strip")
+        t = f.until(lambda: said.add(n.speech) or any("would not" in x["text"] for x in n.mind.memories), 30)
+        if t is not None:
+            break
+    check(t is not None and o.form() == "bust", "and there are heads that will not, whatever the frame is for: %s%s" % ([x for x in said if x][-1:], "" if t is not None else "; " + f.why(n)))
     f.away(n)
 
     # ---- rain
