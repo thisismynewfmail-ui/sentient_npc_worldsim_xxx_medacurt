@@ -7,7 +7,7 @@ const { hasPainter } = await import('../web/js/textures.js');
 K.setTables(tables);
 const bad = [], tex = new Set(), heavy = {}, warn = console.warn;
 console.warn = (...a) => { bad.push(['throws', a.map(String).join(' ').slice(0, 220)]); };
-const seen = new Set();
+const seen = new Set(), WIDE = new Set(['mill_sails', 'beacon_lens', 'tower_clock', 'great_clock']);          // (a mill's sails, a lighthouse's beam)
 const COUNT = { style: 61, mat: tables.mats.length, color: tables.dyes.length, food: tables.foods.length, drink: tables.drinks.length, goods: tables.goods.length, pic: tables.pics.length, trade: tables.trades.length, book: tables.books.length, load: tables.loads.length, letter: tables.letters.length };
 for (const d of defs) {
   if (d.kind.endsWith('_off')) continue;
@@ -38,7 +38,7 @@ for (const d of defs) {
       if (Math.max(...f.col) > 255.01 || Math.min(...f.col) < 0 || f.col.some((x) => !Number.isFinite(x))) bad.push(['colour', `${d.kind} v${v} ${f.tex} ${f.col}`]);
     }
     const top = d.tall ? 40 : 26;
-    if (lo[0] < -13 || hi[0] > 29 || lo[2] < -13 || hi[2] > 29 || lo[1] < -17 || hi[1] > top + 0.01) { const s = `${d.kind} reach`; if (!seen.has(s)) { seen.add(s); bad.push(['reach', `${d.kind} v${v} c${conn} ${lo.map((x) => x.toFixed(1))} .. ${hi.map((x) => x.toFixed(1))}`]); } }
+    if (!WIDE.has(d.kind)) if (lo[0] < -13 || hi[0] > 29 || lo[2] < -13 || hi[2] > 29 || lo[1] < -17 || hi[1] > top + 0.01) { const s = `${d.kind} reach`; if (!seen.has(s)) { seen.add(s); bad.push(['reach', `${d.kind} v${v} c${conn} ${lo.map((x) => x.toFixed(1))} .. ${hi.map((x) => x.toFixed(1))}`]); } }
   }
   heavy[d.kind] = [mx, Math.round(sum / Math.max(1, n))];
   for (const f of [0, 1, 2, 3]) K.bakeKit(K.buildKit(d.kind, 1, 0, true, 0, d.vt), f, d.mount);

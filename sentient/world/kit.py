@@ -509,6 +509,28 @@ K("starfish", "Starfish", [(3, 0, 3, 13, 1, 13)], walk=True, value=3, tex="wool:
 K("beach_shells", "Shells", [(2, 0, 2, 14, 1, 14)], walk=True, value=2, tex="blight:bone", color=(232, 220, 200), **_LD)
 K("crystal_cluster", "Crystals", light=7, use="forage", vt="form", hardness=1.4, tool="pickaxe", mat="stone", weight=1.0, value=24, tex="glass", color=(122, 208, 255), tags=("natural", "wild", "luxury"))
 
+# ================================================================================================ squares, gardens, mills and burial grounds (build/arch4/places.py)
+K("mill_sails", "Mill Sails", (), mount="wall", use="look", value=60, tags=("street", "mechanical"), **_WOOD)
+K("sheave_wheel", "Winding Wheel", [(1, 0, 5, 15, 16, 11)], use="look", value=40, tags=("street", "mechanical", "industrial"), **_MET)
+K("beacon_lens", "Beacon", [(2, 0, 2, 14, 16, 14)], light=15, use="look", value=120, tags=("street", "light", "mechanical"), **_GLASS)
+K("fountain_jet", "Fountain Spout", [(5, 0, 5, 11, 8, 11)], tall=1, furniture="water_source", use="drink_water", value=40, tags=("street", "water", "beauty", "civic"), **_STONE)
+K("canopy", "Striped Canopy", [(0, 0, 0, 16, 5, 16)], conn="xz", vt="color", value=6, tags=("street", "cloth", "awning", "shop"), **_CLOTH)
+K("stocks", "Stocks", [(0, 0, 6, 16, 22, 10)], tall=1, use="look", value=14, tags=("street", "horror", "civic"), **_WOOD)
+K("swing", "Swing", [(1, 7, 5, 15, 9, 11)], tall=1, seat=0.56, conn="x", furniture="seat", use="sit", value=16, tags=("street", "child", "seat"), **_WOOD)
+K("rune_stone", "Standing Stone", [(2, 0, 4, 14, 32, 12)], tall=1, light=5, use="look", value=40, tags=("street", "history", "holy"), **_STONE)
+K("scarecrow", "Scarecrow", [(6, 0, 6, 10, 30, 10)], tall=1, use="look", value=8, tags=("street", "farm", "horror"), **_WOOD)
+K("sundial", "Sundial", [(3, 0, 3, 13, 15, 13)], furniture="clock", use="time", value=24, tags=("street", "beauty", "knowledge"), **_STONE)
+K("hedge", "Clipped Hedge", [(0, 0, 0, 16, 14, 16)], conn="xz", vt="form", value=4, tags=("street", "beauty", "plant"), **_PLANT)
+K("topiary", "Topiary", [(3, 0, 3, 13, 28, 13)], tall=1, vt="form", use="look", value=14, tags=("street", "beauty", "plant"), **_PLANT)
+K("bird_bath", "Bird Bath", [(4, 0, 4, 12, 15, 12)], furniture="water_source", use="drink_water", value=14, tags=("street", "beauty", "water"), **_STONE)
+K("coffin", "Coffin", [(3, 0, 0, 13, 9, 16)], container=9, furniture="storage", use="rummage", value=20, tags=("horror",), **_WOOD)
+K("niche_wall", "Wall of Ashes", [(0, 0, 6, 16, 16, 16)], conn="xy", light=2, use="look", value=18, tags=("street", "holy", "horror"), **_STONE)
+K("rail_track", "Rails", [(0, 0, 0, 16, 1, 16)], walk=True, conn="xz", value=4, use="look", tags=("street", "industrial"), **_MET)
+K("ore_tub", "Ore Tub", [(1, 0, 1, 15, 15, 15)], container=18, furniture="storage", use="open", value=22, tags=("street", "industrial", "storage"), **_MET)
+K("tower_clock", "Tower Clock", (), mount="wall", light=6, furniture="clock", use="time", value=90, tags=("street", "civic", "mechanical"), **_MET)
+K("great_clock", "Great Clock", (), mount="wall", light=9, furniture="clock", use="time", value=300, tags=("street", "civic", "mechanical"), **_MET)
+K("camp_tripod", "Pot on its Tripod", [(4, 0, 4, 12, 12, 12)], tall=1, light=9, furniture="stove", use="cook", value=12, tags=("street", "warmth", "cook"), **_MET)
+
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a
 # room is on.  A wall is three blocks high, so a finish has three parts - its foot (wainscot, dado, skirting), its middle and its

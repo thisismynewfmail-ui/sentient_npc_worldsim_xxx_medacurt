@@ -38,7 +38,8 @@ function buildTables() {
   const named = { coffee_cup: EK.cup, stove: EK.kitchen, cooking_range: EK.kitchen, noodle_counter: EK.kitchen, espresso_machine: EK.kitchen,
     bakery_oven: EK.kitchen, chimney_top: EK.chimney, campfire: EK.campfire, brazier: EK.brazier, leaves_maple: EK.maple,
     leaves_golden: EK.golden, leaves_autumn: EK.autumn, leaves_blossom: EK.blossom, leaves_oak: EK.deciduous, leaves_birch: EK.deciduous,
-    leaves_dark: EK.deciduous, leaves_acacia: EK.deciduous, leaves_willow: EK.deciduous };
+    leaves_dark: EK.deciduous, leaves_acacia: EK.deciduous, leaves_willow: EK.deciduous,
+    k_chimney_pots: EK.chimney, k_fire_bowl: EK.brazier, k_fire_barrel: EK.brazier, k_camp_tripod: EK.campfire, k_range: EK.kitchen, k_cauldron: EK.kitchen, k_fountain_jet: EK.fountain };
   for (let i = 0; i < n; i++) {
     const name = T.name[i];
     if (named[name]) EMIT[i] = named[name];
@@ -70,7 +71,7 @@ self.onmessage = (ev) => {
     try {
       const out = meshChunk(m);
       const transfer = [];
-      for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
+      for (const k of ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam']) if (out[k]) for (const a of Object.values(out[k])) if (a && a.buffer) transfer.push(a.buffer);
       transfer.push(out.light.buffer);
       if (out.emit) transfer.push(out.emit.buffer);
       self.postMessage(out, transfer);
@@ -261,7 +262,7 @@ function meshChunk(m) {
   }
 
   const bOpaque = new Builder(), bCut = new Builder(), bBlend = new Builder();
-  const kFar = new KitBuilder(), kNear = new KitBuilder(), kBlend = new KitBuilder(), kLod = new KitBuilder();
+  const kFar = new KitBuilder(), kNear = new KitBuilder(), kBlend = new KitBuilder(), kLod = new KitBuilder(), kBeam = new KitBuilder();
   const pick = (id) => (T.pass[id] === 3 || T.liquid[id]) ? bBlend : T.pass[id] === 2 ? bCut : bOpaque;
   const tiles = m.tiles || {};
   const signs = m.signs || {};       // chunk index -> [lettering layer (-1: none yet), style, board layer (-1: its own)] (signs.js)
@@ -614,7 +615,7 @@ function meshChunk(m) {
     for (let q = 0; q < M.n; q++) {
       const e = M.edge[q];
       if (e >= 0 && side[e]) { const at = M.pos[q * 12 + 1]; if (e < 2 || (at < 16.01 && M.pos[q * 12 + 7] < 16.01) || opq[getId(x + FD[e].n[0], y + 1, z + FD[e].n[2])]) continue; }
-      const b = M.far && M.far[q] ? kLod : M.blend[q] ? kBlend : near;
+      const b = M.far && M.far[q] ? kLod : M.anim[q] === 60 ? kBeam : M.blend[q] ? kBlend : near;
       const layer = KLAYER.get(M.tex[q]) || 0, nx = M.nor[q * 3], ny = M.nor[q * 3 + 1], nz = M.nor[q * 3 + 2], an = M.anim[q];
       const e8 = M.e[q], c0 = M.col[q * 3] * v, c1 = M.col[q * 3 + 1] * v, c2 = M.col[q * 3 + 2] * v;
       for (let back = 0; back <= (M.two[q] ? 1 : 0); back++) {
@@ -746,7 +747,7 @@ function meshChunk(m) {
   thin(leafC, LEAF_EMITTERS);
   thin(glowC, GLOW_EMITTERS);
   return { type: 'mesh', key: m.key, cx: m.cx, cz: m.cz, version: m.version, opaque: bOpaque.result(), cutout: bCut.result(), blend: bBlend.result(),
-    kit: kFar.result(), kitNear: kNear.result(), kitBlend: kBlend.result(), kitLod: kLod.result(), light, emit: new Int16Array(emit) };
+    kit: kFar.result(), kitNear: kNear.result(), kitBlend: kBlend.result(), kitLod: kLod.result(), kitBeam: kBeam.result(), light, emit: new Int16Array(emit) };
 }
 
 // ----------------------------------------------------------------------------- biome look

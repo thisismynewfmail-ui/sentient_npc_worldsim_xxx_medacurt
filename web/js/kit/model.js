@@ -22,12 +22,16 @@ export const ANIM = {
   watch: 49,                        // turns its front to whoever is looking (49..52: the side its front is on)
   reachDown: 53, reachUp: 54,       // what hangs, what stands: leans toward whoever comes close
   blink: 55, gulp: 56, jaw: 57,     // a lid; something going up a hose; a jaw working
+  sailX: 58, sailZ: 59, turnY: 63,  // large and slow: a mill, a winding wheel, a lighthouse's lens
+  beam: 60,                         // ... and the light that goes round with it, by night only (world.js)
+  rideX: 61, rideZ: 62,             // a swing
+  hourHand: 64, minHand: 68, secHand: 72,   // a clock's hands show the world's own hour (each code + the side its face is on)
 };
 const TURN_ANIM = (() => {
   const t = new Uint8Array(64);
   for (let i = 0; i < 64; i++) t[i] = i;
   for (const [a, b] of [['spinX', 'spinZ'], ['spinXr', 'spinZr'], ['spinXfast', 'spinZfast'], ['swingX', 'swingZ'], ['pistonX', 'pistonZ'],
-    ['armX', 'armZ'], ['waveX', 'waveZ'], ['rockX', 'rockZ'], ['tick', 'tickX']]) { t[ANIM[a]] = ANIM[b]; t[ANIM[b]] = ANIM[a]; }
+    ['armX', 'armZ'], ['waveX', 'waveZ'], ['rockX', 'rockZ'], ['tick', 'tickX'], ['sailX', 'sailZ'], ['rideX', 'rideZ']]) { t[ANIM[a]] = ANIM[b]; t[ANIM[b]] = ANIM[a]; }
   return t;
 })();
 
@@ -87,10 +91,10 @@ export class Kit {
 
   // parts built inside fn move together: how (ANIM) and about which point
   move(how, pivot, fn) {
-    const a = this.anim, p = this.pivot;
+    const a = this.anim, p = this.pivot, w = this.pivotAt;
     this.anim = this.on || how === 'waveX' || how === 'waveZ' || how === 'swingX' || how === 'swingZ' || how === 'drift' || how === 'flicker' ? ANIM[how] : 0;
-    this.pivot = pivot;
-    try { fn(this); } finally { this.anim = a; this.pivot = p; }
+    this.pivot = pivot; this.pivotAt = pivot ? this._tf(pivot) : null;        // (as it lies now: what is turned inside goes round the same point)
+    try { fn(this); } finally { this.anim = a; this.pivot = p; this.pivotAt = w; }
     return this;
   }
   // ... and always, running or not (a pendulum, fish, a breathing thing)
@@ -127,7 +131,7 @@ export class Kit {
     const l = Math.hypot(nn[0], nn[1], nn[2]) || 1;
     nn = [nn[0] / l, nn[1] / l, nn[2] / l];
     this.quads.push({ c: cs, uv, n: nn, tex: mt[0], col: hex(mt[1] || '#ffffff'), e: o.e ?? op.e ?? 0, g: o.g ?? op.g ?? 0,
-      blend: (o.blend ?? op.blend) ? 1 : 0, two: o.two ?? op.two ?? 0, anim: this.anim, pivot: this.anim ? this._tf(this.pivot) : null,
+      blend: (o.blend ?? op.blend) ? 1 : 0, two: o.two ?? op.two ?? 0, anim: this.anim, pivot: this.anim ? this.pivotAt || this._tf(this.pivot) : null,
       ao: o.ao === undefined ? 1 : o.ao, flat: !!this.xf, far: o.far ? 1 : 0 });
     return this;
   }
@@ -315,7 +319,7 @@ function bakeModel(k, facing, mount) {
     out.e[i] = Math.round(Math.max(0, Math.min(1, q.e)) * 255); out.g[i] = Math.round(Math.max(0, Math.min(1, q.g)) * 100);
     out.blend[i] = q.blend; out.two[i] = q.two;
     if (q.far) (out.far || (out.far = new Uint8Array(n)))[i] = 1;           // (drawn only from afar, in place of what is seen through near)
-    out.anim[i] = q.anim >= 33 && q.anim <= 36 ? q.anim + f * 4 : q.anim === 49 ? 49 + f : f & 1 ? TURN_ANIM[q.anim] : q.anim;
+    out.anim[i] = q.anim >= 33 && q.anim <= 36 ? q.anim + f * 4 : q.anim === 49 || q.anim >= 64 ? q.anim + f : f & 1 ? TURN_ANIM[q.anim] : q.anim;
     if (q.pivot) { const p = R(q.pivot); out.piv[i * 3] = p[0]; out.piv[i * 3 + 1] = p[1] + dy; out.piv[i * 3 + 2] = p[2]; }
     // a face lying in a side of the cell: hidden when that neighbour is solid
     let edge = -1;

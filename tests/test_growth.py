@@ -86,7 +86,7 @@ def main():
     # ---- laid in the world, a pace at a time, by people
     pick = None
     for t, st, l_ in good:
-        folk = [nid for nid in mgr.by_town.get(t["id"], ()) if (mgr.index[nid].get("prof") in RWM.TRADES or mgr.index[nid].get("age", 0) > 20) and mgr.index[nid].get("alive")]
+        folk = [nid for nid in mgr.by_town.get(t["id"], ()) if (mgr.index[nid].get("prof") in RWM.TRADES or mgr.index[nid].get("age", 0) > 20) and 18 <= mgr.index[nid].get("age", 0) <= 65 and mgr.index[nid].get("alive")]
         if len(folk) >= 3:
             pick = (t, st, l_, folk)
             if any(mgr.index[nid].get("prof") in RWM.TRADES for nid in folk):

@@ -13,5 +13,6 @@ export const EK = {
   deciduous: 9,    // oak, birch and the like: leaves fall in autumn only
   glow: 10,        // lamps, lanterns, neon, LED panels, rune lamps, torches...: a halo
   brazier: 11,     // embers and a glow
+  fountain: 12,    // a spout: drops thrown up and out
 };
 export const EMIT_STRIDE = 5;

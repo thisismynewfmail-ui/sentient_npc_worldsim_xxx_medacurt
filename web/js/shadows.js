@@ -53,7 +53,7 @@ export class SunShadows {
     this.uEye = { value: new THREE.Vector3() };
     this.cam = new THREE.OrthographicCamera(-EXTENT, EXTENT, EXTENT, -EXTENT, 1, 700);
     const sh = game.world.materials.shared, mk = (kit) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide,
-      defines: kit ? { KIT: 1 } : {}, uniforms: { uAtlas: sh.uAtlas, uTime: sh.uTime, uWind: sh.uWind, uEye: this.uEye } });
+      defines: kit ? { KIT: 1 } : {}, uniforms: { uAtlas: sh.uAtlas, uTime: sh.uTime, uWind: sh.uWind, uHour: sh.uHour, uEye: this.uEye } });
     this.mat = mk(false);
     this.kitMat = mk(true);
     this.scene = new THREE.Scene();
