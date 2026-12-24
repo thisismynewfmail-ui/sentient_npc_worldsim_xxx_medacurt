@@ -31,7 +31,7 @@ const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), V3 = new THREE.Vector3
 
 export class Act {
   constructor(m, dice) {
-    this.m = m; this.r = dice; const h = m.looks && m.looks.head, b = m.looks && m.looks.body; this.cls = h ? h.c : 'basic'; this.own = own(this.cls, h ? h.key : ''); this.bcls = b ? b.c : this.cls; this.build = BUILD[this.bcls] || BUILD.basic; this.bown = b && (b.c === 'tracked' || b.c === 'errand') ? own(b.c, b.key) : this.own; this.chassis = !!(m.P && m.P.torso && m.P.torso.tracked);
+    this.m = m; this.r = dice; const h = m.looks && m.looks.head, b = m.looks && m.looks.body; this.cls = h ? h.c : 'basic'; this.own = own(this.cls, h ? h.key : ''); this.bcls = b ? b.c : this.cls; this.build = BUILD[this.bcls] || BUILD.basic; this.bown = b && (b.c === 'tracked' || b.c === 'errand') ? own(b.c, b.key) : this.own; this.chassis = !!(m.P && m.P.torso && m.P.torso.tracked); this.sweeps = !!b && (b.key === 'sweeper' || b.key === 'scrubber');
     this.P = fresh(); this.T = new Float32Array(N); this.X = new Float32Array(N); this.V = new Float32Array(N); this.Hd = new Float32Array(N); this.t = dice() * 30; this.a = { k: '', t: 0, len: 0, q: null, sp: 1 }; this.up = this.upv = 0; this.tw = (dice() - 0.5) * 0.3; this.twv = 0; this.roll = 0; this.face = null; this.talk = 0; this.look = null; this.gz = { k: null, t: 0 }; this.boo = null; this.jt = 0; this.hx = this.hz = 0; this.run = { v: 0, t: 0, i: 0 }; this.first = true; this.fear = 0.5; this.mood = 0.85 + dice() * 0.3;
   }
   // somebody whose model has been made anew (they have a coat less): they go on with what they were doing
