@@ -17,3 +17,7 @@ SKIP (not there yet) tests/test_hollow_factory_world.py
 [tests/test_map_creative.py] test_map_creative rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18418_test_map_creative.log
 [tests/test_hollow_ufo.py] test_hollow_ufo rc=0 73s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18334_test_hollow_ufo.log
 [tests/test_hollow_plan_msg.py] test_hollow_plan_msg rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18349_test_hollow_plan_msg.log
+[tests/test_hollow_panel.py --world] test_hollow_panel rc=1 2134s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18434_test_hollow_panel.log
+[tests/test_hive_gen2.py] test_hive_gen2 rc=0 96s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18342_test_hive_gen2.log
+[tests/test_hollow_work_devices.py] test_hollow_work_devices rc=0 37s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18338_test_hollow_work_devices.log
+[tests/test_creative.py] test_creative rc=0 28s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitm/logs/235718_18404_test_creative.log
