@@ -28,8 +28,16 @@ def build_structure(spec):
     bp = _build(spec)
     clip = spec.get("clip")
     if clip:                                      # (a hall squeezed into a row: its eaves stop at the next house's wall)
-        for c in [c for c in bp.blocks if c[0] < 0 and 3 in clip or c[0] >= bp.w and 1 in clip or c[2] >= bp.d and 2 in clip]:
+        # (what lies deep under the street and the neighbours stays: the halls of a deep hall)
+        for c in [c for c in bp.blocks if c[1] > -5 and (c[0] < 0 and 3 in clip or c[0] >= bp.w and 1 in clip or c[2] >= bp.d and 2 in clip)]:
             del bp.blocks[c]
+    party = spec.get("party")
+    if party:                                     # (wall to wall: no buttress, no sill reaches into the house next door - only the eaves lie over it)
+        for side, wall, out in ((3, 0, lambda x: x < 0), (1, bp.w - 1, lambda x: x >= bp.w)):
+            if side in party:
+                top = max([c[1] for c, v in bp.blocks.items() if c[0] == wall and v[0]] or [0])
+                for c in [c for c in bp.blocks if out(c[0]) and -5 < c[1] < top - 1]:
+                    del bp.blocks[c]
     return bp
 
 

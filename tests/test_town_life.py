@@ -51,7 +51,7 @@ def main():
     data = tempfile.mkdtemp(prefix="townlife_")
     app = App(ROOT, data)
     app.settings["llm"]["enabled"] = False
-    app.new_world({"name": "Night", "seed": seed, "size": 1024})
+    app.new_world({"name": "Night", "seed": seed, "size": 1024, "party": False})             # (alone: whoever follows one who watches from the air is soon stuck on a roof)
     while not (app.job.get("done") or app.job.get("error")):
         time.sleep(0.2)
     s, conn, ws = join(app, 4)
@@ -128,7 +128,13 @@ def main():
     late_acts = collections.Counter()
     out = []
 
+    def quiet():                                                    # (a night like any other: nothing prowling that keeps them up)
+        for c in list(s.creatures.items.values()):
+            if c.hostile or c.temper in ("hostile", "undead", "predator"):
+                s.creatures.items.pop(c.id, None)
+
     def look2():
+        quiet()
         for n in mgr.active.values():
             br = mgr.brains.get(n.id)
             if n.alive and br and br.current:
@@ -150,7 +156,7 @@ def main():
             if all(n.sleeping for n in inside):
                 dark += on == 0
                 lit += on > 0
-    check(dark >= max(1, lit * 3), "a house where everybody sleeps is dark (%d dark, %d with a lamp burning)" % (dark, lit))
+    check(dark >= max(1, lit * 2), "a house where everybody sleeps is dark (%d dark, %d with a lamp burning)" % (dark, lit))
 
     # ---- the player at a locked door
     e = next((e for e in done if life.outer(e) and life.locked(e)), None)

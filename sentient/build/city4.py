@@ -53,6 +53,8 @@ HOMES_DENSE = {
     "garden_suburb": [("townhouse", 5), ("terrace_villa", 3), ("split_house", 2), ("family_house", 1)],
     "villa_quarter": [("townhouse", 4), ("terrace_villa", 3), ("villa", 1)],
 }
+# how much of the ground left for ordinary lots is kept for homes, whatever trades a town would like to have
+HOME_SHARE = {"village": 0.46, "farm": 0.5, "fishing": 0.46, "mining": 0.42, "fortress": 0.42, "town": 0.5, "industrial": 0.44, "city": 0.52, "metropolis": 0.54}
 # great works that want more ground than a block: (width, depth) with their forecourt, smallest and what a metropolis gives them
 GROUND = {"stadium": ((52, 50), (68, 66)), "castle": ((46, 44), (58, 56)), "biodome": ((40, 40), (56, 56))}
 # the great works (arch4/great.py): the one each people is known by, what else its cities raise, what they take of a town's blocks,
@@ -381,6 +383,7 @@ class TownPlanner4(TownPlanner3):
             return
         self.blocks = blocks
         self._assign_districts(blocks)
+        self._left += self._outskirts(blocks)
         self._allocate(blocks)
 
     def _lay(self, x0, z0, x1, z1, level, jetty=False):
@@ -445,6 +448,64 @@ class TownPlanner4(TownPlanner3):
             if n >= 6:
                 keep.append(bl)
         return keep
+
+    def _outskirts(self, blocks):
+        """The far side of the outermost streets: a town does not end in a street with houses on one side.  Strips one lot deep, wherever
+        there is dry, free ground along a street - the country roads keep their way in."""
+        if self.type not in URBAN or self.ruined:
+            return []
+        inner = set()
+        for bl in blocks:
+            for x in range(bl["x0"], bl["x1"] + 1):
+                for z in range(bl["z0"], bl["z1"] + 1):
+                    if (x, z) not in self.occ:
+                        self.occ[(x, z)] = "plot"
+                        inner.add((x, z))
+        self._roads_in()
+        free = lambda x, z: (x, z) not in self.occ and not self.lie.wet(x, z)                 # noqa: E731
+        lim = (self.R * 1.2) ** 2
+        out, taken = [], set()
+        for bl in sorted(blocks, key=lambda q: (q["d"], q["x0"], q["z0"])):
+            Wl, El, Nl, Sl = bl["lines"]
+            for side, line in ((N_, Nl), (E_, El), (S_, Sl), (W_, Wl)):
+                ns = side in (N_, S_)
+                lo, hi = (bl["x0"], bl["x1"]) if ns else (bl["z0"], bl["z1"])
+                away = -1 if side in (N_, W_) else 1
+                edge = (line[0] if away < 0 else line[1]) + away                              # (the first row of cells beyond the street)
+                at = (lambda a, k: (a, edge + away * k)) if ns else (lambda a, k: (edge + away * k, a))
+                run = []
+                for a in range(lo, hi + 2):
+                    deep = 0
+                    if a <= hi and at(a, -1) in self.streets:
+                        while deep < 16:
+                            c = at(a, deep)
+                            if c in taken or not free(*c) or (c[0] - self.cx) ** 2 + (c[1] - self.cz) ** 2 > lim:
+                                break
+                            deep += 1
+                    if deep >= 12:
+                        run.append((a, deep))
+                        continue
+                    if len(run) >= 9:
+                        a0, a1, D = run[0][0], run[-1][0], min(q[1] for q in run)
+                        far = at(a0, D - 1)
+                        near = at(a1, 0)
+                        x0, x1, z0, z1 = min(far[0], near[0]), max(far[0], near[0]), min(far[1], near[1]), max(far[1], near[1])
+                        taken.update((x, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1))
+                        none = (0, 0, -1)
+                        lines = [none, none, none, none]                                      # (west, east, north, south: the street is on the side toward the town)
+                        lines[{N_: 3, S_: 2, W_: 1, E_: 0}[side]] = line
+                        dt, tier = bl["district"], bl.get("tier", 1)
+                        if dt in ("plaza", "civic", "commercial"):
+                            dt = "residential"
+                        if dt == "residential" and tier and self.rng.random() < 0.4:
+                            tier -= 1
+                        out.append({"x0": x0, "z0": z0, "x1": x1, "z1": z1, "lines": tuple(lines), "district": dt, "tier": tier, "id": bl["id"], "rid": "%s-%d" % (bl["id"], len(out)),
+                                    "variant": bl.get("variant", 0), "quarter": bl.get("quarter"), "strip": True,
+                                    "d": math.hypot((x0 + x1) / 2.0 - self.cx, (z0 + z1) / 2.0 - self.cz) / self.R})
+                    run = []
+        for c in inner:
+            self.occ.pop(c, None)
+        return out
 
     def _superblocks(self, blocks, big, center, small_town):
         if self._xl:
@@ -708,12 +769,12 @@ class TownPlanner4(TownPlanner3):
                     p = {"x0": x0, "z0": acc, "x1": x0 + Dx - 1, "z1": acc + w - 1}
                 else:
                     p = {"x0": x1 - Dx + 1, "z0": acc, "x1": x1, "z1": acc + w - 1}
-                p.update({"rot": rot, "row": (bl["id"], side), "seq": k})
+                p.update({"rot": rot, "row": (bl.get("rid", bl["id"]), side), "seq": k})
                 plots.append(p)
                 acc += w + gap
         if min(bw, bd) < 17:                                 # one row through a shallow block, to the busier street
             Wl, El, Nl, Sl = bl["lines"]
-            if bd <= bw:
+            if max(Nl[2], Sl[2]) >= 0 and (bd <= bw or max(Wl[2], El[2]) < 0):
                 D = bd
                 row(*(("n", N_) if Nl[2] >= Sl[2] else ("s", S_)), x0, bw)
             else:
@@ -823,6 +884,15 @@ class TownPlanner4(TownPlanner3):
                     pl = max((p for p in plots if not p.get("assigned") and not p.get("merged")), key=lambda p: min(p["front_w"] - 2 - a.min_size[0], p["front_d"] - 3 - a.min_size[1]), default=None)
                 if pl is not None and self._fits_lot(pl, a):
                     self._take(pl, a, store=store, label=STORES[store]["label"], stations=list(STORES[store]["stations"]))
+        # the most needed first, a second of a kind only when every other trade has its place - and never so many that nobody can live here
+        first, again = [], []
+        for store in demand:
+            (again if store in first else first).append(store)
+        demand = first + again
+        share = HOME_SHARE.get(self.type)
+        if share and not self.ruined:
+            lots = sum(1 for p in plots if not p.get("assigned") and not p.get("merged"))
+            demand = demand[:max(4, int(lots * (1.0 - share) + 0.5))]
         super()._assign_stores(plots, demand)
 
     def _pack(self):

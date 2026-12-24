@@ -92,6 +92,11 @@ for _b in B.BLOCKS:
         _SUPPORT[_i] = 1
     elif _sh == "farmland" and _b["name"] == "path":
         _SUPPORT[_i] = 1
+# 5: paving - in the newer worlds what falls on it is trodden down to a dusting, as fast as it falls (Weather._sync)
+for _n in ("path", "asphalt", "asphalt_line_yellow", "asphalt_line_white", "asphalt_zebra", "sidewalk", "cobble_road", "brick_pavers"):
+    if _n in B.BY_NAME and _SUPPORT[B.bid(_n)] == 1:
+        _SUPPORT[B.bid(_n)] = 5
+_HALF = frozenset(B.STEP_OF.values())     # half steps of paving: nothing lies on them, and what lies beside them is trodden down
 # wild ground cover the snow buries (and gives back when it melts); grass_tip is the upper half of tall grass
 _COVER = set()
 for _n in ("tall_grass", "fern", "grass_tip", "dead_bush", "flower", "leaf_litter", "moss_carpet", "pebbles"):
@@ -732,6 +737,17 @@ class Weather:
         may still get a town's building work replayed into it, or one whose water is still to freeze - is brought up
         to date as soon as the sync reaches it."""
         key = (c.cx, c.cz)
+        if self.gen >= 4:
+            # (what lies beside a half step just over the border is trodden down: on whichever side of it came first)
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                n = self.s.world.chunks.get((c.cx + dx, c.cz + dz))
+                if n is None:
+                    continue
+                mine, theirs = self._edge_steps(c, dx, dz), self._edge_steps(n, -dx, -dz)
+                if mine:
+                    self._synced.pop((n.cx, n.cz), None)
+                if theirs:
+                    self._prepared.pop(key, None)
         sig = self._prepared.pop(key, None)
         if sig is not None and not c.touched:
             self._synced[key] = (sig, self.s.tick_n)
@@ -916,6 +932,9 @@ class Weather:
                             put(lx, yy, lz, WATER, 0)
                             edits += 1
                     continue
+                trod = kind == 5 and gen >= 4
+                if kind == 5:
+                    kind = 1
                 if kind not in (1, 2):
                     if cur < 0:
                         continue
@@ -938,6 +957,9 @@ class Weather:
                         m = pm
                 if kind == 2 and m > 1:
                     m = 1
+                # (a kerb beside a street climbing in half steps stays a half step, however deep it lies in the yards)
+                if m > 0 and (trod or gen >= 4 and self._by_a_step(c, lx, lz, sup_y)):
+                    m = 0
                 if m == cur:
                     continue
                 if m >= 0:
@@ -964,6 +986,30 @@ class Weather:
                     # melted away: give back what lay under it
                     edits += self._melt(c, put, lx, sy, lz, buried)
         return edits, deferred
+
+    @staticmethod
+    def _edge_steps(c, dx, dz):
+        """Has a chunk half steps of paving along this side of it?"""
+        hm, ids = c.heightmap, c.ids
+        for i in range(16):
+            col = ((15 if dx > 0 else 0 if dx < 0 else i) << 4) | (15 if dz > 0 else 0 if dz < 0 else i)
+            if hm[col] != 255 and ids[col * H + hm[col]] in _HALF:
+                return True
+        return False
+
+    def _by_a_step(self, c, lx, lz, sup_y):
+        """Is there a half step of paving beside this column, half a block under its top?"""
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            x, z, q = lx + dx, lz + dz, c
+            if not (0 <= x < 16 and 0 <= z < 16):
+                q = self.s.world.chunks.get((c.cx + (x >> 4), c.cz + (z >> 4)))
+                if q is None:
+                    continue
+                x, z = x & 15, z & 15
+            col = (x << 4) | z
+            if q.heightmap[col] == sup_y and q.ids[col * H + sup_y] in _HALF:
+                return True
+        return False
 
     @staticmethod
     def _melt(c, put, lx, y, lz, buried):

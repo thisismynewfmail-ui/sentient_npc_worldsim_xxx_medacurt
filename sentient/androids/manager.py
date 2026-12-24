@@ -1080,6 +1080,8 @@ class AndroidManager:
         """One with a round of its own (rounds.py) is somewhere along it when it comes into view, not where it was last seen: out of
         sight of the player, or where it was."""
         rec = self.mgr.load_record(aid)
+        if rec and self.mgr.now() - float((rec.get("android") or {}).get("seen", -1e9)) < 30.0:
+            return None                                                      # (it was in sight a moment ago - or the game was saved and opened again: where it stood)
         q = RD.where(rec, self.mgr.now()) if rec else None
         p = self.s.player.pos
         if q is None or math.hypot(q[0] - p[0], q[2] - p[2]) < 18.0 or math.hypot(q[0] - p[0], q[2] - p[2]) > WAKE_R + 24.0 or (int(q[0]) >> 4, int(q[2]) >> 4) not in self.s.world.chunks:

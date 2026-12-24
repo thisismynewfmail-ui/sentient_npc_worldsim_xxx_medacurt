@@ -425,9 +425,13 @@ class TownLife:
         if open_:
             if d > 26.0 or not self._soon(e):
                 self.set_locks(e, False)
-        elif d > 26.0 and not self.strangers(e):
+        elif d > (10.0 if self._long_shut(o) else 26.0) and not self.strangers(e):          # (a keeper who never came: some time in the evening somebody turned the key)
             self.set_locks(e, True)
             self.told.pop(e["key"], None)
+
+    def _long_shut(self, o):
+        """Is it an hour and more since closing time?"""
+        return (self.s.clock.hour - o[1]) % 24.0 > 1.2
 
     def _soon(self, e):
         """Will somebody who has the key come and open it?"""
