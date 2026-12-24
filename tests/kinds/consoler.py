@@ -208,6 +208,7 @@ def checks(ctx):
 
     # ---- the hive puts everything back once she has gone
     ctx.check(not k.attune(bed.H, bed.hive, bed.dev, bed.unit("wright")), "nobody of the hive changes it while she sits there")
+    ctx.check(k.is_eased(bed.dev) and "attune" not in bed.open_chores(), "... and no Wright is called to do it in vain (%s)" % (bed.open_chores(),))
     bed.let_out(her, "freed")
     bed.run(5)
     ctx.check("attune" in bed.open_chores(), "she has gone: a Wright's job is open (%s)" % (bed.open_chores(),))
