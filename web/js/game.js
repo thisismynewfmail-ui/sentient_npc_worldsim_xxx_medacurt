@@ -4,6 +4,7 @@ import { Emitter, clamp, titleCase, h } from './util.js';
 import { Link, apiGet, apiPost } from './net.js';
 import { World } from './world.js';
 import { Environment } from './env.js';
+import { FarLand } from './far/index.js';
 import { Entities } from './entities.js';
 import { Player } from './player.js';
 import { UI } from './ui.js';
@@ -73,13 +74,15 @@ export class Game extends Emitter {
 
   async start() {
     const scene = this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(this.settings.controls.fov || 90, window.innerWidth / window.innerHeight, 0.05, 1200);
+    this.camera = new THREE.PerspectiveCamera(this.settings.controls.fov || 90, window.innerWidth / window.innerHeight, 0.05, 3400);
     this.world = new World(this);
     this.world.viewDist = this.settings.graphics.view_distance || 7;
     this.world.init(this.reg, this.tex, scene);
     this.world.signs = new SignBoards(this, this.world);       // the lettering on signs (signs.js)
     this.env = new Environment(this);
     this.env.init(scene, this.camera);
+    this.far = new FarLand(this);                              // the land and the towns beyond the loaded chunks (far/)
+    this.far.init(scene, this.reg, this.tex, this.env);
     this.entities = new Entities(this);
     this.entities.init(scene);
     this.arsenal.init(scene);
@@ -153,6 +156,7 @@ export class Game extends Emitter {
       () => { if (this.breeders) this.breeders.dispose(); this.breeders = null; },
       () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
       () => { if (this.androids) this.androids.dispose(); this.androids = null; },
+      () => { if (this.far) this.far.dispose(); this.far = null; },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
       () => { if (this.beacon) this.beacon.dispose(); this.beacon = null; this.marker = null; this.mapView = null; },
@@ -747,6 +751,7 @@ export class Game extends Emitter {
     // the camera drawn: the overseer's (F6) while in that view or flying between it and your eyes, else your own
     if (this.admin.camOn) this.admin.update(dt);
     const view = this.admin.camOn ? this.admin.camera : this.camera;
+    this.far.update(dt, view.position);
     this.env.update(dt, view.position);
     this.entities.update(dt, view);
     this.arsenal.update(dt);

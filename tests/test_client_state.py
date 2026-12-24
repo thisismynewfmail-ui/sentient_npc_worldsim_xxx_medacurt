@@ -219,7 +219,7 @@ def main():
         three = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
         # (web/js/hollow too: person.js - which portrait.js pulls in - uses hollow/alien.js and hollow/poses.js; and
         # web/js/weapons: sprites.js draws weapon icons, person.js holds weapons)
-        for sub in ("", "hollow", "weapons", "kit"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, sub), exist_ok=True)
             for name in sorted(f[:-3] for f in os.listdir(os.path.join(ROOT, "web", "js", sub)) if f.endswith(".js")):
                 with open(os.path.join(ROOT, "web", "js", sub, name + ".js"), "r", encoding="utf-8") as f:

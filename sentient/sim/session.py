@@ -203,6 +203,10 @@ class Session:
         from .travel import Travel
         self.travel = Travel(self)
         self.subsystems.append(self.travel)
+        # the horizon: the land and the towns beyond the chunks a browser holds (see sim/farland.py)
+        from .farland import FarLand
+        self.farland = FarLand(self)
+        self.subsystems.append(self.farland)
         # the NPC Display Stand: its field, the people held in it (see sim/display.py)
         from .display import DisplayStands
         self.displays = DisplayStands(self)
@@ -1439,7 +1443,24 @@ class Session:
         return {"tick_ms": round(self.perf["tick_ms"], 2), "ticks": self.perf["ticks"], "chunks": len(self.world.chunks),
                 "pending": len(self.world.pending), "gen": self.world.generated_count,
                 "gen_ms": round(1000 * self.world.gen_time / max(1, self.world.generated_count), 1),
-                "pool": self.world.pool_kind, "entities": len(self.entities.items)}
+                "pool": self.world.pool_kind, "entities": len(self.entities.items), "town": self._town_debug(),
+                "far": [len(self.farland.done), len(self.farland.wanted), len(self.farland.making)]}
+
+    def _town_debug(self):
+        """For the overlay: the town the player stands in - its hours (sim/townlife.py), and what it is building."""
+        try:
+            t = self.townreg.town_at(self.player.pos[0], self.player.pos[2])
+            if t is None:
+                return None
+            st = self.townreg.state.get(t["id"]) or {}
+            out = self.life.debug(t["id"])
+            out["name"] = t["name"]
+            out["sites"] = [[p.get("kind") or "?", round(float(p.get("progress") or 0.0), 2), p.get("reason")] for p in (st.get("projects") or [])[:4]]
+            out["ways"] = [[w["name"], w.get("status"), int(w.get("n", 0)), len(w["c"])] for w in list(st.get("lanes") or ())[:3] + list(st.get("road_plans") or ())[:2]]
+            return out
+        except Exception:
+            errors.report("the overlay: the town")
+            return None
 
     # -- hidden peoples (generation 2): their towns are off every map until someone finds them --------------------
     def town_known(self, t):

@@ -741,6 +741,8 @@ def _maw_bands(s, H, h, mgr, rng):
           and not n.inv.count("bread") and n.body.parts["l_hand"]["pain"] <= hand0 + 1e-9,
           "the Maw: her pockets emptied, a band round her left wrist (%s) - never a mark, nothing that hurts (hand pain %.2f -> %.2f)"
           % (med.get("band"), hand0, n.body.parts["l_hand"]["pain"]))
+    if snap_of(s, n.id) is None:                            # (led on to her first station already: go where she is)
+        p.pos = [n.pos[0] + 1.2, n.pos[1], n.pos[2]]
     e = snap_of(s, n.id) or {}
     check(e.get("band") == 1 and "mark" not in e, "the snapshot: band 1 while she is the hive's, no mark (%s)"
           % {k: e.get(k) for k in ("band", "mark")})

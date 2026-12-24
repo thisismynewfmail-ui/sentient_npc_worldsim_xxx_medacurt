@@ -1260,7 +1260,7 @@ def main():
         # two copies of the client: js/ on the counting three, jsp/ on the plain one (the heap run)
         for tree, mod in (("js", "three_counted.mjs"), ("jsp", "three_plain.mjs")):
             target = "file://" + os.path.join(tmp, mod).replace("\\", "/")
-            for sub in ("", "hollow", "weapons", "kit"):
+            for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
                 os.makedirs(os.path.join(tmp, tree, sub), exist_ok=True)
                 src = os.path.join(ROOT, "web", "js", sub)
                 for name in os.listdir(src):

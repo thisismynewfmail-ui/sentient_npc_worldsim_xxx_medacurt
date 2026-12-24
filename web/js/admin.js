@@ -32,7 +32,7 @@ export class Admin {
   constructor(game) {
     this.game = game;
     this.active = false;
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.08, 1500);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.08, 3600);
     this.focus = new THREE.Vector3();
     this.dist = 28; this.yaw = 0.6; this.pitch = 0.95;
     this.tool = 'inspect';

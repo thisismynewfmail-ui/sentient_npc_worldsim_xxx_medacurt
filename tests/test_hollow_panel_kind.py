@@ -531,7 +531,7 @@ def in_page(msgs, script):
     page = src.split("RUN_JS = r'''", 1)[1].split("// ---------------------------------------------------------------------------------------------- 1. built once", 1)[0]
     tmp = tempfile.mkdtemp(prefix="hollow_kind_")
     try:
-        for sub in ("", "hollow", "weapons", "android", "kit"):
+        for sub in [""] + sorted(d for d in os.listdir(os.path.join(ROOT, "web", "js")) if os.path.isdir(os.path.join(ROOT, "web", "js", d))):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             for name in os.listdir(os.path.join(ROOT, "web", "js", sub)):
                 if name.endswith(".js"):

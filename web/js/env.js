@@ -104,7 +104,11 @@ export class Environment {
     const sunTex = this._discTex('#fff4c8', '#ffd27a', true), moonTex = this._discTex('#e8eef8', '#9aa6b8', false);
     this.sun = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshBasicMaterial({ map: sunTex, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending }));
     this.moon = new THREE.Mesh(new THREE.PlaneGeometry(46, 46), new THREE.MeshBasicMaterial({ map: moonTex, transparent: true, depthWrite: false, fog: false }));
-    for (const m of [this.sun, this.moon]) { m.renderOrder = -9; m.frustumCulled = false; scene.add(m); }
+    for (const m of [this.sun, this.moon]) {
+      // (as far off as the sky: a mountain on the horizon stands before them)
+      m.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  gl_Position.z = gl_Position.w * 0.9999999;'); };
+      m.renderOrder = -9; m.frustumCulled = false; scene.add(m);
+    }
     // ---- stars: a few thousand points of different sizes and tints that twinkle
     const r = rng('stars');
     const pts = [], sizes = [], cols = [], phases = [];
@@ -373,6 +377,7 @@ export class Environment {
     let near = far * 0.74;
     let haze = 0.0016 + c.fog * 0.022 + c.rain * 0.004 + c.snow * 0.009 + overcast * 0.0012 + air.haze;
     if (!fogOn) { haze = 0; far = vd * 1.02; near = vd * 0.9; }
+    if (sh.uFarOn.value > 0.5) { far = vd * 0.95; near = vd * 0.76; }          // (the horizon goes on from there: far/index.js; the weather is in the haze alone)
     if (this.game.underwater) { near = 2; far = 22; haze = 0.08; }
     sh.uFogNear.value = near;
     sh.uFogFar.value = far;
