@@ -12,7 +12,7 @@
  "id": "ways2",
  "run": "wf_7613f496-bb4",
  "started": "2026-12-23T23:50:35.418Z",
- "now": "re-verify 1",
+ "now": "finished",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -35,5 +35,5 @@
  "branch": "fp/ways2",
  "head": "2b4c76d5ffd19839876a7c907793c95afd6ffbdc",
  "uncommitted": 0,
- "as_of": "2026-12-23T23:59Z"
+ "as_of": "2026-12-24T23:40Z"
 }
