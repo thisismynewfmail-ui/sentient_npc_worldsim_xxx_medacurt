@@ -29,6 +29,13 @@ AROUSAL = {"joy": 0.5, "sadness": -0.4, "anger": 0.9, "fear": 0.9, "disgust": 0.
            "hope": 0.3}
 HALF_LIFE = {"surprise": 15, "anger": 240, "fear": 120, "joy": 300, "sadness": 900, "disgust": 200, "shame": 400, "embarrassment": 180,
              "grief": 6000, "guilt": 1500, "affection": 600, "trust": 3000, "pride": 600}
+_FACES = {"joy": "happy", "contentment": "content", "affection": "smitten", "attraction": "smitten", "sadness": "sad",
+          "grief": "crying", "loneliness": "sad", "anger": "angry", "jealousy": "angry", "fear": "scared", "anxiety": "worried",
+          "disgust": "disgusted", "discomfort": "uneasy", "surprise": "surprised", "shame": "ashamed", "embarrassment": "blushing",
+          "guilt": "ashamed", "boredom": "bored", "curiosity": "curious", "pride": "proud", "trust": "content",
+          "gratitude": "happy", "hope": "content"}                                      # the face that goes with each (expression)
+_SIDE = {k: -1 if v <= -0.5 else 1 if v >= 0.5 else 0 for k, v in VALENCE.items()}      # bad, good, neither to speak of (_balance)
+_FADE = {}                        # a step of time -> {feeling: what is left of it after that step} (decay: the same steps over and over)
 # Feelings pull against each other: feeling X (by amount a) damps each listed feeling by up to a * weight.
 # Shame and embarrassment keep joy, pride and contentment down; fear and grief smother good cheer; joy and
 # company ease sadness and loneliness, and so on.
@@ -69,6 +76,7 @@ class Mind:
         self.opinions = {}            # thing -> -1..1 (places, items, styles)
         self.favorites = {}           # kind -> item description (favourite stick, special rock, song...)
         self.stress = 0.1
+        self.lingers = {}             # what does not pass by itself for a while: emotion -> [level, seconds left, seconds in all, src, why]
         self.rng = rng or random.Random()
         # structured memory (see life/memory.py): episodes indexed by sketch vectors, a map of places,
         # weighted intentions, and the company meter (social battery + time spent alone)
@@ -137,6 +145,26 @@ class Mind:
         new = clamp(cur + amount * (1.0 - cur) ** 1.3 if amount > 0 else cur + amount)
         self._set(emo, cur, new, amount, src, why, where, t)
 
+    def linger(self, emo, level, secs, src=None, why=""):
+        """A feeling that stays with them: whatever else happens, it does not fall below this for a good while, and then only slowly (what was
+        said to them in a conversation; it is saved with them).  The stronger and the longer of two of a kind counts."""
+        level, cur = clamp(level), self.lingers.get(emo)
+        if cur is not None:
+            now = cur[0] * (cur[1] / max(1.0, cur[2])) ** 0.6
+            if now >= level and cur[1] >= secs:
+                return
+            level, secs = max(level, now), max(secs, cur[1])
+        self.lingers[emo] = [round(level, 3), float(secs), float(secs), src, why]
+
+    def let_go(self, emo, k=0.0, src=None):
+        """... and what takes it from them again: an apology, a kind word (k: how much of it is left; src: only what comes from there)."""
+        cur = self.lingers.get(emo)
+        if cur is not None and (src is None or cur[3] == src):
+            if k <= 0.02:
+                del self.lingers[emo]
+            else:
+                cur[0] = round(cur[0] * k, 3)
+
     def approach(self, emo, level, rate, src=None, why="", where=None, t=0.0):
         """A feeling that belongs to a situation (shame at being seen half-dressed, say) rises toward the level the
         situation calls for - scaled by temperament - rather than piling up for as long as it lasts.  rate is the
@@ -164,43 +192,75 @@ class Mind:
     def _balance(self):
         """Strong bad feelings leave little room for good ones (and the reverse, more gently): nobody is
         consumed by shame and glowing with joy at the same moment."""
-        negs = [(k, v) for k, v in self.emotions.items() if VALENCE.get(k, 0) <= -0.5]
-        neg = max([v for _, v in negs] or [0.0])
-        pos = max([v for k, v in self.emotions.items() if VALENCE.get(k, 0) >= 0.5] or [0.0])
+        emo, side = self.emotions, _SIDE
+        neg = pos = neg2 = None                   # the strongest bad feeling, the strongest good one, the strongest bad one but grief
+        for k, v in emo.items():
+            q = side.get(k, 0)
+            if q < 0:
+                if neg is None or v > neg:
+                    neg = v
+                if k != "grief" and (neg2 is None or v > neg2):       # grief is never trimmed (nor measured here)
+                    neg2 = v
+            elif q and (pos is None or v > pos):
+                pos = v
+        neg, pos, neg2 = neg or 0.0, pos or 0.0, neg2 or 0.0
         cap_pos = 1.0 - 0.75 * neg
         if pos > cap_pos:
             f = cap_pos / pos
-            for k in list(self.emotions):
-                if VALENCE.get(k, 0) >= 0.5:
-                    self.emotions[k] *= f
+            for k in list(emo):
+                if side.get(k, 0) > 0:
+                    emo[k] *= f
         cap_neg = 1.0 - 0.45 * pos
-        neg2 = max([v for k, v in negs if k != "grief"] or [0.0])        # grief is never trimmed (nor measured here)
         if neg2 > cap_neg:
             f = cap_neg / neg2
-            for k in list(self.emotions):
-                if VALENCE.get(k, 0) <= -0.5 and k != "grief":
-                    self.emotions[k] *= f
+            for k in list(emo):
+                if side.get(k, 0) < 0 and k != "grief":
+                    emo[k] *= f
 
     def decay(self, dt):
         self._clock += dt
         # a feeling that lasts keeps pressing on its opposites for as long as it lasts: shame that won't go away
         # keeps joy and affection down, real happiness eases loneliness - not only at the moment it arrives
+        emo, rest = self.emotions, self.baseline
         if dt > 0:
-            press = {}
-            for e, v in self.emotions.items():
+            press = None
+            for e, v in emo.items():
                 if v >= 0.15:
-                    for o, w in OPPOSE.get(e, {}).items():
-                        press[o] = press.get(o, 0.0) + v * w
-            for o, pr in press.items():
-                if o in self.emotions:
-                    self.emotions[o] *= math.exp(-pr * dt / 30.0)
-        for k in list(self.emotions.keys()):
-            hl = HALF_LIFE.get(k, 400)
-            base = self.baseline.get(k, 0.0)
-            self.emotions[k] = base + (self.emotions[k] - base) * 0.5 ** (dt / hl)
-            if self.emotions[k] < 0.01 and k not in self.baseline:
-                del self.emotions[k]
+                    opp = OPPOSE.get(e)
+                    if opp:
+                        if press is None:
+                            press = {}
+                        for o, w in opp.items():
+                            press[o] = press.get(o, 0.0) + v * w
+            if press:
+                for o, pr in press.items():
+                    if o in emo:
+                        emo[o] *= math.exp(-pr * dt / 30.0)
+        fade = _FADE.get(dt)
+        if fade is None:
+            if len(_FADE) > 64:
+                _FADE.clear()
+            fade = _FADE[dt] = {}
+        for k in list(emo):
+            f = fade.get(k)
+            if f is None:
+                f = fade[k] = 0.5 ** (dt / HALF_LIFE.get(k, 400))
+            base = rest.get(k, 0.0)
+            v = emo[k] = base + (emo[k] - base) * f
+            if v < 0.01 and k not in rest:
+                del emo[k]
                 self.sources.pop(k, None)
+        for k in list(self.lingers):
+            q = self.lingers[k]
+            q[1] -= dt
+            if q[1] <= 0.0:
+                del self.lingers[k]
+                continue
+            low = q[0] * (q[1] / q[2]) ** 0.6
+            if self.emotions.get(k, 0.0) < low:
+                self.emotions[k] = low
+                if not self.sources.get(k):
+                    self.sources[k] = [{"src": q[3], "why": q[4], "w": round(low, 3), "t": 0.0, "where": None}]
         for k, base in self.baseline.items():
             if k not in self.emotions and base > 0.01:
                 self.emotions[k] = base * (1.0 - 0.5 ** (dt / 600.0))     # drifts back to the resting level
@@ -218,19 +278,23 @@ class Mind:
     def dominant(self, n=3):
         return sorted(((k, round(v, 3)) for k, v in self.emotions.items() if v > 0.05), key=lambda kv: -kv[1])[:n]
 
+    def strongest(self):
+        """(the strongest feeling, how strong), or (None, None): dominant(1) without sorting the rest - asked for everybody, every tick."""
+        k = x = None
+        for e, v in self.emotions.items():
+            if v > 0.05:
+                v = round(v, 3)
+                if x is None or v > x:
+                    k, x = e, v
+        return k, x
+
     def expression(self):
         """Facial expression for the client: (name, intensity)."""
-        dom = self.dominant(1)
-        if not dom:
+        k, x = self.strongest()
+        if k is None:
             v, a = self.mood()
             return ("content", 0.3) if v > 0.55 else ("neutral", 0.0) if v > 0.4 else ("sad", 0.3)
-        k, x = dom[0]
-        mapping = {"joy": "happy", "contentment": "content", "affection": "smitten", "attraction": "smitten", "sadness": "sad",
-                   "grief": "crying", "loneliness": "sad", "anger": "angry", "jealousy": "angry", "fear": "scared", "anxiety": "worried",
-                   "disgust": "disgusted", "discomfort": "uneasy", "surprise": "surprised", "shame": "ashamed", "embarrassment": "blushing",
-                   "guilt": "ashamed", "boredom": "bored", "curiosity": "curious", "pride": "proud", "trust": "content",
-                   "gratitude": "happy", "hope": "content"}
-        return mapping.get(k, "neutral"), x
+        return _FACES.get(k, "neutral"), x
 
     # ------------------------------------------------------------------ needs
     def tick_needs(self, dt_hours, ctx):
@@ -317,7 +381,7 @@ class Mind:
         return out
 
     def to_json(self):
-        return {"needs": {k: round(v, 3) for k, v in self.needs.items()}, "emotions": {k: round(v, 3) for k, v in self.emotions.items()},
+        return {**({"lingers": self.lingers} if self.lingers else {}), "needs": {k: round(v, 3) for k, v in self.needs.items()}, "emotions": {k: round(v, 3) for k, v in self.emotions.items()},
                 "sources": self.sources, "memories": self.memories, "rel": self.rel, "thoughts": self.thoughts, "beliefs": self.beliefs,
                 "goals": self.goals, "opinions": self.opinions, "favorites": self.favorites, "stress": round(self.stress, 3),
                 "places": self.places.places, "intents": self.intents.items, "company": round(self.company, 3),
@@ -331,6 +395,7 @@ class Mind:
         m.needs.update(d.get("needs", {}))
         m.emotions = d.get("emotions", {})
         m.sources = d.get("sources", {})
+        m.lingers = d.get("lingers", {})
         m.memories = d.get("memories", [])
         m.mem = MemoryStore(m.memories)
         m.places = PlaceMap(d.get("places"))

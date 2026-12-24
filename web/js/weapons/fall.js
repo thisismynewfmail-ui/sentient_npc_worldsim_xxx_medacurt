@@ -82,7 +82,7 @@ function readRig(j, B, root, S, out) {
     const h = _v2.set(s * sx, sy, 0).applyQuaternion(Q2).add(P2), q = _q1.copy(Q2).multiply(sh.quaternion), ua = Math.max(0.5, B.upperArm - 1.5);
     at(ep, q, h, 0, -ua, 0);
     const k = _v3.set(0, -ua, 0).applyQuaternion(q).add(h);
-    at(gp, q.multiply(el.quaternion), k, 0, -B.lowerArm + 1.3, -0.3);
+    at(gp, q.multiply(el.quaternion), k, 0, -B.lowerArm + (B.grip || 1.3), -0.3);
   }
   const N = _v2.set(0, B.chestH, 0).applyQuaternion(Q2).add(P2), qh = _q1.copy(Q2).multiply(j.neck.quaternion);
   N.add(_v3.set(0, B.neckH || 0, 0).applyQuaternion(qh));

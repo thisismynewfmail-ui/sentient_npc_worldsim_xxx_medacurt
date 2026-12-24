@@ -28,6 +28,7 @@ import { AndroidFace } from './face.js';
 import { STILL } from './yard.js';
 import { androidMaterial } from './mat.js';
 import { Moves } from './moves.js';
+import { Nod } from './nod.js';
 import { dress } from './clothes.js';
 
 const SIDE = { l_arm: -1, l_leg: -1, r_arm: 1, r_leg: 1 };
@@ -67,7 +68,7 @@ export function part(p) {
 export class AndroidModel extends HumanModel {
   // (called by HumanModel's constructor: nothing of this class's own is set before it)
   _parts(app) {
-    const head = parseLook(app.head) || parseLook('b.0.h.3.777777700000'), body = parseLook(app.body);
+    const head = parseLook(app.head) || parseLook('b.0.h.3.777777700000'), body = app.cube ? null : parseLook(app.body);
     const P = this.P = { head: part(head), torso: body ? part(body) : null }; this.looks = { head, body };
     for (const s of ['l_arm', 'r_arm', 'l_leg', 'r_leg']) { const q = body && body.on[s]; P[s] = q && !(P.torso.tracked && s.endsWith('leg')) ? part(q) : null; }
     for (const k in P) if (P[k]) P[k].used = 1;
@@ -88,7 +89,22 @@ export class AndroidModel extends HumanModel {
     return B;
   }
 
-  build(app) {
+  // a piece at a time (HumanModel.begin): what takes most of it are the parts, and those are kept (part) - each by itself, then all of it put together
+  *stages(app) {
+    const no = this._no = (this._no || 0) + 1, one = (p) => { if (p) part(p).used = 1; return p ? p.s : 'nothing'; };
+    if (app.cube) for (const q of (app.cube.of || []).flatMap((l) => String(l).split('+'))) yield one(parseLook(q));        // (what is in a cube: _cubing)
+    else {
+      const head = parseLook(app.head), body = parseLook(app.body); if (head) yield one(head);
+      if (body) { yield one(body); const t = part(body); for (const s of ['l_arm', 'r_arm', 'l_leg', 'r_leg']) if (body.on[s] && !(t.tracked && s.endsWith('leg'))) yield one(body.on[s]); }
+    }
+    if (this.gone || this._no !== no) return;
+    for (const q of this._make(app)) { yield q; if (this.gone || this._no !== no) return; }
+  }
+
+  build(app) { this._no = (this._no || 0) + 1; for (const q of this._make(app)) void q; }
+
+  // (yield: here it may be left for the next frame)
+  *_make(app) {
     this._dropTools(); this.toolMesh = null; this.toolKey = null;
     this._freeOwn();
     for (const ch of [...this.group.children]) this.group.remove(ch);
@@ -98,8 +114,8 @@ export class AndroidModel extends HumanModel {
     { const T = P.torso; if (T && T.errand) { const D = this.dims, F = T.frame; D.eye = (B.total - H.h * 0.45) * s; D.H = Math.max(D.H, T.high * s); if (F) D.frame = [F[0] * s, Math.max(F[1], B.total + 1) * s]; } }
     this.skin = { pieces: [], canvas: null, texture: null };
     this.cls = H.S.c;
-    const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c);
-    this.face = { tex: face.tex, hl: face.hl, update: (st) => { face.update(st, this._fdt || 0.033); this.face.hl = face.hl; }, dispose: () => face.dispose() };
+    const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c); if (app.blind) { face.blind = true; face.draw(); }
+    this.face = { tex: face.tex, hl: face.hl, update: (st) => { face.update(st, this._fdt || 0.033); this.face.hl = face.hl; }, dispose: () => face.dispose() }; yield 'face';
     const mat = this.mat = this.faceMat = androidMaterial({ face: face.tex });
     mat.userData.uDirt.value = Math.max(clamp(app.dirt || 0) * 0.9, P.torso && P.torso.errand ? 0.34 : 0);
     this.materials = [mat];
@@ -155,9 +171,10 @@ export class AndroidModel extends HumanModel {
         }
       }
     }
+    yield 'put together';
     // ---- what they have on
     try { dress(this, app.outfit || {}, put); } catch (e) { if (!AndroidModel._warned) { AndroidModel._warned = 1; console.warn('an android\'s clothes', e); } }
-    this.belly = null; this.pregF = 0;
+    yield 'dressed'; this.belly = null; this.pregF = 0;
     if (this.collar) this.collar.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     this.collar = null; if (this.collarOn) { this.collarOn = false; this.setCollar(true); }
     this.gearMats = []; this.crown = null; this.crownAnchor = null; this.markMesh = null; this.markKind = 0; this.clamp = null; this.clampAnchor = null; this.glint = null;
@@ -173,6 +190,14 @@ export class AndroidModel extends HumanModel {
     this.ball = { c: H.h * 0.49, e: [H.w + 0.35, H.h * 0.5 + 0.1, H.w * 0.96 + 0.3] };
     // (and how far it reaches each way, hair and hat and all: [left, right], [down, up], [front, back] of its middle - it lies on that)
     const bb = H.geos.head && H.geos.head.boundingBox, c0 = this.ball.c, E = this.ball.e; this.ball.r = bb ? [[-bb.min.x, bb.max.x], [c0 - bb.min.y, bb.max.y - c0], [-bb.min.z, bb.max.z]].map((v, i) => v.map((x) => clamp(x, E[i] * 0.9, E[i] * 1.7))) : E.map((x) => [x, x]);
+    this.cubeM = null; if (app.cube) { yield 'whole'; yield* this._cubing(app.cube); }
+  }
+
+  // through the compactor of a reclamation works (sentient/androids/plant): all of them, in a box - their own plates, their own hair, and on one side of it their
+  // own face, that still moves.  c: {sz: how long an edge, of: the looks of what went in}   (AndroidModel.pressing: plant/cargo.js)
+  *_cubing(c) {
+    const f = AndroidModel.pressing; if (!f) return; const s = c.sz || 0.5; let geo = null; try { this.power = this.power ?? 1; geo = yield* f(c.of || [], [s, s, s], (this.app.seed || 7) % 9973, this); } catch (e) { console.error('a cube:', e); } if (!geo) return;
+    this.own.push(geo); this.cubeM = new THREE.Mesh(geo, this.mat); this.cubeM.frustumCulled = true; this.group.add(this.cubeM); this.root.visible = false; this.dims.H = s; this.dims.eye = s * 0.55; this.dims.view = 1.5 * s + 0.35; const h = s / 2 / this.s; this.ball.c = h; this.ball.e = [h, h, h]; this.ball.r = [[h, h], [h, h], [h, h]];
   }
 
   // an arm socket with nothing in it: a dark cup, a contact ring, what was pulled out of it
@@ -183,6 +208,15 @@ export class AndroidModel extends HumanModel {
     if (this.P.torso.S.q <= 3) K.wires(s * (T.sh[0] + 0.1), T.sh[1] - 0.1, T.sh[2], 3, 2.2, { spread: 0.5 });
     this._add(o, K, mat);
   }
+  // a hip with no leg in it
+  _stump(side) { const T = this.P.torso; if (!T || T.tracked) return; const x = (side === 'L' ? -1 : 1) * this.B.legX, r = this.cls === 'labor' ? 1.25 : 0.8, K = new Kit({ wear: 0.4, seed: 8 }); K.push(x, -0.1, T.hip[1], Math.PI, 0, 0); K.lathe([[0.3, r], [0.1, r * 0.9], [-0.4, r * 0.8]], fin('#8b9097', { k: KIND.chrome, gloss: 0.4 }), { seg: 12 }); K.lathe([[0.02, r * 0.78], [0, 0.02]], fin('#15161a', { k: KIND.rubber, gloss: 0.1 }), { seg: 12 }); K.pop(); K.wires(x, -0.5, T.hip[1], 4, 2.6, { spread: 0.6 }); this._add(this.j.hips, K); }
+  // one of its limbs is not there any more: nothing else about it changes, and it is where it was (plant/: taken off it, joint by joint)
+  lose(slot) {
+    const arm = slot.endsWith('arm'), X = slot[0] === 'l' ? 'L' : 'R', o = this.j[(arm ? 'shoulder' : 'hip') + X]; if (!o || !this.P[slot]) return false; o.visible = false; this.P[slot] = null; if (arm) { this.arm[X] = null; this._socket(this.j.chest, X, this.P.torso, this.mat); } else { this.legs[X] = false; this._stump(X); }
+    this.group.traverse((q) => { if (q.isMesh) { q.castShadow = false; q.receiveShadow = false; } }); return true;
+  }
+  // nobody on it: a collar, and what was pulled out of it
+  behead() { this.j.head.visible = false; this.power = 0; this.mat.userData.uPower.value = 0; const T = this.P.torso, K = new Kit({ wear: 0.5, seed: 4 }), r = T.neckR || 0.8; K.lathe([[0.7, r * 0.9], [0.5, r * 1.05], [0, r]], fin('#6d737a', { k: KIND.chrome, gloss: 0.3 }), { seg: 12 }); K.lathe([[0.55, r * 0.86], [0.5, 0.02]], fin('#15161a', { k: KIND.rubber, gloss: 0.1 }), { seg: 12 }); K.wires(0, 0.6, 0, 6, 2.4, { spread: 0.8 }); this._add(this.j.neck, K); }
   _strut(o, len, w, mat) {
     const K = new Kit({ wear: 0.4, seed: 3 }), b = fin('#7d828a', { k: KIND.chrome, gloss: 0.4 }), d = fin('#2f3136', { k: KIND.paint, gloss: 0.2 });
     K.rod([0, 0.1, 0], [0, -len - 0.4, 0], w * 0.2, b, { seg: 8 }); K.lathe([[-len * 0.2, w * 0.36], [-len * 0.2 - 0.4, w * 0.36]], d, { seg: 10, cap: true }); K.lathe([[-len + 0.2, w * 0.42], [-len - 0.3, w * 0.42]], d, { seg: 10, cap: true }); for (const s of [-1, 1]) K.rod([s * w * 0.32, 0, 0], [s * w * 0.32, -len - 0.2, 0], 0.09, b, { seg: 5 });
@@ -192,6 +226,7 @@ export class AndroidModel extends HumanModel {
   _add(o, K, mat = this.mat) { const g = K.build(); if (!g) return null; this.own.push(g); const m = new THREE.Mesh(g, mat); o.add(m); return m; }
   _freeOwn() { if (this.own) for (const g of this.own) g.dispose(); this.own = []; if (this.props) for (const k in this.props) for (const g of this.props[k].g) g.dispose(); this.props = null; if (this.face) this.face.dispose(); if (this.mat) this.mat.dispose(); }
   dispose() {
+    this.gone = true;
     if (this.arms) { this.arms.dispose(); this.arms = null; }
     this._dropTools();
     if (this.collar) this.collar.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
@@ -224,6 +259,7 @@ export class AndroidModel extends HumanModel {
     u.uPower.value = this.power * stut; u.uTime.value = this.t2;
     this.aface.power = this.power; this.aface.glitch = gl; this.aface.off = this.power < 0.05;
     if (!s.breath) s.breath = this.cls === 'nandroid' ? [1.2, 0.008] : [1, 0];
+    if (this.cubeM) { this._thing(dt, s, { ...ad, f: 'head', m: 'android_rack' }, ctx); this._drawn = true; const tr = this.power > 0.1 && (s.expr && s.expr[0] === 'scared') ? Math.sin(this.t2 * 47) * 0.004 : 0; this.cubeM.rotation.set(tr, 0, tr); return; }
     if (this.kind !== 'whole' || ad.f === 'head' || ad.f === 'bust' || ad.m || ad.car) { this._thing(dt, s, ad, ctx); this._drawn = true; return; }
     this.andr.shape(this.P.torso.tracked ? 'track' : ad.l || (this.legs.L && this.legs.R ? 'walk' : this.legs.L || this.legs.R ? 'hop' : 'crawl'), true);
     if (this.P.torso.tracked && s.sit) s.sit = false;
@@ -332,6 +368,11 @@ export class AndroidModel extends HumanModel {
     const loose = !tm && !bust && !dark && !rg;
     j.neck.rotation.set(0, 0, 0); j.head.rotation.set(-this.headPitch, this.headYaw, (tm ? Math.sin(this.t * 0.6) * 0.015 : 0));
     j.hips.rotation.set(0, 0, 0); j.spine.rotation.set(0, 0, 0); j.chest.rotation.set(0, 0, 0);
+    // what it does with itself, by what it is (nod.js), as far as what it is in lets it: a neck in a clamp turns, a head in the grass can only rock
+    let nd = null; if (!dark && !bust && !rg && !ctx.still && !ctx.far && this.looks.head) {
+      const N = this.nod || (this.nod = new Nod(this.looks.head.c, this.looks.head.key, dice((this.app && this.app.seed || 1) * 7919 + 11))), e = s.expr || NONE, fear = /scared|scream|worried|agony|crying/.test(e[0] || '') ? 0.5 + 0.5 * (e[1] || 0) : 0.15; nd = this.nd || (this.nd = [0, 0, 0]); N.step(dt, true, fear, 0, nd, ALONE, wp || V1.set(0, 0, 0), s.yaw || 0);
+      const k = (ad.m ? (tm ? clamp(lim[0] / 0.7) : 0.2) : ad.car ? 0.6 : 0) * (Array.isArray(s.look) ? 0.5 : 1); if (k) { j.head.rotation.x -= clamp(nd[0], -0.4, 0.5) * k; j.head.rotation.y += clamp(nd[1], -0.6, 0.6) * k; j.head.rotation.z += nd[2] * k; }
+    }
     // ---- how it lies
     if (rg) {
       // (in something that stands up by itself, or leans on what is there)
@@ -356,7 +397,7 @@ export class AndroidModel extends HumanModel {
         const sp = this.w.length(); if (sp > 0.02) { Q1.setFromAxisAngle(V0.copy(this.w).divideScalar(sp), sp * dt); this.q.premultiply(Q1); }
         if (sp < 2.4 && !air) this.q.slerp(Q0, 1 - Math.exp(-dt * (sp < 0.6 ? 5.5 : 1.6)));                                                               // (and it settles)
       } else this.q.copy(Q0);
-      Q1.setFromAxisAngle(Y1, -yaw); Q2.copy(Q1).multiply(this.q); root.quaternion.copy(Q2);
+      Q1.setFromAxisAngle(Y1, -yaw); Q2.copy(Q1).multiply(this.q); if (nd && this.w.lengthSq() < 0.3) Q2.premultiply(Q1.setFromEuler(E0.set(-nd[0] * 0.24, nd[1] * 0.12, nd[2] * 0.3, 'YXZ'))); root.quaternion.copy(Q2);
       // resting on its own surface whichever way it lies: how far down its shell reaches below its middle
       V0.set(0, -1, 0).applyQuaternion(Q1.copy(Q2).invert()); const br = bust ? null : b.r, ex = br ? br[0][V0.x > 0 ? 1 : 0] : e[0], ey = br ? br[1][V0.y > 0 ? 1 : 0] : e[1], ez = br ? br[2][V0.z > 0 ? 1 : 0] : e[2], down = Math.sqrt((V0.x * ex) ** 2 + (V0.y * ey) ** 2 + (V0.z * ez) ** 2);
       V1.set(0, cy, 0).applyQuaternion(Q2); root.position.set(-V1.x * S, (down - V1.y) * S, -V1.z * S); this._tilted = true;
@@ -368,7 +409,7 @@ export class AndroidModel extends HumanModel {
     const roll = !ad.m && !ad.car && !bust ? (ad.r || [0, 0])[1] : 0, gx = loose || roll ? ey * Math.cos(roll) + ep * Math.sin(roll) : ey, gy = loose || roll ? ep * Math.cos(roll) - ey * Math.sin(roll) : ep;
     this.eyeYaw = lerp(this.eyeYaw, gx + Math.sin(this.t * 0.41) * 0.05, 1 - Math.exp(-dt * 14)); this.eyePitch = lerp(this.eyePitch, gy, 1 - Math.exp(-dt * 14));
     const tl = this.tells.step(dt); let talk = 0; if (s.speech && !dark) { this.talkT += dt; talk = (Math.sin(this.talkT * 15) * 0.5 + 0.5) * (Math.sin(this.talkT * 2.7) > -0.55 ? 1 : 0.05); } else this.talkT = 0;
-    if (!ctx.far) this.face.update({ expr: s.expr || ['neutral', 0], open: dark ? 0 : tl.open, gaze: [clamp(this.eyeYaw / 0.3, -1, 1), clamp(this.eyePitch / 0.3, -1, 1)], talk, blush: 0, closed: dark });
+    if (!ctx.far) this.face.update({ expr: nd && this.nod.face && (!s.expr || s.expr[0] === 'neutral' || s.expr[1] < 0.25) ? this.nod.face : s.expr || ['neutral', 0], open: dark ? 0 : tl.open, gaze: [clamp(this.eyeYaw / 0.3, -1, 1), clamp(this.eyePitch / 0.3, -1, 1)], talk, blush: 0, closed: dark });
     if (rg) rg.d.step(rg.J, { t: this.t, dt, on: this.power, rs: ad.rs || NONE, talk, worn: !!ad.car });
     V0.set(0, -1, 0).applyQuaternion(Q1.copy(root.quaternion).invert());
     for (const h of this.hairs) { const q = h.on ? 0.3 : 1, a = ad.m || ad.car ? 0 : Math.atan2(V0.z, -V0.y) * q, c = ad.m || ad.car ? 0 : Math.atan2(V0.x, -V0.y) * q, w = Math.sin(this.t * 1.4 + h.k) * 0.03; h.piv.rotation.x = lerp(h.piv.rotation.x, clamp(-a, -1.4, 1.4) + w, 1 - Math.exp(-dt * 7)); h.piv.rotation.z = lerp(h.piv.rotation.z, clamp(c, -1.4, 1.4) + w * h.side, 1 - Math.exp(-dt * 7)); }
@@ -383,6 +424,7 @@ export class AndroidModel extends HumanModel {
     return best !== null && best <= max ? best : null;
   }
 }
+const ALONE = { cam: null, camd: 99, next: null, stare: null }, dice = (z) => { z = (z % 2147483646) + 1; return () => { z = (z * 16807) % 2147483647; return (z - 1) / 2147483646; }; };
 const Q0 = new THREE.Quaternion(), Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V0 = new THREE.Vector3(), V1 = new THREE.Vector3(), E0 = new THREE.Euler(), Y1 = new THREE.Vector3(0, 1, 0);
 function raySphere(o, d, c, r) { const x = o.x - c.x, y = o.y - c.y, z = o.z - c.z, b = x * d.x + y * d.y + z * d.z, q = x * x + y * y + z * z - r * r, h = b * b - q; if (h < 0) return null; const t = -b - Math.sqrt(h); return t >= 0 ? t : q < 0 ? 0 : null; }
 
@@ -416,10 +458,10 @@ export function loose(look, body, o = {}) {
   const p = parseLook(look); if (!p) return null;
   const g = new THREE.Group(), inner = new THREE.Group(); inner.scale.setScalar(LOOK_PX * (o.k || 1)); g.add(inner);
   if (p.s === 'head') {
-    const m = new AndroidModel({ android: 1, head: look, body: body || null, rig: o.rig || null, outfit: o.outfit || {}, seed: 3, dirt: 0, sex: 'f' }); m.power = o.on ? 1 : 0;
+    const m = new AndroidModel({ android: 1, head: look, body: body || null, rig: o.rig || null, outfit: o.outfit || {}, seed: o.seed || 3, dirt: 0, sex: 'f', cube: o.cube || null }); m.power = o.on ? 1 : 0;
     g.remove(inner); g.add(m.group); const st = o.state || { ad: { f: body ? 'bust' : 'head', m: 'android_rack', c: o.on ? 1 : 0 }, uncon: !o.on };
     const up = (dt, q, ctx) => m.update(dt, { ...st, ...(q || {}) }, ctx || {}); up(0.05);
-    return { group: g, mat: m.mat, model: m, size: [m.head.w * 2 * m.s, m.dims.H, m.head.w * 2 * m.s], mid: m.head.h * 0.5 * m.s, update: up, dispose: () => m.dispose() };
+    return { group: g, mat: m.mat, model: m, size: o.cube ? [m.dims.H, m.dims.H, m.dims.H] : [m.head.w * 2 * m.s, m.dims.H, m.head.w * 2 * m.s], mid: o.cube ? m.dims.H * 0.5 : m.head.h * 0.5 * m.s, update: up, dispose: () => m.dispose() };
   }
   const e = part(p), mat = androidMaterial(), at = (par, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Object3D(); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); par.add(q); return q; }, put = (q, k, d = e) => { if (d.geos[k]) q.add(new THREE.Mesh(d.geos[k], mat)); };
   e.used = 1; mat.userData.uPower.value = o.on ? 1 : 0.0;

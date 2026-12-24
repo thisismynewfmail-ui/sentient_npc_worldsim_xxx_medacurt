@@ -20,6 +20,7 @@ import random
 from collections import deque
 
 from ..core.noise import Perlin
+from ..core.pools import watch_parent
 from ..core.rng import hash64, smoothstep, clamp, seg_dist
 from .worldmap import WorldMap, H, SEA, WATER, LATTICE, BIOMES, BIOME_ID
 
@@ -129,6 +130,9 @@ def _field_rows(seed, size, opts, gz0, gz1):
 class WorldMap2(WorldMap):
     version = 2
     worldgen = 2              # the generation the world was created in (3: the world revamp; kept in the features from 3 on)
+    top = H                   # the top of its world (generation 4: chunk.H, worldmap4.py)
+    _rows_fn = staticmethod(_field_rows)
+    lakes_by_cell = True      # (generation 4 draws its shores itself: worldmap4.py column)
 
     def __init__(self, seed, size_blocks=4096, opts=None):
         super().__init__(seed, size_blocks)
@@ -393,7 +397,7 @@ class WorldMap2(WorldMap):
         gz = int(z // cell)
         ci = gz * G + gx if (0 <= gx < G and 0 <= gz < G) else -1
         # lakes fill their basins: water where the land lies below the lake level, deeper toward the middle
-        if ci >= 0 and self.lake_cells:
+        if ci >= 0 and self.lakes_by_cell and self.lake_cells:
             lid = self.lake_cells.get(ci)
             if lid is not None:
                 L = self.lakes2[lid]["level"]
@@ -554,8 +558,8 @@ class WorldMap2(WorldMap):
         hi = int(math.floor(h))
         if hi < 2:
             hi = 2
-        if hi > H - 6:
-            hi = H - 6
+        if hi > self.top - 6:
+            hi = self.top - 6
         if water_level is not None and hi >= water_level:
             water_level = None                          # (a town lifted the ground over it)
             river = False
@@ -643,8 +647,8 @@ class WorldMap2(WorldMap):
             ctx = multiprocessing.get_context("spawn")
             out = [None] * G
             done = 0
-            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx) as ex:
-                futs = [ex.submit(_field_rows, self.seed, self.size, self.opts, gz0, min(G, gz0 + band)) for gz0 in range(0, G, band)]
+            with cf.ProcessPoolExecutor(max_workers=n, mp_context=ctx, initializer=watch_parent) as ex:
+                futs = [ex.submit(self._rows_fn, self.seed, self.size, self.opts, gz0, min(G, gz0 + band)) for gz0 in range(0, G, band)]
                 for fu in cf.as_completed(futs):
                     gz0, rows = fu.result()
                     for k, row in enumerate(rows):

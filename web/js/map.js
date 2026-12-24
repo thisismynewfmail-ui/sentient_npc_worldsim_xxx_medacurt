@@ -40,6 +40,7 @@
 import { h, panel, clear, titleCase, clamp } from './util.js';
 import { deckLayer, deckAtY, markerY, DECK_NAMES } from './hollow/decks.js';
 import { apiGet } from './net.js';
+import { WORLD_H } from './shapes.js';
 import { icon } from './icons.js';
 import {
   TOWN_KINDS, SITE_KINDS, ROAD_KINDS, LIFE_KINDS, EXP_KINDS, EXP_STATES, EXP_COL, townRadius, drawTown, drawWaystone, drawSelection,
@@ -767,10 +768,15 @@ export class MapWindow {
       g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
     }
     g.setLineDash([]);
-    // the stair runs: hatched, the decks they lead to written over them - one label a footprint (a stair tower serves the
-    // run up and the run down from one place: "up to The Fold" over "down to The Engine Deck"), and no label drawn over
-    // another (the labels written so far are kept in `taken`; the halls' names below keep out of them too)
-    const taken = [], clash = (b) => taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+    // no label is drawn over another: the boxes of those written so far are kept in `taken`, the deck's own title's first
+    // (it is written last, just over the hive: a stair near the hive's edge keeps its label out of it)
+    const SF = 'italic 10px Georgia, serif', TF = 'bold 12px Georgia, serif', title = DECK_NAMES[deck] + ' - deck ' + deck, tx = (x0 + x1) / 2;
+    const wide = (s, font, em) => { g.font = font; const mt = g.measureText ? g.measureText(s) : null; return (mt && mt.width) || s.length * em; };
+    const over = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+    const taken = [], clash = (b) => taken.some((t) => over(b, t));
+    { const tw = wide(title, TF, 7); taken.push([tx - tw / 2 - 3, z0 - 20, tx + tw / 2 + 3, z0 - 4]); }
+    // the stair runs: hatched, the decks they lead to written by them - one label a footprint (a stair tower serves the run
+    // up and the run down from one place: "up to The Fold" over "down to The Engine Deck")
     const towers = new Map();
     for (const st of L.stairs) {
       const k = st.r.join(',');
@@ -778,6 +784,10 @@ export class MapWindow {
       const T = towers.get(k);
       if (!T.to.includes(st.to)) T.to.push(st.to);
     }
+    // (what a label had better not lie on either: the stairs themselves, and the Vital Column's ring)
+    const marks = [];
+    for (const T of towers.values()) { const [x, y, ww, hh2] = R(T.r); marks.push([x, y, x + ww, y + hh2]); }
+    for (const wl of L.wells) if (wl.id === 'column') { const [x, y, ww, hh2] = R(wl.r); marks.push([x, y, x + ww, y + hh2]); }
     for (const T of towers.values()) {
       const [x, y, ww, hh2] = R(T.r);
       g.fillStyle = 'rgba(60,48,20,0.85)'; g.fillRect(x, y, ww, hh2);
@@ -787,16 +797,18 @@ export class MapWindow {
       g.restore();
       g.strokeStyle = 'rgba(255,214,140,0.8)'; g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
       if (sc < 0.9) continue;
-      // (up first, then down: the lines stacked upward from just over the stair, the lowest line nearest it)
+      // up first, then down, in one block just over its stair; where that is taken, under it, else beside it: the first
+      // place clear of every label and mark, else the first clear of the labels (with none of the four, no label)
       const lines = T.to.slice().sort((a, b) => a - b).map((to) => (to < deck ? 'up to ' : 'down to ') + (to === 0 ? 'the surface' : DECK_NAMES[to]));
-      g.font = 'italic 10px Georgia, serif';
-      const cx = x + ww / 2, y0 = y - 6 - (lines.length - 1) * 12;
       let tw = 0;
-      for (const s of lines) { const mt = g.measureText ? g.measureText(s) : null; tw = Math.max(tw, (mt && mt.width) || s.length * 5.5); }
-      const box = [cx - tw / 2 - 3, y0 - 10, cx + tw / 2 + 3, y - 3];
-      if (clash(box)) continue;
-      taken.push(box);
-      lines.forEach((s, i) => drawLabel(g, s, cx, y0 + i * 12, { font: 'italic 10px Georgia, serif', color: '#ffd68c' }));
+      for (const s of lines) tw = Math.max(tw, wide(s, SF, 5.5));
+      const cx = x + ww / 2, bh = (lines.length - 1) * 12, side = ww / 2 + 6 + tw / 2, my = y + hh2 / 2 + 3 - bh / 2;
+      const free = [[cx, y - 6 - bh], [cx, y + hh2 + 13], [cx + side, my], [cx - side, my]]
+        .map(([lx, ly]) => ({ lx, ly, box: [lx - tw / 2 - 3, ly - 10, lx + tw / 2 + 3, ly + bh + 3] })).filter((q) => !clash(q.box));
+      const at = free.find((q) => !marks.some((b) => over(q.box, b))) || free[0];
+      if (!at) continue;
+      taken.push(at.box);
+      lines.forEach((s, i) => drawLabel(g, s, at.lx, at.ly + i * 12, { font: SF, color: '#ffd68c' }));
     }
     // the wells and shafts: the Vital Column a glowing ring, the others a crossed square
     for (const wl of L.wells) {
@@ -833,7 +845,7 @@ export class MapWindow {
         drawLabel(g, name, cx, cy, { font: e.kind === 'mezzanine' ? 'italic 10px Georgia, serif' : '11px Georgia, serif', color: '#b9f5cc' });
       }
     }
-    drawLabel(g, DECK_NAMES[deck] + ' - deck ' + deck, (x0 + x1) / 2, z0 - 8, { font: 'bold 12px Georgia, serif', color: '#c4ffd6' });
+    drawLabel(g, title, tx, z0 - 8, { font: TF, color: '#c4ffd6' });
     g.restore();
   }
 
@@ -1394,7 +1406,7 @@ export class MapWindow {
         if (!ch.ids) continue;
         for (let lx = 0; lx < 16; lx++) for (let lz = 0; lz < 16; lz++) {
           const y = Math.max(0, ch.height[(lz << 4) | lx] - 1);
-          const id = ch.ids[((lx << 4) | lz) * 128 + y];
+          const id = ch.ids[((lx << 4) | lz) * WORLD_H + y];
           if (!id) continue;
           const b = reg.blocks[id];
           const tn = b.tex.top || b.tex.all || b.tex.side;
