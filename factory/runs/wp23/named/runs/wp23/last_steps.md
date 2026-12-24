@@ -1,4 +1,4 @@
-# wp23: the last steps of the agent that had not finished (stage: build; run wf_bb9ac04d-a41; written 2026-12-23T23:57Z)
+# wp23: the last steps of the agent that had not finished (stage: build; run wf_bb9ac04d-a41; written 2026-12-24T00:09Z)
 
 ## agent adbcd1d8ed5b655ce
 
@@ -43,3 +43,5 @@ grep -n "^WORLD" -A14 tests/test_hollow_castes2.py; sed -n 1240,1330p tests/test
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; sed -n 1,60p tests/test_hollow_aliens.py; grep -n "section\|def " tests/test_hollow_aliens.py | sed -n 1,120p; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs; sed -n 30,70p $L/125401_1703*.log | cut -c1-400; sed -n 100,116p $L/125401_1703*.log | cut -c1-900; grep -n -B30 "no errors anywhere else" $L/125401_1736*.log | grep -A25 Trace; ls -t $L | head -9
 - GOT   """The Hollow's castes in a live world (sentient/hollow/alien_mind.py, alien_actions.py): /  /   * the hive's people come into the world and take up their castes' work (counted by caste over 1200 ticks); /   * a Keeper carries out an order end to end: a captive out 
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23; grep -rn "read_rounds" sentient/hollow/*.py sentient/hollow/kspec/tally.py | head; until [ $(tail -20 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs/summary.txt | grep -c "/2349[0-9]*_158") -ge 6 ]; do sleep 5; done; tail -7 /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs/summary.txt; grep -hn "^FAIL\|Traceback\|Error" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp23/logs/234922*.log | cut -c1-500
+- GOT   sentient/hollow/dev_tally.py:26:  5. what the colours ask for are the rounds (rounds()): a Keeper reads them at the lectern (read_rounds) and asks the / sentient/hollow/dev_tally.py:653:    def read_rounds(self, H, hive, dev, by=None, now=None): / sentient/hollow/
+- SAID  You've hit your weekly limit · resets 11pm (UTC)
