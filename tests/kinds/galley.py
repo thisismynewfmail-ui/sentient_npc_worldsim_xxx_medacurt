@@ -520,8 +520,55 @@ console.log(JSON.stringify({ seats: K.seats, origin: K.origin || null, reads: K.
     ctx.check(r["oar"] is not None and r["oar"] == r["k"], "the model's oar and the hands' are the same oar")
 
 
+HANDS_JS = r"""
+const THREE = await import('three');
+const P = await import('./person.mjs');
+(await import('./reg.mjs')).setReg({ clothes: CLOTHES });
+await import('./hollow/poses_all.mjs');
+const G = await import('./hollow/pose_galley.mjs'), O = G.OAR, v = new THREE.Vector3(), w = new THREE.Vector3(), out = [];
+for (const h of [1.5, 1.92]) for (const form of ['slim', 'skinny', 'sturdy']) for (const s of [0, 1]) {
+  const m = new P.HumanModel({ sex: 'f', age: 28, h, w: 60, fat: form === 'sturdy' ? 0.42 : 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form });
+  const b = s ? -1 : 1, r = { h, form, s, own: !!m.B.grip, miss: 0 };
+  for (const u of [0, 0.24, 0.45, 0.75]) {
+    const hold = { k: 'galley', m: 'row', s, u, at: [0, 0, 0] };
+    for (let i = 0; i < 30; i++) { m.update(1 / 15, { anim: 'idle', pose: 'hold', hold }, { worldPos: m.group.position, dist: 4 }); m.holdPlace(hold, 1 / 15); }
+    m.group.updateMatrixWorld(true);
+    const fi = O.amp * (1 - 2 * G.pull(u)), li = u < G.DRIVE ? 0 : O.lift * Math.sin(Math.PI * (u - G.DRIVE) / (1 - G.DRIVE));
+    for (const side of ['L', 'R']) {
+      const q = O.hand[(side === 'L') === (b > 0) ? 0 : 1];
+      v.set(0, -(m.B.lowerArm - 0.3), -0.3).applyMatrix4(m.j['elbow' + side].matrixWorld);
+      r.miss = Math.max(r.miss, v.distanceTo(w.set(b * (q * Math.cos(fi) - O.px), O.py + q * li, O.pz - q * Math.sin(fi))));
+    }
+  }
+  out.push(r);
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def _hands(ctx):
+    """Small women and tall, slim and broad, as the game draws them (web/js/folk): both hands on the oar all through a stroke."""
+    import json
+    import shutil
+    import tempfile
+    import test_hollow_people as TP
+    node = shutil.which("node")
+    if not node:
+        return
+    tmp = tempfile.mkdtemp(prefix="galley_hands_")
+    try:
+        TP.copy_modules(tmp)
+        js = TP.PAGE_STUB + HANDS_JS.replace("CLOTHES", json.dumps(TP.clothes_templates()))
+        r = TP.node_run(node, tmp, "hands.mjs", js) or []
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    ctx.check(len(r) == 12 and all(c["own"] for c in r), "twelve women, bodies of the game's own (%d)" % len(r))
+    far = max(r, key=lambda c: c["miss"]) if r else {"miss": 9}
+    ctx.check(far["miss"] < 0.02, "every hand is on her oar from the catch to the finish (the worst: %.0f mm, %s)" % (far["miss"] * 1000, far))
+
+
 def checks(ctx):
-    for part in (_worth, _will, _valve, _crank, _oar, _spared, _idle_mind, _unwatched, _junk, _care, _out, _time, _places):
+    for part in (_worth, _will, _valve, _crank, _oar, _spared, _idle_mind, _unwatched, _junk, _care, _out, _time, _places, _hands):
         try:
             part(ctx)
         except Exception as e:

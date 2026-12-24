@@ -5,7 +5,7 @@ The Hollow call it Kaeirax-Rau, "the rowing dark".
 ## What it is
 
 A hull turned inside out. Eight crowned women sit on bone benches in two rows, facing the drum in the hull's head, and
-pull eight bone oars through gaskets of flesh. The oars drive one crank, and the crank pumps the sap: the pressure that
+pull eight bone oars through oarlocks strung with sinew. The oars drive one crank, and the crank pumps the sap: the pressure that
 works every seal-door, every grille lift of the Shelf Wards and every iris of the Throatways.
 
 They row in the dark to hold their own prison shut. When they slow, the doors go slack.
@@ -13,12 +13,15 @@ They row in the dark to hold their own prison shut. When they slow, the doors go
 ## Where and how
 
 * **Place:** deck 3 (the Engine Deck), the Galley Hall. The sap main leaves it for every deck.
-* **Places and pose:** 8, `galley`: seated, dressed, feet on the rest, both hands on the oar in soft loops. Even places
+* **Places and pose:** 8, `galley`: seated, dressed, feet on the plate, both hands on the oar, a strap of sinew shut before
+  each (the loops: they hang open on an oar that is in). Even places
   are on one bank, odd places across the keel; the row beside, before and behind her is what she can feel and whisper to.
-* **The model:** a spine of dark lacquer rises out of the floor at the stern, arches over the benches and comes down at
-  the bow round the drum. Ribs and torn webs hang from it. One chain runs from her hands to the drum, and each link moves
-  the next: oar, rack, rod, crank wheel, hammer. Four pumps stand on the keel under the rack and lift the sap into two
-  amber pipes overhead. Take the pin out and the wheel runs down, the rod drops off the rack, and the oars swing loose.
+* **The model:** a spine of bone vertebrae rises out of the floor at the stern, arches over the benches and bows its head
+  at the bow to hold the drum. Ribs and webs hang from it. One chain runs from her hands to the drum, and each link moves
+  the next: oar, rack, rod, crank wheel, hammer. Four pumps on the keel under the rack lift the sap into two ribbed pipes
+  overhead, which join at the stern and dive into the floor as the main. The sap stands in them as far from the stern as the
+  hive's pressure reaches; past it the pipes are empty ribs. Take the pin out and the wheel runs down, the rod drops off the
+  rack, and the oars swing loose.
 
 ## The stroke
 
@@ -26,13 +29,16 @@ They row in the dark to hold their own prison shut. When they slow, the doors go
   still. Beside someone who sings, she comes true. The model, the pose and the panel all show the same lag.
 * **The sap she makes:** 0.055 a game hour x (0.7 + 0.3 tone) x the crown's grip x her pull. Her pull is the drum's dial
   x (1 - 0.6 of what her will holds back). The Lung's rhythm multiplies the crew's.
-* **What it costs her:** strain 0.065 and energy 0.055 a game hour at a full stroke, and sore forearms. A greased gasket
-  takes a tenth off; wrapped hands ache less.
+* **What it costs her:** strain 0.065 and energy 0.055 a game hour at a full stroke, and sore forearms. A greased oarlock
+  takes a tenth off; with cloth on her loom they ache less.
 * **At energy 0.08** she slumps and the oar slides home by itself. An idle oar gives her strength back; at 0.35 it runs
   out again.
+* **Spared.** While her body is failing, or once her shift is over and nobody has come yet, the oar is in and nothing is
+  asked of her: the ledger, the panel, the tile and her own mind all say so. The same when she has fainted.
 * **Holding back** makes the crown pulse: pain, never a wound. Padded, it bites half as hard and half as often.
 * **Her shift ends** at strain 0.55 or energy 0.12: she goes to the Somnarium. The crown comes off with her.
-* An uncoupled crank is never pulled. Out of the world the same rules run in closed form.
+* An uncoupled crank is never pulled. Out of the world the same rules run in closed form: she tires, the oar goes in, she
+  rests, it comes back; a faint out there passes in half an hour.
 
 ## The sap, and what hangs on it
 
@@ -43,7 +49,8 @@ They row in the dark to hold their own prison shut. When they slow, the doors go
 | under 0.25 | **any seal-door can be forced**; grilles are too heavy to lift, so Keepers lead women out by hand |
 
 Going under 0.25 is heard on the benches first: the rowers hear the rams sigh, and a true rumour, `door`, starts with the
-first of them and travels as talk does. No captive is touched by it.
+first of them and travels as talk does. No captive is touched by it. (What the doors do about it is the economy's: the
+Galley moves the main, `hive["doors"]` carries `slack`.)
 
 **The relief valve** is the player's best friend. Crack it, wait 6 seconds until the hiss is one long note, and open it:
 the main falls to 0.2 for a game hour. The crack alone grows shut in time. The clue lines on the panel say all of this.
@@ -60,7 +67,7 @@ the main falls to 0.2 for a game hour. The crack alone grows shut in time. The c
 | verb | class | what it does |
 |---|---|---|
 | `ship`, `shipall` | care | an oar drawn in, or all of them: nothing is asked of her until a Wright's round runs it out |
-| `wrap`, `grease`, `pad` | care | her hands, her gasket, her crown |
+| `wrap`, `grease`, `pad` | care | cloth on her loom, grease in the oarlock, cloth under her crown |
 | `speak`, `tap` | care | five phrases; three knocks on the oar, felt through the wood |
 | `crown`, `free` | release | ship the oar, prise the crown off (2 s), slip the loops |
 | `rise` | release | with a hive sigil and every oar shipped: all eight at once |
@@ -69,7 +76,7 @@ the main falls to 0.2 for a game hour. The crack alone grows shut in time. The c
 | `roll` | sabotage | a lock of three rings: the roll says full, and nobody new is seated for 2 hours |
 | dial `stroke` | care | the drum slower, never faster than the hive's |
 
-Looks: the drum's glow, the sap's hue, the gasket flesh, the hull's breath, and what you hear of the drum and the oars.
+Looks: the drum's glow, the sap's hue, the oarlocks and pumps, the hull's breath, and what you hear of the drum and the oars.
 
 ## Who tends it
 
@@ -81,9 +88,10 @@ is on its shaft, thrown back when it is off. Never on her.
 
 | mode | reads as | she |
 |---|---|---|
-| `row` | common | lets the drum have her arms |
-| `resist` | resisting | holds the oar back; the only will flag |
-| `slump` | quiet | folded over a shipped oar |
+| `row` | common | lets the drum have her arms (only with an oar in her hands and the crank on its shaft) |
+| `resist` | resisting | holds the oar back; the only will flag; the same condition |
+| `rest` | quiet | the oar is in, or the crank stands: her hands in her lap |
+| `slump` | quiet | folded over her knees |
 | `whisper` | talk | across the keel, bench to bench |
 | `sing` | hum | the stroke, very low: it pulls her neighbours true |
 | `call`, `despair` | the common ones | |
@@ -117,7 +125,8 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
 |---|---|---|
 | `sr` | 1 | strokes a minute |
 | `sap` | 0.05 | the sap's pressure, 0..1 |
-| `ship` | 0 | oars shipped (8 bits) |
+| `ship` | 0 | oars that are in, for whatever reason (8 bits) |
+| `wr` | 0 | looms wound with cloth (8 bits) |
 | `cpl` | 0 | the crank coupled |
 | `rel` | 0.25 | the relief valve, 0..1 |
 

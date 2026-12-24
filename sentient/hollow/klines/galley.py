@@ -110,7 +110,7 @@ LINES = {
     "galley.slack": [
         ("The doors. That was every door in the place. Did you hear?",
          "That was the doors. Every damned door in the place. Did you hear?"),
-        ("It's gone soft. The wall's gone soft, right behind me.", "The bloody wall's gone soft. Put your hand on it. Soft!"),
+        ("The wall's let go. The one behind me. It sagged.", "The bloody wall just sagged behind me. Lean on it. It gives!"),
         ("Now. If anybody's coming, now would be good.", "If anybody's coming, for the gods' sake, now."),
         ("They can't hold them shut without us. I knew it.", "They can't hold them shut without us. I bloody knew it."),
     ],
@@ -129,7 +129,7 @@ LINES = {
     # ---- said by a woman in another machine of the hall who sees it for the first time
     "sight.galley": [
         ("They're rowing. There's no water. They're rowing the wall.", "They're rowing. Gods, they're rowing the bloody wall."),
-        ("Look at the oars go in. That isn't wood they go into.", "Look where the oars go in. That's not wood. Hell, that's not wood."),
+        ("Look what the oars are hung in. That isn't rope.", "Look what they've hung the oars in. That's not rope. Hell, that's sinew."),
         ("Eight of them, one back. Like one animal.", "Eight women and one damned back between them. Like one animal."),
         ("Somebody ought to tell them it doesn't go anywhere.", "It doesn't go anywhere. Has nobody told the poor souls?"),
     ],
