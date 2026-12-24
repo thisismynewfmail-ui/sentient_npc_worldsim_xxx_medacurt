@@ -679,6 +679,8 @@ def _came_out(H, hive, kind, w, at, recov, found, where, stats, now):
         stats["moved on"] += 1
         vital = D.failing(H, n)
         ah = n.d["ahold"]
+        if w.prof == "normal":                          # (as grave as set down beside it: a place happened to be free near by)
+            found.add((w.prof, "floor"), "F-Z %s %s: from a normal body the floor moved her on (%s)" % (w.tag, where, vital))
         if at not in recov or vital and vital not in KS.field(ah["kind"], "recovery", D.gen_of(hive))["treats"]:
             found.add((w.prof, "to"), "F-Z %s %s: failing (%s) and moved on to the %s" % (w.tag, where, vital, ah["kind"]))
         old, new = hive["devices"].get(w.where), hive["devices"][at]
