@@ -294,6 +294,7 @@ export class Entities {
   onLook(m) { try { this._setApp(m.id, m.app); } catch (err) { this._fail('look', this.map.get(m.id) || { id: m.id }, err); } }
 
   say(id, text, name) {
+    if (!text || (this.game.player && this.game.player.focus === id)) return;      // (the one in the talk window: it is written there)
     this.speech.set(id, { text, until: performance.now() / 1000 + Math.min(9, 2.5 + text.length * 0.06), name });
   }
 
@@ -727,8 +728,8 @@ export class Entities {
       if (gone) { e.pos = st.pos; e.dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z); return mine || !st.s ? null : Object.assign({}, st, { voice: true }); }
     }
     // somebody is being spoken to, and everything else in the world stands still where it was (parley.py; game.js parley): in the
-    // middle of a step, an arm raised, off the ground
-    const talk = this.game.parley; if (talk && talk.id !== e.id && e._posed && e.pos && !e.stale) { e.dist = Math.hypot(e.pos[0] - cam.x, e.pos[1] - cam.y, e.pos[2] - cam.z); st.pos = e.pos; return st; }
+    // middle of a step, an arm raised, off the ground (but whoever has just heard something that moves them - lv - moves)
+    const talk = this.game.parley; if (talk && talk.id !== e.id && e._posed && e.pos && !e.stale && !(e.last && e.last.lv)) { e.dist = Math.hypot(e.pos[0] - cam.x, e.pos[1] - cam.y, e.pos[2] - cam.z); st.pos = e.pos; return st; }
     if (st.s && st.s.breed && this.game.breeders) this.game.breeders.place(e, st, rdt);   // held in the Breeder's frame (breeder.js)
     else if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
     // held in one of the Hollow's devices: the figure turned where its pose needs it (on its side in the cradle, reclined

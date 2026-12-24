@@ -13,6 +13,7 @@
 import { U } from '../skin.js';
 import { Drape } from './skirt.js';
 import { footBlocks } from './body.js';
+import { deco, shoeDeco, HEMS } from './deco.js';
 import { band, faceIter, cloth, ramp, patch, noise, mix, hexToRgb, clamp, lerp, lum, against, trimCol, TRIM } from './paint.js';
 
 export const INK = [33, 31, 37], IVORY = [238, 232, 218], HIDE = [84, 56, 38], BRASS = [208, 164, 76], STEEL = [168, 174, 184], JADE = [64, 170, 128], RUNE = [150, 220, 244], FUR = [216, 204, 182];
@@ -89,9 +90,9 @@ export function wear(C) {
   const S = (k) => (o[k] ? C.shapeOf(o[k]) : null), bt = S('outer_bottom'), tp = S('outer_top'), jk = S('jacket');
   C.gown = !!(tp && (['dress', 'robe'].includes(tp.kind) || tp.skirt)); C.shoes = S('feet_outer');
   if (o.outer_bottom && !(C.gown && THIGHS[tp.length] > 1.2 && bt.kind !== 'pants')) bottom(C, o.outer_bottom, bt);
-  if (o.feet_outer) shoes(C, o.feet_outer, C.shoes);
+  if (o.feet_outer) { shoes(C, o.feet_outer, C.shoes); shoeDeco(C, C.shoes.deco, 0.24); }
   if (o.outer_top) top(C, o.outer_top, { ...(C.kid ? {} : C.cut.top(tp, tp.kind || 'shirt')), ...tp, ...(C.cut.top(tp, tp.kind || 'shirt').neck && !C.kid ? { neck: C.cut.top(tp, tp.kind || 'shirt').neck } : {}) }, jk);
-  if (o.jacket) jacket(C, o.jacket, jk);
+  if (o.jacket) { if (!jk.bare) jacket(C, o.jacket, jk); deco(C, jk.deco, { inst: o.jacket, s: jk, cp: cloth(o.jacket, { span: [48, 24] }), slot: 'jacket', g: jk.bare ? 0.36 : jk.kind === 'cloak' ? 0.95 : 0.6, len: 10.2 }); }
 }
 
 // ------------------------------------------------------------------------------------------------- the legs
@@ -103,7 +104,7 @@ function bottom(C, inst, s) {
   lid(C, seat, 'base', 'bottom', cp); shell(C, 'trunk', 'hips', seat, 'base', high, 12, (r) => (r < 8.4 ? g * 0.7 : g), { bottom: true });
   if (kind === 'skirt') {
     hoop(C, 'trunk', 'hips', high, high + 0.8, g + 0.12, lo); if (s.hakama) { hoop(C, 'trunk', 'hips', 6.9, 7.3, g + 0.24, lo); hoop(C, 'trunk', 'hips', 7.9, 8.3, g + 0.24, lo); on(C, 0, 7.5, 1.6, 1.3, 0.4, tile(C, 1.6, 1.3, 0.4, lo), { g: g + 0.2 }); }
-    hang(C, inst, { row: s.hakama ? 7 : 8.1, len: THIGHS[s.length] ?? 1.05, fit: s.fit === 'wrap' ? 'wrap' : s.fit || 'regular', g: g + 0.06, weave, paint: (c, k, h) => (tr && c.sy >= h - 3 && c.sy < h - 1 ? tr : s.fit === 'wrap' && c.face === 'front' && Math.abs(c.fx - 11 + c.sy * 0.12) < 0.8 ? ramp(k, -0.3) : s.torn && c.sy > h - 4 && noise(c.sx >> 1, 2, cp.seed) < 0.45 ? null : k) }); return;
+    const hm = HEMS[s.hem]; hang(C, inst, { row: s.hakama ? 7 : 8.1, len: THIGHS[s.length] ?? 1.05, fit: s.fit === 'wrap' ? 'wrap' : s.fit || 'regular', g: g + 0.06, weave, paint: (c, k, h) => (hm ? hm(c, k, h, cp, C) : tr && c.sy >= h - 3 && c.sy < h - 1 ? tr : s.fit === 'wrap' && c.face === 'front' && Math.abs(c.fx - 11 + c.sy * 0.12) < 0.8 ? ramp(k, -0.3) : s.torn && c.sy > h - 4 && noise(c.sx >> 1, 2, cp.seed) < 0.45 ? null : k) }); deco(C, s.deco, { inst, s, cp, slot: 'bottom', g }); return;
   }
   const len = { full: 11.4, ankle: 10.6, capri: 8.6, knee: 6.4, short: 3.4, hot: 1.9 }[s.length] ?? 11.4, boot = C.shoes && C.shoes.kind === 'boots' ? SHAFT[C.shoes.height] ?? 8.7 : 99, wide = s.fit === 'wide' || s.flare, tuck = len > boot && !(wide || s.fit === 'loose' && !C.cut.tuck) ? boot + 0.5 : len; C.info.pantsLen = len;
   const gr = (r) => { const t = clamp(r / 11), e = (wide ? (s.flare ? Math.max(0, t - 0.5) * 1.1 : t * 0.75) : 0) + g; if (s.gathered && r > len - 1.3) return r > len - 0.4 ? 0.1 : g + 0.34; return [e * (r < 1 ? 0.7 : 1), e, e + (wide ? t * 0.2 : 0)]; };
@@ -128,6 +129,7 @@ function bottom(C, inst, s) {
     const belted = !(C.o.outer_top && (C.shapeOf(C.o.outer_top).belt || C.shapeOf(C.o.outer_top).obi || C.shapeOf(C.o.outer_top).sash)); hoop(C, 'trunk', 'hips', high, high + 0.75, g + 0.1, lo);
     if (belted && !C.kid && (s.seams || s.crease || s.cargo || C.cut.belt || s.mat === 'leather')) belt(C, high + 0.05, high + 0.85, g + 0.2, C.cut.belt || (lum(cp.base) < 0.25 ? [92, 66, 46] : HIDE));
   }
+  deco(C, s.deco, { inst, s, cp, slot: 'bottom', g });
 }
 export function belt(C, r0, r1, g, col, metal = C.cut.metal || BRASS) {
   hoop(C, 'trunk', 'hips', r0, r1, g, col); const h = 1.1, F = tile(C, 1.3, h, 0.5, metal, { fn: (f, x, y, w, hh) => (f === 'front' && x > 0 && x < w - 1 && y > 0 && y < hh - 1 ? ramp(col, -0.3) : ramp(metal, f === 'top' ? 0.5 : x === 0 ? 0.3 : -0.05)) }); on(C, 0, (r0 + r1) / 2, 1.3, h, 0.36, F, { g: g - 0.02 }); on(C, -1.7, (r0 + r1) / 2, 0.45, 0.95, 0.25, C.swatch(ramp(col, -0.2)), { g: g + 0.02 });
@@ -202,8 +204,8 @@ function top(C, inst, s, jk) {
   front(C, inst, s, cp, { neck, g, tr, hi, lo, c2, kind, len, gown, jk });
   // from the waist down
   if (gown) {
-    const stole = s.stole ? (lum(cp.base) > 0.6 ? [40, 66, 128] : tr || c2) : null, ap = s.apron, n = THIGHS[s.length] ?? 1.05;
-    hang(C, inst, { row: 7.4, len: n, fit: lower ? 'pleated' : s.skirt || (kind === 'robe' ? 'regular' : 'flared'), g: g + 0.08, weave: lower ? 'linen' : weave, cp: lower ? cloth({ ...inst, col: s.lower_col || '#4a4a52', pat: 'solid' }, { span: [48, 30], hem: 99, loose: 1, weave: 'linen', y0: 10 }) : null, paint: (c, k, h) => { const f = c.face === 'front', m = Math.abs(c.fx - 7.5); if (ap && f && m < 5.2 && c.sy < h * 0.72) return ramp(IVORY, (m > 4.4 || c.sy > h * 0.72 - 2 ? -0.14 : 0) + patch(c.fx, c.sy, 5) * 0.03); if (stole && f && m > 1.6 && m < 4 && c.sy < h - 2) return m > 3.2 && tr ? tr : stole; if (tr && c.sy >= h - 3 && c.sy < h - 1) return tr; if (tr && kind === 'robe' && neck !== 'cross' && f && m < 1) return tr; if (neck === 'cross' && !lower && f && c.fx > 9 && c.fx < 11) return ramp(k, -0.28); return k; } });
+    const stole = s.stole ? (lum(cp.base) > 0.6 ? [40, 66, 128] : tr || c2) : null, ap = s.apron, n = THIGHS[s.length] ?? 1.05, gm = HEMS[s.hem];
+    hang(C, inst, { row: 7.4, len: n, fit: lower ? 'pleated' : s.skirt || (kind === 'robe' ? 'regular' : 'flared'), g: g + 0.08, weave: lower ? 'linen' : weave, cp: lower ? cloth({ ...inst, col: s.lower_col || '#4a4a52', pat: 'solid' }, { span: [48, 30], hem: 99, loose: 1, weave: 'linen', y0: 10 }) : null, paint: (c, k, h) => { const f = c.face === 'front', m = Math.abs(c.fx - 7.5); if (gm) { const e = gm(c, k, h, cp, C); if (e === null) return null; k = e || k; } if (ap && f && m < 5.2 && c.sy < h * 0.72) return ramp(IVORY, (m > 4.4 || c.sy > h * 0.72 - 2 ? -0.14 : 0) + patch(c.fx, c.sy, 5) * 0.03); if (stole && f && m > 1.6 && m < 4 && c.sy < h - 2) return m > 3.2 && tr ? tr : stole; if (tr && c.sy >= h - 3 && c.sy < h - 1) return tr; if (tr && kind === 'robe' && neck !== 'cross' && f && m < 1) return tr; if (neck === 'cross' && !lower && f && c.fx > 9 && c.fx < 11) return ramp(k, -0.28); return k; } });
   } else if (len >= 12 && !sashed && !skirted) hang(C, inst, { row: 9.4, len: 0.42, fit: 'regular', g: g + 0.14, weave, cut: s.belt || C.cut.belt ? 'all' : 'open', gap: 0.7, paint: (c, k, h) => (tr && c.sy >= h - 3 && c.sy < h - 1 ? tr : k) });
   // round the waist
   if (s.obi) { const ob = obiColour(cp), a = s.obi === 'taiko' ? [5.3, 8.2] : s.obi === 'bow' ? [5.7, 8.0] : [6.4, 7.9]; hoop(C, 'trunk', 'hips', a[0], a[1], g + 0.26, ob); if (s.obi === 'taiko') hoop(C, 'trunk', 'hips', 6.55, 6.95, g + 0.38, [214, 70, 92]); knotBehind(C, s.obi, ob); }
@@ -214,10 +216,12 @@ function top(C, inst, s, jk) {
     const e = s.sash_col ? hexToRgb(s.sash_col) : C.cut.sash; if ((end < len || len >= 8) && !tucked) { const F = patchOf(C, cp, 4.6, 2.5, 0.3, { y: 12, fn: (f, x, y, w, h) => (f === 'front' && y >= h - 1 && (x < 2 || x > 6) ? null : f === 'front' && y >= h - 2 && x < 1 ? null : undefined) }); on(C, 0.1, 9.9, 4.6, 2.5, 0.28, F, { g: 0.26 }); on(C, 0, 9.4, 5.2, 1.7, 0.28, patchOf(C, cp, 5, 1.7, 0.3, { y: 12 }), { g: 0.26, back: 1 }); }
     hoop(C, 'trunk', 'hips', 6.75, 8.45, g + 0.2, e, { lively: 0.2 }); hoop(C, 'trunk', 'hips', 7.0, 7.9, g + 0.3, ramp(e, 0.06), { lively: 0.2 }); tie(C, 'sash', -2.0, 7.9, e, { g: g + 0.24, len: 3.2 });
   }
-  if (C.cut.brace && !gown && !jk && !C.kid && ['shirt', 'tee', 'vest', 'tunic', 'sweater', 'tank'].includes(kind) && C.seed % 3) {
+  if (C.cut.brace && !gown && !jk && !C.kid && !s.deco && ['shirt', 'tee', 'vest', 'tunic', 'sweater', 'tank'].includes(kind) && C.seed % 3) {
     // the workers' harness: a strap from the shoulder to the hip, its buckle, a pouch
     const F = strip(C, 5, C.cut.brace, { key: 'br' }), q = C.seed % 2 ? 1 : -1; on(C, q * 0.55, 2.0, 0.85, 3.4, 0.26, F, { g: g + 0.06, tilt: q * -30 }); on(C, q * -1.3, 5.3, 0.85, 4.6, 0.26, F, { g: g + 0.06, tilt: q * -22 }); on(C, q * -0.2, 3.4, 0.85, 8.2, 0.26, F, { g: g + 0.08, back: 1, tilt: q * 30 }); on(C, q * -0.35, 3.5, 1.1, 1.0, 0.34, C.swatch(C.cut.metal, { gloss: 0.5 }), { g: g + 0.24, tilt: q * -28 });
   }
+  // what this people's makers put on it (deco.js) - as far as nothing is worn over it
+  if (!jk || ['apron', 'sash'].includes(jk.kind) || jk.bare) deco(C, s.deco, { inst, s, cp, slot: 'top', g, len, gown, jk });
 }
 
 // a wide sleeve from the elbow: it opens towards the hand and hangs down behind it

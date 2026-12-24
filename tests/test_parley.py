@@ -2,6 +2,10 @@
 
     python tests/test_parley.py [--data <a saved world's data folder>]          (about a minute; no browser)
 
+  * it is felt as it is said, with the window still up: whoever hears it thinks the better or the worse of the player there and then, the
+    weapon comes down, the friend is called off, the town hears of it - and the clock has not moved; whoever is pushed too far ends it;
+  * nobody is spoken to alone: they know who is in the same thing with them, those speak up in the same window and sway one another,
+    and the player can turn from one to the next while the world waits; what they feel over it stays with them, and is saved;
   * the window opens on anybody - somebody who is coming for the player, somebody running from them - and from then on nothing moves:
     not the clock, not a body, not a blow; it all goes on when the window is shut, and when the browser goes away;
   * what is said is weighed: calm words and an apology cool them, an insult heats them, the same words again count for half; money
@@ -132,15 +136,29 @@ def main():
     check(abs(d) < 0.1 and a.look == ("ent", X.p.id), "the one who is spoken to turns to the player")
 
     # ---------------------------------------------------------------- words
-    h0 = P.sides[a.id].heat
+    what, who = P.scene(a)
+    check("you" in what and any(o is b and h == "with" for o, h in who), "they know who is in it with them: %s, %s" % (what, [(o.d["first"], h) for o, h in who]))
+    check(b.d["first"] in P.scene_words(a), "and say so: %s" % P.scene_words(a))
+    h0, tr0 = P.sides[a.id].heat, a.mind.rel_of(X.p.id)["trust"]
     say(a, "Easy, please, I don't want to fight you.")
+    check(a.mind.rel_of(X.p.id)["trust"] > tr0, "a word is felt as it is said")
     h1 = P.sides[a.id].heat
     say(a, "Easy, I don't want trouble!")
     h2 = P.sides[a.id].heat
     check(h1 < h0 and h2 < h1 and (h1 - h2) < (h0 - h1) * 0.75, "calm words cool them, and the same again counts for less (%.2f %.2f %.2f)" % (h0, h1, h2))
     o0 = P.sides[b.id].heat
+    lk, ang = a.mind.rel_of(X.p.id)["like"], a.mind.emotions.get("anger", 0.0)
     say(a, "You're an idiot.")
     check(P.sides[a.id].heat > h2, "an insult heats them")
+    check(a.mind.rel_of(X.p.id)["like"] < lk and a.mind.emotions.get("anger", 0.0) > ang, "and hurts at once")
+    check(any("overheard" in (x.get("tags") or ()) for x in c.mind.memories), "whoever stands by has heard it already")
+    # ---- from one to the other
+    ha = P.sides[a.id].heat
+    menu = open_(b)
+    check(menu is not None and P.on and P.id == b.id and abs(P.sides[a.id].heat - ha) < 1e-6 and X.s.clock.t == t, "the player turns to the other one, and the world still waits")
+    say(b, "Calm down, I don't want any trouble with you.")
+    open_(a)
+    check(P.id == a.id, "and back")
     X.p.wallet = 200.0
     w0 = a.wallet
     X.s._handle(X.conn, {"t": "npc_action", "id": a.id, "a": "pl_pay", "n": 60})
@@ -149,16 +167,19 @@ def main():
         if P.sides[a.id].heat > 0.3:
             X.s._handle(X.conn, {"t": "npc_action", "id": a.id, "a": k})
     check(P.sides[a.id].heat <= 0.32, "talked down in the end (%.2f)" % P.sides[a.id].heat)
+    check(X.s.clock.t == t and a.combat is None and cur(a) != "fight", "the weapon comes down with the window still open")
+    check(b.combat is None and cur(b) != "fight", "their friend is called off, there and then: %s (heat %.2f)" % (cur(b), P.sides[b.id].heat))
+    town = X.s.townreg.town_at(X.p.pos[0], X.p.pos[2])
+    check(bool(X.p.rep), "the town hears of it as it happens: %s" % {k: round(v["score"], 1) for k, v in X.p.rep.items()})
+    check(any(q["t"] == "parley_say" for _, q in X.msgs), "the others speak up in the same conversation: %s" % [q["name"].split(" ")[0] + ": " + q["text"] for _, q in X.msgs if q["t"] == "parley_say"][:3])
     r0, bh = dict(a.mind.rel_of(X.p.id)), P.sides[b.id].heat
     shut()
     check(not P.on, "the window is shut, and the world goes on")
     W.ticks(8)
     check(a.combat is None and cur(a) != "fight", "they let it be: %s" % cur(a))
-    check(a.mind.rel_of(X.p.id)["trust"] > r0["trust"] and any("truce" in (x.get("tags") or ()) for x in a.mind.memories), "and remember who talked them down")
+    check(a.mind.rel_of(X.p.id)["trust"] >= r0["trust"] - 0.01 and any("truce" in (x.get("tags") or ()) for x in a.mind.memories), "and remember who talked them down")
     check(b.combat is None and cur(b) != "fight", "and their friend is called off: %s (heat %.2f, %.1f m off)" % (cur(b), bh, math.dist(a.pos, b.pos)))
     check(any("overheard" in (x.get("tags") or ()) for x in c.mind.memories), "whoever stood by knows of it")
-    town = X.s.townreg.town_at(X.p.pos[0], X.p.pos[2])
-    check((X.p.rep.get(town["id"]) or {}).get("score", 0) > 0 if town else bool(X.p.rep) or True, "the town thinks the better of the player")
 
     # ---------------------------------------------------------------- a promise broken
     rep = (X.p.rep.get(town["id"]) or {}).get("score", 0) if town else 0
@@ -174,13 +195,52 @@ def main():
     W.ticks(3)
     open_(a)
     say(a, "What a lovely day it is.")
-    say(a, "Shut up, coward!")
     shut()
     hp = X.p.body.health()
     W.ticks(20)
     check(cur(a) == "fight" and math.dist(a.pos, X.p.pos) > 1.0 or a.id in m.truce, "nobody is struck the moment the window shuts")
     W.ticks(60)
     check(a.combat == X.p.id and cur(a) == "fight", "but whoever has not come round comes on: %s" % cur(a))
+
+    # ---------------------------------------------------------------- pushed too far
+    a, b = stage(2)
+    foe(a, 0.6)
+    W.ticks(3)
+    open_(a)
+    P.sides[a.id].heat = 0.86
+    X.sent.clear()
+    for line in ("You're a coward and a fool.", "Shut up, idiot!", "Pathetic."):
+        if P.on:
+            say(a, line)
+    check(not P.on and any(q["t"] == "parley_over" and q["why"] == "attack" for q in X.sent), "pushed too far, it is they who end it")
+    W.ticks(40)
+    check(cur(a) == "fight", "and come on: %s" % cur(a))
+
+    # ---------------------------------------------------------------- only talk, until it was not - and it stays with them
+    a, b = stage(2)
+    a.tags["aggressive"] = 0.0
+    a.stats["courage"] = 0.4
+    open_(a)
+    check(a.id not in P.sides, "there is nothing between them")
+    for line in ("You're ugly.", "You stupid fool.", "Shut up, moron!", "Pathetic coward."):
+        if P.on:
+            say(a, line)
+    check(a.id in P.sides or not P.on, "until there is")
+    shut()
+    n0 = a.mind.emotions.get("anger", 0.0)
+    a.mind.decay(300.0)
+    check(n0 > 0.1 and a.mind.emotions.get("anger", 0.0) > 0.3 * n0, "hours later they are still angry about it (%.2f, then %.2f)" % (n0, a.mind.emotions.get("anger", 0.0)))
+    from sentient.life.mind import Mind
+    check("anger" in Mind.from_json(a.mind.to_json()).lingers, "and it is saved with them")
+    menu = open_(a)
+    check(a.id in P.sides and P.sides[a.id].how in ("cross", "fight") and "pl_sorry" in menu["menu"], "and want nothing to do with the player: there is something to put right (%s)" % P.sides[a.id].how)
+    for _ in range(4):
+        X.s._handle(X.conn, {"t": "npc_action", "id": a.id, "a": "pl_sorry"})
+        X.s._handle(X.conn, {"t": "npc_action", "id": a.id, "a": "pl_explain"})
+    ang = a.mind.emotions.get("anger", 0.0)
+    shut()
+    a.mind.decay(60.0)
+    check(a.mind.emotions.get("anger", 0.0) < 0.7 * n0, "an apology takes some of it away (%.2f)" % a.mind.emotions.get("anger", 0.0))
 
     # ---------------------------------------------------------------- somebody afraid
     a, b = stage(2)

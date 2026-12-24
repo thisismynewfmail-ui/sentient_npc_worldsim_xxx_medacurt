@@ -69,6 +69,7 @@ class Mind:
         self.opinions = {}            # thing -> -1..1 (places, items, styles)
         self.favorites = {}           # kind -> item description (favourite stick, special rock, song...)
         self.stress = 0.1
+        self.lingers = {}             # what does not pass by itself for a while: emotion -> [level, seconds left, seconds in all, src, why]
         self.rng = rng or random.Random()
         # structured memory (see life/memory.py): episodes indexed by sketch vectors, a map of places,
         # weighted intentions, and the company meter (social battery + time spent alone)
@@ -137,6 +138,26 @@ class Mind:
         new = clamp(cur + amount * (1.0 - cur) ** 1.3 if amount > 0 else cur + amount)
         self._set(emo, cur, new, amount, src, why, where, t)
 
+    def linger(self, emo, level, secs, src=None, why=""):
+        """A feeling that stays with them: whatever else happens, it does not fall below this for a good while, and then only slowly (what was
+        said to them in a conversation; it is saved with them).  The stronger and the longer of two of a kind counts."""
+        level, cur = clamp(level), self.lingers.get(emo)
+        if cur is not None:
+            now = cur[0] * (cur[1] / max(1.0, cur[2])) ** 0.6
+            if now >= level and cur[1] >= secs:
+                return
+            level, secs = max(level, now), max(secs, cur[1])
+        self.lingers[emo] = [round(level, 3), float(secs), float(secs), src, why]
+
+    def let_go(self, emo, k=0.0, src=None):
+        """... and what takes it from them again: an apology, a kind word (k: how much of it is left; src: only what comes from there)."""
+        cur = self.lingers.get(emo)
+        if cur is not None and (src is None or cur[3] == src):
+            if k <= 0.02:
+                del self.lingers[emo]
+            else:
+                cur[0] = round(cur[0] * k, 3)
+
     def approach(self, emo, level, rate, src=None, why="", where=None, t=0.0):
         """A feeling that belongs to a situation (shame at being seen half-dressed, say) rises toward the level the
         situation calls for - scaled by temperament - rather than piling up for as long as it lasts.  rate is the
@@ -201,6 +222,17 @@ class Mind:
             if self.emotions[k] < 0.01 and k not in self.baseline:
                 del self.emotions[k]
                 self.sources.pop(k, None)
+        for k in list(self.lingers):
+            q = self.lingers[k]
+            q[1] -= dt
+            if q[1] <= 0.0:
+                del self.lingers[k]
+                continue
+            low = q[0] * (q[1] / q[2]) ** 0.6
+            if self.emotions.get(k, 0.0) < low:
+                self.emotions[k] = low
+                if not self.sources.get(k):
+                    self.sources[k] = [{"src": q[3], "why": q[4], "w": round(low, 3), "t": 0.0, "where": None}]
         for k, base in self.baseline.items():
             if k not in self.emotions and base > 0.01:
                 self.emotions[k] = base * (1.0 - 0.5 ** (dt / 600.0))     # drifts back to the resting level
@@ -317,7 +349,7 @@ class Mind:
         return out
 
     def to_json(self):
-        return {"needs": {k: round(v, 3) for k, v in self.needs.items()}, "emotions": {k: round(v, 3) for k, v in self.emotions.items()},
+        return {**({"lingers": self.lingers} if self.lingers else {}), "needs": {k: round(v, 3) for k, v in self.needs.items()}, "emotions": {k: round(v, 3) for k, v in self.emotions.items()},
                 "sources": self.sources, "memories": self.memories, "rel": self.rel, "thoughts": self.thoughts, "beliefs": self.beliefs,
                 "goals": self.goals, "opinions": self.opinions, "favorites": self.favorites, "stress": round(self.stress, 3),
                 "places": self.places.places, "intents": self.intents.items, "company": round(self.company, 3),
@@ -331,6 +363,7 @@ class Mind:
         m.needs.update(d.get("needs", {}))
         m.emotions = d.get("emotions", {})
         m.sources = d.get("sources", {})
+        m.lingers = d.get("lingers", {})
         m.memories = d.get("memories", [])
         m.mem = MemoryStore(m.memories)
         m.places = PlaceMap(d.get("places"))

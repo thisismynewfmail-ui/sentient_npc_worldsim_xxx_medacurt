@@ -2,6 +2,7 @@
 // its crown down to the brim: COVER) - and nothing of a hat is painted on the head, so when it comes off the hair is simply there.
 import { cloth, ramp, patch, noise, mix, hexToRgb, clamp, lerp, lum, against, trimCol } from './paint.js';
 import { tile, patchOf, strip, INK, IVORY, HIDE, BRASS, STEEL, JADE, RUNE, FUR } from './wear.js';
+import { HATS, FACES } from './deco.js';
 
 const both = (f) => { f(1); f(-1); };
 
@@ -10,6 +11,9 @@ export function hat(C, inst, s) {
   // the head it goes on: half its width, its front and its back, with the hair
   const w = B.headW / 2 + v * 0.46 + 0.32, f = -4.5, b = 4.35 + v * 0.95, W = w * 2, D = b - f, zc = (f + b) / 2, base = 8 - (C.hr ? C.hr.cover : 2.4), P = (x, y, z, sx, sy, sz, F, o) => C.S.box('head', [x, y, z], [sx, sy, sz], F, o), own = (a, b2, c, o) => patchOf(C, cp, Math.min(a, 9), Math.min(b2, 6), Math.min(c, 5), o), sw = (c, g = 0.3) => C.swatch(c, { gloss: g }), ring = (y0, y1, g, col, o = {}) => C.S.loft({ j: 'head', faces: strip(C, y1 - y0, col, o), rings: [{ r: 0, y: y1, w: W + g * 2, f: f - g, b: b + g, W: [['head', 1]] }, { r: 1, y: y0, w: W + g * 2, f: f - g, b: b + g, W: [['head', 1]] }], top: o.top !== false, bottom: true });
   C.info.hat = st;
+  // (a people's own: what goes on the hat, or is worn instead of one - deco.js)
+  if (s.deco && B.grow > 0.4) for (const n of s.deco) if (HATS[n]) HATS[n](C, { w, f, b, W, D, zc, base, P, cp, v });
+  if (s.bare) return;
   switch (st) {
     case 'straw': case 'wide': case 'boater': {
       const R = st === 'boater' ? 1.9 : st === 'wide' ? 3.0 : 2.7, H = st === 'boater' ? 2.3 : 2.8, y = base + 0.2, F = own(9, 0.5, 5); P(0, y, zc, W + R * 1.2, 0.5, D + R * 1.2, F); P(0, y - 0.22, zc, W + R * 2, 0.4, D + R * 1.3, F, { sh: 0.94 }); P(0, y - 0.22, zc, W + R * 1.3, 0.4, D + R * 2, F, { sh: 0.94 });
@@ -64,6 +68,7 @@ function turban(C, cp, o) {
 // spectacles sit where the eyes are; goggles are pushed up on the brow; a mask is over the mouth
 export function faceWear(C, inst, s) {
   const kind = s.kind || 'glasses', fr = s.frame || 'round', B = C.B, eye = C.eyeAt || [2.07, 1.95], W = B.headW, fc = fr === 'wire' ? [204, 182, 116] : hexToRgb(inst.col || '#222222'), P = (x, y, z, sx, sy, sz, F, o) => C.S.box('head', [x, y, z], [sx, sy, sz], F, o), sw = (c, g = 0.4) => C.swatch(c, { gloss: g }), z = -4.5;
+  if (s.deco) { for (const n of s.deco) if (FACES[n]) FACES[n](C, hexToRgb(inst.col || '#c8b090'), P); return; }
   if (kind === 'mask') {
     const m = hexToRgb(inst.col || '#f4f4f2'), F = tile(C, 5.4, 1.4, 0.4, m, { lively: 0.03, fn: (f, x, y) => (f === 'front' && y === 1 ? ramp(m, -0.14) : undefined) }); C.info.masked = true; P(0, 0.45, -4.32, 5.4, 1.3, 0.45, F); P(0, 0.45, -4.55, 3.4, 1.0, 0.3, F); both((q) => P(q * (W / 2 + 0.03), 0.9, -2.2, 0.14, 0.2, 4.3, sw(ramp(m, -0.12), 0))); return;
   }

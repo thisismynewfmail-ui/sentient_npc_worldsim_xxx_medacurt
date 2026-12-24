@@ -54,7 +54,7 @@ export class Drape {
     const K = { y: [fy - (fwd > 0.9 ? half * 0.8 : 0), by], zf: fz, zb: bz, w: w1 + spread * thigh * 0.6 };
     // the hips themselves: the cloth lies over them on its way down
     const mix = (A, C, k) => ({ y: [lerp(A.y[0], C.y[0], k), lerp(A.y[1], C.y[1], k)], zf: lerp(A.zf, C.zf, k), zb: lerp(A.zb, C.zb, k), w: lerp(A.w, C.w, k) });
-    const hipK = clamp((p.top - 0.9) / Math.max(0.5, p.top + thigh), 0.02, 0.9), Hp = mix(R0, K, hipK); Hp.w = Math.max(Hp.w, B.hipsW / 2 + 0.3); Hp.zb = Math.max(Hp.zb, B.hipsD / 2 + B.rear + 0.3); Hp.zf = Math.min(Hp.zf, -B.hipsD / 2 * 0.95 - 0.25 - B.belly * 0.3); K.w = Math.max(K.w, Hp.w * 0.98);
+    const hipK = clamp((p.top - 0.9) / Math.max(0.5, p.top + thigh), 0.02, 0.9), Hp = mix(R0, K, hipK); Hp.w = Math.max(Hp.w, (B.hipsW / 2 + 0.3) * 1.08); Hp.zb = Math.max(Hp.zb, (B.hipsD / 2 + B.rear + 0.36) * 1.12); Hp.zf = Math.min(Hp.zf, -(Math.max(B.hipsD, B.legD) / 2 + 0.34) * 1.09 - B.belly * 0.3); K.w = Math.max(K.w, Hp.w * 0.98, (B.legX + B.legW / 2 + 0.3) * 1.08 + spread * thigh * 0.5);      // (its corners are rounded off: so much more, for what is under them)
     const out = p.top > 1.6 ? [R0, Hp] : [R0];
     if (this.segs === 1) { out.push(K); return out; }
     const rest = below - thigh, [w2, d2] = fl(1), sf = clamp(a.shin || 0, -1.6, 1.6), H = { y: [K.y[0] - rest * Math.cos(sf * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, sf)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 };

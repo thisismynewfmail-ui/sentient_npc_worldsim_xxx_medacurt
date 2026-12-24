@@ -279,6 +279,7 @@ def main():
                 if i == 300:
                     why = mgr.wont_stop_for_player(bare)
                     s._handle(conn, {"t": "npc_interact", "id": bare.id})        # the player presses E on them
+                    s._handle(conn, {"t": "npc_bye"})                            # ... and lets them go
                     pressed_busy = bool(why)
                 s._tick(0.05)
                 a = br.current.name if br.current else None

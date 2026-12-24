@@ -37,7 +37,8 @@ DEFAULT_SETTINGS = {
     "audio": {"master": 0.8, "music": 0.5, "effects": 0.8, "voices": 0.8},
     "llm": {"enabled": True, "endpoint": "http://10.0.0.125:5080/v1", "api_key": "", "model": "", "context": 8192,
             "max_tokens": 320, "max_thinking_tokens": None, "temperature": None, "top_p": None, "top_k": None, "min_p": None, "repeat_penalty": None,
-            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2},
+            "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2,
+            "true_mode": False, "true_rate": 20, "true_people": 10, "weigh": True},       # (True LLM Mode, and the scales: ai/agent.py)
 }
 # the look of the world (web/js/env.js, world.js, clouds.js, particles.js, glow.js): each effect can be switched off
 DEFAULT_SETTINGS["graphics"].update({"cloud_shadows": True, "ambient_particles": True, "glow": True, "biome_colors": True,
@@ -262,6 +263,10 @@ class App:
         if path == "world_options":
             from .world import options as WO
             return 200, WO.schema(), "json"
+        if path.startswith("skin/") and path.endswith(".png"):
+            from .life import skinfile as SKIN                 # (a skin file somebody wears)
+            png = SKIN.read(self.data_dir, path[5:-4])
+            return (200, png, "image/png") if png else (404, {"error": "no such skin"}, "json")
         if path == "preview.png":
             # a quick low-resolution look at the world a seed and options would make (the New World screen)
             from .world.preview import preview_png
@@ -300,6 +305,12 @@ class App:
         return 404, {"error": "unknown endpoint " + path}, "json"
 
     def http_post(self, path, body):
+        if path == "skin":
+            from .life import skinfile as SKIN
+            try:
+                return 200, {"id": SKIN.store(self.data_dir, body.get("png"))}, "json"
+            except ValueError as e:
+                return 400, {"error": str(e)}, "json"
         if path == "new":
             ok, d = self.new_world(body)
             return (200 if ok else 409), {"ok": ok, "dir": d}, "json"

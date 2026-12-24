@@ -60,7 +60,7 @@ export class Ways {
       this.ph += (dt * sp * PI) / (B.legLen * S * 0.5); const a = Math.sin(this.ph), c = Math.cos(this.ph), q = moving ? 1 : 0, br = Math.sin(m.t * 1.7) * 0.02, lift = (v) => Math.max(0, v) * q;
       p.hipLX = 0.1 + a * 0.4 * q; p.hipRX = 0.1 - a * 0.4 * q; p.knL = -1.66 - lift(c) * 0.24; p.knR = -1.66 - lift(-c) * 0.24; p.anL = 1.3; p.anR = 1.3; p.hipLZ = -0.06; p.hipRZ = 0.06;
       p.shLX = 1.36 - a * 0.4 * q; p.shRX = 1.36 + a * 0.4 * q; p.elL = 0.08 + lift(-c) * 0.5; p.elR = 0.08 + lift(c) * 0.5; p.shLZ = -0.1; p.shRZ = 0.1; p.wrL = 0; p.wrR = 0; p.pelvisZ = c * 0.05 * q; p.pelvisY = a * 0.08 * q; p.chestY = -a * 0.07 * q; p.chestX = br; p.headX = 0;
-      const low = clamp((m.dims.H * 0.6 - 0.95) / 0.16); this.tip = 1.22 + low * 0.24; this.legs = 1; p.elL += low * 0.7; p.elR += low * 0.7; p.shLX += low * 0.3; p.shRX += low * 0.3;      // (the tall go lower: it has to be under a block)
+      const low = clamp((m.dims.H * 0.63 - 0.93) / 0.13); this.tip = 1.22 + low * 0.24; this.legs = 1; p.elL += low * 0.7; p.elR += low * 0.7; p.shLX += low * 0.3; p.shRX += low * 0.3;      // (the tall go lower: it has to be under a block)
       return { lean: 0.2, dy: B.shinD * 0.42 };
     }
     if (this.mode === 'climb') {

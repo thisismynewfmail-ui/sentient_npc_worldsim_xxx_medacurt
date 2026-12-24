@@ -57,7 +57,7 @@ export function measure(app, opts = {}) {
   cd += build * (man ? 0.18 : 0.04) + soft * 3.0 - lean * 0.8;
   ww += -waistG * 0.27 + soft * 5.0 - lean * 1.3 + build * 0.1;
   wd += -waistG * 0.12 + soft * 5.8 - lean * 0.8;
-  hw += hipsG * (man ? 0.16 : 0.34) + soft * 3.4 - lean * 0.9;
+  hw += soft * 3.4 - lean * 0.9; const hipK = hipsG * (man ? 0.2 : 0.34) * grow;
   hd += hipsG * (man ? 0.05 : 0.1) + soft * 2.8 - lean * 0.5;
   rear += hipsG * 0.13 + thighG * 0.06 + soft * 0.6 - lean * 0.35;
   aw += soft * 1.9 - lean * 0.45 + build * (man ? 0.2 : 0.06); ad += soft * 1.8 - lean * 0.6 + build * (man ? 0.16 : 0.05);
@@ -70,7 +70,7 @@ export function measure(app, opts = {}) {
   const trunk = lerp(6.9, man ? 10.2 : 9.5, grow), k = trunk, arm = lerp(0.66, 1, grow) * lerp(1, long, grow) * (man ? 1.05 : 1);
   const neckH = lerp(0.12, man ? 0.42 : 0.34, grow) * (1 + G('neck') * 0.8 * grow), neckW = lerp(2.9, man ? 3.7 : 2.9, grow) + build * 0.12 * masc + soft * 1.3 - G('neck') * 0.08;
   const gap = fem * clamp((form === 'skinny' ? 0.46 : form === 'thin_skin' ? 0.1 : 0.24) - soft * 1.6 - thighG * 0.12, 0.02, 0.6) + (1 - fem) * 0.06;
-  hw = Math.max(hw, th * 2 + gap - 0.5 * fem);
+  hw = Math.max(hw, th * 2 + gap - 0.5 * fem - (man ? 0.24 * grow : 0)) + hipK;                  // (as wide as the legs under them, at the least - and then what the gene makes of it)
   const bust = adultF * clamp(0.95 + G('bust', -1.5, 1.7) * 0.32 + soft * 0.6 - (form === 'skinny' ? 0.2 : 0), 0.35, 1.55);
   const B = {
     age, grow, child: grow, fem, masc, adultF, old, form, slimTex: form !== 'classic' && form !== 'sturdy', sex, fat, soft, build,

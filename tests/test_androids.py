@@ -303,6 +303,9 @@ class Harness:
 
     def msg(self, m):
         self.s._handle({"ws": None}, m)
+        if m.get("t") == "npc_interact":
+            # (no window stays open here: a browser says so when it has shut its own, and until then nothing in the world moves - ai/parley.py)
+            self.s._handle({"ws": None}, {"t": "npc_bye"})
 
     def last(self, t):
         return next((x for x in reversed(self.sent) if x.get("t") == t), None)

@@ -15,6 +15,8 @@ from . import display_mind as DM          # a person held in an NPC Display Stan
 from . import trauma as TR                # ... and someone who was held in one carries it (ai/trauma.py)
 from . import shocked as SK               # ... or has had its current through them (ai/shocked.py)
 from . import rating as RATING            # the 18+ helpers (mature language for the stand's people only)
+from ..life import culture as CULTURE     # what their people is like: how it greets, what is not done among them
+from . import agent as AGENT              # True LLM Mode: what somebody decided and kept stays with them when it is off again
 
 TOPICS = ["greeting", "weather", "work", "gossip", "compliment", "complaint", "joke", "news", "flirt", "philosophy", "faith",
           "insult", "family", "hobby", "money"]
@@ -257,7 +259,7 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
     if other_id and player is not None and other_id == player.id:
         from .society import outfit_words
         seen = " They are wearing %s." % outfit_words(player.outfit)     # people notice what you wear
-    people = lore_line(npc, ctx)
+    people = (CULTURE.words(npc) + " " + lore_line(npc, ctx)).strip()
     out = ("You are %s, a %d-year-old %s %s living in %s. %s\n%sPersonality: %s.\nValues: %s.\nCurrently: %s; feeling %s.\n"
             "You are wearing: %s. You know what you look like and what you are wearing.\nYou are talking to %s. %s %s\n"
             "Stay in character, speak naturally in 1-3 short sentences, never mention being an AI or a game. "
@@ -268,6 +270,7 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
                                       ", ".join("%s %.1f" % kv for kv in sorted(npc.values.items(), key=lambda kv: -kv[1])[:5]),
                                       npc.d.get("activity", "idle") + " at " + place, emos or "calm", outfit or "nothing at all",
                                       other_name, reltxt + seen, ("You remember: " + mem) if mem else ""))
+    out += AGENT.clause(npc, other_id, ctx.now())             # (what they had made up their mind about, and kept, in True LLM Mode: ai/agent.py)
     # the NPC Display Stand (ai/display_mind.py, ai/trauma.py, ai/rating.py): held in a field - what that is like, and
     # (18+, with Strong language on) the mature rule; once held in one - what still haunts them.  Empty for everyone else.
     # (One of the Hollow's captives on a stand of its gallery gets neither: the Hollow's own captive clause below says
@@ -299,11 +302,15 @@ TOOLS = [
                                           "action": {"type": "string", "enum": ["none", "follow", "stop_following", "wait_here", "leave", "go_home",
                                                                                  "trade", "give_gift", "attack", "stand_down", "flee", "hug", "shake_hands",
                                                                                  "wave", "nod", "laugh", "cry", "dance", "sit_down"]},
-                                          "like_change": {"type": "number", "description": "-0.2..0.2 change in how much you like them"}},
+                                          "like_change": {"type": "number", "description": "-0.2..0.2 change in how much you like them"},
+                                          "others": {"type": "array", "description": "What somebody else who is in this with you says to it, if they would speak up now (at most one or two).",
+                                                     "items": {"type": "object", "properties": {"name": {"type": "string"}, "say": {"type": "string"}}}}},
                                           "required": ["say"]}}}]
 
 
 INTENTS = [
+    ("doing", ("what are you doing", "what are you up to", "what are you all", "what's going on", "what is going on", "what's happening", "what is happening", "what's all this", "who's with you", "who are they", "who else")),
+    ("plans", ("your plan", "you planning", "your goal", "what do you want", "what are you after", "your dream")),
     ("greet", ("hello", "hi ", "hey", "good morning", "good evening", "greetings", "howdy")),
     ("name", ("your name", "who are you", "who're you")),
     ("job", ("what do you do", "your job", "work as", "profession", "what's your trade")),
@@ -382,6 +389,11 @@ def template_reply(rng, npc, text, ctx, player):
         # the world's lore (world/lore.py): a myth of their people, a saying, their town's legend, a festival
         out["say"] = legend_say(rng, npc, ctx) or ctx.town_blurb(npc)
         out["emotion"] = "contentment" if npc.tags.get("pious", 0) > 0.4 else None
+    elif intent == "doing":
+        pl = getattr(getattr(ctx, "s", None), "parley", None)
+        out["say"] = pl.scene_words(npc) if pl is not None else "I'm %s." % npc.d.get("activity", "just standing here")
+    elif intent == "plans":
+        out["say"] = AGENT.goal_words(npc) or rng.choice(["To get through the week.", "A quiet life. Is that too much to ask?", "I haven't thought that far."])
     elif intent == "rumor":
         third, gossip = ctx.gossip_about(npc, None)
         out["say"] = ("They say %s... %s" % (third, gossip)) if third else rng.choice(["Quiet lately. Too quiet.", "Nothing worth repeating."])
@@ -510,6 +522,12 @@ def stage_directions(text):
     return spoken, acts
 
 
+def _others(a):
+    """(what somebody else who is in it says to it: [{name, say}], at most two)"""
+    q = a.get("others")
+    return [{"name": str(x.get("name", ""))[:60], "say": str(x.get("say", ""))[:220]} for x in q if isinstance(x, dict) and x.get("say")][:2] if isinstance(q, list) else []
+
+
 def parse_llm_reply(res):
     if not res:
         return None
@@ -517,12 +535,12 @@ def parse_llm_reply(res):
         if c.get("name") == "react":
             a = c.get("args") or {}
             return {"say": str(a.get("say", ""))[:400], "emotion": a.get("emotion"), "action": a.get("action", "none"),
-                    "like": max(-0.2, min(0.2, float(a.get("like_change", 0) or 0))), "intensity": float(a.get("intensity", 0.3) or 0.3)}
+                    "like": max(-0.2, min(0.2, float(a.get("like_change", 0) or 0))), "intensity": float(a.get("intensity", 0.3) or 0.3), "others": _others(a)}
     text = (res.get("text") or "").strip()
     if not text:
         return None
     j = extract_json(text)
     if j and "say" in j:
         return {"say": str(j["say"])[:400], "emotion": j.get("emotion"), "action": j.get("action", "none"),
-                "like": max(-0.2, min(0.2, float(j.get("like_change", 0) or 0)))}
+                "like": max(-0.2, min(0.2, float(j.get("like_change", 0) or 0))), "others": _others(j)}
     return {"say": text.split("\n")[0][:400], "emotion": None, "action": "none", "like": 0.0}
