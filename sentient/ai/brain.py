@@ -243,6 +243,9 @@ class Brain:
                 minds = 0.35 + n.values.get("modesty", 0.5) * 0.9
                 want = 1.2 + (shame_need * 0.8 + bare * 0.8) * minds + getattr(b, "cold_stress", 0.0) * 0.7
                 if kind == "ground":
+                    at = ctx.item_pos(data["item"])
+                    if at and math.dist(at, n.pos) < 8.0:
+                        want = max(want, 1.75 + shame_need)          # (a few steps, and it is over: before running off to hide)
                     add(want, A.PickUp, "There's something there I can put on", item=data["item"])
                 elif kind == "friend":
                     add(want * 0.97, A.AskClothes, "%s can lend me something" % ctx.name_of(data["other"]), other=data["other"])

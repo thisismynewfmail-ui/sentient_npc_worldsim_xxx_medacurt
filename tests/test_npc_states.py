@@ -247,7 +247,10 @@ def main():
                     bare2.inv.slots[i] = None
             tmpl = "tshirt" if "tshirt" in C.CLOTHES else next(k for k, t in C.CLOTHES.items() if t["slot"] == "outer_top" and t["g"] == "u")
             shirt = C.garment(tmpl, _r.Random(5), q=3)
-            ent = s.entities.drop(shirt, [c2[0] + 2.5, c2[1] + 0.2, c2[2] + 0.5], delay=0.0)
+            by = next((q for q in (nav.nearest_standable(w, c2[0] + dx, c2[1], c2[2] + dz, 0) for dx, dz in ((2, 0), (-2, 0), (0, 2), (0, -2), (1, 1), (-1, 1), (1, -1), (-1, -1)))
+                       if q and abs(q[1] - c2[1]) <= 1 and nav.segment_clear(w, (c2[0] + .5, c2[1] + 1, c2[2] + .5), (q[0] + .5, q[1] + 1, q[2] + .5))), (c2[0] + 2, c2[1], c2[2]))
+            bare2.pos = [c2[0] + 0.5, float(c2[1]), c2[2] + 0.5]
+            ent = s.entities.drop(shirt, [by[0] + 0.5, by[1] + 0.2, by[2] + 0.5], [0.0, 0.0, 0.0], delay=0.0)
             errs = []
             orig_decide = mgr.brains[bare2.id].decide
 
@@ -258,7 +261,16 @@ def main():
                     errs.append(repr(ex))
                     raise
             mgr.brains[bare2.id].decide = decide
-            ticks(s, 40)
+            mgr.brains[bare2.id].finish(mgr, interrupted=True)
+            mgr.brains[bare2.id].switch(A.Idle(dur=2.0), mgr)
+            for _ in range(40):
+                bare2.next_perceive = 0
+                if ent.id not in s.entities.items:
+                    break
+                bare2.yaw = math.atan2(-(ent.pos[0] - bare2.pos[0]), -(ent.pos[2] - bare2.pos[2]))      # (it lies before their eyes)
+                ticks(s, 1)
+                if (mgr.clothes_source(bare2) or ("",))[0] == "ground":
+                    break
             src = None
             try:
                 src = mgr.clothes_source(bare2)
