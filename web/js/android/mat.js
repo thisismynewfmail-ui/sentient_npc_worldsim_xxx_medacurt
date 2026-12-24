@@ -22,6 +22,9 @@ import { PERSON_LIGHT } from '../person.js';
 // What a machine does to somebody (plant/, forge.js) is done here, to the very shape they are made of - each material carries its own:
 //   uBoxA, uBoxB, uCrush   the inside of a press, in the world: whatever is outside it is pushed in (x how much, y how far what is pressed from above
 //                          goes out at the sides, z how rumpled it comes out)
+//   uRoll, uRolled   between two rolls (or a sheet that has been between them): which way it goes (x, z), where along that the nip is, where its middle is across;
+//                    how high it runs, how thick it is before the nip and after it (1: as it was), how much further it spreads
+//   uGlaze  (r, g, b, how much): what has been fired on to it
 //   uHeat   (y, band, how much): red, orange, white toward a surface of metal at that height
 //   uCut, uEdge   a plane (n, d) past which there is nothing yet, or any more - and the colour (and width) of its edge: how one is built up
 //   uScan   a plane that is a line of light on whatever it goes through
@@ -60,6 +63,7 @@ flat varying vec4 vFx;
 flat varying vec4 vPat;
 uniform vec4 uCrush;
 uniform vec3 uBoxA, uBoxB;
+uniform vec4 uRoll, uRolled;
 #ifdef NODES
 attribute vec4 aNode;
 uniform vec4 uN[4 * NODES];
@@ -93,7 +97,7 @@ uniform float uLight, uTorch, uRot, uTread, uPower, uDirt, uTime, uFlash;
 uniform vec3 uSunDir, uSunColor, uAmbColor;
 uniform float uDirect;
 uniform sampler2D uFace;
-uniform vec4 uHeat, uCut, uEdge, uScan;
+uniform vec4 uHeat, uCut, uEdge, uScan, uGlaze;
 uniform vec4 uHot[3];
 uniform float uMist, uAbove;
 uniform vec3 uLampC;
@@ -305,6 +309,7 @@ const FRAG_BODY = /* glsl */`
     float mud = smoothstep(1.3 - dirt * 0.7, 1.55 - dirt * 0.6, big + mid * 0.45 + (1.0 - up) * 0.2);
     col = mix(col, vec3(0.075, 0.052, 0.034), mud * dirt * 0.8); gloss *= 1.0 - mud * dirt;
   }
+  if (uGlaze.w > 0.001 && glow < 0.4) { float g_ = uGlaze.w * (0.86 + 0.14 * aN(vLP * 1.7)); col = mix(col, uGlaze.rgb * (0.75 + 0.5 * dot(col, vec3(0.4))), g_); gloss = mix(gloss, 0.94, g_); if (kind != 3) kind = g_ > 0.5 ? 7 : kind; }
   if (back > 0.5) { col *= cloth ? 0.62 : 0.2; gloss *= 0.2; glow *= 0.3; }
   // ------------------------------------------------------------------ light: a person's (person.js), and a machine's besides
   float hemi = 0.72 + 0.28 * n.y;
@@ -362,7 +367,7 @@ export function androidMaterial(o = {}) {
   const m = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
   const u = { uLight: { value: 1 }, uTorch: { value: 0 }, uRot: { value: 0 }, uTread: { value: 0 }, uPower: { value: 1 }, uDirt: { value: 0 }, uTime: { value: 0 },
     uFlash: { value: 0 }, uFace: { value: o.face || noFace() }, uCrush: { value: new THREE.Vector4() }, uBoxA: { value: new THREE.Vector3() }, uBoxB: { value: new THREE.Vector3() },
-    uHeat: { value: new THREE.Vector4() }, uCut: { value: new THREE.Vector4() }, uEdge: { value: new THREE.Vector4(1, 0.6, 0.2, 0.02) }, uScan: { value: new THREE.Vector4() } };
+    uHeat: { value: new THREE.Vector4() }, uCut: { value: new THREE.Vector4() }, uEdge: { value: new THREE.Vector4(1, 0.6, 0.2, 0.02) }, uScan: { value: new THREE.Vector4() }, uRoll: { value: new THREE.Vector4(1, 0, 0, 0) }, uRolled: { value: new THREE.Vector4(0, 1, 0, 0.4) }, uGlaze: { value: new THREE.Vector4() } };
   if (o.nodes) { u.uN = { value: new Float32Array(o.nodes * 16) }; m.defines = { NODES: o.nodes }; if (o.lit) m.defines.NODELIGHT = 1; }
   Object.assign(m.userData, u);
   m.onBeforeCompile = (sh) => {
@@ -380,9 +385,13 @@ if (uCrush.x > 0.001) {
   w.xz += (w.xz - mid.xz) * uCrush.y * max(0.0, w.y - uBoxB.y);
   vWP = mix(vWP, clamp(w, uBoxA + rr, max(uBoxA + rr, uBoxB - rr)), uCrush.x); transformed = ( inverse( modelMatrix ) * vec4( vWP, 1.0 ) ).xyz;
 }
+if (uRolled.z > 0.0001) {
+  float s_ = dot(vWP.xz, uRoll.xy) - uRoll.z, k_ = smoothstep(-0.16, 0.03, s_), t_ = mix(uRolled.y, uRolled.z, k_), w_ = 1.0 + (1.0 - t_) * uRolled.w; vec2 a_ = vec2(-uRoll.y, uRoll.x); float l_ = dot(vWP.xz, a_) - uRoll.w;
+  vWP.xz += a_ * l_ * (w_ - 1.0); vWP.y = uRolled.x + (vWP.y - uRolled.x) * t_; vWN = normalize(mix(vWN, vec3(vWN.x * t_, sign(vWN.y + 0.001) * (abs(vWN.y) + 1.0 - t_), vWN.z * t_), 0.7)); transformed = ( inverse( modelMatrix ) * vec4( vWP, 1.0 ) ).xyz;
+}
 vLP = position; vTx = uv; vPat = aPat;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_HEAD).replace('#include <map_fragment>', FRAG_BODY).replace('#include <fog_fragment>', '#include <fog_fragment>' + MIST);
   };
-  m.customProgramCacheKey = () => 'android-v9';
+  m.customProgramCacheKey = () => 'android-v10';
   return m;
 }

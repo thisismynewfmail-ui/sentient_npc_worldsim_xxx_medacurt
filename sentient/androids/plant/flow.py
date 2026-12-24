@@ -350,6 +350,8 @@ class Plant:
     # ------------------------------------------------------------------ machines
     def start(self, s, cid, port, name, dur, beats):
         r = {"c": cid, "port": port, "name": name, "t": s.pop("t0", 0.0), "dur": round(dur, 2), "b": [[round(t, 2), w, a] for t, w, a in beats], "i": 0, "seed": self.rng.randrange(1 << 20)}
+        if s.get("with"):                                                        # (whoever is in it together with that one)
+            r["w"] = [k for k in s["with"] if k in self.c]
         s["runs"].append(r)
         s["n"] += 1
         self.tell("run", s["id"], self.view_run(r))
@@ -357,7 +359,7 @@ class Plant:
 
     @staticmethod
     def view_run(r):
-        return {"c": r["c"], "port": r["port"], "name": r["name"], "t": round(r["t"], 2), "dur": r["dur"], "b": r["b"], "seed": r["seed"]}
+        return {"c": r["c"], "port": r["port"], "name": r["name"], "t": round(r["t"], 2), "dur": r["dur"], "b": r["b"], "seed": r["seed"], **({"w": r["w"]} if r.get("w") else {})}
 
     def _station(self, s, dt):
         if not s["on"] or s.get("broken"):

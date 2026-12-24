@@ -6,6 +6,9 @@
 //      modes   hang     by the ring in the neck     stand  on its feet     lie    on a belt, on a table     sit    a head in its cradle     box    a thing
 //              held     its limbs are the machine's (st.ctl)     heap   thrown down somewhere     fall   on the way there     raw    as whoever has hold of it has it
 //      .hangAt(ring, yaw, dt, ax, az, o)  .layOn(p, yaw, dt, o)  .to(p, q, dt)     where it is: and never in two places one after another without having gone there
+//   face, shell    what somebody looked like, off them: their own head, cut to a mask, that goes on making faces;  the front of their chest     (uCut goes with it: _slice)
+//   plate          somebody, rolled: their own model, as they were laid, and a hand's breadth deep   (PINS: how that was;  fired: black, and shining)
+//   vox, cord, ware, crate    wares.js
 //   Limb(look)      an arm or a leg by itself: its joints still move, for a while
 //   pressed(looks, [w, h, d], seed, head)   parts pressed into a box: one geometry
 import * as THREE from 'three';
@@ -17,6 +20,7 @@ import { parseLook } from '../designs.js';
 import { U, M, G, Kit, KIND, PAT, fin, withPat, clamp, lerp, smooth, seeded, TAU, hash1 } from './rig.js';
 import { part } from '../model.js';
 import { Act, nape } from './act.js';
+import { WARE } from './wares.js';
 import { Nod } from '../nod.js';
 
 const geos = new Map(), KEEP = 90;
@@ -94,6 +98,15 @@ const THINGS = {
   capsule(K) { K.lathe([[7, 1.2], [6.2, 2.4], [-6.2, 2.4], [-7, 1.2]], M.dull, { cap: true }); for (const y of [-5, 0, 5]) K.lathe([[y + 0.6, 2.7], [y - 0.6, 2.7]], M.brass); },
   clip(K) { K.box(0, 0.6, 0, 3.4, 1.2, 4.6, M.iron, { ch: 0.2 }); for (const s of [-1, 1]) K.box(s * 1.7, -0.8, 0, 0.5, 2.6, 3.2, M.dull, { ch: 0.1, r: [0, 0, s * 0.16] }); },
 };
+// how somebody lies who is to be on a wall: [left arm: forward, in, out, elbow; right], [left leg: forward, out, knee; right], [head down, round], [back bowed, turned]
+export const PINS = [
+  { n: 'running', L: [2.3, 0, 0.35, 0.9], R: [-0.7, 0, 0.4, 1.5], l: [1.25, 0.08, 1.35], r: [-0.55, 0.06, 0.95], h: [0.1, 0.5], s: [0.1, 0.24] },
+  { n: 'shielding', L: [2.0, 0.5, 0.2, 2.1], R: [1.7, 0.6, 0.3, 2.2], l: [0.3, 0.12, 0.5], r: [1.3, 0.1, 1.9], h: [0.55, -0.3], s: [0.4, -0.2] },
+  { n: 'reaching', L: [3.0, 0, 0.12, 0.12], R: [0.5, 0.5, 0.3, 1.8], l: [-0.25, 0.1, 0.2], r: [0.9, 0.16, 1.4], h: [-0.35, 0.2], s: [-0.2, 0.1] },
+  { n: 'falling', L: [2.5, 0, 0.95, 0.7], R: [2.1, 0, 0.7, 1.4], l: [0.8, 0.5, 1.7], r: [-0.3, 0.34, 1.0], h: [-0.4, -0.5], s: [-0.25, 0.3] },
+  { n: 'carrying', L: [2.75, 0.2, 0.3, 1.0], R: [2.75, 0.2, 0.3, 1.0], l: [0.95, 0.06, 1.5], r: [0.0, 0.08, 0.15], h: [0.5, 0], s: [0.25, 0] },
+];
+export const pinned = (P, k) => { const q = PINS[(k || 0) % PINS.length]; for (const [a, v] of [[P.L, q.L], [P.R, q.R]]) { a[0] = v[0]; a[1] = v[1]; a[2] = v[2]; a[3] = v[3]; a[4] = 0.25; } P.l[0] = q.l[0]; P.l[1] = q.l[1]; P.l[2] = q.l[2]; P.r[0] = q.r[0]; P.r[1] = q.r[1]; P.r[2] = q.r[2]; P.n[0] = q.h[0]; P.n[1] = q.h[1]; P.s[0] = q.s[0]; P.c[1] = q.s[1]; P.up = 0; return 0.96; };
 const metalIngot = fin('#8b8f92', { k: KIND.chrome, gloss: 0.3 });
 const thing = (k, seed = 0) => kitGeo(k + ':' + seed, (K) => THINGS[k](K, seeded(seed * 13 + 5)));
 
@@ -123,7 +136,7 @@ export class Limb {
 const bareHead = (look) => String(look).split('.')[0] + '.0.h.3.777777700000', AXZ = [0, 0], RIN = new THREE.Vector3();
 export class Cargo {
   constructor(d) { this.g = new THREE.Group(); this.id = d.id; this.seed = hash1(d.aid || d.id); this.r = seeded(this.seed + 5); this.light = [1, 0]; this.t = this.r() * 20; this.mat = null; this.vx = this.vz = 0; this.kick = 0; this.d = null; this.key = ''; this.acc = 0; this.sw = [0, 0]; this.o = { p: new THREE.Vector3(), q: new THREE.Quaternion(), v: 0, w: 0, dp: new THREE.Vector3(), dq: new THREE.Quaternion(), k: 0, t: 0, T: 0.3, at: -9 }; this.jumps = 0; this.last = 0; this.now = 0; this.set(d); }
-  _want(d) { return d.k === 'unit' || d.k === 'cube' ? [d.k, d.head, d.body, d.k === 'unit' ? JSON.stringify(d.outfit || {}) : d.sz, d.blind || 0].join('|') : [d.k, (d.of || []).join('~'), d.gut || 0, Array.isArray(d.it) ? d.it.length : d.it].join('|'); }
+  _want(d) { return d.k === 'unit' || d.k === 'cube' ? [d.k, d.head, d.body, d.k === 'unit' ? JSON.stringify(d.outfit || {}) : d.sz, d.blind || 0].join('|') : [d.k, (d.of || []).join('~'), d.gut || 0, Array.isArray(d.it) ? d.it.length : d.it, d.k === 'plate' ? d.pin || 0 : 0].join('|'); }
   // true: it has been made anew
   set(d) { const was = this.d; this.d = d; const k = this._want(d); if (k === this.key) { this._flags(d); return false; } if (was && this._lost(was, d)) { this.key = k; this._flags(d); return false; } this.key = k; const A = this.act, big = this.big; this._clear(); this._build(d); if (A && big && this.act && this.big) this.act.take(A); this._flags(d); this._lit(); return true; }
   // the same body with a limb less: that limb is not there any more, and that is all
@@ -131,7 +144,7 @@ export class Cargo {
     if (!this.m || !this.big || a.k !== b.k) return false; const A = a.k === 'unit' ? a.body : (a.of || [])[0], B = b.k === 'unit' ? b.body : (b.of || [])[0]; if (!A || !B || b.k === 'unit' && (a.head !== b.head || JSON.stringify(a.outfit || {}) !== JSON.stringify(b.outfit || {}) || (a.blind || 0) !== (b.blind || 0))) return false; const la = String(A).split('+'), lb = String(B).split('+'); if (la[0].split('.').slice(0, 3).join('.') !== lb[0].split('.').slice(0, 3).join('.')) return false; const S = { la: 'l_arm', ra: 'r_arm', ll: 'l_leg', rl: 'r_leg' }, of = (L) => new Set(L.slice(1).map((q) => S[q.split('.')[2]])), x = of(la), y = of(lb); for (const q of y) if (!x.has(q)) return false; for (const q of x) if (!y.has(q)) this.lose(q); return true;
   }
   lose(slot) { if (this.m && this.big && this.m.lose(slot)) { this._lit(); return true; } return false; }
-  _clear() { if (this.m) { this.m.dispose(); this.m = null; } this.act = this.nod = this.limb = this.pg = null; if (this.mat && this.matOwn) this.mat.dispose(); this.mat = null; this.matOwn = false; for (const e of this.used || []) e.refs--; this.used = []; if (this.own) for (const g of this.own) g.dispose(); this.own = []; for (const c of [...this.g.children]) this.g.remove(c); this.cr = this.st = null; }
+  _clear() { if (this.m) { this.m.dispose(); this.m = null; } this.act = this.nod = this.limb = this.pg = null; if (this.mat && this.matOwn) this.mat.dispose(); this.mat = null; this.matOwn = false; for (const e of this.used || []) e.refs--; this.used = []; if (this.own) for (const g of this.own) g.dispose(); this.own = []; for (const c of [...this.g.children]) this.g.remove(c); this.cr = this.st = null; this.cutAt = null; }
   _mesh(e, mat, par = this.g) { if (!e) return null; e.refs++; this.used.push(e); const m = new THREE.Mesh(e.geo, mat); par.add(m); return m; }
   _build(d) {
     this.big = this.bare = this.torso = this.empty = false; this.h = 0.3; this.neck = 0; this.drawn = 0;
@@ -148,6 +161,17 @@ export class Cargo {
       if (slot === 't' && L.includes('+')) { const m = this.m = new AndroidModel({ android: 1, head: bareHead(L), body: L, outfit: {}, seed: this.seed, dirt: 0.4, sex: 'f' }); m.behead(); this.g.add(m.group); this.mat = m.mat; this.big = this.bare = this.torso = true; this.neck = m.dims.H - m.head.h * m.s; this.h = this.neck + 0.05; m.update(0.05, { ad: { f: 'whole', l: 'walk', c: 0, dk: 1 }, yaw: 0, speed: 0, mv: [0, 0], anim: 'idle' }, {}); this.act = new Act(m, this.r); this._ring(); }
       else if (/^(la|ra|ll|rl)$/.test(slot)) { this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.limb = new Limb(L.split('+')[0], this.mat, this.r); this.g.add(this.limb.g); this.size = [this.limb.w, this.limb.len, this.limb.w]; this.h = 0.16; }
       else { const e = partGeo(L); this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.pg = new THREE.Group(); this.g.add(this.pg); if (e) { this._mesh(e, this.mat, this.pg); this.size = e.size; this.mid = e.mid; this.torso = slot === 't'; this.h = this.torso ? e.size[2] * 0.7 : 0.16; this.neck = this.torso ? e.size[1] : 0; if (slot === 'h') { this.torso = false; this.empty = true; } } }
+    } else if (d.k === 'face' && (d.of || []).length || d.k === 'ware' && d.it === 'face' && (d.of || []).length) {
+      const m = this.m = new AndroidModel({ android: 1, head: d.of[0], body: null, outfit: {}, seed: this.seed, dirt: 0.12, sex: 'f' }), h = m.head; this.g.add(m.group); this.mat = m.mat; m.power = 1; this.face_ = 1; this.h = h.h * m.s; m.group.position.set(0, 0, 0.0); this.cutAt = { p: [0, 0, -(h.d || h.w) * m.s * 0.06], n: [0, 0, 1] };
+      const w = h.w * 2 * m.s / U, e = kitGeo('back:' + Math.round(w * 2) + ':' + Math.round(this.h / U), (K) => WARE.backing(K, seeded(5), w, this.h / U)); this.cm = this._own(androidMaterial()); this._mesh(e, this.cm); if (d.k === 'ware') { const s = this._mesh(thing('strap'), this.cm); s.scale.set((h.w + 0.1) * m.s * 1.02, h.h * m.s, ((h.d || h.w) + 0.2) * m.s * 0.5); s.position.z = 0.02; }
+    } else if ((d.k === 'shell' || d.k === 'ware' && d.it === 'carapace') && (d.of || []).some((q) => /\.t\./.test(q))) {
+      const e = partGeo(String(d.of.find((q) => /\.t\./.test(q))).split('+')[0]); this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 0; this.pg = new THREE.Group(); this.g.add(this.pg); if (e) { this._mesh(e, this.mat, this.pg); this.size = e.size; this.mid = e.mid; this.shell = 1; this.h = 0.16; this.tall = e.size[1]; this.cutAt = { p: [0, 0, 0.0], n: [0, 0, 1] }; this.cm = this._own(androidMaterial()); const b = this._mesh(kitGeo('hull:' + Math.round(e.size[0] / U) + ':' + Math.round(e.size[1] / U), (K) => { const w = e.size[0] / U, h = e.size[1] / U; K.lathe([[h * 0.9, w * 0.24, 0.9], [h * 0.62, w * 0.4, 1.4], [h * 0.3, w * 0.34, 1.2], [h * 0.06, w * 0.28, 0.8]], M.iron2, { cap: true, sides: 10 }); if (d.k === 'ware') WARE.harness(K, seeded(4), w, h, 3); }), this.cm, this.pg); b.position.y = -(e.mid ? e.mid.y || 0 : 0) * 0; }
+    } else if (d.k === 'plate' && (d.of || []).length || d.k === 'ware' && d.it === 'relief' && (d.of || []).length) {
+      const L = d.of, hd = L.find((q) => /\.h\./.test(String(q).split('+')[0])), bd = L.find((q) => /\.t\./.test(String(q).split('+')[0])); this.mat = null;
+      if (bd) { const m = this.m = new AndroidModel({ android: 1, head: hd || bareHead(bd), body: bd, outfit: {}, seed: this.seed, dirt: 0.3, sex: 'f' }); this.g.add(m.group); this.mat = m.mat; m.power = 0; if (!hd) m.behead(); this.bigp = 1; this.tall = m.dims.H; this.h = 0.1; m.update(0.05, { ad: { f: 'whole', l: 'walk', c: 0, dk: 1 }, yaw: 0, speed: 0, mv: [0, 0], anim: 'idle' }, {}); const A = this.pa = new Act(m, this.r); A.first = true; for (let i = 0; i < 24; i++) A.step(0.05, 'held', { on: true, fear: 0.5, near: 1, yaw: 0, pos: [0, 0, 0], ctl: (P) => pinned(P, d.pin) }); }
+      if (!this.mat) this.mat = this._own(androidMaterial()); this.cm = this._own(androidMaterial()); const e = kitGeo('sheet', (K) => WARE.sheet(K, seeded(3), 17, 31)); this.sh = this._mesh(e, this.cm); this.sh.visible = d.k === 'ware' || !!d.fired; if (!bd) { this.h = 0.08; }
+    } else if (d.k === 'vox' || d.k === 'cord' || d.k === 'ware' || d.k === 'crate') {
+      const k = d.k === 'ware' ? { organ: 'organ', quorum: 'quorum', rail: 'rail', sinew: 'sinew', gait: 'gait' }[d.it] || 'vox' : d.k; this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 1; const s = { organ: 0.8, gait: 0.72, quorum: 0.9 }[k] || 1, said = { face: 'FACES', carapace: 'SHELLS', organ: 'ORGAN', quorum: 'QUORUM', rail: 'RAIL', sinew: 'SINEW', gait: 'ENGINE', relief: 'RELIEF' }[d.it] || 'WORKS'; const q = this._mesh(kitGeo('w:' + k + ':' + (k === 'crate' ? said : this.seed % 3), (K) => WARE[k](K, seeded(this.seed % 3 + 2), { t: said })), this.mat); q.scale.setScalar(s); this.h = { organ: 0.9, quorum: 1.1, gait: 0.7, rail: 0.7, sinew: 0.5, crate: 0.58, vox: 0.3, cord: 0.36 }[k] || 0.4; this.wv = k;
     } else { const seed = this.seed % 5, k = d.k; this.mat = this._own(androidMaterial()); this.mat.userData.uPower.value = 1; if (k === 'goods' || k === 'rags') { this._mesh(thing('tote'), this.mat); this._things(d); } else this._mesh(thing(k === 'metal' ? 'metal' : k === 'ingot' ? 'ingot' : 'shred', k === 'ingot' ? 0 : seed), this.mat); this.h = k === 'ingot' ? 0.2 : 0.4; }
   }
   // what it is strapped down with, made to the measure of its head and on it: 1 under the jaw and over the brow   2 the eyes as well   3 the mouth
@@ -158,13 +182,19 @@ export class Cargo {
   // what is in the tray: folded cloth, a purse, a frame with somebody in it
   _things(d) { const e = kitGeo('in:' + (this.seed % 9), (K) => { const r = seeded(this.seed % 9 + 2), H = ['#7083cc', '#8a3a34', '#c9b48a', '#3f5a48', '#d8d0c0', '#5a4a6a']; for (let i = 0; i < 4; i++) K.box((r() - 0.5) * 8, 1.9 + i * 0.7, (r() - 0.5) * 4, 4 + r() * 3, 1, 3 + r() * 2, fin(H[Math.floor(r() * H.length)], { k: KIND.cloth, gloss: 0.06 }), { ch: 0.3, r: [0, r() * 2, 0.1] }); K.box(3, 4.8, 1, 2.6, 3.4, 0.4, M.brass, { ch: 0.1, r: [-0.4, 0.5, 0] }); K.box(3.05, 4.85, 0.8, 1.9, 2.6, 0.3, fin('#d8c8a8'), { ch: 0, r: [-0.4, 0.5, 0] }); K.ball(-3, 4.6, -1, 0.9, M.brass); }); this._mesh(e, this.mat); void d; }
   _flags(d) {
-    if (this.cr) this.wear(d.strap || 0); if (d.k === 'ingot') this.mat.userData.uHeat.value.set(1e4, 1, d.lid ? 0.95 : 0, 0); if (this.m && this.m.power !== undefined && !this.m._drawn) this.m.power = d.on ? 1 : 0;
+    if (this.cr) this.wear(d.strap || 0); if (d.k === 'ingot') this.mat.userData.uHeat.value.set(1e4, 1, d.lid ? 0.95 : 0, 0); if (d.k === 'plate' || d.k === 'ware' && d.it === 'relief') this.glaze(d.k === 'ware' || d.fired ? 1 : 0); if (this.m && this.m.power !== undefined && !this.m._drawn) this.m.power = d.on ? 1 : 0;
   }
+  // black, and shining: the enamel is on it (0..1)
+  glaze(k) { if (this.mat) this.mat.userData.uGlaze.value.set(0.012, 0.011, 0.015, k * 0.97); if (this.sh) this.sh.visible = k > 0.02 || this.d.k === 'ware'; }
+  // flat: how thick it is now (1: as it was), between two rolls that stand at p across the way (dx, dz) it goes: before them, after them
+  rolled(p, dx, dz, y, a, b, w = 0.42) { const u = this.fx; u.uRoll.value.set(dx, dz, p.x * dx + p.z * dz, -p.x * dz + p.z * dx); u.uRolled.value.set(y, a, Math.max(0.0002, b), w); }
+  // whatever of it there is only the front of: where the back would be there is nothing, wherever it is and however it is turned
+  _slice() { const c = this.cutAt; if (!c) return; const g = this.pg || this.g; g.updateWorldMatrix(true, false); const e = g.matrixWorld.elements, n = c.n, x = e[0] * n[0] + e[4] * n[1] + e[8] * n[2], y = e[1] * n[0] + e[5] * n[1] + e[9] * n[2], z = e[2] * n[0] + e[6] * n[1] + e[10] * n[2], l = Math.hypot(x, y, z) || 1; Vb.set(...c.p).applyMatrix4(g.matrixWorld); this.fx.uCut.value.set(x / l, y / l, z / l, (Vb.x * x + Vb.y * y + Vb.z * z) / l); this.fx.uEdge.value.set(0.42, 0.1, 0.07, 0.008); }
   setLight(l, t) { this.light[0] = l; this.light[1] = t; this._lit(); }
   _lit() { const [l, t] = this.light; if (this.m) this.m.setLight(l, t); for (const m of [this.mat, this.cm, this.rm]) if (m) { m.userData.uLight.value = l; m.userData.uTorch.value = t; } }
   // the uniforms of whatever it is drawn with
   get fx() { return this.mat.userData; }
-  clearFx() { const u = this.fx; u.uCrush.value.set(0, 0, 0, 0); u.uCut.value.set(0, 0, 0, 0); u.uScan.value.set(0, 0, 0, 0); if (this.d.k !== 'ingot') u.uHeat.value.set(0, 0, 0, 0); u.uFlash.value = 0; }
+  clearFx() { if (!this.mat) return; const u = this.fx; u.uRolled.value.set(0, 1, 0, 0.4); u.uCrush.value.set(0, 0, 0, 0); u.uCut.value.set(0, 0, 0, 0); u.uScan.value.set(0, 0, 0, 0); if (this.d.k !== 'ingot') u.uHeat.value.set(0, 0, 0, 0); u.uFlash.value = 0; }
   jolt(k) { this.kick = Math.min(1.6, this.kick + k); if (this.act) this.act.kick(Math.min(1.6, k)); if (this.nod) this.nod.j = Math.min(1.5, this.nod.j + k * 1.4); if (this.limb) this.limb.ev += (this.r() - 0.5) * k * 16; }
   startle(p, k) { if (this.act) this.act.startle(p, k); else if (this.nod && this.d.on) this.nod.j = Math.min(1.2, this.nod.j + k * 0.7); }
 
@@ -172,7 +202,15 @@ export class Cargo {
   pose(mode, dt, st = {}) {
     this.t += dt; this.mode = mode; this.kick *= Math.exp(-dt * 1.8); if (this.limb) { this.limb.step(dt, st.hold); return; }
     if (this.pg) { if (this.empty) { const r = mode === 'raw' || mode === 'hang'; this.pg.rotation.z = r ? 0 : 1.3; this.pg.position.set(r ? 0 : 0.12, r ? 0 : 0.14, 0); } return; }
-    const m = this.m; if (!m) return; if (st.far && this.drawn) { this.acc += dt; if (this.acc < 0.09) return; dt = this.acc; this.acc = 0; }
+    const m = this.m; if (!m) return; if (this.d.lie && mode === 'lie' && !st.ctl) st = Object.assign(st, { ctl: (P) => pinned(P, this.d.pin) });
+    if (this.bigp) { // (rolled out; if it has been fired, its eyes are open, and go after whoever is near)
+      this.drawn = 1; if (!(this.d.k === 'ware' || st.awake) || st.camd > 12 || (this.acc += dt) < 0.07) return; const h = this.acc; this.acc = 0; m.power = 1; const q = this.q || (this.q = { ad: { f: 'whole', l: 'walk', c: 1, dk: 0 } }), wp = this.wp || (this.wp = new THREE.Vector3()); this.g.getWorldPosition(wp); q.expr = st.expr || ['worried', 0.7]; q.speech = this.t % 9 < 1.4 ? 1 : 0; q.look = null; q.speed = 0; q.mv = [0, 0]; q.uncon = false; q.anim = 'idle'; Ea.setFromQuaternion(this.g.quaternion); q.yaw = Ea.y; m.update(h, q, { worldPos: wp, still: true }); this.pa.step(h, 'held', { on: true, fear: 0.4, near: 0, yaw: 0, pos: [0, 0, 0], ctl: (P) => pinned(P, this.d.pin) }); return;
+    }
+    if (this.face_) { // (nobody behind it; it goes on: it looks round, it says something, it starts at a noise)
+      this.acc += dt; if (this.acc < (st.far ? 0.12 : 0.03)) return; const h = this.acc; this.acc = 0; const Z = this.fz || (this.fz = { t: 0, e: ['worried', 0.7], s: 0 }); if ((Z.t -= h) <= 0) { const L = [['content', 0.8], ['worried', 0.9], ['gasp', 0.7], ['crying', 0.8], ['neutral', 0], ['scared', 0.9], ['happy', 0.7], ['sad', 0.9], ['surprised', 0.8]]; Z.e = L[Math.floor(this.r() * L.length)]; Z.t = 0.7 + this.r() * 2.6; Z.s = this.r() < 0.45 ? 1 : 0; }
+      const q = this.q || (this.q = { ad: { f: 'head', m: 'android_rack', c: 1 } }), wp = this.wp || (this.wp = new THREE.Vector3()); this.g.getWorldPosition(wp); q.expr = st.expr || Z.e; q.speech = st.talk || Z.s; q.look = st.look || (st.cam && st.camd < 7 ? st.cam : null); Ea.setFromQuaternion(this.g.quaternion); q.yaw = Ea.y; q.speed = 0; q.mv = [0, 0]; q.uncon = false; q.anim = 'idle'; m.update(h, q, { worldPos: wp, far: st.far, still: true }); m.j.head.rotation.set(0, 0, 0); m.j.neck.rotation.set(0, 0, 0); this.drawn = 1; return;
+    }
+    if (st.far && this.drawn) { this.acc += dt; if (this.acc < 0.09) return; dt = this.acc; this.acc = 0; }
     const on = st.on ?? this.d.on, q = this.q || (this.q = { ad: {} }), wp = this.wp || (this.wp = new THREE.Vector3()), A = this.act; this.g.getWorldPosition(wp); const hard = st.expr && /scream|agony|pain|seized/.test(st.expr[0]) && st.expr[1] > 0.4, face = !hard && A && A.face && on ? A.face : null; q.expr = face || st.expr || (on ? ['scared', 0.6] : ['neutral', 0]); q.speech = st.talk || A && on && A.talk > 0.5 ? 1 : 0; q.look = A && A.look || st.look || null; q.yaw = st.yaw || 0; q.speed = 0; q.mv = [0, 0]; q.uncon = false; q.anim = 'idle';
     if (!this.big) {
       q.ad = { f: 'head', m: 'android_rack', c: on ? 1 : 0, dk: on ? 0 : 1, g: st.glitch || 0 }; const N = this.d.k === 'unit' && this.nod, worn = this.st && this.st.visible ? this.worn : 0; Ea.setFromQuaternion(this.g.quaternion); q.yaw = Ea.y; if (N && on) { if (N.face && !hard) q.expr = N.face; if (N.talk > 0.5) q.speech = 1; if (N.eyes && !q.look) q.look = N.eyes; } if (worn === 2) q.look = null; if (worn === 3) q.speech = 0;
@@ -197,7 +235,13 @@ export class Cargo {
   lieAt(p, yaw, o = {}) {
     const lie = this.lay_ || (this.lay_ = { flip: this.r() < 0.42, turn: (this.r() - 0.5) * 0.5, face: this.r() < 0.8 }), pit = o.pitch || 0; Ea.set(pit, yaw, 0); Qb.setFromEuler(Ea);
     if (this.limb) { const L = this.limb; L.flat(o.turn !== undefined ? o.turn : lie.turn, Qa, lie.flip); Qa.premultiply(Qb); Va.set(0, -L.len * 0.5, 0).applyQuaternion(Qa).negate(); Vb.set(0, L.w * 0.5 + 0.012, 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
+    if (this.shell) { Qa.setFromAxisAngle(XV, Math.PI / 2); if (lie.flip) Qa.premultiply(new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI)); Qa.premultiply(Qb); Va.set(0, -this.tall * 0.5, 0).applyQuaternion(Qa); Vb.set(0, 0.05, 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
+    if (this.face_) { Qa.setFromAxisAngle(XV, 1.15); if (lie.flip) Qa.premultiply(new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI)); Qa.premultiply(Qb); Va.set(0, -this.h * 0.5, 0).applyQuaternion(Qa); Vb.set(0, this.h * 0.24 + 0.03, 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
+    if (this.d.k === 'plate' || this.sh) { Qa.setFromAxisAngle(XV, Math.PI / 2); Qa.premultiply(Qb); Va.set(0, -(this.tall || 1.9) * 0.5, 0).applyQuaternion(Qa); Vb.set(0, 0.06, 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
     if (this.torso && this.pg) { Qa.setFromAxisAngle(XV, Math.PI / 2); if (lie.flip) Qa.premultiply(new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI)); Qa.premultiply(Qb); Va.set(0, -this.neck * 0.5, 0).applyQuaternion(Qa); Vb.set(0, this.h * 0.62, 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
+    if (this.d.lie && this.m && (this.big || this.bigp)) { // (laid out by a machine, that had its own idea of how: face up, and feet first)
+      const H = this.neck || this.tall * 0.86; Va.set(0, 0, -1).applyQuaternion(Qb); Vb.set(0, 1, 0).applyQuaternion(Qb); const Y = Va.clone().negate(), Z = Vb.clone().negate(), X = new THREE.Vector3().crossVectors(Y, Z); Ma.makeBasis(X, Y, Z); Qa.setFromRotationMatrix(Ma); Va.copy(Y).multiplyScalar(-H * 0.54).add(p).addScaledVector(Vb, (this.m.B.chestD * 0.5 + 0.3) * this.m.s * (this.bigp ? 0.1 : 1)); return { p: Va, q: Qa };
+    }
     if (this.big && this.m) { const A = this.act, H = this.neck, roll = A ? A.roll : 0, up = lie.face || o.back ? 1 : -1; Qa.setFromAxisAngle(XV, up * Math.PI / 2); if (lie.flip !== (up > 0)) Qa.premultiply(new THREE.Quaternion().setFromAxisAngle(UPV, Math.PI)); Qa.multiply(new THREE.Quaternion().setFromAxisAngle(UPV, roll)); Qa.premultiply(Qb); Va.set(0, -H * 0.56, 0).applyQuaternion(Qa); Vb.set(0, (this.m.B.chestD * 0.5 + 0.35) * this.m.s * (1 + 0.35 * Math.abs(Math.sin(roll))), 0).applyQuaternion(Qb); Va.add(p).add(Vb); return { p: Va, q: Qa }; }
     Va.copy(p); return { p: Va, q: Qb };
   }
@@ -206,8 +250,10 @@ export class Cargo {
   to(p, q, dt, v = 0, w = 0) {
     const o = this.o, g = this.g, gap = this.now - o.at; if (v > o.v) o.v = v; if (w > o.w) o.w = w; if (gap > 0.34 || o.at < 0 || !g.visible) { o.k = 0; o.v = o.w = 0; } else {
       const d = p.distanceTo(o.p), a = 2 * Math.acos(Math.min(1, Math.abs(q.dot(o.q)))), h = Math.max(dt, 1e-3); if (d > 0.075 + 2.6 * o.v * h && d < 5 || a > 0.24 + 3 * o.w * h) { o.dp.copy(g.position).sub(p); o.dq.copy(g.quaternion).multiply(Qb.copy(q).invert()); if (o.dq.w < 0) o.dq.set(-o.dq.x, -o.dq.y, -o.dq.z, -o.dq.w); o.t = 0; o.T = clamp(0.24 + 0.2 * o.dp.length() + 0.12 * a, 0.26, 0.9); o.k = 1; o.v = Math.min(8, d / h); o.w = Math.min(14, a / h); this.jumps++; this.last = d; this.lastA = a; } else { const e = Math.min(1, h * 14); o.v += (d / h - o.v) * e; o.w += (a / h - o.w) * e; } }
-    o.p.copy(p); o.q.copy(q); o.at = this.now; if (o.k) { o.t += dt; const k = 1 - smooth(o.t / o.T); if (k <= 0) { o.k = 0; g.position.copy(p); g.quaternion.copy(q); } else { g.position.copy(p).addScaledVector(o.dp, k); g.quaternion.identity().slerp(o.dq, k).multiply(q); } } else { g.position.copy(p); g.quaternion.copy(q); }
+    o.p.copy(p); o.q.copy(q); o.at = this.now; if (o.k) { o.t += dt; const k = 1 - smooth(o.t / o.T); if (k <= 0) { o.k = 0; g.position.copy(p); g.quaternion.copy(q); } else { g.position.copy(p).addScaledVector(o.dp, k); g.quaternion.identity().slerp(o.dq, k).multiply(q); } } else { g.position.copy(p); g.quaternion.copy(q); } if (this.cutAt) this._slice(); if (this.sh) this._flat();
   }
+  // a sheet: as thick as it was left, whichever way it is turned (its own model goes flat along the way it faces)
+  _flat() { if (this.m && !this.rol) { this.m.group.scale.set(1.16, 1.02, 0.1); this.m.group.position.z = -0.02; } }
   free() { this._clear(); for (const m of this.mats || []) m.dispose(); this.mats = null; if (this.g.parent) this.g.parent.remove(this.g); }
 }
 export function drop() { for (const [k, v] of geos) if (v.refs <= 0) { geos.delete(k); if (v.geo) v.geo.dispose(); } }
