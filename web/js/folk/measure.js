@@ -76,7 +76,7 @@ export function measure(app, opts = {}) {
     age, grow, child: grow, fem, masc, adultF, old, form, slimTex: form !== 'classic' && form !== 'sturdy', sex, fat, soft, build,
     chestW: cw, chestD: cd, chestH: 0.53 * k, waistW: ww, waistD: wd, waistH: 0.18 * k, hipsW: hw, hipsD: hd, hipsH: 0.29 * k, hipsZ: rear * 0.28, rear,
     bust, pec: masc * clamp(0.14 + build * 0.13 + soft * 0.5, 0.04, 0.6), belly: soft * 2.4 * (man ? 1.15 : 0.8) + old * 0.12 + (1 - grow) * 0.22,
-    armW: aw, armD: ad, upperArm: 5.0 * arm, lowerArm: 4.6 * arm,
+    armW: aw, armD: ad, upperArm: 5.0 * arm, lowerArm: 4.6 * arm, grip: 1.05,
     legW: th, legD: th * 0.98, kneeW: kn, shinW: cf, shinD: cf * 1.06, ankleW: an, thighLen: legs * 0.48, shinLen: legs * 0.52, gap,
     head: 8, neckH, neckW,
   };

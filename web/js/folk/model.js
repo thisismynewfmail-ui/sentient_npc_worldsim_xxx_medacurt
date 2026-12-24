@@ -60,7 +60,7 @@ export class PersonModel extends HumanModel {
       const x = sd === 'L' ? -1 : 1;
       J('shoulder' + sd, 'chest', x * (B.chestW / 2 + B.armW / 2 - 0.05), B.chestH - 1.62, 0); j['shoulder' + sd].rotation.order = 'ZXY';
       J('elbow' + sd, 'shoulder' + sd, 0, -(B.upperArm - 1.5), 0);
-      j['wrist' + sd] = this._joint('wrist' + sd, j['elbow' + sd], 0, -B.lowerArm, 0); j['grip' + sd] = this._joint('grip' + sd, j['elbow' + sd], 0, -B.lowerArm + 1.05, -0.3);
+      j['wrist' + sd] = this._joint('wrist' + sd, j['elbow' + sd], 0, -B.lowerArm, 0); j['grip' + sd] = this._joint('grip' + sd, j['elbow' + sd], 0, -B.lowerArm + B.grip, -0.3);
       J('hand' + sd, 'elbow' + sd, 0, hd.y, 0); J('fing' + sd, 'hand' + sd, 0, -hd.palm, 0); J('tips' + sd, 'fing' + sd, 0, -hd.f1, 0); J('thumb' + sd, 'hand' + sd, -x * hd.w * 0.22, 0, -hd.d * 0.5);
       J('hip' + sd, 'hips', x * B.legX, 0, 0); J('knee' + sd, 'hip' + sd, x * B.kneeX, -B.thighLen, 0); J('ankle' + sd, 'knee' + sd, 0, -B.shinLen, 0); J('toe' + sd, 'ankle' + sd, 0, 0, ft.ball);
     }
