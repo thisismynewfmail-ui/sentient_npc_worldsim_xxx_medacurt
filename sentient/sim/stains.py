@@ -40,7 +40,8 @@ HIGH = {"head": 0.92, "neck": 0.85, "chest": 0.72, "back": 0.72, "abdomen": 0.6,
         "hand": 0.48, "thigh": 0.4, "shin": 0.18, "foot": 0.05}
 NONE, RED, OLD, GREEN = None, 0, 1, 2                                  # what runs in them
 COOLANT = 3                                                               # (an android: sentient/androids)
-BLOOD = {"skeleton": NONE, "risen_dead": OLD, "ghoul": OLD, "night_stalker": OLD, "crab": GREEN, "bee": GREEN, "scorpion": GREEN, "spider": GREEN, "cave_crawler": GREEN}
+BLOOD = {"skeleton": NONE, "risen_dead": OLD, "ghoul": OLD, "night_stalker": OLD, "crab": GREEN, "bee": GREEN, "scorpion": GREEN, "spider": GREEN, "cave_crawler": GREEN, "jellyfish": NONE,
+         "husk_stag": OLD, "seam_tick": OLD, "lamp_moth": GREEN, "wire_crane": 3, "plate_tortoise": 3}
 
 
 class Stain:

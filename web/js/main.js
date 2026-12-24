@@ -5,6 +5,7 @@ import { apiGet } from './net.js';
 import { setup as setupShapes } from './shapes.js';
 import { buildBlockTextures } from './textures.js';
 import { initSprites } from './sprites.js';
+import { setPictureTextures } from './kit/picture.js';
 import { initModels, setPersonOptions } from './models.js';
 import { Input } from './input.js';
 import { Audio } from './audio.js';
@@ -42,6 +43,7 @@ class Boot {
       this.tex = buildBlockTextures(reg.blocks, reg.stations);
       step(0.8, 'Forging ' + Object.keys(reg.items).length + ' item icons');
       initSprites(reg, this.tex);
+      setPictureTextures(this.tex);
       initModels(reg);
       this.input = new Input(canvas);
       this.audio = new Audio(null);
