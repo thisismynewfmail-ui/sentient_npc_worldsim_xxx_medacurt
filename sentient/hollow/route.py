@@ -534,16 +534,23 @@ def gate_spot(H, hive):
         if not H.inside(hive, q, MINOR_PAD + 1.5):
             break
     w = getattr(getattr(H, "s", None), "world", None)
-    cell = None
-    if w is not None:
-        try:
-            cell = nav.nearest_standable(w, int(math.floor(q[0])), int(math.floor(q[1])), int(math.floor(q[2])), 4)
-        except Exception:
-            cell = None
-    if cell and not H.inside(hive, (cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5), MINOR_PAD):
-        spot = [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]
-        cache[hive["id"]] = spot
-        return list(spot)
+    if w is not None and isinstance(getattr(w, "chunks", None), dict):
+        # the land there may lie well over the gate or under it (a hive let into a hillside): at the gate's own level
+        # first, then the open ground nearest it, then farther out and to either side
+        for (out, side) in ((0, 0), (4, 0), (8, 0), (4, 8), (4, -8), (14, 0), (10, 16), (10, -16), (22, 0), (32, 0), (22, 24), (22, -24)):
+            x, z = q[0] + ux * out - uz * side, q[2] + uz * out + ux * side
+            if (int(math.floor(x)) >> 4, int(math.floor(z)) >> 4) not in w.chunks:
+                continue
+            try:
+                cell = nav.nearest_standable(w, int(math.floor(x)), int(math.floor(q[1])), int(math.floor(z)), 4) if out < 9 else None
+                if not cell or H.inside(hive, (cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5), MINOR_PAD):
+                    cell = nav.nearest_ground(w, x, z, y_ref=q[1], radius=6)
+            except Exception:
+                cell = None
+            if cell and not H.inside(hive, (cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5), MINOR_PAD):
+                spot = [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]
+                cache[hive["id"]] = spot
+                return list(spot)
     return q
 
 

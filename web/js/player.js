@@ -1,7 +1,7 @@
 // First-person player: movement, look, targeting, breaking and placing blocks, interaction,
 // combat and the viewmodel (arm and held item).
 import * as THREE from 'three';
-import { moveEntity, collides, hasGround, inLiquid, onClimbable, W_HALF, STAND_H } from './physics.js';
+import { moveEntity, collides, hasGround, inLiquid, onClimbable, beltUnder, W_HALF, STAND_H } from './physics.js';
 import { T } from './shapes.js';
 import { clamp, lerp, hexToRgb } from './util.js';
 import { makeItemMesh } from './models.js';
@@ -17,6 +17,7 @@ const DEVICE_REACH = 7;      // m: how far off the body of a hive's machine answ
 // blocks the server lets you place where you stand (sentient/sim/session.py place_block)
 const NO_BODY_CHECK = new Set(['carpet', 'layer', 'torch', 'sign', 'painting', 'banner', 'door']);
 const INTERACTIVE_SHAPES = new Set(['door', 'gate', 'floodgate', 'bed', 'chest', 'chair', 'pew', 'sofa', 'stool', 'bench', 'toilet', 'bathtub', 'sign', 'gravestone', 'painting']);
+const HANDS_ON = new Set(['hollow_device', 'android', 'plant']);
 const INTERACTIVE_FURN = new Set(['seat', 'storage', 'wardrobe', 'bed', 'bookshelf', 'lectern', 'water_source', 'sink', 'toilet', 'bath', 'keg', 'terminal', 'vendor', 'register', 'training', 'grave', 'art', 'altar']);
 // what in the hand leads someone on a chain: the NPC Collar, and the Hollow's tow tether - which works exactly like it
 // (the server's COLLAR_KEYS)
@@ -219,6 +220,8 @@ export class Player {
         const out = nx * lk.ux + nz * lk.uz;
         if (out > 0) { nx -= lk.ux * out * lk.k; nz -= lk.uz * out * lk.k; this.vel[0] = nx; this.vel[2] = nz; }
       }
+      const belt = this.onGround ? beltUnder(world, this.pos) || (g.androids && g.androids.carry ? g.androids.carry(this.pos) : null) : null;      // (a conveyor carries whoever stands on it)
+      if (belt) { nx += belt[0]; nz += belt[1]; }
       // sub-steps keep fast movement from tunnelling
       const steps = Math.max(1, Math.ceil(Math.hypot(nx, this.vel[1], nz) * dt / 0.3));
       let res = null;
@@ -231,6 +234,7 @@ export class Player {
       const wasGround = this.onGround;
       this.pos = res.pos;
       this.vel = res.vel;
+      if (belt) { if (this.vel[0]) this.vel[0] -= belt[0]; if (this.vel[2]) this.vel[2] -= belt[1]; }
       this.onGround = res.onGround;
       // falling distance for damage
       if (!this.onGround && !liquid && !climb) {
@@ -483,7 +487,7 @@ export class Player {
       // a head in your hands: set down where you point (into the machine you point at) - or, at nothing, its window
       if (!onlyInteract && g.androids && g.androids.useHeld(this, held, t)) { this.swing = 0.5; return; }
       if (t && (!sneaking || onlyInteract) && this._interactive(t)) {
-        g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point });
+        g.link.send({ t: 'use_block', x: t.x, y: t.y, z: t.z, face: t.face, hit: t.point, sneak: sneaking });
         this.swing = 0.5;
         return;
       }
@@ -501,7 +505,7 @@ export class Player {
         return;
       }
       if (held) {
-        const m = { t: 'use' };
+        const m = { t: 'use', sneak: sneaking };
         if (t) Object.assign(m, { x: t.x, y: t.y, z: t.z, face: t.face });
         g.link.send(m);
         this.swing = 0.5;
@@ -709,15 +713,15 @@ export class Player {
   _interactive(t) {
     const b = this.game.reg.blocks[t.id];
     if (!b) return false;
-    if (b.station || b.container) return true;
+    if (b.station || b.container || b.use) return true;            // (use: a furnishing of the kit, sentient/sim/kituse.py)
     if (INTERACTIVE_SHAPES.has(b.shape)) return true;
     if (b.furniture && INTERACTIVE_FURN.has(b.furniture)) return true;
     if (b.shape === 'crop' && (t.meta & 7) >= 7) return true;
     if (b.name === 'statue' || b.name === 'well' || b.name === 'fountain') return true;
     if (b.name === 'display_stand') return true;        // the NPC Display Stand: its settings panel (displaymenu.js)
     if (b.name === 'breeder') return true;              // the Breeder machine: its control panel (breedermenu.js)
-    if (b.tags && b.tags.includes('hollow_device')) return true;   // a device of the Hollow: its panel (hollow/devpanel.js)
-    return false;
+    // a device of the Hollow: its panel (hollow/devpanel.js);  whatever androids are put into, whatever shape it has;  a works' own machines, belts and red buttons (android/plant)
+    return !!b.tags && b.tags.some((k) => HANDS_ON.has(k));
   }
 
   _breakTime(b, hd) {
@@ -779,6 +783,15 @@ export class Player {
       ey += Math.sin(this.bobPhase * 2) * 0.045 * amt;
       roll += Math.sin(this.bobPhase) * 0.006 * amt;
     }
+    // talking with somebody (panels.js NPCMenu): the eyes go to their face, which is framed above the window for as long as it is open
+    let near = 0;
+    if (this.focus && !this.sleeping && !this.dead) {
+      const e = this.game.entities.map.get(this.focus), S = e && e.model && e.model.sight ? e.model.sight() : null;
+      if (S) {
+        const H = clamp(S.at.y - e.obj.position.y, 0.45, 2.4), dx = S.at.x - ex, dy = S.at.y - 0.46 * H - ey, dz = S.at.z - ez, d = Math.hypot(dx, dz), k = 1 - Math.exp(-dt * 7);
+        if (d > 0.3) { this.yaw += (((Math.atan2(-dx, -dz) - this.yaw) % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) * k - Math.PI * k; this.pitch += (clamp(Math.atan2(dy, d), -1.2, 1.2) - this.pitch) * k; yaw = this.yaw; pitch = this.pitch; near = 2 * Math.atan((0.84 * H) / Math.hypot(d, dy)) * 180 / Math.PI; }
+      }
+    }
     const hud = this.game.hud || {};
     if (hud.bac > 0.05) { roll += Math.sin(performance.now() / 900) * hud.bac * 0.6; pitch += Math.sin(performance.now() / 1300) * hud.bac * 0.3; }
     cam.position.set(ex, ey, ez);
@@ -800,7 +813,8 @@ export class Player {
     const hw = this.heldItem();
     const adsZoom = hw && hw.w && hw.w.st ? (hw.w.st.zoom || 1.25) : 1;
     if (this.wvm && this.wvm.adsF > 0.01) fov /= 1 + (adsZoom - 1) * this.wvm.adsF;
-    this.fovCur = lerp(this.fovCur || fov, fov, 1 - Math.exp(-dt * 10));
+    if (near) fov = clamp(near, 14, fov);
+    this.fovCur = lerp(this.fovCur || fov, fov, 1 - Math.exp(-dt * (near ? 6 : 10)));
     if (Math.abs(cam.fov - this.fovCur) > 0.01) { cam.fov = this.fovCur; cam.updateProjectionMatrix(); }
     // viewmodel
     const held = this.heldItem();
@@ -813,7 +827,7 @@ export class Player {
       this.wvm.update({ dt, moving: Math.hypot(this.vel[0], this.vel[2]) > 0.5 && this.onGround, sprint: this.sprint, crouch: this.crouch,
         ads: this.ads, drawn: this.drawn !== false, lookDX: ld[0], lookDY: ld[1], bobPhase: this.bobPhase, pitch: this.pitch });
     }
-    const key = held && !arsenal ? held.k + (held.col || '') + (held.look ? held.look + (held.body || '') + (held.rig || '') : '') : null;
+    const key = held && !arsenal ? held.k + (held.col || '') + (held.v || '') + (held.look ? held.look + (held.body || '') + (held.rig || '') : '') : null;
     if (key !== this.heldKey) {
       this.heldKey = key;
       if (this.heldOwn) { this.heldOwn.dispose(); this.heldOwn = null; }
@@ -823,7 +837,9 @@ export class Player {
       else if (held) {
         const m = makeItemMesh(held, 0.22);
         const d = this.game.reg.items[held.k];
-        if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
+        if (m.userData.light) { m.scale.setScalar(1.5); m.rotation.set(0.2, Math.PI + 0.62, 0); m.position.set(0.02, 0.1, -0.08); }      // (a machine somebody is put into)
+        else if (d && d.block && d.sprite && d.sprite.t === 'block' && m.userData.free) { m.scale.setScalar(0.95); m.rotation.set(0.22, Math.PI + 0.6, 0); m.position.set(0, 0.05, -0.05); }      // (a furnishing: its front to you)
+        else if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
         else { m.rotation.set(-0.1, -1.35, -0.55); m.position.set(0.0, 0.07, -0.06); }
         this.heldRoot.add(m);
       }
@@ -841,9 +857,9 @@ export class Player {
     if (drop > 0) { this.arm.position.y -= drop * 0.55; this.arm.rotation.x += drop * 0.6; }
     this.vmRoot.visible = !this.sleeping && !this.dead && drop < 0.999 && !this.sitting;
     const L = this.game.world.lightAt(this.pos[0], this.pos[1] + 1.2, this.pos[2]);
-    const day = this.game.env ? this.game.env.daylight : 1;
-    const lf = clamp(Math.max(Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)), 0.08, 1.05);
-    if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf);
+    const day = this.game.env ? this.game.env.daylight : 1, ga = this.game.androids;
+    const sb = [Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)], lf = clamp(Math.max(...(ga && ga.glow ? ga.glow(this.pos[0], this.pos[1] + 1.2, this.pos[2], ...sb) : sb)), 0.08, 1.05);
+    if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf); const thing = this.heldRoot.children[0]; if (thing && thing.userData.light) thing.userData.light(lf, lf > Math.pow(L[0] / 15, 1.6) * (0.15 + day) + 0.02 ? 0.7 : 0.1);
     this.vmScene.children[0].intensity = 0.25 + lf * 0.6;
     this.vmScene.children[1].intensity = lf * 0.6;
   }

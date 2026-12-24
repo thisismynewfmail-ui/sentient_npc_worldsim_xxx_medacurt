@@ -7,17 +7,17 @@
 // normally and lit by the light where they started, and glowing ones (embers, fireflies) added on top. Nothing is
 // allocated per frame. Shown while Settings > Graphics "Weather particles" and "Ambient particles" are both on.
 import * as THREE from 'three';
-import { EK, EMIT_STRIDE } from './emitters.js';
+import { EK, EMIT_STRIDE, kindOf } from './emitters.js';
 import { BIOME_ID } from './biomes.js';
 import { clamp } from './util.js';
 
 const MAX_SOFT = 1400, MAX_GLOW = 320;
-const LEAF = 0, PETAL = 1, STEAM = 2, SMOKE = 3, EMBER = 4, FIREFLY = 5;
-const SPRITE = [0, 1, 2, 2, 3, 3];          // atlas cell per kind: leaf, petal, puff, glow dot
+const LEAF = 0, PETAL = 1, STEAM = 2, SMOKE = 3, EMBER = 4, FIREFLY = 5, DROP = 6;
+const SPRITE = [0, 1, 2, 2, 3, 3, 2];          // atlas cell per kind: leaf, petal, puff, glow dot
 const F = 24;                                // floats per particle in the pool
 
 // how far away an emitter kind still gives off particles (blocks) and how many per second
-const RANGE = { [EK.cup]: 16, [EK.kitchen]: 20, [EK.chimney]: 80, [EK.campfire]: 60, [EK.brazier]: 28, [EK.maple]: 30, [EK.golden]: 30,
+const RANGE = { [EK.cup]: 16, [EK.kitchen]: 20, [EK.chimney]: 80, [EK.campfire]: 60, [EK.brazier]: 28, [EK.fountain]: 34, [EK.maple]: 30, [EK.golden]: 30,
   [EK.autumn]: 30, [EK.blossom]: 30, [EK.deciduous]: 26 };
 const COLORS = {
   [EK.maple]: [[0.86, 0.22, 0.1], [0.94, 0.42, 0.12], [0.76, 0.14, 0.09], [0.96, 0.56, 0.16]],
@@ -187,7 +187,7 @@ export class Particles {
       if (!c || !c.emit) continue;
       const e = c.emit;
       for (let i = 0; i < e.length; i += EMIT_STRIDE) {
-        const kind = e[i + 3];
+        const kind = kindOf(e[i + 3]);
         if (kind === EK.glow) continue;
         out[k] = c.cx * 16 + e[i]; out[k + 1] = e[i + 1]; out[k + 2] = c.cz * 16 + e[i + 2];
         out[k + 3] = kind; out[k + 4] = e[i + 4]; out[k + 5] = Math.random(); out[k + 6] = Math.random();
@@ -199,6 +199,7 @@ export class Particles {
 
   // env: { dt, cam, wind [x, z], windSpeed, daylight, night (0..1), season, temp, raining (0..1), density (0..1.5) }
   update(dt, cam, env) {
+    this._env = env;
     this.time += dt;
     const gs = (this.game.settings && this.game.settings.graphics) || {};
     const on = gs.weather_particles !== false && gs.ambient_particles !== false;
@@ -251,6 +252,7 @@ export class Particles {
         case EK.chimney: rate = 1.25 * smokeK; break;
         case EK.campfire: rate = 1.4; rate2 = d < 26 ? 3.0 : 0; break;
         case EK.brazier: rate2 = d < 26 ? 2.0 : 0; break;
+        case EK.fountain: rate = 26; break;
         case EK.maple: case EK.golden: case EK.autumn: rate = 0.08 * (1 + env.wind01 * 1.5); break;
         case EK.blossom: rate = 0.08 * spring * (1 + env.wind01 * 1.5); break;
         case EK.deciduous: rate = 0.05 * autumn * (1 + env.wind01 * 1.5); break;
@@ -271,6 +273,53 @@ export class Particles {
       this.fireflyAcc += dt * 10 * dens;
       while (this.fireflyAcc >= 1) { this.fireflyAcc -= 1; this._firefly(cam); }
     } else this.fireflyAcc = 0;
+    // over the machine blight it never stops coming down: ash, and now and then a spark up out of the ground
+    const bl = env.blight || 0;
+    if (bl > 0.05) {
+      this.ashAcc = (this.ashAcc || 0) + dt * 34 * bl * dens;
+      while (this.ashAcc >= 1) { this.ashAcc -= 1; this._ash(cam, env); if (Math.random() < 0.05 + 0.1 * env.night) this._spark(cam); }
+    }
+  }
+
+  _ash(cam, env) {
+    const pool = this.soft, r = Math.random, a = r() * 6.283, d = 2 + r() * 20, x = cam.x + Math.cos(a) * d, z = cam.z + Math.sin(a) * d, y = cam.y + 2 + r() * 11;
+    if (this.game.world.rainHeight(Math.floor(x), Math.floor(z)) > y) return;                          // (not under a roof)
+    const c0 = this.game.world.chunk(Math.floor(x) >> 4, Math.floor(z) >> 4); if (!c0 || !c0.biomes || r() > (BIOME_ID.volcanic === c0.biomes[((Math.floor(x) & 15) << 4) | (Math.floor(z) & 15)] ? 0.5 : c0.biomes[((Math.floor(x) & 15) << 4) | (Math.floor(z) & 15)] === BIOME_ID.wasteland ? 1 : 0.1)) return;
+    const o = pool.take(); if (o < 0) return; const p = pool.p, s = 0.05 + r() * 0.07, g = 0.24 + r() * 0.3, hot = r() < 0.1;
+    p[o + KIND] = LEAF; p[o + SEED] = r() * 100; p[o + AGE] = 0; p[o + X] = x; p[o + Y] = y; p[o + Z] = z; p[o + VX] = 0; p[o + VY] = -(0.3 + r() * 0.35); p[o + VZ] = 0; p[o + LIFE] = 20; p[o + S0] = s; p[o + S1] = s;
+    p[o + ROT] = r() * 6.28; p[o + ROTV] = (r() - 0.5) * 3; p[o + FLIP] = 1; p[o + HX] = 0; p[o + HZ] = 0; p[o + R] = hot ? 0.62 : g; p[o + G] = hot ? 0.3 : g * 0.94; p[o + B] = hot ? 0.16 : g * 0.9; p[o + A] = 0.9; p[o + GROUND] = this._ground(x, y, z); p[o + LIT] = this._light(x, y, z, env);
+  }
+  _spark(cam) {
+    const w = this.game.world, r = Math.random, a = r() * 6.283, d = 3 + r() * 16, x = Math.floor(cam.x + Math.cos(a) * d), z = Math.floor(cam.z + Math.sin(a) * d), y = w.rainHeight(x, z); if (y <= 0 || Math.abs(y - cam.y) > 14) return;
+    const c = w.chunk(x >> 4, z >> 4); if (!c || !c.biomes || c.biomes[((x & 15) << 4) | (z & 15)] !== BIOME_ID.wasteland) return; for (let i = 0; i < 3; i++) this._ember(x + 0.5, y, z + 0.5);
+  }
+  // a puff of something, all at once: 'steam', 'smoke', 'dust', or 'sparks'
+  puff(kind, x, y, z, n = 8) {
+    if (kind === 'sparks') { for (let i = 0; i < n * 1.5; i++) this._ember(x, y, z); return; }
+    const pool = this.soft, r = Math.random, lit = this._light(x, y + 1, z, this._env || { daylight: 1 }), dust = kind === 'dust', c = kind === 'steam' ? [0.97, 0.97, 0.98] : dust ? [0.62, 0.54, 0.44] : [0.4, 0.38, 0.37];
+    for (let i = 0; i < n; i++) {
+      const o = pool.take(); if (o < 0) return; const p = pool.p, a = r() * 6.283, v = dust ? 0.5 + r() * 0.8 : 0.1 + r() * 0.2;
+      p[o + KIND] = dust ? SMOKE : STEAM; p[o + SEED] = r() * 100; p[o + AGE] = 0; p[o + X] = x + (r() - 0.5) * 0.4; p[o + Y] = y + r() * 0.15; p[o + Z] = z + (r() - 0.5) * 0.4; p[o + VX] = Math.cos(a) * v; p[o + VZ] = Math.sin(a) * v; p[o + VY] = dust ? 0.35 : 0.5 + r() * 0.5;
+      p[o + LIFE] = (dust ? 0.7 : 1.4) + r() * 0.8; p[o + S0] = dust ? 0.14 : 0.12; p[o + S1] = dust ? 0.5 : 0.55; p[o + ROT] = r() * 6.28; p[o + ROTV] = (r() - 0.5) * 0.6; p[o + FLIP] = 1; p[o + HX] = 0; p[o + HZ] = 0; p[o + GROUND] = -999;
+      p[o + R] = c[0]; p[o + G] = c[1]; p[o + B] = c[2]; p[o + A] = 0.5; p[o + LIT] = lit;
+    }
+  }
+  // water thrown up: drops that fall back (k: how much of it), and for a whale's breath a column of mist
+  splash(x, y, z, k = 1, up = 3.4) {
+    const pool = this.soft, r = Math.random, lit = this._light(x, y + 1, z, this._env || { daylight: 1 });
+    for (let i = 0; i < 14 + 26 * k; i++) {
+      const o = pool.take(); if (o < 0) return; const p = pool.p, a = r() * 6.283, v = (0.4 + r() * 1.7) * Math.sqrt(k);
+      p[o + KIND] = DROP; p[o + SEED] = r() * 100; p[o + AGE] = 0; p[o + X] = x + Math.cos(a) * 0.3 * k; p[o + Y] = y; p[o + Z] = z + Math.sin(a) * 0.3 * k; p[o + VX] = Math.cos(a) * v; p[o + VZ] = Math.sin(a) * v; p[o + VY] = up * (0.4 + r() * 0.8);
+      p[o + LIFE] = 0.7 + r() * 0.6; p[o + S0] = 0.09 + r() * 0.1; p[o + S1] = 0.05; p[o + ROT] = r() * 6.28; p[o + ROTV] = 0; p[o + FLIP] = 1; p[o + HX] = 0; p[o + HZ] = 0; p[o + GROUND] = y; p[o + R] = 0.86; p[o + G] = 0.94; p[o + B] = 1; p[o + A] = 0.85; p[o + LIT] = lit;
+    }
+  }
+  blow(x, y, z, k = 1) {
+    this.splash(x, y, z, 0.35 * k, 6.5 * Math.sqrt(k)); const pool = this.soft, r = Math.random, lit = this._light(x, y + 1, z, this._env || { daylight: 1 });
+    for (let i = 0; i < 26 * k; i++) {
+      const o = pool.take(); if (o < 0) return; const p = pool.p;
+      p[o + KIND] = STEAM; p[o + SEED] = r() * 100; p[o + AGE] = 0; p[o + X] = x + (r() - 0.5) * 0.3; p[o + Y] = y + r() * 0.5; p[o + Z] = z + (r() - 0.5) * 0.3; p[o + VX] = 0; p[o + VZ] = 0; p[o + VY] = (2.2 + r() * 3.6) * Math.sqrt(k);
+      p[o + LIFE] = 1.4 + r() * 1.4; p[o + S0] = 0.3 * k; p[o + S1] = 1.3 * k; p[o + ROT] = r() * 6.28; p[o + ROTV] = 0; p[o + FLIP] = 1; p[o + HX] = 0; p[o + HZ] = 0; p[o + GROUND] = -999; p[o + R] = 0.95; p[o + G] = 0.98; p[o + B] = 1; p[o + A] = 0.5; p[o + LIT] = lit;
+    }
   }
 
   _light(x, y, z, env) {
@@ -290,7 +339,11 @@ export class Particles {
     p[o + ROT] = r() * 6.28;
     p[o + FLIP] = 1;
     p[o + HX] = 0; p[o + HZ] = 0; p[o + GROUND] = -999;
-    if (kind === EK.cup || kind === EK.kitchen) {
+    if (kind === EK.fountain) {                                // (up the middle, over, and down about a block out)
+      const a = r() * 6.283, v = 0.35 + r() * 0.75;
+      p[o + KIND] = DROP; p[o + X] = x; p[o + Y] = y + 1.25 + r() * 0.2; p[o + Z] = z; p[o + VX] = Math.cos(a) * v; p[o + VZ] = Math.sin(a) * v; p[o + VY] = 1.6 + r() * 1.5; p[o + LIFE] = 0.8 + r() * 0.45;
+      p[o + S0] = 0.05 + r() * 0.05; p[o + S1] = 0.04; p[o + ROTV] = 0; p[o + GROUND] = y + 0.02; p[o + R] = 0.84; p[o + G] = 0.94; p[o + B] = 1; p[o + A] = 0.8; p[o + LIT] = this._light(x, y + 1, z, env);
+    } else if (kind === EK.cup || kind === EK.kitchen) {
       const cup = kind === EK.cup;
       p[o + KIND] = STEAM;
       p[o + X] = x + (r() - 0.5) * (cup ? 0.1 : 0.5); p[o + Y] = y + (cup ? 0.3 : 1.02); p[o + Z] = z + (r() - 0.5) * (cup ? 0.1 : 0.5);
@@ -419,6 +472,8 @@ export class Particles {
         p[o + Y] += p[o + VY] * dt;
         p[o + VY] = Math.max(0.35, p[o + VY] * (1 - 0.18 * dt));
         p[o + ROT] += p[o + ROTV] * dt;
+      } else if (kind === DROP) {
+        p[o + VY] -= 9.8 * dt; p[o + X] += p[o + VX] * dt; p[o + Y] += p[o + VY] * dt; p[o + Z] += p[o + VZ] * dt; if (p[o + VY] < 0 && p[o + Y] < p[o + GROUND]) { pool.kill(o); continue; }
       } else if (kind === EMBER) {
         p[o + X] += (p[o + VX] + Math.sin(age * 9 + sd) * 0.4 + wx * 0.2) * dt;
         p[o + Z] += (p[o + VZ] + Math.cos(age * 8 + sd) * 0.4 + wz * 0.2) * dt;

@@ -113,12 +113,14 @@ export function tube(pts, r0, r1 = r0, o = {}) {
   g.setIndex(idx);
   return g;
 }
-// one geometry from many (position, normal, uv; the parts disposed)
+// one geometry from many (position, normal, uv - and a pad's tissue, aP, where any part has it: 0 on the others, so a pad
+// stays hide and tendon whatever it is merged with; the parts disposed)
 export function merge(list) {
   list = list.filter(Boolean);
   let nv = 0, ni = 0;
   for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
   const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
+  const tis = list.some((g) => g.attributes.aP) ? new Float32Array(nv) : null;
   const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   let vo = 0, io = 0;
   for (const g of list) {
@@ -126,6 +128,7 @@ export function merge(list) {
     pos.set(p.array, vo * 3);
     if (n) nor.set(n.array, vo * 3);
     if (u) uv.set(u.array, vo * 2);
+    if (tis && g.attributes.aP) tis.set(g.attributes.aP.array, vo);
     if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo; io += a.length; }
     else { for (let i = 0; i < p.count; i++) idx[io + i] = vo + i; io += p.count; }
     vo += p.count;
@@ -135,6 +138,7 @@ export function merge(list) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (tis) g.setAttribute('aP', new THREE.BufferAttribute(tis, 1));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeBoundingSphere();
   return g;
@@ -154,13 +158,15 @@ export const ell = (c, r, pol, az) => [c[0] + r[0] * Math.sin(pol) * Math.cos(az
 //   aW  how much the vertex moves in a deformation: 1 on a free membrane, 0 at a seam, a pinch or a root
 //   aR  across a tube's section, -1 inner .. +1 outer (the fluid's bands); the radial fraction of a sac
 //   aK  a whole number: a rib's, a vertebra's, a plate's or a strand's index (per-piece phases, rigid skinning)
+// and on what the hive seats or lays a captive on, one more, read by every lit material:
+//   aP  a pad's own tissue: a TISSUE's code + how taut it is there (0 .. 0.99); 0, or none: no pad
 // o.q is the quality (1 near; a kind's far part asks 0.45): counts become max(least, round(n * q)). mergeX joins parts
-// that carry custom attributes (merge, above, keeps only position, normal and uv).
+// that carry custom attributes (merge, above, keeps only position, normal, uv and aP).
 
 const clampI = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const qn = (n, q, least = 3) => Math.max(least, Math.round(n * (q === undefined ? 1 : q)));
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-const ATTRS = ['aT', 'aW', 'aR', 'aK'];
+const ATTRS = ['aT', 'aW', 'aR', 'aK', 'aP'];
 // flat arrays a generator fills, made into one indexed geometry
 function acc(...extra) { const a = { pos: [], nor: [], uv: [], idx: [] }; for (const k of extra) a[k] = []; return a; }
 function toGeo(a, compact = false) {
@@ -197,7 +203,7 @@ export function withAttr(g, name, value) {
   if (!g.attributes[name]) g.setAttribute(name, new THREE.Float32BufferAttribute(new Float32Array(n).fill(value), 1));
   return g;
 }
-// one geometry from many, keeping each of aT aW aR aK that any of them has (0 where one lacks it); the parts disposed
+// one geometry from many, keeping each of aT aW aR aK aP that any of them has (0 where one lacks it); the parts disposed
 export function mergeX(list) {
   list = list.filter(Boolean);
   let nv = 0, ni = 0;
@@ -753,14 +759,14 @@ export function lamp(o = {}) {
 }
 // The Throatways' transit car (audit A4; errata 5.3, 6.31): a carrier in the trachea - an opaque ribbed chitin hull,
 // round in section so its hatch can slide round it, blunt at both ends with a thick sealing ring near each (a pneumatic
-// carrier's), two bone runners under it for the cradle, and inside a ribbed floor and a low padded seat where she sits
-// upright, her knees up. No seam splits and nothing of it is clear. It is sized from the people it carries (person.js's
+// carrier's), two bone runners under it for the cradle, and inside a ribbed floor and a low seat, hide on ribs, where she
+// sits upright, her knees up. No seam splits and nothing of it is clear. It is sized from the people it carries (person.js's
 // figures, measured): the tallest captive (1.85 m) sitting upright reaches 1.30 m above the seat, 1.46 m with a top bun,
 // her hanging arms 0.45 m to each side - the cabin keeps 3 cm round every captive of 1.50 - 1.85 m (the test seats them).
 // Frame: along z, the nose at -z; x 0 and y dims.axis[1] its axis; y 0 its belly line (the runners and ribs dip 3 cm
 // under it). Returns {shell (the hull, its right side (+x) open where the hatch closes), hatch (the panel over the
 // opening, built round the car's axis: put it at dims.axis and turn its rotation.z from 0 to dims.slide to open - it
-// slides up round the hull over the roof), pad (the seat's cushions), frame (bone: the opening's frame, the hatch's two
+// slides up round the hull over the roof), pad (the seat's hides), frame (bone: the opening's frame, the hatch's two
 // rails, the floor, the runners, the seat's tray and struts), dims {R (the cabin's radius), len, axis, seat ([x, y, z,
 // yaw]: her origin, facing -z), floor (the floor's top), opening {z: [z0, z1], y: [y0, y1]}, slide, passR (the farthest
 // any part reaches from the axis, the hatch slid open too: what a tube or an iris must clear)}}
@@ -873,14 +879,253 @@ export function iris(o = {}) {
     sweep(pathArc([0, 0, 0], R * 1.12, 0, TAU, 36), th * 0.9, { closed: true, radial: 5, nseg: qn(48, q, 16), q })]);
   return { blade: toGeo(a), ring };
 }
+// ------------------------------------------------------------------------------------------------- the pads
+// What the hive seats or lays a captive on it has grown: a hide - a veined membrane - drawn taut over rigid ribs, its
+// edges curving in from rib to rib and bound in tendon, tendons strained across it. Never a cushion, a quilt or a pillow;
+// and never a sling: it lies flat over its ribs or falls away at its sides and closes round nobody (audit A3). A pad
+// carries its own tissue in aP, so the lit shader draws its hide as hide and its tendon as tendon (bmat.js PADS: matte,
+// in dark bone, amber and ichor) in whatever lit material its machine gives it, and through every merge (a far part may
+// join it to the bone). aP is the tissue's code here + how taut it is (0 .. 0.99; the codes stand half a step inside the
+// two numbers the shader tells a tissue by, so a pixel at an edge never takes one for another): a hide is taut where it
+// crosses a rib, the rib showing through it, and slack between two. The ribs are the machine's bone, drawn with it; a pad
+// that gives under her carries its own, of horn (ribsUnder's `horn`), dark, worn pale where the hide lies on it.
+export const TISSUE = Object.freeze({ hide: 2.5, tendon: 4.5, horn: 6.5 });
+// a hide over `ribs`: lines of points, each a rib's axis from one side of the pad to the other, all the same way, in
+// their order along the pad (two at least; draw the ribs themselves with ribsUnder). o: r (the ribs' radius under it: a
+// number, or (k) => m), out (the way the pad faces), cover (the share of each rib it reaches over: a number, or (f) =>
+// share, f 0..1 along the pad), across (its columns, as shares of its half width from -1 to 1: more of them for ribs
+// moulded to who lies on it - ribsUnder's rings are the same), under ((x, z) => the height no part of the hide itself
+// rises over), sag (how deep it sinks between two ribs, as a share of their distance, or (x, z) => share), scallop (how far
+// its edges curve in between two ribs, as a share of its half width), wrap ([first, last]: true rolls it over that rib and
+// ends it underneath), straps (tendons strained along it: places across it, -1 .. 1, or [place at the first rib, at the
+// last]), tie ([the rail along its first side, the one along its other]: lines of points as the ribs' first and last
+// points run; ligaments hold the hide's edge to them in the windows between the ribs), seed, q. It lies HIDE over a rib
+// (a little more where it bends down steeply past one, so that no rib comes through it), a tendon TENDON over that. aT
+// along the pad, aW how free the hide is (0 on a rib), aK the span's index
+export const HIDE = 0.0015, TENDON = 0.006;
+const ROLL = 1.18;                                       // the radius, in ribs', of a hide's few rows rolled round an end rib (their chords clear it)
+// the columns of a hide across its ribs (shares of its half width): o.across, or four near and three far
+const columnsOf = (o, hero) => {
+  const w = Array.isArray(o.across) ? o.across.slice(0, 64).map((x) => clamp(num(x, 0), -1, 1)).sort((a, b) => a - b) : [];
+  return w.length > 1 && w[0] < w[w.length - 1] ? w : hero ? [-1, -0.45, 0.45, 1] : [-1, 0, 1];
+};
+// how far down its sinking a hide is at the fraction f from one rib to the next (0 on both, 1 between), and its slope: a
+// skin strained over ribs, hollow between them and ridged where one stands under it (never the other way: that is a quilt)
+const belly = (f) => 1 - Math.abs(2 * f - 1) ** 1.7, bellySlope = (f) => 3.4 * Math.sign(1 - 2 * f) * Math.abs(1 - 2 * f) ** 0.7;
+export function hide(ribs, o = {}) {
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), rnd = seeded(num(o.seed, 7)), out = V3(fin3(o.out, [0, 1, 0]));
+  if (out.lengthSq() < 1e-8) out.set(0, 1, 0);
+  out.normalize();
+  const lines = (Array.isArray(ribs) ? ribs : []).slice(0, 64).map(solidPath);
+  while (lines.length < 2) lines.push([[0, 0, lines.length * 1e-3], [1e-3, 0, lines.length * 1e-3]]);
+  const C = lines.map((l) => new THREE.CatmullRomCurve3(l.map(V3), false, 'centripetal')), n = C.length, len = C.map((c) => c.getLength());
+  const rOf = (k) => (typeof o.r === 'function' ? pos(o.r(k), 0.012) : pos(o.r, 0.012)) + HIDE;
+  const half = (k) => 0.5 * clamp(num(typeof o.cover === 'function' ? o.cover(k / (n - 1)) : o.cover, 0.78), 0.05, 1);
+  const sagAt = typeof o.sag === 'function' ? o.sag : null, sagK = sagAt ? 0.13 : clamp(num(o.sag, 0.13), 0, 0.5), under = typeof o.under === 'function' ? o.under : null;
+  const scK = clamp(num(o.scallop, 0.2), 0, 0.7), wrap = Array.isArray(o.wrap) ? o.wrap : [false, false];
+  const P = new THREE.Vector3(), N = new THREE.Vector3(), D = new THREE.Vector3(), P2 = new THREE.Vector3(), N2 = new THREE.Vector3(), D2 = new THREE.Vector3(), Q = new THREE.Vector3(), mid = new THREE.Vector3();
+  const t1 = new THREE.Vector3(), t2 = new THREE.Vector3(), t3 = new THREE.Vector3(), a = acc('aT', 'aW', 'aK', 'aP');
+  // each span between two ribs: how deep it sinks, how far each edge curves in, and where the hide leaves the one rib and
+  // meets the next (fractions of the way)
+  const span = [];
+  for (let k = 0; k + 1 < n; k++) {
+    const pitch = Math.max(1e-6, C[k].getPointAt(0.5, t1).distanceTo(C[k + 1].getPointAt(0.5, t2))), leave = (r) => clamp(1.15 * r / pitch, 0.05, 0.3);
+    span.push([0.85 + 0.3 * rnd(), scK * (0.65 + 0.7 * rnd()), scK * (0.65 + 0.7 * rnd()), leave(rOf(k)), 1 - leave(rOf(k + 1))]);
+  }
+  const put = (p, nn, u, v, t, w, k, tissue, taut) => {
+    nn.normalize();
+    a.pos.push(p.x, p.y, p.z); a.nor.push(nn.x, nn.y, nn.z); a.uv.push(u, v); a.aT.push(clamp(t)); a.aW.push(clamp(w)); a.aK.push(k); a.aP.push(tissue + 0.99 * clamp(taut));
+  };
+  // the grid of (rows x cols) vertices from `base`, every triangle wound with its own vertices' normals
+  const weave = (base, rows, cols) => {
+    const at = (arr, v, to) => to.set(arr[v * 3], arr[v * 3 + 1], arr[v * 3 + 2]);
+    const tri = (i, j, k) => {
+      at(a.pos, i, t3); at(a.pos, j, t1).sub(t3); at(a.pos, k, t2).sub(t3); t1.cross(t2);
+      const up = t1.dot(t2.set(a.nor[i * 3] + a.nor[j * 3] + a.nor[k * 3], a.nor[i * 3 + 1] + a.nor[j * 3 + 1] + a.nor[k * 3 + 1], a.nor[i * 3 + 2] + a.nor[j * 3 + 2] + a.nor[k * 3 + 2]));
+      if (up >= 0) a.idx.push(i, j, k); else a.idx.push(i, k, j);
+    };
+    for (let i = 0; i + 1 < rows; i++) for (let j = 0; j + 1 < cols; j++) { const v = base + i * cols + j, w = v + cols; tri(v, v + 1, w); tri(w, v + 1, w + 1); }
+  };
+  // rib k at the fraction t of its length: its axis there (p), the way the pad faces (nn), the way on along the pad (d)
+  const rib = (k, t, p, nn, d) => {
+    C[Math.min(n - 1, k + 1)].getPointAt(t, d).sub(C[Math.max(0, k - 1)].getPointAt(t, t1));
+    C[k].getPointAt(Math.min(1, t + 0.03), t2).sub(C[k].getPointAt(Math.max(0, t - 0.03), t1));
+    nn.crossVectors(d, t2);
+    if (nn.lengthSq() < 1e-18) nn.copy(out); else nn.normalize();
+    if (nn.dot(out) < 0) nn.negate();
+    d.addScaledVector(nn, -d.dot(nn));
+    if (d.lengthSq() < 1e-18) d.crossVectors(nn, t2);
+    d.normalize();
+    C[k].getPointAt(t, p);
+  };
+  // the rows along the pad: [rib, the fraction on to the next, the angle rolled past an end rib, which end]
+  const W = columnsOf(o, hero), nc = W.length, roll = hero ? [1.15, 2.3] : [1.5], rows = [];
+  if (wrap[0]) for (let i = roll.length - 1; i >= 0; i--) rows.push([0, 0, roll[i], -1]);
+  const first = rows.length;                                             // (rib k's own row: first + k * per)
+  for (let k = 0; k + 1 < n; k++) for (const f of hero ? [0, span[k][3], 0.5, span[k][4]] : [0, 0.5]) rows.push([k, f, 0, 0]);
+  const per = hero ? 4 : 2;
+  rows.push([n - 1, 0, 0, 0]);
+  if (wrap[1]) for (const ang of roll) rows.push([n - 1, 0, ang, 1]);
+  rows.forEach(([k, f, ang, end]) => {
+    const b = belly(f), sp = span[Math.min(k, n - 2)], h = half(k) + (half(Math.min(n - 1, k + 1)) - half(k)) * f;
+    for (const w of W) {
+      // (its edge curves in, the columns inside it less and less: they stay in line over the ribs)
+      const sc = w < 0 ? sp[1] : sp[2], t = 0.5 + w * h * (1 - (end ? 0.08 * ang : sc * b) * Math.abs(w) ** Math.min(2, 1 / Math.max(0.1, sc) - 1)), give = 1 - 0.4 * w ** 4;
+      rib(k, t, P, N, D);
+      if (end) {                                                        // rolled over the end rib, away from the pad and under it
+        N.multiplyScalar(Math.cos(ang)).addScaledVector(D, end * Math.sin(ang));
+        P.addScaledVector(N, rOf(k) * ROLL);
+      } else {
+        P.addScaledVector(N, rOf(k));
+        if (f > 0) {
+          rib(k + 1, t, P2, N2, D2);
+          P2.addScaledVector(N2, rOf(k + 1));
+          D.subVectors(P2, P);
+          const pitch = Math.max(1e-6, D.length());
+          P.addScaledVector(D, f); N.lerp(N2, f).normalize();
+          const deep = sp[0] * (sagAt ? clamp(num(sagAt(P.x, P.z), 0.13), 0, 0.5) : sagK);
+          P.addScaledVector(N, -deep * pitch * b * give);
+          N.addScaledVector(D, deep * bellySlope(f) * give / pitch).normalize();
+        }
+        if (under) P.y = Math.min(P.y, num(under(P.x, P.z), P.y) - 0.003 * b);
+      }
+      a.pos.push(P.x, P.y, P.z); a.nor.push(N.x, N.y, N.z);             // (u across from the middle, v along: both in metres)
+      a.uv.push((t - 0.5) * len[k], 0); a.aT.push(0); a.aW.push(clamp(b * (1 - w * w))); a.aK.push(Math.min(k, n - 2)); a.aP.push(TISSUE.hide + 0.99 * clamp(end ? 0.8 : (1 - b * give) ** 2));
+    }
+  });
+  // over each rib the hide stands off as far as it must for its straight way down to the next row, on either side, to touch
+  // the rib and not cut it (the tangent from that row's point to the rib's round), and where the rib bends, for its way
+  // from column to column (a mitre)
+  const off = [];
+  for (let k = 0; k < n; k++) {
+    const i = first + k * per, r = rOf(k), rc = r;
+    off.push(r);
+    for (let j = 0; j < nc; j++) {
+      const v = (i * nc + j) * 3;
+      rib(k, 0.5 + W[j] * half(k), P, N, D);
+      let R = r;
+      for (const e of [-1, 1]) {
+        if (i + e < 0 || i + e >= rows.length) continue;
+        t1.fromArray(a.pos, v + e * nc * 3).sub(P);
+        const y = t1.dot(N), x = Math.abs(t1.dot(D)), rho = Math.hypot(x, y);
+        if (rho > rc) R = Math.max(R, rc / Math.max(0.55, Math.cos(Math.max(0, Math.atan2(x, y) - Math.acos(rc / rho)))));
+      }
+      for (const e of [-1, 1]) {
+        if (j + e < 0 || j + e >= nc) continue;
+        const lean = N.dot(C[k].getPointAt(0.5 + W[j + e] * half(k), t1).sub(P).normalize());
+        R = Math.max(R, rc / Math.max(0.55, Math.sqrt(Math.max(0, 1 - lean * lean))));
+      }
+      if (under) R = Math.min(R, r + 0.0004);
+      off[k] = Math.max(off[k], R);
+      P.addScaledVector(N, R);
+      if (under) P.y = Math.min(P.y, num(under(P.x, P.z), P.y));
+      P.toArray(a.pos, v);
+    }
+  }
+  // how far along it each row is (the way its two edges' middle goes): v and aT
+  const along = [];
+  let v = 0, base = 0;
+  for (let i = 0; i < rows.length; i++) {
+    mid.fromArray(a.pos, i * nc * 3).add(t1.fromArray(a.pos, (i * nc + nc - 1) * 3)).multiplyScalar(0.5);
+    if (i > 0) v += mid.distanceTo(Q);
+    Q.copy(mid); along.push(v);
+  }
+  const L = Math.max(1e-6, v);
+  for (let i = 0; i < rows.length; i++) for (let j = 0; j < nc; j++) { const x = i * nc + j; a.uv[x * 2 + 1] = along[i]; a.aT[x] = along[i] / L; }
+  weave(0, rows.length, nc);
+  if (hero) {
+    // the rim: a tendon bound into each edge, from rib to rib
+    const edge = (i, s) => (i * nc + (s ? nc - 1 : 0)) * 3;
+    for (let s = 0; s < 2; s++) {
+      base = a.pos.length / 3;
+      for (let i = 0; i < rows.length; i++) {
+        const E = P2.fromArray(a.pos, edge(i, s)), En = N2.fromArray(a.nor, edge(i, s)), taut = 1 - belly(rows[i][1]) * 0.8;
+        D.fromArray(a.pos, edge(i, s) + (s ? -3 : 3)).sub(E).negate(); D.addScaledVector(En, -D.dot(En)).normalize();
+        put(P.copy(E).addScaledVector(D, -0.006).addScaledVector(En, 0.001), N.copy(En), 0, along[i], along[i] / L, 0, 0, TISSUE.tendon, taut);
+        put(P.copy(E).addScaledVector(D, 0.005).addScaledVector(En, -0.004), N.copy(D).addScaledVector(En, 0.25), 0.011, along[i], along[i] / L, 0, 0, TISSUE.tendon, taut * 0.6);
+      }
+      weave(base, rows.length, 2);
+    }
+    // the tendons strained along it, from rib to rib over the sinking hide: narrow between two ribs, spread on each
+    for (const st of Array.isArray(o.straps) ? o.straps : []) {
+      const w0 = num(Array.isArray(st) ? st[0] : st, 0), w1 = num(Array.isArray(st) ? st[1] : st, w0), hw = 0.0085 * (0.9 + 0.3 * rnd());
+      const list = [], place = [];
+      for (let k = 0; k < n; k++) place.push(0.5 + clamp(w0 + (w1 - w0) * k / (n - 1) + 0.07 * (rnd() - 0.5), -0.94, 0.94) * half(k));
+      if (wrap[0]) list.push([0, 0, roll[1], -1], [0, 0, roll[0], -1]);
+      for (let k = 0; k < n; k++) { list.push([k, 0, 0, 0]); if (k + 1 < n) list.push([k, 0.5, 0, 0]); }
+      if (wrap[1]) list.push([n - 1, 0, roll[0], 1], [n - 1, 0, roll[1], 1]);
+      base = a.pos.length / 3; v = 0;
+      list.forEach(([k, f, ang, end], i) => {
+        const t = place[k];
+        rib(k, t, P, N, D);
+        C[k].getPointAt(Math.min(1, t + 0.02), t2).sub(C[k].getPointAt(Math.max(0, t - 0.02), t1)).normalize(); D2.copy(t2);
+        if (end) N.multiplyScalar(Math.cos(ang)).addScaledVector(D, end * Math.sin(ang));
+        P.addScaledVector(N, (end ? rOf(k) * ROLL : off[k]) + 0.0005);
+        if (f > 0) {                                                    // (halfway: drawn straight, sinking a little toward the hide)
+          rib(k + 1, place[k + 1], P2, N2, t3);
+          P2.addScaledVector(N2, off[k + 1] + 0.0005);
+          const pitch = P.distanceTo(P2);
+          P.lerp(P2, 0.5); N.add(N2).normalize(); P.addScaledVector(N, -sagK * 0.25 * pitch);
+        }
+        if (under) P.y = Math.min(P.y, num(under(P.x, P.z), P.y) + 0.0005);
+        if (i > 0) v += P.distanceTo(Q);
+        Q.copy(P);
+        const wd = hw * (f > 0 ? 0.5 : end ? 0.8 : 1), up = f > 0 ? 0.6 : 1;
+        for (const e of [-1, 0, 1]) put(P2.copy(P).addScaledVector(D2, e * wd).addScaledVector(N, e ? 0 : (TENDON - 0.0005) * up), N2.copy(N).addScaledVector(D2, e * 0.9), e * hw + 0.02, v, (k + f) / (n - 1), 0, 0, TISSUE.tendon, (f > 0 ? 0.35 : 1) - (e ? 0.3 : 0));
+      });
+      weave(base, list.length, 3);
+    }
+    // the ligaments: in each window between two ribs, from the hollow of the hide's edge to the rail beside it
+    const tie = Array.isArray(o.tie) ? o.tie : [];
+    for (let s = 0; s < 2; s++) if (Array.isArray(tie[s])) {
+      const rail = new THREE.CatmullRomCurve3(solidPath(tie[s]).map(V3), false, 'centripetal');
+      for (let k = 0; k + 1 < n; k++) {
+        const E = Q.fromArray(a.pos, edge(first + k * per + 2, s)), x = (k + 0.5 + 0.3 * (rnd() - 0.5)) / (n - 1);
+        rail.getPointAt(clamp(x), P2);
+        D.subVectors(P2, E); const l = D.length(); if (l < 1e-4) continue;
+        N.copy(out).addScaledVector(D, -out.dot(D) / (l * l)); if (N.lengthSq() < 1e-8) N.copy(out); N.normalize();
+        D2.crossVectors(D, N).normalize();
+        base = a.pos.length / 3;
+        for (const [at, wd] of [[E, 0.0065], [P2, 0.003]]) for (const e of [-1, 1]) put(P.copy(at).addScaledVector(D2, e * wd), N2.copy(N), 0.01 + e * 0.008, at === E ? 0 : l, k / (n - 1), 0, k, TISSUE.tendon, at === E ? 0.7 : 0.4);
+        weave(base, 2, 2);
+      }
+    }
+  }
+  return toGeo(a);
+}
+// the rigid ribs under a hide: each line of `ribs` as a rib of bone thickest where the hide lies on it, its ends drawn
+// out to claws (so they hook over the rail they lie on), its rings where the hide's own columns cross it (so the hide
+// never cuts into it), each turning a little about itself on its way across, as a rib does (and so no long face of one is
+// ever edge-on to the eye all along it: a line of stray pixels through the hide, where a renderer's samples are coarse).
+// o: r (the radius under the hide, 0.012), cover and across (as hide's), tip (the share of r left at their ends, 0.2),
+// radial (their sides, 5), twist (rad end to end, 0.4), horn (true: of horn - TISSUE.horn - for a pad that gives), up (as
+// hide's out), q
+export function ribsUnder(ribs, o = {}) {
+  const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.012), tip = clamp(num(o.tip, 0.2), 0.02, 1), n = Array.isArray(ribs) ? ribs.length : 0, list = [];
+  const W = isHero(q) || o.across ? columnsOf(o, isHero(q)) : [];
+  for (let k = 0; k < n; k++) {
+    const h = 0.5 * clamp(num(typeof o.cover === 'function' ? o.cover(n > 1 ? k / (n - 1) : 0) : o.cover, 0.78), 0.05, 0.96);
+    const ts = W.length ? [0].concat(W.map((w) => 0.5 + w * h), 1) : [0, 0.5, 1], line = solidPath(ribs[k]);
+    const g = sweep(line, (t) => r * (Math.abs(t - 0.5) <= h ? 1 : 1 - (1 - tip) * (Math.abs(t - 0.5) - h) / Math.max(1e-6, 0.5 - h)), { ts, radial: clampI(num(o.radial, 5), 3, 12), q, up: Array.isArray(o.up) ? fin3(o.up, [0, 1, 0]) : undefined, aK: k, twist: num(o.twist, 0.4) * (k % 2 ? -1 : 1) / Math.max(1e-3, pathLength(line)) });
+    if (o.horn) {
+      const t = g.attributes.aT.array, p = new Float32Array(t.length);
+      for (let i = 0; i < p.length; i++) p[i] = TISSUE.horn + 0.99 * clamp(0.95 - 0.8 * (2 * t[i] - 1) ** 4);
+      g.setAttribute('aP', new THREE.BufferAttribute(p, 1));
+    }
+    list.push(g);
+  }
+  return list;
+}
 // The seats of the holding kinds, shaped so the seat's surface is exactly where the pose puts her origin (CLIENT 5.2's
 // SEATS: o.h the surface's height, o.back the back's angle from vertical, o.arm [height, x] the rests; the defaults are
-// that table's). The seat's middle is the origin's x, z; she faces -z, her back to +z. Returns {frame (bone/chitin),
-// pad (the soft cushions), back (when the back tilts - the couch's: its bone, hinged at the hip line, its origin on the
-// hinge - or null), backPad (that back's cushion, on the same hinge, for the pad's material - or null), hinge}. The membrane sling is never a seat
+// that table's). The seat's middle is the origin's x, z; she faces -z, her back to +z. Returns {frame (bone: the rails and
+// the ribs the hides are stretched over), pad (the hides and their tendons: their own tissue in aP), back (when the back
+// tilts - the couch's: its bone, hinged at the hip line, its origin on the hinge - or null), backPad (that back's hide, on
+// the same hinge - or null), hinge}. The membrane sling is never a seat
 // (audit A3: the heart's chamber seats her on a couch). The transit car's seat is low (audit A4, errata 5.3): its surface
 // 0.11 m above the car's floor, so she sits upright with her knees up, her feet on the floor. o.style 'v1' (WP-10b): WP-10's
-// frames exactly (its vertebrae in the spined backs, its round ribs in the trough; the art pass's are the default).
+// frames exactly (its vertebrae in the spined backs, its round ribs in the trough, its slats and its rounded pads - those
+// too in the hide's own tissue; the art pass's are the default).
 export const SEAT_DEFS = Object.freeze({
   chair: { h: 0.46, back: 0.08, arm: [0.66, 0.3] }, throne: { h: 0.62, back: 0.06, arm: [0.82, 0.32], tall: 1.6, spine: true },
   stool: { h: 0.48 }, bench: { h: 0.46, len: 1.6 }, seatN: { h: 0.48, back: 0.02, arm: [0.55, 0.34], spine: true },
@@ -888,82 +1133,168 @@ export const SEAT_DEFS = Object.freeze({
   bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 },
   capsule: { h: 0.11, back: 0.1, tall: 0.62, w: 0.5, d: 0.44, low: true },
 });
+// a rib's axis from its left half (points from its left end to its middle, x <= 0), mirrored to the right
+const ribLine = (half) => half.concat(half.slice(0, -1).reverse().map((p) => [-p[0], p[1], p[2]]));
 export function seatGeo(type, o = {}) {
   const def = SEAT_DEFS[type] || SEAT_DEFS.couch, q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 9), v1 = o.style === 'v1' || o.style === 'tube';
   const h = num(o.h, def.h), bk = num(o.back, def.back || 0), arm = Array.isArray(o.arm) && o.arm.length > 1 ? [num(o.arm[0], 0.6), num(o.arm[1], 0.3)] : def.arm;
   const W = pos(o.w, def.w || 0.52), D = pos(o.d, def.d || 0.5), frame = [], pad = [], backs = [];
   // a leg: a knuckled bone curving out from under the seat to a splayed foot
-  const leg = (x, z, top) => {
+  // (at: where it grows from - by default its own top, hidden under WP-10's pads; under a hide the frame's corner, its end
+  // narrow enough to hide in the bone there)
+  const leg = (x, z, top, at = null) => {
     const sx = Math.sign(x) || 1, sz = Math.sign(z) || 1, k = 0.018 + rnd() * 0.012;
-    frame.push(sweep([[x * 0.94, top, z * 0.94], [x * 1.0, top * 0.55, z * 1.0], [x * 1.08 + sx * k, top * 0.2, z * 1.08 + sz * k], [x * 1.16 + sx * 0.05, 0.02, z * 1.16 + sz * 0.05]],
-      (t) => 0.029 * (1.12 - 0.5 * t) * (1 + 0.3 * Math.exp(-(((t - 0.52) / 0.07) ** 2))), { radial: 7, segs: 12, cap: true, knot: 0.13, q }));
+    frame.push(sweep([at || [x * 0.94, top, z * 0.94], [x * 1.0, top * 0.55, z * 1.0], [x * 1.08 + sx * k, top * 0.2, z * 1.08 + sz * k], [x * 1.16 + sx * 0.05, 0.02, z * 1.16 + sz * 0.05]],
+      (t) => 0.029 * (1.12 - 0.5 * t) * (1 + 0.3 * Math.exp(-(((t - 0.52) / 0.07) ** 2))) * (at ? 0.55 + 0.45 * sstep(0, 0.16, t) : 1), { radial: v1 ? 7 : 6, segs: 12, cap: true, knot: 0.13, q }));
   };
+  // WP-10's rounded pads (style 'v1' only), in the hide's tissue
   const cushion = (cx, cy, cz, w, d, t, tilt = 0) => {
-    const g = sac({ r: [w / 2, t / 2, d / 2], seg: 16, ring: 10, stalk: 0, sq: [0.3, 0.45], q });
+    const g = withAttr(sac({ r: [w / 2, t / 2, d / 2], seg: 16, ring: 10, stalk: 0, sq: [0.3, 0.45], q }), 'aP', TISSUE.hide + 0.4);
     if (tilt) g.rotateX(tilt);
     pad.push(g.translate(cx, cy, cz));
   };
+  // a hide over `ribs` (their bone into `bone`), rolled over the rails before and behind them (o: hide's; rails: [the one
+  // before, the one behind], each {at: its axis, r} - a seat's front and back spars - or none: rolled over the end ribs)
+  const jit = seeded((o.seed || 9) + 77), RIB = 0.0095, LAY = RIB + HIDE;     // (LAY: how far under the surface a rib's axis lies)
+  const stretch = (ribs, ho, rails = null, bone = frame, soft = pad) => {
+    const r = ho.r || RIB, lines = rails ? [rails[0].at].concat(ribs, [rails[1].at]) : ribs, n = ribs.length;
+    const cover = rails && typeof ho.cover === 'function' ? (f) => ho.cover((f * (n - 1) + 1) / (n + 1)) : ho.cover;    // (its share along the ribs alone)
+    for (const g of ribsUnder(ribs, { r, cover, up: ho.out, radial: def.low ? 4 : 5, q })) bone.push(g);
+    soft.push(hide(lines, Object.assign({ wrap: [true, true], seed: (o.seed || 9) + 31, q }, ho, { r: rails ? (k) => (k === 0 ? rails[0].r : k === lines.length - 1 ? rails[1].r : r) : r })));
+  };
+  // how a seat's rib lies across a tray: its middle a little under the surface, its ends claws hooked over the side rails
+  // (hx out from the middle), swept `sw` toward the knees like a rib's
+  // (grown, not cut to a gauge: rib i of n stands up to a sixth of its `gap` off its place and a little askew - the first
+  // and the last less, beside the rails)
+  const free = (i, n) => (i > 0 && i < n - 1 ? 1 : 0.3), uneven = (gap, i, n) => 0.33 * gap * (jit() - 0.5) * free(i, n);
+  const askew = (line, i, n, along = 2, over = 0) => { const k = 0.11 * (jit() - 0.5) * free(i, n); return line.map((p) => { const c = p.slice(); c[along] += k * p[over]; return c; }); };
+  const seatRib = (hx, z, sw, y = h) => ribLine([[-hx - 0.02, y - 0.085, z - sw], [-hx - 0.003, y - 0.028, z - sw * 0.8], [-hx * 0.6, y - LAY, z - sw * 0.3], [0, y - LAY, z]]);
   if (def.lying) {
     const L = pos(o.len, 1.95), y = h;
     if (type === 'trough') {
-      frame.push(ribCage({ h: L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q, style: v1 ? 'tube' : undefined }).translate(0, y - 0.36, 0));
+      // (the cage a ring here and there lighter: the ribs its hide lies on cost what that saves)
+      frame.push(ribCage({ h: L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q: v1 ? q : q * 0.92, style: v1 ? 'tube' : undefined }).translate(0, y - 0.36, 0));
       for (const z of [-L * 0.36, L * 0.36]) { leg(-0.22, z, y - 0.3); leg(0.22, z, y - 0.3); }
-      cushion(0, y - 0.03, 0, 0.5, L * 0.92, 0.08);
-    } else {
-      for (const sx of [-1, 1]) frame.push(spar([sx * W * 0.5, y - 0.05, L / 2], [sx * W * 0.5, y - 0.05, -L / 2], { r: 0.035, ends: 1.4, knobs: 3, seed: 2 + sx, q }));
-      const nr = Math.max(4, Math.round(9 * q));
-      for (let i = 0; i <= nr; i++) {
-        const z = -L / 2 + L * i / nr, lift = def.raise && z > L * 0.15 ? (z - L * 0.15) * def.raise : 0;
-        frame.push(sweep([[-W * 0.52, y - 0.05 + lift, z], [0, y - 0.09 + lift, z], [W * 0.52, y - 0.05 + lift, z]], 0.016, { radial: 5, segs: 8, cap: true, q, aK: i }));
+      if (v1) cushion(0, y - 0.03, 0, 0.5, L * 0.92, 0.08);
+      else {
+        // its own flat ribs across the cage, their ends hooked on the cage's (a firm bed: the hide is no sling)
+        const ribs = [], n = 8;
+        for (let i = 0; i < n; i++) { const z = -L * 0.44 + L * 0.88 * i / (n - 1) + uneven(L * 0.88 / (n - 1), i, n); ribs.push(askew(ribLine([[-0.335, y - 0.035, z - 0.03], [-0.3, y - LAY - 0.002, z - 0.024], [-0.17, y - LAY, z - 0.01], [0, y - LAY - 0.001, z]]), i, n)); }
+        // (narrower at the cage's narrow ends; far off its ribs are under it, their claws less than a pixel: not drawn)
+        stretch(ribs, { cover: (f) => 0.74 - 0.14 * (2 * f - 1) ** 2, sag: 0.09, straps: [-0.5, 0.5] }, null, isHero(q) ? frame : []);
       }
-      for (const z of [-L * 0.42, L * 0.42]) { leg(-W * 0.46, z, y - 0.06); leg(W * 0.46, z, y - 0.06); }
-      cushion(0, y - 0.01, 0, W * 0.9, L * 0.82, 0.07);
-      cushion(0, y + 0.04 + (def.raise ? 0.3 : 0), L * 0.4, W * 0.55, 0.22, 0.1);
+    } else {
+      const ry = y - (v1 ? 0.05 : 0.056);                 // (its side rails: under the ribs that hook over them)
+      for (const sx of [-1, 1]) frame.push(spar([sx * W * 0.5, ry, L / 2], [sx * W * 0.5, ry, -L / 2], Object.assign({ r: 0.035, ends: 1.4, knobs: 3, seed: 2 + sx, q }, v1 ? {} : { r: 0.03, ends: 1.6, bow: 0.002, segs: 7 })));
+      const lift = (z) => (def.raise && z > L * 0.15 ? (z - L * 0.15) * def.raise : 0);
+      if (v1) {
+        const nr = Math.max(4, Math.round(9 * q));
+        for (let i = 0; i <= nr; i++) {
+          const z = -L / 2 + L * i / nr, up = lift(z);
+          frame.push(sweep([[-W * 0.52, y - 0.05 + up, z], [0, y - 0.09 + up, z], [W * 0.52, y - 0.05 + up, z]], 0.016, { radial: 5, segs: 8, cap: true, q, aK: i }));
+        }
+      }
+      for (const z of [-L * 0.42, L * 0.42]) for (const sx of [-1, 1]) leg(sx * W * 0.46, z, y - 0.06, v1 ? null : [sx * W * 0.5, ry, z * 0.97]);
+      if (v1) {
+        cushion(0, y - 0.01, 0, W * 0.9, L * 0.82, 0.07);
+        cushion(0, y + 0.04 + (def.raise ? 0.3 : 0), L * 0.4, W * 0.55, 0.22, 0.1);
+      } else {
+        // ribs across the side spars, hooked over them (under a raised head they stand up out of the spars like a chest's);
+        // near the head they rise to a neck rest of bone under the hide - no pillow
+        const ribs = [], n = 12, hx = W / 2 + 0.03, zn = L * 0.385;
+        for (let i = 0; i < n; i++) {
+          const z = -L * 0.44 + L * 0.9 * i / (n - 1) + uneven(L * 0.9 / (n - 1), i, n), up = lift(z) + 0.05 * Math.exp(-(((z - zn) / 0.07) ** 2));
+          ribs.push(askew(ribLine([[-hx - 0.022, y - 0.1, z - 0.03], [-hx - 0.006, y - 0.045 + up * 0.3, z - 0.026], [-W * 0.46, y - LAY - 0.001 + up * 0.85, z - 0.018], [0, y - LAY + up, z]]), i, n));
+        }
+        stretch(ribs, { cover: 0.75, sag: 0.11, straps: [[-0.55, -0.45], [0.55, 0.45]] });
+      }
     }
   } else if (def.low) {
-    // a low padded seat standing on the floor (the transit car's): a ribbed bone tray, the cushion on it with its top at
-    // h, a padded back on two bone struts and ribs, leaning back by bk; she sits upright on it, her knees up
-    const nr = Math.max(2, Math.round(4 * q)), t = Math.max(0.04, h - 0.035), lite = { radial: 5, nseg: qn(4, q, 2), cap: true, q };
-    for (let i = 0; i <= nr; i++) { const x = -W / 2 + W * i / nr; frame.push(sweep([[x, 0.03, -D / 2], [x, 0.016, 0], [x, 0.03, D / 2]], 0.013, Object.assign({ aK: i }, lite))); }
-    for (const sz of [-1, 1]) frame.push(sweep([[-W / 2 - 0.02, 0.028, sz * D / 2], [0, 0.024, sz * D / 2], [W / 2 + 0.02, 0.028, sz * D / 2]], 0.019, Object.assign({ knot: 0.25 }, lite)));
-    cushion(0, 0.035 + t / 2, 0, W * 0.96, D * 0.94, t);
+    // a low seat standing on the floor (the transit car's): a ribbed bone tray, arched ribs over it with their hide's
+    // top at h, a back on two bone struts and ribs, leaning back by bk; she sits upright on it, her knees up
+    const nr = Math.max(2, Math.round(4 * q)), t = Math.max(0.04, h - 0.035), lite = { radial: 5, nseg: qn(v1 ? 4 : 3, q, 2), cap: true, q };
+    for (let i = 0; i <= nr; i++) { const x = -W / 2 + W * i / nr; if (v1 || i === 0 || i === nr) frame.push(sweep([[x, 0.03, -D / 2], [x, 0.016, 0], [x, 0.03, D / 2]], 0.013, Object.assign({ aK: i }, lite))); }
+    const yb = v1 ? 0.024 : 0.034;                     // (the hide rolled round them stays off the floor)
+    for (const sz of [-1, 1]) frame.push(sweep([[-W / 2 - 0.02, yb + 0.004, sz * D / 2], [0, yb, sz * D / 2], [W / 2 + 0.02, yb + 0.004, sz * D / 2]], v1 ? 0.019 : 0.017, Object.assign(v1 ? { knot: 0.25 } : {}, lite)));
     const tall = pos(o.tall, def.tall), bz = D / 2 - 0.01, y0 = h - 0.02, at = (f, dz = 0) => [y0 + f * tall * Math.cos(bk) - dz * Math.sin(bk), bz + f * tall * Math.sin(bk) + dz * Math.cos(bk)];
-    for (const sx of [-1, 1]) { const b = at(0, 0.03), m = at(0.5, 0.045), tp = at(1.02, 0.03); frame.push(sweep([[sx * W * 0.47, 0.03, b[1]], [sx * W * 0.45, m[0], m[1]], [sx * W * 0.42, tp[0], tp[1]]], (u) => 0.022 * (1.15 - 0.3 * u), Object.assign({}, lite, { nseg: qn(8, q, 3), knot: 0.22 }))); }
-    const nb = Math.max(2, Math.round(3 * q));
-    for (let i = 1; i <= nb; i++) { const p = at(0.1 + 0.88 * i / nb, 0.05); frame.push(sweep([[-W * 0.44, p[0], p[1]], [0, p[0] - 0.012, p[1] + 0.03], [W * 0.44, p[0], p[1]]], 0.012, Object.assign({ aK: i }, lite))); }
-    const bp = sac({ r: [W * 0.42, tall * 0.47, 0.05], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.02);
-    pad.push(bp.applyMatrix4(new THREE.Matrix4().makeRotationX(bk)).translate(0, y0, bz));
+    for (const sx of [-1, 1]) { const b = at(0, 0.03), m = at(0.5, 0.045), tp = at(1.02, 0.03); frame.push(sweep([[sx * W * 0.47, 0.03, b[1]], [sx * W * 0.45, m[0], m[1]], [sx * W * 0.42, tp[0], tp[1]]], (u) => 0.022 * (1.15 - 0.3 * u), Object.assign({}, lite, { nseg: qn(v1 ? 8 : 6, q, 3), knot: 0.22 }))); }
+    if (v1) {
+      cushion(0, 0.035 + t / 2, 0, W * 0.96, D * 0.94, t);
+      const nb = Math.max(2, Math.round(3 * q));
+      for (let i = 1; i <= nb; i++) { const p = at(0.1 + 0.88 * i / nb, 0.05); frame.push(sweep([[-W * 0.44, p[0], p[1]], [0, p[0] - 0.012, p[1] + 0.03], [W * 0.44, p[0], p[1]]], 0.012, Object.assign({ aK: i }, lite))); }
+      const bp = withAttr(sac({ r: [W * 0.42, tall * 0.47, 0.05], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }), 'aP', TISSUE.hide + 0.4).translate(0, tall * 0.5, -0.02);
+      pad.push(bp.applyMatrix4(new THREE.Matrix4().makeRotationX(bk)).translate(0, y0, bz));
+    } else {
+      const ribs = [], hx = W / 2, side = (z) => ({ at: [[-hx, yb + 0.003, z], [0, yb, z], [hx, yb + 0.003, z]], r: 0.0195 });
+      for (let i = 0; i < 4; i++) { const z = -D * 0.34 + D * 0.68 * i / 3 + uneven(D * 0.68 / 3, i, 4); ribs.push(askew(ribLine([[-hx - 0.012, 0.022, z - 0.014], [-hx + 0.006, Math.max(0.03, h - 0.05), z - 0.011], [-hx * 0.62, h - LAY - 0.001, z - 0.004], [0, h - LAY - 0.002, z]]), i, 4)); }
+      stretch(ribs, { cover: 0.78, sag: 0.1, straps: [-0.48, 0.48] }, [side(-D / 2), side(D / 2)]);
+      const bribs = [], nb = 5, on = (x, f, dd, d) => { const p = at(f + dd / tall, -d); return [x, p[0], p[1]]; };
+      for (let i = 0; i < nb; i++) {
+        const f = 0.11 + 0.85 * i / (nb - 1) + uneven(0.85 / (nb - 1), i, nb), xs = W * (0.47 - 0.05 * f);
+        bribs.push(ribLine([on(-xs - 0.026, f, -0.04, -0.036), on(-xs - 0.002, f, -0.018, -0.002), on(-xs * 0.58, f, -0.004, 0.036), on(0, f, 0, 0.044)]));
+      }
+      stretch(bribs, { cover: 0.76, sag: 0.1, out: [0, Math.sin(bk), -Math.cos(bk)], straps: [[-0.55, -0.4], [0.55, 0.4]], seed: (o.seed || 9) + 57 });
+    }
   } else {
     const legs = type === 'stool' ? 3 : 4, len = type === 'bench' ? pos(o.len, def.len) : W;
     if (type === 'stool') for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; leg(Math.cos(a) * W * 0.36, Math.sin(a) * W * 0.36, h - 0.04); }
-    else for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) leg(sx * len * 0.44, sz * D * 0.4, h - 0.04);
+    else for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) leg(sx * len * 0.44, sz * D * 0.4, h - 0.04, v1 ? null : [sx * len * (type === 'bench' ? 0.44 : 0.48), h - 0.05, sz * D * 0.5]);
     void legs;
-    // the seat: a ribbed bone tray, the cushion on it
+    // the seat's tray: two rails along the sides and two spars across, front and back (style 'v1': a tray of ribs)
     const nr = Math.max(3, Math.round((type === 'bench' ? 10 : 5) * q));
-    for (let i = 0; i <= nr; i++) { const x = -len / 2 + len * i / nr; frame.push(sweep([[x, h - 0.05, -D / 2], [x, h - 0.07, 0], [x, h - 0.05, D / 2]], 0.014, { radial: 5, segs: 8, cap: true, q, aK: i })); }
-    for (const sz of [-1, 1]) frame.push(spar([-len / 2 - 0.02, h - 0.05, sz * D / 2], [len / 2 + 0.02, h - 0.05, sz * D / 2], { r: 0.022, ends: 1.5, knobs: 1, q }));
-    cushion(0, h - 0.02, 0, len * 0.94, D * 0.92, 0.06);
-    if (type === 'bench' && o.stretcher !== false) frame.push(spar([-len / 2, 0.12, -0.55], [len / 2, 0.12, -0.55], { r: 0.026, ends: 1.4, q }));
+    for (let i = 0; i <= nr; i++) { const x = -len / 2 + len * i / nr; if (v1 || i === 0 || i === nr) frame.push(sweep([[x, h - 0.05, -D / 2], [x, h - 0.07, 0], [x, h - 0.05, D / 2]], 0.014, { radial: 5, segs: 8, cap: true, q, aK: i })); }
+    for (const sz of [-1, 1]) frame.push(spar([-len / 2 - 0.02, h - 0.05, sz * D / 2], [len / 2 + 0.02, h - 0.05, sz * D / 2], Object.assign({ r: 0.022, ends: 1.5, knobs: 1, q }, v1 ? {} : { r: 0.018, ends: 1.7, bow: 0, knobs: 0, segs: 5, radial: 6 })));
+    if (v1) cushion(0, h - 0.02, 0, len * 0.94, D * 0.92, 0.06);
+    else if (type === 'bench') {
+      // a bench's ribs lie the short way, hooked over its two long spars, the hide along it from end to end
+      const n = 9, ribs = [], end = (sx) => ({ at: [[sx * len / 2, h - 0.05, -D / 2], [sx * len / 2, h - 0.062, 0], [sx * len / 2, h - 0.05, D / 2]], r: 0.0165 });
+      for (let i = 0; i < n; i++) {
+        const x = -len / 2 + len * (i + 1) / (n + 1) + uneven(len / (n + 1), i, n), hz = D / 2;
+        const side = [[x - 0.012, h - 0.088, -hz - 0.03], [x - 0.01, h - 0.022, -hz - 0.004], [x - 0.004, h - LAY, -hz * 0.6], [x, h - LAY, 0]];
+        ribs.push(askew(side.concat(side.slice(0, -1).reverse().map((p) => [p[0], p[1], -p[2]])), i, n, 0, 2));
+      }
+      stretch(ribs, { cover: 0.76, sag: 0.1, straps: [-0.5, 0.5] }, [end(-1), end(1)]);
+    } else {
+      const n = 5, ribs = [], rail = (sz) => ({ at: [[-len / 2, h - 0.05, sz * D / 2], [0, h - 0.05, sz * D / 2], [len / 2, h - 0.05, sz * D / 2]], r: 0.0235 });
+      const side = (sx) => [[sx * len / 2, h - 0.045, -D / 2], [sx * len / 2, h - 0.062, 0], [sx * len / 2, h - 0.045, D / 2]];
+      for (let i = 0; i < n; i++) ribs.push(askew(seatRib(len / 2, -D / 2 + D * (i + 1.25) / (n + 1) + uneven(D / (n + 1), i, n), 0.05 - 0.004 * i), i, n));
+      // (narrower at the back, between the feet of the back's struts)
+      stretch(ribs, { cover: (f) => 0.74 - 0.09 * Math.max(0, (f - 0.7) / 0.3), straps: [-0.52, 0.52], tie: [side(-1), side(1)] }, [rail(-1), rail(1)]);
+    }
+    if (type === 'bench' && o.stretcher !== false) frame.push(spar([-len / 2, 0.12, -0.55], [len / 2, 0.12, -0.55], Object.assign({ r: 0.026, ends: 1.4, q }, v1 ? {} : { segs: 7, radial: 6 })));
     if (type !== 'stool' && type !== 'bench') {
-      const tall = pos(o.tall, def.tall || 0.75), bz = D / 2 - 0.02, back = [], hingeY = h - 0.04;
-      const by = (f) => [0, f * tall * Math.cos(bk), f * tall * Math.sin(bk)];
-      for (const sx of [-1, 1]) { const top = by(1); back.push(spar([sx * W * 0.44, 0, 0], [sx * W * (type === 'throne' ? 0.36 : 0.42), top[1], top[2]], { r: 0.03, ends: 1.5, knobs: 2, seed: 5 + sx, q })); }
-      const nb = Math.max(3, Math.round((type === 'throne' || type === 'deep' ? 9 : 6) * q));
-      for (let i = 1; i <= nb; i++) {
-        const f = 0.12 + 0.86 * i / nb, p = by(f), cw = W * 0.44 * (type === 'throne' ? 1 - 0.18 * f : 1), dip = type === 'throne' || type === 'deep' ? 0.06 : 0.035;
+      const tall = pos(o.tall, def.tall || 0.75), bz = D / 2 - 0.02, back = [], hingeY = h - 0.04, soft = [], top = type === 'throne' ? 0.36 : 0.42;
+      const cb = Math.cos(bk), sb = Math.sin(bk), by = (f) => [0, f * tall * cb, f * tall * sb];
+      const on = (x, e, d) => [x, e * cb + d * sb, e * sb - d * cb];      // a place on the back: x, up along it, out toward her
+      for (const sx of [-1, 1]) { const tp = by(1); back.push(spar([sx * W * 0.44, 0, 0], [sx * W * top, tp[1], tp[2]], { r: 0.03, ends: 1.5, knobs: 2, seed: 5 + sx, q })); }
+      const slats = v1 ? Math.max(3, Math.round((type === 'throne' || type === 'deep' ? 9 : 6) * q)) : def.spine ? 3 : 0;   // (by default only the few that hold a spine)
+      for (let i = 1; i <= slats; i++) {
+        const f = v1 ? 0.12 + 0.86 * i / slats : 0.04 + 0.86 * i / slats, p = by(f), cw = W * 0.44 * (type === 'throne' ? 1 - 0.18 * f : 1), dip = type === 'throne' || type === 'deep' ? 0.06 : 0.035;
         back.push(sweep([[-cw, p[1], p[2]], [0, p[1] - 0.015, p[2] + dip], [cw, p[1], p[2]]], 0.015, { radial: 5, segs: 8, cap: true, q, aK: i }));
       }
-      if (def.spine) back.push(vertebralArch([[0, 0.02, 0.05], [0, tall * 0.5, 0.075], [0, tall * 1.04, 0.04]], { pitch: 0.1, scale: (t) => 0.62 - 0.22 * t, q: q * 0.7, style: v1 ? 'v1' : undefined }));
-      const backPad = sac({ r: [W * 0.4, tall * 0.42, 0.045], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.03);
-      backPad.applyMatrix4(new THREE.Matrix4().makeRotationX(bk));
-      const backGeo = mergeX(back.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0)));
-      // the couch's back pivots on the hinge, its origin there: its bone and its cushion kept apart (two materials, one
-      // pivot); a fixed back joins the frame and the cushions
+      if (def.spine) back.push(vertebralArch(v1 ? [[0, 0.02, 0.05], [0, tall * 0.5, 0.075], [0, tall * 1.04, 0.04]] : [on(0, 0.045, -0.1), on(0, tall * 0.5, -0.075), on(0, tall * 1.04, -0.045)], { pitch: v1 ? 0.1 : 0.106, scale: (t) => 0.62 - 0.22 * t, q: q * 0.7, style: v1 ? 'v1' : undefined }));
+      if (v1) {
+        const g = withAttr(sac({ r: [W * 0.4, tall * 0.42, 0.045], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }), 'aP', TISSUE.hide + 0.4).translate(0, tall * 0.5, -0.03);
+        soft.push(g.applyMatrix4(new THREE.Matrix4().makeRotationX(bk)));
+      } else {
+        // the back's ribs, hooked round its two struts and bowed a little toward her, their ends drooping like a chest's;
+        // the hide from the small of her back to the top
+        const n = clampI(Math.round(3.9 + tall * 3.7), 4, 10), ribs = [];
+        for (let i = 0; i < n; i++) {
+          const f0 = Math.min(0.13, 0.095 / tall), f = f0 + (0.965 - f0) * i / (n - 1) + uneven((0.965 - f0) / (n - 1), i, n), e = f * tall, xs = W * (0.44 + (top - 0.44) * f), dr = 0.055 - 0.02 * i / (n - 1);
+          ribs.push(ribLine([on(-xs - 0.036, e - dr - 0.03, -0.012), on(-xs - 0.004, e - dr, 0.038), on(-xs * 0.56, e - dr * 0.3, 0.052), on(0, e, 0.0555)]));
+        }
+        const strut = (sx) => [0, 0.5, 1].map((f) => on(sx * W * (0.44 + (top - 0.44) * f), f * tall, 0.02));
+        stretch(ribs, { cover: 0.74, out: [0, sb, -cb], straps: [[-0.56, -0.36], [0.56, 0.36]], tie: [strut(-1), strut(1)], seed: (o.seed || 9) + 57 }, null, back, soft);
+      }
+      const backGeo = mergeX(back.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0))), backPad = mergeX(soft);
+      // the couch's back pivots on the hinge, its origin there: its bone and its hide kept apart (two materials, one
+      // pivot); a fixed back joins the frame and the pads
       if (def.hinge) backs.push(backGeo, backPad);
       else { frame.push(backGeo.translate(0, hingeY, bz)); pad.push(backPad.translate(0, hingeY, bz)); }
       if (arm) for (const sx of [-1, 1]) {
-        frame.push(spar([sx * arm[1], arm[0], -D * 0.42], [sx * arm[1], arm[0], D * 0.4], { r: 0.026, ends: 1.6, knobs: 1, q }));
-        frame.push(spar([sx * arm[1], h - 0.06, -D * 0.38], [sx * arm[1], arm[0], -D * 0.36], { r: 0.02, ends: 1.4, q }));
+        frame.push(spar([sx * arm[1], arm[0], -D * 0.42], [sx * arm[1], arm[0], D * 0.4], Object.assign({ r: 0.026, ends: 1.6, knobs: 1, q }, v1 ? {} : { segs: type === 'seatN' ? 6 : 9 })));
+        frame.push(spar([sx * arm[1], h - 0.06, -D * 0.38], [sx * arm[1], arm[0], -D * 0.36], Object.assign({ r: 0.02, ends: 1.4, q }, v1 ? {} : { segs: type === 'seatN' ? 5 : 8 })));
       }
     }
   }
@@ -1175,8 +1506,8 @@ export function armChain(nSeg = 2, len = 1, o = {}) {
   for (let i = 0; i < nSeg; i++) lens[i] = len / nSeg * (1 - 0.12 * (i - (nSeg - 1) / 2) / Math.max(1, nSeg - 1));
   return { seg: spar([0, 0, 0], [0, 1, 0], { r: o.r || 0.05, ends: 1.5, knobs: 1, bow: 0.015, q }), knuckle: sac({ r: [0.07, 0.07, 0.07], seg: 10, ring: 7, stalk: 0, q }), lens };
 }
-// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every cushion)};
-// a hinged back is laid at its rest angle, its bone in frame and its cushion in pad
+// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every hide)};
+// a hinged back is laid at its rest angle, its bone in frame and its hide in pad
 export function seatRow(type, n, pitch, o = {}) {
   const frame = [], pad = [];
   for (let i = 0; i < n; i++) {

@@ -1,0 +1,360 @@
+"""The quick ways of doing things against the plain ones: the same answers, to the last digit.
+
+  * the search for a way that remembers the steps out of a cell (ai/nav.py moves_from) finds the very way - node for node, cost for cost -
+    of the one that works every step out afresh, while blocks come and go, doors are locked and water is let in;
+  * lines of sight, light and the boxes in a body's way, read straight from the chunks, are what they are block by block; a line that is
+    remembered (perception._clear) is forgotten when a block changes on it;
+  * a town's plan is kept (city_engine.kept_plan): the plan plan_town makes, made once - and afresh when the town is no longer the same;
+  * the seats in a building are looked for again when furniture comes or goes, and the seat somebody finds is the one every seat in town
+    was measured for before;
+  * what a newcomer knows of their town, learnt once for all who come in one step, is what each learns alone, and is their own; a round of
+    the market ends in the same prices, the same holdings and the same dice;
+  * nobody's moment (npcs._moment) is outside the five seconds it is a part of, and they are spread over all of them;
+  * in the browser: a body's joints as matrices.js works them out are three.js's own, and of a chunk meshed again only the parts that
+    changed are sent (mesher_worker.js) - all of them right.
+
+    python tests/test_speed.py
+"""
+import json
+import math
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+def ground(rng):
+    """A real World's blocks without the world round them: a street, houses with doors and stairs, ladders, fences, a pond, low holes."""
+    from sentient.sim.world import World
+    from sentient.world.chunk import Chunk
+    from sentient.world import blocks as B
+    w = World.__new__(World)
+    w.nav_cache, w.nav_moves, w.chunks, w.listeners = {}, {}, {}, []
+    b = B.bid
+    for cx in range(3):
+        for cz in range(3):
+            c = w.chunks[(cx, cz)] = Chunk(cx, cz)
+            for x in range(16):
+                for z in range(16):
+                    c.fill_column(x, z, 1, 20 + (1 if (cx * 16 + x) > 30 else 0), b("stone"))
+            c.recompute_heightmap()
+    put = lambda x, y, z, k, m=0: w.set(x, y, z, k if isinstance(k, int) else b(k), m)
+    by = lambda shape: [q["id"] for q in B.BLOCKS if q["shape"] == shape]
+    door, stairs, slab, fence, ladder = by("door")[0], by("stairs")[0], by("slab")[0], by("fence")[0], by("ladder")[0]
+    for hx, hz in ((6, 6), (6, 24), (20, 14), (34, 30), (34, 6)):
+        y0 = 21 + (1 if hx > 30 else 0)
+        for x in range(hx, hx + 8):
+            for z in range(hz, hz + 8):
+                edge = x in (hx, hx + 7) or z in (hz, hz + 7)
+                for y in range(y0, y0 + 4):
+                    if edge:
+                        put(x, y, z, "stone")
+                put(x, y0 + 4, z, "stone")
+        put(hx + 3, y0, hz, door, 0), put(hx + 3, y0 + 1, hz, door, 8)
+        for k in range(4):
+            put(hx + 1 + k, y0 + k, hz + 5, stairs, 1)
+            put(hx + 1 + k, y0 + 4, hz + 5, 0)
+        for y in range(y0, y0 + 5):
+            put(hx + 6, y, hz + 2, ladder, 1)
+        put(hx, y0, hz + 4, 0)                      # (a hole in the wall, one block high)
+    for x in range(16, 30):
+        put(x, 21, 4, fence), put(x, 21, 34, slab)
+    for x in range(20, 27):
+        for z in range(26, 31):
+            put(x, 20, z, "water"), put(x, 19, z, "water")
+    return w, B, door
+
+
+def ways():
+    from sentient.ai import nav
+    rng = random.Random(8)
+    w, B, door = ground(rng)
+    same = found = 0
+    kinds = set()
+
+    def spot():
+        while True:
+            x, z = rng.randint(1, 46), rng.randint(1, 46)
+            y = rng.randint(19, 27)
+            if nav.node_ok(w, x, y, z) or nav.is_water(w, x, y, z):
+                return x, y, z
+    N = 160
+    for i in range(N):
+        a, b = spot(), spot()
+        near, crawl, cap = rng.choice([0.0, 1.0, 2.3, -1]), rng.choice([None, 1.0, 2.4]), rng.choice([60, 900, 4000])
+
+        def search(quick):
+            r = random.Random(i)
+
+            def cost(x, y, z):
+                return None if (x * 7 + z * 13 + y) % 61 == 0 else ((x >> 1) + (z >> 1)) % 5 * 0.7
+            cost.keys, cost.crawl = ((lambda *q: True) if i % 2 else None), crawl
+            p = nav.PathSearch(w, a, b, max_nodes=cap, cost_fn=cost if i % 3 else None, near=near, allow_swim=bool(i % 4), can_open_doors=bool(i % 5))
+            while not p.done:
+                (p.step if quick else p._step_plain)(r.randint(5, 200))
+            return p
+        p, q, q2 = search(False), search(True), search(True)
+        ok = all(p.failed == o.failed and p.result == o.result and (p.failed or (p.expanded == o.expanded and p.gcost == o.gcost and p.came == o.came
+                 and p.info == o.info and p.openh == o.openh and p.best == o.best)) for o in (q, q2))
+        same += ok
+        found += bool(p.result)
+        for c in p.result or ():
+            kinds.update(c[4].split())
+        if i % 4 == 3:
+            for _ in range(12):
+                x, y, z = spot()
+                w.set(x, y + rng.randint(-1, 2), z, rng.choice([0, 0, B.bid("stone"), B.bid("water")]))
+            for hx, hz in ((6, 6), (6, 24), (20, 14)):
+                if w.get(hx + 3, 21, hz) == door:
+                    w.set(hx + 3, 21, hz, door, w.get_meta(hx + 3, 21, hz) ^ rng.choice([4, B.DOOR_LOCKED]))
+    check(same == N, "the way that remembers its steps is the way worked out afresh, node for node (%d of %d; %d of them led somewhere)" % (same, N, found))
+    check({"door", "ladder", "crawl", "jump"} <= kinds, "... through doors, up ladders, over ledges, on hands and knees (%s)" % ", ".join(sorted(kinds)))
+
+
+def senses():
+    from sentient.ai import nav, perception as P
+    rng = random.Random(2)
+    w, B, door = ground(rng)
+
+    class Plain:                                    # the same blocks, asked for one at a time
+        get, get_meta = staticmethod(w.get), staticmethod(w.get_meta)
+    plain = Plain()
+    for _ in range(300):
+        w.set(rng.randint(0, 47), rng.randint(21, 27), rng.randint(0, 47), rng.choice([q["id"] for q in B.BLOCKS]), rng.choice([0, 4]))
+    pts = [(rng.uniform(-4, 52), rng.uniform(19, 30), rng.uniform(-4, 52)) for _ in range(90)]
+    bad = [0, 0, 0, 0]
+    for k in range(12000):
+        a, b = rng.choice(pts), rng.choice(pts)
+        bad[0] += P.raycast_visibility(w, a, b) != P.raycast_visibility(plain, a, b)
+        bad[1] += P._clear(w, a, b) != P.raycast_visibility(plain, a, b)
+        if k % 10 == 0:
+            bad[2] += P.light_at(w, a, 0.7) != P.light_at(plain, a, 0.7)
+            q = (a[0], a[1], a[2], a[0] + 0.6, a[1] + 1.8, a[2] + 0.6)
+            bad[3] += nav._overlaps(w, *q) != nav._overlaps(plain, *q)
+        if k % 6 == 0:
+            t = rng.random()
+            w.set(*[int(a[i] + (b[i] - a[i]) * t) for i in range(3)], rng.choice([0, B.bid("stone"), door]), rng.choice([0, 4]))
+    check(bad[0] == 0, "a line of sight along the chunks is the one block by block (12000 lines, blocks changing)")
+    check(bad[1] == 0, "... and one that is remembered is forgotten as soon as something changes on it (%d wrong)" % bad[1])
+    check(bad[2] == 0 and bad[3] == 0, "the light at a place and the boxes in a body's way: the same both ways")
+
+
+def plans():
+    from sentient.build import city_engine as CE
+    from sentient.sim.npcs import NPCManager
+    t = {"id": "t1", "name": "Mill", "x": 500, "z": 500, "h": 64, "r": 40, "type": "village", "culture": "hearth", "tech": 0.4, "wealth": 0.5, "gen": 2, "families": ["Ash", "Birch"], "notables": [], "civ": None}
+    made = []
+    was = CE.plan_town
+    CE.plan_town = lambda *a: (made.append(1), was(*a))[1]
+    try:
+        a, b = CE.kept_plan(t, 7), CE.kept_plan(dict(t), 7)
+        check(a is b and len(made) == 1 and a == was(t, 7), "a town's plan is made once, and is the plan plan_town makes")
+        CE.kept_plan(dict(t, r=48), 7), CE.kept_plan(t, 8)
+        check(len(made) == 3, "a town that has grown, or another world, has a plan of its own")
+    finally:
+        CE.plan_town = was
+    A = [{"k": "seat", "p": [1, 2, 3]}, {"k": "bed", "p": [2, 2, 3]}, {"k": "seat", "p": [4, 2, 3]}]
+    n0 = len(NPCManager._seats_in(A)[0])
+    A.remove(A[0]), A.append({"k": "seat", "p": [9, 2, 3]})
+    after = [a["p"][0] for a in NPCManager._seats_in(A)[0]]
+    check(n0 == 2 and after == [4, 9], "a seat taken away and another put up: the seats are looked for again (%s)" % after)
+
+    class N:
+        def __init__(self, i):
+            self.id = "n%d" % i
+    m = [NPCManager._moment(N(i)) for i in range(400)]
+    check(0.0 <= min(m) and max(m) < 5.0 and len({int(v * 2) for v in m}) == 10 and m[3] == NPCManager._moment(N(3)), "everybody has a moment of their own in the five seconds, always the same one")
+
+
+def town_life():
+    import copy
+    import types
+    from sentient.ai import society as SO
+    from sentient.ai.nn import MLP
+    from sentient.econ import market as MK
+    from sentient.life.memory import PlaceMap
+    from sentient.sim.npcs import NPCManager
+    rng = random.Random(6)
+    # ---- a seat: every one of them measured, against whole buildings ruled out first
+    kinds = [("tavern", "inn"), ("temple", "temple"), (None, "house"), (None, "cathedral"), (None, "plaza")]
+    B = []
+    for k in range(70):
+        store, kind = rng.choice(kinds)
+        x, z = rng.randint(-160, 160), rng.randint(-160, 160)
+        B.append({"key": "b%d" % k, "store": store, "kind": kind, "anchors": [{"k": rng.choice(["seat", "seat", "bed", "prop"]), "p": [x + rng.randint(-9, 9), 60 + rng.randint(0, 12), z + rng.randint(-9, 9)],
+                  "worship": rng.random() < 0.5} for _ in range(rng.randint(0, 14))]})
+    all_seats = [tuple(a["p"]) for e in B for a in e["anchors"] if a["k"] == "seat"]
+    me = types.SimpleNamespace(active={i: types.SimpleNamespace(sitting=rng.choice(all_seats)) for i in range(25)}, _seats_in=NPCManager._seats_in,
+                               s=types.SimpleNamespace(townreg=types.SimpleNamespace(buildings={"t": B}), life=types.SimpleNamespace(is_open=lambda e: int(e["key"][1:]) % 3 > 0)))
+    taken = {o.sitting for o in me.active.values()}
+
+    def plain(n, kind):
+        best = None
+        for e in B:
+            if kind == "tavern" and (e["store"] != "tavern" or not me.s.life.is_open(e)) or kind == "worship" and e["store"] != "temple" and e["kind"] != "cathedral":
+                continue
+            for a in e["anchors"]:
+                if a["k"] != "seat" or kind == "worship" and not a["worship"] or tuple(a["p"]) in taken:
+                    continue
+                d = math.dist(a["p"], n.pos)
+                if d <= 80 and (best is None or d < best[0]):
+                    best = (d, e["key"], a)
+        return best[1:] if best else None
+    wrong = none = 0
+    for _ in range(1500):
+        n = types.SimpleNamespace(town="t", pos=[rng.uniform(-240, 240), rng.uniform(58, 74), rng.uniform(-240, 240)])
+        kind = rng.choice(["rest", "tavern", "worship"])
+        a, b = plain(n, kind), NPCManager.find_seat(me, n, kind)
+        wrong += (a is None) != (b is None) or a is not None and (a[0] != b[0] or a[1] is not b[1])
+        none += a is None
+    check(wrong == 0 and 0 < none < 1500, "the seat somebody finds is the nearest free one, whole buildings ruled out first (1500 looks, %d of them in vain, %d wrong)" % (none, wrong))
+    # ---- a town's landmarks, by heart
+    marks = [(rng.choice(["shop:smith", "water", "bench"]), {"p": [rng.randint(0, 200), 64, rng.randint(0, 200)], "k": rng.choice([None, "well"]), "s": rng.choice([None, [1, 64, 2]])}, rng.choice([None, "b1"])) for _ in range(230)]
+    a, b, c = PlaceMap(), PlaceMap(), PlaceMap()
+    SO._learn_all(a, marks, 50.0, "t"), SO._by_heart(b, marks, 50.0, "t"), SO._by_heart(c, marks, 50.0, "t")
+    same = json.dumps(a.places) == json.dumps(b.places) == json.dumps(c.places)
+    k = next(k for k, r in b.places.items() if r["s"] and "info" in r)
+    b.places[k]["p"][0] = b.places[k]["s"][0] = -1
+    b.places[k]["info"]["k"] = "?"
+    check(same and json.dumps(a.places) == json.dumps(c.places), "two who come in one step know the town as one who learnt it alone (%d of %d landmarks kept), and what one of them finds out the other does not" % (len(a.places), len(marks)))
+    # ---- the market
+    towns = {"t%d" % i: {"happiness": rng.random(), "treasury": rng.uniform(0, 9000)} for i in range(4)}
+    folk = [{"id": "n%d" % i, "strategy": rng.choice(["momentum", "value", "analyst", "insider", "panic", "whim"]), "wealth": rng.randint(300, 9000), "town": "t%d" % (i % 5)} for i in range(60)]
+    E = types.SimpleNamespace(s=types.SimpleNamespace(townreg=types.SimpleNamespace(state=towns), npcs=types.SimpleNamespace(trader_pool=lambda: folk)), sentiment=0.2, traders={}, rng=random.Random(4),
+                              predictor=MLP([8, 10, 1], out="linear", seed=3, lr=0.005),
+                              companies=[{"t": "C%d" % i, "town": "t%d" % (i % 4), "price": rng.uniform(0.5, 90), "earn": rng.uniform(0.01, 6), "shares": 1000, "sent": rng.uniform(-1, 1), "vol": 0.1, "hist": [rng.uniform(1, 90) for _ in range(20)]} for i in range(12)])
+    E._features = types.MethodType(MK.Economy._features, E)
+    F = copy.copy(E)
+    F.companies, F.predictor, F.traders, F.rng = copy.deepcopy(E.companies), copy.deepcopy(E.predictor), {}, random.Random(4)
+    F._features = types.MethodType(MK.Economy._features, F)
+
+    def written_out(self):
+        clamp, rng = MK.clamp, self.rng
+        good = {tid: clamp(st.get("happiness", 0.5) * 0.5 + min(1.0, st.get("treasury", 0) / 5000.0) * 0.5) for tid, st in towns.items()}
+        for c in self.companies:
+            f = self._features(c)
+            pred, flow = self.predictor.predict(f)[0] / 10.0, 0.0
+            for tr in folk:
+                k = tr["strategy"]
+                sig = f[0] + f[1] * 0.5 if k == "momentum" else (c["earn"] * 15 - c["price"]) / max(1.0, c["price"]) if k == "value" else pred * 20 if k == "analyst" else min(0.0, f[0] * 2 + self.sentiment) if k == "panic" \
+                    else (1.0 if tr["town"] == c["town"] and good.get(c["town"], 0.5) > 0.55 else 0.0) if k == "insider" else rng.uniform(-1, 1)
+                sig += rng.uniform(-0.3, 0.3)
+                if abs(sig) > 0.2:
+                    size = tr["wealth"] * 0.002 * (1 if sig > 0 else -1)
+                    flow += size
+                    pos = self.traders.setdefault(tr["id"], {})
+                    pos[c["t"]] = pos.get(c["t"], 0.0) + size / max(1.0, c["price"])
+            r = clamp((good.get(c["town"], 0.5) - 0.5) * 0.004 + (c["earn"] * 12 / max(1.0, c["price"]) - 1.0) * 0.002 + rng.gauss(0, 0.012) + flow / max(1.0, c["price"] * c["shares"] * 0.0004) * 0.05 + c.get("sent", 0.0) * 0.02
+                      + self.sentiment * 0.003, -0.25, 0.25)
+            c["price"] = round(max(0.25, c["price"] * (1 + r)), 3)
+            c["vol"] = round(clamp(abs(flow) / 50.0), 3)
+            c["sent"] *= 0.8
+            c["hist"].append(c["price"])
+            c["earn"] = round(max(0.01, c["earn"] * (1 + (good.get(c["town"], 0.5) - 0.5) * 0.01 + rng.gauss(0, 0.005))), 4)
+            self.predictor.learn(f, [r * 10])
+        self.sentiment *= 0.95
+    for _ in range(25):
+        MK.Economy.market_step(E)
+        written_out(F)
+    check(json.dumps([E.companies, E.traders, E.sentiment, E.predictor.to_json()]) == json.dumps([F.companies, F.traders, F.sentiment, F.predictor.to_json()]) and E.rng.getstate() == F.rng.getstate(),
+          "twenty-five rounds of the market: the prices, the holdings and the dice of the round written out trader by trader")
+
+
+PAGE_JS = r"""
+import * as THREE from 'three';
+import { settle, settled, renew, Being, Crowd } from './matrices.mjs';
+const out = {}; let seed = 5; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, V = (k) => (R() - 0.5) * k;
+// ---- a tree of joints: every matrix as three.js has it
+const grow = (p, n) => { for (let i = 0; i < 1 + R() * 3; i++) { const o = R() < 0.2 ? new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()) : new THREE.Object3D(); o.position.set(V(9), V(9), V(9)); o.rotation.set(V(6), V(6), V(6)); if (R() < 0.3) o.scale.set(R() + 0.2, R() + 0.2, R() + 0.2); if (R() < 0.1) { o.updateMatrix(); o.matrixAutoUpdate = false; } p.add(o); if (n) grow(o, n - 1); } };
+let worst = 0, nodes = 0; const top = new THREE.Group(); top.position.set(3000.3, 64.2, -1800.7); top.rotation.y = 1.1;
+for (let k = 0; k < 40; k++) {
+  const a = new Being(); a.position.set(V(40), V(4), V(40)); a.rotation.y = V(6); grow(a, 4); top.add(a); top.updateMatrixWorld(true);
+  const mine = []; a.traverse((o) => { mine.push(...o.matrixWorld.elements, ...(o.isSkinnedMesh ? o.bindMatrixInverse.elements : [])); });
+  a.updateMatrixWorld = THREE.Object3D.prototype.updateMatrixWorld; a.updateMatrixWorld(true); let i = 0; a.traverse((o) => { nodes++; for (const e of [...o.matrixWorld.elements, ...(o.isSkinnedMesh ? o.bindMatrixInverse.elements : [])]) worst = Math.max(worst, Math.abs(e - mine[i++])); }); top.remove(a);
+}
+out.matrices = { worst, nodes };
+{ // (posed: a joint moved, and done taken back, as entities.js does it)
+  const b = new Being(), j = new THREE.Object3D(); b.add(j); const s = new THREE.Scene(), c = new Crowd(); s.add(c); c.add(b); const at = [], look = () => { s.updateMatrixWorld(); at.push(j.matrixWorld.elements[12]); };
+  look(); j.position.x = 1; b.done = false; b.idle = true; look(); b.idle = false; look();              // out of the picture: left as it was; back in it: right again
+  j.position.x = 2; b.done = false; settled(j); look();                                                  // (has settled itself: taken at its word)
+  b.position.x = 5; look();                                                                              // stands somewhere else: worked out again
+  c.position.x = 100; look(); look(); out.idle = at; void renew; void settle; }
+// ---- a chunk meshed again
+import fs from 'node:fs';
+const IN = JSON.parse(fs.readFileSync(process.argv[2])); let got = null; globalThis.self = { postMessage: (m) => { got = m; } };
+await import('./mesher_worker.mjs');
+const tex = new Uint16Array(IN.blocks.length * 6).map((_, i) => i % 97), front = new Int32Array(IN.blocks.length).fill(-1); self.onmessage({ data: { type: 'init', blocks: IN.blocks, faces: tex, front, colors: IN.blocks.map((b) => b.color), vary: null, kit: null, kitTex: [] } });
+const { WORLD_H } = await import('./shapes.mjs'), H = WORLD_H, PAD = IN.pad, W = 16 + PAD * 2, ids = new Uint16Array(W * W * H), meta = new Uint8Array(W * W * H), at = (x, y, z) => ((x + PAD) * W + z + PAD) * H + y;
+for (let x = -PAD; x < 16 + PAD; x++) for (let z = -PAD; z < 16 + PAD; z++) for (let y = 0; y < 20; y++) ids[at(x, y, z)] = IN.stone;
+for (let y = 20; y < 24; y++) for (let x = 2; x < 12; x++) ids[at(x, y, 6)] = IN.stone; ids[at(5, 20, 6)] = ids[at(5, 21, 6)] = IN.door; meta[at(5, 21, 6)] = 8; ids[at(9, 20, 10)] = IN.water; for (let x = 0; x < 16; x += 3) ids[at(x, 20, 13)] = IN.plant;
+const PASS = ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam'], mesh = (have) => { self.onmessage({ data: { type: 'mesh', key: '0,0', cx: 0, cz: 0, pad: PAD, ids: ids.slice(), meta: meta.slice(), tiles: {}, bio: new Uint8Array(W * W).fill(4), signs: null, bare: null, version: 1, have } }); return got; }, text = (d) => JSON.stringify(Object.keys(d).sort().map((k) => (d[k] && d[k].buffer ? Array.from(d[k]) : d[k])));
+const a = mesh(null); out.error = a.error || null;
+if (!a.error) {
+  const first = PASS.filter((k) => a[k]), again = mesh(a.sum); out.first = first; out.nothing = [PASS.filter((k) => again[k]), Object.keys(again.same || {})];
+  meta[at(5, 20, 6)] = 4; meta[at(5, 21, 6)] = 12; const part = mesh(a.sum), whole = mesh(null); out.sent = PASS.filter((k) => part[k]); out.kept = Object.keys(part.same || {});
+  out.right = out.sent.every((k) => text(part[k]) === text(whole[k])) && out.kept.every((k) => a.sum[k] === whole.sum[k] && part.same[k] === whole[k].idx.length) && out.sent.length + out.kept.length === PASS.filter((k) => whole[k]).length;
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def page():
+    if not shutil.which("node"):
+        print("(no Node.js here: the browser's part is left out)")
+        return
+    import clientjs
+    from sentient.world import blocks as B
+    tmp = tempfile.mkdtemp(prefix="speed_")
+    try:
+        clientjs.top(tmp)
+        clientjs.folder(tmp)
+        with open(os.path.join(tmp, "p.mjs"), "w", encoding="utf-8") as f:
+            f.write(clientjs.mjs(PAGE_JS).replace("from 'three'", "from 'file://%s'" % clientjs.THREE))
+        door = next(q["id"] for q in B.BLOCKS if q["shape"] == "door")
+        with open(os.path.join(ROOT, "web", "js", "world.js"), encoding="utf-8") as f:
+            pad = next(int(l.split("PAD =")[1].split(";")[0].split(",")[0]) for l in f if "PAD =" in l)
+        with open(os.path.join(tmp, "in.json"), "w", encoding="utf-8") as f:
+            json.dump({"blocks": B.client_registry(), "stone": B.bid("stone"), "water": B.bid("water"), "plant": B.bid("tall_grass"), "door": door, "pad": pad}, f)
+        r = subprocess.run(["node", "p.mjs", "in.json"], cwd=tmp, capture_output=True, text=True, timeout=120)
+        try:
+            o = json.loads(r.stdout.strip().splitlines()[-1])
+        except (IndexError, ValueError):
+            check(False, "the browser's modules run (%s)" % (r.stderr or r.stdout)[-600:])
+            return
+        check(o["matrices"]["worst"] < 1e-9, "every joint is where three.js has it (%d joints, off by %.1e at most)" % (o["matrices"]["nodes"], o["matrices"]["worst"]))
+        check(o["idle"] == [0, 0, 1, 1, 7, 107, 107], "a body nobody sees is left alone, and right again when somebody does; one that is settled is, until it stands somewhere else (%s)" % o["idle"])
+        check(o["error"] is None, "a chunk is meshed (%s)" % (o["error"] or "")[:300])
+        if o["error"] is None:
+            check(len(o["first"]) >= 2 and not o["nothing"][0] and sorted(o["nothing"][1]) == sorted(o["first"]), "meshed again as it was: nothing is sent (%s)" % ", ".join(o["first"]))
+            check(o["sent"] and o["kept"] and o["right"], "a door opened: only what it is part of is sent (%s; as they were: %s), and all of it is right" % (", ".join(o["sent"]), ", ".join(o["kept"])))
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main():
+    t0 = time.time()
+    ways()
+    senses()
+    plans()
+    town_life()
+    page()
+    print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
