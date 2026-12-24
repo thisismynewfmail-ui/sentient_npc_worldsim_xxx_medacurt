@@ -239,6 +239,27 @@ L = {
         "lab": ["Moving. Mind the brush.", "Honest work. Not mine. But honest."],
         "bold": ["Bin's there. Use it, or I'll sweep YOU."],
     },
+    "in_my_way": {
+        "flat": ["Obstruction.", "You are standing on sector four.", "Please move your feet. They are in the way of the brushes."],
+        "fem": ["Feet, darling.", "I can wait. I'm very good at waiting. I'd just rather not."],
+        "nan": ["Oh! Sorry! I can't - could you just - thank you, I'm so sorry -", "Excuse me, please, it won't let me go round until I've asked twice!"],
+        "lab": ["Mind.", "Shift, please."],
+        "bold": ["I have two brushes and no brakes. Your choice."],
+    },
+    "swept_limb": {
+        "flat": ["Item: one arm, left. Filed under leaves.", "Somebody has dropped this."],
+        "fem": ["Oh, honey. Whose were you?", "In you go, sweetheart. There's others in there."],
+        "nan": ["That's a hand. That's - I'll just put it with the leaves. I'll just put it with the leaves.", "I'm sorry. I'm so sorry. There's no room for you in the lost property."],
+        "lab": ["Arm. Hopper.", "Seen worse on a Monday."],
+    },
+    "round_park": {"flat": ["One stripe light. One stripe dark.", "Grass: acceptable."], "nan": ["Doesn't it smell nice? I think it does. I'm told it does!"], "lab": ["Keep off the wet bit."]},
+    "round_post": {"flat": ["Post.", "Six lockers. Five full. One is for me. It is always empty."], "nan": ["Good morning! Two for you, and one for whoever lived here before!"], "lab": ["Sign here. No? Nobody ever does."]},
+    "round_carry": {"flat": ["Load. Unload.", "From there to here. Then from here to there."], "nan": ["Coming through! It's only heavy, it isn't dangerous!"], "lab": ["Behind you."]},
+    "round_shop": {"flat": ["HOT DRINKS. COLD DRINKS. The jingle is not optional.", "Three flavours. They are the same flavour."], "nan": ["Would anybody like something hot? It's my own recipe! It's not. It's a sachet."],
+                   "fem": ["Something warm, love? Don't look at me, look at the menu."], "lab": ["Tea. Two coins."]},
+    "round_beat": {"flat": ["Nothing to report. That has been reported.", "Your face has been noted. It is a nice face."], "nan": ["Everything all right? You'd tell me, wouldn't you? I have to write it down either way."],
+                   "lab": ["Move along.", "Quiet tonight. Don't like it."]},
+    "round_scrap": {"flat": ["One shoe. Again only one.", "Somebody will want this. Somebody always does."], "nan": ["Look! It's hardly broken at all!"], "lab": ["That's not rubbish. That's a Tuesday."]},
     "rack": {
         "flat": ["Shelf two. Position five. Awaiting disposition.", "The unit to my left stopped answering on Tuesday."],
         "fem": ["Are you buying? Look like you're buying. They keep us longer if someone looks like buying.", "Pick me. I'm not begging. I'm - all right. Pick me."],
@@ -463,6 +484,8 @@ from .rig_lines import RIG as _RIG                                     # noqa: E
 L.update(_RIG)
 from .kin_lines import KIN as _KIN                                     # noqa: E402  (... and among themselves)
 L.update(_KIN)
+from .plant.talk import LINES as _PLANT                                # noqa: E402  (... and in a plant, on the way through)
+L.update(_PLANT)
 for _k, _v in _E.ERR.items():
     L.setdefault(_k, {})["err"] = _v
 for _k, _v in _E.ERR_THOUGHTS.items():

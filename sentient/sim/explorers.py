@@ -460,6 +460,8 @@ class Explorers:
             return False
         if sm.get("ax") or sm.get("taken"):
             return False                  # the Hollow has them (sentient/hollow/): one of theirs, or taken
+        if sm.get("andr") and (sm.get("thing") or sm.get("beat") or sm.get("acls") in ("tracked", "errand") or sm.get("aown") == self.s.player.id):
+            return False                  # a head in a machine, a sweeper on its round, a yard machine - or one of the player's own
         if nid in self.by_member or sm.get("exp"):
             return False
         if not 16 <= sm.get("age", 0) <= 68:
@@ -1217,6 +1219,14 @@ class Explorers:
             self._set_state(ex, "reporting")
             return
         g = ex["goal"]
+        if ex["kind"] in ("settle", "join"):                  # (they are where they are going to live: sim/founding.py)
+            if self.s.founding.arrived(ex):
+                self._finish(ex, ok=True, stay=True)
+            else:                                             # (no ground there after all, or nobody left to join: home again)
+                ex["leg"] = "back"
+                self._route_home(ex)
+                self._set_state(ex, "returning")
+            return
         self.survey_from(ex, close=True)
         if ex["kind"] == "work":
             self._set_state(ex, "working")
@@ -1708,6 +1718,12 @@ class Explorers:
         mat = next(m for m, lim in ROAD_MAT if tech >= lim)
         mat = "path" if mat == "asphalt" and tech < 0.9 else mat
         pts = [[p[0], p[2]] for p in route["pts"]]
+        RW = getattr(self.s, "roadworks", None)
+        if RW is not None and RW.enabled:                 # (generation 4: laid over the land in steps, with bridges - sim/roadworks.py)
+            plan = RW.plan_road(tid, disc, pts)
+            self.stats["roads"] += 1
+            self.s.hist.log(self.s.clock.year, "construction", "%s plans a road to %s." % (t["name"], disc["name"]), towns=[tid], imp=1)
+            return plan
         plan = {"id": "rp%s-%d" % (tid, len(plans) + 1), "to": disc["key"], "name": disc["name"], "pts": pts, "mat": mat, "w": 1,
                 "len": route["len"], "built": 0.0, "status": "planned", "t": round(self.s.clock.t, 1), "skip": int(t.get("r", 40) * 0.9)}
         plans.append(plan)
@@ -1718,6 +1734,9 @@ class Explorers:
     def _build_roads(self):
         """Builders at work on the planned roads: progress over time, path blocks laid where the chunks are loaded."""
         now = self.s.clock.t
+        RW = getattr(self.s, "roadworks", None)
+        if RW is not None and RW.enabled:
+            return                                          # (its builders are at it: sim/roadworks.py)
         for tid, st in self.s.townreg.state.items():
             plans = st.get("road_plans")
             if not plans:
@@ -1815,7 +1834,7 @@ class Explorers:
             self.pending_clear = keep
         for tid, st in self.s.townreg.state.items():
             for p in st.get("road_plans") or ():
-                if p.get("built", 0) > 0 and key in self._road_index(p):
+                if p.get("built", 0) > 0 and not p.get("kind") and key in self._road_index(p):
                     self.lay_road(p, 0.0, p["built"], chunk=key)
 
     # -- work parties: the town's gatherers go to a site its explorers found -------------------------------------------
@@ -2301,8 +2320,9 @@ class Explorers:
             if ex.get("phone") == nid and not ex.get("phone_lent"):
                 ex["phone"] = None
 
-    def _finish(self, ex, ok=True):
-        """The expedition is over: everyone goes back to their life at home; the guild remembers the trip."""
+    def _finish(self, ex, ok=True, stay=False):
+        """The expedition is over: everyone goes back to their life at home (stay: they live where they are now); the guild
+        remembers the trip."""
         if ex["id"] not in self.exps:
             return
         tid = ex["town"]
@@ -2326,7 +2346,16 @@ class Explorers:
                 if n is None:
                     sm["loc"] = {"kind": "home", "key": sm.get("home")}
                     sm["pos_valid"] = False
-            if n is not None:
+            if n is not None and stay:
+                n.d.pop("exp", None)
+                n.mind.needs["purpose"] = min(1.0, n.mind.needs.get("purpose", 0.6) + 0.35)
+                for oid in ex["members"]:
+                    if oid != nid:
+                        n.mind.adjust(oid, like=0.12, trust=0.1, familiarity=0.2)
+                for it in n.inv.slots:
+                    if it and it.get("xp") == ex["id"]:
+                        it.pop("xp", None)
+            elif n is not None:
                 n.d.pop("exp", None)
                 n.mind.remember(now, "expedition", "I came back from %s to %s" % ("an expedition" if ex["kind"] == "expedition" else
                                                                                   ("an outing" if ex["kind"] == "outing" else "work out at the site"),

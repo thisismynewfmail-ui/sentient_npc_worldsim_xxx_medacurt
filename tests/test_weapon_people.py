@@ -97,7 +97,7 @@ def world(seed):
     X.p.body.immortal = True
     X.s.explorers.step = lambda dt: None                                     # (and nobody sets out for the hills in the middle of it)
     env = X.s.weather.env_at
-    X.s.weather.env_at = lambda pos: dict(env(pos), temp_c=max(17.0, env(pos)["temp_c"]), wet=0.0, raining=False)     # (nor goes in to the fire)
+    X.s.weather.env_at = lambda pos, **kw: dict(env(pos), temp_c=max(17.0, env(pos)["temp_c"]), wet=0.0, raining=False)     # (nor goes in to the fire)
     X.s.clock.t = ((X.s.clock.day + 11 / 24.0) - 0.25) * 1200.0
     bc = app.broadcast
 
@@ -2466,10 +2466,17 @@ def sec_blood():
             calm(v)
         check(knelt >= 2 and found >= 2, "a guard kneels by it, and goes after it to where it stops (%d and %d of %d; %s)" % (knelt, found, tried, words[:5]))
         # whose is this?
-        for _ in range(3):
+        for _ in range(5):
             wipe()
             a, b = spots(2, 4.0, away=8.0)
             calm(g)
+            # (nothing on the player from the scenes before: whoever is wanted is taken in, not asked)
+            p.bounty = 0.0
+            for q_ in ("law_open", "law_done"):
+                getattr(m, q_, {}).clear()
+            for k_ in ("report", "pursue"):
+                for x_ in list(g.mind.intents.of(k_)):
+                    g.mind.intents.drop(x_)
             put(g, a, b)
             lay(ST.POOL, [a[0] + (b[0] - a[0]) * 0.7, a[1], a[2] + (b[2] - a[2]) * 0.7], 120, age=8)
             draw("machete", aim=False)
