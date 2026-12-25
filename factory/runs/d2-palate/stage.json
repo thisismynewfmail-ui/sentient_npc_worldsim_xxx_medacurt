@@ -7,7 +7,7 @@
    "title": "WP-D2.3 `palate` - Palate",
    "device": "palate",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/from_coordinator.md in full (binding), its last section (A-C) first: merge the newest factory-next before anything else. The builder_report.json on disk is from Dec 23 11:48 and stale: finish the work and write it anew."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/from_coordinator.md in full (binding), its newest sections (A-E) first: look at the unfinished edit, then merge the newest factory-next before anything else. The builder_report.json on disk is from Dec 23 11:48 and stale: finish the work and write it anew."
   }
  },
  "id": "d2-palate",
@@ -47,5 +47,5 @@
  "branch": "fp/d2-palate",
  "head": "7ec8cd9205de0723dd19d455536011f51581ab0a",
  "uncommitted": 0,
- "as_of": "2026-12-25T00:02Z"
+ "as_of": "2026-12-25T00:05Z"
 }

@@ -23,3 +23,5 @@ cantor2_base rc 1
 capmind rc 0
 pmath rc 0
 safety rc 0
+creative rc 0
+saves rc 0

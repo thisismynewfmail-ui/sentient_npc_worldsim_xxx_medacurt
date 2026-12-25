@@ -1,0 +1,1 @@
+d2-palate-v test_hollow_saves rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/000352_10957_test_hollow_saves.log
