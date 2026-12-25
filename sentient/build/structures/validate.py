@@ -96,7 +96,7 @@ def check(bp, stations=()):
     return errs
 
 
-PLANT = {B.PLANT_LIGHT, B.PLANT_HULL}
+PLANT = {B.PLANT_LIGHT, B.PLANT_HULL, *B.PLANT_SLAT}              # (... or a belt climbing on its own frame, a slat at a time)
 
 
 def floating(bp):

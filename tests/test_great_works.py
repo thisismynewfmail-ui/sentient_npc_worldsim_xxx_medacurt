@@ -23,7 +23,8 @@ from test_structures_g4 import faults, seed_of                       # noqa: E40
 FAILS = []
 # how high each stands at the least under a full sky, and how many floors of it can be walked
 HIGH = {"great_tower": (96, 22), "great_twins": (100, 22), "great_spire": (90, 16), "great_basilica": (52, 3), "great_cathedral": (70, 8), "great_station": (60, 9), "great_ziggurat": (38, 6),
-        "great_tree": (62, 8), "great_gate": (42, 6), "great_wreck": (44, 7), "great_colossus": (60, 3), "great_works": (56, 4), "great_reclaim": (28, 3)}
+        "great_tree": (62, 8), "great_gate": (42, 6), "great_wreck": (44, 7), "great_colossus": (60, 3), "great_works": (56, 4), "great_reclaim": (28, 3),
+        "grand_reclaim": (44, 6)}
 
 
 def check(ok, what):
@@ -68,7 +69,7 @@ def main():
     from sentient.build.structures import catalogue as C
     from sentient.build.city4 import GREAT_OWN, TownPlanner4
     works = [a for a in C.ARCHETYPES.values() if "great" in a.tags]
-    check(len(works) == 13 and all(a.id not in {x.id for c in C.ALL for x in C.catalogue_for(c)} for a in works), "thirteen great works, and none in the list the older generations draw from")
+    check(len(works) == 14 and all(a.id not in {x.id for c in C.ALL for x in C.catalogue_for(c)} for a in works), "fourteen great works, and none in the list the older generations draw from")
     jobs = [(a.id, c, full, room, seed_of(a.id, c, full, room) % 2 ** 31) for a in works for c in (a.cultures or C.ALL) for full in (0, 1) for room in ((118, 92) if full else (110,))]
     with mp.get_context("fork").Pool(max(1, min(3, (os.cpu_count() or 2) - 1))) as pool:
         res = pool.map(job, jobs, chunksize=1)
