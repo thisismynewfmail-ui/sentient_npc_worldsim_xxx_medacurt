@@ -170,6 +170,10 @@ export const LOOK = Object.freeze([
   'the occupant in place - no limb through a rib, glass, cuff or seat - in the pose its contract names, neutral and clothed',
 ]);
 
+// a console warning that something was not drawn (a draw call the browser's GL refused: a buffer let go of while still in use): an
+// error to every tool, for the picture lacks what it was to show
+export const GL_LOST = /WebGL: INVALID_/;
+
 // ---------------------------------------------------------------------------------------------- review.md (CLIENT 10.5)
 // The outcome is written beside the pictures: a box per picture (or cell), a note under any box that cannot be ticked. A box
 // is something a reader can look at: a picture that was not made gets a line without one.

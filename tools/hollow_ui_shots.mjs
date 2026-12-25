@@ -46,7 +46,7 @@ const { flags, pos } = C.argsOf(TOOL, fileURLToPath(import.meta.url), ['out', 'o
 // ---------------------------------------------------------------------------------------------- the gates and the review
 // The automatic gates (CLIENT 10.5 (1)), from report.json alone; a failed one is the tool's exit code (exitOf)
 function judge(P) {
-  const g = C.gateList(), errs = P.errors.filter((e) => !/^(panels )?warning: /.test(e));
+  const g = C.gateList(), errs = P.errors.filter((e) => C.GL_LOST.test(e) || !/^(panels )?warning: /.test(e));
   P.gates = g.all;
   g(!errs.length, `page errors: ${errs.length}${errs.length ? ' (' + errs.slice(0, 3).join(' | ') + ')' : ''}`, 1);
   g(!P.fatal, `the run: ${P.fatal ? 'broken off - ' + P.fatal.split('\n')[0] : 'every picture asked for made'}`, 1);

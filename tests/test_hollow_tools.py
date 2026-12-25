@@ -343,6 +343,7 @@ def gate_cases():
         (g, [("errors", ["error: boom"])], 1, "FAIL: browser errors: 1"),
         (g, [("together.inView", 1)], 0, "FLAGGED: every kind together: 2 of 2 built at once, 1 inside the picture"),
         (g, [("errors", ["warning: slow"])], 0, "pass: browser errors: 0"),
+        (g, [("errors", ["warning: WebGL: INVALID_OPERATION: drawElements: no buffer is bound to enabled attribute (at rows_x.png)"])], 1, "FAIL: browser errors: 1"),          # (a draw the browser refused: something is missing from the picture)
         (g, [("asked.unknown", ["organn"])], 2, "nor a group: organn"),
         (g, [("lost", ["maw.png: x is not a function"])], 1, "lost: maw.png: x is not a function"),
         (g, [("summary.notes", ["the hub failed to build: x"])], 1, "FAIL: the browser's modules"),
@@ -371,6 +372,7 @@ def gate_cases():
         ("hollow_people_gallery", [("skipped", "the chores sheets: not drawn")], 0, "not judged: the chores sheets"),
         ("hollow_ui_shots", [], 0, None),
         ("hollow_ui_shots", [("errors", ["pageerror: x"])], 1, "FAIL: page errors: 1"),
+        ("hollow_ui_shots", [("errors", ["panels warning: WebGL: INVALID_OPERATION: drawElements"])], 1, "FAIL: page errors: 1"),
         ("hollow_ui_shots", [("fatal", "Error: x")], 1, "FAIL: the run: broken off - Error: x"),
         ("hollow_ui_shots", [("panels.notes", ["berth: its panel failed: x"])], 1, "failed: berth: its panel failed: x"),
     ]
@@ -484,10 +486,10 @@ const bare = window.__hands(armed, [her]).near; armed.chore = { prop: 'wand', sh
   const G = new T.Group(), hips = new T.Object3D(), head = new T.Object3D(); hips.position.y = 0.9; head.position.y = 1.4; head.scale.setScalar(0.05); G.add(hips, head); G.updateMatrixWorld(true);
   const lone = { j: { hips, head } };
   const cut = (y, z, ty, far, tz = z < 0 ? z - 1 : 0) => { const cam = new T.PerspectiveCamera(45, 4 / 3, 0.05, 50); cam.position.set(0, y, z); cam.lookAt(0, ty, tz); cam.updateMatrixWorld(true); return window.__headless(cam, [lone, { j: {} }], far).length; };
-  o.headless = { whole: cut(1.2, 2.6, 0.9), hips: cut(1.0, 0.9, 0.9), face: cut(1.6, 0.9, 1.6), far: cut(1.0, 0.9, 0.9, 0.5), behind: cut(0.9, -0.9, 0.9), edge: cut(1.0, -1.5, 0.99, 3, 0) };
+  o.headless = { whole: cut(1.2, 2.6, 0.9), hips: cut(1.0, 0.9, 0.9), face: cut(1.6, 0.9, 1.6), far: cut(1.0, 0.9, 0.9, 0.5), behind: cut(0.9, -0.9, 0.9), edge: cut(1.0, -1.5, 0.99, 3, 0), rim: cut(0.9, 1.85, 0.9) };
   // (and the aim that mends it: the same camera turned to where __toFace says shows her head, and nobody is turned away from a picture that is right)
   const cam = new T.PerspectiveCamera(45, 4 / 3, 0.05, 50); cam.position.set(0, 1.0, 0.9); cam.lookAt(0, 0.9, 0); cam.updateMatrixWorld(true);
-  const to = window.__toFace(cam, [{ j: {} }, lone]);
+  const to = window.__toFace(cam, [{ j: {} }, lone]) || [0, 0, 0];
   cam.position.set(0, to[1] + 0.1, 1); cam.lookAt(...to); cam.updateMatrixWorld(true);
   o.toFace = { to: to.map((v) => +v.toFixed(2)), then: window.__headless(cam, [lone]).length, right: window.__toFace(cam, [lone]) };
 }
@@ -601,7 +603,7 @@ def units_checks(o):
     check(h["away"][0] > 1 and h["chest"][0] < 0.12 and h["chest"][1] == h["chest"][0] and h["crown"][0] < 0.12 and h["crown"][1] > 0.3 and h["nobody"] is None,
           "window.__hands: metres from the hands to a captive's body, her chest told from her head (%s)" % h)
     check(o["toFace"] == {"to": [0, 1.6, 0], "then": 0, "right": None}, "window.__toFace: such a picture is aimed at her face, one that is right left alone (%s)" % o["toFace"])
-    check(o["headless"] == {"whole": 0, "hips": 1, "face": 0, "far": 0, "behind": 0, "edge": 1}, "window.__headless: a picture of someone's hips with her head out of it is told from one of her whole body or her face (%s)" % o["headless"])
+    check(o["headless"] == {"whole": 0, "hips": 1, "face": 0, "far": 0, "behind": 0, "edge": 1, "rim": 1}, "window.__headless: a picture of someone's hips with her head out of it is told from one of her whole body or her face (%s)" % o["headless"])
     check(h["tip"][1] < h["tip"][0] - 0.1, "the tip of a long tool counts as the hand that holds it (%s)" % h["tip"])
     check(o["lying"] == [[0, -0.9, 0.5, 1.8, 3.14], [0, 0.9, 0.5, 1.8, 0], [-0.9, 0, 1.8, 0.4, -1.57], [0.9, 0, 1.8, 0.4, 1.57]],
           "window.__lying: the middle, breadth and length of someone lying and the side her head is on, whichever way her pose lays her (%s)" % o["lying"])
@@ -837,6 +839,7 @@ def main():
             ok = bool(calls) and all(a.strip().startswith("'-B'") and "PYTHONDONTWRITEBYTECODE: '1'" in o and "'-I'" not in a for a, o in calls)
             check(ok, "%s spawns Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I (%d call(s))" % (t, len(calls)))
             check(not re.search(r"path\.join\(\s*ROOT\s*,\s*'\.", src), "%s has no output default under the repository (no path.join(ROOT, '.<dir>'))" % t)
+            check(t == COMMON or "C.GL_LOST.test(" in src, "%s counts a draw call the browser refused as an error, warning or not" % t)
             made = re.findall(r"new (?:PM|P)\.HumanModel\(", src)
             if made:                        # (person.js alone draws somebody born here as she was drawn before folk/: another body, another head)
                 pages = src.count("await import('/js/person.js')")

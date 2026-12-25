@@ -345,7 +345,7 @@ async function main() {
   // server does not have is not the game's error: kept apart)
   const ignored = [];
   page.on('console', (m) => {
-    if (m.type() !== 'error') return;
+    if (m.type() !== 'error' && !C.GL_LOST.test(m.text())) return;
     const u = (m.location && m.location() && m.location().url) || '';
     if (/\/favicon\.ico(\?|$)/.test(u)) { ignored.push(m.text() + ' (' + u + ')'); return; }
     errors.push(m.text() + (u && /Failed to load resource/.test(m.text()) ? ' (' + u + ')' : ''));

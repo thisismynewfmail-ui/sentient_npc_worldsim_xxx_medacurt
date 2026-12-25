@@ -119,7 +119,7 @@ function judge(R) {
   }
   const g = C.gateList(), S = R.summary;
   R.gates = g.all;
-  const hard = R.errors.filter((e) => !e.startsWith('warning') || /hollow (build|update|tiles|fx|panel)/.test(e));
+  const hard = R.errors.filter((e) => !e.startsWith('warning') || C.GL_LOST.test(e) || /hollow (build|update|tiles|fx|panel)/.test(e));
   g(!hard.length, `browser errors: ${hard.length}${hard.length ? ' (' + hard.slice(0, 3).join(' | ') + ')' : ''}`, 1);
   g(!S.shaderErrors.length, `shader errors: ${S.shaderErrors.length}${S.shaderErrors.length ? ' (' + S.shaderErrors.slice(0, 2).join(' | ') + ')' : ''}`);
   g(!R.asked.unknown.length && R.asked.kinds.length > 0, `kinds asked for: ${R.asked.kinds.length} drawn${R.asked.unknown.length ? '; not a kind this browser draws, nor a group: ' + R.asked.unknown.join(', ') : ''}`);
@@ -1184,7 +1184,8 @@ async function main() {
   const { browser, gpu } = await C.launchBrowser(chromium, GPU);
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
   const errors = [];
-  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text()); });
+  let doing = 'the stage';                                  // (the picture being made: said beside an error)
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(m.type() + ': ' + m.text() + ' (at ' + doing + ')'); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e && e.stack ? e.stack.split('\n').slice(0, 3).join(' | ') : e)));
   await page.goto(`http://127.0.0.1:${port}/__hdev.html`);
   await page.evaluate(C.installHands);
@@ -1198,6 +1199,7 @@ async function main() {
   for (const k of setup.kinds) report.labels[k] = (data.kinds[k] || {}).label || null;
   // a sheet from the page into the out dir, its cells kept for --compare; one that throws is lost (a gate) and the rest go on
   const sheet = async (name, fn, arg, keep) => {
+    doing = name;
     try {
       const r = await page.evaluate(fn, arg);
       if (!r) return;
@@ -1229,6 +1231,7 @@ async function main() {
         const part = NO_PART[v] ? C.panelPart(data.panels[k].full, v, data.panels[k].tabs) : null;
         if (NO_PART[v] && !part) { report.panels[k][v] = { ok: false, why: NO_PART[v] }; continue; }
         let r = null;
+        doing = panelFile(k, v);
         try { r = await page.evaluate(([kind, variant, p]) => window.__G.panel(kind, variant === 'full' ? null : variant, p), [k, v, part]); } catch (e) { r = { ok: false, broke: true, why: String(e.message || e).split('\n')[0] }; }
         report.panels[k][v] = r;
         if (!r.ok) { console.log(`panel ${k} ${v}: ${r.why}`); continue; }
