@@ -550,7 +550,7 @@ class Descent(Reclaim):
         for x in (24, 43, 77):
             self.put(x, y, 4, KID["vendor"], K.meta(S_, 0))
         for x in (9, 29, 39, 63, 73, 83, 93):
-            self.put(x, y, 4, KID["glass_case"], K.meta(S_, va))
+            self.put(x, y, 4, KID["glass_case"], K.meta(S_, K.GOODS.index("jewels")))                      # (souvenirs)
         for x in (19, 58, 96):
             self.put(x, y, 5, KID["tall_plant"], K.meta(0, va))
         self.put(35, y, 6, KID["shop_bar"], K.meta(S_, va))
@@ -685,6 +685,8 @@ class Descent(Reclaim):
                     # (never where it would shut a way: what is beside it must still be open on the far side)
                     dx, dz = NEIGH[f]
                     if free(x + dx, h, z + dz) and GR.aside(lambda u, v: (u, h, v) in self.L.reach and not self.at(u, h + 1, v), x, z):
+                        if K.BY_KIND[k]["tall"] and self.at(x, h + 2, z):
+                            k = "part_heap"                                                              # (there is a belt over it)
                         self.put(x, h + 1, z, KID[k], K.meta(f, 0))
         for (x, z) in ((20, 34), (16, 47), (20, 55), (25, 34), (80, 57), (88, 47), (72, 48), (86, 21), (75, 20), (40, 68), (45, 71), (34, 70)):
             if free(x, G, z) and GR.aside(lambda u, v: (u, G, v) in self.L.reach and not self.at(u, 1, v), x, z):

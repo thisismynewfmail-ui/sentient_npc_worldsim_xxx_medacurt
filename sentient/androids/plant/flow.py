@@ -47,6 +47,7 @@ class Plant:
         self.tick = {}                           # ticket number -> [android, who brought it, when]
         self.tags = 0
         self.cut = {}                            # edge -> how far along it has been cut
+        self.waits, self.give = {}, {}           # an edge that ends on another: since when it has had to wait;  one that is asked for a gap: [where, how long a one, till when]
         self.holes = []                          # [[x, y, z, block, meta], ...]: what of it has been broken out
         self.count_ = {"in": 0, "ended": 0, "cubes": 0, "ingots": 0, "freed": 0}
         self.near = False
@@ -250,6 +251,9 @@ class Plant:
         rail, v = ed["k"] == "rail", ed["v"] * dt * self.sp.get(eid, 1.0)
         cut = self.cut.get(eid)
         ahead = None
+        give = self.give.get(eid)
+        if give and give[2] < self.now():
+            give = self.give.pop(eid) and None
         for cid in list(q):
             c = self.c.get(cid)
             if c is None:
@@ -259,6 +263,10 @@ class Plant:
             lim = ed["len"] if ahead is None else ahead[0] - ahead[1] - self.span(c, rail) - 0.1
             if ahead is None and ed.get("stop") and s <= ed["len"] - ed["stop"] + 0.02 and not self.lets_in(c, ed):
                 lim = ed["len"] - ed["stop"]                                                     # (outside it, until there is nobody in it)
+            if give:
+                g = give[0] - give[1] - self.span(c, rail) - 0.1
+                if s <= g:
+                    lim = min(lim, g)                                                            # (one of those from the side is let in first)
             ns = max(s, min(s + v, lim))
             if cut is not None and s <= cut < ns + 0.3:
                 self.spill(c, "the belt stops there")
@@ -321,7 +329,12 @@ class Plant:
             for x in self.e[j]:
                 o = self.c[x]
                 if abs(o["at"][2] - at) < mine + self.span(o, rail) + 0.05:
+                    now = self.now()
+                    if now - self.waits.setdefault(ed["id"], now) > 6.0:                          # (nobody waits at the side of a busy line for ever)
+                        self.give[j] = [at, mine + 0.1, now + 2.5]
                     return False
+            self.waits.pop(ed["id"], None)
+            self.give.pop(j, None)
             self.e[ed["id"]].remove(c["id"])
             self.put_on(c, j, at)
             return True

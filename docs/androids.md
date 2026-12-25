@@ -44,7 +44,7 @@ Server, `sentient/androids/`:
 | `errand.py` | the small robots, each with its trade |
 | `works.py`, `menu.py` | the factory and the recycler, the android window |
 | `ops.py` | a machine's button takes its time, and is seen done ([machines.md](machines.md)) |
-| `plant/` | the reclamation works ([recycling.md](recycling.md)) |
+| `plant/` | the reclamation works ([recycling.md](recycling.md)), and the great ones of a metropolis ([great-works.md](great-works.md)) |
 | `populate.py` | who is where in a town, and in what state, by its wealth and technology |
 | `hooks.py` | every place where the rest of the game calls in here |
 

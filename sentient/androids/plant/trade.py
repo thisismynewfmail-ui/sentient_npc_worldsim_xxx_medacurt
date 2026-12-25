@@ -222,6 +222,8 @@ class Trade:
         if p.entry is None or p.rng.random() < 0.3:
             return False
         M, tid = self.s.economy, str(p.key).split(":")[0]
+        if p.rng.random() < 0.35:                                          # (... or for one of the towns the roads go to)
+            tid = p.rng.choice([q for q in (self.s.town_by_id.get(tid) or {}).get("trade") or () if q in self.s.town_by_id] or [tid])
         L = [e for e in self.s.townreg.buildings.get(tid, ()) if (e.get("store") in S2.SOLD[key]) and e.get("status") in (None, "built") and e["key"] != p.key]
         if not L:
             return False

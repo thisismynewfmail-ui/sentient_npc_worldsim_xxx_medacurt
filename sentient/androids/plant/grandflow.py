@@ -206,7 +206,9 @@ class Grand(F.Plant):
             for q in r["b"]:
                 if q[1] in ("say", "place"):
                     q[2] = to
-            if s.pop("asks", None) is not None or r["t"] >= nx[0] - 0.6:
+            if s.pop("asks", None) is None:
+                c["told"] = 1                                                        # (before it had been asked: then it is not asked)
+            if not c.get("told") or r["t"] >= nx[0] - 0.6:
                 r["t"] = max(r["t"], nx[0] - 0.05)
             self.tell("cue", s["id"], self.view_run(r))
             return True
@@ -274,7 +276,12 @@ class Grand(F.Plant):
             key, d = c["it"], {"of": (c.get("of") or [])[:3], "who": c.get("who"), "says": c.get("says"), "pin": c.get("pin")}
             if self.wares.get(key, 0) >= 3 * S2.WARES[key][1] and self.m.plants.trade.deliver(self, key, d):
                 return                                                      # (the front has some: this one goes to a shop in the town)
-            self.wares[key] = min(24, self.wares.get(key, 0) + int(c.get("n") or 1))
+            if self.wares.get(key, 0) >= 5 * S2.WARES[key][1]:              # (and nobody in the town has room for one more: it goes further, with the rest)
+                self.count_["away"] = self.count_.get("away", 0) + 1
+                if self.entry is not None and self.entry.get("owner") in self.m.mgr.index:
+                    self.m.mgr.add_money(self.entry["owner"], 6.0)
+                return
+            self.wares[key] = self.wares.get(key, 0) + int(c.get("n") or 1)
             L = self.names.setdefault(key, [])
             L.append(d)
             del L[:-24]

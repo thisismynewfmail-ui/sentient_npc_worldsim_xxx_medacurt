@@ -1,5 +1,7 @@
 # The reclamation works
 
+(Of a city. A metropolis has a [greater one](great-works.md), built of the same machines and thirty-one more; what is said here of how a machine works holds there too.)
+
 Where androids end. In every generation-4 city, metropolis and industrial town that has androids (and was planned since this exists: town record `rev >= 1`)
 there is one of these: a hall of 57 by 51 blocks, a pit under it, decks above it, and thirty-three machines that take in what walks up to the counter and give
 back ingots, limbs, cubes and somebody else. Nothing in it is a prop. Whoever is on a hook is a person of the world, with a name, an owner, memories and a

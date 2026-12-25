@@ -903,7 +903,7 @@ class Tank(Work):
     voice = 0
 
     def idle(self, p, s, dt):
-        lv = s["lv"] = max(6.0, s.get("lv", 70.0) * (1.0 - 0.0016 * dt))
+        lv = s["lv"] = max(6.0, s.get("lv", 70.0) * (1.0 - 0.0033 * dt))
         if abs(lv - s.get("lv0", -9.0)) >= 3.0:
             s["lv0"] = lv
             p.tell("st", s["id"], p.view_st(s))
@@ -931,14 +931,14 @@ class Dock(Work):
     """On to the wagon; and when the wagon is full, away."""
     room = 3
     voice = 0.6
-    MOST = 24
+    MOST = 36
 
     def ready(self, p, s, dt):
         return len(s.setdefault("load", [])) < self.MOST and not s.get("away")
 
     def begin(self, p, s, c, port, rng):
         n = len(s["load"])
-        return _pick(rng, "load", "load_swing", "load_drop"), 4.6, [(0.9, "grab", None), (2.0, "swing", None), (3.5, "set", n)]
+        return _pick(rng, "load", "load_swing", "load_drop"), 3.3, [(0.65, "grab", None), (1.45, "swing", None), (2.5, "set", n)]
 
     def beat(self, p, s, r, c, what, arg):
         if what == "set" and c is not None:
@@ -995,7 +995,7 @@ class Assize(Work):
             w.feel("fear", 0.9, "it is holding me up to a window, and there is somebody behind it")
         elif what == "letter":
             s["shows"] = [c.get("grade") or "", None, w.first if w else ""]
-            if p.judge == "hand":
+            if c.pop("told", None) is None and p.judge == "hand":
                 s["asks"] = round(p.now(), 1)
             p.tell("st", s["id"], p.view_st(s))
         elif what == "say":
