@@ -551,7 +551,7 @@ K("quorum", "Quorum", [(2, 0, 2, 14, 21, 14)], tall=1, light=8, furniture="machi
 K("grasp_rail", "Grasping Rail", [(0, 0, 6, 16, 16, 10)], conn="x", furniture="machine", use="rail", value=15, **_MADE, **_MET)
 K("sinew_hoist", "Sinew Hoist", (), mount="ceiling", conn="y", climb=True, value=7, tags=("horror", "climb", "made"), mat="cloth", tex="hollow_flesh", color=(122, 47, 42), tool="axe", hardness=0.6)
 pair("gait_engine", "Gait Engine", [(1, 0, 1, 15, 28, 15)], 5, tall=1, furniture="machine", use="gait", value=170, **_MADE, **_MET)
-K("relief", "Relief", mount="wall", vt="pose", furniture="art", use="relief", value=52, tags=("horror", "beauty", "decor", "made"), mat="stone", tex="obsidian", color=(24, 22, 28), tool="pickaxe", hardness=2.4)
+K("relief", "Relief", tall=1, mount="wall", vt="pose", furniture="art", use="relief", value=52, tags=("horror", "beauty", "decor", "made"), mat="stone", tex="obsidian", color=(24, 22, 28), tool="pickaxe", hardness=2.4)
 
 # ================================================================================================ how the room side of a wall is finished
 # A wall block (blocks.py: a cube tagged "build") whose meta is face | finish << 2 shows the finish on that one side: the side a

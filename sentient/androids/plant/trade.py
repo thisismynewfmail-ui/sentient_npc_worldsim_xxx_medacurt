@@ -18,6 +18,7 @@ from ...ai import actions as A
 from ...ai import nav
 from ...core import errors
 from ...core.rng import hash64
+from ...items import clothing as CL
 from ...items import items as I
 from .. import HEAD, PART, LIMBS, SLOT_NAMES, Q_NAMES, is_android
 from .. import bond as BD
@@ -26,6 +27,7 @@ from .. import maker as MK
 from .. import parts as P
 from .. import persona as AP
 from . import cargo as C
+from . import stations2 as S2
 from . import talk as TK
 
 DAY = 1200.0
@@ -180,8 +182,57 @@ class Trade:
             if w:
                 heads.append(dict(self.ps.card(p, c), price=self.head_price(p, w), bay=int(b), asked=bool(c.get("for")), q=w.head["q"], label=K.CLASS[w.ad["cls"]]["label"], model=K.model(w.ad["cls"], w.ad["mdl"])["name"], made=w.ad.get("made")))
         cubes = [dict(self.ps.card(p, p.c[v]), price=max(8, round(14 + 30 * p.c[v].get("sz", 0.5))), sz=p.c[v].get("sz"), asked=bool(p.c[v].get("for"))) for v in ((p.st.get("stacker") or {}).get("bays") or {}).values() if v in p.c and p.c[v].get("aid")]
-        return {"units": units, "parts": self.m.works.yard(p.key), "racked": self.m.works.racked(p.key), "heads": heads, "cubes": cubes[:16],
+        return {"wares": self.wares(p, k), "units": units, "parts": self.m.works.yard(p.key), "racked": self.m.works.racked(p.key), "heads": heads, "cubes": cubes[:16],
                 "metal": [{"k": a, "name": I.name_of(I.make(a)), "n": n, "price": self.metal_price(a, k)} for a, n in sorted(p.stock.items()) if n > 0], "lost": [{"i": i, "k": it["k"], "it": it, "name": I.name_of(it), "price": self.lost_price(it, k), "of": self._whose(it)} for i, it in enumerate(p.lost)]}
+
+    # ---- what the great works of a metropolis make of them (stations2.py WARES): none of it is a cube, and none of it is metal
+    def wares(self, p, k):
+        """[{key, it, name, n, lot, price, who, words}] of what stands on that shelf, or None: there is no such shelf here."""
+        if not hasattr(p, "wares"):
+            return None
+        out = []
+        for key, (item, lot, name) in S2.WARES.items():
+            n = p.wares.get(key, 0) // lot
+            L = p.names.get(key) or []
+            out.append({"key": key, "it": item, "name": name, "n": n, "lot": lot, "price": self.ware_price(key, k), "words": S2.WARE_WORDS[key], "who": S2.names_of(L[0].get("who")) if L and n else "",
+                        "made": p.count_.get("w_" + key, 0)})
+        return out
+
+    @staticmethod
+    def ware_price(key, k):
+        item, lot, _ = S2.WARES[key]
+        v = CL.CLOTHES[item[6:]]["worth"] if item.startswith("cloth:") else I.value_of(I.make(item)) * lot
+        return max(1, round(v * 1.15 * k))
+
+    def take_ware(self, p, key):
+        """One off the shelf.  None: there is none."""
+        lot = S2.WARES[key][1]
+        if p.wares.get(key, 0) < lot:
+            return None
+        p.wares[key] -= lot
+        return p.made_item(key)
+
+    def sold(self, p, key, n=None):
+        """In the book: somebody has it now."""
+        p.count_["sold"] = p.count_.get("sold", 0) + 1
+        p.book("ware", "%s, sold%s" % (S2.WARES[key][2], " to %s" % n.d.get("first", "somebody") if n is not None else ""))
+
+    def deliver(self, p, key, d):
+        """A crate for the town: one of its shops has it by the evening (S2.SOLD says what sort takes which).  True: somebody took it."""
+        if p.entry is None or p.rng.random() < 0.3:
+            return False
+        M, tid = self.s.economy, str(p.key).split(":")[0]
+        L = [e for e in self.s.townreg.buildings.get(tid, ()) if (e.get("store") in S2.SOLD[key]) and e.get("status") in (None, "built") and e["key"] != p.key]
+        if not L:
+            return False
+        st = M.store(p.rng.choice(L)["key"])
+        if st is None or sum(1 for q in st["inv"] if q and q["k"] == S2.WARES[key][0]) >= 2:
+            return False
+        it = p.made_item(key, d=d)
+        M._add_stock(st, it)
+        p.count_["sent"] = p.count_.get("sent", 0) + 1
+        p.book("ware", "%s, to %s" % (S2.WARES[key][2], st["name"]))
+        return True
 
     def _whose(self, it):
         sm = self.s.npcs.index.get(it.get("from") or "")
@@ -378,6 +429,16 @@ class Trade:
             self.theirs(p, n, pl.id, "bought second-hand")
             if not n.thing:
                 m.mgr._chat_act(n, "follow", conn)
+        elif what == "ware":
+            key = str(msg.get("k"))
+            if key not in S2.WARES or p.wares.get(key, 0) < S2.WARES[key][1]:
+                return self.send(conn)
+            if not self.pay(conn, p, self.ware_price(key, k)):
+                return
+            it = self.take_ware(p, key)
+            self.sold(p, key)
+            m.works.hand(conn, it)
+            self.ps.staff.at_counter(p, "s_ware", what=S2.WARES[key][2].lower(), who=it.get("who") or "nobody you'd know")
         elif what == "part" and msg.get("ref"):
             r = next((x for x in m.works.yard(p.key) if x["ref"] == msg["ref"]), None)
             if r is None or not self.pay(conn, p, r["price"]):
@@ -470,6 +531,10 @@ class Trade:
                         self.theirs(p, n, who, "unhooked and given back")
                         if who == self.s.player.id and not n.thing:
                             self.m.mgr._chat_act(n, "follow", None)
+            elif p.lay.name == "grand":
+                # (nothing is kept in a great works: a head somebody has asked for goes down the tube from wherever it is)
+                if at[0] == "e" or at[0] == "s" and at[2] in ("in", "out") and not any(r["c"] == c["id"] for r in p.st[at[1]]["runs"]):
+                    p.at_desk(c)
             elif at[0] == "b" and at[1] == "vault" and not any(q[0] == c["id"] for q in p.st["vault"].get("ask") or ()) and not any(r["c"] == c["id"] for r in p.st["vault"]["runs"]):
                 p.st["vault"].setdefault("ask", []).append([c["id"], "vt"])
 
@@ -501,6 +566,11 @@ class Trade:
         reg = [q for q in p.tick.items() if q[1][1] == n.id and (mgr.index.get(q[1][0]) or {}).get("alive")]
         if reg:
             return mgr.brains[n.id].switch(Regret(works=p.key, tag=reg[-1][0]), ctx)
+        if hasattr(p, "wares") and rng.random() < 0.5:                    # (what is made here, somebody has to want)
+            from . import fancy as FA
+            v = FA.visit(p, self, n, ctx)
+            if v is not None:
+                return mgr.brains[n.id].switch(v, ctx)
         own = [o for o in mgr.active.values() if is_android(o) and o.ad.get("own") == n.id and not o.thing and not o.ad.get("pl")]
         if own and rng.random() < 0.4:
             t = own[0].part("torso")

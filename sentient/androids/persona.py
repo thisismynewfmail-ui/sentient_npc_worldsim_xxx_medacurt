@@ -366,6 +366,10 @@ def repaired(mgr, n, slot, was, by, now):
         return
     up = p["q"] - was
     m = n.mind
+    if slot == "head":                                             # (whatever a works took out of it is in it again: lenses, a voice, a face)
+        for k, w in (("blind", "I can see"), ("mute", "I can hear myself again"), ("faceless", "I have a face. It isn't mine. It will do")):
+            if n.ad.pop(k, None):
+                m.feel("joy", 0.6, by, w, None, now)
     m.feel("joy", min(0.9, 0.3 + up * 0.15), by, "my %s is %s again" % (SLOT_NAMES[slot], Q_NAMES[p["q"]].lower()), None, now)
     m.feel("gratitude", 0.5, by, "%s had me mended" % _who(mgr, by), None, now)
     if by:

@@ -521,7 +521,8 @@ export function clothIcon(inst) {
       p.rect(6, 3, 9, 4, shade(a, 0.6));
       if (shape.neck === 'collar') { p.px(5, 3, [240, 240, 240]); p.px(10, 3, [240, 240, 240]); }
       if (shape.buttons) for (let y = 5; y < 13; y += 2) p.px(8, y, b);
-      if (shape.kind === 'mail' || icon === 'armor') for (let y = 4; y < 14; y += 2) for (let x = 4; x < 12; x += 2) p.px(x, y, shade(a, 1.3));
+      if (shape.kind === 'carapace') { p.rect(3, 2, 12, 13, a); p.line(7, 3, 7, 12, shade(a, 0.55)); p.line(8, 3, 8, 12, shade(a, 0.7)); p.line(4, 6, 11, 6, shade(a, 1.35)); p.line(4, 7, 11, 7, shade(a, 0.6)); for (const y of [9, 11]) { p.line(4, y, 6, y, [206, 192, 158]); p.line(9, y, 11, y, [206, 192, 158]); } p.rect(7, 8, 8, 9, [255, 170, 74]); p.line(2, 1, 4, 3, [84, 54, 36]); p.line(13, 1, 11, 3, [84, 54, 36]); }
+      else if (shape.kind === 'mail' || icon === 'armor') for (let y = 4; y < 14; y += 2) for (let x = 4; x < 12; x += 2) p.px(x, y, shade(a, 1.3));
       if (shape.kind === 'bra' || shape.kind === 'sportsbra') { p.d.fill(0); p.ellipse(5.5, 8, 3, 2.5, a); p.ellipse(10.5, 8, 3, 2.5, a); p.line(2, 8, 14, 8, b); p.line(4, 4, 5, 6, b); p.line(12, 4, 11, 6, b); }
       break;
     }
@@ -577,6 +578,7 @@ export function clothIcon(inst) {
       if (shape.kind === 'eyepatch') { p.line(1, 6, 15, 8, [30, 30, 30]); p.ellipse(6, 8, 2.5, 2, [30, 30, 30]); }
       else if (shape.kind === 'monocle') { p.circle(8, 8, 3, GOLD, false); p.line(10, 10, 12, 15, GOLD); }
       else if (shape.kind === 'scarf') { p.rect(2, 6, 13, 10, a); p.rect(10, 10, 12, 14, a); }
+      else if (shape.kind === 'face2') { p.ellipse(8, 8, 5.4, 6.6, a); p.line(4, 2, 11, 2, [44, 26, 20]); p.rect(4, 6, 6, 7, [18, 10, 8]); p.rect(9, 6, 11, 7, [18, 10, 8]); p.line(4, 4, 6, 4, [80, 52, 34]); p.line(9, 4, 11, 4, [80, 52, 34]); p.px(8, 8, shade(a, 1.2)); p.px(7, 9, shade(a, 0.7)); p.px(8, 9, shade(a, 0.7)); p.line(5, 11, 10, 11, [150, 52, 50]); p.px(4, 10, [150, 52, 50]); p.px(11, 10, [150, 52, 50]); for (const y of [4, 7, 10, 12]) { p.px(2, y, [44, 26, 20]); p.px(13, y, [44, 26, 20]); } p.line(0, 7, 2, 7, [92, 58, 38]); p.line(13, 7, 15, 7, [92, 58, 38]); }
       else if (shape.kind === 'mask') { p.rect(3, 5, 12, 11, a); p.line(3, 7, 12, 7, shade(a, 0.85)); p.line(3, 9, 12, 9, shade(a, 0.85)); p.line(0, 4, 3, 6, shade(a, 0.7)); p.line(15, 4, 12, 6, shade(a, 0.7)); }
       else { const lens = shape.frame === 'shades' ? [30, 30, 40] : [190, 220, 240]; p.circle(5, 8, 2.8, lens); p.circle(11, 8, 2.8, lens); p.circle(5, 8, 2.8, a, false); p.circle(11, 8, 2.8, a, false); p.line(7, 7, 9, 7, a); }
       break;

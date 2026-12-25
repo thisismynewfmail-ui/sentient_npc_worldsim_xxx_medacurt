@@ -4,7 +4,8 @@ from ...world import blocks as B, kit as K
 
 # what they are for, and how many of one kind a house offers
 USES = {"play_music": 1, "browse": 2, "read": 2, "news": 1, "write": 1, "paint": 1, "stargaze": 1, "globe": 1, "watch_fish": 1, "watch_bird": 1, "smell": 2, "play_game": 2, "throw_darts": 1, "pray": 1, "toys": 1,
-        "mirror": 1, "mend": 1, "spin": 1, "train": 1, "brew": 1, "brew_coffee": 1, "tea": 1, "drink": 4, "eat": 4, "take_fruit": 1, "clear": 2, "look": 2, "cook": 1, "warm": 1, "time": 1}
+        "mirror": 1, "mend": 1, "spin": 1, "train": 1, "brew": 1, "brew_coffee": 1, "tea": 1, "drink": 4, "eat": 4, "take_fruit": 1, "clear": 2, "look": 2, "cook": 1, "warm": 1, "time": 1,
+        "organ": 1, "quorum": 1, "rail": 1, "gait": 1, "relief": 2}
 MOST = 16
 DIRS = ((0, -1), (1, 0), (0, 1), (-1, 0))
 

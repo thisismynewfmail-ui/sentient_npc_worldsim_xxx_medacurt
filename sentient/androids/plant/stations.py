@@ -253,6 +253,8 @@ class Bleeder(Work):
             if w:
                 w.body(coolant=0.12, leak=0.0)
                 w.feel("fear", 0.4, "I am running dry")
+            for q in getattr(p, "kin", {}).get("tank", ()):              # (a great works keeps it behind glass, up in the roof: stations2.py Tank)
+                q["lv"] = min(100.0, q.get("lv", 70.0) + 1.8)
             s["jar"] = round((s.get("jar", 0.0) + 0.34), 2)
             if s["jar"] >= 1.0:
                 s["jar"] -= 1.0

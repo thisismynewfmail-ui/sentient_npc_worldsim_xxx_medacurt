@@ -147,6 +147,8 @@ class TownPlanner4(TownPlanner3):
         a = self.cat.get("grand_reclaim")
         return int(self.t.get("rev") or 0) >= 2 and self.type == self.lay == "metropolis" and a is not None and a.in_tech(self.tech) and not self._no_grand
 
+    _has_grand = False
+
     def _superblocks(self, blocks, big, center, small_town):
         """(... and for the works of a metropolis six of them: two by three, round no main street)"""
         if not self._xl:
@@ -157,6 +159,7 @@ class TownPlanner4(TownPlanner3):
                 if q[0] == "grand_reclaim":
                     big[i], self._no_grand = ("great_reclaim",) + tuple(q[1:]), True
         out = super()._superblocks(blocks, [q for q in big if q[0] != "grand_reclaim"], center, small_town)
+        self._has_grand = got is not None
         return ([got] if got else []) + out
 
     def _dry_part(self, x0, z0, x1, z1, a):
@@ -1213,6 +1216,8 @@ class TownPlanner4(TownPlanner3):
                 spec["floors"] = fl
         if self.era:
             spec["era"] = self.era
+        if self._has_grand:
+            spec["made"] = 1                                               # (what the works makes of people has got about: arch4/interior.py _made)
         if kind == "field":
             spec["crop"] = pl.get("crop", "wheat")
         if pl.get("special"):

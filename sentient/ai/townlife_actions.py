@@ -31,8 +31,12 @@ USES = {
     "drink": ("having a drink", "drink", (8, 16), {"comfort": 0.012}, 0.7), "eat": ("eating", "eat", (10, 20), {"comfort": 0.008}, 0.7), "take_fruit": ("eating some fruit", "eat", (6, 12), {"comfort": 0.006}, 0.5),
     "clear": ("clearing the table", "reach", (4, 7), {"purpose": 0.008}, 0.6), "look": ("looking at it", "idle", (5, 12), {"beauty": 0.012}, 0.25), "time": ("winding the clock", "reach", (4, 7), {"purpose": 0.004}, 0.15),
     "cook": ("cooking", "knead", (15, 30), {"purpose": 0.006}, 0.5), "chop": ("cooking", "chop", (10, 20), {"purpose": 0.005}, 0.4), "warm": ("warming their hands", "reach", (8, 18), {"comfort": 0.012}, 0.4),
+    # what the great works of a metropolis make of people (sim/made.py)
+    "organ": ("playing the throats", "play_music", (16, 30), {"fun": 0.012}, 0.75), "quorum": ("asking the jar", "talk", (9, 15), {"purpose": 0.006}, 0.4), "rail": ("shaking hands with the fence", "reach", (4, 8), {"social": 0.01}, 0.15),
+    "gait": ("watching the legs walk", "idle", (6, 14), {"fun": 0.005}, 0.2), "relief": ("looking at the one on the wall", "idle", (7, 14), {"beauty": 0.01}, 0.3),
 }
-LIKES = {"play_music": "music", "browse": "reading", "read": "reading", "news": "reading", "paint": "art", "stargaze": "nature", "smell": "nature", "play_game": "gambling", "throw_darts": "drinking", "look": "art"}
+MADE = ("organ", "quorum", "rail", "gait", "relief")
+LIKES = {"play_music": "music", "browse": "reading", "read": "reading", "news": "reading", "paint": "art", "stargaze": "nature", "smell": "nature", "play_game": "gambling", "throw_darts": "drinking", "look": "art", "organ": "music", "relief": "art"}
 
 
 def _door(e, inside=False):
@@ -341,6 +345,9 @@ class UseProp(AtAnchor):
             npc.held = "book"
         elif self.verb == "play_music":
             ctx.hear_noise(npc.pos, 0.5, "music", npc.id)
+        elif self.verb in MADE:
+            ctx.s.made.by(npc, self.verb, c)
+            self.next_ = 9.0
 
     def perform(self, npc, ctx, dt):
         u = USES[self.verb]
@@ -355,6 +362,9 @@ class UseProp(AtAnchor):
                 if o is not npc and o.alive and not o.sleeping and math.dist(o.pos, npc.pos) < 9.0:
                     o.mind.feel("joy", 0.05, npc.id, "%s at the piano" % npc.d.get("first", "somebody"), None, ctx.now())
                     o.mind.needs["fun"] = min(1.0, o.mind.needs["fun"] + 0.02)
+        if self.verb == "organ" and self.t >= getattr(self, "next_", 9.0):
+            self.next_ = self.t + 9.0
+            ctx.s.made.by(npc, "organ", tuple(int(v) for v in self.a["p"]), False)
         if self.t < self.d:
             return "run"
         self._after(npc, ctx)

@@ -175,6 +175,8 @@ export class Player {
     g.underwater = !!eyeLiquid;
     let speed = crawl ? 0.55 : (this.crouch ? 1.5 : this.sprint ? 6.4 : 4.3) * (0.25 + 0.75 * legs);
     if (liquid) speed *= 0.55;
+    // (a fence with hands has hold of you: sim/made.py.  Every wrench gets one of them off)
+    if (this.gripT > 0) { this.gripT -= dt * (len > 0 ? 1.5 : 1); if (playing && input.wasPressed('jump')) { this.gripT -= 0.45; this.camKick = (this.camKick || 0) + 0.03; } speed *= 0.07; if (this.vel[1] > 0) this.vel[1] = 0; }
     if (hud.health !== undefined && hud.health < 0.3) speed *= 0.75;
     if (hud.bac > 0.08) { const sway = Math.sin(performance.now() / 700) * hud.bac * 3; mvx += r[0] * sway; mvz += r[1] * sway; }
     const h = this.crouch ? CROUCH_H : STAND_H;
@@ -192,15 +194,17 @@ export class Player {
       const k = 1 - Math.exp(-accel * dt);
       this.vel[0] = lerp(this.vel[0], mvx * speed, k);
       this.vel[2] = lerp(this.vel[2], mvz * speed, k);
-      const climb = onClimbable(world, this.pos[0], this.pos[1], this.pos[2]);
+      const climb = onClimbable(world, this.pos[0], this.pos[1], this.pos[2]), haul = climb && world.reg && world.reg.blocks[climb] && world.reg.blocks[climb].kit === 'sinew_hoist';      // (a Sinew Hoist: whoever has hold of it is pulled)
+      if (haul && Math.abs(this.vel[1]) > 3 && (this.haulT = (this.haulT || 0) - dt) <= 0) { this.haulT = 0.7; if (this.game.androids && this.game.androids.noise) this.game.androids.noise('winch', 0.3); }
       if (playing && input.isDown('jump')) {
         if (liquid) this.vel[1] = Math.min(this.vel[1] + 18 * dt, 3.2);
-        else if (climb) this.vel[1] = 2.6;
-        else if (this.onGround && legs > 0.3 && performance.now() - this.lastJump > 250) { this.vel[1] = 8.1; this.lastJump = performance.now(); }
+        else if (climb) this.vel[1] = haul ? 6.4 : 2.6;
+        else if (this.onGround && legs > 0.3 && !(this.gripT > 0) && performance.now() - this.lastJump > 250) { this.vel[1] = 8.1; this.lastJump = performance.now(); }
       }
       if (climb && !this.onGround) {
-        if (len > 0 && input.isDown('forward')) this.vel[1] = Math.max(this.vel[1], 2.6);
-        else if (this.crouch) this.vel[1] = 0;
+        if (len > 0 && input.isDown('forward')) this.vel[1] = Math.max(this.vel[1], haul ? 6.4 : 2.6);
+        else if (this.crouch) this.vel[1] = haul ? -5.2 : 0;
+        else if (haul && this.vel[1] < 4) this.vel[1] = 0;
         else this.vel[1] = Math.max(this.vel[1], -1.8);
       }
       if (liquid) { this.vel[1] = Math.max(this.vel[1], -2.2); this.vel[1] *= Math.exp(-1.5 * dt); }
