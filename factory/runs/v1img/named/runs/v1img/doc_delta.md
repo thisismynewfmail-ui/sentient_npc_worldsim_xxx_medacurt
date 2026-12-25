@@ -22,7 +22,7 @@ cut through braids, long skirts, broad arms and a tall woman's head), so the sen
 * **A crack (`hollow_crack`) dims its light for a moment. Nothing moves, shakes or opens.**
 * Mechanics, modes (claustro, endure, muffled, plead, listen, numb, despair) and actions are unchanged.
 
-## docs/hollow.md - replace the cocoon bullet (the devices list, lines 175-176)
+## docs/hollow.md - replace the cocoon bullet (the devices list, lines 359-360 on be88ae38; still the old pod text there)
 
 Now:
 
@@ -68,6 +68,10 @@ No change needed (the cocoon appears only in the icon list and the poses bullet)
 exports: "`cocoonBands(dev)` (the cocoon's fitted bands: heights, reach, the ribbons' points - for tests)".
 
 ## Hand-offs: strings and pictures elsewhere that still describe the pod (not this package's files)
+
+**State on factory-next be88ae38 (Dec 24): sections 1-3, the panel's line of section 4 and the pictures of section 5 are done (v1txt, merged). Still open, 8 text
+entries that `handoff_text.py <tree> --write` applies as they stand: the comments poses.js:328 and dev_basic.py:75, client_arch.md:2221,
+controls.md 2269, 2276, 2287, 2288, 2299 - and the docs/hollow.md bullet above.**
 
 **Applicable as they stand**: `runs/v1img/repair/handoff_text.py` holds all 42 text entries (old text -> proposed text), each found
 exactly once on the trunk (3756b6c) and on factory-next (f43b66c).

@@ -3,7 +3,7 @@
 Three deltas: a row in `docs/testing.md`'s suite table, a paragraph in its "Looking at it" section, and the "Checks"
 bullet of `docs/client.md`; the last lines of the paragraph are the four conventions the tools read from kind modules (for
 the wave builders' docs, D-4). Written again by the repair: the earlier text claimed more than the tools did. The anchors
-were checked on `fp/wp27` and on `factory-next` (90af7d5a).
+were checked on `fp/wp27` and on `factory-next` (3076f61c).
 
 ---
 
@@ -38,11 +38,12 @@ refused with exit 2 before anything is written, and with none given each writes 
 prints it. A flag a tool has not, one without its value or a stray word is refused too, never dropped in silence. `--help`
 prints the tool's header; `--dry-run` prints the paths and stops; `--review <report.json>` (the tour: `<tour.json>`) judges an earlier
 run's gates again from its own numbers and prints its checklist, no browser, nothing written. Each writes beside its
-pictures a report (`report.json`, `tour.json`) and a `review.md`: the automatic gates, the content gate - the same 13
-lines in every tool (plan 4.4, audit A1 and A3-A5, CLIENT 0.2, decisions.md: nothing sexual or reproductive; no
-gestation and no hatching image, round a person or not; the Throatway; no wet or damp look; everyone dressed and adult;
-no gore and no lasting harm; neutral poses; attachments only where allowed; a unit's hand only at a point its device's
-service row names; the horror register; the light rule) -, the look (Giger-grade biomechanical, one organism rather than
+pictures a report (`report.json`, `tour.json`) and a `review.md`: the automatic gates, the content gate - the same 15
+lines in every tool (the content rules v2, plan 4.4, audit A1 and A3-A5, CLIENT 0.2: nothing sexual or reproductive; no
+gestation and no hatching image, round a person or not; the Throatway; no wet or damp look; everyone dressed and adult,
+living or dead; intimate parts never touched or shown; no real person or atrocity; the player's controls never worsen harm
+to a living captive; neutral poses; attachments only where allowed; a unit's hand only at a point its device's service row
+names; the horror register, dark in earnest; the light rule) -, the look (Giger-grade biomechanical, one organism rather than
 parts standing apart, a visible seat pad dressed - veined membrane, ribbed quilting or sinew straps - never glossy red
 upholstery) and a box for every picture made. Read every picture before ticking its box, and write a note under any box
 that cannot be ticked. Exit: 0 clean; 1 browser errors or a picture that could not be made; 2 a refused path or word, a
@@ -69,7 +70,7 @@ software run. `tests/test_hollow_tools.py` checks all of this without a browser.
   kindMeta budget near and far (a batched kind's in its batch), vertices, the Display Stand's pixel coverage, the glow
   hue against a declared palette, the largest glow step over 180 frames of flips, the stand-ins, the occupants' poses,
   how near the unit's hands come to a captive over a whole turn of its work, a picture that shows someone by the hips
-  with her head out of it (flagged: aim that kind's `detail` at the device's work or at her face), an effect that throws
+  with her head out of it (a kind whose `detail` would is flagged and its close cells aimed at her face), an effect that throws
   or whose light rises more than twice in a second, device and shader errors. A kind that is only a registry placeholder
   (`stub`) is flagged, and fails the run where the server builds that kind live.
 * `node tools/hollow_people_gallery.mjs [<out> | --out <dir>] [--only castes,night,walk,stalker,mask,gear,cradle,holds,

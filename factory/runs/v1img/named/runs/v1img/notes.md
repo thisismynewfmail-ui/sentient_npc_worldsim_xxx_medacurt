@@ -43,3 +43,6 @@ its shape has never been seen in a picture. people --no-browser and factory_clie
 - [x] geometry COMMITTED (22616bb), fit.py on front_6.json: 1,981 maps, nearest 14 mm
 - [ ] mutate.py rewritten (M0-M12 on copies; worktree untouched); M0,M7,M9 running
 - [ ] gallery g7 (all sheets) rendering
+
+## Dec 24, last sitting
+- [x] acceptance on 2c353b8b, mutations M3/M8/M10/M13 explained, g14 read, report.md, repair_report.json. No code change.

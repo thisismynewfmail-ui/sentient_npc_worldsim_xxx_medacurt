@@ -1,3 +1,50 @@
+# WP-V1IMG - report after the repair (Dec 24). Head 2c353b8b on fp/v1img, factory-next be88ae38 merged in
+
+The first verdict was FAIL with four findings. All four were real and are fixed. The builder's report follows below; **its shell is no
+longer what is drawn**: where the two disagree, this part is right. The last sitting changed no code: it checked, tested and reported.
+
+## Commits (all signed): f6e359e, c2aa647 (already in factory-next), 22616bb7, a2ed1eea, c9844817, a864beaa, bd34ac0a, 35705b3f, merge 2c353b8b
+
+## The findings
+1. **The shell passed through hair, skirts, arms.** Redrawn round a measured map of her reach (3,760 figures: garments, hats, long hair, 1.50-1.92 m, every
+   mode): a deep U behind her, slim towers with horns outside her arms, thin edges. The people suite now voxelises the static body and
+   tests her whole surface against it.
+2. **The spine entered a frightened tall woman's head.** It arches back behind her (its core to 1.13 m, bones to 1.38 m). The suite sends the
+   feelings, cold and pain the snapshot carries; nearest to her head's box 2.19 px over 162 cases.
+3. **Hand-offs incomplete.** 42 texts in doc_delta.md; 34 are already in factory-next through v1txt. 8 are open (two comments, client_arch.md:2221,
+   five controls.md lines), and so is the docs/hollow.md cocoon bullet, which still describes the pod.
+4. **"A crack jolts it."** Now "dims its light for a moment", as the code does.
+
+Found besides and fixed: her gaze (`look`) swung hair into the towers; wide brims cut the shell; the bands did not follow her when her feelings changed.
+
+## Proof: people suite's cocoon checks on other versions of devices.js (repair/mutate.py)
+* As it is: 19 green. The builder's 6fdd179: 8 red. The first repair c2aa647: 4 red. a864beaa: 1 red.
+* 14 of the 18 mutations go red. M3, M8, M10, M13 stay green: they move the shell or the hip band only within its slack. Pushed further each goes red
+  (walls 14 cm in, towers 40 cm taller, tips 12 cm in, hip band 1.2 px higher). So **the suite does not notice a tower wall moved 6-10 cm
+  inward, towers 16 cm taller, or the hip band back at its old height**. Their earlier red (Dec 23) proved nothing: the unmutated file was red then too.
+
+## Acceptance on 2c353b8b (Dec 24, hrun, logs 2343*-2347*)
+rc 0: factory_client, devices, standins, registry, biomech, body_devices (heavy), people (with Chromium), shaders (Chromium).
+rc 1: words - one hit, docs/hollow.md:21 'undressed'; the same on factory-next itself, not this package's file.
+owncheck CLEAN (5 files); worktree clean. Near 13,200 triangles / far 3,350 (budget 13,500); bands at the nearest 2.5 mm clear of her swinging hair.
+
+## Pictures read: out/v1img/repair/gallery/g14 (all five sheets, rendered from this head)
+No pod: she stands clothed in front of an open back-shell, front and face free; empty, nothing stands open; no forbidden form; nothing wet. No
+clipping seen at 1.50, 1.67, 1.92 m, skirt, dress, braid, sun hat. At 30 m and at night it is small and dark.
+
+## Not proven
+* Pictures come from the gallery page, not from a running hive. That there is room behind it was read from the hall layouts (hive_gen.py), not watched.
+* No second verifier has seen the redrawn shell.
+
+## For the coordinator
+* fp/clip conflicts with this branch in one comment (tests/test_hollow_factory_client.py, about line 1665): keep this branch's cocoon sentence and
+  clip's sentences on berth, frame and organ.
+* To confirm: claws round the upper arms instead of a shoulder band (crossed forearms are in the way); the waist band low on the hips; she does not
+  lean on the shell.
+* Unused, for their owner: bmat.js RESIN_FRAG, resinB, resinF.
+
+---
+
 # WP-V1IMG - v1 imagery under the content gate: the Lithic Cocoon opened (CLIENT, I-C closer) - builder report
 
 Worktree `.claude/worktrees/fp-v1img`, branch `fp/v1img` from factory `380301b` (factory has not moved since). Restarted

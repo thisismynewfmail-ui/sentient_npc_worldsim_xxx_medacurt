@@ -5,7 +5,7 @@ Usage: python3 -B mutate.py <tests-worktree> <out.json> [M0,M7,... | files:<devi
 import contextlib, importlib.util, io, json, os, re, shutil, sys, tempfile, time
 wt, outp = sys.argv[1], sys.argv[2]
 want = sys.argv[3] if len(sys.argv) > 3 else ""
-sys.path.insert(0, wt)
+sys.path.insert(0, wt); sys.path.insert(0, os.path.join(wt, 'tests'))
 spec = importlib.util.spec_from_file_location("tp", os.path.join(wt, "tests", "test_hollow_people.py"))
 tp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(tp)
@@ -53,8 +53,7 @@ def run(src):
     TMP = tempfile.mkdtemp(prefix="mutate_", dir="/tmp/claude-0/s/700943689241/scratchpad/factory/tmp")
     try:
         tp.copy_modules(TMP)
-        src = re.sub(r"from '\./hollow/([a-z_]+)\.js'", r"from './hollow/\1.mjs'", src)
-        src = re.sub(r"from '(\.\.?)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", src)
+        src = tp.clientjs.mjs(src)
         src = src.replace("from 'three'", "from 'file://%s'" % tp.THREE)
         open(os.path.join(TMP, "hollow", "devices.mjs"), "w", encoding="utf-8").write(src)
         out = io.StringIO()

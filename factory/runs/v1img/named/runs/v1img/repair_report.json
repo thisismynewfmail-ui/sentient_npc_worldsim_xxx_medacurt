@@ -1,0 +1,61 @@
+{
+ "commits": [
+  "22616bb7 Cocoon: the back-shell redrawn clear of everything she can wear and everywhere she can look; claws for clamps",
+  "a2ed1eea test_hollow_people.py: the cocoon against her gaze, hats, cloak, fullest dress; bands against swinging hair",
+  "c9844817 Cocoon: the arm clamps drawn out into claws; the pinned numbers follow",
+  "a864beaa Cocoon: the bands go with her as what she feels changes",
+  "bd34ac0a Cocoon: the back-shell shaped as a lyre, clear of a wide brim in every mode",
+  "35705b3f test_hollow_people.py: the widest brims in the restless modes too",
+  "2c353b8b Merge branch 'factory-next' into fp/v1img"
+ ],
+ "summary": "All four findings were real and are fixed on fp/v1img, head 2c353b8b, which contains the newest factory-next (be88ae38). The back-shell was redrawn so nothing of it passes through her body, clothes, hats or hair; the spine arches clear behind her head; the bands follow her as her feelings change; the hand-off list is complete and the crack is worded as it behaves. All commits listed were made by the earlier repair sittings; this last sitting changed no code. It re-ran the acceptance suites, tested the guards, read the final pictures and wrote the report. Every acceptance suite passes except test_hollow_words, which fails the same way on factory-next.",
+ "acceptance": [
+  {
+   "name": "test_hollow_factory_client.py (light)",
+   "result": "rc 0; cocoon 13,200 triangles near, 3,350 far, budget 13,500"
+  },
+  {
+   "name": "test_hollow_devices.py (light)",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_people.py (browser, with Chromium)",
+   "result": "rc 0; head 2.19 px clear over 162 cases, bands 2.5 mm clear at the nearest"
+  },
+  {
+   "name": "test_hollow_shaders.py (browser)",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_standins.py, test_hollow_registry.py, test_hollow_biomech.py (light)",
+   "result": "rc 0 each"
+  },
+  {
+   "name": "test_hollow_body_devices.py (heavy)",
+   "result": "rc 0"
+  },
+  {
+   "name": "test_hollow_words.py (light)",
+   "result": "rc 1: one hit, docs/hollow.md:21 'undressed'. The docs are identical to factory-next and factory-next itself fails the same check; not this package's file"
+  },
+  {
+   "name": "people suite's cocoon checks on older devices.js",
+   "result": "builder's 6fdd179: 8 red; first repair c2aa647: 4 red; a864beaa: 1 red; the head: 19 green, 0 red"
+  },
+  {
+   "name": "mutations (repair/mutate.py)",
+   "result": "14 of 18 red. M3, M8, M10 and M13 stay green; stronger versions of each go red"
+  },
+  {
+   "name": "owncheck --base factory-next, signatures, worktree",
+   "result": "CLEAN (5 files); every commit signed; worktree clean"
+  },
+  {
+   "name": "gallery g14, all five sheets read",
+   "result": "passes the content gate: no pod, clothed, front and face free, nothing standing open when empty; no clipping seen"
+  }
+ ],
+ "deviations": "1) Two claws round the upper arms instead of a band across the shoulders, because her crossed forearms are in the way. 2) The waist band sits low on the hips, under her elbows. 3) She does not lean on the shell; only the bands touch her. All three are for the coordinator to confirm.",
+ "blocked": "Nothing in the package's five files. Open in other owners' files: the docs/hollow.md cocoon bullet still describes the pod (new text in doc_delta.md); 8 texts that runs/v1img/repair/handoff_text.py can apply (comments in poses.js:328 and dev_basic.py:75, client_arch.md:2221, five controls.md lines). The other 34 hand-offs are already in factory-next.",
+ "notes": "Finding 1 (shell through hair, skirts, arms): real. Shell redrawn round a measured map of 3,760 figures; the people suite now tests her whole surface against the static body. Finding 2 (spine in a frightened woman's head): real. Spine arched back; the suite now sends feelings, cold and pain. Finding 3 (hand-offs incomplete): real. Rewritten, 42 entries, 34 merged. Finding 4 (crack 'jolts'): real. Now 'dims its light for a moment'. Also found and fixed: her gaze swinging hair into the towers, wide hat brims, bands that did not follow a change of feeling. NOT PROVEN: (a) the suite does not notice a tower wall moved 6-10 cm inward, towers 16 cm taller, or the hip band back at its old height; red starts at 14 cm, 40 cm, tips 12 cm in, and 1.2 px higher. (b) The pictures come from the gallery page, not a running hive; the room behind the cocoon (its bones reach 1.38 m back) was read from the hall layouts, not watched. (c) No second verifier has seen the redrawn shell. MERGE: fp/clip conflicts with this branch in one comment in tests/test_hollow_factory_client.py (about line 1665); keep this branch's cocoon sentence and clip's sentences on berth, frame and organ. Files: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/report.md and doc_delta.md; pictures in /tmp/claude-0/s/700943689241/scratchpad/factory/out/v1img/repair/gallery/g14/."
+}
