@@ -1,12 +1,12 @@
 {
- "base": "factory",
+ "base": "factory-next",
  "items": [
   {
    "id": "wp19",
    "title": "WP-19 People v2: looks, stand-ins, crowd, poses v2, carried holds, kicks (CLIENT, I-C)",
    "branch": "fp/wp19",
    "merge": "29d15fa",
-   "focus": true,
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp19/focus.md.",
    "have": {
     "rv": "FAIL"
    },

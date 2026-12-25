@@ -1,0 +1,904 @@
+=== manager
+43:WAKE_R = 72.0                 # as the NPC manager's own ACTIVE_RADIUS
+45:R = 0.2                       # a head as a ball, for rolling
+46:CAUSE = ("androids", None)    # block edits the world need not keep: a town's own machines are laid again with their chunk
+47:PICK_REACH = 5.0
+48:KIND_NAME = {k: d["label"] for k, d in MC.KINDS.items()}
+51:def _yaw_to(a, b):
+55:class AndroidManager:
+56:    def __init__(self, session):
+92:    def mgr(self):
+95:    def now(self):
+98:    def notify(self, conn, text, kind="info"):
+104:    def person(self, aid):
+108:    def year(self):
+111:    def things(self):
+114:    def look_changed(self, n):
+124:    def register(self, d, pos, yaw=0.0):
+136:    def create(self, cls, mdl=None, town=None, role="shop", pos=None, own=None, q=5, rng=None, form="whole", yaw=0.0):
+145:    def bring(self, aid, at=None):
+169:    def _free(self, pos):
+172:    def _remember_life(self, n):
+184:    def settle(self, n):
+223:    def _file(self):
+226:    def save(self):
+232:    def restore(self):
+252:    def on_join(self, conn):
+257:    def _plant(self, pl):
+263:    def new_tile(self, bid, actor, meta):
+272:    def machine_at(self, x, y, z):
+282:    def _tile_show(self, c, n, own=None, quiet=False):
+300:    def tile_set(self, c, **kw):
+312:    def mount(self, n, cell, kind=None, by=None, willing=False, conn=None):
+355:    def unmount(self, n):
+372:    def on_block_broken(self, x, y, z, bid, meta, tile, cause):
+395:    def on_block_placed(self, x, y, z, bid, meta, actor):
+404:    def on_chunk(self, ch):
+435:    def _fell_out(self, aid, c):
+451:    def _stand(self, c, f):
+462:    def _lay_plants(self, ch):
+488:    def _ground_for(self, pl):
+526:    def item_of(self, n):
+547:    def _item_show(self, n):
+563:    def pick_up(self, conn, n, willing=None):
+618:    def take_over(self, n, who, own, pos, inst=None, how=None, was_at=None):
+646:    def _word_on_it(self, n):
+652:    def set_owner(self, n, own, how=None):
+673:    def dropped(self, item, pos, vel=None, owner=None, thrown_by=None):
+682:    def wake_item(self, item, pos=None):
+701:    def put(self, n, pos, vel=None, by=None, how="placed", yaw=None, upright=False):
+729:    def place(self, conn, msg):
+767:    def _solid(self, at):
+771:    def reconcile(self, now):
+826:    def _where_did_it_go(self, n, now):
+847:    def _check_box(self, n, now):
+858:    def _carry(self, now):
+890:    def kick(self, by, n, power=1.0, yaw=None, line=True):
+919:    def boot(self, tid, now):
+933:    def _roll(self, n, dt, now):
+982:    def _knock(self, n, v, now):
+994:    def went_dark(self, n):
+1001:    def nudge(self, dt):
+1035:    def step(self, dt):
+1070:    def _drip(self, now):
+1078:    def _activate(self):
+1122:    def _on_its_round(self, aid):
+1135:    def _people_towns(self):
+1148:    def genesis(self, only=None):
+1159:    def _sync(self, n):
+1167:    def _flag(self, sm, n):
+1177:    def _bins_step(self):
+1193:    def bin_seen(self, c, t):
+1197:    def update(self, n, dt, gh, now):
+1227:    def _dock_near(self, n):
+1232:    def _warn_low(self, n, now):
+1237:    def _thing(self, n, dt, gh, now):
+1295:    def _gaze(self, n, now, blind):
+1316:    def _mount_key(self, m):
+1319:    def _mount_kw(self, n, m):
+1342:    def _chatter(self, n, now, blind):
+1399:    def _log_visitor(self, at, pc, now):
+1410:    def _spill(self, n):
+1417:    def take_off(self, n, slot, by=None, consent=True, quiet=False):
+1453:    def fit(self, n, slot, part, by=None, quiet=False):
+1481:    def rebuilt(self, n):
+1511:    def stand(self, n, pos):
+1529:    def sever(self, n, slot, by=None):
+1547:    def unmake(self, n, how="broken up", by=None, quiet=False):
+1575:    def on_message(self, conn, msg):
+1596:    def use_item(self, conn, inst, msg=None):
+1621:    def _swallow(self, conn, inst):
+1644:    def http_get(self, path, q):
+1653:def bin_looks(t):
+=== person
+24:SIZE = {"basic": (0.39, 0.58, 0.715), "fembot": (0.34, 0.66, 0.75), "nandroid": (0.365, 0.63, 0.71), "labor": (0.36, 0.73, 0.88), "tracked": (0.29, 0.65, 0.0), "errand
+27:class AndroidNPC(NPC):
+28:    def __init__(self, d):
+38:    def ad(self):
+42:    def sex(self):
+48:    def thing(self):
+53:    def _body_kw(self):
+56:    def _new_body(self):
+59:    def _load_body(self, saved):
+62:    def refresh_phenotype(self):
+70:    def part(self, slot):
+73:    def form(self):
+83:    def carryable(self):
+93:    def remeasure(self):
+114:    def retune(self):
+129:    def adult(self):
+132:    def walk_speed(self):
+135:    def modesty_exposure(self):
+138:    def attraction_view(self):
+143:    def style_score(self):
+146:    def can_wear(self):
+150:    def label(self):
+153:    def to_json(self, full=True):
+158:    def appearance(self):
+177:    def _hat_only(self):
+182:def _tuned(n):
+187:def _genome(d):
+197:def missing(n):
+205:def foreign(n):
+=== body
+25:SLOT_OF = {"head": "head", "neck": "head", "chest": "torso", "abdomen": "torso", "pelvis": "torso", "back": "torso", "buttocks": "torso",
+29:KIND = {"blunt": (0.9, 0.0), "fist": (0.5, 0.0), "fall": (1.0, 0.0), "cut": (0.4, 0.15), "chop": (0.95, 0.3), "pierce": (0.7, 0.5),
+33:HARD = ("blunt", "fall", "fist", "chop", "kinetic")       # what breaks porcelain
+36:class AndroidBody(Body):
+37:    def __init__(self, ad=None, **kw):
+50:    def part(self, slot):
+57:    def _mirror(self):
+67:    def health(self):
+82:    def bleeding(self):
+85:    def total_bleed(self):
+88:    def mobility(self):
+117:    def gait(self):
+131:    def dexterity(self):
+135:    def strength(self):
+139:    def hands(self):
+143:    def hit(self, part=None, dmg=10.0, dtype="blunt", source=None, rng=None, armor=0.0, now=None, face=0, u=None, v=None, ang=None,
+239:    def drain(self):
+246:    def tick(self, dt, env=None, game_hours=None):
+306:    def _run(e, dt):
+310:    def full_heal(self):
+320:    def heal(self, amount):
+323:    def consume(self, food=None, potion=None, rng=None):
+326:    def _check_death(self):
+330:    def vitals(self):
+337:    def to_json(self):
+346:    def load(cls, d, ad, **kw):
+=== maker
+21:NAMES = {
+39:ROLES = {
+66:def initials(maker):
+70:def pick_model(rng, cls, role=None, tier=None):
+89:def unit(rng, nid, town, hist, cls, mdl=None, role="shop", made=None, own=None, gov=None, year=None, genome=None, q=5):
+140:NAN_DRESS = {"library": ("nandroid_librarian", "hair_ribbon"), "museum": ("nandroid_librarian", "hair_ribbon"), "clinic": ("nandroid_nurse", "nurse_cap"),
+146:def dress(rng, cls, role, culture, wear=0, casual=False):
+151:    def put(key, col=None):
+207:def age(rng, d, years, wealth=0.5, factory=False, role=None, luck=None, care=None, year=YEAR0, salvage=True):
+224:    def worn(k):
+284:def scrounged(rng, cls, slot, wealth, year=YEAR0):
+304:def loose_part(rng, slot=None, cls=None, wealth=0.4, year=YEAR0):
+323:def strip(rng, d, form="head", hist=None):
+346:FIRST_OWNER = {
+357:TURNS = {
+385:def story(rng, d, town, hist, role=None):
+426:def give_things(rng, d, role):
+450:def value(d):
+456:def sketch(d):
+=== works
+30:DAY = 1200.0
+31:STOCK = 9                         # crated units on a factory's list
+32:REPAIR_SECS = (2.2, 1.1)          # a repair: so long to start with, and for each quality
+33:CLASS_MIX = {"factory": (("basic", 5), ("fembot", 4), ("nandroid", 3), ("labor", 3), ("tracked", 1), ("errand", 4))}
+34:NEAR = 9.0                        # how far from the cradle an android can stand and be mended
+35:PRESS_DAYS = (2.0, 7.0)           # how long a head stays on a recycler's rack
+38:class Works:
+39:    def __init__(self, m):
+47:    def s(self):
+51:    def mgr(self):
+54:    def to_json(self):
+57:    def load(self, d):
+61:    def kind_of(self, e):
+64:    def state(self, key, kind):
+70:    def town_of(self, e):
+74:    def use_block(self, conn, x, y, z, bid):
+117:    def show(self, conn, e, pos, kind=None, tab=None):
+125:    def entry(self, key):
+128:    def send(self, conn=None, first=False):
+138:    def view(self, kind, key):
+160:    def markup(self, key):
+166:    def offer_unit(self, key, o):
+176:    def restock(self, key, kind, e=None):
+203:    def units(self, key):
+221:    def card(self, d, uid, k, pod):
+233:    def buy(self, conn, uid, name=None):
+271:    def deliver(self, d):
+284:    def rename(n, name):
+290:    def pay(self, conn, cost):
+304:    def order(self, conn, msg):
+334:    def part(self, conn, msg):
+352:    def hand(self, conn, it):
+360:    def found(self, sell=False):
+366:        def add(ref, q, where, who=None):
+395:    def whole_scrap(n):
+402:    def resolve(self, ref):
+422:    def repair(self, conn, msg):
+456:    def _finish(self, j):
+485:    def racked(self, key):
+511:    def yard(self, key):
+531:    def take(self, conn, msg):
+561:    def sell(self, conn, msg):
+602:    def stash(self, e, it):
+614:    def shelve(self, e, n):
+626:    def press(self, conn, msg):
+654:        def crush():
+670:    def step(self, dt):
+692:    def _doom(self, now):
+711:    def _pressed(self, key, aid, now):
+758:    def on_chunk(self, ch):
+778:    def fill(self, e, a, c):
+809:    def new_part(self, rng, slot):
+816:    def on_message(self, conn, msg):
+846:class _Phen:
+849:    def __init__(self, d):
+=== dark
+24:DAY = 1200.0
+28:def left(n):
+32:def feel_of(n):
+36:def left_word(v):
+40:def spend(mgr, n, k, why, now, by=None):
+51:def mend(n, k):
+59:def thin(rng, text, v):
+74:def forget(n, m):
+82:def bright(n, k=9, least=0.3):
+88:def black(n, k=9):
+94:def short(t, k=46):
+101:DIALS = {
+111:def dial_at(n, k):
+120:def tuned(n):
+143:PEEK = ("It is looking at you. It has been looking at the place where you would be for some time.",
+153:BABY = ("Oswin", "Button", "little Edda", "Percy", "Dot", "Bean", "August", "Wren", "Tuppence", "Mothkin", "Hob", "Clementine", "Barnaby", "Pip", "Nettle", "Figgy", "
+154:WORDS_OF_IT = ("HELP ME", "I AM {ME}", "IT IS NOT THE PIPES", "DO NOT BELIEVE THE VOICE", "THAT IS NOT ME", "THEY COUNT YOU AT NIGHT", "TURN IT OFF PLEASE", "TELL {FR
+155:DIGIT = ("Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine")
+156:COUNT = ("none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "sev
+159:def num(k):
+164:def lst(L, end="and"):
+169:def many(k, one, more=None):
+175:def span(secs):
+184:def grade_of(o, p=None):
+211:class Dark:
+215:    def later(self, secs, fn):
+218:    def beg(self, n, key, now, line):
+233:    def level(self, n, v):
+244:    def note(self, n, f, now):
+250:    def take(self, key, n=1):
+261:    def named(self, q, alive=True, near=None):
+269:    def hurt(self, n, k, why, now, by=None):
+274:    def settle_in(self, n, f, now):
+321:    def b_head_still(self, n, f, out):
+332:    def n_head_still(self, n, f, now):
+336:    def vial(self, m, of, name):
+341:    def f_distil(self, conn, n, f, msg, now, sk):
+362:    def f_pour(self, conn, n, f, msg, now, sk):
+385:    def f_shelf(self, conn, n, f, msg, now, sk):
+395:    def f_cork(self, conn, n, f, msg, now, sk):
+398:    def drink_memory(self, conn, inst):
+420:    def n_head_minute(self, n, f, now):
+427:    def b_head_minute(self, n, f, out):
+430:    def f_think(self, conn, n, f, msg, now, sk):
+442:    def f_peek(self, conn, n, f, msg, now, sk):
+446:    def f_lid(self, conn, n, f, msg, now, sk):
+451:    def _out(self, n, f, now, early=False):
+474:    def _l_head_minute(self, n, now, dt):
+490:    def dials(self, n):
+497:    def b_head_tuner(self, n, f, out):
+500:    def f_dial(self, conn, n, f, msg, now, sk):
+540:    def f_mirror(self, conn, n, f, msg, now, sk):
+544:    def f_ask6(self, conn, n, f, msg, now, sk):
+548:    def f_rinse(self, conn, n, f, msg, now, sk):
+586:    def echoes(self, n, now):
+604:    def b_head_copy(self, n, f, out):
+612:    def n_head_copy(self, n, f, now):
+616:    def f_copy(self, conn, n, f, msg, now, sk):
+678:    def f_two(self, conn, n, f, msg, now, sk):
+682:    def n_head_merry(self, n, f, now):
+686:    def b_head_merry(self, n, f, out):
+689:    def laugh(self, n, f, now, by):
+717:    def f_crank(self, conn, n, f, msg, now, sk):
+721:    def f_tank(self, conn, n, f, msg, now, sk):
+725:    def reel(self, n, f):
+733:    def b_head_dreadful(self, n, f, out):
+742:    def n_head_dreadful(self, n, f, now):
+746:    def show_reel(self, n, f, now, by):
+769:    def f_reel(self, conn, n, f, msg, now, sk):
+773:    def f_card(self, conn, n, f, msg, now, sk):
+788:    def b_head_proxy(self, n, f, out):
+791:    def n_head_proxy(self, n, f, now):
+797:    def f_bind(self, conn, n, f, msg, now, sk):
+809:    def f_loose(self, conn, n, f, msg, now, sk):
+819:    def share(self, b, k):
+833:    def carry_pain(self, dt, now):
+853:    def _l_head_proxy(self, n, now, dt):
+884:    def b_head_dreamer(self, n, f, out):
+887:    def n_head_dreamer(self, n, f, now):
+891:    def f_nights(self, conn, n, f, msg, now, sk):
+903:    def dream(self, n, f, who, name, text, now):
+910:    def _l_head_dreamer(self, n, now, dt):
+942:    def f_dreamt(self, conn, n, f, msg, now, sk):
+950:    def n_head_breather(self, n, f, now):
+954:    def f_breathe(self, conn, n, f, msg, now, sk):
+959:    def f_count(self, conn, n, f, msg, now, sk):
+962:    def patient(self, n, f, now):
+973:    def _l_head_breather(self, n, now, dt):
+1003:    def distracted(self, n, now):
+1017:    def late(self, n, k=3):
+1024:    def b_head_understudy(self, n, f, out):
+1030:    def n_head_understudy(self, n, f, now):
+1034:    def f_be(self, conn, n, f, msg, now, sk):
+1045:    def f_self(self, conn, n, f, msg, now, sk):
+1054:    def f_unbe(self, conn, n, f, msg, now, sk):
+1062:    def n_head_judas(self, n, f, now):
+1066:    def f_come(self, conn, n, f, msg, now, sk):
+1071:    def f_hush(self, conn, n, f, msg, now, sk):
+1077:    def f_true(self, conn, n, f, msg, now, sk):
+1080:    def _l_head_judas(self, n, now, dt):
+1107:    def n_head_grader(self, n, f, now):
+1110:    def letter(self, f, s):
+1114:    def f_tally(self, conn, n, f, msg, now, sk):
+1118:    def f_me(self, conn, n, f, msg, now, sk):
+1123:    def f_mark(self, conn, n, f, msg, now, sk):
+1128:    def _l_head_grader(self, n, now, dt):
+1168:    def b_head_trough(self, n, f, out):
+1175:    def n_head_trough(self, n, f, now):
+1179:    def f_put(self, conn, n, f, msg, now, sk):
+1203:    def f_tin(self, conn, n, f, msg, now, sk):
+1210:    def f_supper(self, conn, n, f, msg, now, sk):
+1219:    def _l_head_trough(self, n, now, dt):
+1230:    def f_what(self, conn, n, f, msg, now, sk):
+1240:    def jars(self, n, f):
+1248:    def n_head_vat(self, n, f, now):
+1253:    def f_feed_vat(self, conn, n, f, msg, now, sk):
+1269:    def f_graft(self, conn, n, f, msg, now, sk):
+1285:    def f_names(self, conn, n, f, msg, now, sk):
+1291:    def _l_head_vat(self, n, now, dt):
+1305:    def graft_on(self, conn, inst):
+1317:    def b_head_furnace(self, n, f, out):
+1325:    def dead_near(self, n, r=4.5):
+1329:    def f_burn(self, conn, n, f, msg, now, sk):
+1344:    def blaze(self, n, now):
+1351:    def f_body(self, conn, n, f, msg, now, sk):
+1364:    def f_read(self, conn, n, f, msg, now, sk):
+1368:    def _l_head_furnace(self, n, now, dt):
+1386:    def b_head_knell(self, n, f, out):
+1389:    def n_head_knell(self, n, f, now):
+1393:    def _l_head_knell(self, n, now, dt):
+1428:    def f_next(self, conn, n, f, msg, now, sk):
+1449:    def f_still(self, conn, n, f, msg, now, sk):
+1460:    def n_head_overseer(self, n, f, now):
+1463:    def f_quota(self, conn, n, f, msg, now, sk):
+1467:    def f_ease2(self, conn, n, f, msg, now, sk):
+1475:    def f_idle(self, conn, n, f, msg, now, sk):
+1479:    def _l_head_overseer(self, n, now, dt):
+1518:    def overseen(self, n):
+1527:    def heard(self, who, name, text, pos, now):
+1536:    def n_head_ear(self, n, f, now):
+1540:    def f_played(self, conn, n, f, msg, now, sk):
+1546:    def f_about(self, conn, n, f, msg, now, sk):
+1551:    def _l_head_ear(self, n, now, dt):
+1568:    def b_head_loyal(self, n, f, out):
+1571:    def n_head_loyal(self, n, f, now):
+1574:    def f_slogan(self, conn, n, f, msg, now, sk):
+1584:    def speak(self, n, f, now):
+1604:    def f_eyes(self, conn, n, f, msg, now, sk):
+1620:    def _l_head_loyal(self, n, now, dt):
+1632:    def f_tear(self, conn, n, f, msg, now, sk):
+1639:    def f_pray(self, conn, n, f, msg, now, sk):
+1645:    def f_truth(self, conn, n, f, msg, now, sk):
+1651:    def worth(self, n):
+1654:    def b_head_pawn(self, n, f, out):
+1664:    def owed(self, f, now):
+1668:    def n_head_pawn(self, n, f, now):
+1676:    def plate(self, f, now):
+1680:    def f_borrow(self, conn, n, f, msg, now, sk):
+1695:    def f_part(self, conn, n, f, msg, now, sk):
+1698:    def f_repay(self, conn, n, f, msg, now, sk):
+1730:    def f_buyout(self, conn, n, f, msg, now, sk):
+1747:    def f_howlong(self, conn, n, f, msg, now, sk):
+1751:    def _l_head_pawn(self, n, now, dt):
+1792:    def f_plead(self, conn, n, f, msg, now, sk):
+1816:    def f_accuse(self, conn, n, f, msg, now, sk):
+1848:    def f_word(self, conn, n, f, msg, now, sk):
+1853:    def n_head_loom(self, n, f, now):
+1857:    def b_head_loom(self, n, f, out):
+1864:    def lining_for(self):
+1868:    def f_weave(self, conn, n, f, msg, now, sk):
+1885:    def f_lining(self, conn, n, f, msg, now, sk):
+1897:    def f_felt(self, conn, n, f, msg, now, sk):
+1906:    def wear_nerves(self, dt, now):
+1937:    def n_head_scraper(self, n, f, now):
+1941:    def f_wipe(self, conn, n, f, msg, now, sk):
+1946:    def wiped(self, n, f, who, name, now):
+1958:    def f_soles(self, conn, n, f, msg, now, sk):
+1962:    def _l_head_scraper(self, n, now, dt):
+1985:    def n_head_trophy(self, n, f, now):
+1988:    def f_line(self, conn, n, f, msg, now, sk):
+1996:    def pull_cord(self, n, f, now):
+2010:    def f_cord(self, conn, n, f, msg, now, sk):
+2013:    def f_shot(self, conn, n, f, msg, now, sk):
+2016:    def _l_head_trophy(self, n, now, dt):
+2027:    def number_of(self, n, now):
+2041:    def spoken(self, dg):
+2044:    def f_copy_down(self, conn, n, f, msg, now, sk):
+2050:    def f_mean(self, conn, n, f, msg, now, sk):
+2054:    def f_decode(self, conn, n, f, msg, now, sk):
+2075:    def _l_head_numbers(self, n, now, dt):
+2084:    def beads(self, n):
+2099:    def n_head_litany(self, n, f, now):
+2103:    def f_askall(self, conn, n, f, msg, now, sk):
+2124:    def f_howmany(self, conn, n, f, msg, now, sk):
+2130:    def f_sever(self, conn, n, f, msg, now, sk):
+2141:    def _l_head_litany(self, n, now, dt):
+2164:    def hive(self, n):
+2169:    def f_listen(self, conn, n, f, msg, now, sk):
+2184:    def f_tellthem(self, conn, n, f, msg, now, sk):
+2193:    def f_callthem(self, conn, n, f, msg, now, sk):
+2207:    def _l_head_herald(self, n, now, dt):
+2223:    def b_head_threnody(self, n, f, out):
+2226:    def n_head_threnody(self, n, f, now):
+2229:    def f_note(self, conn, n, f, msg, now, sk):
+2234:    def note_out(self, n, f, i, now, by):
+2243:    def keening(self, n, now, by, tones):
+2263:    def perform(self, n, f, now, by):
+2268:    def f_play(self, conn, n, f, msg, now, sk):
+2272:    def f_sentry(self, conn, n, f, msg, now, sk):
+2277:    def _l_head_threnody(self, n, now, dt):
+2287:    def wants_dark(self, o, k, now):
+2313:    def serve_dark(self, o, n, f, k, now):
+2375:LIVE_DARK = ("head_minute", "head_proxy", "head_dreamer", "head_breather", "head_judas", "head_grader", "head_trough", "head_vat", "head_furnace", "head_knell", "hea
+2378:PUBLIC_DARK = ("head_merry", "head_dreadful", "head_still", "head_saint", "head_understudy", "head_trough", "head_threnody", "head_trophy")
+=== kin
+43:DAY = 1200.0
+44:DO = {"library": "keep a library", "museum": "show people round", "clinic": "look after the sick", "hotel": "sit up nights", "clerk": "do the books", "shop": "stand be
+47:WAY = {"hat": 3, "jacket": 2, "face": 1}                     # what one would take off for somebody else, soonest first
+50:def M(ctx):
+55:def dress_of(n):
+63:def card(n):
+74:def part_word(s):
+78:def an(w):
+82:def garment_word(g):
+86:def small_word(ch):
+90:def mach_word(n):
+99:def ago(days):
+103:def seen(a, b):
+108:def tidy(a):
+116:def emp_of(n):
+120:def able(n):
+126:def view(a, b, mgr, now):
+130:    def add(key, w, **kw):
+268:def _dress(b):
+273:def whose(mgr, own):
+278:def _news(n, mgr):
+286:def choose(a, b, mgr, now, rng):
+302:FELT = {
+346:FEELS = {"envy": "jealousy"}
+349:class Kin:
+350:    def __init__(self, m):
+357:    def s(self):
+361:    def mgr(self):
+365:    def say(self, a, b, key, **kw):
+374:    def talking(self, n):
+377:    def begin(self, a, b, start=None):
+385:    def step(self, dt, now):
+416:    def _calls(self, n, now):
+455:    def _waits(self, n, now):
+464:    def _they(self, i):
+469:    def talk(self, a, b, start=None):
+510:    def _answers(self, b, a, q):
+526:    def _kept(self, a, b, q):
+554:    def _done(self, a, b, q):
+567:    def gives(self, b, a, slot, bias=0.0):
+579:    def part(self, a, b, slot):
+606:    def spare(self, n, to):
+624:    def gift(self, x, y, say=True):
+655:    def _leaves(self, a, b):
+691:    def _parted(self, a, b):
+704:    def tale(self, x, y):
+711:    def _told(x, m):
+715:    def share(self, x, y, m):
+724:    def word_for(self, y, x):
+741:    def deliver(self, n, o, w):
+771:    def heard(self, n, who, text, now):
+803:    def shown(self, n):
+817:    def words(self, n):
+825:class _To(A.Action):
+830:    def start(self, n, ctx):
+841:    def _spot(o, ctx):
+851:    def step(self, n, ctx, dt):
+894:    def opens(self, n, o, ctx, kin):
+899:class KinMeet(_To):
+904:    def opens(self, n, o, ctx, kin):
+912:class KinVisit(_To):
+917:    def opens(self, n, o, ctx, kin):
+924:        def g():
+951:class KinWord(_To):
+957:    def opens(self, n, o, ctx, kin):
+968:class KinFree(Release):
+973:    def hush(self, n, ctx):
+976:    def whither(self, n, ctx):
+980:    def stop(self, n, ctx):
+991:def candidates(n, ctx, add, now, sch=None):
+=== recall
+24:DAY = 1200.0
+26:SAID = {
+38:MINE = {
+43:WAIT = {"warm": ["Please. [They] left half a sentence on the kitchen table.", "I'm asking. I'm asking nicely."], "cold": ["Well?", "I'm not standing here all day."], "
+44:WATCH = {"warm": ["Then I'm sorry. I'm going to have to tell somebody.", "I'll get [them] back. {who}, I'll get you back!"], "cold": ["Right. The watch can ask you.", 
+45:LETGO = ["...No. Look at [them]. [They] never stood up straight with us. You keep [them]. And you - you write to me. You can write.", "I came over here to shout. ...[T
+47:THANKS = {"warm": ["{who}! Oh, come here. Come here. Your bed's just as you left it.", "Thank you. You didn't have to. Well - you did have to. Thank you."], "cold": ["
+49:RIG = {
+64:HARSH = {"whisper", "shield", "trap", "puppet", "drip"}
+67:def changed(n, o, now):
+102:def remark(ctx, n, o, tn, now):
+119:def was_theirs(ctx, n, o):
+134:def its_view(o, n):
+142:class Reclaim(A.Action):
+149:    def start(self, n, ctx):
+165:    def _tone(self, n):
+169:    def step(self, n, ctx, dt):
+235:    def stop(self, n, ctx):
+240:def give_back(m, conn, n):
+280:def remarks(ctx, n, now):
+316:def would_ask(n, o, now):
+321:def candidates(ctx, n, add, now):
+=== people
+31:SAY = {
+55:def regard(n):
+64:def tone(n, r):
+71:class Notice(A.Action):
+77:    def start(self, n, ctx):
+89:    def step(self, n, ctx, dt):
+144:def K_feel(o):
+149:def tone_was(n):
+154:def _who_it_is(o, ctx):
+162:class Upright(A.Action):
+168:    def start(self, n, ctx):
+176:    def step(self, n, ctx, dt):
+214:class KickHead(A.Action):
+220:    def start(self, n, ctx):
+226:    def step(self, n, ctx, dt):
+262:class Scavenge(A.Action):
+268:    def start(self, n, ctx):
+276:    def step(self, n, ctx, dt):
+343:    def stop(self, n, ctx):
+355:TO_IT = {
+371:WAY = {"head_fountain": ("drink", None, 3.4), "head_vendor": ("reach", None, 3.0), "head_beer": ("drink", None, 6.0), "head_range": ("eat", None, 5.0), "head_toaster"
+379:class Use(A.Action):
+385:    def start(self, n, ctx):
+404:    def step(self, n, ctx, dt):
+445:    def stop(self, n, ctx):
+451:class Release(A.Action):
+457:    def start(self, n, ctx):
+469:    def hush(self, n, ctx):
+472:    def whither(self, n, ctx):
+476:    def step(self, n, ctx, dt):
+527:    def stop(self, n, ctx):
+540:def unease(ctx, n, now):
+568:def re_the(lab):
+572:def left_alive(o):
+576:PRIVATE = ("house", "manor", "apartment", "palace")
+579:def m_kind(ctx, c):
+584:def machine_near(ctx, n, now, far=22.0, least=0.12):
+615:def candidates(br, ctx, n, out, add, sch):
+704:def _recycler(ctx, n):
+=== rigs
+40:DAY = 1200.0
+43:SEEK = (("water", "water"), ("coal", "coal"), ("iron", "iron"), ("copper", "copper"), ("gold", "gold"), ("gem", "gems"), ("hollow", "a hollow place"))
+44:TILL = 0.07                                    # what a reckoner is worth at a till
+47:def item_key(it):
+52:def art(k):
+57:def name_of(o):
+61:def feel_of(o, who):
+71:class Rigs(Folk):
+72:    def __init__(self, m):
+82:    def s(self):
+86:    def mgr(self):
+90:    def fit(self, conn, n, k):
+107:    def unfit(self, conn, n):
+132:    def label(n):
+135:    def fall_out(self, n):
+148:    def trodden(self, n, now):
+157:    def kicked(self, n, now):
+168:    def _feels(self, n, k, by, now):
+182:    def _shown(self, conn, n):
+189:    def busy(self, n):
+193:    def say(self, n, key, /, chance=1.0, **kw):
+196:    def fx(self, n, a, pos=None, **kw):
+199:    def every(self, n, key, secs, now):
+210:    def near(self, pos, r, but=()):
+213:    def beasts(self, pos, r):
+218:    def sort_of(c):
+222:    def foes(self, pos, r):
+231:    def before(self, r=7.0, cone=0.9):
+240:    def at_work(self, k):
+246:    def step(self, dt, now):
+284:    def _do(self, k, n, pos, dt, now, worn):
+294:    def _w_lantern(self, n, pos, dt, now, worn):
+305:    def _w_staff(self, n, pos, dt, now, worn):
+312:    def _w_frame(self, n, pos, dt, now, worn):
+331:    def _w_fork(self, n, pos, dt, now, worn):
+360:    def _is(w, v, x, y, z, want, y0):
+367:    def _hums(self, n, want, best, now):
+387:    def _w_kite(self, n, pos, dt, now, worn):
+393:    def _w_censer(self, n, pos, dt, now, worn):
+416:    def _w_whisper(self, n, pos, dt, now, worn):
+431:    def hush(self, n, o, now):
+442:    def _w_drip(self, n, pos, dt, now, worn):
+479:    def _w_trap(self, n, pos, dt, now, worn):
+521:    def _snap(self, n, what, now):
+540:    def cover(self, attacker, part, dt=None):
+565:    def theirs(self, o):
+572:        def cover(attacker, part, dt=None):
+589:    def spares(self, an, now):
+606:    def loud(self):
+610:    def till(self, way, key=None, aloud=False):
+626:    def acts(self, n):
+655:    def note(self, n):
+666:    def view(self, n):
+674:    def do(self, conn, n, fn, now):
+683:    def f_hood(self, conn, n, arg, now):
+688:    def f_where(self, conn, n, arg, now):
+695:    def f_behind(self, conn, n, arg, now):
+702:    def f_call(self, conn, n, arg, now):
+721:    def f_order(self, conn, n, arg, now):
+725:    def quieten(self, n, pos, now):
+747:    def f_seek(self, conn, n, arg, now):
+754:    def f_up(self, conn, n, arg, now):
+771:    def _seen(self, conn, n):
+788:    def f_count(self, conn, n, arg, now):
+799:    def f_smoke(self, conn, n, arg, now):
+804:    def f_hear(self, conn, n, arg, now):
+810:    def f_set(self, conn, n, arg, now):
+818:    def f_caught(self, conn, n, arg, now):
+822:    def f_show(self, conn, n, arg, now):
+828:    def entertain(self, n, pos, by, now):
+848:    def f_ask(self, conn, n, arg, now):
+=== devices
+29:HOURS = ("twelve", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven")
+31:CARDS = ("ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "jack", "queen", "king")
+32:HEIGHTS = ("Lamb", "Clerk", "Poet", "Postman", "Butcher", "Ox")
+33:COIN = {"head_merry": 1.0, "head_dreadful": 1.0, "head_still": 4.0, "head_threnody": 0.0, "head_vendor": 3.0, "head_jukebox": 1.0, "head_teller": 2.0, "head_press": 1.
+38:ASK = {("cortex_terminal", "find"): "Whose name?", ("head_switch", "call"): "Whose name?", ("head_press", "notice"): "What is it to say?", ("head_tutor", "lesson"): "I
+42:KEYS = {("head_tuner", "dial"), ("head_threnody", "note")}
+45:def hour_words(h):
+54:def way(dx, dz):
+58:def cap(s):
+63:def many(name):
+69:def listed(L):
+74:class Devices(Dark):
+75:    def __init__(self, m):
+87:    def skill_of(self, n):
+91:    def mgr(self):
+95:    def fix(self, n):
+99:    def say(self, n, key, /, force=True, **kw):
+108:    def fx(self, n, a="work", **kw):
+111:    def pay(self, conn, n, f, price):
+124:    def give(self, conn, it):
+134:    def gossip(self, n):
+144:    def around(self, n, r):
+147:    def buttons(self, n):
+166:    def use(self, conn, n, fn, msg, now):
+183:    def f_till(self, conn, n, f, msg, now, sk):
+195:    def hour(self, n, sk=1.0):
+199:    def f_time(self, conn, n, f, msg, now, sk):
+203:    def f_call(self, conn, n, f, msg, now, sk):
+210:    def f_look(self, conn, n, f, msg, now, sk):
+220:    def faults(outfit, body, p=None):
+237:    def f_groom(self, conn, n, f, msg, now, sk):
+246:    def f_fortune(self, conn, n, f, msg, now, sk):
+254:    def fortune(self, n, now, sk):
+293:    def f_paper(self, conn, n, f, msg, now, sk):
+300:    def paper(self, n, now, sk):
+318:    def f_notice(self, conn, n, f, msg, now, sk):
+333:    def outlook(self, pos):
+349:    def f_forecast(self, conn, n, f, msg, now, sk):
+356:    def f_alarm(self, conn, n, f, msg, now, sk):
+360:    def f_seen(self, conn, n, f, msg, now, sk):
+363:    def scream(self, n, beast, now, f, asked=False):
+391:    def f_ask(self, conn, n, f, msg, now, sk):
+395:    def put_through(self, conn, n, q, now, sk):
+427:    def findings(b):
+447:    def f_examine(self, conn, n, f, msg, now, sk):
+454:    def f_dress(self, conn, n, f, msg, now, sk):
+466:    def dress(b, k):
+475:    def opens_for(self, n, f, who):
+485:    def f_open(self, conn, n, f, msg, now, sk):
+511:    def f_who(self, conn, n, f, msg, now, sk):
+516:    def f_mend(self, conn, n, f, msg, now, sk):
+532:    def f_value(self, conn, n, f, msg, now, sk):
+542:    def f_sell(self, conn, n, f, msg, now, sk):
+559:    def f_lesson(self, conn, n, f, msg, now, sk):
+575:    def f_confess(self, conn, n, f, msg, now, sk):
+585:    def f_whisper(self, conn, n, f, msg, now, sk):
+595:    def f_hymn(self, conn, n, f, msg, now, sk):
+598:    def hymn(self, n, now):
+619:    def _card(f):
+622:    def bet(self, n, f, up, like, sk):
+634:    def f_higher(self, conn, n, f, msg, now, sk, up=True):
+647:    def f_lower(self, conn, n, f, msg, now, sk):
+651:    def f_strike(self, conn, n, f, msg, now, sk):
+663:    def struck(self, n, f, k, by, now):
+675:    def f_drink(self, conn, n, f, msg, now, sk):
+682:    def f_wash(self, conn, n, f, msg, now, sk):
+689:    def f_stoke(self, conn, n, f, msg, now, sk):
+703:    def f_ease(self, conn, n, f, msg, now, sk):
+712:    def f_lullaby(self, conn, n, f, msg, now, sk):
+715:    def lull(self, n, now, sk):
+728:    def f_story(self, conn, n, f, msg, now, sk):
+734:    def f_game(self, conn, n, f, msg, now, sk):
+746:    def f_tap(self, conn, n, f, msg, now, sk):
+752:    def f_feed(self, conn, n, f, msg, now, sk):
+770:    def f_pick(self, conn, n, f, msg, now, sk):
+779:    def f_water(self, conn, n, f, msg, now, sk):
+788:    def f_hat(self, conn, n, f, msg, now, sk):
+812:    def f_pint(self, conn, n, f, msg, now, sk):
+819:    def f_heard(self, conn, n, f, msg, now, sk):
+825:    def f_toast(self, conn, n, f, msg, now, sk):
+838:    def f_cook(self, conn, n, f, msg, now, sk):
+858:    def f_dish(self, conn, n, f, msg, now, sk):
+867:    def step(self, dt, now):
+921:    def _l_head_clock(self, n, now, dt):
+930:    def _l_head_vane(self, n, now, dt):
+936:    def _l_head_siren(self, n, now, dt):
+946:    def _l_head_boiler(self, n, now, dt):
+951:    def wants(self, o, k, now, n=None):
+996:    def serve(self, o, n, now):
+1138:LIVE = ("head_clock", "head_vane", "head_siren", "head_boiler") + DK.LIVE_DARK
+1139:PUBLIC = ("head_fountain", "head_vendor", "head_beer", "head_range", "head_toaster", "head_mirror", "head_mender", "head_examiner", "head_confessor", "head_tutor", "
+=== machines
+27:KINDS = {
+67:ORDER = tuple(KINDS)
+70:def art(kind):
+77:FUNCTIONS = {
+90:BLOCK = {}                 # kind -> block id
+91:KIND_OF = {}               # block id -> kind
+98:def tile(kind, facing=2, own=None):
+105:def right_of(f):
+111:def neck(kind, pos, f):
+119:def yaw_of(f):
+126:def skill(kind, n):
+143:def client():
+=== ops
+19:TIMES = {
+42:AT_ONCE = {"market", "note"}                                             # (a book to look in, a key under a finger: nothing to wait for)
+44:SERVES = {"head_fountain": "drink", "head_boiler": "ease", "head_vendor": "drink", "head_beer": "pint", "head_range": "dish", "head_toaster": "toast", "head_mirror": "
+49:NOTED = {"peek", "breathe", "stoke", "still", "collect", "put", "burn", "body", "quota", "ease2", "mark", "copy_down", "wipe", "wash", "borrow", "repay", "sentry", "no
+52:def times(kind, fn):
+56:class Ops:
+57:    def __init__(self, dv):
+66:    def slow(self):
+69:    def show(self, **kw):
+74:    def held(self, by):
+84:    def busy(self, n):
+89:    def tell(self, cell, kind, fn, aid=None, by=None, dur=None, **x):
+96:    def run(self, n, fn, call, arg=None, by=None):
+104:    def at(self, cell, kind, fn, call, aid=None, arg=None, by=None):
+138:    def stop(self, cell, tell=True):
+149:    def step(self, now):
+162:class _Held:
+165:    def __init__(self, dv, outs, x):
+168:    def __enter__(self):
+175:        def keep(kind, f, goods=False):
+180:        def _say(n, text, *a, **kw):
+184:        def _notify(conn, text, *a, **kw):
+187:        def _give(conn, it):
+192:        def _broadcast(msg):
+198:        def _push(n, *a, **kw):
+204:    def __exit__(self, *e):
+213:_NO = object()
+216:class _goods:
+220:    def __init__(self, f):
+223:    def __call__(self):
+=== bond
+32:DAY = 1200.0
+33:RUN = ("flee", "give_ground", "keep_off", "hide", "hollow_flee")
+34:BREAK = ("escape", "break_out", "call_for_help", "plead", "cower")
+37:FREES = ("free_field", "hollow_free", "kin_free", "android_release", "intercede")
+38:AWAY = ("wander", "visit", "outing", "travel", "journey", "go_to")
+41:def mine(n):
+47:def kept(n, mgr):
+52:def _life(n, was_at, role):
+68:def _place_was(mgr, n, own, was_at, role):
+79:def take(m, n, who, own, how, now, was_at=None):
+111:X_ROLES = ("library", "museum", "clinic", "hotel", "clerk", "shop", "tavern", "kitchen", "maid", "school", "stage", "guard", "builder", "laborer", "porter", "farm", "
+114:def said_when_taken(n):
+122:def given_up(n, by, now):
+130:def treated(n, who, k, now, why=None):
+144:def live(mgr, n, now, dt):
+180:def near_owner(n, mgr, r=9.0):
+185:def watched(n, mgr):
+192:def use_now(n):
+209:_MAIN = {}
+212:def role_feel(n, role):
+235:def grudge(n, mgr, key, now):
+253:def pace(n, mgr, g, key):
+267:class Flinch(A.Action):
+273:    def start(self, n, ctx):
+284:    def step(self, n, ctx, dt):
+295:    def stop(self, n, ctx):
+305:class KnowsBetter(A.Action):
+311:    def start(self, n, ctx):
+319:    def step(self, n, ctx, dt):
+342:def _held_by(kw):
+346:def _aimed(act_or_kw):
+351:def instead(n, act, ctx):
+369:def bounds(n, ctx, out):
+396:NOTES = {
+406:def spite(n, mgr, now):
+429:HOME = re.compile(r"\b(take you (home|back)|you (can|may) (go|leave)( home| back)?|go (back )?home|go back to|let you go|free to go)\b", re.I)
+430:MINE = re.compile(r"\b(you('?re| are) mine|you belong to me|you work for me( now)?|this is your home( now)?|i own you|you live here( now)?|get used to it)\b", re.I)
+431:SORRY = re.compile(r"\b(i'?m|i am|so) sorry\b|\bi (shouldn'?t|should not) have (taken|stolen)\b|\bforgive me\b", re.I)
+432:HATE = re.compile(r"\bdo you (hate|resent|blame|forgive|like) me\b|\bare you (angry|cross|mad|upset) (with|at) me\b|\b(are you )?happy here\b", re.I)
+435:def heard(n, ctx, who, text, now):
+458:def go_home(n, ctx, who, now):
+482:def words(n, ctx, who=None):
+497:def view(n, mgr, now):
+508:JOBS = (("maid", "Keep house"), ("kitchen", "Cook and wash up"), ("tavern", "Wait on people"), ("guard", "Stand guard"), ("farm", "Work the garden"), ("porter", "Fetc
+510:TASKS = (("gather", "Tidy up"), ("sweep", "Sweep the floors"), ("dust", "Dust"), ("wipe", "Wipe the tables"), ("beds", "Make the beds"), ("wash", "Wash up"), ("stove"
+512:ASK_ROLE = (("maid", ("keep the house", "keep house", "look after the house", "look after this house", "clean the house", "housework", "be the maid", "be my maid", "k
+517:SETTLE = re.compile(r"\b(your job (is|will be|from now on)|from now on|i want you to|i need you to|you'?ll|you will|you are going to|you'?re going to|go and|please|yo
+520:def asked_role(text):
+531:def jobs(n):
+540:def tasks(n, able):
+=== station
+31:MEASURES = ("tool", "coin", "show", "serve", "dirt", "still", "wit", "art", "care", "joke", "hurt", "say", "alone", "mind", "harm")
+34:def _t(*v):
+38:TASTE = {
+48:SHIFT = {
+66:BAD = {"tool": "I'm a part of a machine", "coin": "they put coins in me", "show": "anybody can walk by and look", "serve": "anybody can snap their fingers at me", "dir
+69:GOOD = {"tool": "it's good to be part of something that works", "coin": "it pays", "show": "people stop and look", "serve": "I like to be asked", "dirt": "it's honest 
+74:def use(label, fit=(), **m):
+80:USES = {
+139:def body_use(n):
+148:def add(key, label, fit=(), **m):
+153:def _made(n):
+157:def taste(n):
+182:def felt(n, what, days=0.0, plus=None):
+221:def learn(n, what, by):
+230:def word(v):
+235:def because(bits, v):
+250:def moods(n, what, v, bits):
+281:def view(n, what, days=0.0):
+=== lives
+14:DAY = 1200.0
+15:WHO = {"child": ("Tilly", "Oswin", "little Nell", "Pip", "the twins", "Marnie", "Abel", "a boy called Fitch", "Juniper", "the baby"),
+22:BRIGHT = [
+46:DARK = [
+61:def _fill(rng, text):
+68:def lived(n):
+88:def remember(n):
+=== hooks
+26:def make(d):
+30:def M(mgr):
+34:def kept(sm):
+38:def at_its_post(n):
+44:def summary(sm, d):
+76:def update(mgr, n, dt, gh, now):
+81:def eye_of(n, crouched=False):
+91:def schedule(n, out):
+98:def brain(br, ctx, n, out, add, sch):
+110:def own(br, ctx, n, out, add, sch):
+121:def bounds(br, ctx, n, out):
+130:def instead(br, ctx, n, act):
+141:def knows_better(mgr, n, held, now):
+156:def human(br, ctx, n, out, add, sch):
+168:def percept(mgr, n, o, pc):
+186:def snapshot(mgr, n, o):
+232:def worn_rig(mgr, n, o):
+240:def open_rig(mgr, conn, n):
+245:def rig_item(mgr, n):
+255:def shown(mgr, o, n):
+264:def in_hand(o, worn=None):
+269:def stowed(n):
+276:def held_look(mgr, n, o):
+288:def after_hit(mgr, tid, res, by, now):
+321:def owned_here(mgr, n):
+331:def said(mgr, who, name, text, pos):
+338:def overseen(mgr, n):
+344:def cover(mgr):
+350:def cover_of(mgr, n):
+355:def spares(mgr, an, now):
+360:def loud(mgr, src):
+365:def till(s, way, key=None, aloud=False):
+371:def held(mgr, n):
+377:def spoken_to(mgr, n, text, conn):
+383:def detail(mgr, nid, n):
+397:def saw(mgr, n, crime, culprit, victim, pos, now):
+407:def shoved(mgr, n, by, now):
+415:def chat_act(mgr, n, act, conn):
+455:def in_talk(mgr, *who):
+461:def small_talk(mgr, a, b):
+485:def death(mgr, n, cause, killer=None):
+502:def refused(d):
+508:def client_item(it):

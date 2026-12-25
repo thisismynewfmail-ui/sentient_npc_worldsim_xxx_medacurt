@@ -1,0 +1,13 @@
+diff --git a/tests/kinds/lexicon.py b/tests/kinds/lexicon.py
+index 5b507417..b94ff327 100644
+--- a/tests/kinds/lexicon.py
++++ b/tests/kinds/lexicon.py
+@@ -403,7 +403,7 @@ globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width
+ globalThis.document = { createElement: () => new Canvas() };
+ const THREE = await import(DATA.three);
+ const { DeviceVisuals } = await import('./js/hollow/devices.js');
+-const H = 128, Y = 40, X = 8, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map();
++const { WORLD_H: H } = await import('./js/shapes.js'), Y = 40, X = 8, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map();
+ const chunk = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} }); return chunks.get(k); };
+ const world = { chunks, listeners: [], chunk: (a, b) => chunks.get(a + ',' + b), get: (x, y, z) => (chunks.get((x >> 4) + ',' + (z >> 4)) || { ids: {} }).ids[idx(x, y, z)] ?? -1, getMeta: () => 0, getTile: () => null, lightAt: () => [15, 8] };
+ const game = { scene: new THREE.Scene(), world, reg: { blocks: ['air', 'hollow_deck', 'hdev_lexicon'].map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) },

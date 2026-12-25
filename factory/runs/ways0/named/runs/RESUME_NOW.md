@@ -1,3 +1,42 @@
+# Where the coordinator stood at the stop of Dec 25, 00:01 UTC. The owner: "stop all subagents for this project for now." READ THIS SECTION FIRST; it overrides everything below it
+
+**Nothing goes on until the owner says so.** All agents, workflows, loops and monitors here were stopped by the owner at 23:41 UTC Dec 24 (container restarted 23:52); the 16 helper sessions got PAUSE at 00:01 UTC Dec 25 (each runs pause.sh and stays stopped until a message that begins with CONTINUE).
+The order to go on is the newest full text of Dec 24 23:27 UTC (design/dark.md section 1): finish everything, the Harrow and the Breakers, no bare room.
+
+## A. State
+- **factory-next = 3076f61c** (GitHub the same) = the owner's main 02e201de + Murmur, Nerve Junction, Drover's Ring, Lexicon Well, wp16 growth, wp25 decks, on top of what 810b634a had. **9 of 33 kinds are in**: tally, carillon, censer, inmost, yoke, murmur, ganglion, drover, lexicon.
+  One uncommitted line in its worktree (tests/kinds/lexicon.py takes WORLD_H from shapes.js; also runs/coordinator_patches/lexicon_world_height.patch): not run yet; run `--kind lexicon`, then commit.
+- **main moved on**: b56b3083, then 146c8f93 (the owner merges other work; it is not our business until a wave's push: then merge main and renumber what stands behind it).
+- **The hive branch** claude/bold-tesla-5qkxg2 is still be88ae38.
+- **fp/ways0 = b05e7a68** (the nine transport stubs, blocks **993-1001**, registered behind the owner's kit and plants by the marker KIT.FIFTH in sentient/world/kit.py; anything newer from 1002). FINISHED by the coordinator: registry, words, panel_math, decks, seams, economy, factory_client, hive_v1_pin,
+  saves, kept green. Red without being its fault: growth (time limit under load), kinds shunt/press/litter (the runner judges a stub as if it were live when it is named), cantor2 F2 ("no rest kind is gentler than ganglion / murmur / yoke": comes from the four live answer kinds, look on factory-next too).
+  **First thing at CONTINUE: merge fp/ways0 into factory-next, push, tell machines 9-16 that their d7 stubs are there.** Then ways2 (2b4c76d5, farm-8), then ways3 (337d8cd0, farm-3: two small conflicts, resolutions in its interface.md), ways1 and ways4 when they report.
+- **Ready to merge as well:** wp26 the aliens' chores d73072d6 (farm-10), d2-somnarium 201cf642 (with runs/d2-somnarium/shared_fix_alloc.patch from d2-somnarium-notes: apply it, its finding 1 is only cured with it), kitm's two late commits 3e10ecec and e80da7ce (farm-6; cherry-pick), nopreg (its tree equals factory-next).
+- **The design of the Harrow and the Breakers had only just begun** (no map written): start `F/plan/book2_design.js` with Workflow again (lean version: 4 maps, 4 concepts, composer, 2 critics, settle).
+- Not started again since the limit: kits, kitc (fp_packages.js, runs/_in/local_fp.json without ways0), wp10b, wp13, wp18, wp19 (post_reverify.js, runs/_in/local_pr.json), halls T, A, B, C and the router (SendMessage, ids in plan/cloud/agents.json). Their notes from_coordinator_dec24.md say 597-605 for the stubs and be88ae38 for the base: now 993-1001 and factory-next.
+
+## B. Tests on the merged state (61ef7b8b and 3076f61c)
+Green: registry, saves, hive_v1_pin, hive_gen2, decks, words, factory_client, route, site2, devices, economy, framework2, kinds inmost, yoke, murmur, ganglion, drover, smoke_server on 61ef7b8b. Without a result at the stop on 3076f61c: look at the logs in out/coord/next/3076f61c.
+Red, to be worked off:
+1. test_hollow (61ef7b8b): "a youth of 17.9, a grown-up of 18 and a held woman" = the scene could not be set up (one of the three was not active), so **the adults-only section behind it did not run: get it to run first**; and "its people come into the world (16 of 25 aliens)".
+2. test_hollow_people --no-browser: 40 fails, "mode endure", the crowd figure against main's new folk body (machines 10 and 2; the same on a clean export of 3076f61c).
+3. test_hollow_panel_kind: drover, I-CARE (its ease and lock against their twins: tone 0.8486 against 0.8). Drover's first-check findings were never confirmed as cured by a second look (nor were ways2's): look closer at drover in the wave's gate.
+4. test_hollow_growth: only its time limit (373 s and 270 s against 240 s, loaded machine). 5. kind lexicon: the line above. 6. test_hollow_chores: 2 lines (ganglion's tend), by machine 2.
+7. smoke_server on 3076f61c: KeyError 'part' in the owner's own reclamation works (sentient/androids/plant/stations.py:479, by chance; green on 61ef7b8b): not the hive's; tell the owner, do not repair it unasked.
+8. tools/hollow_docs.py --check: four generated tables of docs/hollow.md are behind the registry (paste what --out writes) - after every wave's merges.
+9. tools/hollow_devices_gallery.mjs line 248 has H = 128: every picture of a kind comes out EMPTY in the 192 high world: take WORLD_H. Before any picture is judged.
+
+## C. News from the helpers not routed yet
+- **Boundary (machine 10; dark.md 2, rules 2 and 4):** main's 70ecaba9 paints full anatomy into the base skin of adult women (web/js/folk/body.js, femaleAnatomy), and smallclothes no longer cover it. Whoever the Hollow holds, takes or shows (live, stand-in, dead, grafted, on gallery sheets) must get the plain covered figure, by ONE flag on the
+  Hollow's side, with a test; the owner's own feature elsewhere stays as it is. Nobody has checked yet whether a captive can be seen without clothes. BEFORE the Harrow and before any "cloth folded aside". (Told to the owner Dec 25, 00:00 UTC.)
+- bootstrap.sh / pause.sh (machine 2): OWN and MINE are built from `cat farm_packages.txt farm_extra.txt`: the last id of the first file is followed by a newline, so its branch is set back to the last pushed state when farm_extra.txt is not empty. Cure: `| tr '\n' ' '`. Check fp/<last id> against `git log -g` on every machine with a farm_extra.txt.
+- resolve_kind.py (machine 2) is right only for merges INTO factory-next; for factory-next into a package's branch it would take the stub: continue_message.txt point 3 must not recommend it (or teach it the direction).
+- Hives nobody watches collapse between day 1 and 4 (machine 6, kitm's item 3 of for_kits.md; its part D "together" was never written): measure on the assembled factory (wp30).
+- For the halls: hub.halls.sight has no sees(deck, x, y, z), so the racks cannot use the halls' sight (machine 3). ways3: never played against a living server, its sounds never heard.
+- Room said by the machines: 1 (two, three after the orrery), 3 (one), 4 (two), 6 (one), 8 (two), 10 (one), 14 (two), 16 (more).
+
+---
+
 # Where the coordinator stood at the stop (Dec 23, 13:19 UTC, the owner: "Stop, making sure you can continue with a "continue..."!")
 
 ## 0. AFTER the stop (Dec 23, 14:25 to 15:35 UTC): the preview now contains `main`. READ THIS FIRST; it overrides what sections 1 and 4 say about a4d081d5

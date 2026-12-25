@@ -1,12 +1,12 @@
 {
- "base": "factory",
+ "base": "factory-next",
  "items": [
   {
    "id": "wp18",
    "title": "WP-18 Renderer manager v2 (CLIENT, I-C)",
    "branch": "fp/wp18",
    "merge": "48f0ae0",
-   "focus": true,
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/focus.md.",
    "have": {
     "rv": "FAIL"
    },

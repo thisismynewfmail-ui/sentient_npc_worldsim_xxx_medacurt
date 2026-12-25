@@ -1,12 +1,12 @@
 {
- "base": "factory",
+ "base": "factory-next",
  "items": [
   {
    "id": "wp10b",
    "title": "WP-10b Biomech parts (CLIENT, I-B)",
    "branch": "fp/wp10b",
    "merge": "see git log --merges factory",
-   "focus": true,
+   "focus": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/from_coordinator_dec24.md in full first (the new base factory-next, the content rules v2, the speed rules), then /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp10b/focus.md.",
    "have": {
     "rv": "FAIL"
    },

@@ -1,0 +1,16 @@
+rc=0 tests/test_hollow_economy.py
+rc=0 tests/test_hollow_registry.py
+rc=0 tests/test_hollow_words.py
+rc=0 tests/test_hollow_panel_math.py
+rc=0 tests/test_hollow_decks.py
+rc=0 tests/test_hollow_seams.py
+rc=1 tests/test_hollow_cantor2.py
+rc=0 tests/test_hollow_factory_client.py
+rc=0 tests/test_hive_v1_pin.py
+rc=0 tests/test_hollow_saves.py
+rc=0 tests/test_hollow_kept.py
+rc=1 tests/test_hollow_growth.py
+rc=1 tests/test_hollow_kind.py --kind shunt
+rc=1 tests/test_hollow_kind.py --kind press
+rc=1 tests/test_hollow_kind.py --kind litter
+done

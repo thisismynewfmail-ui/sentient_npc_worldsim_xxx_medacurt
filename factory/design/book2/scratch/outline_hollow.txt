@@ -1,0 +1,1669 @@
+=== economy
+97:GAME_HOUR = K.GAME_HOUR
+98:GAME_DAY = K.GAME_DAY
+102:BASE = {"small": 0.05, "medium": 0.08, "large": 0.10}       # pu a deck: hall lamps, irises, pumps
+103:TAU_P = 300.0                       # clock s: a bank at 1.0 empties in 6 gh at a 1.0 pu deficit
+104:CELL_E = 0.05                       # pu-gh a lumen cell
+106:CHG_EFF = 0.6                       # the pile charges cells from surplus at this efficiency
+107:TRUNK = (0.92, 0.06)                # trunk efficiency T = 0.92 + 0.06 x brine
+108:BAND_AT = (("full", 0.6), ("dim", 0.3), ("shed", 0.15), ("release", 0.05))   # failed below the last
+109:FAIL_AT = 0.05
+110:UNFAIL = 0.1                        # a dark deck lights again at this bank (the wheel's climb, the trunk)
+111:BLACK_BANK = 0.2                    # a black start sets the bank here ...
+112:BLACK_CHARGE = 1.0                  # ... spending this much of the spire's charge
+113:TRUNK_BACK_H = 1.0                  # decks 1 and 2 light again once deck 3 has stood lit this long (and they were dark)
+114:RESERVE_H = 6.0                     # N: game hours of every deck's care load kept in cells (audit D3; PD-5)
+115:DARK_GRACE_H = 0.25                 # a deck dark this long: its women go to the other decks' wards (all within 1 gh)
+116:COMFORT_HEAT = 0.7                  # under this heat the comfort kinds' floor lamps draw power instead (2.6)
+122:COMFORT_KINDS = ("shelfward", "orchard", "somnarium", "consoler", "lavage", "cradle", "vigil")
+123:TAU = {"torque": 30.0, "rhythm": 60.0, "flow": 30.0, "temper": 120.0, "nerve": 20.0, "calm": 60.0, "heat": 120.0}
+124:LEAK = {"sap": 0.025, "pneuma": 0.02, "charge": 0.02, "brine": 0.02}       # a game hour
+125:SAP_HELD = 0.0004                   # sap a held captive a game hour (the rams)
+126:SAP_ALARM = (0.4, 0.02)             # the doors held locked while the alarm is at least this: sap a game hour
+128:WATER_RESERVE = 0.15                # processes stop here (drinking never)
+129:DRINK = (0.03, 0.01)                # units a game hour: a held captive, a loose or penned one (care)
+130:GEL_FED = 0.025                     # pods a game hour: every held captive of a fed kind (care)
+131:PERFUSE = 0.25 / 24.0               # haem units a game hour: an occupied flesh device or a vine (2.2)
+133:WATER_ORDER = ("vine", "palate", "galvanic", "lung", "bellows", "orchard")
+134:SAB_FLOOR = K.SAB_FLOOR             # line_zero's floor: sap 0.2, flow 0.2, rhythm 0.3, else 0
+135:TAG_MARGIN_H = 0.5                  # a tag outlives the effect it names by this (the device stopped, the line held)
+136:SPOIL_H = 24.0                      # a spoiled stock's tag: a game day, or until the stock is back where it was
+137:EVENT_LINES = ("sap", "pneuma", "charge", "brine")             # used by events (draw_line), never by the settle
+138:INSTANT = ("torque", "rhythm", "flow", "temper", "nerve", "calm", "heat")
+139:STORED = ("sap", "pneuma", "water", "charge", "brine")
+140:DECKED = ("heat", "nerve", "calm")
+141:SELF_DRAWN = ("faces", "reach", "money", "hoard", "crowns")    # counters their own consumers keep (v1): not rationed
+142:CARE_RES = {}                       # kind -> resources it eats as care although the kind is not a care kind (2.10)
+150:BASE_CAP = {"haem": 6.0, "clotsilk": 6.0, "ichor": 300.0, "serum": 6.0, "bloom": 2.0, "salt": 10.0, "resin": 6.0,
+158:LOOT = {
+170:TRAY_ITEM = {"plates": "chitin_plate", "silk": "neural_silk", "lumen": "lumen_cell", "clotsilk": "clot_silk",
+176:STALE_KEY = {"ledger": "ledger", "lexicon": "lexicon", "designs": "designs", "hands": "hands", "reel": "mimic",
+180:def _fin(v, d=0.0):
+188:def clamp(v, lo=0.0, hi=1.0):
+192:def deck_index(dev):
+197:def is_v2(hive):
+202:def init_eco(hive, plan=None, now=None):
+230:def ensure(hive):
+285:def _sanitize(eco):
+314:class _Rows(dict):
+319:    def clear(self):
+324:_ROWS = _Rows()
+325:_ROW_FIELDS = ("care", "draw", "idle", "needs_power", "shed", "makes", "eats", "stores", "heat", "mult", "tray",
+330:def row(kind):
+345:class _Tab:
+357:    def __init__(self, hive):
+414:    def fresh(self, hive):
+425:    def same(self):
+445:_KIND_DECK = operator.itemgetter("kind", "deck")
+448:class _Scope:
+452:    def __init__(self, hive):
+456:_SCOPES = {}                        # id(hive) -> the open _Scope (a nested open shares the outer one)
+457:_TABS = {}                          # id(hive) -> (hive, _Tab): the device tables kept from beat to beat (_kept)
+458:TABS_MAX = 64                       # hives whose table is kept (the oldest forgotten first)
+459:_REFS = getattr(sys, "getrefcount", None)   # (CPython: a dropped hive's table is let go with it - _prune)
+460:_PROBE = object()                   # (_prune's probe entry: the count of a hive only the cache holds, measured)
+463:class scope:
+477:    def __init__(self, hive):
+481:    def __enter__(self):
+492:    def __exit__(self, *a):
+502:def invalidate(hive, forget=False):
+518:def _sc(hive):
+523:def _kept(hive):
+538:def _prune():
+561:def forget():
+568:def _tab(hive):
+582:def _devs(hive):
+587:def jammed(dev):
+594:def usable(dev):
+606:def _rests_off(dev):
+615:def running(dev):
+624:def powered(sp):
+629:def eff_shed(hive, sp):
+639:def _comfort(sp):
+646:def _occ_list(mgr, dev):
+665:def occupancy(H, hive):
+677:def occ_of(H, dev):
+684:def _tone_f(kind, med):
+689:def _grip_f(hive, d):
+693:def _dynamo_walkers(dev, working):
+710:def _idle_fixture(dev, sp):
+722:def workers(H, hive, dev, sp, res, occ):
+758:_KINDS_REF = []
+761:def _kind(kind):
+772:def held_counts(hive, occ):
+789:def _head_hours(hive, occ, h, win=None):
+822:def lumen_total(hive):
+827:def _set_lumen(hive, total):
+834:HIVE_COUNTERS = ("faces", "money", "reach")      # v1 keys of the hive record itself (hive["faces"] ...)
+837:def stock_of(hive, res):
+848:def _caps(hive):
+867:def caps(hive):
+872:def cap_of(hive, res):
+876:def _stat(eco, key, res, amount):
+881:def _take(hive, res, amount):
+906:def _book_debt(hive, res, amount, now=None):
+916:def put(hive, res, amount, dev=None):
+964:STUDY_SUB = ("lexicon", "home", "hands")         # knowledge kept per town or per skill: {sub: 0..1}
+967:def study(hive, key, sub=None):
+978:def learn(hive, key, amount, sub=None):
+996:def reserve_of(hive, res):
+1008:def _held_n(dev):
+1012:def _care_rate(hive, res):
+1033:def draw(hive, res, amount, care=False, now=None):
+1052:def draw_line(hive, line, amount):
+1066:def _haem_need_2d(hive, occ):
+1075:def mult(hive, dev, sp=None, occ=None):
+1087:def _mult_raw(hive, dev, sp, occ, d, heat=None):
+1113:def _mult_over(hive, dev, sp, occ, win):
+1122:def _perfusion(hive, occ=None):
+1139:def _modelled(hive, res):
+1149:def power_at(hive, dev):
+1156:def band_of(p):
+1163:def band(hive, dev):
+1170:def power_factor(hive, dev, sp=None):
+1191:def shed_now(hive, dev):
+1197:def rate(hive, dev, k=None):
+1210:def made(H, hive, dev, res, h, occ=None):
+1227:def _rest_rate(dev, mx=None):
+1236:def _pf_mode(hive, sp):
+1248:def made_over(H, hive, dev, sp, res, occ, h, win=None, mx=None):
+1277:def _per_head(H, hive, dev, sp, res, occ, win):
+1293:def care_first(avail, need, care, w):
+1325:def _care_load(hive, worst=True, occ=None):
+1341:def care_reserve(hive):
+1349:def _strings(hive):
+1353:def _wants_deck_w(hive):
+1372:def _log(H, hive, text):
+1380:RELEASE_EVERY = 1.0                 # clock s: a deck in RELEASE lets one device go this often - 2.5's "one device a beat"
+1382:T_EPS = 1e-6                        # clock s: events this close together are one
+1383:STEPS_MAX = 4000                    # events one window may take (a guard: a window takes a handful)
+1384:BAND_LO = {"full": 0.6, "dim": 0.3, "shed": 0.15, "release": FAIL_AT}         # a lit band's floor ...
+1385:BAND_HI = {"full": 1.0, "dim": 0.6, "shed": 0.3, "release": 0.15}             # ... and its ceiling (full: the bank's)
+1386:BAND_DOWN = {"full": "dim", "dim": "shed", "shed": "release", "release": "failed"}
+1387:BAND_UP = {"dim": "full", "shed": "dim", "release": "shed"}
+1396:DIM_BACK = 0.32
+1397:BAND_UPAT = {"full": 1.0, "dim": 0.6, "shed": DIM_BACK, "release": 0.15}        # a lit band's way up (full: the cap)
+1400:def held_band(band, bank):
+1409:def power_of(H, hive, dev, occ=None):
+1431:def _stepped_row(sp):
+1438:def stepped(dev):
+1447:def stepped_ids(hive):
+1453:def _work_to(H, hive, dev, t, t0=None, steps=None):
+1467:def _turn_steps(H, hive, dev, t1, t0):
+1476:def _drifts(dev):
+1482:def _drift(H, nid, hours):
+1490:def _failing_of(mgr, nid):
+1500:class _Window:
+1520:    def __init__(self, H, hive, occ, h, now, beat=None):
+1628:    def _n(self, dev):
+1646:    def _x(self, e, d):
+1663:    def _deck(self, d):
+1672:    def _set_occ(self, dev):
+1690:    def _heat_init(self):
+1705:    def _need_of(self, dev, sp):
+1715:    def _hsum(self):
+1730:    def _rewant(self, devs):
+1750:    def _recount(self, devs):
+1768:    def _reserve(self):
+1774:    def _gen(self):
+1784:    def _turns(self):
+1814:    def _went(self, nid, frm, to, t):
+1826:    def own_hours(self):
+1830:    def _flow_index(self):
+1840:    def occ_hours(self, dev_id, n_end):
+1849:    def flowed(self, dev_id):
+1853:    def busy_hours(self, dev_id, d, n_end, shed_idle=False, idles=True):
+1886:    def _pf_int(seg, x, y, mode):
+1904:    def pf_hours(self, d, mode):
+1916:    def heat_mean(self, d):
+1920:    def work_hours(self, dev_id, d, n_end, mode):
+1951:    def _rates(self):
+1983:    def _next(self, r):
+2033:    def _cross(self, d):
+2043:    def _trunk_t(self, d):
+2048:    def _advance(self, t2, r, snap):
+2093:    def _publish(self):
+2106:    def let_go(self, devs, why="power", order=False):
+2135:    def _holders(self, d, care_too):
+2149:    def fail(self, d):
+2162:    def unfail(self, d, why):
+2172:    def release_one(self, d):
+2203:    def let_out_cold(self, d):
+2231:    def dark_pass(self, decks):
+2246:    def _fire(self, snap, r=None):
+2337:    def run(self):
+2380:def power_settle(H, hive, occ, h, now, devs=None, beat=None):
+2409:def black_start(hive, deck, now, by=None, H=None):
+2434:def _heat_want(H, hive, occ, now):
+2463:def _smooth(x, want, dtc, tau):
+2467:def lines_settle(H, hive, occ, h, now, devs=None, win=None):
+2496:    def out(res):
+2617:def _water(H, hive, occ, h, now, makers, devs, win=None):
+2673:def _live_holds(eco, now):
+2677:def _shares_held(eco, now):
+2688:def _off(held, dev_id, line, d=None):
+2698:def _water_floor(hive, floor):
+2704:def _apply_holds(hive, now):
+2737:def _demand(H, hive, occ, h, devs, win=None):
+2746:    def add(res, q, care, dev=None):
+2803:def stocks_settle(H, hive, occ, h, now, devs, win=None):
+2841:def _adapt(H, hive, occ, h, devs, win=None):
+2873:def settle(H, hive, dtc, now, beat=None):
+2900:def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
+2948:def level(hive, line, dev=None):
+2962:def _targets(hive, occ):
+2988:def needs(H, hive):
+3055:def _pipe(hive):
+3075:def view(hive):
+3100:def _q(v, step=0.05):
+3104:def levels_msg(hive):
+3116:    def frac(res):
+3131:def _ward_kinds():
+3142:def _dest_kinds(here, failing):
+3160:def deck_of_pos(hive, pos):
+3175:def _free_places(hive, failed, wards):
+3190:def _put_at(H, hive, nid, dev, slot, t, t0=None):
+3200:def _dark_pass(H, hive, t, decks, fed, failed, t0=None, went=None, flows=None, cold=None):
+3258:    def first(e):
+3337:def dark_moves(H, hive, now):
+3357:def _cold_out(H, hive, dev, nid, t, failed):
+3373:def _pen_order(hive, nid, t, dark):
+3394:def _lit_pen(hive, dark, full_ok=False):
+3421:def _out_of_pen(hive, nid):
+3432:BAND_RANK = {b: i for i, b in enumerate(K.BANDS)}     # full 0 .. failed 4: a higher rank is a worse band
+3433:TRUNK_LINES = ("power", "brine", "charge")             # the trunk's own lines: an effect on one reaches every deck
+3434:LVL_LINES = STORED + ("mainspring",)                    # lines a level can be "back where it was" on (refilled ones)
+3437:def _entries(t):
+3449:def _merged(of):
+3462:def tag(hive, what, h, by, dev_id=None, eff=None, now=None, lvl=None, band=None):
+3494:def tagged(hive, what, now=None):
+3507:def _hold_line(eff):
+3517:def _level(hive, line, dev_id=None):
+3526:def _stands(hive, what, e, live, devices):
+3564:def _refresh_tags(hive, now, h=0.0):
+3587:def _fallbacks(hive, now):
+3597:    def flag(name, what, decks=None):
+3623:def fallbacks(hive):
+3628:def care_critical(hive, now=None):
+3657:def _power_touch(hive, dev, sp, key):
+3677:def _what_for(dev, sp, hive=None, key=None):
+3696:def _deck_arg(dev, arg):
+3705:def sabotage(H, hive, dev, key, by, now=None, arg=None):
+3734:    def t(what, h, lvl=None):
+3743:    def t_power(h):
+3857:def _stale(H, hive, dev, what, now):
+3891:def resume(dev, by=None, hive=None):
+3921:def mend(hive, dev, now=None):
+3935:def locked_out(hive, dev, now):
+3942:def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
+3965:    def mark(res, lvl=None):
+=== logistics
+85:BELT = B.bid("hollow_belt")
+86:GULLET = B.bid("hollow_gullet")
+87:VAULT = B.bid("hollow_vault")
+88:DIRS = B.DIRS
+89:BELT_SPEED = 1.1               # blocks per second along a belt (a v1 hive's)
+90:WATCH_R = 96.0                 # a gem comes down the line when the player is this near its hive (else: straight to a vault);
+92:Q_MAX = 400                    # the vault queue (a v2 hive's hoard) keeps at most this many stacks (the oldest are
+94:GAME_HOUR = K.GAME_HOUR
+95:GAME_DAY = K.GAME_DAY
+98:BELT_RUN = 0.3                 # torque the belts run at (under it they stand and the trays wait: E6)
+99:BELT_V = (0.4, 1.0)            # a running belt: (0.4 + 1.0 x torque) blocks a second ...
+100:RHYTHM_V = (0.9, 0.1)          # ... x (0.9 + 0.1 x rhythm)
+101:PNEUMA_RUN = 0.3               # pneuma the goods capsules ride at (under it the crates wait at the gullets)
+102:CRATE_PNEUMA = 0.004           # the goods post's pneuma a crate
+103:CRATE_N = 6                    # units of goods a crate holds (a Drone's trip)
+104:CAPSULE_CRATES = 4             # crates a goods capsule carries up the Spine at most (one capsule in the tube a deck)
+105:TRAY_H = 2.0                   # game hours a tray waits before it empties by itself out of sight ...
+106:TRAY_H_KIND = {"loom": 3.0}    # ... (a loom's v1 3 gh, kept)
+107:TRIP_S = (0.0, 8.0, 14.0)      # clock seconds a goods capsule rides up the Spine from deck 1 (none), 2, 3
+108:HAUL_GH = (1.0, 2.0, 3.0)      # game hours a Drone's round trip by the stairs from deck d's gullet to the Vault Hall
+109:MIRROR_EVERY = 5.0             # real seconds between two passes of the Vault Hall mirror ...
+110:MIRROR_R = 96.0                # ... while the player is this near the vaults
+111:LOOT_LEVEL = 0.03              # the alarm when the hive finds goods missing (CONTROLS 3.9: missing goods +0.03-0.05)
+112:LOOT_EVERY = 30.0              # real seconds: at most one loot alarm a hive in this
+113:ROUTE_LEXICON = 10.0           # hoard items a game hour the Lexicon Well routes while a woman answers ...
+114:ROUTE_DRONES = 3.0             # ... the Drones' sort at the Vault Hall without one (no study)
+115:ROUTED_MAX = 64                # routed identities kept (a looted Lexicon tray can give a person's thing back)
+117:CRATES_BEAT = 200              # crates a gullet sends up in one beat at most (a long beat's catch-up; the rest go next)
+118:UNITS_MAX = 100000.0           # a count or a stack in transit is never more than this (a junk save made sane)
+119:CHEST_SLOTS = 27
+121:COUNTERS = ("faces", "reach", "money", "hoard")
+122:FLUIDS = ("haem", "ichor", "gel")   # by vein straight into their bank (2.8): never a tray, a belt, a crate of their own
+123:RIDES = tuple(r for r in K.STOCKS if r not in COUNTERS and r not in FLUIDS)    # what trays send down the line
+127:VAULT_LAYOUT = (
+134:ITEM_OF = {"plates": ("chitin_plate", 1.0), "silk": ("neural_silk", 1.0), "lumen": ("lumen_cell", 1.0),
+139:PRODUCT = dict({k: (res, u) for res, (k, u) in ITEM_OF.items()}, hollow_gel=("gel", 0.2))
+140:HEAL_FX = ("heal", "heal_part", "stop_bleeding", "set_fracture", "cure_poison")
+141:BAIT_TAGS = ("luxury", "jewelry", "relic")
+144:def _fin(v, d=0.0):
+152:def is_v2(hive):
+158:def _bundle():
+163:def _item_ok(it):
+170:def _bundle_ok(b):
+181:def _bundle_fix(b):
+196:_CLEAN = {}                     # id(state) -> the state: made sane once this run (held, so its id is never reused)
+199:def _clean(lg, hive):
+245:def _st(hive):
+270:def _units(b):
+278:def _empty(b):
+282:def _merge(dst, src):
+289:def _split(b, cap):
+319:def _sig(it):
+324:def _sig_item(s):
+341:def _unsig(s, n):
+350:def _sigs(slots):
+360:def _gem(it):
+364:def product(it):
+377:def klass(it):
+405:def _mix(hive, res):
+422:def _level(m, k):
+449:def _mix_add(hive, res, key, n):
+456:def _mix_take(hive, res, key, n):
+468:def _bank(hive, res, amount):
+473:def _debit(hive, res, amount):
+492:def _settle(hive):
+511:def _free(hive, res, reserve=None):
+521:def _stat(hive, key, res, amount):
+526:def _tag_loot(hive, res, by, before, now):
+544:def hoard_add(hive, items, why="haul", owner=None, frm=None):
+588:def _hoard_pop(hive, pred, n, out=None):
+619:def hoard_route(hive, n_max, by="drones"):
+665:def _route_one(hive, it, c):
+682:def _receive(hive, items, why, gut=False):
+706:def arrive(hive, goods, why="goods"):
+718:def _row_tray(dev):
+723:def put(hive, res, amount, dev=None):
+743:def _whole(tray):
+747:def collect(hive, dev):
+762:def gullet_put(hive, deck, goods):
+777:def haul(hive, deck):
+789:def pipeline(hive):
+796:    def add(res, n):
+815:def made_here(hive, line):
+827:def belt_speed(hive):
+839:def stock_items(hive, key):
+873:def take(hive, key, n, why="use", out=None):
+929:def _stock_stacks(hive, res):
+952:def chest_rows(hive, n):
+984:def _mir_of(t):
+1004:def _mir_list(sigs):
+1008:class Logistics:
+1009:    def __init__(self, H):
+1019:    def to_json(self):
+1022:    def from_json(self, d):
+1026:    def store(self, hive, items):
+1043:    def _into_vaults(self, hive, items):
+1069:    def flush(self, hive):
+1078:    def watch_r(hive):
+1082:    def sweeps(hive):
+1104:    def _geom(self, hive):
+1125:    def _gather(self, ents, geo):
+1150:    def _watched(self, hive, pad=0.0):
+1158:    def _belt_cell(self, hive, near):
+1170:    def _ride(self, hive, item, cell):
+1175:    def drop_on_line(self, hive, item, near):
+1198:    def _drop2(self, hive, item, near):
+1215:    def _line_add(self, hive, d, goods):
+1221:    def _gullet_deck(self, hive, x, y, z):
+1230:    def step(self, dt):
+1303:    def after_beat(self, hive):
+1323:    def _beat_due(self, hive):
+1330:    def beat(self, hive, now=None):
+1448:    def _count(self, hive, caste):
+1454:    def _lexicon(self, hive):
+1461:    def _sweep_up(self, hive, runs):
+1492:    def _post(self, hive, lg, d, b, now, t0, lung, out):
+1525:    def _capsule_fx(self, hive, deck, cid, dur):
+1543:    def _hall(self, hive):
+1552:    def _near_hall(self, hive):
+1562:    def _mirror_pass(self, hive):
+1573:    def reconcile(self, hive):
+1578:    def _open_chest(self):
+1587:    def mirror(self, hive, write=True):
+1672:    def _show_open(self):
+1694:    def _mark(self, hive):
+1706:    def _held(self, hive):
+1711:    def _open_changed(self, hive):
+1729:    def _dropped(self, hive, full=True):
+1744:    def _book(self, hive, i, cell, cur, mir):
+1789:    def _unroute(self, hive, it, n):
+1803:    def _loot_alarm(self, hive, cell, by):
+=== holds
+62:TETHER_LEN = 4.2        # the cord, clamp to claw (metres)
+63:CLAMP_SLACK = 1.2       # past its length plus this she is pulled along, whatever she is doing
+64:SNAP_FAR = 12.0         # further than this along the cord (the holder jumped, she was stuck): brought to it at once
+65:HOLDER_WAIT = 4.0       # real seconds a holder may be missing just after she came into the world (activated after her)
+66:GO_WITH_R = 80.0        # her holder left the world: this far from the player she goes with it (else the cord falls slack)
+67:SLING_BACK = 1.0        # slung: this far behind the holder's back ...
+68:SLING_UP = 1.1          # ... and this high above its feet (the browser reclines her there)
+69:WAKE_LEAD = 8.0         # real seconds awake in the sling before she is set down and led
+70:TRAIL_STEP = 0.35       # the holder's trail: a point every this many metres it walks ...
+71:TRAIL_MAX = 64          # ... up to this many points (some twenty metres)
+72:SCAN_S = 2.0            # real seconds between two looks through the world for tethers and crowns
+73:CROWN_PACE = 1.35       # the crown walks her at this steady pace (m/s): no hesitation, no hurry
+75:PULSE_S = 1.5           # a pulse fades over this long (real seconds; the snapshot's crown[1])
+76:POWER_FAIL = 0.05       # a hive's power at or below this: its crowns go slack (as devices.power_fail)
+77:QUIET = ("device", "intake", "pen", "crown", "capture", "admin", "death", "transfer", "stand", "ufo")
+83:GENTLE = ("released", "bound")
+88:OWN = {
+134:OWN_THOUGHTS = {
+149:_CL = None
+152:def _lines():
+164:def _mature(H):
+171:class _Names(dict):
+172:    def __missing__(self, k):
+177:def _fill(line, n, fmt):
+192:def _pick(H, n, key, **fmt):
+208:def _think(H, n, key, now, **fmt):
+227:def _say(H, n, text, kind=None):
+241:def _kin(H, n):
+266:def _town_name(H, n):
+275:def _H_of(ctx):
+279:def _state(H):
+288:def _tt(H):
+292:def _rt(n):
+302:def _crt(n):
+310:def _holder(H, hid):
+320:def _alive(h):
+327:def _limp(n):
+332:def _d3(a, b):
+336:def _cell(p):
+340:def _set_stage(H, n, stage):
+353:def _belief(H, n, by, now):
+369:def _let_belief_go(n):
+377:def _scar(H, n, hive, kind, sev):
+395:def _alarm(H, hive, nid, by, what):
+415:def _trail_add(rt, hp):
+431:def _straight(world, a, b):
+442:def _walkable(world, a, b):
+447:def _cord(H, n, hp, rt, world, trail=False):
+483:def _along(p, pts, dist):
+496:def _trail_back(tr, hp, dist):
+511:def _open_door(H, rt, p):
+533:def _close_doors(H, n, rt, force=False):
+559:def _doors_on_way(H, rt, a, pts, upto):
+567:def _clamp(H, n, h, rt, dt, tt):
+579:def _clamp_pull(H, n, h, rt, dt, tt):
+633:def _snap_behind(H, n, h, rt):
+657:def _float_free(w, c):
+662:def _place_sling(H, n, h, rt, tt):
+696:def _set_down(H, n, near=None):
+713:def tether_mood(H, n, cur=None):
+742:def _tether_line(H, n, mode, holder, first=False):
+754:class Tethered(A.Action):
+769:    def start(self, npc, ctx):
+790:    def _mood(self, npc, ctx, first=False):
+807:    def step(self, npc, ctx, dt):
+929:def tether_on(H, n, holder, sling=None):
+940:def _tether_on(H, n, holder, sling):
+1024:def _sit_mark(n):
+1032:def tether_off(H, n, why="freed", by=None):
+1046:def _tether_off(H, n, why, by):
+1088:def _released(H, n, holder, rescuer, what, why, now):
+1150:def _to_sling(H, n, h, rt, now):
+1163:def _wake_slung(H, n, holder, now):
+1175:def _lead(H, n, h, rt, now, first=False):
+1186:def _set_down_lead(H, n, h, rt, now):
+1200:def _go_with(H, n, hid):
+1221:def _tether_step(H, n, dt, tt, now, sec):
+1282:def _break_kind(H, n, cr):
+1300:def pulse(H, n, why="will"):
+1310:def _pulse(H, n, why):
+1336:def _crown_grip(H, n, cr, hive):
+1347:def _will(H, n, cr, now):
+1368:def _cantor_ok(H, hive):
+1376:def _work_devs(H, hive, bad=None, now=0.0):
+1395:def _nearest(devs, pos):
+1405:def _spawn_spot(H, hive, n):
+1414:def _task_ok(H, n, cr, task):
+1433:def _failing(H, n):
+1443:def _assign(H, n, cr, task=None):
+1476:def _serve(H, n, hive, dev):
+1499:BREAK_LABEL = {"freeze": "fighting the crown", "stagger": "reeling under the crown", "plea": "whispering a plea under the crown",
+1504:class Crowned(ROUTE.LegWalk, A.Action):
+1516:    def start(self, npc, ctx):
+1544:    def _new_mover(self, npc, path):
+1550:    def stop(self, npc, ctx):
+1555:    def _label(self, npc, text):
+1560:    def step(self, npc, ctx, dt):
+1639:    def _goal(self, task):
+1649:    def _stuck(self, npc, cr):
+1664:    def _whisper(self, npc, ctx, dt, key):
+1684:    def _eat(self, npc, ctx, dt, cr, now):
+1707:    def _break(self, npc, ctx, cr, now):
+1747:    def _breaking(self, npc, ctx, dt, cr, now):
+1776:def crown_on(H, n, hive, by):
+1787:def _crown_on(H, n, hive, by):
+1855:def crown_off(H, n, why="prised", by=None, conn=None):
+1871:def crown_off_record(H, rec, why="prised", by=None, conn=None):
+1910:def _drop_crown(H, n, to, conn):
+1930:def _crown_off(H, n, why, by, conn):
+1989:def _crown_step(H, n, dt, tt, now, sec):
+2018:def crown_task(H, n, task, hold=None):
+2043:def candidates(br, ctx, n, out, add, sch):
+2060:def on_activate(H, n):
+2104:def step(H, dt):
+2114:def _step(H, dt):
+2159:def _flashbacks(H, st, now):
+2205:def update_carried(H, n, dt, gh, now):
+2216:def _carried(H, n, dt, gh, now):
+2292:def _beam_mind(H, n, beam, crt, now):
+2314:def free(H, n, by, conn=None):
+2337:def free_label(n):
+2351:def mode_words(n):
+2371:def describe(H, n):
+2386:def _held_words(secs):
+2391:def persona_clause(n, ctx):
+2440:def holder_of(n):
+2445:def led_by(H, holder):
+2456:def drag_of(H, holder):
+2474:def tug(H, n, pull=1.0):
+=== units
+24:TOUGH = {"cantor": 3.0, "reaper": 2.2, "sentinel": 2.4, "pilot": 1.6, "mask": 1.5, "seeker": 1.8, "keeper": 2.0, "wright": 1.6,
+26:KIT = {   # what each caste carries (and drops)
+38:COVER = ["merchant", "laborer", "carpenter", "hunter", "fisher", "builder", "lumberjack", "farmer"]
+39:COVER_STORY = [
+45:ALIEN_TAGS = {"calm": 0.9, "disciplined": 0.95, "cautious": 0.5, "serious": 0.9, "secretive": 1.0, "loner": 0.6}
+48:def drives_for(rng, caste):
+53:def _culture_ok(culture):
+57:def make_alien(rng, nid, hive, caste, culture, hist, seed):
+119:def remask(rng, d, culture, seed, now):
+134:def make_traveller(rng, nid, town, hist):
+147:def strip_items(d):
+=== alloc
+102:GAME_HOUR = K.GAME_HOUR
+103:GAME_DAY = K.GAME_DAY
+104:_NEVER = -1.0e18                    # a clock time long before anything
+105:_NAN = float("nan")                 # no value (a body out of the world): every ordered comparison with it is False
+106:_UNKNOWN = (None, None)             # a ledger the hive cannot trust (F-10): no grade, no reading
+109:CANTOR_EVERY = 30.0                 # clock s between two decisions (v1 cadence; far hives 40, remote 120)
+110:CANDIDATES = 60                     # at most this many women weighed for the needs in one decision (5.5)
+111:THRESHOLD = 0.08                    # no want under this; no move for a score under it (5.5)
+112:DIMINISH = 0.85                     # a kind's want after each woman given to it (5.5)
+113:STAY = 1.15                         # her own device's kind: she is not moved for a small gain (5.4)
+114:RECENT_H = 2.0                      # never moved twice for a need within this many game hours (5.5)
+115:APT_FLOOR = 0.3                     # a care-critical kind's apt floors here (5.4)
+116:WANT_FLOOR = 0.3                    # the identity floor of a doctrine's own kinds (5.3) ...
+117:FLOOR_FILL = 0.9                    # ... while their product is under this share of its cap
+118:BYPRODUCT = 0.6                     # a by-product's share in a want (5.3)
+119:MOVE_COST = (0.0, 0.05, 0.12, 0.25)     # same hall, same deck, another deck, another deck while pneuma < 0.3 (5.4)
+120:PNEUMA_SLOW = 0.3
+121:RESERVE_H = 4.0                     # the recovery reserve's horizon (5.5, 8.4) ...
+122:RESERVE_X = 0.3                     # ... and the draws' wants while it is short
+123:STALE_DAYS = 3.0                    # a ledger reading is stale after this many game days (5.1) ...
+124:STALE_DAYS_ARCHIVE = 2.0            # ... in an archive hive after this
+125:CONF_MIN = 0.5                      # F-10: a graded aptitude under this confidence is unknown
+126:CALM_UNKNOWN = 0.5                  # her calm (1 - fear) out of the world, where nobody sees her face
+127:SHIFT_H = 8.0                       # three shifts a game day: A 00-08, B 08-16, C 16-24 (5.6)
+129:CALL_MAX = 6                        # hushed women one Carillon call moves; one call a decision (5.10)
+130:CALL_SAP = 0.25                     # the Carillon calls only with sap at least this
+131:IO_MOVES = 6                        # out-of-world moves a decision (the background's I/O queue, 9.3)
+132:HIST_W = 0.35                       # a history count's weight: x (1 - 0.35 x min(2, n)) (5.4)
+133:HIST_MAX = 2
+134:BEST = 1.15                         # the kind she yielded best in (notes.best)
+135:DEFAULT_CAP_H = 12.0                # a working session with no cap_h (a volume cap): the longest session's hours
+136:REST_EXERTION = 0.05                # body exertion at rest (a niche, a bed): only what is above it is exposure
+137:TOP_NEEDS = 6                       # the view's needs
+140:RESTED_LITE = [["body.energy", ">=", 0.5], ["med.strain", "<=", 0.4], ["med.draw_h", ">=", 24.0]]
+141:_RESTED_LITE_FN = K.compile_rule(RESTED_LITE)
+147:DRAW_GAP_H = 24.0
+148:DRAW_RULE = [["med.draw_h", ">=", DRAW_GAP_H]]
+155:HEART_ENERGY = 0.6                  # rested: energy at least this (in the world) ...
+156:HEART_STRAIN = 0.3                  # ... and strain at most this (both ways)
+157:HEART_HUNGER = 0.4                  # fed: hunger under this (in the world)
+158:HEART_TEMP = 36.2                   # warm: her temperature at least this (in the world)
+159:HEART_WARMTH = 0.9                  # warm out of the world: her place's warmth at least this (and it feeds her)
+160:HEART_NERVE = 0.5                   # her nerve as the ledger knows it (F-10: a stale or unconfident grade is unknown)
+161:HEART_HELD_H = 48.0                 # held two game days
+163:PAIR_KINDS = ("yoke",)
+168:ROLES = {"press": ("thorn",), "tonic": ("bloom",), "grade": ("carousel",), "calm": ("consoler",), "call": ("carillon",)}
+169:PAIR_TIE = 0.5                      # a pair: a tie at least this, or kin
+170:PAIR_TIE_KIN = 0.8                  # kin read as a tie this strong (ECONOMY 7.6: kin and friends seed at 0.8)
+172:LIGHT = ("carousel", "lavage", "drover")
+174:LINE_KINDS = {"dynamo": "walkers", "galvanic": "cells", "stepmill": "torque", "galley": "sap", "yoke": "water",
+176:WORK_SESSIONS = ("session", "shift", "pass", "appointment", "transit")
+177:WANTED_SESSIONS = ("session", "pass", "appointment")     # staffed by allocate; "shift" by the rosters (while they run)
+178:DRAW_NEEDS = ("blood", "plasma", "hb", "plt")            # a recovery row treating one of these takes a draw's release
+179:STATES = ("new", "hold", "pen", "done", "sess")
+180:NEED_STATES = ("done", "new", "hold", "pen")             # who the needs may move (5.5: holding and finished sessions)
+181:_RANK = {"done": 0, "new": 1, "hold": 2, "pen": 2}
+182:DEFICITS = ("hb", "plt", "plasma")  # ledger readings of a deficit: her grade as a donor is 1 - the reading
+183:_READINGS = DEFICITS + ("titre", "marrow", "tone", "hyg", "hush")
+184:_MED_DERIVED = ("draw_h", "calls", "memgap", "marrow")      # kindspec's derived med paths (read through its getter)
+185:_BODY_DERIVED = ("bleeding", "head_pain", "fracture", "blood_loss")
+186:PAINFUL = ("pain", "prick", "tingle", "cold")             # touch kinds that hurt (the others press or rest on her)
+188:HARM = {"plasma": 1, "hb": 1, "plt": 1, "strain": 1, "hoarse": 1, "hush": 1, "titre": 1, "calls": 1, "bone": -1,
+194:NOT_EXPOSURE = ("tone", "body.hygiene", "body.stamina", "body.consciousness", "voice", "mark", "memgap", "draw_t",
+206:ANSWERS = {
+217:ANSWER_KEYS = ("kinds", "fit", "max", "bar", "bar_h", "rest", "part", "trust")
+218:_FALTER = (ANSWERS["falter"]["trust"], ANSWERS["falter"].get("max", HIST_MAX))
+229:def _fin(v):
+236:def _units(xs, d=None):
+241:def _unit(x, d=None):
+246:def _since_all(ts, now, per):
+255:def _fnum(x, d):
+266:def _num(v, d=0.0):
+276:def _ff(x):
+286:def clamp(v, lo=0.0, hi=1.0):
+290:def _count(v):
+297:def _deck(v):
+308:def _idkey(v):
+312:def _hashable(v):
+324:def _by_nid(c):
+328:def _by_id(d):
+332:def _hall(v):
+337:def _devices(snap):
+343:def hive_hour(now):
+349:def shift_n(now):
+355:def shift_start(n):
+360:def live_tags(snap, now=None):
+374:def _lv(lv, key, d=None):
+379:def _line(lv, key, d=None):
+387:def _dict(v):
+391:def _per_deck(v, d):
+398:def need_vector(lv):
+420:    def has(key):
+528:_ROW_FIELDS = ("key", "deck", "hall", "slots", "holds", "capacity", "crowned", "care", "recovery", "session", "exit",
+531:_APT_PREFIX = ("med.grade.", "ledger.", "med.", "body.", "mind.", "skill.", "hands.", "study.", "low.")
+532:_APT_NAMES = ("calm", "rested", "stale.ledger")
+535:def _check_apt(where, name):
+543:def _tkey(v):
+547:def _has_roll(rule):
+561:_ROLL_FLIP = {">": "<", ">=": "<="}
+564:def _roll_lt(rule):
+584:def _world_paths(rule):
+601:_REST_CTX = {"body": {}, "mind": {}}   # a body at rest: every path reads its documented default (kindspec)
+604:def _unseen(rule):
+630:_RESTED_UNSEEN_FN = K.compile_rule(_unseen(RESTED_LITE))
+633:class _TimedRng(object):
+642:    def __init__(self, rng, dt):
+646:    def random(self):
+653:def _standing_p(c):
+663:class _Kind(object):
+672:class _Plan(object):
+676:    def __init__(self, rows):
+703:    def _clause(self, c):
+715:    def ast(self, rule, where):
+724:    def _ast(self, rule):
+733:    def _kind(self, key, row, i):
+814:    def rest_for(self, key):
+823:    def resolve_to(self, to, doctrine):
+836:    def recovery_for(self, need=None):
+842:_PLANS = {}
+845:def _registry_rows():
+854:def plan_of(rows=None):
+875:def exposure(row):
+916:def _harms(profile):
+920:def exposure_le(a, b, eps=1e-9):
+925:def role(plan, name):
+931:def rests(key):
+937:def answer(key):
+949:def check_answers(kinds=None, answers=None):
+993:class _Masks(object):
+1000:    def __init__(self, plan, ctxs):
+1015:    def same_now(self):
+1023:    def objs(self, root):
+1030:    def raw(self, path):
+1038:    def _read(self, path):
+1121:    def fvals(self, path):
+1148:    def clause(self, cid):
+1178:    def mask(self, ast):
+1213:def _bits(m):
+1221:class _Decision(object):
+1225:    def __init__(self, snap, now=None, rng=None):
+1313:    def ctx(self, c, dev=None):
+1322:    def fresh(self, led):
+1327:    def mean(self, name):
+1351:    def known(self):
+1359:    def known_of(self, c):
+1365:    def _know(self, c):
+1393:    def apt_reader(self, name):
+1400:    def _make_reader(self, name):
+1408:            def calm(c):
+1413:            def rested(c):
+1424:                def trade(c):
+1430:            def skill(c):
+1437:            def study(c):
+1447:            def live(c):
+1455:            def med(c):
+1461:    def hist(self, c, kd):
+1479:    def barred(self, c, kd):
+1486:    def psum(self, k):
+1499:    def place(self, c, k, take=True):
+1524:    def take_at(self, k, dev_id, take=True):
+1537:    def dev_of(self, c):
+1543:    def eligible(self, c, need=True):
+1553:    def via(self, c, budget):
+1561:    def mover(self, c):
+1566:def _usable(d):
+1570:def _spend(budget, via, prio):
+1579:def _pay(D, budget, women, prio):
+1598:def _need_of(needs, res, decks):
+1604:def _fill(snap, res):
+1618:def rosters_run(snap):
+1631:def wants(needs, snap=None):
+1663:class _Need(object):
+1671:    def __init__(self, D, cands):
+1728:    def _by_sight(self, seen, unseen):
+1735:    def gate_mask(self, kd):
+1756:    def _ledgers(self):
+1769:    def vals(self, name):
+1776:    def root(self, key):
+1783:    def _read_vals(self, name):
+1839:    def col(self, name, w):
+1856:    def fits(self, kd, m, relax):
+1924:    def move(self, i, halls, decks, far):
+1936:def fit(c, k, snap, now=None):
+1956:def _far(D):
+1960:def _with(snap, c):
+1972:def _work_ok(D, kd, c, ctx):
+1983:def _exit_list(D):
+2032:def _with_rest(plan, k, to):
+2038:def _done_to(plan, kd):
+2045:def _dest_ok(D, kd):
+2052:def _best_dest(D, c, to, prio):
+2071:def exits(snap, rng=None, now=None):
+2081:def allocate(snap, now=None, rng=None, D=None):
+2194:def _exit_move(D, budget, moves, moved, prio, nid, to, why, c):
+2211:def _give_back(D, hit):
+2223:def _gate_ok(D, kd, c, gate=None):
+2243:def _appt_ok(D, c, kd):
+2256:def _appointments(D, snap, budget, moves, moved):
+2341:def _pair_appointment(D, ap, c, kd, dev, prio, budget, moves, moved):
+2387:def tie(a, b):
+2405:def pairs(women, ok=None, n=None):
+2433:def heart_ok(c, snap=None, now=None, D=None):
+2470:def heart_fit(D, kd, c, ctx=None):
+2491:def top_candidates(D, n=CANDIDATES):
+2505:def _needs(D, snap, budget, moves, moved):
+2544:    def counted(kd):
+2548:    def make_short():
+2573:    def best_of(k):
+2661:def movers(ms=None):
+2677:def _built(snap, plan):
+2691:def shift_targets(snap, now=None):
+2758:def rosters(snap, rng=None, now=None):
+2878:def _roster_pairs(D, kd, ready, tgt, tagged, on_roster, taken, budget, moves, wait=None):
+2925:def _groups(v):
+2934:def _post(D, c, budget):
+2946:def _keep(D, nid, kd):
+2956:def _rested_for(D, c, kd):
+2970:def place_one(snap, c, why="intake", rng=None, now=None):
+3013:def view(snap, moves=None):
+3059:def paired_ok(a, b):
+=== ufo
+51:CRUISE = 14.0            # blocks per clock second, out and home
+52:SEEK_V = 7.0             # the last stretch toward her, and over her
+53:CLIMB = 6.0              # up, blocks per clock second
+54:SINK = 4.5               # down
+55:ALT = 28.0               # cruising height over the land
+56:HOVER = (12.0, 16.0)     # over her head
+57:BELLY = 1.2              # the beam's mouth, below the ship's centre
+58:DOCK_Y = 2.5             # the ship's centre over the cell it rests on (the browser's legs reach 2.45 below it: docs/hollow.md)
+59:MOOR_Y = 14.0            # a second ship moors this high over the compound's middle
+60:LIFT_V = 1.5             # how fast the beam lifts her
+61:SEEK_R = 36.0            # from the cruise to the slower approach
+62:LIVE_R = 700.0           # within this of the player a ship flies in full (and is drawn)
+63:ABSTRACT_EVERY = 1.0     # clock seconds between two steps of a ship flown by time
+65:HOVER_SETTLE = 1.5       # over her a moment before the beam
+66:WAIT_T = 60.0            # over a roof with nobody aboard to fetch her: how long it waits for her to come out
+67:FETCH_T = 150.0          # the crew's time to bring her out
+68:BOARD_T = 40.0           # then to come back aboard
+69:BOARD_WAIT = 12.0        # at launch: crew in the world walk to the pad this long before the ship leaves without waiting
+70:BOARD_R = 6.0            # close enough to the ship to climb aboard
+71:UNLOAD_T = 3.0
+72:UNLOAD_WAIT = 120.0      # set down on the pad and no Keeper came for her: the hive takes her in anyway
+73:FLY_HOVER = (25.0, 45.0)
+74:RAID_SEARCH_T = 90.0     # over a town with nobody alone under the sky: how long it looks
+75:PICK_R = 80.0            # a raid's live victim: this close to the ship
+76:FAKE_BEAM = 4.0          # the beam shown over someone out of the world (live), before the roll
+77:HUM_EVERY = 3.0          # clock seconds between two hums (a listener forgets a noise after 3)
+78:WITNESS_EVERY = 1.5      # real seconds between two looks for witnesses
+79:SEE_DAY = 170.0          # how far a ship is seen by day
+80:SEE_NIGHT = (25.0, 120.0)            # by night: dark, and with every light lit
+81:BEAM_P = 0.85            # the abstract beam: the chance with everything in its favour
+82:STATES = ("docked", "lift", "cruise", "seek", "hover", "beam", "descend", "landed", "unload")
+83:FETCHERS = ("reaper", "keeper")
+86:def _r(v, k=3):
+90:class Ships:
+91:    def __init__(self, H):
+101:    def _now(self):
+104:    def _tt(self):
+107:    def _hive(self, u):
+110:    def _of(self, hive):
+113:    def _ground(self, x, z):
+127:    def _top(self, x, z):
+135:    def _safe_alt(self, x, z, ux=0.0, uz=0.0, live=False):
+151:    def _dock(self, hive, slot=0):
+160:    def _pad(self, hive):
+166:    def range_of(self, hive):
+169:    def _near_player(self, pos, r):
+173:    def _is_live(self, u):
+179:    def _night(self):
+186:    def _log(self, u, text):
+192:    def _fx(self, msg):
+199:    def _ensure_hive(self, hive):
+208:    def _new(self, hive, slot):
+225:    def _busy_units(self, hive):
+236:    def _pick_unit(self, hive, castes, keep=0):
+255:    def _has_her(self, nid):
+276:    def launch(self, hive, mission):
+283:    def _launch(self, hive, mission):
+340:    def _eligible(self, nid):
+358:    def _still_ok(self, u, nid):
+377:    def _where(self, nid):
+398:    def after(self, nid):
+405:    def alive(self, uid):
+410:    def step(self, dt):
+436:    def _step_one(self, u, now, tt):
+467:    def _run(self, u, dtc, live):
+481:    def _alt(self, u):
+485:    def _set(self, u, state):
+490:    def _fly(self, u, gx, gz, speed, dtc, live, want_y=None):
+533:    def _goal(self, u):
+550:    def _hover_y(self, u, n):
+563:    def _st_docked(self, u, dtc, live):
+590:    def _st_lift(self, u, dtc, live):
+608:    def _st_cruise(self, u, dtc, live):
+635:    def _st_seek(self, u, dtc, live):
+666:    def _st_hover(self, u, dtc, live):
+712:    def _st_beam(self, u, dtc, live):
+762:    def _st_descend(self, u, dtc, live):
+791:    def _st_landed(self, u, dtc, live):
+799:    def _st_unload(self, u, dtc, live):
+806:    def _open_sky(self, u, n):
+819:    def _pilot(self, u):
+826:    def _fetcher(self, u):
+834:    def _strip_aboard(self, u, n):
+864:    def _claim(self, d, hive):
+882:    def _beam_start(self, u, n):
+911:    def _beam_off(self, u, n=None):
+922:    def _set_down_live(self, n):
+938:    def _aboard_victim(self, u, n):
+967:    def _aboard_record(self, u, nid):
+995:    def _roll(self, u):
+1032:    def _sighting(self, u, tid):
+1045:    def _raid_search(self, u, dtc, live):
+1093:    def _town_live(self, t):
+1097:    def _pick_live(self, u, t):
+1126:    def _landing_spot(self, n):
+1149:    def _clear(self, cell):
+1157:    def _fetch(self, u, dtc, live):
+1238:    def _board(self, u, nid):
+1262:    def _ashore(self, nid, pos, near, task=None):
+1284:    def _pad_spot(self, hive, i, crew=False):
+1292:    def _unload(self, u, live):
+1349:    def _order(self, hive, nid, now):
+1354:    def _pending_intake(self, now):
+1380:    def _follow(self, u):
+1394:    def _home(self, u):
+1404:    def _fail(self, u, why):
+1419:    def _end(self, u):
+1428:    def _recover(self, u):
+1440:    def _orphan(self, u):
+1457:    def _bookkeep(self, u, hive):
+1475:    def _sounds(self, u, now):
+1490:    def _witnesses(self, u):
+1528:    def _lights(self, u):
+1540:    def _beam_k(self, u):
+1546:    def snapshots(self, ppos):
+1558:    def api_list(self):
+1570:    def to_json(self):
+1573:    def from_json(self, d):
+=== town_watch
+50:LEVELS = ("unknown", "rumour", "known")
+52:ALERT_DECAY = 1.0 / (4.0 * GAME_DAY)   # per clock second (a quarter a day)
+53:CURFEW_A = 0.5                     # alert above this at night: the curfew
+54:WATCH_A = 0.4                      # guards on the edge at night above this
+55:FEAR_T = 90.0                      # an alien seen (or cried about) keeps people in this long after
+56:SEEN_EVERY = 20.0                  # one person's full reaction to the same alien, at most this often
+57:CRY_EVERY = 30.0                   # one person cries out at most this often
+58:CRY_R = 40.0                       # a cry is heard (and believed) this far
+59:UFO_EVERY = 40.0                   # one person's full reaction to a ship
+60:HELD_EVERY = 45.0
+62:TEAR_K = 0.03                      # a guard grappling a Mask tears this much of its face each look
+63:LURE_TASKS = ("lure", "lure_lead", "stalk", "follow", "watch_woman", "court")
+64:LURE_CUE_MAX = 0.01                # a Mask seen leading a woman off (pc["luring"]): the most that adds to suspicion's rate
+65:MISSING_KEEP = 6 * GAME_DAY        # a missing entry who came home is forgotten after this
+66:MINOR_MARGIN = 24.0                # (audit C1(a)) a searcher under ADULT keeps this far past every hive's extent and reach
+67:MINOR_STEP = 6.0                   # ... her search drawn back toward her town in steps of this until it is clear
+68:FALLBACK = {
+78:def _r(v, k=1):
+82:def _ground_y(s, x, z):
+90:def _guard(n):
+96:def _adult(n):
+103:def minor_clear(H, pos, margin=MINOR_MARGIN):
+129:def _held(d):
+133:def _in_hold(d):
+137:class TownWatch:
+138:    def __init__(self, H):
+148:    def _now(self):
+151:    def _t(self, tid):
+157:    def _blank(self):
+161:    def _hw(self, n):
+167:    def _lines(self):
+177:    def line(self, key, n=None, cat=None, **fmt):
+193:    def _town_of(self, n):
+199:    def _post(self, tid, key, text, every):
+211:    def _tname(self, tid):
+215:    def _evidence(self, rec, k, at_least=None):
+229:    def _alert(self, rec, k):
+232:    def _say(self, n, text, kind=None):
+242:    def _interrupt(self, n, why="hollow"):
+248:    def alert(self, tid):
+251:    def rumour_level(self, tid):
+255:    def sighting(self, tid, kind, pos):
+269:    def _sight(self, rec, kind, pos, now):
+275:    def step(self, dt):
+292:    def _town_tick(self, tid, rec, now):
+323:    def _curfew_on(self, tid, rec, now):
+338:    def _due(self, t):
+349:    def _entry(self, tid, nid):
+356:    def _find(self, nid):
+363:    def _add_missing(self, tid, nid, name, first, pos, hive, how, t=None):
+376:    def on_taken(self, n, hive, by, how):
+384:    def on_taken_record(self, nid, rec, hive, how):
+390:    def missing_old(self, tid, nid, days):
+406:    def _kin_of(self, nid):
+427:    def _notice(self, tid, rec, m, now):
+439:    def _tell_kin(self, now):
+458:    def _search_pos(self, tid, m):
+477:    def minor_spot(self, tid, p):
+499:    def _tell(self, n, tid, vid, now):
+532:    def on_back(self, nid, hive, why):
+549:    def _homecoming(self, tid, rec, m, now):
+578:    def _reunion(self, tid, rec, m, n, now):
+619:    def _guild_learns(self, tid, hive, by, now):
+632:    def _witness_taking(self, n, by, how, tid, m):
+659:    def _saw_taking(self, o, n, by, how, tid, now):
+690:    def _seen_taken(self, tid, m, now, k):
+712:    def perceived(self, n, pc, now):
+726:    def _saw_alien(self, n, pc, now):
+775:    def _go_fight(self, n, aid):
+789:    def _cry(self, n, aid, apos, now, text):
+812:    def _alien_seen(self, tid, aid, by, guard, apos, now, shed=False):
+845:    def _saw_mask(self, n, pc, now):
+918:    def _warn(self, n, aid, name, now):
+942:    def _report_mask(self, n, aid, name, pc, now, tid, s):
+956:    def _tear(self, o, by, k, now):
+984:    def _saw_held(self, n, pc, now):
+1053:    def _saw_taken(self, n, pc, now):
+1082:    def on_ufo_seen(self, n, ship):
+1124:    def on_beam_seen(self, n, ship, victim):
+1171:    def candidates(self, br, ctx, n, out, add, sch):
+1201:    def _c_fear(self, ctx, n, add, hw, now):
+1226:    def _c_mask(self, ctx, n, add, hw, now):
+1239:    def _c_escort(self, ctx, n, add, hw, now):
+1249:    def _c_grief(self, ctx, n, add, hw, now, sch):
+1266:    def _c_search(self, ctx, n, add, it, sch):
+1281:    def _c_rescue(self, ctx, n, add, it, hw):
+1294:    def _c_curfew(self, ctx, n, add):
+1311:    def _c_watch(self, ctx, n, add, rec, sch):
+1326:    def to_json(self):
+1329:    def from_json(self, d):
+1363:class HollowCurfew(A.GoTo):
+1371:class HollowAvoid(A.Action):
+1377:    def start(self, npc, ctx):
+1387:    def step(self, npc, ctx, dt):
+1397:class HollowSearch(ROUTE.LegWalk, A.Action):
+1405:    def start(self, npc, ctx):
+1419:    def _next(self, npc, ctx):
+1434:    def step(self, npc, ctx, dt):
+1453:    def _done(self, npc):
+1460:class HollowWatch(A.Action):
+1467:    def start(self, npc, ctx):
+1481:    def step(self, npc, ctx, dt):
+1499:class HollowFree(ROUTE.LegWalk, A.Action):
+1506:    def start(self, npc, ctx):
+1528:    def step(self, npc, ctx, dt):
+=== manager
+45:ACTIVE_R = 72.0                 # the hive's people come into the world this close to the player (as everyone: npcs.ACTIVE_RADIUS)
+46:HIVE_EXTRA = 40                 # a hive's people may fill the world this far past npcs.MAX_ACTIVE (nearest first): a big hive
+48:HALF = 34                       # a hive reaches this far from its centre (footprint 60 + skirt 6, halved, plus a margin)
+49:HIVE_R = 44.0                   # "inside the hive" for the player's visit and for escapes (from its centre, horizontally)
+50:ESCAPED_R = 140.0               # a loose captive this far from her hive has got away
+51:DECK_PENALTY = 40.0             # (v2) activation: a person on another deck than the player's, out of the halls the player
+53:RESPONDERS = ("keeper", "sentinel")     # ... but for the castes that answer what happens in the world (an order for
+55:CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
+56:FREED_ALARM = 0.35                # the hive's alarm when one woman is freed (CONTROLS 3.9; later ones of a mass release: 0.10)
+57:FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
+58:NEAR_EVERY = 1.0
+59:EVENTS_MAX = 60
+60:ROLLS = {                       # world option -> (chance of any hive at all, how many at most, hives per 60 towns)
+63:PREFILL = (0.20, 0.40)          # a new hive already holds this share of its capacity
+64:SIZES = ("small", "medium", "large")
+65:FOUND_BUDGET = 0.004            # game-thread seconds a tick for founding jobs (found.FoundJob)
+66:RESTORE_NEAR = 220.0            # at load, a v2 hive farther than its reach + this from the player gets its plan from a worker
+67:NEW_GEN = 2                     # the generator new hives grow from: 2, the three-deck factory (hive_gen2); a hive saved
+69:PLAN_R = 220.0                  # the browser has a v2 hive's plan message from its join on, and from when the player first
+71:BUD_STEP = 0.05                 # a growth's progress reaches the browser in steps of this (send_bud)
+72:LEVELS_EVERY = 2.0              # real seconds between two looks at the levels message (P-2) while the player is near
+73:EDITS_MAX = 256                 # block writes a hive keeps queued for chunks not loaded (place_blocks; integration G-19)
+74:ADMIN_KEY_FILE = "hollow_admin.key"     # the tools API's key, in the world's own folder (never in the repository)
+77:def _cap(s):
+81:def _along(pts, dock):
+100:def _vec(p):
+104:def _resumed(bp, now, holds):
+123:class HollowManager:
+124:    def __init__(self, session):
+166:    def _parts(self):
+187:    def now(self):
+190:    def option(self):
+195:    def log(self, text, hive=None, kind="hollow"):
+200:    def town(self, tid):
+203:    def hive_of(self, n):
+209:    def hive_at(self, pos, r=None, pad=0.0):
+218:    def reach_of(self, hive):
+222:    def inside(self, hive, pos, pad=0.0):
+235:    def follow_hold(self, n, pos):
+245:    def minor_place(self, n, pos):
+257:    def minor_zones(self):
+263:    def _minors_clear(self):
+275:    def minor_out(self, n, placed=False):
+294:    def minor_refused(self, n, goal):
+309:    def deck_of(self, hive, pos):
+313:    def level(self, hive, pos):
+317:    def waypoints(self, hive, frm, to):
+330:    def units_of(self, hive, caste=None):
+343:    def captives_of(self, hive):
+347:    def npc(self, nid):
+350:    def name_of(self, nid):
+357:    def save(self):
+377:    def restore(self):
+426:    def _heal(self):
+461:    def _heal_let_go(self):
+478:    def _let_go_at_load(self, nid, sm, rec, bp):
+521:    def _plan(self, hive, grid=True):
+533:    def _build_plan(gen, seed, doctrine, size, grown=()):
+540:    def _compile(self, hive, plan):
+551:    def _republish(self, hive):
+558:    def _heal2(self, hive, plan):
+570:    def _consoles_of(self, hive, plan, to_world=None):
+587:    def _restore_later(self, hive):
+597:    def _restore_step(self):
+633:    def _maybe_roll(self):
+658:    def _found_step(self):
+693:    def found_hive(self, town, rng=None, doctrine=None, size=None, at=None, why="roll", gen=None):
+714:    def start_found(self, town, rng=None, doctrine=None, size=None, at=None, why="roll", gen=None, on_done=None):
+722:                class _J:
+735:    def _jobs_step(self):
+758:    def cap(s_):
+761:    def _new_record(self, hid, seed, doctrine, size, site, town, why, gen=1):
+779:    def _make_record(self, hive, plan, gen=1):
+796:        def wv(c):
+839:    def _found(self, town, rng, doctrine, size, at, why, gen=1):
+894:    def _record2(self, hive, plan, to_world, rot):
+901:        def wv(c):
+936:    def _people(self, hive, rng, town):
+978:    def _prefill(self, hive, rng, town):
+1056:    def pen_capacity(self, hive):
+1060:    def capacity_of(self, hive):
+1065:    def pen_for(self, hive):
+1074:    def pen_put_record(self, hive, pen, nid):
+1100:    def pen_of(self, hive, pid):
+1106:    def pen_at(self, hive, pos):
+1115:    def strip(self, n, by=None, why="contact", hive=None):
+1157:    def strip_record(self, rec):
+1161:    def _stow(self, hive, items, money=0.0):
+1175:    def deposit(self, hive, items, money=0.0, why="haul"):
+1178:    def mark_taken(self, d, hive, by, how="grab", stage="held"):
+1193:    def unhook(self, n, keep_crown=False):
+1210:    def take(self, n, by=None, how="grab", hive=None):
+1255:    def abduct_record(self, hive, nid, how="raid", by=None):
+1300:    def _favourite(self, nid, name, how, hive):
+1309:    def _unparty(self, nid):
+1334:    def learn_explorer(self, hive, nid, rec):
+1342:    def learn_town(self, hive, t, how="seen", by=None):
+1351:    def intake_record(self, hive, nid):
+1372:    def first_station(self, hive, rec_or_n):
+1397:    def on_freed(self, hive, nid, by, dev=None, level=FREED_ALARM):
+1422:    def escaped(self, nid, hive=None, why="escaped"):
+1463:    def free_person(self, n, by, conn=None):
+1498:    def carried(self, n, dt, gh, now):
+1511:    def on_capture(self, n):
+1530:    def step(self, dt):
+1620:    def _hive_beat(self, hive, dtc, now, near):
+1720:    def _doors_warden(self, hive, now):
+1756:    def _activation(self, p):
+1772:    def activation_order(self, p):
+1810:    def _minor_inside(self, sm, pos):
+1820:    def activate(self, nid, pos=None):
+1860:    def _first_sight(self, p):
+1879:    def _tell_lore(self, first):
+1885:    def _visits(self, p):
+1900:    def hive_list(self):
+1908:    def broadcast_hives(self):
+1914:    def on_join(self, conn):
+1930:    def plan_msg(self, hive):
+1948:        def wbox(b):
+1954:        def wpt(q):                                 # a point at a cell's centre (x + 0.5, z + 0.5), local -> world
+1961:        def deck_y(y):                              # (local y -> deck: layout.md 20.1)
+2015:    def _growth_progress(hive):
+2032:    def _send_plan(self, hive, conn=None):
+2052:    def _levels_of(hive):
+2063:    def _browser_step(self, p):
+2085:    def send_bud(self, hive, alcove_id, gr):
+2108:    def _wright_of(self, hive):
+2113:    def place_blocks(self, hive, writes, by=None):
+2153:    def _stamp_first(self, key):
+2172:    def _write_block(self, x, y, z, bid, meta, tile, by):
+2182:    def _on_chunk(self, ch):
+2211:    def grow_device(self, hive, alcove_id, kind=None, by=None):
+2278:    def _stamp_more(self, hive, writes):
+2306:    def places(self):
+2311:    def travel_spot(self, hid):
+2320:    def snapshots(self, ppos):
+2329:    def admin_ok(self, key=None, conn=None):
+2339:    def http_get(self, path, q):
+2392:    def debug(self):
+2428:    def on_message(self, conn, msg):
+2437:    def admin(self, conn, msg):
+2457:            def told(job, town=town):
+2487:    def nearest_hive(self, x, z, alive=True):
+2498:    def _place_of(self, nid):
+2507:    def ufo_check(self, nid):
+2534:    def ufo_abduct(self, nid, conn=None):
+2556:                def grown(job, nid=nid, conn=conn):
+2573:    def _abduct_from(self, hive, nid, conn=None):
+2588:    def on_block_broken(self, x, y, z, bid, meta, tile, cause):
+2604:    def shutdown(self):
+=== devices
+56:DIRS = B.DIRS
+57:PANEL_R = 9.0                 # an open device panel closes beyond this (metres from the anchor)
+58:USE_R = 6.0                   # the player opens a device's panel from this close
+59:PUSH_MIN = 1.2                # real seconds between two state pushes of one device (a change in between waits)
+60:HIVE_ENV = {"temp_c": 19.0, "sheltered": True, "wet": 0.0, "raining": False}    # the air of the halls (warm, still)
+61:FED_MAX = 0.45                # a feeding device keeps hunger and thirst below this
+67:CROWNED = KS.CROWNED          # forced labour: only a crowned woman works these (the rows' `crowned`: the loom, the wheel)
+68:KINDS = {}
+82:VERB_CLASSES = ("info", "care", "sabotage", "release", "loot", "cosmetic")
+83:HIVE_VERB = "hive"
+84:HARM_WORDS = frozenset(("start", "restart", "resume", "unjam", "unstop", "increase", "raise", "more", "faster", "harder",
+88:REFUSED = {}                  # (kind, verb, why) -> times a player's verb was refused (each logged once: errors.note)
+89:REFUSED_WORDS = 40            # distinct (verb, why) counted apart for one kind; the rest under "..."
+90:GUARDED = {}                  # (kind, hook, what) -> times the guard put back what a kind's code did (Devices: run_hook, _act_kept)
+106:FLOOR = {                     # vital: (clear, soft, hard, lethal) - on its own scale, more is worse
+117:RECOVERY = KS.recovery_for(None, 1)
+118:FED_BACK = 0.35               # a worker fed at her place eats until hunger and thirst are down to this (as at the basin)
+119:FLOOR_WATCH = 2 * GAME_HOUR   # clock s after the floor lets her out in which a death is said aloud (hooks.on_death)
+120:MEND_EVERY = GAME_HOUR        # clock s between two looks at a failing woman's record in a Hush Cradle out of the world
+123:def harm_word(verb):
+133:_TWICE = set()                # the dev_<kind> modules load_kinds loaded over a first import still under way
+136:def register(cls):
+194:def _newborn(cls, kind, row):
+207:def _session_bg(fn):
+213:    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+247:def _session_end_bg(H, hive, dev, slot, nid, tk, now):
+269:MONOTONE = PANEL.MONOTONE                           # (kind, verb) -> acts the monitor undid (the tests fail on any)
+270:EXPOSURE = PM.EXPOSURE                              # the exposure components (CONTROLS 3.4)
+271:HELD_BOUND = PANEL.HELD_BOUND                       # audit F3: at end_t + this with no move the restraints open
+272:AWAY_MIN = 0.1                                      # clock s: less than this between two clocks of hers is rounding
+273:DONE_EVERY = 30.0                                   # clock s between two "done" asks for a woman past her session's end
+278:CROWN_OFF_WITH = {"freed": "released", "rescued": "released", "bound": "bound"}
+284:CROWN_STAYS = ("transfer", "death")
+285:CROWN_WHY = {"floor": "her body was failing", "power": "the power failed", "gone": "the machine is no more",
+289:def metal_tool(item):
+295:def sequence_release(kind):
+309:def kind_of(k):
+313:def gen_of(hive):
+322:def held_flags(kind, gen=1):
+334:def recovery_kinds(vital=None, gen=1):
+344:def _body_row(kind, gen=1):
+354:HALL_BAND = (35.9, 37.7)      # the halls' warmth: the core held in this band (a kind's own body.temp_band replaces it)
+357:def temp_band(kind, gen=1):
+372:def pose_of(k, slot=0):
+392:LOOK_RE = re.compile(r"^a(:[0-9a-f]{6}){2}:[0-3](:[0-9a-f]{6}):[0-2](:[0-9a-f]{6}):[0-2](:[0-9a-f]{6}):\d{3}:-?[0-3]"
+394:_HEXCOL = re.compile(r"^#?([0-9a-fA-F]{6})$")
+395:LOOK_DEFAULT = {"skin": "c9a27e", "hair": "3a2a1a", "top": "6b6458", "bot": "4a4038", "shoe": "2a2420"}
+396:_DRESSY = ("dress", "robe", "gown")
+397:_LONG = ("floor", "ankle", "shin")
+398:_SHORT_DRESS = ("knee", "thigh")
+399:_SHORTS = ("short", "hot", "mini", "knee")
+402:def _jsround(v):
+406:def _num(v, d):
+414:def hair_length(style):
+426:def _col(inst):
+432:def _shape(inst):
+441:def _sleeves(sh):
+452:def look_of_app(app):
+491:def look_of(who):
+508:SPEC_CELL = ("hub", "hang", "spire", "gut", "mask_seat", "chute", "console3", "drum", "pile", "station")
+509:SPEC_CELLS = ("path", "walk", "shaft", "racks")
+510:SPEC_POINT = ("wheel", "peal")          # [x, y, z] or [x, y, z, r]: a point (r kept)
+511:SPEC_MAP = ("gates",)                   # {name: cell}
+512:SPEC_KEEP = ("deck", "hall", "var", "tier", "wall", "sp")
+513:OCC_MAX = 16                            # a tile carries at most this many places (integration 3.8)
+521:def _is_xyz(v):
+526:def _r3(v):
+531:_ECO = []
+534:def _eco():
+547:RECORDS = ("proc", "p", "locks", "sab")
+550:def shown_keys(kind):
+558:def published(dev):
+568:def slot_ok(hive, dev, slot, sm=None):
+584:def shut_slots(hive, dev_id):
+594:def own_looks(dev):
+617:def stepped(dev, steps=None):
+639:def private(dev, key, dflt=None):
+651:def set_private(dev, key, value):
+664:def migrate_record(dev):
+688:_MAPS = ("cfg", "proc", "p", "locks", "sab", "ws", "tray", "shown")    # a device's own dicts, where it has them
+691:def _finite(v):
+695:def slot_bodies(k, dev):
+710:def heal_device(did, dev):
+786:_MED_NUM = ("plasma", "bone", "hush", "strain", "hoarse", "bl", "bl_t", "bmax", "mt", "draw", "draw_t")
+789:def heal_med(med):
+798:def heal_hold(D, nid, d):
+845:def _frac(key):
+851:def row_session_s(kind, hive):
+868:def session_s(H, hive, dev, slot, med=None):
+886:def session_end(D, hive, dev, slot, ah, now, nid=None):
+922:def end_now(H, hive, dev, slot, med=None, now=None, end_t=None):
+935:def lower_end(H, nid, t, now=None):
+963:SAY_MAX = 8                   # the social lines a device's panel shows (G-9)
+966:def say_at(D, dev_id, name, key, t):
+975:def yaw_of(f):
+981:def _taken_mirror(sm, rec, hid, stage, **kw):
+996:def hive_hand(H, hive, by):
+1025:def safe_verb(k, a):
+1034:def copy_val(v):
+1038:def _lever(v):
+1047:def harsher(was, now, way):
+1058:def verb_slot(v):
+1071:def touchable(part):
+1077:def body_part(b, part):
+1088:def body_parts(b):
+1094:def ache(b, part, level, add=False):
+1107:def sense(b, part, kind, intensity, source=None, data=None):
+1116:def _f(v, d=0.0):
+1124:def vital_needs(b):
+1132:def vital_level(b):
+1145:def vital_clear(b):
+1151:BODY_STEP = 10.0              # the longest step a held body takes, clock seconds: a fifth of a game hour (Devices._body)
+1154:def temp_drift(b, step, exertion=0.0):
+1168:def lethal_step(b, step, exertion=0.0):
+1203:FX_WORSE = ("sedation", "hallucinogen", "paralysis")     # the timed effects a release or a player's verb may never raise
+1204:COND_WORSE = {"hunger": 1, "thirst": 1, "nausea": 1, "energy": -1, "stamina": -1}    # her condition, neither may leave
+1208:def _fx_levels(b):
+1219:def body_mark(b):
+1239:def body_worse(m, b):
+1292:def hold_marks(b, m, hard=True):
+1305:    def lim(vital, before):
+1414:def _guarded_note(kind, hook, put, who=None):
+1423:def run_hook(k, hook, n, fn, *args):
+1444:def _npcs(H):
+1449:def failing(H, who):
+1481:def _fail_v(fl):
+1487:def mark_failing(H, n, vital, now):
+1497:def clear_failing(H, n):
+1505:def mend_saved_body(body, secs):
+1543:class _SavedBody:
+1545:    def __init__(self, d):
+1555:    def blood_loss(self):
+1559:def cell_of(p):
+1563:def body_height(n):
+1571:class Kind:
+1609:    def sp(self):
+1614:    def body_at(self, dev, slot, n=None):
+1626:    def st0(self, dev):
+1631:    def on_enter(self, H, hive, dev, slot, n, ah, now):
+1634:    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+1639:    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+1645:    def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+1653:    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+1658:    def work(self, H, hive, dev, dtc, now):
+1663:    def on_free(self, H, hive, dev, slot, nid, n, by, how):
+1668:    def restart(self, H, hive, dev, by=None, push=True):
+1675:    def actions(self, H, hive, dev, viewer):
+1679:    def act(self, H, hive, dev, a, slot, by, conn):
+1685:    def fields(self, H, hive, dev):
+1689:    def clean_cfg(self, raw, cur):
+1712:    def vitals(self, H, dev, slot, n, sm):
+1716:    def snap(self, H, dev, slot, n, ah):
+1729:    def exposure(self, H, hive, dev, slot, n, sm):
+1736:    def session_s(self, H, hive, dev, slot, med):
+1742:    def give_back(self, H, hive, dev, slot, nid, n):
+1749:    def emergency(self, H, hive, dev, slot):
+1757:    def vals(self, H, hive, dev, slot, n, sm):
+1761:    def find(self, H, hive, dev, q, by, page):
+1765:    def retune(self, H, hive, dev, by):
+1770:    def exit_t(self, H, hive, dev, slot, n, sm):
+1775:    def session_done(self, H, hive, dev, slot, nid, n, sm, now):
+1783:    def lamp(self, H, hive, dev):
+1791:class Held(A.Action):
+1800:    def start(self, npc, ctx):
+1811:    def step(self, npc, ctx, dt):
+1823:    def stop(self, npc, ctx):
+1830:class Devices:
+1833:    def __init__(self, H):
+1859:    def _tt(self):
+1862:    def _now(self):
+1866:    def CM(self):
+1875:    def index_hive(self, hive):
+1907:    def _consoles(self, hive):
+1928:    def forget_hive(self, hid):
+1938:    def get(self, dev_id):
+1947:    def at(self, cell):
+1968:    def devices_of(self, hive, kind=None, room=None):
+1978:    def free_slot(self, dev, nid=None):
+2002:    def occupants(self, dev):
+2005:    def capacity(self, hive):
+2013:    def held_count(self, hive):
+2017:    def make(self, hive, spec, to_world, rot):
+2044:    def _spec_v2(dev, spec, to_world, rot):
+2047:        def cell(c):
+2051:        def point(c):
+2088:    def geometry(self, hive, dev):
+2136:    def tile(self, hive, dev):
+2148:    def state(self, hive, dev):
+2190:    def _chute(hive, dev):
+2197:        def far(d):
+2202:    def touch(self, dev, now=False):
+2210:    def push(self, dev_id):
+2233:    def send_states(self, conn, r=None):
+2256:    def _on_chunk(self, ch):
+2273:    def _look_slot(dev, slot, look):
+2284:    def _look_live(self, n):
+2293:    def _look_rec(sm, rec):
+2316:    def place_from_capsule(self, conn, cell, nid=None):
+2326:    def _place_from_capsule(self, conn, cell, nid):
+2373:    def _notify(self, conn, text, kind="info"):
+2376:    def put(self, n, dev_id, slot=None, by=None, how="keeper", quiet=False, end_t=None):
+2389:    def _refuse(self, n, hive, dev, slot):
+2409:    def _put(self, n, dev_id, slot, by, how, quiet, end_t=None):
+2465:    def put_record(self, nid, dev_id, slot=None, by=None, how="keeper", end_t=None):
+2550:    def _slot_pos(self, k, dev, slot, n=None):
+2562:    def _mirror(self, n, hive, dev, slot):
+2580:    def transfer(self, n, dev_id, slot=None, by=None, end_t=None):
+2607:    def _place_has(self, nid):
+2614:    def _let_go(self, n, why, by=None):
+2657:    def _leftovers(self, hive, dev, slot, nid, n, by, how):
+2690:    def give_back(self, hive, dev, slot, how="freed", nid=None, n=None):
+2719:    def release(self, n, why, by=None, conn=None, spot=None):
+2730:    def _release(self, n, why, by, conn, spot):
+2771:    def release_record(self, nid, why, by=None, conn=None):
+2835:    def _crown_off(self, hive, ah, why, by=None, conn=None, n=None, rec=None):
+2867:    def _body_told(self, rec, med, ah, now):
+2897:    def _set_down(self, n, dev, ah, spot=None):
+2917:    def update_held(self, n, dt, gh, now):
+2940:    def _rt(self, n, now):
+2948:    def her_clock(self, nid, dev):
+2957:    def _come_back(self, n, k, hive, dev, ah, t, now, end):
+2999:    def _update_held(self, n, dt, now):
+3148:    def _body(self, n, k, hive, dev, ah, rt, dt, now):
+3170:    def _body_step(self, n, k, hive, dev, ah, rt, step, now):
+3201:    def _feed(self, n, k, hive, rt):
+3239:    def _floor(self, n, k, hive, dev, ah, rt, step, now):
+3280:    def _session_over(self, n, k, hive, dev, ah, now):
+3299:    def _session_done(self, k, hive, dev, slot, nid, n, now):
+3321:    def _ask_done(self, hive, dev, nid, now, rec):
+3345:    def _done_heard(self, CANTOR, hive, nid):
+3358:    def _bound_out(self, n, k, hive, dev, ah, now):
+3369:    def session_out_bg(self, hive, dev, slot, nid, sm, now):
+3398:    def bounds_due(self, hive, t1):
+3431:    def new_session(self, hive, dev, slot, med=None):
+3461:    def _ask_rotation(self, hive, dev, n, vital):
+3473:    def _let_out(self, n, k, hive, dev, ah, vital, now, lethal=False):
+3503:    def _pin(self, n, ah):
+3519:    def step_action(self, n, act, dt):
+3527:    def snap(self, n):
+3544:    def step(self, dt):
+3564:    def work(self, hive, dtc, now):
+3595:    def _mend_record(self, hive, dev, slot, nid, sm, now):
+3631:    def open_panel(self, conn, cell, reopen=False, focus=None, tab=None):
+3643:    def panel_spec(self, hive, dev, viewer=None):
+3648:    def send_panel(self, conn, cell, first=False):
+3652:    def log(self, dev, key, tone=0, **params):
+3660:    def verb_refusal(self, conn, dev, k, a, slot):
+3684:    def _refused(self, k, a, why):
+3697:    def on_message(self, conn, msg):
+3709:    def _act_mark(self, dev):
+3726:    def _act_kept(self, k, hive, dev, verb, mark):
+3805:    def free_slot_by(self, hive, dev, slot, by, conn=None, level=None):
+3838:    def on_block_broken(self, x, y, z, bid, meta, tile, cause):
+3852:    def power_fail(self, hive, devs=None):
+3868:def load_kinds():
+3903:class Husk(Kind):
+3910:    def lamp(self, H, hive, dev):
+3913:    def work(self, H, hive, dev, dtc, now):
+3919:def _husk(kind):
+=== kindspec
+53:GAME_HOUR = 50.0                    # clock seconds a game hour (== sentient.life.memory.GAME_HOUR: tested)
+54:GAME_DAY = 24.0 * GAME_HOUR
+55:NEVER_H = 1.0e9                     # "hours since" something that never happened
+58:DOCTRINES = ("harvest", "labor", "archive", "transport", "choir")     # == sentient.hollow.DOCTRINES (tested)
+59:SIZES = ("small", "medium", "large")
+60:TIERS = ("A", "B", "C", "old")      # old: the 14 kinds of the first hives (v1)
+61:GENS = (1, 2)                       # hive generators (hive["gen"]): 1 the frozen v1 hives, 2 the factory
+62:DECKS = (0, 1, 2, 3)                # 0 the surface, 1-3 the factory's decks (integration N-1)
+63:SHAPES = ("cube", "carpet", "stool", "chair", "chain")                # an anchor block's shape (blocks.py)
+64:VERB_CLASSES = ("info", "care", "sabotage", "release", "loot", "cosmetic")   # == devices.VERB_CLASSES (tested)
+65:HIVE_VERB = "hive"                  # a verb the hive's own hand uses (restart, unjam ...): never a player's
+66:CLASSES = VERB_CLASSES + (HIVE_VERB,)
+67:POSTURES = ("standing", "seated", "reclined", "lying", "curled", "walking", "working", "free")
+68:SESSION_KINDS = ("session", "shift", "stay", "pass", "appointment", "hold", "transit")
+69:CASTES = ("cantor", "mask", "pilot", "seeker", "reaper", "keeper", "wright", "sentinel", "drone")   # == hollow.CASTES
+70:MULT = ("rhythm", "perfusion", "tone", "anatomy", "hands", "upgrade", "calm", "heat", "fault", "grip")   # ECONOMY 2.7
+71:ADJACENT = (None, "row", "ring", "tier", "pair", "string")
+72:MIND_CLASSES = ("resisting", "urgent", "quiet")
+73:BANDS = ("full", "dim", "shed", "release", "failed")                  # a deck's power band, best first (ECONOMY 2.5)
+74:GENERIC_ST = ("on", "fault", "broken", "gr", "clue")                  # tile keys every kind may publish (N-7)
+76:DOC_MODES = ("struggle", "panic", "plead", "call", "defiant", "endure", "watch", "talk", "sag", "despair", "doze", "limp",
+80:VITALS = ("blood", "water", "food", "air", "cold", "heat")            # == devices.FLOOR's keys (tested)
+81:NEEDS = VITALS + ("plasma", "hb", "plt", "strain", "energy", "hoarse", "injury", "bone")
+84:FACTORY_KEYS = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "drover", "consoler", "mimic", "lexicon",
+90:TOUCHABLE = ("head", "neck", "abdomen", "back", "l_upper_arm", "r_upper_arm", "l_forearm", "r_forearm", "l_hand", "r_hand",
+94:OLD_KINDS = 14
+95:FIRST_ID = 472                      # berth
+96:FACTORY_ID = 563                    # carousel
+99:LINES = ("sap", "pneuma", "water", "charge", "brine", "torque", "rhythm", "flow", "temper", "nerve", "calm", "heat",
+101:STOCKS = ("haem", "clotsilk", "ichor", "serum", "towndust", "bloom", "salt", "resin", "designs", "gel", "food", "plates",
+103:KNOWLEDGE = ("reflex", "anatomy", "mimic", "lexicon", "reckon", "hands", "gel_q", "home", "designs_p", "seen", "ledger",
+105:RESOURCES = LINES + STOCKS + KNOWLEDGE
+106:_RES = frozenset(RESOURCES)
+107:CAP_VOL = _RES | {"ml"}             # a session's volume cap: a resource's units, or ml of her blood drawn (the frame)
+108:SAB_FLOOR = {"sap": 0.2, "flow": 0.2, "rhythm": 0.3}                 # line_zero's floor (else 0): integration 3.9
+109:STALE = ("ledger", "lexicon", "designs", "hands", "reel", "home", "reading", "voice", "face", "alloc")
+112:MED_DEFAULTS = {
+117:GRADES = ("build", "stamina", "voice", "nerve", "mind")
+118:BODY_DEFAULTS = {                   # her live body (life/body.py Body), in the world only
+124:DEV_DEFAULTS = {                    # the device record (hive["devices"][id])
+129:HIVE_DEFAULTS = {                   # the hive record
+135:TAKEN_KEYS = ("read", "voice", "stage", "how", "hive", "mark")       # her taken record (taken.*) / the index's (idx.*)
+138:def _paths():
+163:PATHS = _paths()                    # every exact path -> its default
+164:PREFIXES = {                        # open namespaces -> the default of any key under them
+176:DIAL = None                         # (devices sets it: panel.dial(dev, name, slot) - what a dev.p.<dial> path reads)
+177:_WORLD_ONLY = ("body", "mind")
+178:OPS = ("<", "<=", ">", ">=", "==", "!=", "in", "not in", "is")
+179:_ORDERED = ("<", "<=", ">", ">=")
+180:_NAME = re.compile(r"^[a-z_][a-z0-9_]*$")
+181:_PATH = re.compile(r"^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)*$")
+185:def _fin(v):
+192:def _get(obj, key, dflt=None):
+200:def _hours_since(t, now, per=GAME_HOUR):
+207:def deck_index(dev):
+218:def clamp(v, lo=0.0, hi=1.0):
+223:_MISSING = object()                 # a body or feeling clause out of the world: the clause is False
+226:def _med_derived(name, med, ctx):
+248:def _getter(path):
+257:_GETTERS = {}
+260:def path_default(path):
+269:def _make_getter(path):
+280:        def roll(ctx):
+292:            def sub(ctx, a=parts[1], b=parts[2], d=dflt):
+300:        def body(ctx, k=k, d=dflt):
+322:        def feel(ctx, k=parts[1], d=dflt):
+331:            def turned(ctx, b=parts[2]):
+338:            def sub(ctx, a=k, b=parts[2], d=dflt):
+343:        def dev(ctx, k=k, d=dflt):
+365:            def eco(ctx, a=k, b=parts[2], d=dflt):
+377:        def hive(ctx, k=k, d=dflt):
+395:        def led(ctx, rest=tuple(parts[1:]), d=dflt):
+407:def _eq(x, w):
+417:def _cmp(op, x, value, dflt):
+445:def _is_clause(c):
+449:def test(rule, ctx):
+473:def _ordered(fn):
+474:    def op(x, value, dflt):
+484:_OPF = {
+491:_COMPILED = {}
+494:def _canon(rule):
+510:def _build(rule):
+526:        def clause(ctx, path=path, get=get, opf=opf, value=value, dflt=dflt):
+543:def compile_rule(rule):
+558:def context(med=None, body=None, mind=None, ah=None, dev=None, hive=None, taken=None, idx=None, notes=None, ledger=None,
+566:class _Bad(ValueError):
+570:def _fail(where, msg):
+574:def _of_bare(rule, dev=None):
+598:def dials_read(row):
+603:    def walk(v):
+616:CANTOR_DEV = ("on", "jam", "fault", "broken", "slots", "deck")       # what an exit can read of a machine (cantor._devices_snap)
+619:def out_of_sight(row):
+626:    def walk(v, where, seen):
+643:def check_born(row, dev):
+656:def check_open(rule, where, dev=None):
+669:def check_rule(rule, where, st_keys=None):
+727:def _str(where, v, empty=False):
+733:def _name(where, v):
+739:def _num(where, v, lo=None, hi=None):
+747:def _bool(where, v):
+753:def _tup(where, v, each, empty=True):
+761:def _dict(where, v, keyf, valf, keys=None):
+771:def _res(where, k):
+777:def _one_of(choices):
+778:    def f(where, v):
+785:_EFFECT_FIXED = ("stop", "jam", "break", "false_sum", "shift_cut", "-", "(step)", "take:hoard", "take:tray")
+788:def check_effect(where, e):
+797:    def amount(x, zero=False):          # a finite number of hours or units (0 allowed where `zero`)
+829:def _block(where, v):
+844:def _pose(where, v):
+852:TEMP_LIMITS = (35.5, 39.0)
+853:_BODY_KEYS = ("fed", "warmth", "exertion", "temp_band", "touches", "stasis", "conscious_floor", "posture")
+854:BODY_FILL = {"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
+858:def _touch(where, t):
+867:def _body(where, v, strict):
+897:def _session(where, v):
+914:def _to(where, v):
+922:_WHY = re.compile(r"^[a-z][a-z _:-]*$")
+925:def _exit(where, v, st_keys):
+926:    def one(w, e):
+935:def _rules(where, v, st_keys):
+939:def _recovery(where, v):
+952:def _medrow(where, v):
+953:    def key(w, k):
+959:    def val(w, x):
+969:APT_PREFIX = ("med.grade.", "ledger.", "med.", "body.", "mind.", "skill.", "hands.", "study.")
+970:APT_NAMES = ("calm", "rested", "stale.ledger")
+973:def _fit(where, v):
+977:        def term(w, t):
+991:_CHORE_KEYS = ("job", "caste", "when", "w", "dur", "anim", "needs", "fn", "unseen_h", "claim", "ttl", "boost", "score")
+992:CHORE_FILL = {"dur": 4.0, "anim": "work", "needs": {}, "unseen_h": None, "claim": "dev", "ttl": 60.0, "boost": None,
+996:def _chore(where, v, st_keys):
+1023:        def ab(w, x):
+1032:def _chores(where, v, st_keys):
+1040:_MIND_KEYS = ("modes", "hm", "spec", "class", "scores", "events", "will", "reads", "readers", "bg", "context", "words",
+1046:MIND_SIGNS = {"struggle": "struggle", "panic": "panic", "plead": "plead", "call": "call", "muffled": "call", "endure": "endure",
+1053:MIND_OWN = {"talk": "the player speaking to her", "limp": "her unconscious"}   # the framework's own modes, never a kind's
+1054:MIND_GAZES = ("alien", "human", "dart", "down", "up", "fellow", "player")
+1055:MIND_SHOUTS = ("call", "help")
+1056:MIND_FEELINGS = ("joy", "sadness", "anger", "fear", "disgust", "surprise", "shame", "embarrassment", "affection", "trust",
+1060:MIND_FILL = ("noun", "town", "kin")                # what a memory's text may ask for: %(noun)s, %(town)s, %(kin)s
+1063:def _no_percent(where, text, fills=()):
+1074:def _spec_row(where, r):
+1086:def _event(where, e):
+1095:    def feel(w, f):
+1109:def _mind(where, v):
+1162:def _social(where, v):
+1169:def _amb(where, v):
+1174:def _doctrine(where, v):
+1180:def _alien(where, v):
+1189:def _makes(where, v):
+1190:    def key(w, k):
+1193:    def val(w, x):
+1204:_REQ = object()
+1206:FIELDS = {
+1267:LENIENT = ("key", "name", "noun", "describe", "gen", "tier", "module", "deck", "hall", "block", "slots", "holds",
+1269:STRICT = LENIENT + ("label", "hooks", "crowned", "care", "draw", "idle", "needs_power", "shed", "makes", "eats", "stores",
+1271:STRICT_HOLDING = ("recovery", "passage", "free_label", "free_s", "med_drift", "session", "exit", "entry", "fit", "med",
+1275:def _st_keys(r):
+1280:def _K(**fields):
+1314:def _copy(v):
+1318:def _cross(where, row, strict):
+1353:SPECS = {}                          # kind -> its row (its file's; a table never writes into it)
+1354:BLOCK_ORDER = ()                    # the kinds in block-id order: FIRST_ID, FIRST_ID + 1, ... (never reordered: pinned)
+1355:_INDEX = {}
+1358:def _row(key, raw):
+1372:def block_id(i):
+1377:def _load():
+1408:def spec(k):
+1416:def live(k):
+1422:def live_kinds():
+1426:def field(k, name, gen):
+1441:def exit_rules(kind, gen=1):
+1446:def entry_rule(kind, gen=1):
+1451:def session_of(kind, gen=1):
+1455:def resolve_to(to, doctrine, gen=1):
+1465:CROWNED = ()                        # kinds only a crowned woman works (devices.CROWNED: R-10)
+1466:WILL_READS = {}                     # kind -> {will flag: the function of its module that reads it} (R-5)
+1467:REST_MARKS = {}                     # rested()'s named marks besides kinds' gates: "show", "recovered", "staff"
+1501:def _derive():
+1522:def recovery_for(need=None, gen=1):
+1536:def crown_order(power):
+1551:def rested(med, for_kinds=(), purged=False, gen=1, body=None):
+1564:def first_station_v1(doctrine):
+1569:def first_order_v1(med, doctrine, failing=False):
+1579:def doctrine_wants(doctrine, gen=1):
+1594:def prefill_fav(doctrine, gen=1, counts=None):
+1607:def staff_v1(hive, rng=None):
+1613:def kinds_making(res, gen):
+1620:DRAW_MED = ("plasma", "hb", "plt")
+1623:def draw_kinds():
+1635:_NEED_MARKS = (("plasma", 0.55, "plasma"), ("hb", 0.25, "hb"), ("plt", 0.35, "plt"), ("strain", 0.85, "strain"),
+1639:def worst_need(med):
+1653:def fallback_for(med, order=None, doctrine=None, gen=1, body=None, failing=False):
+1677:def will(ah, flag, bg=0.0):
+1686:def flags(kind, gen=1):
+1696:def kinds_with_hook(hook, gen=1):
+1703:def store_kinds(gen=1):
+1711:def mend_kinds(gen=1):
+1717:def staff_sources(gen=1):
+1724:def machines(gen=1):
+1730:def chore_score(chore, caste, tend):
+1741:GENERIC_CHORES = (                  # appended to every kind in a gen-2 hive (economy_minds.md R6, integration G-8)
+1751:REPAIR_PLUS = {"gems": ("dynamo", "galvanic", "ignition", "vigil", "orrery"),
+1755:def acts_of(kind):
+1765:def chores_for(kind, gen=1):
+1787:def flow_graph(tier="A", *, gen):
+1803:def normalise(v):
+1819:def dump():
+=== route
+46:DOOR_LOCKED = B.DOOR_LOCKED
+49:NEAR_LEG = 1.5                   # intermediate legs end this close to their portal's cell
+50:CACHE_N = 512                    # routes kept per hive (segment pair and walker's means)
+51:FAILS_BAD = 3                    # a leg failing this often in a row between two segments ...
+52:BAD_S = 90.0                     # ... marks the pair impassable this many clock seconds
+55:KEEPER = {"key": True, "slack_ok": False, "capsule": False}         # the hive's own people
+56:CAPTIVE = {"key": False, "slack_ok": True, "capsule": False}        # a captive making for the way out
+57:CALLED = {"key": False, "slack_ok": False, "capsule": False}        # a captive walked by a call: never through a shut door
+58:SURFACE_ROOMS = ("courtyard", "outside")
+59:MINOR_PAD = 8.0                  # (audit C1(b)) a walker under ADULT is never routed within this of a hive: its compound,
+61:WAIT_R = 48.0                    # (audit C1(c)) a follower under ADULT this near the hive's gate spot stops where she
+65:class Leg(tuple):
+71:    def __new__(cls, cell, near, max_nodes, kind="walk", pair=None):
+81:def leg_budget(a, b, k=1.0):
+88:def deck_of(hive, pos):
+100:def _who(who):
+107:def minor(who):
+116:def _d3(a, b):
+120:class HiveGraph:
+123:    def __init__(self, hive, plan):
+167:    def world(self, c):
+179:    def local(self, pos):
+197:    def seg_local(self, c):
+204:    def seg_near(self, c, reach=2):
+233:    def under(self, s):
+238:    def outside(self, s):
+243:    def slack(self, hive, door):
+250:    def door_open(self, H, door, queued=None):
+275:    def open_to(self, H, hive, who):
+286:    def _edge(self, hive, j, p, who, now, opn=None):
+309:    def search(self, hive, sa, pa, sb, pb, who, now, opn=None):
+363:    def legs_of(self, seq, pa, near, goal_w, who, sb):
+381:    def clear(self):
+385:    def inside(self, pos, pad=0.0):
+410:    def room_at(self, pos):
+415:def graph(H, hive):
+431:def _now(H):
+438:def seg_at(H, hive, pos):
+445:def inside(H, hive, pos, pad=0.0):
+450:def plan_route(H, hive, frm, to, who=None, near=1.2, first_nodes=None):
+471:def minor_refused(H, goal, who):
+486:def _young(n):
+495:def minor_hive(H, pos, pad=MINOR_PAD):
+518:def gate_spot(H, hive):
+558:def follow_hold(H, n, pos):
+576:def _plan(g, H, hive, frm, to, who, near, first_nodes):
+609:def note_leg(H, hive, pair, ok):
+625:def doors_changed(H, hive):
+633:def door_open(H, hive, door):
+639:def _leg_len(a, b):
+643:RIDER = {"key": True, "slack_ok": False, "capsule": True}           # ECONOMY's Keeper: walks, and rides the Throatway
+646:def route_time(H, hive, frm, to, who=None, run=False):
+664:def legs(H, hive, frm, to, who=None):
+694:def near_segs(H, hive, a, b):
+707:def nearest_door(H, hive, frm, who=None, to=None):
+746:class LegWalk:
+755:    def go(self, npc, ctx, goal, near=0.0, run=False, max_nodes=5000):
+763:    def _doors_keep(self):
+778:    def stop(self, npc, ctx):
+801:    def _doors_give(self):
+813:    def _leg_hive(self, ctx, npc, goal):
+832:    def go_route(self, npc, ctx, goal, near=1.2, run=False, who=None, fallback_nodes=6000):
+858:    def go_short(self, npc, ctx, goal, near=1.2, run=False, max_nodes=900, who=None):
+876:    def _leg_go(self, npc, ctx, lg):
+889:    def _leg_note(self, ok):
+898:    def _door_shut(self, ctx, leg):
+908:    def next_leg(self, npc, ctx):
+916:    def move(self, npc, ctx, dt):
