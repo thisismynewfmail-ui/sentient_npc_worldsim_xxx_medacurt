@@ -1,5 +1,5 @@
 diff --git a/web/js/hollow/kind_arbour.js b/web/js/hollow/kind_arbour.js
-index 35cd0595..b5b24306 100644
+index 35cd0595..24897781 100644
 --- a/web/js/hollow/kind_arbour.js
 +++ b/web/js/hollow/kind_arbour.js
 @@ -26,7 +26,7 @@ const along = (K) => (z) => { let i = 0; while (i < K.length - 2 && z < K[i + 1]
@@ -29,6 +29,15 @@ index 35cd0595..b5b24306 100644
        cart.push(webbing(h(-1).slice(1), h(1).slice(1), { q: 1, nu: 8, nv: 6, sag: 0.03, ties: 4 }));
        // the rim on the healer's side: a rail, and the two claws her bar lies in when there is nothing to hold
        bone.push(sweep([[0.36, 0.72, -0.36], [0.55, 0.735, -0.52], [0.625, 0.74, -0.8], [0.625, 0.735, -1.1], [0.6, 0.72, -1.4], [0.42, 0.6, -1.64], [0.2, 0.46, -1.76]], (t) => 0.02 + 0.006 * Math.sin(t * 19) - 0.008 * (2 * t - 1) ** 4, { radial: 6, nseg: 20, cap: true }));
+@@ -340,7 +340,7 @@ function grips(D, dev, v, m, lim) {
+   // (its side level toward the board, its +y from her left hand to her right)
+   E[4] = x; E[5] = y; E[6] = z; E[8] = 0; E[9] = -z * n; E[10] = y * n;
+   E[0] = (E[5] * E[10] - E[6] * E[9]) / l; E[1] = (E[6] * E[8] - E[4] * E[10]) / l; E[2] = (E[4] * E[9] - E[5] * E[8]) / l;
+-  E[12] = G[0]; E[13] = G[1] - (m ? (m.B.armD * 0.5 + 0.7) * m.s : 0.14);      // (under her palms)
++  E[12] = G[0]; E[13] = G[1] - (m ? (m.B.armD * 0.5 + 1.0) * m.s : 0.15);      // (under her palms)
+   E[14] = G[2];
+ }
+ // the rack's true number of pieces.  What the mending takes a finger brings, from the rack to the limb; what a hand takes
 diff --git a/web/js/hollow/pose_arbour.js b/web/js/hollow/pose_arbour.js
 index fbfc2ae0..1e5e9f0e 100644
 --- a/web/js/hollow/pose_arbour.js
