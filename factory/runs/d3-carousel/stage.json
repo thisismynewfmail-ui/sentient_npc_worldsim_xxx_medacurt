@@ -7,7 +7,7 @@
    "title": "WP-D3.1 `carousel` - Grading Carousel",
    "device": "carousel",
    "notes": true,
-   "extra": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/from_coordinator.md right after the coordinator notes, its newest entry first. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-carousel/from_coordinator.md right after the coordinator notes, its newest entry (at the end) first. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d3-carousel",
@@ -30,7 +30,7 @@
  ],
  "post": false,
  "branch": "fp/d3-carousel",
- "head": "f50928ea66cc1c6b8432ebef1557fdd5240b6ded",
- "uncommitted": 3,
- "as_of": "2026-12-24T23:49Z"
+ "head": "eb9cc0b4b4c993cafb5053d41734673f5711d414",
+ "uncommitted": 0,
+ "as_of": "2026-12-25T00:01Z"
 }
