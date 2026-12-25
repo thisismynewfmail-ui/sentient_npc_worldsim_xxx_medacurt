@@ -7,7 +7,7 @@
    "title": "WP-D1.2 `lung` - Choir Lung",
    "device": "lung",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md; its loop moves factory-next, the handbook and fp/<other package>). BINDING, read in full: runs/d1-lung/from_coordinator.md (its LAST section is the newest: merge factory-next first, new block numbers, speed) and runs/d1-lung/from_main/coordinator_look.md (each point is fixed, or is a finding; the mask must be an unmistakable breathing mask, never a thing put into her mouth), and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137, 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d1-lung-private/ for builder and repairers, d1-lung-v-<lens>/ or d1-lung-rv<n>/ for verifiers). Never push: this machine's coordinator does."
+   "extra": "Helper machine of the build farm. BINDING: runs/d1-lung/from_coordinator.md (start with its LAST section, the newest: merge factory-next first and how) and runs/d1-lung/from_main/coordinator_look.md (each point is fixed; the mask must be an unmistakable breathing mask, never a thing put into her mouth); LESSONS 137, 138 and 140-147 in runs/devkit/LESSONS.md (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN), the others when you need them. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d1-lung-private/ for builder and repairers, d1-lung-v-<lens>/ for verifiers). Never push: this machine's coordinator does."
   }
  },
  "id": "d1-lung",
@@ -31,6 +31,6 @@
  "post": false,
  "branch": "fp/d1-lung",
  "head": "1db6b83789fbb1efdd84fbf0d101d807a0e4c0f2",
- "uncommitted": 3,
- "as_of": "2026-12-24T23:49Z"
+ "uncommitted": 4,
+ "as_of": "2026-12-25T00:01Z"
 }
