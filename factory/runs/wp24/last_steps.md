@@ -1,75 +1,7 @@
-# wp24: the last steps of the agent that had not finished (stage: repair 1; run wf_4755f5a4-2ea; written 2026-12-24T23:49Z)
+# wp24: the last steps of the agent that had not finished (stage: repair 1; run wf_4755f5a4-2ea; written 2026-12-25T00:02Z)
 
 ## agent a5e95744bea824e7c
 
-- GOT   === old /    saw_door xa (42, -14, 37) pos [41.5, -14.0, 37.5] clock 50031.0 /    go_at xb door (42, -14, 37) at [41.5, -14.0, 36.5] clock 50031.8 /    saw_door xb (42, -14, 36) pos [41.5, -14.0, 36.5] clock 50034.8 /   t36.0 d19.1 a[54.5, 1.1, 29.3] b[44.4, -13.0, 37
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; grep -n "def _saw_door" -A32 sentient/hollow/captive_mind.py; grep -n "_saw_door(\|_left_door(" sentient/hollow/captive_mind.py; grep -n "^class AtDoor" -A150 sentient/hollow/captive_mind.py; grep -n "def _doors_warden" -A45 sentient/hollow/manager.py
-- DID   Bash:  | cat /tmp/claude-0/s/558492699037/scratchpad/run2.txt | cut -c1-90; cat $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/*run_mut4* | head -1)|cut -c1-220; uptime
-- GOT   4307:    def _saw_door(self, npc, ctx, door): / 4308-        """A door she found standing open (the gate's, one of theirs that gave to her): a door rumour she carries, by the / 4309-        door itself - true for as long as it lets anybody through.""" / 4310-       
-- GOT   # hrun wp24 light 3000 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp24/repair/mut/run_mut4.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/workt
-- DID   Bash:  | pkill -f run_mut4.py; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; sed -n 4505,4545p sentient/hollow/captive_mind.py; python3 -B - <<'E'
-p="sentient/hollow/captive_mind.py"; s=open(p,encoding="utf-8").read()
-a='''            return None                                       # (it gave: on with her)
-'''
-b='''            if self.pushed:
-                self._saw_door(npc, ctx, was)                 # (it gave to the two of them: she knows it for one that does)
-            return None                                       # (on with her)
-'''
-assert s.count(a)==1; open(p,"w",encoding="utf-8").write(s.replace(a,b))
-p="tests/test_hollow_minds2.py"; s=open(p,encoding="
-- GOT   SOC.started(H, _hive(H, npc), self.kw.get("plan"), npc.id, ctx.now()) /         except Exception: /             errors.report("the Hollow: a plan begun", who=npc.id) /         if not words: /             return /         cm = _cm(npc) /         now = ctx.now() /         if 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; python3 -B - <<'E'
-p="tests/test_hollow_minds2.py"; s=open(p,encoding="utf-8").read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-r('''    round_s; 0: at once, behind the first of ns - the next one beside its leaf, not in it, is too late).  Until they have
-    both tried the gate.  {nid: [what she began, in turn]}."""''','''    round_s; 0: at once - and each door once behind the first of ns with the next one beside its leaf, not in it, too
-    late).  Until they have both tried the gate.  {nid: [what she began, in turn]}."""''')
-r("    did, cur, t, last = {n.id: [] for n in ns}, {}, 0.0, 0.0
-- GOT   diff --git a/tests/test_hollow_minds2.py b/tests/test_hollow_minds2.py / index 4ab7ed2d..795b0d1c 100644 / --- a/tests/test_hollow_minds2.py / +++ b/tests/test_hollow_minds2.py / @@ -2250,10 +2250,11 @@ class Crowded(Doing): /  def choosing(H, hive, ctx, ns, secs, round
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; python3 -B - <<'E'
-p="tests/test_hollow_minds2.py"; s=open(p,encoding="utf-8").read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-r('''and one["far"] < math.dist(p, q) + 4.0,
-''','''and one["far"] < math.dist(p, q) + 4.0
-          and min(one["knows"]) >= 2,
-''')
-r('''"no way round, nothing walked twice, the stairs between them or not (%s)" % one)''','''"no way round, nothing walked twice, the stairs between them or not; a door that gave to both of them, both know for one that "
-          "does (%s)" % one)''')
-open(p,"w",encoding="utf-8").write(s)
-p="/tmp/claude-0/s/700943689241/scratchpad/
-- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs; sleep 60; ls -t | head -8; for f in $(ls -t | head -5); do echo "$f: $(tail -1 $f | cut -c1-200)"; done; cut -c1-150 /tmp/claude-0/s/558492699037/scratchpad/run2.txt; uptime; ps aux --sort=-%cpu | head -8 | cut -c1-150
-- GOT   234054_22551_run_mut4.log / summary.txt / 234104_23076_test_hollow_minds2.log / 234106_23204_test_hollow_words.log / 234105_23116_test_hollow_lines.log / 234048_22344_test_hollow_captive_mind.log / 234036_21798_test_hollow_minds2.log / 234054_22553_test_hollow_captive_mind.
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs; head -4 $L/234054_22553*; ls $L | tail -3; ls tests | grep hollow | tr '\n' ' '
-H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; O=/tmp/claude-0/s/558492699037/scratchpad/run3.txt; : > $O; M=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp24/repair/mut/run_mut4.py
-nohup bash -c "
-q(){ $H wp24 \"\$@\" 2>&1 | grep 'rc=' >> $O; }
-q light 3600 $M &
-( for s in '' 4242 1; do q light 600 tests/test_hollow_minds2.py --no-world \$s; q light 600 tests/test_hollow_captive_mind.py --no-world \$s; done; q light 300 tests/test_hollow_lines.py; 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; git diff ee31d4bc^1 HEAD --stat -- sentient/hollow/ambient.py | cat; git diff c2d6df8 HEAD -- sentient/hollow/ambient.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; git diff c2d6df8 HEAD -- sentient/hollow/captive_mind.py | head -900
-- GOT   # hrun wp24 heavy 1200 :: python3 -B tests/test_hollow_captive_mind.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24  queued 2026-12-24T23:40:54+00:00
-- GOT   sentient/hollow/ambient.py | 30 +++++++++++++++++++++++++----- /  1 file changed, 25 insertions(+), 5 deletions(-) / diff --git a/sentient/hollow/ambient.py b/sentient/hollow/ambient.py / index 0c30e024..bf1888d0 100644 / --- a/sentient/hollow/ambient.py / +++ b/sentien
-- GOT   <persisted-output> / Output too large (51.5KB). Full output saved to: /root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/d2aa24e7-824f-58d7-91f0-c3f89deed6aa/tool-results/bsmbsv091.txt /  / Preview (first 2KB): / diff --git a/sentient/hollow/captive_
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; git show bd35bba9 -- sentient/hollow/captive_mind.py | sed -n 60,330p
-- DID   Bash:  | cat /tmp/claude-0/s/558492699037/scratchpad/run[234].txt | cut -c1-150; cat $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/*run_mut4* | head -1)|cut -c1-160
-- GOT   +        cur = getattr(br, "current", None) / +        pl = SOC.plan_for(H, hive, n.id, now, beside=cur.kw.get("target") if isinstance(cur, HollowStayWith) else None) \ / +            if pen is None else None /      except Exception: /          errors.report("the Holl
-- GOT   # hrun wp24 light 3600 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp24/repair/mut/run_mut4.py / # cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/workt
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24; diff from_main/doc_delta.md doc_delta.md; cat doc_delta.md; find /tmp/claude-0/s/700943689241/scratchpad -name "report_52*" 2>/dev/null; cat last_steps.md | grep -n "report_52" | head
-- GOT   # WP-24 doc delta (plan.md 4.6): the text the I-D closer applies /  / Two targets: `docs/hollow.md` (the captive's mind; the files list) and `docs/testing.md` (the suites). /  / ## 1. docs/hollow.md - "### The captive's mind (captive_mind.py)" /  / Anchor: the section `##
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24; python3 - <<'E'
-p="doc_delta.md"; s=open(p).read()
-a="slack, it gives to her weight and she is on after her;"
-i=s.index("at a leaf of her own, her fists on it beside hers, and when the other gives it up she has seen it hold.")
-x="at a leaf of her own, her fists on it beside hers, and when the other gives it up she has seen it hold."
-s=s.replace(x, x[:-1]+" (and one\n> that gives under both their hands, both know for one that gives).",1)
-open(p,"w").write(s)
-E
-sleep 240; cat /tmp/claude-0/s/558492699037/scratchpad/run[234].txt | cut -c1-150; for f in $(ls -t logs|head -6); do echo "$f $(tail -1 logs/$f|cut -c1-150)"; done; uptime
 - GOT   Command did not complete within its 120s timeout and was moved to the background (ID: bq8pa9p3x). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/d2aa24e7-824f-58d7-91f0-c3f89deed6aa/tasks/bq8pa9p3x.output. If it exits w
 - DID   ToolSearch:  | {"query": "select:Monitor"}
 - GOT   
@@ -85,3 +17,98 @@ import json;d=json.load(open('builder_report.json'));print({k:(type(v).__name__,
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; N=$(git rev-parse 5e9d2368^2); git merge-base $N HEAD; git diff --stat $N HEAD | tail -12; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base $N --head fp/wp24 --allow /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/allow.txt 2>&1 | grep -v "^OUT" | tail -4 | cut -c1-600;  git fetch -q origin claude/bold-tesla-5qkxg2-wip/factory-next; git rev-parse FETCH_HEAD $N; cut -c1-110 /tmp/claude-0/s/558492699037/scratchpad/run[234].txt | sort -k3 | tail -30
 - GOT   3076f61cd749bfe34af81c35899e682c7f38b10a /  sentient/hollow/ambient.py         |   13 +- /  sentient/hollow/captive_lines.py   |   11 +- /  sentient/hollow/captive_mind.py    |  864 ++++++++++++++++++++---- /  sentient/hollow/klines/__init__.py |    3 +- /  sentient/hol
 - DID   Bash:  | d=/tmp/claude-0/s/558492699037/scratchpad; timeout 595 bash -c "until [ \$(cat $d/run[234].txt | grep -c rc=) -ge 18 ]; do sleep 5; done"; cat $d/run[234].txt | awk '{print $2,$3,$4,$5}'; cat $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/*run_mut4*|head -1)|cut -c1-110 | tail -n +4; uptime
+- GOT   test_hollow_registry rc=0 10s fails=0 / test_hollow_economy rc=0 19s fails=0 / test_hollow_logistics rc=0 10s fails=0 / test_hollow_panel_math rc=0 12s fails=0 / test_hive_v1_pin rc=0 27s fails=0 / test_hollow_minds2 rc=0 118s fails=0 / test_hollow_captive_mind rc=0 89s f
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs; grep '^FAIL' 235238*cantor2.log 235212*minds2.log | cut -c1-900; grep '^FAIL\|Error' 234545*people.log | cut -c1-200 | head -45; tail -4 234545*people.log | cut -c1-300
+- GOT   235238_3114_test_hollow_cantor2.log:FAIL F2 ... and on the live registry: 4 of the 9 answer kinds live (ganglion, lexicon, murmur, yoke) (['scream: no rest kind is gentler than ganglion', 'restless_h: no rest kind is gentler than murmur', 'defy_with: no rest k
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; n=$(grep -n "a tap passes on as a strike" tests/test_hollow_minds2.py|cut -d: -f1); sed -n "$((n-28)),$((n+3))p" tests/test_hollow_minds2.py
+S=/tmp/claude-0/s/558492699037/scratchpad; rm -rf $S/base; mkdir $S/base; git archive 3076f61c | tar -x -C $S/base; cd $S/base; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+nohup bash -c "$H wp24-base light 600 tests/test_hollow_cantor2.py --pure 2>&1 | grep rc= >> $S/base.txt; $H wp24-base light 1200 tests/test_hollow_people.py --no-browser 2>&1 | grep rc= >> $S/base.txt; echo DONE >> $S/base.txt" >/dev/null 2>&1 &
+- GOT   hive = H.hives["h1"] /     check(SOC.knows(H, n.id, "help", 0.5, hive) > 0, "'help is coming' is a help rumour to her (%s)" % SOC.knows(H, n.id, "help", 0, hive)) /     gains = [] /     for i in range(3): /         tick_n(H, n, dev, k, 70) /         n.hollow_cm["hope"] 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; python3 -B - <<'E'
+p="tests/test_hollow_minds2.py"; s=open(p,encoding="utf-8").read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,a; s=s.replace(a,b)
+r('''    for i in range(40):
+        m, dv, kk = held(H, "tap%d" % i, KIND, 9100 + i)''','''    for i in range(200):
+        m, dv, kk = held(H, "tap%d" % i, KIND, 9100 + i)''')
+r('''    check(8 <= strikes <= 20, "a tap passes on as a strike's sign about %d%% of the time (%d of 40)"''','''    check(40 <= strikes <= 80, "a tap passes on as a strike's sign about %d%% of the time (%d of 200)"''')
+open(p,"w",encoding="utf-8").write(s)
+E
+cat > /tmp/claude-0/s/558492699
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / ok   a tap passes on as a strike's sign about 30% of the time (52 of 200) / SEED 1 1.0 / ok   a tap passes o
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; git add tests/test_hollow_minds2.py; git commit -qm "test_hollow_minds2: a tap's three in ten counted over two hundred taps, not forty
+
+Over forty the band the check allowed was missed by chance alone on about one seed in twenty (seed 1: 7 of 40).
+
+Co-Authored-By: Claude Opus 5.6 <<address>>
+Claude-Session: https://claude.ai/code/session_01LFebKMJyepEjRJVNKLqzeV"; git cat-file -p HEAD | grep -c '^gpgsig'; git log --oneline -1
+H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun; O=/tmp/claude-0/s/558492699037/scratchpad/run5.txt; : > $O
+nohup bash -c "
+q(){ $H wp24 \"\$@\" 2>&1 | grep 'rc=' >> 
+- GOT   1 / f93bd560 test_hollow_minds2: a tap's three in ten counted over two hundred taps, not forty / wp24-base test_hollow_cantor2 rc=1 8s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24-base/logs/23 /       1 /bin/bash /tmp/claude-0/s/700943689241
+- DID   Bash:  | grep '^FAIL' /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24-base/logs/*cantor2* | cut -c1-300; cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24; python3 - <<'E'
+p="report.md"; s=open(p).read()
+s=s.replace("""Status: DONE - the plan's acceptance suites green on the final HEAD (`c2d6df8`); owncheck CLEAN (8 files); every commit
+signed; worktree clean.
+""","""Status: built (`c2d6df8`), verified (FAIL, nine findings), repaired - see section 5, the newest state; sections 0-4 are
+the builder's, as of `c2d6df8`.
+""")
+s=s.rstrip()+"""
+
+### 5.2 The rest of the repair (Dec 23-24, resumed twice)
+
+Review of the first fixes found that four of them stopped half-way; completed on the
+- DID   Bash:  | d=/tmp/claude-0/s/558492699037/scratchpad; timeout 595 bash -c "until grep -q QDONE $d/run5.txt && grep -q DONE $d/base.txt; do sleep 5; done"; for f in 2 4 5; do echo "-- run$f"; awk '{print $2,$3,$4,$5}' $d/run$f.txt; done; cut -c1-90 $d/base.txt; tail -n +16 $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/*run_mut4*|head -1)|cut -c1-110
+- GOT   FAIL F2 ... and on the live registry: 4 of the 9 answer kinds live (ganglion, lexicon, murmur, yoke) (['scream: no rest kind is gentler than ganglion', 'restless_h: no rest kind is gentler than murmur', 'defy_with: no rest kind is gentler than yoke']) / f93bd560
+- GOT   -- run2 / -- run4 / test_hollow_holds rc=0 847s fails=0 / -- run5 / test_hollow_minds2 rc=0 23s fails=0 / test_hollow_minds2 rc=0 23s fails=0 / test_hollow_minds2 rc=0 23s fails=0 / test_hollow_minds2 rc=0 26s fails=0 / test_hollow_minds2 rc=0 33s fails=0 / test_hollow_minds2 r
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs; grep -h "wait at every" $L/wp24/logs/*run_mut*; diff <(grep '^FAIL' $L/wp24-base/logs/*people* | sed 's/[0-9.]*//g') <(grep '^FAIL' $L/wp24/logs/234545*people* | sed 's/[0-9.]*//g') && echo same reds
+S=/tmp/claude-0/s/558492699037/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; rm -rf $S/mB; mkdir $S/mB; cd $W; git archive HEAD sentient tests | tar -x -C $S/mB; sed -i 's/if self._upon(npc) if not self.along else self._nearly(ctx):/if False:/' $S/mB/sentient/hollow/captive_mind.py; for r in $W $S/mB; do sed "s#os.chdir(.*);#os.chdir('$r');#" $S/sec.py > $S/s1.py; PYTHONDONTWRITEBYTECODE=1 python3 -B
+- GOT   follow: wait at every bit                  rc 1, 1 FAIL | every door shut again before the second is through: she forces each by herself, on the way the other went, and is at the gate too - and knows the  / follow: wait at every bit                  rc 0, 0 FAIL
+- DID   Bash:  | S=/tmp/claude-0/s/558492699037/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; cat > $S/still.py <<'E'
+import sys, os, math
+os.chdir(sys.argv[1]); sys.path[:0]=[os.getcwd(), "tests"]
+import test_hollow_minds2 as T
+from test_hollow_minds2 import *
+from sentient.hollow import route as RT
+def run(every, seed=777):
+    H, hive, plan = factory_hive(seed)
+    sap = {d["id"]: d for d in plan["doors"] if d.get("sap")}
+    stands = sorted(tuple(d["stand"]) for d in plan["devices"] if d.get("stand") and RT.deck_of(hive, d["stand"]) == 3)
+    pairs = [(p, q) for p in stands for q in stands if 8.0 < math.dist(p, q) < 13.0]
+    p, q = pairs[len(pairs)//2]
+    hive["
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / 1 {'wa': 'done', 'wb': 'done'} still 1.15 stops 8 / 4 {'wa': 'done', 'wb': 'done'} still 2.60 stops 13 / 10 
+- DID   Bash:  | S=/tmp/claude-0/s/558492699037/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; sed -i 's/^for e in .*/for s in (777, 4242, 1, 2, 3): run(4, s)/' $S/still.py; for r in $W $S/mB; do PYTHONDONTWRITEBYTECODE=1 python3 -B $S/still.py $r | grep still > $S/st_$(basename $r).txt & done; wait; tail -n 5 $S/st_fp-wp24.txt $S/st_mB.txt; for f in 2 4; do awk '{print $2,$3,$4,$5}' $S/run$f.txt; done
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always
+- SAID  Deterministic, and the mutant is clearly separated. I'll add it as a check in the stairs section.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp24; python3 -B - <<'E'
+p="tests/test_hollow_minds2.py"; s=open(p,encoding="utf-8").read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,a; s=s.replace(a,b)
+r('''    # as their own minds have it: the sap run out (no word of it from the settle yet), a plan for the first door on their way,
+''','''    # the same with nothing left for her in three ticks of four: the next bit of her way is looked for while she walks
+    H, hive, plan = factory_hive(seed)
+    hive["doors"] = {i: {"slack": True} for i in sap}
+    hive["eco"]["line"]["sap"] = 0.05
+    RT.doors_changed(H, hive)
+    p, q = pairs[len(pairs) // 2]
+    a, b = (loo
+- DID   Bash:  | d=/tmp/claude-0/s/558492699037/scratchpad; tail -n +29 $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24/logs/*run_mut4*|head -1)|cut -c1-110; for f in 2 4; do awk '{print $2,$3,$4,$5}' $d/run$f.txt; done; ps -eo args | grep -E "^(/usr/local/bin/)?python3 -B tests" | sort | uniq -c; uptime
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / ok   in a crowd that leaves her a way looked for only now and then she still does not stop at every few 
+- GOT   follow: never loses her                    rc 1, 1 FAIL | too far off to keep up with: she has lost her (40 m: / follow: saw her give it up                 rc 1, 1 FAIL | come up to it as the other gives it up, she has seen / follow: hold with her off             
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24; python3 - <<'E'
+p="doc_delta.md"; s=open(p).read()
+s=s.replace("| ~3 s + ~25 s | the captive mind v2","| ~25 s + ~60 s | the captive mind v2"); open(p,"w").write(s)
+p="notes.md"; s=open(p).read()
+s+="""
+## Dec 24-25 (resumed again)
+- [x] factory-next 3076f61 merged (5e9d236)
+- [x] 0e08161 a door that gave to both, both know; f93bd56 the tap's count; the crowd check (follow: no stops)
+- [x] the verifier's probes re-run on the merged head: all repaired
+- [ ] heavy acceptance + regression on the final head; report 5.3; repair_report.json
+"""; open(p,"w").write(s)
+E
+ls needs_routed.md from_*.md coordinator_look.md from_main/ 2>/dev/nu
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]

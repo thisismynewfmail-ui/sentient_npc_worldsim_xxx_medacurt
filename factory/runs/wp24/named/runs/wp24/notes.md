@@ -20,3 +20,9 @@ HEAD when resumed: 03b2374 (WIP). Base 380301b.
 - [ ] owncheck, signatures, tree clean
 - [x] doc_delta.md (Dec 23)
 - [ ] report.md section 5 (draft: out/wp24/repair/report_52.md), repair_report.json
+
+## Dec 24-25 (resumed again)
+- [x] factory-next 3076f61 merged (5e9d236)
+- [x] 0e08161 a door that gave to both, both know; f93bd56 the tap's count; the crowd check (follow: no stops)
+- [x] the verifier's probes re-run on the merged head: all repaired
+- [ ] heavy acceptance + regression on the final head; report 5.3; repair_report.json

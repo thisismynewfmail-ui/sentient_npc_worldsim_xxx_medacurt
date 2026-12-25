@@ -1,8 +1,8 @@
 # WP-24 Captive mind v2: MindSpec, the ambient record, social life - builder's report
 
 Branch `fp/wp24` (worktree `.claude/worktrees/fp-wp24`), base `factory` at `380301b`. Never pushed.
-Status: DONE - the plan's acceptance suites green on the final HEAD (`c2d6df8`); owncheck CLEAN (8 files); every commit
-signed; worktree clean.
+Status: built (`c2d6df8`), verified (FAIL, nine findings), repaired - see section 5, the newest state; sections 0-4 are
+the builder's, as of `c2d6df8`.
 
 ## 0. Baseline (base tree 380301b, before any change)
 
@@ -300,3 +300,35 @@ the named sections).
 | 7 | `_heard` uses a "%s.<word>" line key verbatim | yes (p02: "Gods help me." for "%s.phrase") | `_heard` formats it as `_event` does (`key % LINE_KIND`, then the frame's) | M2: `124936_25801` FAIL ("Gods help me.") -> `124936_25773` ok (a strand.phrase line) | `14ec470` |
 | 8 | test gaps: remote social tier untested; R2 without an alien | yes (the verifier's mutation a passed the suite) | M6 `sec_remote`: a remote hive's soc and social records unchanged over eight game hours that form a plan far away; R2 alien cases with finding 1 | `125024_26497` ok; the verifier's mutation a (no `"off"` return in `social.bg`) now caught (`125024_26525`) | `a0ae525` |
 | 9 | wording: "Mothers and daughters, both held" (and "Someone's mother") | yes (decisions.md: adults only, nothing of offspring) | "Sisters and cousins, both held"; "someone's sister" | M7 generation scan over the package's new strings: `125137_27215` FAIL (the old lines) -> `125127_27160` ok; test_hollow_lines / test_hollow_words rc 0 | `a9f7230` |
+
+### 5.2 The rest of the repair (Dec 23-24, resumed twice)
+
+Review of the first fixes found that four of them stopped half-way; completed on the same branch:
+
+| finding | what was still missing | commit |
+|---|---|---|
+| 1 | keeping with the one who went first (`HollowStayWith`) holds against the away-escape the same way (`_hold_over`) | `fc45794` |
+| 2 | a pen's whispers are aloud, heard (a thought, help's hope once), never told to a woman asleep; hours slept beside each other are made up for (`hive["social"]["slept"]`) | `abcfabf`, `f8b7fbb` |
+| 3 | a kind's text module may name words for a mode only its events force | `50199c4` |
+| 6 | a plan's whole life: every cause of a window and its rank, who leads, a failed start leaves no leader (the verifier's design note), the way found shut, caught again, moved, all out | `6718c19` |
+| 9 | the scan covers every captive line and memory, not only this package's strings | `f4f1b46` |
+
+Found on the way, in the same behaviour, fixed at the root:
+
+* The others of a plan were brought along by the game's own `Follow`, which sets a body down beside the one it follows. They
+  now go on their own feet, along the way they saw her go, and force a door shut between them (`fc45794`, `bd35bba`).
+* A door was read by one block of it: one leaf open, unlocked or fallen is a way out; a door the sap no longer holds gives to
+  her weight; a pen whose door is gone or open is no pen, and clear of it she is loose on record (`2e4f9fe`, `cc837af`).
+* On a factory's stairs she planned her way anew every step and stood still (`81d5b2d`).
+* The memory of the open cage pushed out a memory of her own life when her memory was full (`a7c0b1d`; red without the fix).
+
+Dec 24, after merging factory-next `3076f61` (merge `5e9d236`, signed, no conflict):
+
+* `test_hollow_minds2 --no-world` went red on the merged head ("every door shut again before the second is through": knows
+  [1, 2]). Two causes. The newest main walks a little quicker up a landing, so the second slipped through beside the first and
+  the check no longer set up its own situation: it now shuts each door once behind the first, whatever their speed. And a real
+  gap it had hidden: when a door gave under both women's weight only the first through learned that it gives. Both know now
+  (`AtDoor` / `_left_door`); checked in "as their own minds have it", red without the fix, green with it (`0e08161`).
+* Seed 1's "a tap passes on about 30%" failed by chance alone (7 of 40, band 8-20): counted over 200 taps now, seeds 1-20
+  inside the band (`f93bd56`). The game's own chance is unchanged.
+

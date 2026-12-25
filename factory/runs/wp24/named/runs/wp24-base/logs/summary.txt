@@ -1,0 +1,2 @@
+wp24-base test_hollow_cantor2 rc=1 8s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24-base/logs/235614_7890_test_hollow_cantor2.log
+wp24-base test_hollow_people rc=1 116s fails=40 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp24-base/logs/235628_8187_test_hollow_people.log

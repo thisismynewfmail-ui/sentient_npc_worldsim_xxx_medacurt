@@ -187,7 +187,7 @@ rules add ", no captive speaking or thinking of offspring, hers or anyone's (dec
 
 Add a row after `test_hollow_captive_mind.py`:
 
-> | `python tests/test_hollow_minds2.py [--no-world] [seed]` | ~3 s + ~25 s | the captive mind v2 (economy_minds.md 7): a
+> | `python tests/test_hollow_minds2.py [--no-world] [seed]` | ~25 s + ~60 s | the captive mind v2 (economy_minds.md 7): a
 > synthetic MindSpec kind (a ring of four seats: its own modes, events, will flag, scores, feelings, body text, words
 > from a per-kind text module) and the v1 kinds on stand-ins - every mode reached (M1); every event word, the player's
 > phrases and taps (weaker when repeated, help a rumour, a tap's strike) (M2); every will flag read, flag 1.0 vs 0.0
