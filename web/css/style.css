@@ -25,7 +25,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #000; color:
   user-select: none; -webkit-user-select: none; }
 canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; outline: none; background: #000; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
-#ui > * { pointer-events: auto; }
+/* (by its attribute, so that it counts no more than a class: a layer that says of itself that clicks go through it - words in the air, a label, a note -
+   must have the last word.  As "#ui > *" this beat all of them, and a layer over the whole screen took every click there was) */
+[id="ui"] > * { pointer-events: auto; }
 .hidden { display: none !important; }
 .muted { color: var(--muted); }
 .dim { color: var(--dim); }
