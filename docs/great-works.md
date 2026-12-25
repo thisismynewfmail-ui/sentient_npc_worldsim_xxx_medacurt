@@ -36,6 +36,9 @@ on its walls and on its faces.
 | `web/js/android/frames3.js`, `errand_heads.js` | the bodies of the twelve |
 | `web/js/kit/made.js`, `folk/hats.js`, `folk/wear.js` | the eight: six that stand or hang, a face and a breastplate on a body |
 
+Two of its own Sinew Hoists hang down either side of the shaft, from the roof to the fire (`Descent.ROPES`; there is a lit square in each floor before them): step on and be hauled, the way one is
+looking, up for the jump key, down for crouching; one lets go only where there is a floor (`player.js` `_hauled`). Those who work there climb them too.
+
 An edge that ends on another waits for a gap; after six seconds the other one is asked for it (`Plant.give`). Steam from the boilers drives the presses and the hammers (`force`): stop them and
 everything goes slowly.
 
@@ -81,4 +84,5 @@ belts, shares, orders, how many come in, a whole floor off. The staff notice.
     python3 tests/plantground.py <data dir> meridian 200 grand      a world with one in it, at work
     python3 tools/plant_clips.py clips.json 1500 7 grand            it, recorded, for the gallery
     node tools/plant_gallery.mjs --clips clips.json --k rosette     a strip of one machine
-    python3 tests/test_grand.py                                     the line, the desk, the staff, what is made, the page
+    python3 tests/test_grand.py                                     the line, the desk, the staff, what is made, the page, the ropes
+    python3 tests/test_plant_hall.py                                its light, floor by floor, and what is hidden behind one

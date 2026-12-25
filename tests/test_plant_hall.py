@@ -6,6 +6,7 @@
     between the lamps it is dark; what is not the works (the public hall) is left as it is;
   * the red button: the lamps go out one after the other, from the mains on, whoever is under one starts, every third comes back red - and all of them when it goes on;
   * somebody carried out from under a lamp goes dark; the metal that was on its way down comes down;
+  * the great works of a metropolis: lamps on each of its floors, and what is behind a floor is not drawn;
   * every block the server has an answer for - the button, a machine, a belt, a machine with a head in it, whatever its shape - is one the browser says it was touched.
 """
 import json
@@ -56,6 +57,24 @@ for (const w of IN.works) {
   o.mist = shared.uMist.value; v.dispose(); o.left = [shared.uHallK.value.x, shared.uFireN.value, shared.uMist.value, HOT.uMist.value]; all.push(o);
 }
 console.log('@@' + JSON.stringify({ all, errs: [...errs] })); process.exit(0);
+"""
+
+# the great works of a metropolis (docs/great-works.md): four floors of it, one over the other, round a hole
+GRAND_JS = C.HEAD_JS + r"""
+import { readFileSync } from 'node:fs';
+const { PlantView } = await import(R + 'js/android/plant/view.js'), IN = JSON.parse(readFileSync(process.argv[3], 'utf8')), w = IN.works; const errs = new Set(); console.error = (...a) => errs.add(a.map((x) => (x && x.stack) || String(x)).join(' ').slice(0, 300)); console.warn = () => {};
+const V = new Map(); for (const [x, y, z, id] of w.cells) V.set(x + ',' + y + ',' + z, id); const u = (v) => ({ value: v }), vs = (n, F) => Array.from({ length: n }, () => new F());
+const shared = { uFire: u(vs(8, THREE.Vector4)), uFireN: u(0), uFireV: u(0), uFireLo: u(new THREE.Vector3()), uFireHi: u(new THREE.Vector3()), uMist: u(0), uHallMap: u(null), uHallBox: u(new THREE.Vector4()), uHallK: u(new THREE.Vector4()), uHallC: u(new THREE.Color()), uHallN: u(new THREE.Vector4()), uAbove: u(0) };
+const have = new Proxy(shared, { get: (t, k) => (k in t ? t[k] : (t[k] = u(new THREE.Vector4()))) });
+const world = { materials: { shared: have }, lightAt: () => [3, 8], get: (x, y, z) => V.get(x + ',' + y + ',' + z) || 0 }, cam = new THREE.PerspectiveCamera(80, 1.5, 0.05, 300), scene = new THREE.Scene(); cam.position.set(...w.eyes[0]); cam.lookAt(...w.mid); cam.updateMatrixWorld(true);
+const game = { scene, camera: cam, renderer: { domElement: { height: 760 } }, reg: { blocks: IN.blocks, androids: {} }, entities: null, audio: null, arsenal: { sparks() {}, smoke() {} }, player: null, world, env: { daylight: 1 }, admin: null };
+const v = new PlantView(game, w.full), h = v.hall, o = {}; for (let i = 0; i < 1500 && (!h.ready || !h.thru || !v.queue || v.queue.length || i < 60); i++) v.update(0.05); o.ready = !!h.ready; o.n = h.n; o.thru = !!h.thru; o.built = [...v.sta.values()].filter((s) => s.ready).length; o.all = v.sta.size;
+const solid = (x, y, z) => { const id = world.get(Math.floor(x), Math.floor(y), Math.floor(z)); return id > 0 && v.solid(id); };
+o.lamps = h.lamps.map((l) => ({ k: l.s ? l.s.k : '-', y: Math.round(l.f - w.o[1]), st: l.st, hung: solid(l.x, l.c + 0.1, l.z), free: !solid(l.x, l.y - 0.3, l.z), under: Math.max(h.at(l.x, l.f + 0.1, l.z), h.at(l.x, l.y - 0.4, l.z)) }));
+o.shaft = h.clear(...w.over, ...w.under); o.floor = h.clear(...w.side[0], ...w.side[1]);
+o.eyes = w.eyes.map((p) => { cam.position.set(...p); cam.lookAt(...w.mid); cam.updateMatrixWorld(true); THREE.Frustum.prototype.intersectsSphere = () => true; for (let i = 0; i < 40; i++) v.update(0.05); const by = {}; let vis = 0; for (const s of v.sta.values()) if (s.group && s.group.visible) { vis++; const f = Math.round((s.p[1] - w.o[1]) / 12); by[f] = (by[f] || 0) + 1; } return { vis, by }; });
+v.onEv([['pw', 0]]); for (let i = 0; i < 200; i++) v.update(0.1); o.red = [have.uHallC.value.r, have.uHallC.value.g]; v.onEv([['pw', 1]]); for (let i = 0; i < 200; i++) v.update(0.1); o.warm = [have.uHallC.value.r, have.uHallC.value.g];
+v.dispose(); let kids = 0; scene.traverse(() => kids++); o.kids = kids; console.log('@@' + JSON.stringify({ o, errs: [...errs] })); process.exit(0);
 """
 
 HANDS_JS = C.HEAD_JS + r"""
@@ -123,6 +142,38 @@ def hall():
         check(o["left"] == [0, 0, 0, 0], t + "gone, it leaves no light behind")
 
 
+def grand():
+    from plantground import blueprint
+    from sentient.androids.plant import layout as LY
+    from sentient.world import blocks as B
+    bp, L = blueprint("meridian", "grand"), LY.get("grand")
+    oy = 60
+    cells = [[a, oy + b, c, v[0] if isinstance(v, tuple) else v] for (a, b, c), v in bp.blocks.items() if (v[0] if isinstance(v, tuple) else v)]
+    pl = L.placed(0, oy, 0, 0)
+    q = lambda *a: list(pl.p(*a))                                                                                                                   # noqa: E731
+    W = {"cells": cells, "o": q(0, 0, 0), "mid": q(50.5, 6, 43.5), "eyes": [q(50.5, 13.7, 57), q(12, 1.7, 40), q(12, 25.7, 40), q(50.5, -10.3, 30)], "over": q(40, 26, 43), "under": q(40, -9, 43), "side": [q(12, 26, 40), q(12, 2, 40)],
+         "full": {"t": "plant", "a": "full", "key": "t:9", "name": "The Descent", "lay": pl.to_client(), "run": 1, "toks": [], "st": {}, "runs": [], "cut": {}}}
+    r, said = node(GRAND_JS, {"blocks": B.client_registry(), "works": W})
+    if not check(bool(r), "the hall of four floors is lit without a word of complaint %s" % ("" if r else said)):
+        return
+    o = r["o"]
+    check(not r["errs"], "nothing goes wrong in it %s" % r["errs"][:2])
+    check(o["ready"] and o["n"] >= 4 and o["thru"] and o["built"] == o["all"] >= 120, "all %d machines of it stand, on %d floors" % (o["built"], o["n"]))
+    F = {}
+    for x in o["lamps"]:
+        F.setdefault(12 * round(x["y"] / 12), []).append(x)
+    check(len(F) >= 4 and all(len(v) >= 6 for v in F.values()), "there are lamps on every floor of it %s" % {k: len(v) for k, v in sorted(F.items())})
+    bad = [(x["k"], x["y"]) for x in o["lamps"] if not (x["hung"] and x["free"])]
+    check(len(bad) <= len(o["lamps"]) * 0.03, "each hangs from something, in nothing (%d) %s" % (len(o["lamps"]), bad[:6]))
+    dim = [(x["k"], x["y"], round(x["under"], 2)) for x in o["lamps"] if x["st"] == 1 and x["under"] < 0.3]
+    check(len(dim) <= len(o["lamps"]) * 0.06, "and it is light under those that burn %s" % dim[:6])
+    check(o["shaft"] and not o["floor"], "one sees down the shaft from the roof to the fire, and not through a floor")
+    E = o["eyes"]
+    check(E[0]["vis"] > max(e["vis"] for e in E[1:]) and all(e["vis"] < 0.85 * o["all"] for e in E[1:]), "what is behind a floor is not drawn: of %d, %s from the bridge, the street, the roof and the pit" % (o["all"], [e["vis"] for e in E]))
+    check(o["red"][1] < 0.3 * o["red"][0] and o["warm"][1] > 0.6 * o["warm"][0], "stopped, it is red; started, it is not")
+    check(o["kids"] < 6, "gone, it leaves nothing behind (%d)" % o["kids"])
+
+
 def hands():
     from sentient.world import blocks as B
     want = [b for b in B.BLOCKS if b and ({"android", "plant"} & set(b.get("tags") or ())) and b.get("solid")]
@@ -136,5 +187,6 @@ def hands():
 if __name__ == "__main__":
     hands()
     hall()
+    grand()
     print("ALL PASSED" if not FAILS else "%d FAILED:\n  %s" % (len(FAILS), "\n  ".join(FAILS)))
     sys.exit(1 if FAILS else 0)
