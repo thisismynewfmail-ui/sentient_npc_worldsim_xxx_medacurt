@@ -54,3 +54,13 @@ Still open: 1, 4, 5 (its first half), 6, 7.
 12. devkit `demo/look/_mods.py` copy(): takes only web/js and web/js/hollow, so check_fit.py stops with "Node: no such module .../weapons/npcweapon.js" on every tree with the new factory-next.
     Fix: the loop over ("", "hollow", "weapons", "android"), the import pattern `(?:[a-z_]+/)?[a-zA-Z_0-9]+`, and os.makedirs of each folder. Tried on my own copy: check_fit and check_pose give 0 failures.
 Settled: items 1 / 1b (U-E: the row says 0.0 now) and 10 (the client suite for one kind passes).
+
+## Repair 3, second half (Dec 24-25, merged with factory-next 3076f61c); nothing here is my file
+13. **tools/hollow_devices_gallery.mjs line 248 still says `const H = 128`** (the world is 192 high): every kind's sheet shows only the bare anchor block, draws 1, tris 12, and the tool still
+    exits 0 ("gates failed" stands in its text only). Fix: `const H = 192` (or WORLD_H from web/js/shapes.js), and an exit code when a gate fails. Tried on a copy: all gates pass.
+14. devkit `demo/client/check.mjs` line 28 and `demo/look/_device.mjs` line 23: the same `H = 128` ("Cannot read properties of null (reading 'mid')"). `demo/client/run.py` line 65 also takes only
+    web/js and web/js/hollow: glob `js/*/*.js` as well (weapons, android, kit). `demo/look/_mods.py`: item 12, with "kit" too. With these on my copies: run.py, check_fit, check_pose all 0 failures.
+15. tests/test_hollow_people.py "the crowd's figure within 2 cm of the live woman" is red for EVERY kind on factory-next (about 150 to 370 mm; bloom, lexicon, tally's neighbours and the stubs alike):
+    person.js's body changed with the owner's main, the crowd's figure (standins.js) did not follow. Near and far figures of all machines differ until it does.
+16. tests/test_hollow_controls_fuzz.py measure(): reads the procedure flags BEFORE the exposure; the panel's monitor (panel._measure) reads them after it. A kind that refreshes its flag in exposure()
+    can show a false "started". Its walks also run on an empty hoard, so a machine that eats is never judged at work: stock what the row eats.
