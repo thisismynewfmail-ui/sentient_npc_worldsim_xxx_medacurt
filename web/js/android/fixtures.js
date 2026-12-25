@@ -12,6 +12,7 @@
 //
 // One that changes (somebody put in, an arm taken out) is built again.  Errors never stop the frame: each is updated by itself.
 import * as THREE from 'three';
+import { Backstage } from '../matrices.js';
 import { clamp } from '../util.js';
 import { build, stand, free } from './machines.js';
 import { loose } from './model.js';
@@ -34,7 +35,7 @@ export class Fixtures {
     for (const b of game.reg.blocks) if (b && !String(b.name).startsWith('plant_') && (b.furniture === 'amount' || STATIONS.includes(b.name))) this.kind.set(b.id, b.name);      // (a plant's own are drawn by plant/view.js)
     this.is = new Uint8Array(game.reg.blocks.length); for (const id of this.kind.keys()) this.is[id] = 1;             // (every block of a new chunk is looked up: a table)
     for (const m of (game.reg.androids || {}).machines || []) this.at[m.k] = NECK[m.k] = m.at;
-    this.group = new THREE.Group(); this.group.name = 'android-machines'; if (game.scene) game.scene.add(this.group);
+    this.group = new Backstage(); this.group.name = 'android-machines'; if (game.scene) game.scene.add(this.group);
     this._onBlock = this._onBlock.bind(this); if (game.world && game.world.listeners) game.world.listeners.push(this._onBlock);
     this._off = game.on ? game.on('chunk', (c) => this.onChunk(c)) : null;
     if (game.world && game.world.chunks) for (const c of game.world.chunks.values()) this.onChunk(c);
@@ -103,7 +104,7 @@ export class Fixtures {
 
   update(dt) {
     if (this.gone) return; const g = this.game, cam = g.admin && g.admin.camOn ? g.admin.camera : g.camera; if (!cam || !g.world) return; this.t += dt;
-    const c = cam.position, day = g.env ? g.env.daylight : 1, bright = g.env && g.env.clock && g.env.clock.bright_night, cut = g.admin && g.admin.cutAt ? g.admin.cutAt() : Infinity, t0 = performance.now(); let made = 0; HEAT.length = 0; const real = g.parley ? 0 : Math.min(2, (t0 - (this.was || t0)) / 1000); this.was = t0; cam.updateMatrixWorld(); PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); FR.setFromProjectionMatrix(PM); PX.v = (g.renderer ? g.renderer.domElement.height : 720) * 0.5 * cam.projectionMatrix.elements[5]; const plant = !!(g.androids && g.androids.air !== undefined && [...g.androids.plants.values()].some((p) => p.group && p.group.visible)); if (!plant) FX.TIME.value = (FX.TIME.value + dt) % 3600;
+    const c = cam.position, day = g.env ? g.env.daylight : 1, bright = g.env && g.env.clock && g.env.clock.bright_night, cut = g.admin && g.admin.cutAt ? g.admin.cutAt() : Infinity, walls = g.behind && !(g.settings && g.settings.graphics && g.settings.graphics.sun_shadows) ? g.behind : null, t0 = performance.now(); let made = 0; HEAT.length = 0; const real = g.parley ? 0 : Math.min(2, (t0 - (this.was || t0)) / 1000); this.was = t0; cam.updateMatrixWorld(); PM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); FR.setFromProjectionMatrix(PM); PX.v = (g.renderer ? g.renderer.domElement.height : 720) * 0.5 * cam.projectionMatrix.elements[5]; const plant = !!(g.androids && g.androids.air !== undefined && [...g.androids.plants.values()].some((p) => p.group && p.group.visible)); if (!plant) FX.TIME.value = (FX.TIME.value + dt) % 3600;
     // (which are near: looked through a few times a second, the nearest first when there is something to build)
     this.look -= dt; const scan = this.look <= 0; if (scan) { this.look = 0.25; this.near = []; for (const f of this.map.values()) { const d = Math.hypot(f.pos[0] + 0.5 - c.x, f.pos[1] + 0.5 - c.y, f.pos[2] + 0.5 - c.z); f.d = d; if (d < FAR) this.near.push(f); else if (f.vis && (f.far += 0.25) > 2) { this._drop(f); f.far = 0; } } this.near.sort((a, b) => a.d - b.d); }
     for (const f of this.near || []) {
@@ -116,7 +117,7 @@ export class Fixtures {
         // (a street lamp is on when it is dark; a machine with nobody in it has its lights low)
         const on = !f.on ? 0 : f.kind === 'head_lamp' ? (f.occ ? clamp(1.15 - sky * 1.1, 0.12, 1) : 0.1) : this.at[f.kind] && !f.occ ? 0.45 : 1;
         if (s.dev) {
-          const D = s.dev, oc = f.kind === 'head_vane' && f.occ && g.entities && g.entities.map.get(f.occ); SPH.center.set(f.pos[0] + 0.5, f.pos[1] + 1.2, f.pos[2] + 0.5); const seen = f.d < 3 || FR.intersectsSphere(SPH); s.g.visible = seen; D.step(dt, { light: L, torch, on, level: f.tile && f.tile.lv || 0, d: f.d, unseen: !seen, real, wind: oc && oc.last ? (oc.last.yaw || 0) - D.yaw : undefined });
+          const D = s.dev, oc = f.kind === 'head_vane' && f.occ && g.entities && g.entities.map.get(f.occ); SPH.center.set(f.pos[0] + 0.5, f.pos[1] + 1.2, f.pos[2] + 0.5); const seen = f.d < 3 || FR.intersectsSphere(SPH) && !(walls && walls.ball(f, SPH.center, SPH.radius, f.d)); s.g.visible = seen; D.step(dt, { light: L, torch, on, level: f.tile && f.tile.lv || 0, d: f.d, unseen: !seen, real, wind: oc && oc.last ? (oc.last.yaw || 0) - D.yaw : undefined });
           if (s.head) { const h = s.head, q = D.headAt(), x = q.x || {}; h.group.visible = seen && q.show; h.group.position.set(...q.p); h.group.rotation.set(q.r[0], q.r[1], q.r[2], 'YXZ'); h.model.setLight(L, torch); if (f.d < 24 && seen) { D.dress(h.model); h.update(dt, { ad: { f: 'head', m: f.kind, c: 1 }, expr: x.expr || ['neutral', 0], look: x.look ? [x.look.x, x.look.y, x.look.z] : null, speech: x.say ? 1 : 0, uncon: !!x.dark, yaw: q.r[1] }, { worldPos: h.group.position }); } } continue;
         }
         s.v.step(dt, { light: L, torch });

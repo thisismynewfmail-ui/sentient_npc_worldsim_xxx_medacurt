@@ -276,7 +276,7 @@ def town_life():
 
 PAGE_JS = r"""
 import * as THREE from 'three';
-import { settle, settled, renew, Being, Crowd } from './matrices.mjs';
+import { settle, settled, renew, Being, Crowd, Backstage } from './matrices.mjs';
 const out = {}; let seed = 5; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, V = (k) => (R() - 0.5) * k;
 // ---- a tree of joints: every matrix as three.js has it
 const grow = (p, n) => { for (let i = 0; i < 1 + R() * 3; i++) { const o = R() < 0.2 ? new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()) : new THREE.Object3D(); o.position.set(V(9), V(9), V(9)); o.rotation.set(V(6), V(6), V(6)); if (R() < 0.3) o.scale.set(R() + 0.2, R() + 0.2, R() + 0.2); if (R() < 0.1) { o.updateMatrix(); o.matrixAutoUpdate = false; } p.add(o); if (n) grow(o, n - 1); } };
@@ -293,6 +293,9 @@ out.matrices = { worst, nodes };
   j.position.x = 2; b.done = false; settled(j); look();                                                  // (has settled itself: taken at its word)
   b.position.x = 5; look();                                                                              // stands somewhere else: worked out again
   c.position.x = 100; look(); look(); out.idle = at; void renew; void settle; }
+{ // (machines behind a wall: left alone, and right again in the frame they are seen in - whatever moved meanwhile, in them or under them)
+  const s = new THREE.Scene(), w = new Backstage(), m = new THREE.Group(), a = new THREE.Group(), b = new THREE.Object3D(); b.position.x = 1; b.updateMatrix(); b.matrixAutoUpdate = false; a.add(b); m.add(a); w.add(m); s.add(w); const at = [], look = () => { s.updateMatrixWorld(); at.push(b.matrixWorld.elements[12]); };
+  look(); m.visible = false; a.position.x = 10; m.position.x = 100; look(); w.position.x = 1000; look(); m.visible = true; look(); w.position.x = 0; look(); out.stage = at; }
 // ---- a chunk meshed again
 import fs from 'node:fs';
 const IN = JSON.parse(fs.readFileSync(process.argv[2])); let got = null; globalThis.self = { postMessage: (m) => { got = m; } };
@@ -304,6 +307,7 @@ for (let y = 20; y < 24; y++) for (let x = 2; x < 12; x++) ids[at(x, y, 6)] = IN
 const PASS = ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam'], mesh = (have) => { self.onmessage({ data: { type: 'mesh', key: '0,0', cx: 0, cz: 0, pad: PAD, ids: ids.slice(), meta: meta.slice(), tiles: {}, bio: new Uint8Array(W * W).fill(4), signs: null, bare: null, version: 1, have } }); return got; }, text = (d) => JSON.stringify(Object.keys(d).sort().map((k) => (d[k] && d[k].buffer ? Array.from(d[k]) : d[k])));
 const a = mesh(null); out.error = a.error || null;
 if (!a.error) {
+  out.reach = PASS.filter((k) => a[k]).every((k) => { const r = a[k].reach, p = a[k].pos, u = p instanceof Int16Array ? 1 / 16 : 1; for (let i = 0; i < p.length; i += 3) for (let q = 0; q < 3; q++) if (p[i + q] * u < r[q] + 0.4 || p[i + q] * u > r[q + 3] - 0.4) return false; return r[4] - r[1] < 40; });
   const first = PASS.filter((k) => a[k]), again = mesh(a.sum); out.first = first; out.nothing = [PASS.filter((k) => again[k]), Object.keys(again.same || {})];
   meta[at(5, 20, 6)] = 4; meta[at(5, 21, 6)] = 12; const part = mesh(a.sum), whole = mesh(null); out.sent = PASS.filter((k) => part[k]); out.kept = Object.keys(part.same || {});
   out.right = out.sent.every((k) => text(part[k]) === text(whole[k])) && out.kept.every((k) => a.sum[k] === whole.sum[k] && part.same[k] === whole[k].idx.length) && out.sent.length + out.kept.length === PASS.filter((k) => whole[k]).length;
@@ -337,8 +341,10 @@ def page():
             return
         check(o["matrices"]["worst"] < 1e-9, "every joint is where three.js has it (%d joints, off by %.1e at most)" % (o["matrices"]["nodes"], o["matrices"]["worst"]))
         check(o["idle"] == [0, 0, 1, 1, 7, 107, 107], "a body nobody sees is left alone, and right again when somebody does; one that is settled is, until it stands somewhere else (%s)" % o["idle"])
+        check(o["stage"] == [1, 1, 1, 1111, 111], "a machine out of sight is left alone, and right again as soon as it is seen (%s)" % o["stage"])
         check(o["error"] is None, "a chunk is meshed (%s)" % (o["error"] or "")[:300])
         if o["error"] is None:
+            check(o["reach"], "how far each part of it reaches: all of it is within, and not much else (cull.js)")
             check(len(o["first"]) >= 2 and not o["nothing"][0] and sorted(o["nothing"][1]) == sorted(o["first"]), "meshed again as it was: nothing is sent (%s)" % ", ".join(o["first"]))
             check(o["sent"] and o["kept"] and o["right"], "a door opened: only what it is part of is sent (%s; as they were: %s), and all of it is right" % (", ".join(o["sent"]), ", ".join(o["kept"])))
     finally:

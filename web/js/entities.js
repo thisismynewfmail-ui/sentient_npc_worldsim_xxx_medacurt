@@ -731,7 +731,7 @@ export class Entities {
     _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     this._frustum = (this._frustum || new THREE.Frustum()).setFromProjectionMatrix(_pv);
     const frame = this.frame || 0;
-    const cam = camera.position;
+    const cam = camera.position, walls = this.game.behind; if (walls) { walls.from(cam); if (this.game.world.reshaped !== this._shape) { this._shape = this.game.world.reshaped; walls.forget(); } }
     const w2 = window.innerWidth / 2, h2 = window.innerHeight / 2;
     const v = new THREE.Vector3();
     // what the labels need this frame: whether the world is live, whether the camera jumped (respawn, teleport, fast
@@ -922,8 +922,12 @@ export class Entities {
     const unseen = !far && dist > 4 && this._frustum && !this._frustum.intersectsSphere(_sph.set(_v3.set(st.pos[0], st.pos[1] + 1, st.pos[2]), 1.4));
     // (their joints: somebody well out of the picture, whom nothing holds or is tied to, is left as they were posed until they are posed
     // again - matrices.js; with the sun's shadows on everybody casts one)
-    const own = s.type === 'npc' && !hold && !mach && !(s.disp || s.breed || s.collar || s.leash || s.hook || s.tether || s.lead || s.beam || s.crown || s.fi || s.dn || s.al || s.ad && (s.ad.m || s.ad.car || s.ad.pl));
+    const own = s.type === 'npc' && !hold && !mach && !(s.disp || s.breed || s.collar || s.leash || s.hook || s.tether || s.lead || s.beam || s.crown || s.fi || s.dn || s.al || s.ad && (s.ad.m || s.ad.car || s.ad.pl)) && e.obj.children.length < 2;       // (and no kite over them: android/worn.js)
     const was = e.obj.done; e.obj.idle = false; e.obj.done = false; e.own = own;
+    // (behind a wall: neither drawn nor posed more often than somebody out of view)
+    if (own && !unseen && dist > 5 && this.game.behind && this.game.behind.hid(e.occ) && !(this.game.settings.graphics && this.game.settings.graphics.sun_shadows)) {
+      e.veiled = true; const k = far ? 6 : 4; if (frame % k !== e.turn % k) { e.obj.done = was; e.obj.idle = true; return dist < BUBBLE_DIST ? st : null; }
+    } else e.veiled = false;
     if (far && frame % 3 !== e.turn % 3 && !fresh) { e.obj.done = was && own; return null; }                       // (as they were: nothing to work out if they have not moved either)
     if (unseen && frame % 4 !== e.turn % 4 && !fresh) {
       e.obj.done = was && own; e.obj.idle = own && !this._frustum.intersectsSphere(_sph.set(_v3, 5)) && !(this.game.settings.graphics && this.game.settings.graphics.sun_shadows);
@@ -957,6 +961,14 @@ export class Entities {
     return st;
   }
 
+  // somebody before the camera: is it known whether a wall is before them?  A box round all their joints, and as much again as clothes, hair and
+  // what they have in their hands may stick out of that (behind.js)
+  _behind(e) {
+    const B = this.game.behind, r = e.occ || (e.occ = {}); if (!B || !B.due(r)) return; const p = e.obj.position, J = e.model.j, s = e.last; let x0 = p.x - 0.3, y0 = p.y, z0 = p.z - 0.3, x1 = p.x + 0.3, y1 = p.y + 0.5, z1 = p.z + 0.3;
+    for (const k in J) { const m = J[k].matrixWorld.elements, x = m[12], y = m[13], z = m[14]; if (x < x0) x0 = x; else if (x > x1) x1 = x; if (y < y0) y0 = y; else if (y > y1) y1 = y; if (z < z0) z0 = z; else if (z > z1) z1 = z; }
+    const A = e.model.arms, o = A && (A.w || A.prop || A.hol && A.hol.size) || s.rg || s.held ? 1.6 : 0.6; B.ask(r, x0 - o, y0 - 0.4, z0 - o, x1 + o, y1 + Math.max(o, 0.95), z1 + o);
+  }
+
   // For the one drawing of the scene (game.js): whoever is well out of the picture is set aside with everything that hangs on them, and put
   // back afterwards - aside(null).  (three.js looks at every joint and every piece of everybody there is, every frame, to find that out.)
   aside(view) {
@@ -966,7 +978,7 @@ export class Entities {
     const fr = this._fr || (this._fr = new THREE.Frustum()); fr.setFromProjectionMatrix(_pv.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse), view.coordinateSystem);
     for (const e of this.map.values()) {
       const o = e.obj; if (!e.own || !e.model || !o.visible) continue;
-      _sph.set(_v3.set(o.position.x, o.position.y + 1, o.position.z), 5); if (!fr.intersectsSphere(_sph)) { o.visible = false; L.push(o); }
+      _sph.set(_v3.set(o.position.x, o.position.y + 1, o.position.z), 5); if (!fr.intersectsSphere(_sph)) { o.visible = false; L.push(o); } else { if (e.dist > 5) this._behind(e); if (e.veiled) { o.visible = false; L.push(o); } }
     }
   }
 
