@@ -1,3 +1,12 @@
+# NEWEST (Dec 24-25, repair on factory-next 3076f61c). All shared, none edited here; the older entries below are settled where the suites are green now
+1. **tools/hollow_devices_gallery.mjs draws no machine at all, of any kind**: line 248 `const H = 128`, devices.js counts with 192 now. Its rc is still 0 ("gates failed" is only printed). Fix: `const H = 192`. The same stale 128 in
+   runs/devkit/demo/look/_device.mjs and runs/devkit/demo/client/check.mjs; look/_mods.py and client/run.py must copy ALL folders of web/js (kit, folk, fauna, ...). Patched copies: /tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private/lookf, client, mt/tools.
+2. **Galleries and handbook checks still draw the OLD people**: the game makes them by `web/js/folk/index.js` (HumanModel.Person). Add `await import('/js/folk/index.js')` after person.js in the gallery (and in _device.mjs). THE NEW FIGURE IS
+   ANOTHER BODY: arms 37 cm shoulder to grip (were 48), legs longer, trunk slimmer. EVERY kind that solves a hand, a foot or a back must be looked at again (Lexicon's own check is red for it). Measure with `model._boxes()`.
+3. **tests/test_hollow_people.py**: "the crowd's figure within 2 cm of the live woman" is red for every kind on plain factory-next: standins.js still has person.js's proportions. Owner: whoever keeps standins.js.
+4. test_hollow_chores.py (ganglion's tend row, the Hush Cradle's skirt) and test_hollow_cantor2.py F2 (ganglion, murmur, yoke): red on plain factory-next too.
+5. For every kind file: a module-level `{ r: 0.5 }` handed to `_spanK` is boxed at each write in the new client (shared hidden shape with another `{ r }`): give it a first key of its own.
+
 # needs.md d4-thorn
 
 ## For everyone

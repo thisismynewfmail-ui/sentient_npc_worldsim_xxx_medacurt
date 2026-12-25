@@ -1,89 +1,109 @@
-# d4-thorn: the last steps of the agent that had not finished (stage: repair 1; run wf_60b23513-b30; written 2026-12-24T23:49Z)
+# d4-thorn: the last steps of the agent that had not finished (stage: repair 1; run wf_60b23513-b30; written 2026-12-25T00:01Z)
 
 ## agent a3c974c6fea6d9d64
 
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
-for k in tally lexicon yoke; do $F/plan/bin/hrun d4-thorn light 600 $P/client/run.py --kind $k --tree $W >/dev/null; echo "$k"; grep -E "FAIL|bytes a frame" $(ls -t $F/runs/d4-thorn/logs/*run.log | head -1) | cut -c1-260; done
-grep -n "node\b\|NODE\|--max\|--expose" $P/client/run.py | head; sed -n 120,146p $P/client/run.py
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
-sed "s#spec_from_file_location('r',F+'/runs/devkit/demo/client/run.py')#spec_from_file_location('r','$P/client/run.py')#" $P/heap.py > $P/heap2.py
-python3 -B $P/heap2.py 2>&1 | tail -2; NODE_OPTIONS= node --v8-options | grep -A1 -E "trace-deopt |trace-opt " | head -5
-grep -n "Popen\|subprocess.run" tests/test_hollow_factory_client.py | head; cat $P/n1.out | grep -c rc=0; grep "rc=[1-9]" $P/n1.out; tail -1 $P/n1.out
-- GOT   tally / ok   kind_tally.js makes 1.4 bytes a frame in the suite's scene, in demo.st2 (0) ['dark (kind_tally.js:400) 1.3'] / ok   the suite's own measure: 0 bytes a frame for a device of this kind (64) / lexicon / ok   kind_lexicon.js makes 1.0 bytes a frame in the sui
-- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / 138.1 ['wheel (kind_thorn.js:256) 71.3', 'ripen (kind_thorn.js:287) 32.7', 'stores (kind_thorn.js:301) 2
-- SAID  Other kinds make 0 bytes, so this one is real and the Thorn's own. I'll trace the engine's deopts, and look at the three red suites at the same time.
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
-N=$(which node); mkdir -p $P/bin; cat > $P/bin/node <<E
-#!/bin/bash
-case " \$* " in *" heap "*) $N --trace-deopt --trace-opt "\$@" | tee $P/opt.txt;; *) exec $N "\$@";; esac
-E
-chmod +x $P/bin/node; PATH=$P/bin:$PATH python3 -B $P/heap2.py 2>&1 | tail -1 | cut -c1-200
-grep -E "<JSFunction (wheel|ripen|stores|bole|boughs|ties|frame|heed|lay)" $P/opt.txt | grep -v "marking\|completed optimizing" | cut -c1-330 | tail -40; grep -A2 "bailout.*\(wheel\|ripen\|stores\)" $P/opt.txt | tail -20 | cut -c1-300
-f
-- GOT   139.8 ['wheel (kind_thorn.js:256) 74.5', 'ripen (kind_thorn.js:287) 31.8', 'stores (kind_thorn.js:301) 29.2', 'heed (kind_thorn.js:188) 4.4'] {'thorn': 0.006} / [completed compiling 0x1328a3d75b89 <JSFunction ripen (sfi = 0x3cea6f1df631)> (target TURBOFAN) - too
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; R=/home/user/sentient_npc_worldsim_xxx_medacurt; W=$R/.claude/worktrees/fp-d4-thorn
-ls -d $R/.claude/worktrees/factory-next && git -C $R/.claude/worktrees/factory-next log --oneline -1; rm -rf $P/fn; mkdir $P/fn; git -C $W archive factory-next | tar -x -C $P/fn
-cd $P/fn; (for t in "test_hollow_people.py --no-browser" "test_hollow_chores.py" "test_hollow_cantor2.py"; do $F/plan/bin/hrun d4-thorn light 600 tests/$t | tail -1; done > $P/fnred.out 2>&1 &)
-cd $W; grep -n "flip" tests/test_hollow_factory_client.py | head; sed -n "$(grep -n 'const flip' tests/test_hollow_factory_client.py 
-- GOT   /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next / 3076f61c Preview: merge WP-25 the three decks on the map and in the browser at 51fbf0b0 into factory-next (PASS; its times by the common yardstick) / 17:  4. no allocation: 600 frames w
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
-grep -c "i < 900" $P/client/run.py
-for n in 900 2700 6000; do rm -rf $P/client_$n; cp -r $P/client $P/client_$n; sed -i "s/i < 900; i++/i < $n; i++/" $P/client_$n/run.py; sed "s#$P/client/run.py#$P/client_$n/run.py#" $P/heap2.py > $P/heap_$n.py; echo "warm-up $n: $(python3 -B $P/heap_$n.py 2>/dev/null | tail -1 | cut -c1-230)"; done; cat $P/fnred.out
-- GOT   1 / warm-up 900: 140.5 ['wheel (kind_thorn.js:256) 73.8', 'ripen (kind_thorn.js:287) 32.6', 'stores (kind_thorn.js:301) 29.2', 'heed (kind_thorn.js:188) 4.9'] {'thorn': 0.0081} / warm-up 2700: 139.5 ['wheel (kind_thorn.js:256) 73.2', 'ripen (kind_thorn.js:287) 33.
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
-grep -rn "_sr\b" web/js/hollow/*.js | head; grep -rnE "\{ r: [^0-9.}]" web/js --include=*.js | head -8 | cut -c1-160
+- SAID  All green on the real figures. Now I'll add the views the sheet lacks to my private gallery copy: thorns at her arms, the wheel, the back, bound, broken.
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $P/mt
+grep -n "gBroken" web/js/hollow/devices.js | head -5; grep -n "const shot = \|const midOf\|const det\b\|const det =" tools/hollow_devices_gallery.mjs
 python3 -B - <<'E'
-p='web/js/hollow/kind_thorn.js'; s=open(p).read()
-a="const WIDE = { r: 0.5 };                               // (a width that is worked out goes to _spanK in here, never as a number: it would be boxed)\n"
+p='tools/hollow_devices_gallery.mjs'; s=open(p).read()
+a="    // budgets as test_hollow_factory_client reads them: near (L0)"
 assert s.count(a)==1
-b="""// (a width that is worked out goes to _spanK in here, never as a number: it would be boxed.  The first key is this file's own: a bare
-// { r } shares its hidden shape with every other { r 
-- GOT   web/js/hollow/devices.js:2650:    this._rm = new THREE.Matrix4(); this._hq = new THREE.Quaternion(); this._sr = 0.5; / web/js/hollow/devices.js:3958:  _spanM(M, a, b, r) { this._sr = r; return this._spanAt(M, a, b); } / web/js/hollow/devices.js:3959:  _spanK(M, a,
-- SAID  Confirmed: 140 bytes a frame drops to 4.5. The merge caused it and the root is fixed. Running the full client checks, then committing.
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
-$F/plan/bin/hrun d4-thorn light 600 $P/client/run.py --kind thorn --tree $W | tail -1; $F/plan/bin/hrun d4-thorn light 600 tests/test_hollow_factory_client.py --kind thorn | tail -1
-git add web/js/hollow/kind_thorn.js && git commit -q -m "Fever Thorn: a width worked out in a frame is never boxed, whatever else the client makes
-
-Its holder { r } shared one hidden shape with every other { r } of the client; the newest base makes one without a number in it, and each
-write here cost a boxed number (140 
-- GOT   d4-thorn run rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/234648_12314_run.log / d4-thorn test_hollow_factory_client rc=0 10s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/234656_12490_te
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W; cat web/js/hollow/pose_thorn.js; git diff 898e3092 HEAD --stat -- web/js/person.js web/js/hollow/standins.js web/js/hollow/poses.js web/js/folk tests/test_hollow_people.py; git diff 898e3092 HEAD -- web/js/person.js | grep -nE "^[-+].*(shoulder|armW|upperArm|jointS|this\.B|HIP|torso|scale)" | head -60 | cut -c1-220
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $W; git diff 898e3092 HEAD -- tests/test_hollow_people.py | head -120 | cut -c1-240; grep -n "folk" tests/test_hollow_people.py | head -20; grep -rn "crowd agreement\|the people drawn\|people suite" $F/runs/integ/*.md $F/runs/*/needs*.md 2>/dev/null | tail -8 | cut -c1-300
-- GOT   // pose_thorn.js - her pose in the Fever Thorn's lap: seated and leaned back into the fork of the tree, her forearms on two / // rib rests, her feet on the root-rail.  What the tree does to her shows here and nowhere else on her: a fever (hold.tmp, / // 0..1 of 1.
-- GOT   diff --git a/tests/test_hollow_people.py b/tests/test_hollow_people.py / index 2d8860ad..d3610358 100644 / --- a/tests/test_hollow_people.py / +++ b/tests/test_hollow_people.py / @@ -68,6 +68,8 @@ from concurrent.futures import ThreadPoolExecutor /  from http.server imp
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W; cat web/js/folk/index.js; sed -n 1,255p web/js/folk/model.js | cut -c1-260; sed -n 1,91p web/js/folk/measure.js | cut -c1-240
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W; git diff 898e3092 HEAD -- web/js/person.js web/js/hollow/standins.js web/js/hollow/poses.js; grep -n "Person" web/js/*.js web/js/hollow/*.js tools/hollow_*gallery.mjs | head -20; grep -n "chestW\|armW\|B\.\w* *=\|upperArm" web/js/person.js | head -40 | cut -c1-200
-- GOT   // The people (docs/people.md). Importing this makes `new HumanModel(app)` build them: model.js registers itself. / export { PersonModel } from './model.js'; / // A person: the body everybody born in this world has (androids are built in android/model.js, the Holl
-- GOT   diff --git a/web/js/person.js b/web/js/person.js / index 6554857e..7975d130 100644 / --- a/web/js/person.js / +++ b/web/js/person.js / @@ -544,6 +544,7 @@ const PART_JOINT = { head: 'head', neck: 'head', chest: 'chest', back: 'chest', /  export class HumanModel { /    con
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn
-grep -rln "folk" $F/runs --include=*.md --include=*.txt 2>/dev/null | head; grep -n "folk" $F/runs/devkit/LESSONS.md $F/design/dark.md | head
-cd $P/mt; grep -n "import(\|importmap\|person.js" tools/hollow_devices_gallery.mjs | head; grep -n "opt.kinds\|args\.\w*" tools/hollow_devices_gallery.mjs | head -20; sed -n 425,470p tools/hollow_devices_gallery.mjs | cut -c1-240; grep -n "cell(\|const shots\|'close look" tools/hollow_devices_gallery.mjs | head -40 | cut -c1-240
-- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/agents/router/named/runs/RESUME_NOW.md / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/named/out/ways0/w2_tree/README.md / /tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways0/named/out/ways0/
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn
-grep -n -i "folk\|people anew\|person" $F/runs/agents/router/named/runs/RESUME_NOW.md | head; 
-cd $P/mt; sed -i "s#  const PM = await import('/js/person.js');#  const PM = await import('/js/person.js'); await import('/js/folk/index.js');#" tools/hollow_devices_gallery.mjs; cp $W/web/js/hollow/kind_thorn.js web/js/hollow/; grep -c folk/index tools/hollow_devices_gallery.mjs
-$F/plan/bin/hrun d4-thorn browser 900 node tools/hollow_devices_gallery.mjs --kinds thorn,tally --sheets kinds --port 8846 --size 640x4
-- GOT   13:  Red on main alone in the same way: test_persistence (three androids 1.3 m off), test_hud on this machine (a 30 s wait after creative mode is switched on; the same 43 checks green on both sides); test_android_kin's part "go" ("and it comes": 2 of 2 runs on
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $P/mt
-$F/plan/bin/hrun d4-thorn browser 900 node tools/hollow_devices_gallery.mjs --kinds thorn,tally --sheets all --port 8847 --size 640x480 --out $P/g_folk | tail -1; ls $P/g_folk; grep -A9 "gates failed" $(ls -t $F/runs/d4-thorn/logs/*node.log | head -1)
-- GOT   d4-thorn node rc=0 29s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/234752_13173_node.log / fx.png / index.html / panel_tally.png / panel_tally_empty.png / panel_tally_hold.png / panel_tally_seq.png / panel_thorn.png / panel_thorn_empty.png / p
+s=s.replace(a,"""    if (kind === 'thorn') {
+      const b0 = JSON.parse(JSON.stringify(M.demo.st)), at = (x, y, z) => { const v = midOf(so, 0); v.x = so.x + 0.5 + x; v.y = so.y + y; v.
 - DID   Read:  | /tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private/g_folk/thorn.png
-- DID   Read:  | /tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private/g_folk/panel_thorn.png
+- GOT   2501:        if (w > 0) { const src = bb[5]; want = w * cl(typeof src === 'function' ? fin(src(dev), 0) : dev.glowK, 0, dev.gBroken || dev.gDorm ? DARK : 1.6); } / 2868:      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm:
 - GOT   
-- GOT   
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn
-cat $P/look/_device.mjs | cut -c1-260; sed -n 1,110p $W/web/js/hollow/kind_thorn.js; grep -n "export function recline" -A32 $W/web/js/hollow/poses.js; grep -n "_cuffPoints" -A22 $W/web/js/hollow/devices.js | tail -26
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; cat $P/look/check_fit.py | sed -n 1,90p | cut -c1-240; sed -n 1,140p $P/look/check_fit.mjs | cut -c1-260; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; sed -n 110,180p $W/web/js/hollow/kind_thorn.js
-- GOT   // _device.mjs - shared by check_fit.mjs and sketch.mjs (copied beside the checkout's modules by _mods.py): a stand-in page, a small / // world with one real device of the kind in it (devices.js), and real women (person.js) in its seats, stepped as the game does
-- GOT   #!/usr/bin/env python3 / """Does the machine stay out of her body and her clothes? One kind against real women, in seconds, without a browser. /  /   python3 -B check_fit.py kind_<key>.js [pose_<key>.js] [--repo <checkout>] [--slot 0] [--modes ...] [--allow 0.02] /  / T
-- SAID  The fit checker can take the new body almost directly: I'll feed it `model._boxes()` in place of the old mesh boxes.
-- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; F=/tmp/claude-0/s/700943689241/scratchpad/factory
-rm -rf $P/lookf; cp -r $P/look $P/lookf; cd $P/lookf; sed -n 140,190p check_fit.mjs | cut -c1-420
+- SAID  She sits properly now, with her forearms on the rests and her feet on the rail. My extra views aimed at the wrong height because `midOf` returns an array. Fixing that and rendering again.
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; cd $P/mt
 python3 -B - <<'E'
-import re
-p='_device.mjs'; s=open(p).read()
-s=s.replace("await import('./hollow/poses_all.mjs');","await import('./hollow/poses_all.mjs');\nawait import('./folk/index.mjs');"); open(p,'w').write(s)
-p='check_fit.mjs'; s=open(p).read()
-a="function boxesOf(m) {                                 // [{o, part, side, c, s, rot, inv}]\n"
+p='tools/hollow_devices_gallery.mjs'; s=open(p).read()
+a="{ const v = midOf(so, 0); v.x = so.x + 0.5 + x; v.y = so.y + y; v.z = so.z + 0.5 + z; return v; }"
 assert a in s
-s=s.replace(a,a+"""  if (m._boxes) return m._boxe
+s=s.replace(a,"[so.x + 0.5 + x, so.y + y, so.z + 0.5 + z]")
+s=s.replace("at(0, 1.9, 0.4), 5.6","at(0, 2.3, 0.4), 6.2")
+open(p,'w').write(s)
+E
+bash $P/gal.sh; python3 -B -c "
+from PIL import Image
+im=Image.open('$P/g_folk/thorn.png'); w=640; h=im.size[1]//6
+im.crop((0,3*h,1920,6*h)).save('$P/crop.png')"
+- DID   Read:  | /tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private/crop.png
+- GOT   d4-thorn node rc=0 26s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/235439_18965_node.log / no browser errors / done in 25 s / # rc=0  26s (after 0s in the queue)
+- GOT   
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/verify; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; F=/tmp/claude-0/s/700943689241/scratchpad/factory
+cat > $V/rp2_boughs.mjs <<'E'
+import { THREE, D, dev, sit, run } from './_device.mjs';
+const R=[],inv=new THREE.Matrix4(),W=new THREE.Vector3(),A=new THREE.Vector3();
+const gap=(m,p,only)=>{let b=9,w='';for(const x of m._boxes()){if(only&&!only(x.j))continue;inv.copy(m.j[x.j].matrixWorld).invert();W.copy(p).applyMatrix4(inv);const e=['x','y','z'].map((k,i)=>Math.abs(W[k]-x.c[i])-x.s[i]/2);const o=Math.hypot(...e.map(q=>Math.max(0,q)));
+- GOT   file:///tmp/vthorn_7rp33f0v/p.mjs:6 /  const each=i=>{if(i===199)dev.st.bough=2;for(let s=0;s<2;s++){const pts=[v.shoulder[s],v.elbow[s],v.wrist[s]];for(let k=0;k<2;k++)for(let q=0;q<=20;q++){A.lerpVectors(pts[k],pts[k+1],q/20);D._toWorld(dev,A);const g=gap(m,A)
+- SAID  dev.vis is built only on the first frame, so it has to be read later.
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; V=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/verify
+python3 -B - <<'E'
+p='/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/verify/rp2_boughs.mjs'; s=open(p).read()
+s=s.replace("const m=sit(0,h,l).model,v=dev.vis;dev.st.bough=0;run('endure',0,0,240);","const m=sit(0,h,l).model;dev.st.bough=0;run('endure',0,0,240);const v=dev.vis;"); open(p,'w').write(s)
+E
+cd $P; python3 -B cpf.py $V/rp2_boughs.mjs
+- GOT   [1.5, "slim", "endure", "bough axis to her", 19.7, "head", "to her head", 19.7, "tip", 0.3] / [1.5, "slim", "struggle", "bough axis to her", 11.2, "elbowR", "to her head", 15.8, "tip", -0.2] / [1.5, "slim", "panic", "bough axis to her", 11.3, "elbowR", "to her hea
+- SAID  The boughs clear her head by 14 cm or more, the tips meet the sleeve, and a broken tree does go slack. Rerunning the client gates and committing.
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
+cat > $P/n2.txt <<E
+light 600 tests/test_hollow_factory_client.py --kind thorn
+light 600 $P/client/run.py --kind thorn --tree $W
+light 600 tests/test_hollow_people.py --no-browser
+light 600 tests/test_hollow_devices.py
+light 600 tests/test_hollow_standins.py
+light 600 tests/test_hollow_shaders.py --kinds thorn
+light 300 tests/test_hollow_words.py
+light 600 tests/test_hollow_kind.py --kind thorn
+light 600 tests/test_hollow_chores.py
+E
+bash $P/gates.sh $P/n2.out < $P/n2.txt; grep -v "crowd's figure" $
+- GOT   Command did not complete within its 120s timeout and was moved to the background (ID: b6kncywp9). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/e85170c2-7387-5d0c-aa44-dc9aa4bee332/tasks/b6kncywp9.output. If it exits w
+- SAID  While that runs, I'll write the routing notes for the shared faults and `later.md`.
+- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn; P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private
+python3 -B - <<'E'
+p='/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/needs.md'; s=open(p).read()
+s="""# NEWEST (Dec 24-25, repair on factory-next 3076f61c). All shared, none edited here; the older entries below are settled where the suites are green now
+1. **tools/hollow_devices_gallery.mjs draws no machine at all, of any kind**: line 248 `const H = 128`, devices.js counts with 192 now. Its rc is still 0 ("gates failed" is only printed). Fix: `const H = 192`. The same stale 128 in
+   runs/devkit/demo/look/_device.mjs and runs/devkit/demo/client/check.mjs;
+- DID   ToolSearch:  | {"query": "select:Monitor"}
+- GOT   == /tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private/client/run.py --kind thorn --tree /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn rc=0 /tmp/claude-0/s/700943689 / == tests/test_hollow_factory_client.py --kind thorn rc=0 /t
+- GOT   
+- SAID  Next: wait for the people suite, commit the refit, then queue the heavy suites, the real-session run and the final pictures.
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
+timeout 100 bash -c "until grep -q ALLDONE $P/n2.out; do sleep 1; done"; grep -E "^FAIL" $(ls -t $F/runs/d4-thorn/logs/*test_hollow_people.log | head -1) | grep -v "crowd's figure" | cut -c1-200; grep "thorn" $(ls -t $F/runs/d4-thorn/logs/*test_hollow_people.log | head -1) | grep -E "^(ok|FAIL)" | cut -c1-190
+git status --short; git add web/js/hollow/kind_thorn.js web/js/hollow/pose_thorn.js && git commit -q -m "Fever Thorn: the tree fits the people as the game draws them now
+
+The people have a body
+- GOT   FAIL the crowd agreement: a live woman and her crowd figure, posed by the same hold, within 2 cm at 12 joints for every v1 stand-in pose and mood at 1.52, 1.67 and 1.86 m (48 cases; worst 0.5509 m at  / FAIL ... the same scale and her own phase (from her seed) i
+- SAID  The people suite still has a red line that is about the thorn: "nothing of thorn inside her body". I'll see what it measures.
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
+L=$(ls -t $F/runs/d4-thorn/logs/*test_hollow_people.log | head -1); echo $L; grep -n -A6 "nothing of thorn\|nothing of murmur" $L | cut -c1-700; grep -n "inside her body or through her skirt" tests/test_hollow_people.py; cat $P/n3.out | cut -c1-200
+- GOT   /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-thorn/logs/235545_19523_test_hollow_people.log / 223:FAIL nothing of thorn inside her body or through her skirt, at every seat (1; 40530 points of it within her reach) / 224-       seat 0: chitin | torso 4.2 
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
+sed -n 2048,2075p tests/test_hollow_people.py | cut -c1-260; sed -n 2075,2425p tests/test_hollow_people.py | grep -n "folk\|person.js\|_boxes\|userData.boxes\|skirt\|back" | cut -c1-240 | head -50
+for l in $(ls -t $F/runs/d4-thorn/logs/*test_hollow_people.log | head -5); do echo "== $l"; grep -A4 "nothing of thorn" $l | cut -c1-200; done
+- GOT   # No solid part of a machine inside her body or through her skirt, over every kind and every seat of it: the real device / # (devices.js) round real women (person.js, two or three heights, long hair and a broad build, a long skirt, a dress), calm / # and strugglin
+- DID   Bash:  | P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cd $W
+sed "s#lookf#look#g" $P/ff.sh > $P/fo.sh; bash $P/fo.sh
+grep -n "STAY_Z" web/js/hollow/kind_thorn.js | cut -c1-260; grep -n "0.655 + 0.056" -B3 -A14 web/js/hollow/kind_thorn.js | cut -c1-260; grep -n "SEAT\[" web/js/hollow/kind_thorn.js | cut -c1-240 | head -30; grep -n "export function recline" -A14 web/js/hollow/poses.js; grep -n "RAIL" web/js/hollow/kind_thorn.js | cut -c1-220
+cat $P/n3.out | cut -c1-160
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; cat $W/web/js/hollow/pose_thorn.js | cut -c1-240
+- GOT   ok   the kind builds and runs, the pose is registered (no errors) /      164482 points of the machine within her reach, 576 moments; seat at (0.00, 0.55, -0.14) / FAIL no solid part of the machine deeper than 20 mm inside her body /        chitin | torso            
+- GOT   // pose_thorn.js - her pose in the Fever Thorn's lap: seated and leaned back into the fork of the tree, her forearms on two / // rib rests, her feet on the root-rail.  What the tree does to her shows here and nowhere else on her: a fever (hold.tmp, / // 0..1 of 1.
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; cd $W; grep -no "\bo\.[a-zA-Z]*" web/js/person.js web/js/folk/*.js web/js/hollow/poses.js | sed 's/:[0-9]*:/ /' | sort | uniq -c | grep -i "hips\|off\|z$\|slide\|lean\|\.y$\|fwd" ; grep -n "hipsZ\|hipsY" web/js/person.js web/js/folk/*.js | cut -c1-200 | head -20
+cat $P/jp.mjs | sed "s/for(const l of \['slim','broad and long-haired'\])/for(const l of ['broad and long-haired'])/" > $P/jpo.mjs; cd $P; python3 -B cp.py jpo.mjs | cut -c1-260; cat n3.out | cut -c1-160
+- GOT   1 web/js/folk/deco.js o.rz /       1 web/js/folk/hair.js o.lean /       2 web/js/folk/hair.js o.y /       1 web/js/folk/model.js o.y /       1 web/js/folk/model.js o.z /       2 web/js/folk/paint.js o.y /       1 web/js/folk/ways.js o.hips /       1 web/js/folk/wear.js o.y / 
+- SAID  There's no way to shift her along z, so it has to be done in two parts. Old legs keep the old pose, since the rail never moved. A deep-trunked old figure leans a little less far back.
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d4-thorn; P=/tmp/claude-0/s/520430061618/scratchpad/d4-thorn-private; cd $W
+python3 -B - <<'E'
+p='web/js/hollow/pose_thorn.js'; s=open(p).read()
+a="    stand(p, o, C);\n"
+assert s.count(a)==1
+s=s.replace(a,"    if (C.B.grip > 0) stand(p, o, C);                                    // (person.js's own legs, the crowd's too, meet the rail as they are)\n    else { const d = (C.B.chestD * 0.5 - 1.9) * C.S; if (d > 0) p.spineX -= d * 3; }   // (and its deeper trunk comes off the scutes by as much)\n")
+open(p,'w').write(s)
+p='web/js/hollow/kind_thorn.js'; s=open(p).read()
+a="[0.018, 0.007, 0.005, 0.012, 0.075][i]"; assert a in s
+s=
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]

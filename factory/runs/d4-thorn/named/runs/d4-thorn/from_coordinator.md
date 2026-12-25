@@ -24,3 +24,5 @@
 - One allowance for the whole build: write little, do not re-read, run minute-long suites once. Commit (signed) after every step.
 - Final pictures go to /tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-thorn/final/ (empty, occupied, night, panel); this machine's coordinator looks at them before the package is reported.
 - Never name, touch or build on the owner's own Breeder files.
+- The shared tools/hollow_devices_gallery.mjs draws empty pictures on this base (line 248 has H = 128, the world is 192): use a private copy with 192 (or await the coordinator's fix); not your file.
+- Machine 2's coordinator: the gates run into d4-thorn-private/n3.out was stopped half-way by the pause (Dec 25): its reds are no findings, run it again.

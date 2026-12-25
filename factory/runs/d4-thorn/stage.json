@@ -7,7 +7,7 @@
    "title": "WP-D4.3 `thorn` - Fever Thorn",
    "device": "thorn",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md; its loop moves factory-next, the handbook and fp/<other package>). BINDING, read in full: runs/d4-thorn/from_coordinator.md (its LAST section is the newest: merge factory-next first, new block numbers, speed) and any coordinator_look.md in runs/d4-thorn or its from_main/, and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137, 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. The gates run of Dec 23 about 13:19 UTC and g4.out are void (stopped half-way): run the gates again. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d4-thorn-private/ for builder and repairers, d4-thorn-v-<lens>/ or d4-thorn-rv<n>/ for verifiers). Never push: this machine's coordinator does."
+   "extra": "Helper machine of the build farm. BINDING: runs/d4-thorn/from_coordinator.md (start with its LAST section, the newest: merge factory-next first and how) and any coordinator_look.md in runs/d4-thorn or its from_main/ (each point is fixed); LESSONS 137, 138 and 140-147 in runs/devkit/LESSONS.md (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN), the others when you need them. The gates run of Dec 23 about 13:19 UTC and g4.out are void (stopped half-way): run the gates again. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d4-thorn-private/ for builder and repairers, d4-thorn-v-<lens>/ for verifiers). Never push: this machine's coordinator does."
   }
  },
  "id": "d4-thorn",
@@ -30,7 +30,7 @@
  ],
  "post": false,
  "branch": "fp/d4-thorn",
- "head": "e29375c4b66e9014a223d788b984b8847bd34f18",
- "uncommitted": 0,
- "as_of": "2026-12-24T23:49Z"
+ "head": "8fb261398b21da689c91e65eed09d3b14264abe5",
+ "uncommitted": 2,
+ "as_of": "2026-12-25T00:01Z"
 }
