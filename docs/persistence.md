@@ -20,6 +20,7 @@ A world lives in `<data>/saves/<name>/`:
 | `displays.json` | `DisplayStands.save` | the NPC Display Stands: `{"v": 1, "stands": {"x,y,z": {occ, by, t, col}}}` - each stand's occupant, who placed it and when, and its energy colour (the stand's own record is its tile) |
 | `stains.json` | `Stains.save` | blood on the ground (arsenal.md): `{"v": 1, "next": id, "list": [...]}`, a row a stain: id, kind, place, size, way, when, colour, whose, how much of it is washed off, ml |
 | `chunks/c.<x>.<z>.bin` | `World.save` | edited chunks, with their tiles (a sign's `text`, its `plot`, `by`: the player's id on a sign they put up or wrote on first, `"owner"` once a shop's owner worded it) - see "Which chunks are saved" |
+| `horizon/*.bin` | `FarLand` (`persist/larder.py`) | not part of the save: pieces of the horizon made before, each under a seal of the code, the world and what went into it; may be thrown away at any time |
 
 Settings and the profile live in `<data>/settings.json` and `<data>/profile.json`.
 

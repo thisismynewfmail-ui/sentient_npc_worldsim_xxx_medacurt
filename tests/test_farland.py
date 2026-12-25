@@ -134,6 +134,30 @@ def served(data):
     n = len(F.done)
     c, d2 = wait("far/town", {"id": t["id"]})
     check(c == 200 and d2 != d and len(F.done) == n + 1, "... and a new outline")
+    # ---- what has been made is there at once after the next start
+    from sentient.persist import writer
+    from sentient.sim.farland import FarLand
+    writer.flush()
+    at = {"lv": 0, "x": 0 if t["x"] > s.wm.size // 2 else s.wm.size // 128 - 1, "z": t["z"] // 128}       # (away from the town that has changed)
+    tile = wait("far/tile", at)[1]
+    writer.flush()
+    F2 = FarLand(s)
+    s.subsystems[s.subsystems.index(F)] = s.farland = F2
+    a, b2 = s.http_get("far/tile", at), s.http_get("far/town", {"id": t["id"]})
+    check(a[0] == 200 and a[1] == tile and b2[0] == 200 and b2[1] == d2 and not F2.making and not F2.wanted, "put by: the same bytes, at the first asking, and nothing made for it")
+    s.world.town_overrides[t["id"]][key] = {"demolished": False}
+    check(s.http_get("far/town", {"id": t["id"]})[0] == 202 and wait("far/town", {"id": t["id"]})[1] == d, "... but not where the town is another since: made anew, as it is now")
+    writer.flush()
+    p = F2.kept._path("town-%s" % t["id"])
+    raw = open(p, "rb").read()
+    args = ("town", t["id"], {t["id"]: s.world.town_overrides[t["id"]]})
+    good = F2.kept.get("town-%s" % t["id"], args)
+    open(p, "wb").write(raw[:len(raw) // 2])
+    cut = F2.kept.get("town-%s" % t["id"], args)
+    open(p, "wb").write(raw)
+    from sentient.persist.larder import Larder
+    other = Larder(F2.kept.folder, [s.seed + 1])
+    check(good == d and cut is None and other.get("town-%s" % t["id"], args) is None and F2.kept.get("town-%s" % t["id"], args) == d, "half a file is none, and what belongs to another world is not taken for this one's")
     return s
 
 

@@ -33,6 +33,7 @@ import deep from './st2_deep.js';
 import room from './st2_room.js';
 
 export const KINDS = { ...line, ...sort, ...small, ...fire, ...unmake, ...drops, ...top, ...rosette, ...heads, ...hands, ...flat, ...deep, ...room };
+const BIT = 3;                  // milliseconds a frame for making what lies on the belts
 const SEE = 74, NEAR = 30, NECK = 0.78, FAR = { big: 46, grand: 74 }, DOWN = new THREE.Vector3(0, -1, 0), FWD = new THREE.Vector3(0, 0, -1), UP = new THREE.Vector3(0, 1, 0);
 const yawOf = (dx, dz) => Math.atan2(-dx, -dz), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const Q1 = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), V1 = new THREE.Vector3(), E1 = new THREE.Euler(0, 0, 0, 'YXZ'), SPH = new THREE.Sphere(), FR = new THREE.Frustum(), PM = new THREE.Matrix4();
@@ -253,7 +254,7 @@ export class PlantView {
   }
   // (r: how far each run is, as the works has it: ours is brought to that, a little at a time)
   onMv(l, runs) { for (const [k, c, t] of runs || []) { const s = this.sta.get(k), r = s && s.runs.find((q) => q.c === c); if (r) { r.sv = t; const d = t + 0.06 - r.t; r.off = Math.abs(d) > 1.5 ? 0 : d; if (Math.abs(d) > 1.5) r.t = t; } } for (const [id, s] of l) { const T = this.tok.get(id); if (!T || T.at[0] !== 'e') continue; T.vv = s > T.sv + 0.004 ? 1 : 0; T.sv = s; T.svt = 0; } }
-  _drop(T, how) { this.tok.delete(T.d.id); if (T.d.aid && this.byAid.get(T.d.aid) === T) this.byAid.delete(T.d.aid); for (const e of this.ed.values()) { const i = e.on.indexOf(T); if (i >= 0) e.on.splice(i, 1); } if (T.obj) { T.obj.free(); T.obj = null; } void how; }
+  _drop(T, how) { this.tok.delete(T.d.id); if (T.d.aid && this.byAid.get(T.d.aid) === T) this.byAid.delete(T.d.aid); for (const e of this.ed.values()) { const i = e.on.indexOf(T); if (i >= 0) e.on.splice(i, 1); } if (T.raw) { T.raw.free(); T.raw = null; } if (T.obj) { T.obj.free(); T.obj = null; } void how; }
 
   // where somebody is: [x, y, z (their feet), how tall, how wide], or null
   where(aid) { const T = this.byAid.get(aid); if (!T || !T.obj) return null; const g = T.obj.g.position; return [g.x, g.y, g.z, T.obj.h, T.obj.big ? 0.42 : T.d.k === 'cube' ? (T.d.sz || 0.5) * 0.62 : 0.3, T.obj.g.visible]; }
@@ -291,12 +292,18 @@ export class PlantView {
   }
   // everything on the belts, hooks and shelves, and whatever no machine has hold of
   _cargo(dt, c) {
-    let made = 0; const O = this._o || (this._o = {}), N = this.lines;
+    let made = 0, spent = 0; const O = this._o || (this._o = {}), N = this.lines;
     for (const T of this.tok.values()) {
       const at = T.at || ['x'], e = at[0] === 'e' ? this.ed.get(at[1]) : null; T.age += dt;
       if (e) { const go = this.speed * (this.sp[e.id] ?? 1) * (this.cutAt[e.id] !== undefined && T.x > this.cutAt[e.id] ? 0 : 1); T.svt = (T.svt || 0) + dt; const est = Math.min(e.len, T.sv + (T.vv ? e.v * Math.min(T.svt, 0.4) * go : 0)); T.x += (T.vv ? e.v * dt * go : 0); T.x += (est - T.x) * Math.min(1, dt * 4); T.x = clamp(T.x, 0, e.len); e.at(T.x, O); T.pos = T.pos || new THREE.Vector3(); T.pos.copy(O.p); } else if (at[0] === 's' || at[0] === 'b') { const s = this.sta.get(at[1]); T.pos = T.pos || new THREE.Vector3(); if (s) T.pos.set(s.p[0], s.p[1] + 1.5, s.p[2]); }
       T.dist = T.pos ? T.pos.distanceTo(c) : 99; const want = T.dist < 52 && at[0] !== 'h' && at[0] !== 'x';
-      if (!T.obj) { if (!want || !e && !(this.sta.get(at[1]) || {}).ready || made > 0 && performance.now() % 1 > 0.5 || made > 1) continue; try { T.obj = new Cargo(T.d); } catch (err) { this.fail('cargo ' + T.d.k, err); T.obj = null; T.at = ['x']; continue; } made++; T.obj.g.visible = false; this.group.add(T.obj.g); T.L = null; T.lt = 0; } else if (!want && T.dist > 60) { T.obj.free(); T.obj = null; continue; }
+      if (T.raw && (T.obj || !want || T.raw.d !== T.d)) { T.raw.free(); T.raw = null; }
+      if (!T.obj) {
+        if (!want || !e && !(this.sta.get(at[1]) || {}).ready || made > 1 || (T.raw ? spent > BIT : made > 0 && performance.now() % 1 > 0.5 || spent > BIT)) continue;
+        // (one that has been lying there as one comes nearer is made a piece at a time, so many milliseconds a frame; what has just come out of a machine in front of somebody is there at once)
+        const t1 = performance.now(); let there = false;
+        try { const R = T.raw || (T.raw = new Cargo(T.d, T.age > 1 || T.dist > 20)); while (!(there = R.more()) && spent + performance.now() - t1 < BIT); if (there) { T.obj = R; T.raw = null; } } catch (err) { this.fail('cargo ' + T.d.k, err); T.raw = T.obj = null; T.at = ['x']; continue; }
+        spent += performance.now() - t1; if (!there) continue; made++; T.obj.g.visible = false; this.group.add(T.obj.g); T.L = null; T.lt = 0; } else if (!want && T.dist > 60) { T.obj.free(); T.obj = null; continue; }
       const C = T.obj, g = C.g; if (at[0] === 'h' || at[0] === 'x') { g.visible = false; continue; } C.now = this.t;
       if ((T.lt = (T.lt || 0) - dt) <= 0) { T.lt = 0.5 + Math.random() * 0.3; const w = this.game.world; if (w) { const p = g.visible && T.L ? g.position : T.pos; const L = w.lightAt(p.x, p.y + C.h * 0.6, p.z); let s = L[0], b = L[1]; if (s + b < 3) { const L2 = w.lightAt(p.x, p.y + 1.6, p.z); s = Math.max(s, L2[0]); b = Math.max(b, L2[1], 5); } const h = this.hall; T.want = this.lit(s, b, p.x, p.z, h ? h.at(p.x, p.y + (T.ring ? 1.2 : 0.4), p.z) : 0); T.lt *= 0.4; if (!T.L) { T.L = [...T.want]; C.setLight(...T.L); } } } if (T.want && T.L && (Math.abs(T.want[0] - T.L[0]) > 0.004 || Math.abs(T.want[1] - T.L[1]) > 0.004)) { const e = 1 - Math.exp(-dt * 5); T.L[0] += (T.want[0] - T.L[0]) * e; T.L[1] += (T.want[1] - T.L[1]) * e; C.setLight(...T.L); }
       // (in a machine nobody can see from here: then neither can they see who is in it)
@@ -330,6 +337,6 @@ export class PlantView {
   tannoy() { this.voice = this.t + 5; for (const T of this.tok.values()) { const A = T.obj && T.obj.act; if (A && A.mode === 'hang' && A.hear && Math.random() < 0.88) A.hear(0.15 + Math.random() * 0.8); } }
   // (and the pans with nothing in them, on their way round)
   _pans(N, c) { const O = this._o2 || (this._o2 = {}); for (const e of this.ed.values()) { if (e.k !== 'pan' || !e.seen || e.sph.center.distanceTo(c) - e.sph.radius > 40) continue; const n = Math.floor(e.len / 2.1), off = (e.tread * U / 2.1 % 1) * 2.1; for (let i = 0; i < n; i++) { const s = i * 2.1 + off; if (s > e.len || e.on.some((T) => Math.abs(T.x - s) < 1.0)) continue; e.at(s, O); N.pan(O.p, Math.abs(O.d.x) + Math.abs(O.d.z) > 0.3 ? yawOf(O.d.x, O.d.z) : 0, e.L || DIM); } } }
-  dispose() { this.unlit(); for (const T of this.tok.values()) if (T.obj) T.obj.free(); this.tok.clear(); for (const s of this.sta.values()) s.dispose(); for (const e of this.ed.values()) e.dispose(); this.emb.free(); this.hall.dispose(); this.post.dispose(); if (this.lines) this.lines.dispose(); if (this.hum) this.hum.stop(); for (const q of HOT.uHot.value) q.w = 0; if (this.group.parent) this.group.parent.remove(this.group); }
+  dispose() { this.unlit(); for (const T of this.tok.values()) { if (T.raw) T.raw.free(); if (T.obj) T.obj.free(); } this.tok.clear(); for (const s of this.sta.values()) s.dispose(); for (const e of this.ed.values()) e.dispose(); this.emb.free(); this.hall.dispose(); this.post.dispose(); if (this.lines) this.lines.dispose(); if (this.hum) this.hum.stop(); for (const q of HOT.uHot.value) q.w = 0; if (this.group.parent) this.group.parent.remove(this.group); }
 }
 void TAU; void KIND; void PAT; void fin; void withPat; void seeded; void smooth;

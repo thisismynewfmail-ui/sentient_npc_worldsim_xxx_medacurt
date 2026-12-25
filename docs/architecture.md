@@ -12,6 +12,7 @@
 | Chunk generators | `sim/world.py` (process pool, falls back to a thread) | Generate terrain chunks; results come back through `session._chunk_q` |
 | LLM workers | `ai/llm.py` | Talk to an OpenAI-compatible endpoint; replies are posted to `session.inbox` as `_llm_reply` / `_moral` |
 | Save writer | `persist/writer.py` | Writes save files in the background (see persistence.md) |
+| Larder | `persist/larder.py` | What was worked out once about a world and comes out the same every time (the horizon), kept beside its save under a seal |
 
 Rule: any code that is not the game thread must hold `session.lock` (an `RLock`) while it reads or changes
 world state, or post a message to `session.inbox` for the game thread to handle. `App.http_get/http_post`

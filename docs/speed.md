@@ -29,6 +29,8 @@ against the plain one.
 - **Workers stand back** (`core/pools.py stand_back`): the land ahead, the far-off towns and what goes on in them are worked out in processes of
   their own while somebody plays. What goes on far away takes only what time the game's loop and the browser leave; what makes the land stands a
   little behind them (it must not wait for a language model that keeps every processor busy). Every pool's initializer sees to it.
+- **What was made once is not made again** (`persist/larder.py`): the horizon took several processes a minute or two after every start, and as long as
+  they were at it the browser drew half as many pictures. It is kept beside the save now.
 
 ## In the browser
 
@@ -50,6 +52,7 @@ against the plain one.
   town against the one with everybody in it.
 - **An android's face is painted when it is looked at** (`android/face.js seen`): until something of whoever wears it is really drawn it is only
   marked as out of date.
+- **What lies on the belts of a works is made a piece at a time** (`android/plant/view.js _cargo`), so many milliseconds a frame, as one comes nearer.
 - **Hidden groups are left alone** (`matrices.js Backstage`): thousands of joints of machines nobody can see were worked out every frame.
 - **The clouds' shadow is looked up** (`cloudfield.js CloudMap`). Every corner of every block and of every far-off house asks how much sun comes
   through the clouds; each worked it out for itself, with thirty-six hashes. Now the field is drawn once a picture into a small map, by the same

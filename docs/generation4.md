@@ -131,7 +131,9 @@ The browser holds a few chunks round the player. Beyond them it draws the land i
 
 `world/farview.py` makes the tiles and outlines, as pure functions of the generator's context, in the same processes that make the
 chunks and only while no chunk is waited for (`sim/farland.py`). A town's outline follows the town: `/api/far/base` gives every
-known town a version that changes when something is built or falls; a hidden town is not told of until it is found.
+known town a version that changes when something is built or falls; a hidden town is not told of until it is found. What has been made is put
+by in the save's folder `horizon/` (`persist/larder.py`), sealed with a digest of the game's code, of the world and of whatever the piece was made
+from, so the next start finds it and makes only what is no longer true.
 
 In the browser a small texture (`uMask`) says which chunks are drawn and which tiles are there; every fragment of the horizon asks it
 and gives way to anything finer. The chunks dissolve at their edge in a pattern of pixels (`EDGE_GLSL`, `uFarOn` in `world.js`) and the
