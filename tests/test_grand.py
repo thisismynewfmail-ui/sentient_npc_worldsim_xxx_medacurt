@@ -201,6 +201,49 @@ def desk():
     aid = c["aid"]
     op("spare", c["id"])
     check(not any(q.get("aid") == aid for q in p.c.values()), "and somebody on a rail, by name")
+    # and one a machine has hold of: not while it is at it, but the moment it has done with them
+    c = r = None
+    for _ in range(1500):
+        c = next((q for q in p.c.values() if q["k"] == "unit" and q.get("aid") and q["at"][0] == "s" and p.st[q["at"][1]]["k"] in ("assessor", "bleeder", "peeler", "oculist", "reader") and p.fast(q)), None)
+        r = c and next((x for x in p.st[c["at"][1]]["runs"] if x["c"] == c["id"] and x["dur"] - x["t"] > 1.0), None)
+        if r:
+            break
+        p.near = True
+        p.step(0.1)
+    aid, h.sent[:] = c["aid"], []
+    op("spare", c["id"])
+    said = [d for d in h.sent if d.get("a") == "let"]
+    held = any(q.get("aid") == aid for q in p.c.values()) and said and not said[-1]["now"]
+    left = r["dur"] - r["t"]
+    for _ in range(int((left + 4.0) * 10)):
+        p.near = True
+        p.step(0.1)
+        if not any(q.get("aid") == aid for q in p.c.values()):
+            break
+    n, said = h.m.person(aid), [d for d in h.sent if d.get("a") == "let" and d["now"]]
+    check(held and n is not None and n.alive and said and said[-1]["aid"] == aid, "and somebody a machine has hold of: when it has done with them (%.1f s later), and the desk is told" % left)
+    # and out of what leaves nothing of anybody: there and then, and it goes on with the others
+    st = p.st["chandelier"]
+    for _ in range(3000):
+        r = next(iter(st["runs"]), None)
+        if r and 4.0 < r["t"] < 9.0 and st.get("with") and all(p.c.get(k, {}).get("aid") for k in [r["c"]] + st["with"]):
+            break
+        if not r and len(st["hold"]) >= 3:
+            st["since"] = 999.0
+        p.near = True
+        p.step(0.1)
+    six, h.sent[:] = [r["c"]] + list(st["with"]), []
+    who = [p.c[k]["aid"] for k in six[:2]]
+    for k in six[:2]:                                                          # (the one the run goes by, and one that is only in it)
+        op("spare", k)
+    said, n = [d for d in h.sent if d.get("a") == "let"], [h.m.person(a) for a in who]
+    r2 = next(iter(st["runs"]), None)
+    check(len(said) == 2 and all(d["now"] == 2 for d in said) and all(q is not None and q.alive for q in n), "off the Chandelier, on the way down: there and then (%s)" % ", ".join(q.d["first"] for q in n if q))
+    check(len(six) < 3 or r2 is not None and r2["c"] in six[2:] and set(st["with"]) == set(six[2:]) - {r2["c"]}, "and it goes on with the others (%d of them)" % (len(six) - 2))
+    for _ in range(420):
+        p.near = True
+        p.step(0.1)
+    check(not [k for k in six[2:] if k in p.c and p.c[k]["at"][:2] == ["s", "chandelier"]], "who are not left hanging there for it")
     check(not ps_, "no switch on it does nothing but fail %s" % ps_[:3])
     check(not p.sound() and not errs(), "it is all still in order %s %s" % (p.sound()[:2], errs()[:2]))
     return T
@@ -250,6 +293,18 @@ def made():
     from sentient.world import blocks as B, kit as K
     s, m, mgr, pl, w, Tr = h.s, h.m, h.mgr, h.p, h.s.world, h.m.plants.trade
     MA = s.made
+    # a piece of it that was kept from before its plan was changed: what one walks into stands where the machines stand now, and nothing else has been touched
+    hull = {p.pl.cell(*q) for q in p.lay.solid()}
+    was = {c: w.get(*c) for c in hull}
+    p.__dict__.pop("fitted", None)
+    h.m.plants.refit(p)
+    same = all(w.get(*c) == b for c, b in was.items())
+    a, b = p.pl.cell(*sorted(p.lay.hull("boilerA"))[40]), p.pl.cell(29, -12, 40)
+    w.set(*a, 0, 0, ("androids", None))
+    w.set(*b, B.PLANT_HULL, 0, ("androids", None))
+    p.fitted.clear()
+    h.m.plants.refit(p)
+    check(same and w.get(*a) == B.PLANT_HULL and w.get(*b) == 0, "a building kept from before has its machines where they are now (%d cells)" % len(hull))
     v = Tr.store(p)
     check([r["key"] for r in v["wares"]] == list(S2.WARES) and all(r["price"] > 5 and r["words"] for r in v["wares"]) and not v["heads"] and not v["racked"] and not v["cubes"],
           "its shop sells all %d of them, and nobody's head" % len(S2.WARES))
@@ -395,12 +450,16 @@ def made():
             if a is not None:
                 from sentient.ai.townlife_actions import UseProp
                 h.sent.clear()
-                br.switch(UseProp(anchor=a), mgr)
-                t = 0
-                while t < 25 and isinstance(br.current, UseProp):
-                    h.tick(0.1)
-                    t += 0.1
-                check(any(d.get("t") == "fx" and d.get("a") == ("organ" if kind == "throat_organ" else "mumble") for d in h.sent), "... and it is used in that house from then on")
+                used = lambda k: any(d.get("t") == "fx" and d.get("a") == ("organ" if k == "throat_organ" else "mumble") for d in h.sent)        # noqa: E731
+                for _ in range(3):                                             # (something else may come first: somebody at the door, a noise)
+                    br.switch(UseProp(anchor=a), mgr)
+                    t = 0
+                    while t < 25 and isinstance(br.current, UseProp):
+                        h.tick(0.1)
+                        t += 0.1
+                    if used(kind):
+                        break
+                check(used(kind), "... and it is used in that house from then on")
     check(M.KEEP and not errs(), "nothing went wrong %s" % errs()[:2])
     return T
 

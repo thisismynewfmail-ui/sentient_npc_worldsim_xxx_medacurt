@@ -173,6 +173,32 @@ class Plants:
         self._full |= {k for k, p in self.all.items() if p.near}
 
     # ------------------------------------------------------------------ time
+    def refit(self, p):
+        """A piece of the building that has been kept from before its plan was last changed (somebody had put something there): what one cannot see in it is
+        laid again, where the machines are now.  Once for every piece."""
+        w, done = self.s.world, p.__dict__.setdefault("fitted", set())
+        a, b = p.pl.cell(0, 0, 0), p.pl.cell(p.lay.w - 1, 0, p.lay.d - 1)
+        for cx in range(min(a[0], b[0]) >> 4, (max(a[0], b[0]) >> 4) + 1):
+            for cz in range(min(a[2], b[2]) >> 4, (max(a[2], b[2]) >> 4) + 1):
+                c = None if (cx, cz) in done else w.get_chunk(cx, cz)
+                if c is None:
+                    continue
+                done.add((cx, cz))
+                if not c.touched:
+                    continue
+                if not hasattr(p, "solid_"):
+                    p.solid_ = {}
+                    for q in p.lay.solid():
+                        x, y, z = p.pl.cell(*q)
+                        p.solid_.setdefault((x >> 4, z >> 4), set()).add((x, y, z))
+                want, y0, y1 = p.solid_.get((cx, cz), ()), p.pl.cell(0, min(q[0] for q in CT.LEVELS), 0)[1], p.pl.cell(0, max(q[0] for q in CT.LEVELS), 0)[1] + 13
+                there = {((cx << 4) + lx, y, (cz << 4) + lz) for lx in range(16) for lz in range(16) for y in range(y0, y1) if c.get(lx, y, lz) == B.PLANT_HULL}
+                for x, y, z in there - set(want):
+                    w.set(x, y, z, 0, 0, F.CAUSE)
+                for x, y, z in set(want) - there:
+                    if w.get(x, y, z) == 0:
+                        w.set(x, y, z, B.PLANT_HULL, 0, F.CAUSE)
+
     def step(self, dt):
         pl = self.s.player.pos
         self.t_find = getattr(self, "t_find", 2.0) - dt
@@ -187,6 +213,8 @@ class Plants:
                 d = math.hypot(pl[0] - x, pl[2] - z)
                 was = p.near
                 p.near = d < (FAR if was else NEAR)
+                if p.near and p.lay.name == "grand":
+                    self.refit(p)
                 if p.near and not was:
                     p.said = []
                     self._full.add(k)

@@ -68,7 +68,7 @@ HULL.update({
     "dock": _posts(9, 13, 6) + [(2, 0, 3, 6, 0, 11)],
     "assize": [],
     "bay": [(0, 0, 0, 0, 1, 4), (5, 0, 0, 5, 1, 0), (5, 0, 4, 5, 1, 4), (1, 0, 0, 4, 1, 0), (1, 0, 4, 4, 1, 4)],
-    "console": [(0, 0, 1, 6, 0, 2), (0, 0, 0, 0, 0, 0), (6, 0, 0, 6, 0, 0)],
+    "console": [(0, 0, 1, 6, 0, 2), (0, 0, 0, 0, 0, 0), (6, 0, 0, 6, 0, 0), (0, 1, 1, 6, 1, 1)],      # (its glasses too: that is what one looks at, and takes hold of)
 })
 PORTS.update({
     "wheel": {"r0": (0, HR, -3.0), "a": (-3.0, HR, 0), "b": (0, HR, 3.0), "c": (3.0, HR, 0)},
@@ -142,6 +142,25 @@ class Grand(Layout):
     # ---- its floors
     def levels(self):
         return sorted({q[4] for q in self.floors})
+
+    def solid(self):
+        """Every cell that nobody walks through for the sake of a machine: their hulls, the mouths behind the scales, what goes straight up in a casing
+        (arch4/reclaim2.py solids lays them)."""
+        out = set()
+        for sid, s in self.st.items():
+            out |= self.hull(sid)
+            if s["k"] == "scale":
+                x0 = int(s["x"]) - 2
+                out |= {(x, h, 13) for x in range(x0, x0 + 4) for h in range(4)}
+        for e in self.ed.values():
+            if e["k"] in ("pan", "lift"):
+                s = 0.0
+                while s <= e["len"]:
+                    (x, h, z), d = LY.along(e["pts"], s)
+                    if abs(d[1]) > 0.8:
+                        out.add((int(math.floor(x)), int(math.floor(h)), int(math.floor(z))))
+                    s += 0.4
+        return out
 
     def holes(self, h):
         """The cells of the floor at h that something goes through: whatever hangs, lies, falls or climbs there, and what stands on the floor
@@ -285,8 +304,9 @@ def _strip(L):
     L.link("RG", "tube", "turnC", "t1", [(20.4, 31.2, 33.0), (20.4, 31.2, 30.4), (13.0, 30.6, 30.4), (11.6, 29.8, 30.4), (9.4, 29.8, 30.4), (8.0, 31.2, 30.4), (2.5, 31.2, 30.6), (2.5, -4.0, 30.6), (9.0, -4.0, 31.0), (18.0, -4.4, 38.0), (21.6, -5.4, 39.5), (24.5, -6.0, 39.5)], split=["rgA", "rgB"])
     for n, x in (("A", 6), ("B", 15)):
         L.link("rg" + n.lower(), "tube", "turn" + n, "t1", [(x - 3.4, 31.2, 33.0), (x - 3.4, 31.2, 30.6)], join="RG")
-    L.way("rgA", "tube", [(24.5, -6.0, 39.5), L.port("boilerA", "rg")], b="boilerA", port="rg")
-    L.way("rgB", "tube", [(24.5, -6.0, 39.5), L.port("boilerB", "rg")], b="boilerB", port="rg")
+    # (round the front of them: they look at the pots, and whoever stands there looks at them)
+    L.way("rgA", "tube", [(24.5, -6.0, 39.5), (27.0, -6.0, 39.5), (27.8, -6.1, 38.6), (27.7, -6.4, 37.3), L.port("boilerA", "rg")], b="boilerA", port="rg")
+    L.way("rgB", "tube", [(24.5, -6.0, 39.5), (27.0, -6.0, 39.5), (27.8, -6.1, 40.4), (27.7, -6.4, 41.7), L.port("boilerB", "rg")], b="boilerB", port="rg")
     for i, x in enumerate((34, 42, 59, 67)):
         L.s("blue" + "ABCD"[i], "tank", x, 70, h=T_)
 
@@ -531,8 +551,8 @@ def _under(L):
 
 def _power(L):
     """What burns, breathes and turns down there, so that the rest of it can."""
-    L.s("boilerA", "boiler", 24.5, 36.5, f=2, h=F)
-    L.s("boilerB", "boiler", 24.5, 42.5, f=0, h=F)
+    L.s("boilerA", "boiler", 24.5, 36.5, f=1, h=F)
+    L.s("boilerB", "boiler", 24.5, 42.5, f=1, h=F)
     L.s("lungsA", "lungs", 87.5, 40.5, f=2, h=F)
     L.s("lungsB", "lungs", 87.5, 46.5, f=2, h=F)
     L.s("dynamoA", "dynamo", 77.5, 40, f=1, h=F)
@@ -656,6 +676,8 @@ def _places(L):
                     continue
                 lx, lz = LY.turn((x + 0.5 - s["x"], z + 0.5 - s["z"]), -s["f"])
                 v = out * 2.0 + abs(lz) * 0.7 + (0.0 if lx > 0 else 1.2) + (2.0 if lz > d / 2.0 else 0.0)
+                if k == "boiler":                                             # (whoever feeds it stands before its mouth, and a little to the side)
+                    v = abs(lz + 4.0) + abs(lx - 1.0) * 0.6
                 if best is None or v < best[0]:
                     best = (v, x, z)
         if best:

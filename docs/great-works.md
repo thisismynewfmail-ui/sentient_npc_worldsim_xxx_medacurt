@@ -31,13 +31,17 @@ on its walls and on its faces.
 | `plant/fancy.py` | people who come in for one of the eight, and where they put it at home |
 | `sentient/sim/made.py` | what the eight do, out in the world |
 | `sentient/build/arch4/reclaim2.py` | the building round it |
-| `web/js/android/plant/st2_*.js` | the thirty-one machines: `top` (roof), `hands`, `room` (the middle floors), `press`, `deep` (the fire) |
+| `web/js/android/plant/st2_*.js` | the thirty-one machines: `top` (the roof, faces, tanks), `rosette`, `heads` (voices, the choir, the Quorum Press), `hands` (cords, legs, the Crank Shop), `flat` (spreading, rolling, firing, packing), `room` (the Assize, the desk, the waking room), `deep` (the skips, the well, the Chandelier, the bay, the engine room, the dock) |
+| `web/js/android/plant/busy.js` | what machines have in common that never stands still: a hand on a dial, a steam engine with its governor, rakes, rods of carbon, weights |
 | `web/js/android/plant/desk*.js` | the desk: `desk.js` the window, `desk_eye.js` its lens, `desk_plan.js` the tower of four floors, `desk_words.js` |
 | `web/js/android/frames3.js`, `errand_heads.js` | the bodies of the twelve |
 | `web/js/kit/made.js`, `folk/hats.js`, `folk/wear.js` | the eight: six that stand or hang, a face and a breastplate on a body |
 
 Two of its own Sinew Hoists hang down either side of the shaft, from the roof to the fire (`Descent.ROPES`; there is a lit square in each floor before them): step on and be hauled, the way one is
 looking, up for the jump key, down for crouching; one lets go only where there is a floor (`player.js` `_hauled`). Those who work there climb them too.
+
+When the plan is changed, a world that has one keeps up: pieces of the building nobody has touched are made anew, and in those somebody has (a block set down, a door left open) the unseen blocks of
+the machines are laid again where the machines are now (`Plants.refit`, from `Descent.solid`).
 
 An edge that ends on another waits for a gap; after six seconds the other one is asked for it (`Plant.give`). Steam from the boilers drives the presses and the hammers (`force`): stop them and
 everything goes slowly.
@@ -76,7 +80,9 @@ Recruiting Bench, out of what has come in, and gets up from it as somebody: it i
 
 In the pod in the middle of the shaft (door from the bridge, floor M): use the console. **1-4, 0** the four floors and the tower; **Tab** the next page (machine, window, making, them, us, the book);
 **arrows** the next machine; **Space** stop it, or go; **H** by hand, **G** one step; **F** follow whoever is in it, **E** out of their eyes; **T** the loudspeaker. On a machine: how fast, which of its ways,
-what it can be told to do now (`WAYS`, `NOW`), let go of what is in it. On somebody: who they are and what they think, what is to become of them (`fate`), let them down there and then. On everybody:
+what it can be told to do now (`WAYS`, `NOW`), let go of what is in it. On somebody: who they are and what they think, what is to become of them (`fate`), let them down: there and then if they hang on a rail or lie on a belt; when it has
+done with them, if a machine has hold of them; and out of what would leave nothing of them (`control.ENDS`: the Chandelier, the press, the pot) in the middle of it, while it goes on with the others. The
+lens then finds them on their own feet. On everybody:
 belts, shares, orders, how many come in, a whole floor off. The staff notice.
 
 ## Looking at it
