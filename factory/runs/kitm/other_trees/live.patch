@@ -1,6 +1,6 @@
 # worktree live on c35c8e15306de1d75c117a0d11cf9d990c2ab414
 diff --git a/tests/test_hollow_factory_client.py b/tests/test_hollow_factory_client.py
-index 1c800f9f..d71b5d9d 100644
+index 1c800f9f7..d71b5d9de 100644
 --- a/tests/test_hollow_factory_client.py
 +++ b/tests/test_hollow_factory_client.py
 @@ -64,8 +64,9 @@ def check(ok, what):

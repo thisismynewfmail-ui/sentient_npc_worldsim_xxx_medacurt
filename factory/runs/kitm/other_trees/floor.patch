@@ -1,6 +1,6 @@
 # worktree floor on 28fa8e7febbbe5927704358356a3d7d5e6269b9b
 diff --git a/sentient/hollow/dev_cradle.py b/sentient/hollow/dev_cradle.py
-index 178ad42c..b6a59b93 100644
+index 178ad42ce..b6a59b930 100644
 --- a/sentient/hollow/dev_cradle.py
 +++ b/sentient/hollow/dev_cradle.py
 @@ -11,12 +11,15 @@ form over dtc / GAME_HOUR, so one background step of a game day lands where 1200
@@ -315,7 +315,7 @@ index 178ad42c..b6a59b93 100644
  
      # -- the cradle itself -------------------------------------------------------------------------------------------
 diff --git a/sentient/hollow/devices.py b/sentient/hollow/devices.py
-index 1dd8b6bb..fff4d956 100644
+index 1dd8b6bb6..fff4d956a 100644
 --- a/sentient/hollow/devices.py
 +++ b/sentient/hollow/devices.py
 @@ -29,7 +29,11 @@ verb reaches a kind only if the kind declared it in a safe class - never one nam
@@ -1476,7 +1476,7 @@ index 1dd8b6bb..fff4d956 100644
              for nid in list(self.held):
                  if nid not in self.s.npcs.active:
 diff --git a/sentient/hollow/kindspec.py b/sentient/hollow/kindspec.py
-index c789ccb0..c09c7d2d 100644
+index c789ccb01..c09c7d2d8 100644
 --- a/sentient/hollow/kindspec.py
 +++ b/sentient/hollow/kindspec.py
 @@ -19,7 +19,9 @@ proves they agree), so a test, a tool or the browser harness can load it without
@@ -1662,7 +1662,7 @@ index c789ccb0..c09c7d2d 100644
  
 diff --git a/tests/test_hollow_floor2.py b/tests/test_hollow_floor2.py
 new file mode 100644
-index 00000000..e9215cdd
+index 000000000..e9215cdd1
 --- /dev/null
 +++ b/tests/test_hollow_floor2.py
 @@ -0,0 +1,2635 @@
