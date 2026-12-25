@@ -1,6 +1,6 @@
 {
  "tool": "hollow_devices_gallery",
- "when": "2026-12-24T23:45:29.313Z",
+ "when": "2026-12-24T23:56:38.443Z",
  "size": [
   512,
   384
@@ -90,9 +90,9 @@
     }
    ],
    "pixels": {
-    "coverage": 0.0369,
-    "hue": 58,
-    "n": 7257,
+    "coverage": 0.0394,
+    "hue": 59,
+    "n": 7748,
     "declared": null,
     "glow": "#5dff8a",
     "hueDiff": null,
@@ -145,10 +145,10 @@
    },
    "deviceErrors": [],
    "firstBuild": {
-    "ms": 187.5,
+    "ms": 234.7,
     "withKg": true
    },
-   "mergeMs": 141.5,
+   "mergeMs": 188,
    "gates": [
     {
      "ok": true,
@@ -168,11 +168,11 @@
     },
     {
      "ok": true,
-     "what": "drawn: 3.69 % of its night cell changes (> 0.5 %)"
+     "what": "drawn: 3.94 % of its night cell changes (> 0.5 %)"
     },
     {
      "ok": true,
-     "what": "glow hue 58 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+     "what": "glow hue 59 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
     },
     {
      "ok": true,
@@ -192,7 +192,7 @@
     },
     {
      "ok": true,
-     "what": "first build 187.5 ms (with its geometry merge); merges 141.5 ms"
+     "what": "first build 234.7 ms (with its geometry merge); merges 188.0 ms"
     }
    ]
   }
@@ -203,9 +203,9 @@
  "together": {
   "kinds": 1,
   "built": 1,
-  "updateMs": 0.054,
+  "updateMs": 0.083,
   "updateP95": 0.2,
-  "frameMs": 0.063,
+  "frameMs": 0.089,
   "crowdFigures": 1,
   "draws": 7,
   "tris": 5316,
@@ -251,6 +251,6 @@
   "notes": [],
   "hub": true,
   "chores": true,
-  "seconds": 7
+  "seconds": 8
  }
 }

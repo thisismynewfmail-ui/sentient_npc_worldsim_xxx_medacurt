@@ -63,3 +63,14 @@ Settled by factory-next since: U-E and the rack of haem, `--world`, economy._fai
 - same file, U5 "the ledger counts 0.0000 made, and 0.0000 came home": the haem bank is rounded to four places a beat while `tally` adds up unrounded, a residue of about 1.7e-5 a game hour against made 0 (everything stands in the
   rack). Reproduction: probes/u5.py. Fix: an absolute tolerance of 1e-3.
 - `test_hollow_ground.py --days`, seed 3: factory-next alone is red too. With the Orrery live the lowest bank is 0.05 (archive; 0.50 without), 0.45 (harvest; 0.6 or more without), 0.35 (labor; 0.57 without). Cause not traced.
+
+## Repair round 3 (factory-next 3076f61c)
+- **BOUNDARY, for the coordinator and the owner: main's new people (web/js/folk/) look very young.** Large square heads, big low eyes and a short, slight trunk: a woman of 41 and 1.92 m still reads young, and a small one with twin tails
+  reads as a child, though her record says 28. In a town that is a style; held in a machine of the Hollow it breaks the sense of dark.md section 2 rule 3, whatever the age in the data. It touches every machine that holds somebody, not this one alone, and no kind's
+  file can cure it. Proposal: held people get visibly adult measures (smaller head, longer trunk, an adult face), or the Hollow keeps person.js's older figure, before anything with the new figure is shown or shipped. Seen in out/d4-orrery/r5/states/orrery.png.
+- **A skirt leaves her legs bare in every machine that leans her past 0.5 rad** (web/js/person.js, `turned = ... Math.abs(ht.rx) > 0.5`: then `lap` is off and the cloth falls away under her legs; dark.md section 2 rule 2). Orrery cured by leaning 0.47 at most. `recline: 0.52` stands in pose_mindseye.js and
+  pose_orchard.js; any kind that sends `hold.rc` over 0.5 is the same. Fix: `turned` only from about 0.9 for a seated pose, or no lean over 0.5.
+- `tools/hollow_devices_gallery.mjs:248` and `runs/devkit/demo/look/_device.mjs:23` still have H = 128 (the world is 192 high): every sheet shows no machine at all, and the tool exits 0. Fix: H = 192. The gallery also never imports `/js/folk/index.js`, so it draws people the game no longer draws.
+  `runs/devkit/demo/look/_mods.py` copies only web/js and hollow: person.js needs weapons, kit, fauna, folk, android too. Working copies: runs/d4-orrery/tools/ (game_gallery.mjs, state_gallery.mjs).
+- `tests/test_hollow_people.py`, FIT_JS never imports `./folk/index.mjs`: the fit is measured on the old figure. runs/d4-orrery/tools/folkfit.py measures the game's (model._boxes, the drapes' triangles). drover, lexicon, inmost, murmur and ganglion are red there on factory-next itself.
+- same suite, "the crowd's figure within 2 cm of the live woman": 13 to 37 cm off for every kind on factory-next alone; the crowd still has the old figure's measures.

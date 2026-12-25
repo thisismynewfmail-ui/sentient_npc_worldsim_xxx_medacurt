@@ -1,0 +1,2 @@
+- The couch's back stands 17 to 22 cm behind the new figure's shoulders (her long hair lies there); nearer, it touches the older figure the suite measures. To be closed once the suite measures the game's people.
+- The older figure at 1.92 m, broad, in panic: her hand 10.2 cm into a lap rib (0.10 allowed), in the finer sweep of folkfit.py only.

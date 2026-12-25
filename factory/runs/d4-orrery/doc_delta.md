@@ -1,5 +1,5 @@
 # Doc delta of WP-D4.1 `orrery`
-docs/hollow.md: in the list of device kinds, the Haem Orrery is live (block 497, deck 2, the Sanguine Hall, one place): see docs/hollow-kinds/orrery.md.
+docs/hollow.md: in the list of device kinds, the Haem Orrery is live (block 575, deck 2, the Sanguine Hall, one place): see docs/hollow-kinds/orrery.md.
 
 Against the plan's text:
 - `tilt` is the couch's lean (1.0 while drawing, 0.4 while the bowl runs home, 0 empty); `fl` counts whole flasks on the rack, 0 to 3.

@@ -1,0 +1,167 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-24T23:56:47.703Z",
+ "size": [
+  480,
+  400
+ ],
+ "kinds": {
+  "orrery": {
+   "label": "Haem Orrery",
+   "live": true,
+   "kind": "orrery",
+   "tier": "standard",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 9,
+    "drawsFar": 4,
+    "tris": 14000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 48,
+    "any": 72,
+    "free": 80,
+    "imp": 120,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "skirt 1.7 m tilt 1, three quarters",
+     "bad": false
+    },
+    {
+     "label": "skirt 1.7 m tilt 1, her right",
+     "bad": false
+    },
+    {
+     "label": "skirt 1.7 m tilt 1, her left",
+     "bad": false
+    },
+    {
+     "label": "skirt 1.7 m tilt 1, behind",
+     "bad": false
+    },
+    {
+     "label": "skirt 1.78 m tilt 0, three quarters",
+     "bad": false
+    },
+    {
+     "label": "skirt 1.78 m tilt 0, her right",
+     "bad": false
+    },
+    {
+     "label": "skirt 1.78 m tilt 0, her left",
+     "bad": false
+    },
+    {
+     "label": "skirt 1.78 m tilt 0, behind",
+     "bad": false
+    },
+    {
+     "label": "dress 1.92 m tilt 1, three quarters",
+     "bad": false
+    },
+    {
+     "label": "dress 1.92 m tilt 1, her right",
+     "bad": false
+    },
+    {
+     "label": "dress 1.92 m tilt 1, her left",
+     "bad": false
+    },
+    {
+     "label": "dress 1.92 m tilt 1, behind",
+     "bad": false
+    },
+    {
+     "label": "own 1.67 m tilt 1, three quarters",
+     "bad": false
+    },
+    {
+     "label": "own 1.67 m tilt 1, her right",
+     "bad": false
+    },
+    {
+     "label": "own 1.67 m tilt 1, her left",
+     "bad": false
+    },
+    {
+     "label": "own 1.67 m tilt 1, behind",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.11,
+  "updateP95": 0.2,
+  "frameMs": 0.125,
+  "crowdFigures": 1,
+  "draws": 7,
+  "tris": 5316,
+  "programs": 40
+ },
+ "layouts": {
+  "orrery.png": {
+   "cols": 4,
+   "rows": 4,
+   "cw": 480,
+   "ch": 400,
+   "labels": [
+    "skirt 1.7 m tilt 1, three quarters",
+    "skirt 1.7 m tilt 1, her right",
+    "skirt 1.7 m tilt 1, her left",
+    "skirt 1.7 m tilt 1, behind",
+    "skirt 1.78 m tilt 0, three quarters",
+    "skirt 1.78 m tilt 0, her right",
+    "skirt 1.78 m tilt 0, her left",
+    "skirt 1.78 m tilt 0, behind",
+    "dress 1.92 m tilt 1, three quarters",
+    "dress 1.92 m tilt 1, her right",
+    "dress 1.92 m tilt 1, her left",
+    "dress 1.92 m tilt 1, behind",
+    "own 1.67 m tilt 1, three quarters",
+    "own 1.67 m tilt 1, her right",
+    "own 1.67 m tilt 1, her left",
+    "own 1.67 m tilt 1, behind"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 480,
+   "ch": 400,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 40,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 11
+ }
+}

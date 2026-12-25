@@ -1,6 +1,6 @@
 # The devices gallery: review
 
-Made 2026-12-24T23:45:29.313Z on `?` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-orrery/r5/device`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
+Made 2026-12-24T23:56:38.443Z on `?` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-orrery/r5/device`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
 
 ## The content gate (every sheet, every cell)
 
@@ -24,13 +24,13 @@ Automatic gates:
 - PASS far (L1, tier 1): 4 draws <= 4
 - PASS far triangles 4686 <= 40 % of near 13978
 - PASS static vertices 6483 <= 20000, far 3057 <= 6000
-- PASS drawn: 3.69 % of its night cell changes (> 0.5 %)
-- PASS glow hue 58 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)
+- PASS drawn: 3.94 % of its night cell changes (> 0.5 %)
+- PASS glow hue 59 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)
 - PASS the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25
 - PASS stand-ins: 1 crowd figures for 1 occupied places
 - PASS occupants posed by their kind's hold (orrery/endure)
 - PASS no device errors (none)
-- PASS first build 187.5 ms (with its geometry merge); merges 141.5 ms
+- PASS first build 234.7 ms (with its geometry merge); merges 188.0 ms
 
 ### The look
 
