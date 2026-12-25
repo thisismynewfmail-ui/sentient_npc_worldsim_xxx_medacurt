@@ -1,0 +1,9 @@
+d3-shelfward test_hollow_kind rc=0 109s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234904_23267_test_hollow_kind.log
+d3-shelfward test_hollow_kind rc=0 118s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235054_25560_test_hollow_kind.log
+d3-shelfward test_hollow_kind rc=0 52s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235252_26478_test_hollow_kind.log
+d3-shelfward test_hollow_kind rc=1 21s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235344_27092_test_hollow_kind.log
+d3-shelfward test_hollow_lines rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235406_27431_test_hollow_lines.log
+d3-shelfward test_hollow_words rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235407_27487_test_hollow_words.log
+d3-shelfward test_hollow_minds2 rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235420_27621_test_hollow_minds2.log
+d3-shelfward test_hollow_captive_mind rc=0 11s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235425_27686_test_hollow_captive_mind.log
+DONE

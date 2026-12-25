@@ -1,3 +1,8 @@
 d3-shelfward test_hollow_panel rc=0 86s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234252_14273_test_hollow_panel.log
 d3-shelfward test_hollow_chores rc=1 51s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234434_17677_test_hollow_chores.log
 d3-shelfward test_hollow_framework2 rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234624_20477_test_hollow_framework2.log
+d3-shelfward test_hollow_creative rc=0 372s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234632_20673_test_hollow_creative.log
+d3-shelfward test_hollow_kept rc=0 39s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235244_26338_test_hollow_kept.log
+d3-shelfward test_hollow_economy rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235323_26821_test_hollow_economy.log
+d3-shelfward test_hollow_body_devices rc=0 150s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/235330_26929_test_hollow_body_devices.log
+DONE

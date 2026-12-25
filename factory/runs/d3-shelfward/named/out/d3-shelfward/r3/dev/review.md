@@ -1,6 +1,6 @@
 # The devices gallery: review
 
-Made 2026-12-24T23:44:46.920Z on `?` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward/r3/dev`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
+Made 2026-12-24T23:57:38.924Z on `?` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d3-shelfward/r3/dev`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
 
 ## The content gate (every sheet, every cell)
 
@@ -24,13 +24,13 @@ Automatic gates:
 - PASS far (L1, tier 1): 2 draws <= 4
 - PASS far triangles 1680 <= 40 % of near 7928
 - PASS static vertices 4537 <= 20000, far 1198 <= 6000
-- PASS drawn: 17.08 % of its night cell changes (> 0.5 %)
-- PASS glow hue 120 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)
+- PASS drawn: 16.45 % of its night cell changes (> 0.5 %)
+- PASS glow hue 102 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)
 - PASS the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25
 - PASS stand-ins: 10 crowd figures for 10 occupied places
 - PASS occupants posed by their kind's hold (shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch, shelfward/watch)
 - PASS no device errors (none)
-- PASS first build 682.9 ms (with its geometry merge); merges 648.4 ms
+- PASS first build 190.3 ms (with its geometry merge); merges 181.0 ms
 
 ### The look
 

@@ -1,0 +1,7 @@
+d3-shelfward test_hollow_standins rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratch
+d3-shelfward test_hollow_devices rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchp
+d3-shelfward run rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/
+d3-shelfward check_pose rc=0 16s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/facto
+d3-shelfward check_fit rc=1 87s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factor
+d3-shelfward test_hollow_shaders rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchp
+DONE

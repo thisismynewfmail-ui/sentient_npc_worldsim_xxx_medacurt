@@ -4,3 +4,5 @@ d3-shelfward test_hollow_standins rc=0 16s fails=0 log=/tmp/claude-0/s/700943689
 d3-shelfward test_hollow_shaders rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234347_16373_test_hollow_shaders.log
 d3-shelfward run rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234354_16626_run.log
 d3-shelfward check_mind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234529_18941_check_mind.log
+d3-shelfward test_hollow_people rc=1 314s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d3-shelfward/logs/234534_19111_test_hollow_people.log
+DONE

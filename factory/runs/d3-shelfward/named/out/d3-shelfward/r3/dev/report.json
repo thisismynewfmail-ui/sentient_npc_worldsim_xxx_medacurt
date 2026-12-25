@@ -1,6 +1,6 @@
 {
  "tool": "hollow_devices_gallery",
- "when": "2026-12-24T23:44:46.920Z",
+ "when": "2026-12-24T23:57:38.924Z",
  "size": [
   512,
   384
@@ -153,9 +153,9 @@
     }
    ],
    "pixels": {
-    "coverage": 0.1708,
-    "hue": 120,
-    "n": 33590,
+    "coverage": 0.1645,
+    "hue": 102,
+    "n": 32336,
     "declared": null,
     "glow": "#5dff8a",
     "hueDiff": null,
@@ -217,10 +217,10 @@
    },
    "deviceErrors": [],
    "firstBuild": {
-    "ms": 682.9,
+    "ms": 190.3,
     "withKg": true
    },
-   "mergeMs": 648.4,
+   "mergeMs": 181,
    "gates": [
     {
      "ok": true,
@@ -240,11 +240,11 @@
     },
     {
      "ok": true,
-     "what": "drawn: 17.08 % of its night cell changes (> 0.5 %)"
+     "what": "drawn: 16.45 % of its night cell changes (> 0.5 %)"
     },
     {
      "ok": true,
-     "what": "glow hue 120 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+     "what": "glow hue 102 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
     },
     {
      "ok": true,
@@ -264,7 +264,7 @@
     },
     {
      "ok": true,
-     "what": "first build 682.9 ms (with its geometry merge); merges 648.4 ms"
+     "what": "first build 190.3 ms (with its geometry merge); merges 181.0 ms"
     }
    ]
   }
@@ -472,7 +472,7 @@
    "kind": null,
    "device": null,
    "peak": 0.8,
-   "changed": 0.0125,
+   "changed": 0.011,
    "baseline": 0,
    "drawn": true,
    "error": null
@@ -522,7 +522,7 @@
    "kind": "cocoon",
    "device": true,
    "peak": 0.4,
-   "changed": 0.0034,
+   "changed": 0.0036,
    "baseline": 0,
    "drawn": true,
    "error": null
@@ -541,13 +541,13 @@
  "together": {
   "kinds": 1,
   "built": 1,
-  "updateMs": 0.198,
-  "updateP95": 0.3,
-  "frameMs": 0.201,
+  "updateMs": 0.058,
+  "updateP95": 0.1,
+  "frameMs": 0.064,
   "crowdFigures": 10,
   "draws": 11,
   "tris": 20180,
-  "programs": 46
+  "programs": 47
  },
  "layouts": {
   "shelfward.png": {
@@ -618,7 +618,7 @@
   }
  },
  "summary": {
-  "programs": 62,
+  "programs": 63,
   "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
   "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
   "shaderErrors": [],
@@ -626,6 +626,6 @@
   "notes": [],
   "hub": true,
   "chores": true,
-  "seconds": 36
+  "seconds": 26
  }
 }
