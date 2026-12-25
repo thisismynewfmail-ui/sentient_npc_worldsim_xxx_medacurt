@@ -15,3 +15,11 @@
 # For perception (whoever wires sight in the halls)
 
 `dev_vigil.light_at(H, pos)` gives how bright the hive's Vigils make a place (0..1, falling one level a block); perception reads only block light today, so a dark junction is not yet darker to an eye.
+
+# Added in repair round 2 (Dec 24-25): shared tools the last factory-next left behind (every kind meets them)
+
+12. **`tools/hollow_devices_gallery.mjs` renders nothing**: line 248 `const H = 128`; the world is 192 blocks high now (web/js/shapes.js WORLD_H), so `devAt` is null and every sheet dies with "Cannot read properties of null (reading 'vis')". Fix: `const H = 192` (tried in a copy: the vigil's sheet renders). 
+13. **Handbook tools, same cause**: `runs/devkit/demo/client/check.mjs` and `runs/devkit/demo/look/_device.mjs` (`H = 128` -> 192).
+14. **Handbook tools copy only `js/` and `js/hollow/`**, but the client now imports `js/kit/`, `js/weapons/`, `js/folk/`: "Cannot find module .../js/kit/paint.js". Fix: `demo/client/run.py start()`: glob `js/**/*.js` recursively; `demo/look/_mods.py copy()`: walk web/js, and let the import pattern take any folder (`(?:[a-z_0-9]+/)*`).
+15. `test_hollow_plan_msg` still uses the vigil as "a kind with no device" (see 4).
+16. For the clients of `panel_math.timingGlow` / `timingPhase`: called every frame they make boxed numbers (about 60 bytes a frame). `kind_vigil.js` lays the curve out once in a Float32Array (BEAT, clueStep). Same for `x.rotation.y = ...` each frame: write `quaternion._y/_w`.
