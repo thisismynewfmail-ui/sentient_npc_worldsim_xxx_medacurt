@@ -31,3 +31,17 @@
 - Out of the world a failing body (`sm.failing`) was still drawn from here; nothing in the framework stops it. The other kinds that draw in `bg` should be asked the same.
 ## chores (transport)
 - `KIND.out` is given (the rack's middle). No `in`: it eats only ichor, by its own feed.
+
+# Last round (factory-next 3076f61c)
+## tools/hollow_devices_gallery.mjs, line 248 (every kind; the gates of every device gallery are red, or its pictures empty)
+- `const H = 128` : the world is 192 high (chunk.H). The stand lies outside the chunk's rows, no device is built, every cell shows the bare carpet ("drawn: 0.00 %", "0 crowd figures"). Seen on tally and murmur too. Repair: 192 there; with it all gates pass.
+## F/runs/devkit/demo (look/_mods.py, look/_device.mjs line 23, client/check.mjs line 28, client/run.py `start`)
+- The same 128, and the copies leave out web/js/weapons, android, kit: `ERR_MODULE_NOT_FOUND`. Repair: 192, and copy the folders along (`glob("**/*.js", recursive=True)` in run.py).
+## tests/test_hollow_kind.py, player_after() (wp31r)
+- `base = min(track, key=|t|)` takes the nearest whole step: after an act that costs 0.01 s the bed stands at 12.51 s and is compared with 13.0 s. An open wound closes 0.0265 in that half second, so "at its stop, body.bleeding > 0, after the player's
+  withdraw: 0.2232, 0.1967 without it" is red for any kind that stops at body.bleeding. Without the act it is 0.2232 at 12.5 s as well. Repair (tried on a copy, U-S 19 of 19): interpolate the track at t.now - t0 between the step before and the step after.
+## tests/test_hollow_chores.py, line 104 (every kind with service rows)
+- `const V = () => new THREE.Vector3()` drops its arguments, but the service rows are judged with `V(0.5 + x, 40 + y, 0.5 + z)`: every named point is taken as (0, 0, 0). "never inside the space she occupies" can never fail, and the units are stood round the
+  cell's corner. One of those stands is exactly 0.5 m from a woman at a seat at the origin, so it counts in some runs and not in others: spinneret "restart 0.106 m" red in 2 runs of 5, by chance. Repair (tried on a copy, 3 runs):
+  `const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)`. The spinneret's points then keep every hand 0.66 m and more from her; no other line of the suite changes.
+- Red on factory-next 3076f61c itself: ganglion `tend` 1.622 m; the skirts in the Hush Cradle.

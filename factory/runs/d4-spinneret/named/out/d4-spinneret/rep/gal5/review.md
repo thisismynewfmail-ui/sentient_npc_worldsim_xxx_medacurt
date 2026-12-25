@@ -1,6 +1,6 @@
 # The devices gallery: review
 
-Made 2026-12-24T23:47:02.313Z on `87bbcb7d` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-spinneret/rep/gal5`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
+Made 2026-12-24T23:50:59.690Z on `79c85fa7` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d4-spinneret/rep/gal5`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
 
 ## The content gate (every sheet, every cell)
 
@@ -20,17 +20,17 @@ Pictures: `spinneret.png`, `rows_spinneret.png`, `panel_spinneret.png`, `panel_s
 
 Automatic gates:
 
-- FAIL near (L0, occupied, in its batch): 6 draws <= 9, 14008 tris <= 14000 (alone: 6 draws, 5498 tris)
+- PASS near (L0, occupied, in its batch): 5 draws <= 9, 13948 tris <= 14000 (alone: 5 draws, 5438 tris)
 - PASS far (L1, tier 1): 2 draws <= 4
-- PASS far triangles 5388 <= 40 % of near 14008
+- PASS far triangles 5388 <= 40 % of near 13948
 - PASS static vertices 6721 <= 20000, far 2368 <= 6000
-- PASS drawn: 6.29 % of its night cell changes (> 0.5 %)
-- PASS glow hue 91 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)
+- PASS drawn: 6.28 % of its night cell changes (> 0.5 %)
+- PASS glow hue 92 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)
 - PASS the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25
 - PASS stand-ins: 1 crowd figures for 1 occupied places
 - PASS occupants posed by their kind's hold (spinneret/endure)
 - PASS no device errors (none)
-- PASS first build 133.5 ms (with its geometry merge); merges 85.5 ms
+- PASS first build 161.6 ms (with its geometry merge); merges 95.9 ms
 
 ### The look
 

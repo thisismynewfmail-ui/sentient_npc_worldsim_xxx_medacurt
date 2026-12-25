@@ -1,6 +1,6 @@
 {
  "tool": "hollow_devices_gallery",
- "when": "2026-12-24T23:47:02.313Z",
+ "when": "2026-12-24T23:50:59.690Z",
  "size": [
   512,
   384
@@ -90,9 +90,9 @@
     }
    ],
    "pixels": {
-    "coverage": 0.0629,
-    "hue": 91,
-    "n": 12358,
+    "coverage": 0.0628,
+    "hue": 92,
+    "n": 12343,
     "declared": null,
     "glow": "#5dff8a",
     "hueDiff": null,
@@ -107,14 +107,14 @@
     "figures": 1
    },
    "near": {
-    "draws": 10,
-    "tris": 14008,
+    "draws": 9,
+    "tris": 13948,
     "batched": false,
     "batchTris": 0,
     "tier": 0,
     "gpu": {
-     "draws": 10,
-     "tris": 14008
+     "draws": 9,
+     "tris": 13948
     }
    },
    "staticVerts": 6721,
@@ -145,14 +145,14 @@
    },
    "deviceErrors": [],
    "firstBuild": {
-    "ms": 133.5,
+    "ms": 161.6,
     "withKg": true
    },
-   "mergeMs": 85.5,
+   "mergeMs": 95.9,
    "gates": [
     {
-     "ok": false,
-     "what": "near (L0, occupied, in its batch): 6 draws <= 9, 14008 tris <= 14000 (alone: 6 draws, 5498 tris)"
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 5 draws <= 9, 13948 tris <= 14000 (alone: 5 draws, 5438 tris)"
     },
     {
      "ok": true,
@@ -160,7 +160,7 @@
     },
     {
      "ok": true,
-     "what": "far triangles 5388 <= 40 % of near 14008"
+     "what": "far triangles 5388 <= 40 % of near 13948"
     },
     {
      "ok": true,
@@ -168,11 +168,11 @@
     },
     {
      "ok": true,
-     "what": "drawn: 6.29 % of its night cell changes (> 0.5 %)"
+     "what": "drawn: 6.28 % of its night cell changes (> 0.5 %)"
     },
     {
      "ok": true,
-     "what": "glow hue 91 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+     "what": "glow hue 92 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
     },
     {
      "ok": true,
@@ -192,7 +192,7 @@
     },
     {
      "ok": true,
-     "what": "first build 133.5 ms (with its geometry merge); merges 85.5 ms"
+     "what": "first build 161.6 ms (with its geometry merge); merges 95.9 ms"
     }
    ]
   }
@@ -201,25 +201,25 @@
   "spinneret": {
    "kind": "spinneret",
    "near": {
-    "calls": 61,
-    "tris": 113792,
+    "calls": 53,
+    "tris": 113312,
     "batched": true
    },
    "far": {
-    "calls": 73,
-    "tris": 96768,
+    "calls": 67,
+    "tris": 96408,
     "batched": true
    },
    "own": {
     "near": {
-     "draws": 6,
-     "tris": 5498,
+     "draws": 5,
+     "tris": 5438,
      "batched": true,
      "batchTris": 8510,
      "tier": 0,
      "gpu": {
-      "draws": 6,
-      "tris": 5498
+      "draws": 5,
+      "tris": 5438
      }
     },
     "far": {
@@ -400,7 +400,7 @@
    "kind": null,
    "device": null,
    "peak": 0.8,
-   "changed": 0.0123,
+   "changed": 0.0125,
    "baseline": 0,
    "drawn": true,
    "error": null
@@ -450,7 +450,7 @@
    "kind": "cocoon",
    "device": true,
    "peak": 0.4,
-   "changed": 0.0033,
+   "changed": 0.0034,
    "baseline": 0,
    "drawn": true,
    "error": null
@@ -469,13 +469,13 @@
  "together": {
   "kinds": 1,
   "built": 1,
-  "updateMs": 0.096,
+  "updateMs": 0.05,
   "updateP95": 0.2,
-  "frameMs": 0.104,
+  "frameMs": 0.053,
   "crowdFigures": 1,
-  "draws": 8,
-  "tris": 10870,
-  "programs": 48
+  "draws": 7,
+  "tris": 10810,
+  "programs": 47
  },
  "layouts": {
   "spinneret.png": {
@@ -504,8 +504,8 @@
    "cw": 512,
    "ch": 384,
    "labels": [
-    "spinneret row down the row from 4 m: 61 draws, 114k tris (batched)",
-    "spinneret row from 40 m: 73 draws, 97k tris (batched)"
+    "spinneret row down the row from 4 m: 53 draws, 113k tris (batched)",
+    "spinneret row from 40 m: 67 draws, 96k tris (batched)"
    ]
   },
   "together.png": {
