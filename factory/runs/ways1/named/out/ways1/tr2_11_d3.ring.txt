@@ -1,0 +1,1 @@
+11 d3.ring {'recovery': 0, 'crown': 1, 'warm': 2, 'sanguine': 3, 'sleep': 0, 'loom': 1, 'galley': 2, 'coil': 3} {3: 225} 6 {(3, 1, -1): (7.0, 1.0), (3, -1, -1): (7.0, 1.0)}
