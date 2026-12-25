@@ -18,3 +18,4 @@
 - [x] live=True (repair)
 - [x] repair: server findings, client remodel, page, gates, needs, report
 - [x] repair 2: her share and hours settled as she lies down, 19 states x every verb; head and soles borne; rack, cup, out/in; wither by choice; main merged (block 579); the cut flask is carried
+- [x] repair 2 finished: merged 3076f61c, one speed home (9569d9d2), chains probe, report

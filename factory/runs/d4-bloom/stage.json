@@ -7,13 +7,13 @@
    "title": "WP-D4.5 `bloom` - Root Bloom",
    "device": "bloom",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/from_coordinator.md in full (binding), its last section (A-C) first: merge the newest factory-next before anything else. Point 10 there stands: no act of the player's may let the bed take more from her than without it."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bloom/from_coordinator.md in full (binding), its newest sections (A-E) first: merge the newest factory-next before anything else. Point 10 there stands: no act of the player's may let the bed take more from her than without it; no verifier follows you, so prove it over every verb in every state and write the numbers into the report."
   }
  },
  "id": "d4-bloom",
  "run": "wf_6011a7fb-59d",
  "started": "2026-12-24T23:40:23.253Z",
- "now": "repair 2",
+ "now": "finished",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -21,6 +21,9 @@
    {
     "repair": true,
     "verdict": "FAIL"
+   },
+   {
+    "repair": true
    }
   ]
  },
@@ -29,13 +32,13 @@
    "repair2",
    null,
    "a65e54a102ad1f1df",
-   "open",
+   "done",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d4-bloom",
- "head": "338577e191fee01e148e727723c0509158307e83",
+ "head": "9569d9d20c14d798100f03261710288211b1d5c9",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:49Z"
+ "as_of": "2026-12-25T00:02Z"
 }

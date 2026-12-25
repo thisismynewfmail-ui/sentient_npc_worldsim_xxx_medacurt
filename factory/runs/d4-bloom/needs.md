@@ -37,3 +37,11 @@
 22. **Economy, for the owner of the hive's rules**: glass the player empties is filled from the next woman, as glass a Wright cuts is. The Bloom bounds what any act costs the woman in it; it does not bound what the hive asks of
     others to make up for a theft (true of every stock that can be looted).
 23. **`devkit/demo/look/_mods.py`** copies web/js and hollow only: with the owner's main merged, person.js needs `weapons/` and `android/` too. Fixed copy: `proof/fit/_mods.py` (three lines).
+
+## Repair 2, on the merged tree (Dec 24, factory-next 3076f61c)
+
+24. **`tools/hollow_devices_gallery.mjs` line 248 still builds its world 128 high; the client reads 192 (`WORLD_H`).** Every kind's sheet comes out without the machine (murmur and yoke too: "drawn: 0.00 %"), and the tool still exits 0.
+    Fix: `gallery_height.patch` (one number). A failed "drawn" gate should also give exit 2.
+25. **`runs/devkit/demo/look/_device.mjs` line 23**: the same 128 (check_fit, sketch stop with "reading 'mid' of null"); its `_mods.py` must copy every folder under web/js (`kit` came with main). Fixed copies: `proof/fit/`.
+14 is still open on 3076f61c (`runner_sex.patch`): the runner's only red line for this kind.
+18 (creative), 8 (HOLD_KINDS), 10 (safety), 12 (fuzz), 13, 16, 19: all green on the merged tree, closed.
