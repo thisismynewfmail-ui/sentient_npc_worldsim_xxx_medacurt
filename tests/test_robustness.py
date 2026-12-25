@@ -132,7 +132,8 @@ def t_world(seed):
         for _ in range(60):
             s._tick(0.05)
         mgr = s.npcs
-        people = [n for n in mgr.active.values() if n.alive and mgr.brains.get(n.id)]
+        # (people: an android on a hook or a shelf has nothing it could be getting on with)
+        people = [n for n in mgr.active.values() if n.alive and mgr.brains.get(n.id) and not n.d.get("android") and not n.d.get("species")]
         check(len(people) >= 3, "people about the player (%d)" % len(people))
         if len(people) < 3:
             return

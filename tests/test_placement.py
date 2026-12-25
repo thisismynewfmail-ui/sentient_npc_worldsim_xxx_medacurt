@@ -466,7 +466,7 @@ def main():
         p.crouch = False
         # never into a person
         mgr = s.npcs
-        n = next((x for x in mgr.active.values() if x.alive), None)
+        n = next((x for x in mgr.active.values() if x.alive and x.age >= 16 and not x.d.get("android") and not x.d.get("species") and not x.sleeping), None)      # (a person: a head on a shelf stands nowhere)
         if n is not None:
             keep = list(n.pos)
             n.pos = [cxp + 2.5, Y, czp + 0.5]
