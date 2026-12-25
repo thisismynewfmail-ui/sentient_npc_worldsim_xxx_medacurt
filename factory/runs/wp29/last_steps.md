@@ -1,121 +1,7 @@
-# wp29: the last steps of the agent that had not finished (stage: build; run wf_15d462be-fe6; written 2026-12-24T23:48Z)
+# wp29: the last steps of the agent that had not finished (stage: build; run wf_15d462be-fe6; written 2026-12-25T00:01Z)
 
 ## agent ad4d3167d28edb94e
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; sed -n 215,600p tools/hollow_economy.py
-- GOT   def _plan_after(D, snap, cs, now): /     """The prep seats' next devices (5.8 `after`): a woman sat at a Consoler for her prep (or calm there, or done) /     goes on to the device she was prepared for - a Heart's handover comes from _plan_hearts; any other after i
-- GOT   LG.put(hive, res, q, dev) /     return False /  /  / def _row_bg(self, H, hive, dev, slot, nid, sm, dtc, now): /     """What a stub does to a woman out of the world, by its row's rates alone (med: a rate a game hour up to its cap; her /     body and her hold are not read 
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; mkdir -p $H/out/wp29/probe; cat > $H/out/wp29/probe/yoke.py <<'E'
-import sys, collections
-sys.path[:0]=['tools','tests']
-import hollow_economy as E, test_hollow_balance as T
-from sentient.hollow import cantor as CT, alloc as AL
-size=sys.argv[1]; fix=len(sys.argv)>2 and sys.argv[2]=='fix'
-real=CT._plan_pairs; n=[0]
-def pp(D,snap,cs,now):
-    out=real(D,snap,cs,now); n[0]+=1
-    if n[0]%6==1:
-        kd=D.plan.kinds['yoke']; want=AL.wants(snap.get('needs') or {},snap)
-        rd=[c for c in D.women if CT._ready(D,c)]
-        ok=[c for c in rd if AL._work_ok(D,kd,c,D.ctx(c))]
-        ti=sum(1 for i,a in enumerate(D.women) for b in D.women[i+1:]
-- GOT   == medium /   1.0 gh women 36 st {'sess': 25, 'new': 7, 'done': 2, 'hold': 2} ready 11 ok 11 want 0.85 beams free 1 tagged False rosters False ties>=.5 0 max 0.00 -> 0 {} /   7.0 gh women 34 st {'sess': 30, 'hold': 1, 'new': 2, 'done': 1} ready 2 ok 2 want 1.30 be
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $H/out/wp29/probe/tie.py <<'E'
-import sys
-sys.path[:0]=['tools','tests']
-import hollow_economy as E, test_hollow_balance as T
-from sentient.hollow import alloc as AL
-def go(name, tie):
-    for size in E.SIZES:
-        for doc in ('labor','harvest'):
-            with T.without_the_faults(), E.Patch() as p:
-                p.set(AL,'PAIR_TIE',tie)
-                r=E.run_cell(size,doc,3,3.0,rule='short')
-            by={e['key']:e for e in r['checks']}
-            print(name,size,doc,'water',by['H6.water']['value'],'fed',by['H1.fed']['value'],'drink',by['H6.drink']['value'],'| short:',['%s %s'%(e['key'],E._f(e['value'])) for e in r['chec
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/design; grep -n "Yoke\|yoke" economy_minds.md | cut -c1-330 | head -40; grep -n "wiring\|ties" economy_minds.md | cut -c1-260 | sed -n 1,25p; grep -n -i "yoke" audit.md | cut -c1-300 | head
-- GOT   tie .5 small labor water 0.236 fed 0.346 drink 31.0 | short: ['H1.debt 30.0', 'H1.fed .35', 'H6.water .24', 'H6.drink 31.0'] / tie .5 small harvest water 0.25 fed 0.347 drink 32.0 | short: ['H1.debt 31.0', 'H1.fed .35', 'H6.water .25', 'H6.drink 32.0'] / tie .5 me
-- GOT   51:   whisper chains along tiers and rows, rumours (a weak door, a route, kin, help), solidarity at the String and the Yoke, / 177:| `water` (cisterns, units; `L["water"]` = units / cap) | Twin Yoke: +8 units a beam (both ends occupied) x (0.7 + 0.3 bond) x (0.7
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $H/out/wp29/probe/tie2.py <<'E'
-import sys
-sys.path[:0]=['tools','tests']
-import hollow_economy as E, test_hollow_balance as T
-from sentient.hollow import alloc as AL, kindspec as KS, economy as ECO
-def go(name, **kw):
-    for size in E.SIZES:
-        for doc in ('labor','harvest'):
-            with T.without_the_faults(), E.Patch() as p:
-                p.set(AL,'PAIR_TIE',0.0)
-                old=KS.SPECS['yoke']['entry']
-                if kw.get('strain'): KS.SPECS['yoke']['entry']=[["med.strain","<",kw['strain']],["body.energy",">",0.7]]
-                try: r=E.run_cell(size,doc,3,3.0,rule='short')
-                finally: KS.SPE
-- GOT   tie small labor W 444444433333332222222111111111001223445555544444445667898888888777777766 18.0 water 0.25: yoke 1/2 places | short: ['H6.water .76'] / tie small harvest W 444444433333332222222111111111000122344555544444443333333222222222344567 19.0 water 0.24: 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; grep -n "def _prefill" -A95 sentient/hollow/manager.py; sed -n 2040,2086p sentient/hollow/alloc.py; grep -n "def prefill_fav" -A25 sentient/hollow/kindspec.py; ls -d /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30 && git log --oneline -3 fp/wp30; git -C . diff HEAD...fp/wp30 --stat | tail -30
-- GOT   978:    def _prefill(self, hive, rng, town): / 979-        """A hive found already holding people (20-40% of its capacity): women taken on the roads before anyone knew it / 980-        was there, spread over its devices and pens in every state.""" / 981-        mgr 
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29; R=/home/user/sentient_npc_worldsim_xxx_medacurt; cd $O/future && git status --short | head -5; git log --oneline -3; git remote -v; git config commit.gpgsign; git fetch -q $R fp/wp30 && git checkout -qf --detach FETCH_HEAD && git fetch -q $R fp/wp29 && git -c commit.gpgsign=false merge -q --no-edit FETCH_HEAD 2>&1 | tail -3; git log --oneline -2; grep -n "def _prefill" -A60 sentient/hollow/manager.py | grep -n "place_one\|v2\|pair" ; /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp29 light 300 tests/test_hollow_balance.py; grep -v "^ok" $(ls -t ../../../runs/wp29/logs/*balance.log | head -1) | cut -c1-260
-- GOT   M tests/test_hollow_balance.py /  M tools/hollow_economy.py / 70e11dd5 Merge remote-tracking branch 'origin/fp/wp30' into fp/wp29 / b40ce404 Merge factory-next at be88ae38 into fp/wp30 (main: the arsenal, the androids; block numbers moved) / 75ae8342 Hollow factory: a
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $H/out/wp29/future; PYTHONDONTWRITEBYTECODE=1 python3 -B ../probe/tie2.py 2>&1 | grep "^tie "; grep -n "def place_one" -A40 sentient/hollow/alloc.py | head -70
-- GOT   tie small labor W 444444566788888888777899999999999998899999999999999888888877777776666666 None None | short: [] / tie small harvest W 444444433333332222222123445666666665555566789999999999888999999999999988 19.0 water 0.24: yoke 0/2 places | short: ['H6.water .
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; grep -n "\.empty\|\"empty\"\|why_empty" tools/hollow_economy.py; sed -n 975,1010p tools/hollow_economy.py; grep -n "def why_empty" -A22 tools/hollow_economy.py; grep -n 'res\["empty"\]' -B2 -A8 tools/hollow_economy.py; grep -n "wanted by the shift" -B12 -A14 tools/hollow_economy.py; grep -n "def _ready" -A14 sentient/hollow/cantor.py; grep -n "def why_line\|def makers" -A16 tools/hollow_economy.py; sed -n 1640,1680p tools/hollow_economy.py
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; sed -n 330,425p tests/test_hollow_balance.py; sed -n 1,60p tests/test_hollow_balance.py; grep -n "WATER_U0\|WATER_CAP0\|WATER_CAP" sentient/hollow/economy.py | head; grep -n "U0" -B2 -A2 /tmp/claude-0/s/700943689241/scratchpad/factory/design/economy_minds.md | grep -i water | head -5; grep -n "cisterns" /tmp/claude-0/s/700943689241/scratchpad/factory/design/economy_minds.md | cut -c1-250 | head
-- GOT   761:        self.empty, self.gate, self.t_dec = {}, {}, None / 962:        self.wrong("heart", now / GH, lambda: "%s empty: %s" % (_noun(k), self.why_empty(k))) / 967:        e = self.empty.setdefault(k, [0.0, 0.0, {}, shift, [0.0, 0.0, 0.0], 0]) / 976:    def why_e
-- GOT   def f(tr): /             d = (tr.then or (tr.held, tr.expo))[i] /             d["n1"] = d.get("n1", 0.0) + 24.0 /         return f /     plants = [("S.F1.hours", each(lambda x: x.update(planned=x["planned"] + 4.0))), ("S.F1.held", longer(0)), /               ("S.F1.expo
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cat > $H/out/wp29/probe/tie3.py <<'E'
-import sys
-sys.path[:0]=['tools','tests']
-import hollow_economy as E, test_hollow_balance as T
-from sentient.hollow import alloc as AL, kindspec as KS, economy as ECO
-first=E.World.__init__
-def world(self,*a,**kw):
-    first(self,*a,**kw)
-    n=0
-    for d in self.H.devices.devices_of(self.hive,'yoke'):
-        o=[x for x in d.get('occ') or () if x]
-        if len(o)==1:
-            n+=1; self.H.devices.release_record(o[0],'moved',by=None); self.H.pen_put_record(self.hive,self.H.pen_for(self.hive),o[0])
-    self.lone=n
-    self.hive['eco']['water_u']=0.6*ECO.caps(self.hive).get('water',40) if 0 else 0.6*
-- GOT   == /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/future / tie small labor W 555555677899999999888999999999999998899999999999999888888877777776666666 | short: [] / tie small harvest W 5555555677899999999888899999999999999888888877777776666666556788999999
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; python3 -B - <<'E'
-p="tools/hollow_economy.py"; s=open(p).read()
-def sub(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
-sub('''"no place free as the shift began", "no pair among those who may")''','''"no place free as the shift began", "no two of those who may are tied",
-             "a woman alone at each beam")''')
-sub('''        want = {k: w for k, w in want.items() if w >= AL.THRESHOLD and D.plan.kinds[k].greedy and any(
-            q[3] > 0 for q in D.free.get(k, ()))}
-        if not want:
-            return
-        gone, sent = {x.nid for x in moves}, {}
-''','''        wan
-- GOT   14:    from sentient.hollow import economy as ECO, kindspec as KS / 1569:def report(res, run, side=None): / 1570-    """The run read against the targets: res["checks"] - each with its value, its bound, pass or short, whether it decides / 1571-    under the rule, on 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; python3 -B - <<'E'
-p="tools/hollow_economy.py"; s=open(p).read()
-def sub(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
-sub('''    was made, used, moved and taken."""
-    from sentient.hollow import economy as ECO, kindspec as KS
-''','''    was made, used, moved and taken."""
-    from sentient.hollow import alloc as AL, economy as ECO, kindspec as KS
-''')
-sub('''    for k, e in list(res["empty"].items())[:4]:
-''','''    # (the makers of what a check is short of first: they are why)
-    tell = " ".join(str(c.get("why")) for c in res["checks"] if not c["pass"])
-    for k, e in sor
-- GOT   tests/test_hollow_balance.py: 29: 131 / tests/test_hollow_balance.py: 97: 133 / tests/test_hollow_balance.py: 228: 132 / tests/test_hollow_balance.py: 433: 134 / tests/test_hollow_balance.py: 434: 131 / tests/test_hollow_balance.py: 585: 134 / tools/hollow_economy.py: 765
-- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $H/out/wp29/future; cat > ../probe/prof.py <<'E'
-import sys,cProfile,pstats
-sys.path[:0]=['tools','tests']
-import hollow_economy as E
-E.run_cell('small','labor',3,0.1,rule='short')
-p=cProfile.Profile(); p.enable()
-for s in ('medium','large'): E.run_cell(s,'harvest',3,3.0,rule='short',wide=3)
-p.disable(); st=pstats.Stats(p); st.sort_stats('cumtime').print_stats(45); st.sort_stats('tottime').print_stats(28)
-E
-PYTHONDONTWRITEBYTECODE=1 python3 -B ../probe/prof.py 2>&1 | cut -c1-140 | grep -v "^$"
 - GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or /          22848113 function calls (22750530 primitive calls) in 10.392 seconds /    Ordered by: cumulative time /    List re
 - DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $H/out/wp29/future; sed -i "s/^p.disable.*/p.disable(); st=pstats.Stats(p); st.sort_stats('ncalls'); st.print_callers(\"method 'get' of 'dict'\"); st.sort_stats('cumtime').print_stats('cantor|background|alloc',25)/" ../probe/prof.py; PYTHONDONTWRITEBYTECODE=1 python3 -B ../probe/prof.py 2>&1 | sed 's#/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/future/##' | cut -c1-170 | awk '$1+0>100000 || /cantor|background|alloc/' | sort -k1 -n -r | head -60; sed -n 1080,1160p sentient/hollow/cantor.py
 - GOT   22848113 function calls (22750530 primitive calls) in 16.299 seconds /                                       415076    0.091    0.091  sentient/hollow/alloc.py:2387(tie) /                                       298386    0.085    0.085  sentient/hollow/economy.py:3
@@ -140,3 +26,103 @@ for i in range(3):
     E._PLANS.clear(); t('gc wide3',lambda:cell(wide=3))
     E._PLANS.clear(); t('gc wide0',lambda:cell(wide=0))
     E._PLANS.clear(); gc.disable(); t('nogc wide3',lambda:cel
+- GOT   4 /  23:47:24 up 8 min,  0 user,  load average: 8.06, 3.93, 1.74 / [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / gc wide3 7.08 5.64 / gc wide0 7.75 5.52 / nog
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; python3 -B - <<'E'
+p="tools/hollow_economy.py"; s=open(p).read()
+def sub(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+sub('''        if len(ok) < 2 or AL.pairs(ok, n=1):            # (the last of a gate's women, or a pair the movers could not take)
+            if len(ok) >= 2:
+                return len(may), {self.WORDS[1 if left < 2 else 6]: 1.0}, 0, None
+            return self.refusals(D, AL._Need(D, [c for c in may if c not in ok]), kd, left)
+        near = max(AL.tie(a, b) for i, a in enumerate(ok) for b in ok[i + 1:])
+        self.near[kd.key] = max(near, self.near.get(
+- GOT   tests/test_hollow_balance.py: 30: 131 / tests/test_hollow_balance.py: 231: 133 / tests/test_hollow_balance.py: 435: 134 / tests/test_hollow_balance.py: 436: 131 / tests/test_hollow_balance.py: 587: 134 / tools/hollow_economy.py: 765: 131 / tools/hollow_economy.py: 1197: 1
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; python3 -B - <<'E'
+p="tools/hollow_economy.py"; s=open(p).read()
+def sub(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+sub('"a woman alone at each beam")','"a woman alone at each beam", "only one who may")')
+sub('''        if len(ok) == len(may):
+            no = {}
+        elif len(ok) < 2:                               # (one alone waits for another the gate lets by)
+            return who, no, 0, None
+''','''        if len(ok) < 2:                                 # (one alone waits for another the gate lets by)
+            r
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* in /          22715958 function calls (22618375 primitive calls) in 14.067 seconds /    Ordered by: cumulative time / 
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; python3 -B - <<'E'
+def edit(p,subs):
+    s=open(p).read()
+    for a,b in subs:
+        assert s.count(a)==1,(s.count(a),a[:90]); s=s.replace(a,b)
+    open(p,"w").write(s)
+edit("tools/hollow_economy.py",[('''            near = max(AL.tie(a, b) if AL.paired_ok(a, b) else 0.0 for i, a in enumerate(ok) for b in ok[i + 1:])
+''','''            at = {c.get("nid"): c for c in ok}          # (only who is named in another's ties or kin can be tied to her)
+            near = max([AL.tie(a, at[n]) for a in ok for n in {*(a.get("ties") or ()), *(a.get("kin") or ())}
+             
+- GOT   wp29 test_hollow_balance rc=0 29s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/235151_6890_test_hollow_balance.log / ok   82 reasons, each the allocator's own: pairs 24, nobody free to go 21, a gate's clause 20, no mover left 9, a p
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; git add tools/hollow_economy.py tests/test_hollow_balance.py && git commit -q -F - <<'E'
+Hollow factory WP-29: the harness sees why the Yoke stands empty and the cisterns run dry
+
+With 23 kinds live the Twin Yoke is the hive's one maker of water, and every
+hive ran dry within two days: the page showed the empty beams and no reason.
+A kind worked by two is now read as the Cantor reads it (its gate, then a tie
+of alloc.PAIR_TIE between two of those who may), and the closest tie there
+was is told. Women taken one by one off the roads never come near it.
+
+The suite names
+- DID   ToolSearch:  | {"query": "select:Monitor"}
+- GOT   1 / # go.sh <tree> <prefix>: every long run of one tree, in independent parts / T=$1; P=$2; cd $T; L=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/batch/${P}log.out; : > $L / r() { /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp29 heavy 2
+- GOT   
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29; for t in tools words registry; do $H/plan/bin/hrun wp29 light 500 tests/test_hollow_$t.py; done; cat $H/out/wp29/batch/*fin.log; python3 -B $H/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/wp29 --allow $H/runs/wp29/allow.txt | tail -5; git status --short | head; cat $H/runs/wp29/logs/{130757*,130938*} | cut -c1-200 | head -40; grep -n "restless" sentient/hollow/kspec/murmur.py sentient/hollow/dev_murmur.py | head; ls $H/out/wp29/acc30 $H/out/wp29/f_acc30
+- GOT   Exit code 2 / wp29 test_hollow_tools rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/235321_7772_test_hollow_tools.log / wp29 test_hollow_words rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/2
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $H/runs/wp29/logs/235459_4009* | cut -c1-420; sed -n 1,40p $H/out/wp29/whatif3.py; ps aux | grep "hollow_economy" | grep -v grep | wc -l; ls $H/out/wp29; tail -3 $(ls -t $H/runs/wp29/logs/*hollow_economy.log | head -1); uptime; ls -d /tmp/claude-0/s/700943689241/*.lock $H/../*.lock | head -20; grep -n "asks .* the Cantor cannot see" -B6 /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp29/sentient/hollow/alloc.py | head -30
+- GOT   # hrun wp29 light 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/whatif3.py large:labor small:labor / # cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/future  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $H/out/wp29/future; grep -n "^def plan_of" -A28 sentient/hollow/alloc.py; grep -n "_PLANS\b\|^_PLAN" sentient/hollow/alloc.py | head; python3 -B -c "
+import sys; sys.path.insert(0,'.')
+from sentient.hollow import kindspec as K
+for k in ('dynamo','loom','yoke','drover'): print(k,K.field(k,'entry',2), K.field(k,'entry',1), sorted((K.SPECS[k].get('v2') or {}).keys()))"
+- GOT   854:def plan_of(rows=None): / 855-    """The compiled kinds of a rows dict ({kind: row}, read once per object) or of the live registry (rows None).""" / 856-    if rows is None: / 857-        sig = tuple((k, K.SPECS[k]["live"]) for k in K.BLOCK_ORDER) / 858-        hi
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $H/out/wp29/future; cat > ../whatif4.py <<'E'
+# the open findings: one thing added at a time, 30 days, seed 3 (argv: size:doctrine ...)
+import sys, copy
+cells=sys.argv[1:]; sys.argv=sys.argv[:1]
+sys.path[:0]=['tools','tests']
+import hollow_economy as E
+from sentient.hollow import kindspec as KS, growth as GR, cantor as CT, alloc as AL, economy as ECO
+def gate(p):
+    for k in ('dynamo','loom','yoke'):
+        r=KS.SPECS[k]; ent=lambda e:[['med.strain','<',0.40] if c[0]=='med.strain' else c for c in e]
+        SAVE.append((k,r.get('v2'),r['entry']))
+        if r.get('v2',{}).get('entry'): r['v2']=dict(r['v2'],entry=ent(r['v2']['entry']))
+ 
+- GOT   Command did not complete within its 120s timeout and was moved to the background (ID: b5026zt5o). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/efa339f6-aebc-5c09-b9e1-ee5584dda5b8/tasks/b5026zt5o.output. If it exits w
+- DID   Bash:  | timeout 590 bash -c 'until grep -q "^# rc" $(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/*whatif4.log|head -1); do sleep 5; done'; H=/tmp/claude-0/s/700943689241/scratchpad/factory; cat $(ls -t $H/runs/wp29/logs/*whatif4.log|head -1) | grep -v "^#"; cat $H/out/wp29/batch/*fin.log; uptime
+- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / small  labor    as it is                           dark [222, 220, 215] bank [0.42, 0.51, 0.61] water 0.
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; ps aux | grep -E "hrun|hollow_economy|fin.sh" | grep -v grep | cut -c1-200; free -m | head -2; ls $H/out/wp29 | grep -E "acc|scen|matr"; for l in $(ls -t $H/runs/wp29/logs/*hollow_economy.log | head -2); do tail -2 $l|cut -c1-200; done
+- GOT   root      2595  0.0  0.0   4476  2196 ?        S    23:40   0:00 /bin/bash -c source /root/.claude/shell-snapshots/snapshot-bash-rolndbiphrop.sh 2>/dev/null || true && \builtin export BUN_OPTIONS="--s / root      4296  0.0  0.0   4472  3428 ?        S    23:45  
+- DID   Bash:  | H=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $H/runs/wp29; python3 - <<'E'
+s=open('findings.md').read()
+s=s[:s.index("Every number is from")]+'''Every number: `tools/hollow_economy.py` or a probe on it (out/wp29/whatif4.py, probe/tie3.py), seed 3, 23 kinds live
+(factory-next 3076f61c). "WP-30's loop" is fp/wp30 4c869373 with my two files in a throwaway clone.
+
+| # | finding | status |
+|---|---|---|
+| 1 | nobody out of the world ever passed a gate that reads her body: wheels and looms unstaffed after the founding | FIXED (c838d9c) |
+| 2 | a woman set down by the session's bound out of the world stands loose for good | gone on WP-30's loop (`background.catch`) |
+| 3 | at most 8 moves 
+- GOT   allow.txt / coordinator_notes.md / doc_delta.md / findings.md / last_steps.md / needs.md / notes.md / stage.json / uncommitted.patch / uncommitted_base.txt / cat: '/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29/acc30/*.txt': No such file or directory
+- DID   Bash:  | B=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp29; timeout 595 bash -c "until ls $B/scen10/matrix.txt >/dev/null 2>&1 && ls $B/f_scen10/matrix.txt >/dev/null 2>&1; do sleep 5; done"; cat $B/batch/*fin.log; ls $B/scen10 $B/f_scen10 2>/dev/null | grep -c json; cat $B/f_acc30/*.txt | sed -n 1,95p
+- GOT   wp29 hollow_economy rc=0 149s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/235316_7702_hollow_economy.log / wp29 hollow_economy rc=0 40s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp29/logs/235819_10433_hollow_
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory; sed -i 's/A game day takes one to two seconds of CPU./A game day takes about half a second of CPU./' runs/wp29/doc_delta.md; python3 - <<'E'
+p='runs/wp29/findings.md'; s=open(p).read()
+a="So: 9 is what puts"
+assert a in s
+s=s.replace(a,'''In the large hive the first dark hours come on day 5, before the parts run out: the wheels stand empty because strain refuses 22 of 22 (finding 4);
+from about day 14 every machine worn through stays so (finding 9: "berth:22 faulted, unmended since 267 gh for want of 1 clotsilk; made by nobody").
+
+'''+a); open(p,'w').write(s)
+E
+B=out/wp29; cat $B/scen10/matrix.txt $B/f_scen10/matrix.txt | cut -c1-210; timeo

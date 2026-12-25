@@ -6,23 +6,30 @@
  "built": {
   "berth": 36,
   "carillon": 1,
+  "censer": 2,
   "cocoon": 4,
   "cradle": 4,
+  "drover": 1,
   "dynamo": 2,
   "echo": 1,
   "frame": 8,
+  "ganglion": 5,
+  "inmost": 1,
+  "lexicon": 1,
   "loom": 8,
   "maw": 1,
   "memory": 1,
+  "murmur": 2,
   "nexus": 1,
   "organ": 5,
   "rest": 55,
   "skinvat": 1,
   "tally": 1,
-  "vine": 5
+  "vine": 5,
+  "yoke": 3
  },
- "capacity": 97,
- "cell": "eco_large_labor_3_steady days 30 rule wave legs estimate code 80c927d6659f",
+ "capacity": 112,
+ "cell": "eco_large_labor_3_steady days 30 rule wave legs estimate code ba5958bd927e",
  "changed": "",
  "checks": [
   {
@@ -50,26 +57,43 @@
   {
    "basis": "live",
    "bound": "<= 24",
-   "debts": {},
+   "debts": {
+    "gel": [
+     341.0,
+     51.623,
+     342.0
+    ],
+    "water": [
+     696.0,
+     439.208,
+     697.0
+    ]
+   },
    "decides": true,
+   "first": 49.0,
    "id": "H1",
    "key": "H1.debt",
-   "pass": true,
-   "value": 0.0,
-   "what": "the oldest care debt (gh)"
+   "pass": false,
+   "value": 696.0,
+   "what": "the oldest care debt (gh)",
+   "why": "water owed to care for a day: 0 held, 0 a gh made (yoke 0/6 places (nobody sent: no two of those who may are tied)), 1.25 used"
   },
   {
    "basis": "live",
    "bound": ">= 0.85",
    "decides": false,
    "fed": {
-    "skinvat:lumen": 1.0
+    "censer:resin": 1.0,
+    "skinvat:lumen": 1.0,
+    "vine:water": 0.283
    },
+   "first": 11.0,
    "id": "H1",
    "key": "H1.fed",
-   "pass": true,
-   "value": 1.0,
-   "what": "the worst fed kind while it ran: skinvat, of its lumen"
+   "pass": false,
+   "value": 0.283,
+   "what": "the worst fed kind while it ran: vine, of its water",
+   "why": "14.6 held, 0 a gh made (yoke 0/6 places (nobody sent: strain < 0.25 refused 10 of 20)), 1.4 used"
   },
   {
    "basis": "live",
@@ -83,26 +107,27 @@
   },
   {
    "basis": "live",
-   "bound": "<= 0.60",
+   "bound": "<= 0.25",
    "decides": false,
-   "first": 110.0,
+   "first": 306.0,
    "id": "H2",
    "key": "H2.spill",
    "pass": false,
    "spill": {
-    "gems": 0.188,
-    "lumen": 0.017,
-    "silk": 0.711
+    "gems": 0.467,
+    "lumen": 0.022,
+    "resin": 0.874,
+    "silk": 0.797
    },
-   "value": 0.711,
-   "what": "spilled of what was made, the worst: silk (its doctrine's own)",
-   "why": "silk at its cap of 99.0; 99.0 held, 0.84 a gh made (loom 1/8 places (nobody sent: strain < 0.25 refused 26 of 26)), 0 used"
+   "value": 0.874,
+   "what": "spilled of what was made, the worst: resin",
+   "why": "resin at its cap of 18.0; 18.0 held, 0.05 a gh made (cradle 4/4 places), 0 used"
   },
   {
    "basis": "waits",
    "bound": "<= 0.25",
    "decides": false,
-   "first": 17.0,
+   "first": 479.0,
    "id": "H2",
    "key": "H2.wait",
    "later": [
@@ -111,26 +136,33 @@
    ],
    "pass": false,
    "spill": {
-    "gel": 0.932,
-    "plates": 0.539,
-    "resin": 0.876
+    "food": 0.486,
+    "gel": 0.62,
+    "plates": 0.725,
+    "water": 0.169
    },
-   "value": 0.932,
+   "value": 0.62,
    "what": "spilled of what was made, the worst: gel",
-   "why": "gel at its cap of 30.0; 30.0 held, 1.64 a gh made (vine 0/5 places), 0.28 used"
+   "why": "gel at its cap of 30.0; 30.0 held, 0.22 a gh made (vine 0/5 places), 0.05 used"
   },
   {
    "active": {
-    "cocoon": 0.035,
-    "cradle": 0.474,
-    "dynamo": 0.487,
-    "echo": 0.0,
-    "frame": 0.115,
-    "loom": 0.4,
-    "memory": 0.035,
-    "organ": 0.381,
-    "tally": 0.496,
-    "vine": 0.929
+    "censer": 0.503,
+    "cocoon": 0.006,
+    "cradle": 0.353,
+    "dynamo": 0.504,
+    "echo": 0.003,
+    "frame": 0.24,
+    "ganglion": 0.013,
+    "inmost": 0.0,
+    "lexicon": 0.192,
+    "loom": 0.551,
+    "memory": 0.042,
+    "murmur": 0.008,
+    "organ": 0.367,
+    "tally": 0.503,
+    "vine": 0.963,
+    "yoke": 0.082
    },
    "basis": "live",
    "bound": ">= 0.05",
@@ -139,7 +171,7 @@
    "key": "H3",
    "pass": false,
    "value": 0.0,
-   "what": "the least active maker (echo), a share of the hours"
+   "what": "the least active maker (inmost), a share of the hours"
   },
   {
    "basis": "live",
@@ -149,15 +181,21 @@
    "key": "H4",
    "pass": true,
    "use": {
-    "gel": 0.066,
-    "gems": 0.098,
-    "lumen": 1.021,
-    "plates": 0.029,
+    "food": 0.0,
+    "gel": 0.109,
+    "gems": 0.006,
+    "lumen": 1.014,
+    "plates": 0.017,
     "resin": 0.0,
-    "silk": 0.0
+    "silk": 0.0,
+    "tools": 0.0,
+    "water": 0.872
    },
    "value": 0.0,
    "waits": {
+    "food": [
+     "palate"
+    ],
     "gel": [
      "shelfward",
      "orchard"
@@ -165,8 +203,17 @@
     "plates": [
      "throatway"
     ],
-    "resin": [
-     "censer"
+    "tools": [
+     "mindseye"
+    ],
+    "water": [
+     "lung",
+     "bellows",
+     "orchard",
+     "galvanic",
+     "palate",
+     "vigil",
+     "shelfward"
     ]
    },
    "what": "used of what was made, the least: resin (the Censer)"
@@ -175,65 +222,77 @@
    "basis": "live",
    "bound": ">= 0.85",
    "decides": false,
-   "first": 330.12,
+   "first": 109.07,
    "id": "H5",
    "key": "H5.bank",
    "pass": false,
    "value": [
-    0.459,
-    0.501,
-    0.519
+    0.384,
+    0.416,
+    0.509
    ],
    "what": "each deck's bank at 0.6 or more, of the hours",
-   "why": "the decks draw 0.63 pu (deck 1 0.41, care 0.29), 0.00 made: dynamo 1/6 places (nobody sent: strain < 0.25 refused 34 of 34); the battery 16.4 cells (36 kept for care)"
+   "why": "the decks draw 0.66 pu (deck 1 0.28, care 0.15), 0.00 made: dynamo 0/6 places (nobody sent: strain < 0.25 refused 22 of 22); the battery 12.8 cells (22 kept for care)"
   },
   {
    "basis": "live",
    "bound": ">= 0.80",
    "decides": false,
-   "first": 330.12,
+   "first": 109.07,
    "id": "H5",
    "key": "H5.half",
    "pass": false,
    "value": [
-    0.464,
-    0.518,
-    0.537
+    0.439,
+    0.46,
+    0.553
    ],
    "what": "each deck's bank at 0.5 or more, of the hours",
-   "why": "the decks draw 0.63 pu (deck 1 0.41, care 0.29), 0.00 made: dynamo 1/6 places (nobody sent: strain < 0.25 refused 34 of 34); the battery 16.4 cells (36 kept for care)"
+   "why": "the decks draw 0.66 pu (deck 1 0.28, care 0.15), 0.00 made: dynamo 0/6 places (nobody sent: strain < 0.25 refused 22 of 22); the battery 12.8 cells (22 kept for care)"
   },
   {
    "basis": "live",
    "bound": "0",
    "decides": true,
-   "first": 342.4,
+   "first": 125.43,
    "id": "H5",
    "key": "H5.dark",
    "pass": false,
    "value": [
-    306.22,
-    301.7,
-    299.51
+    260.58,
+    259.97,
+    252.68
    ],
    "what": "deck-hours dark, deck by deck",
-   "why": "the decks draw 0.25 pu (deck 1 0.00, care 0.00), 0.00 made: dynamo 0/6 places; the battery 0.0 cells (1 kept for care)"
+   "why": "the decks draw 0.25 pu (deck 1 0.00, care 0.00), 0.00 made: dynamo 0/6 places; the battery 0.0 cells (4 kept for care)"
   },
   {
    "basis": "live",
    "bound": "<= 0.01",
    "decides": true,
-   "first": 340.77,
+   "first": 122.63,
    "id": "H5",
    "key": "H5.release",
    "pass": false,
    "value": [
-    0.044,
-    0.029,
+    0.058,
+    0.049,
     0.008
    ],
    "what": "hours letting women go for want of power",
-   "why": "the decks draw 0.63 pu (deck 1 0.37, care 0.27), 0.00 made: dynamo 0/6 places (nobody sent: strain < 0.25 refused 33 of 33); the battery 0.0 cells (33 kept for care)"
+   "why": "the decks draw 0.58 pu (deck 2 0.14, care 0.04), 0.00 made: dynamo 0/6 places (nobody sent: strain < 0.25 refused 22 of 22); the battery 0.0 cells (32 kept for care)"
+  },
+  {
+   "basis": "live",
+   "bound": ">= 0.95",
+   "decides": false,
+   "first": 4.0,
+   "id": "H6",
+   "key": "H6.water",
+   "pass": false,
+   "value": 0.241,
+   "what": "water at 0.25 or more, of the hours",
+   "why": "water 0.24: yoke 0/6 places (nobody sent: no two of those who may are tied)"
   },
   {
    "basis": "fallback",
@@ -244,15 +303,10 @@
    "lines": [
     "torque",
     "sap",
-    "water",
     "pneuma",
     "rhythm",
-    "flow",
-    "temper",
     "charge",
-    "brine",
-    "nerve",
-    "calm"
+    "brine"
    ],
    "pass": true,
    "value": 0,
@@ -281,9 +335,9 @@
     "arbour",
     "somnarium"
    ],
-   "pass": true,
-   "recovery": 0.287,
-   "value": 0.912,
+   "pass": false,
+   "recovery": 0.299,
+   "value": 0.768,
    "what": "hours the recovery places are at most 95 % full"
   },
   {
@@ -309,16 +363,16 @@
    "key": "H9.load",
    "pass": true,
    "per_gh": {
-    "landed": 0.95,
-    "made": 0.77,
+    "landed": 1.32,
+    "made": 1.15,
     "offered": 11.0,
     "short": 0.0
    },
    "trip_gh": [
-    2.89,
-    4.26
+    2.82,
+    8.0
    ],
-   "value": 0.07,
+   "value": 0.105,
    "what": "moves wanted over the moves the movers could take"
   },
   {
@@ -343,6 +397,18 @@
   },
   {
    "basis": "fallback",
+   "bound": "<= 0.30",
+   "decides": false,
+   "first": 151.0,
+   "id": "H10",
+   "key": "H10.grounded",
+   "pass": false,
+   "value": 0.778,
+   "what": "missions given up at home for want of a dose, of all planned",
+   "why": "a lure given up at 151.0 gh, planned at 127.0 gh: no dose to leave with; serum 0 held, 0 a gh made (nobody), 0.04 used"
+  },
+  {
+   "basis": "fallback",
    "bound": "some",
    "decides": false,
    "first": 13.0,
@@ -350,7 +416,7 @@
    "key": "H10.flown",
    "pass": false,
    "value": [
-    14,
+    13,
     0
    ],
    "what": "no live spire: launches planned and flown",
@@ -363,7 +429,7 @@
    "id": "H11",
    "key": "H11",
    "pass": false,
-   "value": 0.837,
+   "value": 0.823,
    "what": "the share of the women in the wards and pens"
   },
   {
@@ -371,12 +437,14 @@
    "bound": "0",
    "decides": true,
    "dormant": null,
+   "first": 49.0,
    "id": "H12",
    "key": "H12",
-   "pass": true,
+   "pass": false,
    "stuck": {},
-   "value": 0.0,
-   "what": "hours of deadlock: a line down and nothing in its place, a debt past its day"
+   "value": 672.0,
+   "what": "hours of deadlock: a line down and nothing in its place, a debt past its day",
+   "why": "water owed to care for a day: 0 held, 0 a gh made (yoke 0/6 places (nobody sent: no two of those who may are tied)), 1.25 used"
   },
   {
    "basis": "live",
@@ -392,11 +460,11 @@
    "basis": "live",
    "bound": "<= 24",
    "decides": true,
-   "first": 284.0,
+   "first": 292.0,
    "id": "H12",
    "key": "H12.mend",
    "pass": false,
-   "value": 461.0,
+   "value": 453.0,
    "waiting": [
     "h1:berth:1",
     "h1:berth:10",
@@ -435,6 +503,8 @@
     "h1:berth:8",
     "h1:berth:9",
     "h1:carillon:1",
+    "h1:censer:1",
+    "h1:censer:2",
     "h1:cocoon:1",
     "h1:cocoon:2",
     "h1:cocoon:3",
@@ -443,6 +513,7 @@
     "h1:cradle:2",
     "h1:cradle:3",
     "h1:cradle:4",
+    "h1:drover:1",
     "h1:dynamo:1",
     "h1:dynamo:2",
     "h1:echo:1",
@@ -454,6 +525,13 @@
     "h1:frame:6",
     "h1:frame:7",
     "h1:frame:8",
+    "h1:ganglion:1",
+    "h1:ganglion:2",
+    "h1:ganglion:3",
+    "h1:ganglion:4",
+    "h1:ganglion:5",
+    "h1:inmost:1",
+    "h1:lexicon:1",
     "h1:loom:1",
     "h1:loom:2",
     "h1:loom:3",
@@ -464,6 +542,8 @@
     "h1:loom:8",
     "h1:maw:1",
     "h1:memory:1",
+    "h1:murmur:1",
+    "h1:murmur:2",
     "h1:nexus:1",
     "h1:organ:1",
     "h1:organ:2",
@@ -531,54 +611,39 @@
     "h1:vine:2",
     "h1:vine:3",
     "h1:vine:4",
-    "h1:vine:5"
+    "h1:vine:5",
+    "h1:yoke:1",
+    "h1:yoke:2",
+    "h1:yoke:3"
    ],
    "what": "the longest a machine stood torn with no part to mend it with (gh)",
-   "why": "berth:15 faulted, unmended since 259.0 gh for want of 1 clotsilk (0 held, made by nobody); 4 machines wait so"
+   "why": "berth:22 faulted, unmended since 267.0 gh for want of 1 clotsilk (0 held, made by nobody); 12 machines wait so"
   },
   {
    "apart": [
     [
-     0.09,
+     0.0658,
      "gems",
-     0.2955,
-     0.2055
+     0.2745,
+     0.2087
     ],
     [
-     0.0815,
-     "lumen",
-     -0.1036,
-     0.0221
-    ],
-    [
-     0.0751,
+     0.0216,
      "crowns",
-     0.1042,
-     0.0291
+     0.0695,
+     0.0479
     ],
     [
-     0.0699,
-     "heat3",
-     -0.0983,
-     0.0284
+     0.0109,
+     "bank1",
+     -0.0613,
+     0.0504
     ],
     [
-     0.0694,
-     "heat1",
-     -0.0977,
-     0.0283
-    ],
-    [
-     0.0567,
-     "heat2",
-     -0.0825,
-     0.0258
-    ],
-    [
-     0.0385,
+     0.0,
      "gel",
-     0.0884,
-     0.0499
+     0.0654,
+     0.1906
     ]
    ],
    "basis": "live",
@@ -591,65 +656,130 @@
     5,
     5
    ],
-   "value": 0.09,
-   "what": "the means at 50 s steps and at 20 s (5, 5 runs): gems 0.3 apart, up to 0.21 by the dice"
+   "value": 0.066,
+   "what": "the means at 50 s steps and at 20 s (5, 5 runs): gems 0.27 apart, up to 0.21 by the dice"
   }
  ],
  "crew": 46,
  "days": 30.0,
  "dead": false,
- "devices": 134,
+ "devices": 149,
  "doctrine": "labor",
  "dt": 50.0,
  "empty": {
-  "dynamo": {
-   "asked": 26.97,
-   "gh": 203.0,
-   "sent": 40,
+  "drover": {
+   "asked": 28.74,
+   "gh": 459.0,
+   "sent": 0,
    "shift": false,
    "why": {
-    "enough sent for one decision": 0.01,
-    "strain < 0.25": 0.99
+    "tone < 0.55": 1.0
+   }
+  },
+  "dynamo": {
+   "asked": 29.38,
+   "gh": 241.0,
+   "sent": 41,
+   "shift": false,
+   "why": {
+    "enough sent for one decision": 0.004,
+    "strain < 0.25": 0.996
    }
   },
   "frame": {
-   "asked": 26.55,
+   "asked": 30.24,
    "fit": 0.396,
-   "gh": 84.0,
-   "sent": 24,
+   "gh": 226.0,
+   "sent": 48,
    "shift": false,
-   "want": 0.156,
+   "want": 0.137,
    "why": {
-    "a poor fit for those who may": 0.476,
-    "draw_h >= 24.0": 0.009,
-    "draws kept back: few recovery places free": 0.417,
-    "enough sent for one decision": 0.071,
-    "plasma < 0.12": 0.036
+    "a poor fit for those who may": 0.376,
+    "draw_h >= 24.0": 0.031,
+    "draws kept back: few recovery places free": 0.558,
+    "enough sent for one decision": 0.031,
+    "no mover left": 0.004,
+    "plasma < 0.12": 0.017
+   }
+  },
+  "ganglion": {
+   "asked": 28.7,
+   "fit": 0.238,
+   "gh": 455.0,
+   "sent": 1,
+   "shift": false,
+   "want": 0.286,
+   "why": {
+    "a poor fit for those who may": 0.798,
+    "plasma <= 0.25": 0.042,
+    "strain < 0.3": 0.196
+   }
+  },
+  "inmost": {
+   "asked": 44.6,
+   "gh": 460.0,
+   "sent": 0,
+   "shift": false,
+   "why": {
+    "held under two days": 0.311,
+    "nobody has graded her nerve": 1.0,
+    "strain > 0.3": 0.723
+   }
+  },
+  "lexicon": {
+   "asked": 29.36,
+   "fit": 0.109,
+   "gh": 148.0,
+   "sent": 0,
+   "shift": false,
+   "want": 0.5,
+   "why": {
+    "a poor fit for those who may": 0.446,
+    "hoarse < 0.3": 0.255,
+    "past its own stops": 0.172,
+    "plasma <= 0.25": 0.131,
+    "strain <= 0.3": 0.518
    }
   },
   "loom": {
-   "asked": 24.13,
+   "asked": 28.05,
    "fit": 0.246,
-   "gh": 227.0,
-   "sent": 34,
+   "gh": 284.0,
+   "sent": 63,
    "shift": false,
-   "want": 0.288,
+   "want": 0.25,
    "why": {
-    "a poor fit for those who may": 0.427,
-    "enough sent for one decision": 0.004,
-    "strain < 0.25": 0.568
+    "a poor fit for those who may": 0.232,
+    "enough sent for one decision": 0.011,
+    "strain < 0.25": 0.757
    }
   },
   "organ": {
-   "asked": 23.96,
+   "asked": 25.25,
    "fit": 0.396,
-   "gh": 28.0,
-   "sent": 21,
+   "gh": 32.0,
+   "sent": 35,
    "shift": false,
-   "want": 0.136,
+   "want": 0.148,
    "why": {
-    "a poor fit for those who may": 0.536,
-    "enough sent for one decision": 0.464
+    "a poor fit for those who may": 0.5,
+    "enough sent for one decision": 0.469,
+    "hoarse < 0.2": 0.031
+   }
+  },
+  "yoke": {
+   "asked": 29.65,
+   "gh": 450.0,
+   "sent": 0,
+   "shift": false,
+   "tie": [
+    0.493,
+    0.5
+   ],
+   "why": {
+    "a woman alone at each beam": 0.002,
+    "no two of those who may are tied": 0.796,
+    "strain < 0.25": 0.029
    }
   }
  },
@@ -657,9 +787,9 @@
   "above": {
    "gel": true,
    "haem": true,
-   "lumen": true,
+   "lumen": false,
    "salt": true,
-   "water": true
+   "water": false
   },
   "band": [
    "failed",
@@ -693,7 +823,9 @@
    "towndust": 12.0,
    "water": 40.0
   },
-  "debt": {},
+  "debt": {
+   "water": 439.208179
+  },
   "failed": [
    true,
    true,
@@ -714,28 +846,28 @@
   "line": {
    "brine": 0.6,
    "calm": [
-    0.3,
-    0.3,
-    0.3
+    0.0,
+    0.0,
+    0.0
    ],
    "charge": 0.5,
-   "flow": 0.7,
+   "flow": 0.1,
    "heat": [
     1.0,
     1.0,
     1.0
    ],
    "nerve": [
-    1.0,
-    1.0,
-    1.0
+    0.5,
+    0.5,
+    0.5
    ],
    "pneuma": 0.6,
    "rhythm": 0.6,
    "sap": 0.7,
-   "temper": 0.3,
+   "temper": 0.2,
    "torque": 0.5,
-   "water": 0.6
+   "water": 0.0
   },
   "made": 0.0,
   "need": [
@@ -755,7 +887,7 @@
   "stock": {
    "bloom": 1.0,
    "clotsilk": 0.0,
-   "crowns": 89.0,
+   "crowns": 99.0,
    "designs": 0.0,
    "food": 60.0,
    "gel": 10.0,
@@ -763,25 +895,23 @@
    "geodes": 2.0,
    "haem": 6.0,
    "ichor": 300.0,
-   "lumen": 3.0,
+   "lumen": 0.0,
    "medicine": 0.0,
    "plates": 99.0,
    "resin": 6.0,
    "salt": 6.0,
    "serum": 0.0,
    "silk": 99.0,
-   "tools": 1.0,
-   "towndust": 4.5
+   "tools": 6.0,
+   "towndust": 3.5
   },
   "supply": 0.0,
   "tags": {},
   "water_cap": 40.0,
-  "water_u": 30.0
+  "water_u": 0.0
  },
  "errors": [],
  "events": [
-  "The Choking Warren's Rest Niche broke: a fault left two days.",
-  "The Choking Warren's Rest Niche broke: a fault left two days.",
   "The Choking Warren's Rest Niche broke: a fault left two days.",
   "The Choking Warren's Rest Niche broke: a fault left two days.",
   "The Choking Warren's Rest Niche broke: a fault left two days.",
@@ -799,6 +929,8 @@
   "The Choking Warren's Nutrient Vine broke: a fault left two days.",
   "The Choking Warren's Nutrient Vine broke: a fault left two days.",
   "The Choking Warren's Nutrient Vine broke: a fault left two days.",
+  "The Choking Warren's Ganglion broke: a fault left two days.",
+  "The Choking Warren's Inmost Heart broke: a fault left two days.",
   "The Choking Warren's Cantor's Dais broke: a fault left two days.",
   "The Choking Warren's Rest Niche broke: a fault left two days.",
   "The Choking Warren's Rest Niche broke: a fault left two days.",
@@ -813,9 +945,9 @@
  ],
  "first_wrong": {
   "decides": true,
-  "gh": 284.0,
-  "key": "H12.mend",
-  "why": "berth:15 faulted, unmended since 259.0 gh for want of 1 clotsilk (0 held, made by nobody); 4 machines wait so"
+  "gh": 49.0,
+  "key": "H1.debt",
+  "why": "water owed to care for a day: 0 held, 0 a gh made (yoke 0/6 places (nobody sent: no two of those who may are tied)), 1.25 used"
  },
  "hand": {},
  "kinds": 47,
@@ -823,25 +955,32 @@
  "live": [
   "berth",
   "carillon",
+  "censer",
   "cocoon",
   "cradle",
+  "drover",
   "dynamo",
   "echo",
   "frame",
+  "ganglion",
+  "inmost",
+  "lexicon",
   "loom",
   "maw",
   "memory",
+  "murmur",
   "nexus",
   "organ",
   "rest",
   "skinvat",
   "tally",
-  "vine"
+  "vine",
+  "yoke"
  ],
  "loose": {
-  "let go": 45,
+  "let go": 48,
   "longest_gh": 4.0,
-  "met": 45,
+  "met": 48,
   "now": 0
  },
  "means": {
@@ -851,14 +990,14 @@
    1.0
   ],
   "S:clotsilk": [
-   2.0889,
+   2.0583,
    0.0,
    6.0
   ],
   "S:crowns": [
-   68.0528,
+   83.1708,
    8.0,
-   89.0
+   99.0
   ],
   "S:designs": [
    0.0,
@@ -866,18 +1005,18 @@
    0.0
   ],
   "S:food": [
-   59.2014,
-   6.0,
+   59.5417,
+   15.0,
    60.0
   ],
   "S:gel": [
-   28.3846,
-   9.3439,
+   11.4442,
+   0.0,
    30.0
   ],
   "S:gems": [
-   64.7764,
-   3.0,
+   82.4861,
+   4.0,
    99.0
   ],
   "S:geodes": [
@@ -896,7 +1035,7 @@
    300.0
   ],
   "S:lumen": [
-   15.4486,
+   11.6572,
    0.0,
    40.0
   ],
@@ -906,14 +1045,14 @@
    0.0
   ],
   "S:plates": [
-   85.5028,
+   91.6458,
    10.0,
    99.0
   ],
   "S:resin": [
-   5.945,
+   12.0435,
    4.0,
-   6.0
+   18.0
   ],
   "S:salt": [
    6.0,
@@ -921,57 +1060,57 @@
    6.0
   ],
   "S:serum": [
-   0.5736,
+   0.4639,
    0.0,
    6.0
   ],
   "S:silk": [
-   91.6528,
+   93.4431,
    8.0,
    99.0
   ],
   "S:tools": [
-   0.9819,
+   5.8306,
    0.0,
-   1.0
+   6.0
   ],
   "S:towndust": [
-   4.0208,
+   3.2708,
    2.0,
-   4.5
+   3.5
   ],
   "S:water": [
-   30.0,
-   30.0,
-   30.0
+   15.7854,
+   0.0,
+   100.0
   ],
   "bank1": [
-   0.4909,
+   0.4293,
    0.049,
    1.0
   ],
   "bank2": [
-   0.5213,
+   0.4505,
    0.049,
    1.0
   ],
   "bank3": [
-   0.5374,
+   0.5433,
    0.049,
    1.0
   ],
   "bank50:1": [
-   0.4639,
+   0.4389,
    0.0,
    1.0
   ],
   "bank50:2": [
-   0.5181,
+   0.4597,
    0.0,
    1.0
   ],
   "bank50:3": [
-   0.5375,
+   0.5528,
    0.0,
    1.0
   ],
@@ -981,19 +1120,19 @@
    0.6
   ],
   "calm1": [
-   0.3,
-   0.3,
-   0.3
+   0.0054,
+   0.0,
+   0.6633
   ],
   "calm2": [
-   0.3,
-   0.3,
-   0.3
+   0.0054,
+   0.0,
+   0.6633
   ],
   "calm3": [
-   0.3,
-   0.3,
-   0.3
+   0.0054,
+   0.0,
+   0.6633
   ],
   "charge": [
    0.5,
@@ -1001,92 +1140,107 @@
    0.5
   ],
   "flow": [
-   0.7,
-   0.7,
-   0.7
+   0.1,
+   0.1,
+   0.1
   ],
   "gen": [
-   0.5038,
+   0.4298,
    0.0,
    1.974
   ],
   "heat1": [
-   0.5225,
+   0.1976,
    0.0,
    1.0
   ],
   "heat2": [
-   0.9392,
-   0.0012,
+   0.7193,
+   0.0,
    1.0
   ],
   "heat3": [
-   0.5225,
+   0.1976,
    0.0,
    1.0
   ],
   "holding": [
-   0.8371,
-   0.3077,
+   0.8229,
+   0.4667,
    1.0
   ],
   "loose": [
-   0.15,
+   0.2264,
    0,
-   20
+   12
   ],
   "lumen": [
-   15.4486,
+   11.6572,
    0.0,
    40.0
   ],
   "need": [
-   0.2944,
+   0.3724,
    0.0,
-   0.72
+   0.761
   ],
   "nerve1": [
-   1.0,
-   1.0,
-   1.0
+   0.5,
+   0.5,
+   0.5
   ],
   "nerve2": [
-   1.0,
-   1.0,
-   1.0
+   0.5017,
+   0.4437,
+   0.9831
   ],
   "nerve3": [
-   1.0,
-   1.0,
-   1.0
+   0.5,
+   0.5,
+   0.5
   ],
   "occ:berth": [
-   16.587,
+   19.8352,
    1,
-   30
+   34
   ],
   "occ:cocoon": [
-   1.12,
+   1.75,
    1,
    2
   ],
   "occ:cradle": [
-   2.3696,
+   3.3115,
    1,
    4
   ],
   "occ:dynamo": [
-   3.3419,
+   3.0248,
    1,
    6
   ],
+  "occ:echo": [
+   1.0,
+   1,
+   1
+  ],
   "occ:frame": [
-   4.1566,
+   4.3237,
    1,
    8
   ],
+  "occ:ganglion": [
+   1.0,
+   1,
+   1
+  ],
+  "occ:lexicon": [
+   1.0,
+   1,
+   1
+  ],
   "occ:loom": [
-   2.8056,
+   3.0704,
    1,
    8
   ],
@@ -1095,10 +1249,25 @@
    1,
    1
   ],
+  "occ:murmur": [
+   1.8333,
+   1,
+   2
+  ],
   "occ:organ": [
-   4.1095,
+   4.2424,
    1,
    5
+  ],
+  "occ:yoke": [
+   3.0169,
+   1,
+   6
+  ],
+  "ok:water": [
+   0.2413,
+   0.0,
+   1.0
   ],
   "pneuma": [
    0.6,
@@ -1106,12 +1275,12 @@
    0.6
   ],
   "rec_ok": [
-   0.9125,
+   0.7681,
    0.0,
    1.0
   ],
   "recovery": [
-   0.2872,
+   0.299,
    0.0,
    1.0
   ],
@@ -1126,14 +1295,14 @@
    0.7
   ],
   "temper": [
-   0.3,
-   0.3,
-   0.3
+   0.2,
+   0.2,
+   0.2
   ],
   "torn": [
-   34.5486,
+   40.8653,
    0,
-   134
+   149
   ],
   "torque": [
    0.5,
@@ -1141,83 +1310,87 @@
    0.5
   ],
   "w:hold": [
-   32.5722,
-   12,
-   39
+   37.0014,
+   21,
+   45
   ],
   "w:loose": [
-   0.15,
+   0.2264,
    0,
-   20
+   12
   ],
   "w:recovery": [
-   1.1486,
+   1.1958,
    0,
    4
   ],
   "w:work": [
-   5.0111,
+   6.5264,
    0,
-   23
+   22
   ],
   "water": [
-   0.6,
-   0.6,
-   0.6
+   0.1579,
+   0.0,
+   1.0
   ],
   "women": [
-   38.8819,
-   38,
-   39
+   44.95,
+   44,
+   45
   ]
  },
  "missions": {
   "dosed": 6,
   "flown": 0,
   "kinds": {
-   "lure": 14,
-   "raid": 7,
-   "seek": 11
+   "lure": 10,
+   "raid": 5,
+   "seek": 13
   },
   "known": 4,
+  "lapsed": 21,
   "lost": 0,
-  "planned": 14,
+  "planned": 13,
   "taken": 1,
   "undosed": 0
  },
  "moves": {
   "decisions": 720,
-  "landed": 686,
+  "landed": 953,
   "late": 0,
-  "made": 557,
-  "most": 24,
+  "made": 826,
+  "most": 31,
   "offered": 7920,
-  "ran out": 0,
-  "short": 0,
+  "ran out": 2,
+  "short": 2,
   "trip_gh": [
-   2.89,
-   4.26
+   2.82,
+   8.0
   ],
   "why": {
-   "done": 138,
-   "drained": 34,
+   "answered": 52,
+   "done": 177,
+   "drained": 46,
    "leached": 2,
-   "need": 240,
-   "needed": 52,
-   "reassign": 2,
-   "rested": 29,
-   "voiceless": 60
+   "need": 356,
+   "needed": 71,
+   "pair": 16,
+   "read": 13,
+   "reassign": 3,
+   "rested": 33,
+   "voiceless": 57
   }
  },
  "plan": "build_hive2 up to the sealed halls",
  "rule": "wave",
  "scenario": "steady",
  "secs": {
-  "beat_max_ms": 142.4,
-  "beat_ms": 7.64,
-  "found": 0.702,
-  "plan": 0.26,
-  "run": 5.929
+  "beat_max_ms": 135.04,
+  "beat_ms": 15.02,
+  "found": 1.157,
+  "plan": 0.448,
+  "run": 11.48
  },
  "seed": 3,
  "share": 0.3967,
@@ -1239,18 +1412,18 @@
    "cap": 6.0,
    "end": 0.0,
    "made": 0.0,
-   "mean": 2.089,
+   "mean": 2.058,
    "spill": 0.0,
    "start": 6.0,
    "used": 6.0
   },
   "crowns": {
-   "booked": 81.0,
+   "booked": 99.0,
    "cap": 99.0,
-   "end": 89.0,
-   "made": 81.0,
-   "mean": 68.053,
-   "spill": 0.0,
+   "end": 99.0,
+   "made": 99.0,
+   "mean": 83.171,
+   "spill": 8.0,
    "start": 8.0,
    "used": 0.0
   },
@@ -1265,34 +1438,34 @@
    "used": 0.0
   },
   "food": {
-   "booked": 93.0,
+   "booked": 105.0,
    "cap": 60.0,
    "end": 60.0,
-   "made": 93.0,
-   "mean": 59.201,
-   "spill": 39.0,
+   "made": 105.0,
+   "mean": 59.542,
+   "spill": 51.0,
    "start": 6.0,
    "used": 0.0
   },
   "gel": {
-   "booked": 933.399,
+   "booked": 219.255,
    "cap": 10.0,
    "end": 10.0,
-   "made": 933.399,
-   "mean": 28.385,
-   "spill": 869.736,
+   "made": 219.255,
+   "mean": 11.444,
+   "spill": 135.871,
    "start": 8.0,
-   "used": 61.663
+   "used": 23.946
   },
   "gems": {
-   "booked": 133.0,
+   "booked": 180.0,
    "cap": 99.0,
    "end": 99.0,
-   "made": 133.0,
-   "mean": 64.776,
-   "spill": 25.0,
+   "made": 180.0,
+   "mean": 82.486,
+   "spill": 84.0,
    "start": 4.0,
-   "used": 13.0
+   "used": 1.0
   },
   "geodes": {
    "booked": 0.0,
@@ -1325,14 +1498,14 @@
    "used": 0.0
   },
   "lumen": {
-   "booked": 117.0,
+   "booked": 158.0,
    "cap": 40.0,
-   "end": 3.0,
-   "made": 237.0,
-   "mean": 15.449,
-   "spill": 3.983,
+   "end": 0.0,
+   "made": 337.999,
+   "mean": 11.657,
+   "spill": 7.301,
    "start": 12.0,
-   "used": 242.017
+   "used": 342.698
   },
   "medicine": {
    "booked": 0.0,
@@ -1345,22 +1518,22 @@
    "used": 0.0
   },
   "plates": {
-   "booked": 206.0,
+   "booked": 346.0,
    "cap": 99.0,
    "end": 99.0,
-   "made": 206.0,
-   "mean": 85.503,
-   "spill": 111.0,
+   "made": 346.0,
+   "mean": 91.646,
+   "spill": 251.0,
    "start": 10.0,
    "used": 6.0
   },
   "resin": {
-   "booked": 16.099,
+   "booked": 15.89,
    "cap": 6.0,
    "end": 6.0,
-   "made": 16.099,
-   "mean": 5.945,
-   "spill": 14.099,
+   "made": 15.891,
+   "mean": 12.044,
+   "spill": 13.891,
    "start": 4.0,
    "used": 0.0
   },
@@ -1379,52 +1552,52 @@
    "cap": 6.0,
    "end": 0.0,
    "made": 0.0,
-   "mean": 0.574,
+   "mean": 0.464,
    "spill": 0.0,
    "start": 6.0,
    "used": 6.0
   },
   "silk": {
-   "booked": 315.0,
+   "booked": 448.0,
    "cap": 99.0,
    "end": 99.0,
-   "made": 315.0,
-   "mean": 91.653,
-   "spill": 224.0,
+   "made": 448.0,
+   "mean": 93.443,
+   "spill": 357.0,
    "start": 8.0,
    "used": 0.0
   },
   "tools": {
-   "booked": 1.0,
+   "booked": 6.0,
    "cap": 99.0,
-   "end": 1.0,
-   "made": 1.0,
-   "mean": 0.982,
+   "end": 6.0,
+   "made": 6.0,
+   "mean": 5.831,
    "spill": 0.0,
    "start": 0.0,
    "used": 0.0
   },
   "towndust": {
-   "booked": 2.5,
+   "booked": 1.5,
    "cap": 12.0,
-   "end": 4.5,
-   "made": 2.5,
-   "mean": 4.021,
+   "end": 3.5,
+   "made": 1.5,
+   "mean": 3.271,
    "spill": 0.0,
    "start": 2.0,
    "used": 0.0
   },
   "water": {
-   "booked": 0.0,
+   "booked": 289.296,
    "cap": 40.0,
-   "end": 30.0,
-   "made": 0.0,
-   "mean": 30.0,
-   "spill": 0.0,
+   "end": 0.0,
+   "made": 728.505,
+   "mean": 15.785,
+   "spill": 123.441,
    "start": 30.0,
-   "used": 0.0
+   "used": 635.064
   }
  },
- "women": 39,
- "women0": 38
+ "women": 45,
+ "women0": 44
 }

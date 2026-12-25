@@ -10,7 +10,7 @@ Branch `fp/wp29`. Builds on WP-05's delta (`runs/wp05/doc_delta.md`): apply that
 New row:
 
 ```
-| `python tests/test_hollow_balance.py [--pages] [--slow]` | ~8 s of CPU | the factory's balance, short (tools/hollow_economy.py on the real registry; no world): three game days of a hive of every size, a labour and a harvest one, against the design's targets as far as their makers and users are live - no care debt older than a day, no stock over its cap, what is made is used, every deck's bank at half or more, every line at its mark (one no live kind makes: on its founding value, asked for by nobody), no body past its marks, no urgent move two hours late; a check excused by a fault that is written down has to prove it (the same hive without the fault is short of nothing); a short decline (nobody taken, a quarter gone) without a deadlock; the cascades of a jammed Stair, a heart cut down and a fight - on the kinds' registry rows until they are live - with the hive's held hours never over its untouched twin's; a hive broken on purpose told from a sound one, by the name of what broke; some forty planted numbers, each caught by its own check; the same arguments the same run; nothing written inside a repository; a matrix that goes on where it stopped. `--pages` prints every run's page, `--slow` adds the quick plan against the generator's whole one, the same run under other hash seeds and a wave's check |
+| `python tests/test_hollow_balance.py [--pages] [--slow]` | ~10 s of CPU | the factory's balance, short (tools/hollow_economy.py on the real registry; no world): three game days of a hive of every size, a labour and a harvest one, against the design's targets as far as their makers and users are live - no care debt older than a day, no stock over its cap, what is made is used, every deck's bank at half or more, every line at its mark (one no live kind makes: on its founding value, asked for by nobody), no body past its marks, no urgent move two hours late; a check excused by a fault that is written down has to prove it (the same hive without the fault is short of nothing); a short decline (nobody taken, a quarter gone) without a deadlock; the cascades of a jammed Stair, a heart cut down and a fight - on the kinds' registry rows until they are live - with the hive's held hours never over its untouched twin's; a hive broken on purpose told from a sound one, by the name of what broke; some forty planted numbers, each caught by its own check; the same arguments the same run; nothing written inside a repository; a matrix that goes on where it stopped. `--pages` prints every run's page, `--slow` adds the quick plan against the generator's whole one, the same run under other hash seeds and a wave's check |
 ```
 
 ### 1b. WP-05's row for `tools/hollow_economy.py` (the skeleton) - replace it by a section (anchor: a new `## The factory's balance` between `## Writing a test` and `## Looking at it`)
@@ -21,7 +21,7 @@ New row:
 `tools/hollow_economy.py` runs a factory hive (generator v2) for game days without a world: founded by the game's own
 manager with real women and crew, stepped by its own beat (the ledger, the Cantor's decisions, the moves, growth, the
 missions, the logistics) as a hive nobody is near is, and read against the economy's targets
-(docs/factory-design/design/economy_minds.md 10.2). A game day takes about a third of a second of CPU. It never writes
+(docs/factory-design/design/economy_minds.md 10.2). A game day takes about half a second of CPU. It never writes
 inside a repository.
 
     python3 -B tools/hollow_economy.py --size large --doctrine labor --days 30 --seed 3 --out <dir>
@@ -68,6 +68,5 @@ No change (testing.md is listed already).
 * `runs/wp29/findings.md` holds what the harness says about the economy today, by cause, with the numbers.
 * A wave's closer: `tools/hollow_economy.py --wave N --out <scratch>/wave` after the merge; the same before the wave is
   written: `--wave N --as-live waveN`. WP-Z1: `--matrix --days 30`, then `--matrix --scenarios all --days 10`.
-* The test's two excuses (`known` in tests/test_hollow_balance.py) go when alloc's gates see an unwatched body and
-  background.io_moves stops counting the moves under way: delete `known`, `without_the_faults` and `sec_known` then (they
-  excuse nothing by themselves once the faults are gone; the file prints "nothing was excused by a known fault").
+* The test's excuses (`known` in tests/test_hollow_balance.py) are four: two go with WP-30's merge (the movers, the loose women), two with a decision on
+  findings 5 and 8 (the Heart's nerve, the Yoke's pairs). Each is proved by a run without the fault; delete each with its line in `without_the_faults`.
