@@ -146,7 +146,7 @@ function hide(s, nu, nv) {
   const put = (u, v, low) => {
     const z1 = -0.22 + 0.2 * v * v, z = -1.47 + (z1 + 1.47) * u, pl = Math.abs(((u * PLEATS) % 1) * 2 - 1), edge = Math.min(1, 6 * Math.min(u, 1 - u)) * Math.sin(Math.PI * Math.min(1, 0.15 + v * 0.85));
     const x = 0.1 + 0.012 * pl + (RAIL - 0.115 - 0.05 * (1 - pl)) * v, give = Math.min(1, Math.max(0, (z + 0.56) / 0.26));
-    const top = 0.603 - 0.045 * Math.min(1, Math.max(0, (-0.4 - z) * 6)) + 0.012 * pl - 0.03 * (1 - Math.min(1, v * 3)) - (v > 0.99 ? 0.045 : 0) - 0.085 * give * give * (3 - 2 * give) * Math.sin(Math.PI * Math.min(0.85, 0.35 + v * 0.65));
+    const top = 0.603 - (0.045 + 0.024 * Math.min(1, Math.max(0, (-0.85 - z) * 6))) * Math.min(1, Math.max(0, (-0.4 - z) * 6)) + 0.012 * pl - 0.03 * (1 - Math.min(1, v * 3)) - (v > 0.99 ? 0.045 : 0) - 0.085 * give * give * (3 - 2 * give) * Math.sin(Math.PI * Math.min(0.85, 0.35 + v * 0.65));
     pos.push(s * x, low ? top - 0.012 - 0.055 * edge : top, z); uv.push(v * 0.5, u * 1.3);
   };
   for (const low of [false, true]) for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) put(i / nu, j / nv, low);
@@ -458,7 +458,7 @@ function sleeves(D, dev, v, m) {
     const arm = l < 2, off = !arm && some && v.shroud, way = off ? HANG[l - 2] : REST[l], fit = !!m && !off, B = fit ? m.B : null;
     let r = off ? HANG_R : RADII[l], jl = null, ju = null, from = 0, to = 0;
     if (fit && arm) {
-      jl = m.j[JOINTS[l]]; ju = m.j[UPPER[l]]; r = (Math.max(B.armW, B.armD) / 2 * 1.22 + 0.3) * m.s;
+      jl = m.j[JOINTS[l]]; ju = m.j[UPPER[l]]; r = (B.armW * 0.775 + 0.25) * m.s;
       from = -0.8 * B.lowerArm; to = 0.47 * B.upperArm;
       // (from the wrist, or from where the cloth over her hips ends: looked for up the arm, a slanting hoop's foot counted in)
       if (wz < 1e3) for (let i = 0; i < 12; i++) {
@@ -468,7 +468,7 @@ function sleeves(D, dev, v, m) {
         from += 0.7;
       }
     } else if (fit) {                                          // (from the ankles to just short of the knees, or of the hem if one reaches there)
-      const hi = F[0] > -0.15 ? Math.max(0.24, F[0] + 0.24) : 0.2, cut = (0.86 + hi) / 2;
+      const hi = F[0] > -0.15 ? Math.max(0.26, F[0] + 0.24) : 0.25, cut = (0.86 + hi) / 2;
       from = l === 2 ? 0.86 : cut - 0.02; to = l === 2 ? cut + 0.02 : hi;
     }
     for (let i = 0; i <= SEG; i++) {
@@ -476,8 +476,8 @@ function sleeves(D, dev, v, m) {
       if (!fit) { const a = way[0], b = way[1]; p.x = a.x + (b.x - a.x) * u + (off ? (l & 1 ? 0.1 : -0.1) * u * (1 - u) : 0); p.y = a.y + (b.y - a.y) * u; p.z = a.z + (b.z - a.z) * u; X[i] = r; Y[i] = off || arm ? 0.44 : 0.36; }
       else {
         A[0] = from + (to - from) * u;
-        if (arm) { along(D, dev, v, jl, ju, B.upperArm); X[i] = r * (wz < 1e3 ? 0.98 : 0.88); Y[i] = wz < 1e3 ? 1.42 : 1.24; v.q.x += (l & 1 ? 1 : -1) * (wz < 1e3 ? 0.021 : 0.012 * u); }       // (narrow toward her side, and a little out from it)
-        else { shins(D, dev, v, m); X[i] = A[1] * 1.3 + 0.012; Y[i] = (A[2] * 1.62 + 0.012) / X[i]; }
+        if (arm) { along(D, dev, v, jl, ju, B.upperArm); X[i] = r; Y[i] = (B.armD * (wz < 1e3 ? 0.98 : 0.86) + 0.25) * m.s / r; v.q.x += (l & 1 ? 1 : -1) * (wz < 1e3 ? 0.021 : 0.012 * u); }       // (narrow toward her side, and a little out from it)
+        else { shins(D, dev, v, m); X[i] = A[1] * 1.4 + 0.012; Y[i] = (A[2] * 1.95 + 0.012) / X[i]; }
         p.copy(v.q);
       }
       p.x += sh * ((i & 1) * 2 - 1); p.y += sh;

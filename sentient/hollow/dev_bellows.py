@@ -113,8 +113,8 @@ class Bellows(Kind):
         return {"wv": 0.0, "pr": 0.0, "fl": 0.0, "punct": 0, "back": 0}
 
     def body_at(self, dev, slot, n=None):
-        """On her back, her feet over the next cell.  Her head lies at the same place under the crown whatever her height
-        (the pose: the top of it 0.7425 of her height from her hips), so nobody's head or feet stand out of the bed."""
+        """On her back, her feet over the next cell.  A tall woman's hips lie further toward the foot, so that her head is under
+        the crown and clear of the crest whatever her height (tests/kinds/bellows.py measures it on the people drawn)."""
         cx, ay, cz = _c(dev)
         dx, dz = DIRS[int(dev.get("f", 0)) & 3]
         k = 0.7425 * _h(n) - 0.45

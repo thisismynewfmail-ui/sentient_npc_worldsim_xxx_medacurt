@@ -28,9 +28,8 @@ Hollow never draws more from the women.
   clothes; in a long skirt, dress, robe or coat only her arms).
 * **Tended by:** Drones (flasks to the niches), Keepers, Wrights; wounded units at the niches.
 
-* **Where she lies:** the anchor block is the bed's head. Whatever her height, the top of her head lies at the same place
-  under the flasks and her feet over the next cell (`Bellows.body_at`: her hips 0.7425 of her height, less 0.45 m, toward
-  the foot), so nothing of her stands out of the bed.
+* **Where she lies:** the anchor block is the bed's head. Whatever her height, her head lies under the flasks, clear of
+  the crest, and her feet over the next cell (`Bellows.body_at`: her hips 0.7425 of her height, less 0.45 m, toward the foot).
 
 ## How it works
 

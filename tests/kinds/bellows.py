@@ -369,8 +369,8 @@ def wounds(ctx):
     ctx.check("bellows" in KS.draw_kinds(), "the Bellows counts in the daily draw budget")
 
 
-# the model with real women in it (Node): the page, a small world with one bed, and her boxes kept on her geometry in a copy of
-# person.js.  DATA: heights, looks, modes.
+# the model with real women in it (Node): the page, a small world with one bed, and the people the game draws (web/js/folk), their limbs
+# as the boxes a hand or a shot finds, feet added.  DATA: heights, looks, modes.
 MODEL_JS = r"""
 import fs from 'node:fs';
 class Ctx2D { constructor(c) { this.c = c; }
@@ -382,12 +382,10 @@ class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() {
 globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
 globalThis.document = { createElement: () => new Canvas() };
 const src = fs.readFileSync('./js/person.js', 'utf8');
-const boxed = src.replace('  box(c, s, F, opts = {}) {', '  box(c, s, F, opts = {}) {\n    (this.boxes || (this.boxes = [])).push({ c: c.slice(), s: s.slice(), rot: !!opts.rot });')
-  .replace('    g.computeBoundingSphere();\n    return g;', '    g.computeBoundingSphere(); g.userData.boxes = this.boxes;\n    return g;');
-if (!boxed.includes('this.boxes = []') || !boxed.includes('g.userData.boxes')) throw new Error('person.js changed: her boxes are not to be had this way any more');
-fs.writeFileSync('./js/person_boxes.js', boxed);
 const THREE = await import(/from '(file:[^']*three[^']*)'/.exec(src)[1]);
-const P = await import('./js/person_boxes.js');
+const P = await import('./js/person.js'); await import('./js/folk/index.js');           // (the people as the game draws them: `new HumanModel` makes one)
+const FB = await import('./js/folk/body.js');
+if (!P.HumanModel.Person) throw new Error('nobody of folk/: the check would judge a body the game does not draw');
 (await import('./js/reg.js')).setReg({ clothes: DATA.clothes });
 const { DeviceVisuals, kindMeta } = await import('./js/hollow/devices.js');
 await import('./js/hollow/poses_all.js');
@@ -408,7 +406,7 @@ let her = null;
 function sit(h, broad, hair, wear = null) {
   if (her) { game.scene.remove(her.obj); if (her.model.dispose) her.model.dispose(); }
   her = { id: 'w0', obj: new THREE.Group(), pos: [0, 0, 0], em: ['fear', 0.8], last: { name: 'Mara', hold: null }, h };
-  her.model = new P.HumanModel(Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: HAIR[hair] }, face: {}, outfit: wear || {}, seed: 909, form: 'slim' },
+  her.model = new P.HumanModel(Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: HAIR[hair] }, face: {}, outfit: wear || DATA.plain, seed: 909, form: 'slim' },
     broad ? { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 } } : {}));
   her.obj.add(her.model.group); game.scene.add(her.obj); game.entities.map.set('w0', her);
 }
@@ -424,6 +422,9 @@ function run(mode, sg, n, each) {
     D.update(DT, cam); if (each) each(i);
   }
 }
+// her body as boxes in the frame of its joints (skin pixels): PersonModel's own, and her feet (heel to ball, the toes)
+const bodyOf = (m) => { const f = FB.footBlocks(m.B), L = m._boxes().map((b) => ({ joint: b.j, o: m.j[b.j], c: b.c, s: b.s }));
+  for (const sd of ['L', 'R']) L.push({ joint: 'ankle' + sd, o: m.j['ankle' + sd], c: f.heel[0], s: f.heel[1] }, { joint: 'toe' + sd, o: m.j['toe' + sd], c: f.toe[0], s: f.toe[1] }); return L; };
 const sample = (geo, n) => { const p = geo.attributes.position, ix = geo.index, out = [], g = (i) => new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i));
   for (let t = 0; t < ix.count; t += 3) { const a = g(ix.getX(t)), b = g(ix.getX(t + 1)), c = g(ix.getX(t + 2)); for (let i = 0; i <= n; i++) for (let j = 0; i + j <= n; j++) out.push(a.clone().multiplyScalar(1 - (i + j) / n).addScaledVector(b, i / n).addScaledVector(c, j / n)); } return out; };
 sit(1.67, 0, 0); run('endure', 0, 5);
@@ -431,7 +432,8 @@ const v = dev.vis, hard = [], hide = [], q = new THREE.Vector3(), inv = new THRE
 for (const s of v.statics) if (s.part === 'base') hard.push(...sample(s.mesh.geometry, 4));
 hide.push(...sample(v.hide.geometry, 4));
 hard.push(...sample(v.glass.geometry, 2));
-const out = { bone: {}, sleeve: 0, hide: {}, line: 0, lineX: -1e4, flat: 0, low: 9 };
+const ringAll = sample(D.S.g.belRing, 2);
+const out = { bone: {}, cuff: {}, reach: [], sleeve: 0, hide: {}, line: 0, lineX: -1e4, flat: 0, low: 9 };
 const worst = (o, k, d, w) => { if (!(o[k] && o[k][0] >= d)) o[k] = [Math.round(d), w]; };
 const TH = v.thread.geometry.attributes.position, per = 6 * 4;
 for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DATA.hair) for (const [mode, sg] of DATA.modes) {
@@ -445,26 +447,33 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const hair of DAT
     { const rl = []; for (let n = 41; n < 46; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) rl.push(x.applyMatrix4(m4)); } out.rollTop = Math.max(...rl.map((x) => x.y)); her.model.j.kneeL.localToWorld(q.set(0, -0.8, her.model.B.legD / 2)); D._toLocal(dev, q, q); out.knee = Math.max(out.knee || 0, Math.abs(q.y - out.rollTop)); }
     const pump = []; for (let n = 46; n < v.rings.count; n++) { v.rings.getMatrixAt(n, m4); for (const x of sample(D.S.g.belRing, 1)) pump.push(x.applyMatrix4(m4)); }
     for (let k = 0; k < per; k++) out.lineX = Math.max(out.lineX, Math.round(TH.array[k * 3] * 1000));
-    m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let w = o; w; w = w.parent) if (!w.visible) return;
-      let nm = o; while (nm && !m.j[nm.name]) nm = nm.parent; const joint = nm ? nm.name : '?'; inv.copy(o.matrixWorld).invert().multiply(v.grp.matrixWorld);
-      const deep = (bx) => Math.min(bx.s[0] / 2 - Math.abs(q.x - bx.c[0]), bx.s[1] / 2 - Math.abs(q.y - bx.c[1]), bx.s[2] / 2 - Math.abs(q.z - bx.c[2])) * m.s * 1000;
-      for (const bx of o.geometry.userData.boxes) { if (bx.rot || Math.min(...bx.s) < 0.35) continue;
-        for (const s of [...hard, ...pump]) { q.copy(s).applyMatrix4(inv); const d = deep(bx); if (d > 1) worst(out.bone, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
-        for (const s of hide) { q.copy(s).applyMatrix4(inv); const d = deep(bx); if (d > 1) worst(out.hide, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
-        if (joint === 'elbowL') continue;                     // (it begins on the inside of her elbow, where forearm and upper arm meet)
-        for (let k = joint === 'shoulderL' ? 8 : 0; k < per; k++) { q.set(TH.array[k * 3], TH.array[k * 3 + 1], TH.array[k * 3 + 2]).applyMatrix4(inv); if (deep(bx) > 0) out.line = Math.max(out.line, Math.round(deep(bx))), out.lineAt = tag + ' ' + joint; }
-      } });
+    // the sleeves over her: how deep a pleat or a hoop of one goes into a limb
+    const cuff = []; for (const [R, k] of [[v.memb, 24], [v.rings, 28]]) for (let n = 0; n < k; n++) { R.getMatrixAt(n, m4); for (const x of ringAll) cuff.push(x.clone().applyMatrix4(m4)); }
+    for (const bx of bodyOf(m)) { const joint = bx.joint; inv.copy(bx.o.matrixWorld).invert().multiply(v.grp.matrixWorld);
+      const deep = () => Math.min(bx.s[0] / 2 - Math.abs(q.x - bx.c[0]), bx.s[1] / 2 - Math.abs(q.y - bx.c[1]), bx.s[2] / 2 - Math.abs(q.z - bx.c[2])) * m.s * 1000;
+      for (const s of [...hard, ...pump]) { q.copy(s).applyMatrix4(inv); const d = deep(); if (d > 1) worst(out.bone, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
+      for (const s of hide) { q.copy(s).applyMatrix4(inv); const d = deep(); if (d > 1) worst(out.hide, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
+      for (const s of cuff) { q.copy(s).applyMatrix4(inv); const d = deep(); if (d > 1) worst(out.cuff, joint, d, tag + ' at ' + s.toArray().map((x) => x.toFixed(2)).join(' ')); }
+      if (joint === 'head') { q.set(0, 8, 0); bx.o.localToWorld(q); D._toLocal(dev, q, q); out.reach.push([h, 'head', +q.z.toFixed(3)]); }
+      if (joint === 'toeL') { q.set(0, 0, -bx.s[2]); bx.o.localToWorld(q); D._toLocal(dev, q, q); out.reach.push([h, 'toes', +q.z.toFixed(3), +q.y.toFixed(3)]); }
+      if (joint === 'elbowL') continue;                       // (it begins on the inside of her elbow, where forearm and upper arm meet)
+      for (let k = joint === 'shoulderL' ? 8 : 0; k < per; k++) { q.set(TH.array[k * 3], TH.array[k * 3 + 1], TH.array[k * 3 + 2]).applyMatrix4(inv); if (deep() > 0) out.line = Math.max(out.line, Math.round(deep())), out.lineAt = tag + ' ' + joint; }
+    }
   });
 }
-// long clothes: nothing of the machine under a hem, in the cloth or through it. A skirt's rings are ring() quads (person.js Skirt): each
-// stretch between two of them is a six-sided block; a point is so deep in it as it is from the nearest of its four walls
+// long clothes: nothing of the machine under a hem, in the cloth or through it. A skirt (folk/skirt.js Drape) is a tube of quads, M rows of
+// N: closed by a lid at the waist and one at the hem it is a solid; a point is in it when a line from it goes out through it an odd
+// number of times, and so deep as it is from the nearest of the cloth
 const RP = D.S.g.belRing, ringPts = sample(RP, 2); out.cloth = {}; out.limp = []; out.elbow = [];
-const inCloth = (sk, mw) => { const A = sk.geo.attributes.position, seg = [], g = (i) => new THREE.Vector3(A.getX(i), A.getY(i), A.getZ(i)).applyMatrix4(mw);
-  for (let k = 0; k < sk.segs; k++) { const w = []; let mid = new THREE.Vector3(); const c = []; for (let f = 0; f < 4; f++) for (let i = 0; i < 4; i++) c.push(g((k * 8 + f * 2) * 4 + i)); for (const x of c) mid.add(x); mid.multiplyScalar(1 / 16);
-    const face = (a, b, d, wall) => { const n = b.clone().sub(a).cross(d.clone().sub(a)).normalize(); if (n.dot(mid.clone().sub(a)) > 0) n.negate(); w.push([n, a, wall]); };
-    for (let f = 0; f < 4; f++) { face(c[f * 4], c[f * 4 + 1], c[f * 4 + 2], 1); face(c[f * 4], c[f * 4 + 2], c[f * 4 + 3], 1); }
-    face(c[0], c[1], c[4 + 1], 0); face(c[3], c[2], c[4 + 2], 0); seg.push(w); }
-  return (x) => { let best = 0; for (const w of seg) { let d = 9; for (const [n, a, wall] of w) { const e = -(n.x * (x.x - a.x) + n.y * (x.y - a.y) + n.z * (x.z - a.z)); if (e <= 0) { d = 0; break; } if (wall) d = Math.min(d, e); } if (d > best) best = d; } return best * 1000; }; };
+const inCloth = (sk, mw) => { const A = sk.pos, N = sk.N, M = sk.M, g = (r, c, k) => { const o = ((r * N + c) * 4 + k) * 3; return new THREE.Vector3(A[o], A[o + 1], A[o + 2]).applyMatrix4(mw); }, T = [], walls = [];
+  for (let r = 0; r < M; r++) for (let c = 0; c < N; c++) { const a = g(r, c, 0), b = g(r, c, 1), d = g(r, c, 2), e = g(r, c, 3); walls.push([a, b, d], [a, d, e]); }
+  T.push(...walls); for (const [r, k0, k1] of [[0, 0, 1], [M - 1, 3, 2]]) { const mid = new THREE.Vector3(); for (let c = 0; c < N; c++) mid.add(g(r, c, k0)); mid.multiplyScalar(1 / N); for (let c = 0; c < N; c++) T.push([g(r, c, k0), g(r, c, k1), mid]);
+    if (!sk.closed) T.push([g(r, N - 1, k1), g(r, 0, k0), mid]); }
+  if (!sk.closed) for (let r = 0; r < M; r++) { const a = g(r, N - 1, 1), b = g(r, 0, 0), d = g(r, 0, 3), e = g(r, N - 1, 2); T.push([a, b, d], [a, d, e]); }
+  const box = new THREE.Box3(); for (const t of T) for (const x of t) box.expandByPoint(x);
+  const ray = new THREE.Ray(), dir = new THREE.Vector3(0.137, 0.971, 0.196).normalize(), tri = new THREE.Triangle(), near = new THREE.Vector3(), hit = new THREE.Vector3();
+  return (x) => { if (!box.containsPoint(x)) return 0; ray.set(x, dir); let odd = 0; for (const t of T) if (ray.intersectTriangle(t[0], t[1], t[2], false, hit)) odd ^= 1; if (!odd) return 0;
+    let best = 9; for (const t of walls) { tri.set(t[0], t[1], t[2]); tri.closestPointToPoint(x, near); best = Math.min(best, near.distanceTo(x)); } return best * 1000; }; };
 for (const h of DATA.heights) for (const broad of [0, 1]) for (const name in DATA.wear) for (const [mode, sg] of DATA.modes) {
   sit(h, broad, 1, DATA.wear[name]);
   run(mode, sg, 80, (i) => {
@@ -475,7 +484,7 @@ for (const h of DATA.heights) for (const broad of [0, 1]) for (const name in DAT
       const put = (what, pt) => { const d = deep(pt); if (d > 3) worst(out.cloth, what, d, tag + ' at ' + pt.toArray().map((x) => x.toFixed(2)).join(' ')); };
       for (const [nm, R, step] of [['ring', v.rings, 1], ['skin', v.memb, 1]]) for (let n = 0; n < R.count; n++) { R.getMatrixAt(n, m4); const w = nm === 'skin' ? 'sleeve ' + Math.floor(n / 6) : n < 28 ? 'hoop ' + Math.floor(n / 7) : n < 33 ? 'bladder' : n < 41 ? 'hose ' + Math.floor((n - 33) / 2) : n < 46 ? 'roll' : 'pump'; for (const x of ringPts) put(w, q.copy(x).applyMatrix4(m4)); }
       for (let k = 0; k < TH.count; k++) put('thread ' + Math.floor(k / per), q.set(TH.array[k * 3], TH.array[k * 3 + 1], TH.array[k * 3 + 2]));
-      for (const x of hard) put('bone', x); for (const x of hide) put('hide', x); }
+      for (const x of hard) put('bone', x); for (const x of hide) { const d = deep(x); if (d > 45) put('hide', x); } }                  // (the hide gives under her cloth as it gives under her)
     v.memb.getMatrixAt(15, m4); out.limp.push([name, m4.elements[12], m4.elements[13]]);
     for (let n = 12; n < 24; n++) { v.memb.getMatrixAt(n, m4); inv.copy(m4).invert(); const r = Math.hypot(...m4.elements.slice(0, 3)); for (const x of hard) { q.copy(x).applyMatrix4(inv); const rr = Math.hypot(q.x, q.z); if (Math.abs(q.y) < 0.4 && rr < 1) out.sleeve = Math.max(out.sleeve, Math.round((1 - rr) * r * 1000)); } }
   });
@@ -517,6 +526,8 @@ console.log(JSON.stringify(out));
 """
 
 
+PLAIN = {"inner_top": {"k": "cloth:blouse", "col": "#d8d0c0"}, "outer_bottom": {"k": "cloth:slacks", "col": "#3a3f4a"}, "feet_outer": {"k": "cloth:%s" % next(
+    k for k, t in sorted(CLOTHES.client_templates().items()) if t.get("slot") == "feet_outer"), "col": "#2a2420"}}
 WEAR = {
     "long skirt": {"outer_bottom": {"k": "cloth:long_skirt", "col": "#5a3a48"}, "inner_top": {"k": "cloth:blouse", "col": "#d8d0c0"}},
     "dress": {"outer_top": {"k": "cloth:work_dress", "col": "#4a5a3a"}},
@@ -530,13 +541,17 @@ def model(ctx):
     """The machine and the woman in it never pass through each other; her line stays at her own side; what the hive's state says
     is to be seen on the crown."""
     r = ctx.node(MODEL_JS, {"heights": [1.5, 1.67, 1.92], "hair": [1, 2], "modes": [["endure", 0], ["struggle", 1], ["panic", 1]],
-                            "clothes": CLOTHES.client_templates(), "wear": WEAR}, timeout=400)
+                            "clothes": CLOTHES.client_templates(), "wear": WEAR, "plain": PLAIN}, timeout=400)
     if r is None:
         ctx.check(True, "(Node is not installed: the model is not looked at)")
         return
     ctx.check(not r["errs"], "the model runs through every state without an error (%s)" % r["errs"])
     ctx.check(not r["bone"], "no bone and no glass goes into her, at three heights, slim and broad, calm and fighting (%s)" % r["bone"])
     ctx.check(r["sleeve"] == 0, "... nor into her sleeves (%d mm %s)" % (r["sleeve"], r.get("sleeveAt", "")))
+    ctx.check(all(x[0] <= 20 for x in r["cuff"].values()), "... and the sleeves lie round her limbs, none of them in one deeper than a pad gives, 2 cm (%s)" % r["cuff"])
+    top, toes = [x[2] for x in r["reach"] if x[1] == "head"], [x[2] for x in r["reach"] if x[1] == "toes"]
+    ctx.check(top and 0.22 < min(top) and max(top) < 0.36 and min(toes) > -1.75, "her head lies under the crown at every height, clear of the crest, her feet over the foot of the bed "
+              "(the top of her head z %.2f to %.2f, her toes to %.2f)" % (min(top), max(top), min(toes)))
     soft = {k: x for k, x in r["hide"].items() if x[0] > (75 if k == "head" else 45)}
     ctx.check(not soft, "the hide yields under her by a hand's breadth at most, and ends short of her head (%s)" % (soft or r["hide"]))
     ctx.check(r["line"] == 0 and r["lineX"] < -150, "her line goes through no part of her and stays at her left side (%d mm %s; x up to %d mm)" % (r["line"], r.get("lineAt", "clear"), r["lineX"]))
