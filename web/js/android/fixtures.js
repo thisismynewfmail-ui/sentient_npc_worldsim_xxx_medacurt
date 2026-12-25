@@ -12,6 +12,7 @@
 //
 // One that changes (somebody put in, an arm taken out) is built again.  Errors never stop the frame: each is updated by itself.
 import * as THREE from 'three';
+import { Backstage } from '../matrices.js';
 import { clamp } from '../util.js';
 import { build, stand, free } from './machines.js';
 import { loose } from './model.js';
@@ -34,7 +35,7 @@ export class Fixtures {
     for (const b of game.reg.blocks) if (b && !String(b.name).startsWith('plant_') && (b.furniture === 'amount' || STATIONS.includes(b.name))) this.kind.set(b.id, b.name);      // (a plant's own are drawn by plant/view.js)
     this.is = new Uint8Array(game.reg.blocks.length); for (const id of this.kind.keys()) this.is[id] = 1;             // (every block of a new chunk is looked up: a table)
     for (const m of (game.reg.androids || {}).machines || []) this.at[m.k] = NECK[m.k] = m.at;
-    this.group = new THREE.Group(); this.group.name = 'android-machines'; if (game.scene) game.scene.add(this.group);
+    this.group = new Backstage(); this.group.name = 'android-machines'; if (game.scene) game.scene.add(this.group);
     this._onBlock = this._onBlock.bind(this); if (game.world && game.world.listeners) game.world.listeners.push(this._onBlock);
     this._off = game.on ? game.on('chunk', (c) => this.onChunk(c)) : null;
     if (game.world && game.world.chunks) for (const c of game.world.chunks.values()) this.onChunk(c);

@@ -54,6 +54,18 @@ function buildTables() {
   }
 }
 
+// How far a part of the chunk reaches, in blocks from the chunk's corner: [x0, y0, z0, x1, y1, z1] (cull.js: is it in the picture?).  What moves
+// (kit/anim.js kitMove) goes round its pivot, at most so much further off than where it lies, and half a block to a side.
+function reach(d) {
+  const P = d.pos, A = d.anim, u = P instanceof Int16Array ? 1 / 16 : 1; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+  for (let i = 0, a = 0; i < P.length; i += 3, a += 4) {
+    let x = P[i] * u, y = P[i + 1] * u, z = P[i + 2] * u, r = 0;
+    if (A && A[a] > 0 && A[a] < 90) { const px = A[a + 1] / 128, py = A[a + 2] / 128, pz = A[a + 3] / 128; r = 1.6 * Math.hypot(x - px, y - py, z - pz) + 0.7; x = px; y = py; z = pz; }
+    if (x - r < x0) x0 = x - r; if (x + r > x1) x1 = x + r; if (y - r < y0) y0 = y - r; if (y + r > y1) y1 = y + r; if (z - r < z0) z0 = z - r; if (z + r > z1) z1 = z + r;
+  }
+  return [x0 - 0.5, y0 - 0.5, z0 - 0.5, x1 + 0.5, y1 + 0.5, z1 + 0.5];       // (and what the wind does to leaves and grass)
+}
+
 // Which parts of the chunk are what the page has of them already: those are not sent (a door somebody opens is one part in eight - and the
 // walls, the ground and the furniture of the whole chunk went to the graphics card anew with it, every time).  sum: of every part, for next time
 function sameAsBefore(out, have) {
@@ -72,7 +84,7 @@ function sameAsBefore(out, have) {
       n += v.byteLength;
     }
     const sum = out.sum[k] = (a >>> 0).toString(36) + ',' + (b >>> 0).toString(36) + ',' + n;
-    if (have[k] === sum) { (out.same || (out.same = {}))[k] = d.idx.length; out[k] = null; }
+    if (have[k] === sum) { (out.same || (out.same = {}))[k] = d.idx.length; out[k] = null; } else d.reach = reach(d);
   }
 }
 

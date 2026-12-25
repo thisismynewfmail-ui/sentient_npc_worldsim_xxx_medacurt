@@ -2,6 +2,7 @@
 // the chunk shader (day/night, seasons, biome colours, snow cover, wetness, cloud shadows, haze and fog) and voxel
 // raycasting.
 import * as THREE from 'three';
+import { setReach } from './cull.js';
 import { fetchChunk } from './net.js';
 import { T, collisionBoxes, visualBoxes, WORLD_H, sinkInto } from './shapes.js';
 import { hexToRgb } from './util.js';
@@ -1072,9 +1073,7 @@ export class World {
       g.setAttribute('aTint', new THREE.BufferAttribute(d.tint, 4));
       g.setAttribute('aLight', new THREE.BufferAttribute(d.light, 4));
       g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(8 * u, (H / 2) * u, 8 * u), (H / 2 + 5) * u);
-      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(16 * u, H * u, 16 * u));
-      const mesh = new THREE.Mesh(g, this.materials[pass]);
+      const mesh = new THREE.Mesh(g, this.materials[pass]); setReach(mesh, d.reach, c.cx * 16, c.cz * 16, u);
       mesh.position.set(c.cx * 16, 0, c.cz * 16);
       mesh.scale.setScalar(1 / u);
       mesh.matrixAutoUpdate = false;

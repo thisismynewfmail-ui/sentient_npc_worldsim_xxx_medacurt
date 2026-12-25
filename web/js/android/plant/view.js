@@ -10,6 +10,7 @@
 //   PlantView    .update(dt)  .where(aid)  .label(x, y, z)  .carry(pos)  .air  .dispose()
 //   Station      one machine: its frame (rig.js), its choreography (st_*.js), and what those ask for (put, hang, fire, puff, sound, hot, ...)
 import * as THREE from 'three';
+import { Backstage } from '../../matrices.js';
 import { Rig, Baked, Cue, G, M, Kit, KIND, PAT, fin, withPat, clamp, lerp, smooth, seeded, TAU, U, hash1 } from './rig.js';
 import { Cargo } from './cargo.js';
 import { ik, joint, nape } from './act.js';
@@ -196,7 +197,7 @@ class Lines {
 // ================================================================================================ the plant
 export class PlantView {
   constructor(game, m) {
-    this.game = game; this.key = m.key; this.name = m.name; this.group = new THREE.Group(); this.group.name = 'plant'; if (game.scene) game.scene.add(this.group); this.tok = new Map(); this.sta = new Map(); this.ed = new Map(); this.run = m.run ? 1 : 0; this.speed = this.run; this.frame = 0; this.dt = 0.016; this.shake = 0; this.t = 0; this.heat = []; this.air = { k: 0 }; this.warned = new Set(); this.cutAt = m.cut || {}; this.sp = m.sp || {}; this.byAid = new Map(); this.stops = []; this.lt = 0; this.hum = game.audio ? new Hum(game.audio) : null;
+    this.game = game; this.key = m.key; this.name = m.name; this.group = new Backstage(); this.group.name = 'plant'; if (game.scene) game.scene.add(this.group); this.tok = new Map(); this.sta = new Map(); this.ed = new Map(); this.run = m.run ? 1 : 0; this.speed = this.run; this.frame = 0; this.dt = 0.016; this.shake = 0; this.t = 0; this.heat = []; this.air = { k: 0 }; this.warned = new Set(); this.cutAt = m.cut || {}; this.sp = m.sp || {}; this.byAid = new Map(); this.stops = []; this.lt = 0; this.hum = game.audio ? new Hum(game.audio) : null;
     const L = this.lay = m.lay; this.grand = L.name === 'grand'; const [deep, tall] = this.grand ? [14, 44] : [7, 22]; for (const s of L.st) this.sta.set(s.id, new Station(this, s)); for (const e of L.ed) this.ed.set(e.id, new Edge(this, e)); this.box = new THREE.Box3(new THREE.Vector3(Math.min(L.box[0], L.box[3]), L.box[1] - deep, Math.min(L.box[2], L.box[5])), new THREE.Vector3(Math.max(L.box[0], L.box[3]), L.box[1] + tall, Math.max(L.box[2], L.box[5]))); this.y0 = L.box[1]; this.mid = this.box.getCenter(new THREE.Vector3());
     for (const [k, d] of Object.entries(m.st || {})) { const s = this.sta.get(k); if (s) s.state(d); } for (const [d, at] of m.toks || []) this._add(d, at); for (const [k, r] of m.runs || []) { const s = this.sta.get(k); if (s) s.begin({ ...r }); } this._front(); this._extras(L);
     this.queue = null; this.hm = null;
