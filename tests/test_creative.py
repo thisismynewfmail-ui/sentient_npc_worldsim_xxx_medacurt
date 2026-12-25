@@ -81,7 +81,7 @@ def main():
         w = s.world
         ticks(s, 400)
         mgr = s.npcs
-        someone = next(n for n in mgr.active.values() if n.alive and not n.d.get("party"))
+        someone = next(n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.d.get("android"))
         ws.out.clear()
         s._handle(conn, {"t": "capsule", "op": "capture", "id": someone.id})
         check(someone.id in mgr.active and not p.capsules, "capsules need creative mode")
@@ -141,7 +141,7 @@ def main():
                   % (br.current.name if br.current else "deciding"))
 
         # ---- someone passed out: caught all the same, and they come out awake (dazed), never inside someone else
-        ko = next((o for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)) if o.alive and not o.d.get("party")), None)
+        ko = next((o for o in sorted(mgr.active.values(), key=lambda o: math.dist(o.pos, p.pos)) if o.alive and not o.d.get("party") and not o.d.get("android")), None)
         if ko is not None:
             ko.body.consciousness = 0.1
             ko.body.unconscious = True
@@ -151,7 +151,7 @@ def main():
             kid_ = ko.id
             s._handle(conn, {"t": "capsule", "op": "capture", "id": kid_})
             check(kid_ not in mgr.active and any(x["id"] == kid_ for x in p.capsules), "someone passed out is caught all the same")
-            other = next((o for o in mgr.active.values() if o.alive and not o.d.get("party")), None)
+            other = next((o for o in mgr.active.values() if o.alive and not o.d.get("party") and not o.d.get("android")), None)
             at = (int(math.floor(other.pos[0])), int(math.floor(other.pos[1] + 0.05)), int(math.floor(other.pos[2]))) if other else cell
             p.pos = [at[0] + 2.5, at[1], at[2] + 0.5]
             s._handle(conn, {"t": "capsule", "op": "release", "x": at[0], "y": at[1], "z": at[2], "id": kid_})

@@ -5,6 +5,7 @@ import { Arm, G, M, HOTC, keys, lerp, clamp, smooth, seeded, TAU, PAT, KIND, fin
 import { m, mix3, arc, NECK } from './st2_top.js';
 import { WARE, RED, SKINS, Q as QF, hand, limb, skin } from './wares.js';
 import * as FX from './fx.js';
+import { Dial } from './busy.js';
 import { Making } from './made.js';
 
 const PI = Math.PI, V = new THREE.Vector3(), PAPER = fin('#d8cfb4', { paint: 0.4 });
@@ -58,7 +59,7 @@ const assize = {
 const LEV = [24, 12, 0, -12], console_ = {
   make(S) {
     const { R } = S; R.node('base', '', [0, 0, 0], (K) => {
-      const w = withPat(M.old, [PAT.rivet, 6, 0, 0]); K.box(0, 7, 6, 110, 14, 30, w, { ch: 1.4 }); K.hexa([[-54, 14, -8], [54, 14, -8], [-54, 13, 23], [54, 13, 23], [-54, 21, -8], [54, 21, -8], [-54, 15.4, 23], [54, 15.4, 23]], M.iron, { ch: 0.6 }); G.spine(K, [-40, 4, 22.4], [40, 4, 22.4], 2.2, PI / 2); for (const s of [-1, 1]) { K.box(s * 48, 14, -16, 13, 28, 14, w, { ch: 1.4 }); K.lathe([[40, 7.6], [33, 3.4], [28, 2.6]].map(([y, r]) => [y, r, r, s * 48, -16]), M.brass, { sides: 12 }); for (let i = 0; i < 3; i++) K.tube([[s * (44 - i * 5), 14, -14], [s * (43 - i * 5), 24, -20], [s * (40 - i * 5), 18, -10]], 0.8, i % 2 ? RED : M.black, { seg: 4 }); G.gauge(K, s * 48, 20, -23.4, 4, 0.6); }
+      const w = withPat(M.old, [PAT.rivet, 6, 0, 0]); K.box(0, 7, 6, 110, 14, 30, w, { ch: 1.4 }); K.hexa([[-54, 14, -8], [54, 14, -8], [-54, 13, 23], [54, 13, 23], [-54, 21, -8], [54, 21, -8], [-54, 15.4, 23], [54, 15.4, 23]], M.iron, { ch: 0.6 }); G.spine(K, [-40, 4, 22.4], [40, 4, 22.4], 2.2, PI / 2); for (const s of [-1, 1]) { K.box(s * 48, 14, -16, 13, 28, 14, w, { ch: 1.4 }); K.lathe([[40, 7.6], [33, 3.4], [28, 2.6]].map(([y, r]) => [y, r, r, s * 48, -16]), M.brass, { sides: 12 }); for (let i = 0; i < 3; i++) K.tube([[s * (44 - i * 5), 14, -14], [s * (43 - i * 5), 24, -20], [s * (40 - i * 5), 18, -10]], 0.8, i % 2 ? RED : M.black, { seg: 4 }); }
       // the frame the glasses sit in, low enough to be looked over
       K.box(0, 25, -9, 84, 12, 7, M.black, { ch: 1.4 }); K.box(0, 32, -9, 88, 2, 9, M.iron, { ch: 0.8 }); for (let i = 0; i < 4; i++) { const x = -40.5 + i * 27; K.tube([[x, 33.4, -13], [x, 34.4, -6], [x, 30, -3.2], [x, 24, -3.0], [x, 18.4, -2.4]], (q) => 1.5 - 0.5 * q, M.bone, { seg: 6 }); } for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const x = -27 + i * 27 + (j - 2) * 4.6; K.tube([[x, 33.2, -11], [x, 33.6, -6], [x, 31.6, -4.4]], (q) => 0.7 - 0.4 * q, M.bone, { seg: 4 }); }
       // what one speaks into: it was made for speaking
@@ -69,10 +70,13 @@ const LEV = [24, 12, 0, -12], console_ = {
     // levers that go where the belts go: each stands as its floor does
     S.lv = LEV.map((h, i) => R.node('lv' + i, '', [26 + i * 6, 17, 12], (K) => { K.rod([0, 0, 0], [0, 7, 0], 0.5, M.steel); K.ball(0, 7.6, 0, 1.3, i === 3 ? M.red : M.black); })); R.node('big', '', [-38, 17, 13], (K) => { K.rod([-2.4, 0, 0], [-2.4, 9, 0], 0.7, M.steel); K.rod([2.4, 0, 0], [2.4, 9, 0], 0.7, M.steel); K.box(0, 9.4, 0, 7, 1.8, 1.8, M.red, { ch: 0.4 }); });
     S.keys = [0, 1, 2, 3, 4].map((i) => R.lamp('kb' + i, 'base', [-50 + i * 4.4, 18.2, 1], (L) => { L.box(0, 0, 0, 3, 0.9, 2, M.glow(['#7dffb0', '#ffd36a', '#ff5a2c', '#7fc8ff', '#ff3018'][i]), { ch: 0.2 }); }, { k: 0.2 })); for (const s of [-1, 1]) R.lamp('hr' + s, 'base', [s * 48, 41, -16], (L) => { L.ball(0, 0, 0, 2.2, M.glow(HOTC.red)); }, { k: 0.05 }); S.pa = [-27, 0, 27].map((x) => pane(S, 24, 9.6, [x, 25, -4.3], 0, -0.08, 160, 64)); S.ph = 0; S.tk = 0; S.hist = new Array(80).fill(0);
+    // two dials: how much of it is at work, and how much of it is waiting;  and what one speaks into has a jaw
+    S.di = [-1, 1].map((s) => new Dial(S, 'base', [s * 48, 20, -23.4], 4)); R.node('mj', '', [17, 19.6, 7.6], (K) => { K.box(0, -0.6, 2.4, 3.6, 1, 3, M.bone, { ch: 0.3 }); for (let i = -2; i <= 2; i++) K.box(i * 0.7, 0.2, 3.6 - Math.abs(i) * 0.2, 0.5, 0.9, 0.5, M.dull, { ch: 0.1 }); }, { r: [-0.5, -0.2, 0], order: 'YXZ' }); S.wk = 0; S.wt = 0;
   },
   step(S, dt) {
     const v = S.view, { n, R } = S; S.lv.forEach((q, i) => { q.rotation.x = lerp(0.6, -0.5, clamp(this.sp(v, LEV[i]))) + 0.02 * Math.sin(S.t * 9 + i); }); n.big.rotation.x += ((v.run ? -0.4 : 0.9) - n.big.rotation.x) * Math.min(1, dt * 5); for (let i = 0; i < 5; i++) R.lit('kb' + i, 0.2 + 0.8 * (Math.sin(S.t * (1.3 + i * 0.7) + i * 2) > 0.3 ? 1 : 0) * S.on); const call = v.sta.get('assize'), ask = call && call.data.asks !== undefined ? 1 : 0; for (const s of [-1, 1]) R.lit('hr' + s, ask ? 0.5 + 0.5 * Math.sin(S.t * 10) : v.run ? 0.05 : 0.6);
-    if (!S.near_ || (S.tk -= dt) > 0) return; S.tk = 0.22; S.ph++; let live = 0, bad = 0; for (const s of v.sta.values()) { if (s.runs.length) live++; if (s.data.broken) bad++; } S.hist.push(live); S.hist.shift();
+    S.di[0].step(S.wk, dt, S.t); S.di[1].step(S.wt, dt, S.t); n.mj.rotation.x = -0.5 + (ask ? 0.34 * Math.abs(Math.sin(S.t * 8.3) * Math.sin(S.t * 2.9)) : 0.03 * Math.sin(S.t * 1.1));
+    if (!S.near_ || (S.tk -= dt) > 0) return; S.tk = 0.22; S.ph++; let live = 0, bad = 0; for (const s of v.sta.values()) { if (s.runs.length) live++; if (s.data.broken) bad++; } S.hist.push(live); S.hist.shift(); S.wk = clamp(live / 60) * S.on; S.wt = clamp(v.tok.size / 420);
     // which of them is at work: every machine there is, one lamp each, by the floor it is on
     S.pa[0].draw((x, w, h) => { x.fillStyle = '#070b07'; x.fillRect(0, 0, w, h); const L = S.plan || (S.plan = this.plan(S)); for (const [s, a, b] of L) { const on = s.data.on !== 0 && s.on > 0.1, br = s.data.broken; x.fillStyle = br ? (S.ph % 2 ? '#ff3018' : '#5a1408') : !on ? '#6a2a14' : s.runs.length ? '#8dff9a' : '#2f6a3a'; x.fillRect(a, b, 3, 3); } x.fillStyle = '#3f7a4a'; x.font = '7px monospace'; ['+2', '+1', '0', '-1'].forEach((q, i) => x.fillText(q, 2, 12 + i * 15)); });
     // how many are in hand, over the last while; and how it sounds

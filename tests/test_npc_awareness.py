@@ -186,7 +186,7 @@ def main():
         starts = sum(len(lst) for lst in seq.values())
         check(dither <= max(30, starts // 10), "people don't dither between two things (%d quick back-and-forths in %d starts%s)"
               % (dither, starts, ("; " + ", ".join("%s/%s %d" % (a, b_, c) for (a, b_), c in sorted(pairs.items(), key=lambda x: -x[1])[:4])) if dither else ""))
-        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party")]
+        people = [n for n in mgr.active.values() if n.alive and not n.d.get("party") and not n.d.get("android")]          # (androids have no modesty to speak of, and no stomach)
         check(len(people) >= 6, "%d people about" % len(people))
 
         # ---- watched: a neighbour's eyes, the player far away and looking elsewhere --------------------------
@@ -248,7 +248,7 @@ def main():
             p.pos = [observer.pos[0], observer.pos[1] + 0.1, observer.pos[2] + 3]
 
         # ---- hiding with nothing to put on, the player following and staring ---------------------------------------
-        bare = next((n for n in mgr.active.values() if n.alive and n.age >= 18 and not n.sleeping and not n.d.get("party")
+        bare = next((n for n in mgr.active.values() if n.alive and not n.d.get("android") and n.age >= 18 and not n.sleeping and not n.d.get("party")
                      and n is not target and C.modesty_state({k: v for k, v in n.outfit.items() if k in keep}) > 0.25), None) or target
         if bare is None:
             check(False, "found someone else to test hiding with")
@@ -369,7 +369,7 @@ def main():
             check(reg.anchor_ok(placed[0]) if placed else False, "and it checks out as real")
 
         # ---- pause meters ---------------------------------------------------------------------------------------
-        cand = [n for n in mgr.active.values() if n.alive and not n.is_god() and not n.d.get("party") and n.age >= 12]
+        cand = [n for n in mgr.active.values() if n.alive and not n.d.get("android") and not n.is_god() and not n.d.get("party") and n.age >= 12]
         n = cand[0]
         b = n.body
         b.hunger, b.thirst, b.energy = 0.5, 0.5, 0.5

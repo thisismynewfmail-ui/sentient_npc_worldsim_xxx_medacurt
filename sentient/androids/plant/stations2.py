@@ -241,7 +241,7 @@ class Rosette(Clocked):
         b += [(3 * T + 2.0, "open", None), (3 * T + 3.4, "heart", None), (3 * T + 6.2, "dim", None)]
         if t:
             b += [(4 * T + 1.9, "crown", None), (4 * T + 4.3, "head", None), (4 * T + 6.6, "lay_head", None)]
-        b += [(5 * T + 2.4, "let", None)]
+        b += [(5 * T + 2.4, "let", None), (5 * T + 3.5, "down", None)]                        # (it falls; and only then it is on the belt)
         return _pick(rng, "turn_saw", "turn_shear", "turn_wrench"), 5 * T + 4.6, sorted(b, key=lambda q: q[0])
 
     def beat(self, p, s, r, c, what, arg):
@@ -258,6 +258,8 @@ class Rosette(Clocked):
             if q is not None:
                 k = p.make("part", part=q, nm=P.name(q), of=w.first if w else None, at=["s", s["id"], "held", arg, r["c"]])
                 k["grade"] = C.of_part(q)
+                role = "arm" if arg.endswith("arm") else "leg"
+                k["to"] = p.way_of(s, k, role)                                # (whichever way it is to go: whatever has hold of it has to know that now)
                 p.ch(k)
                 H[key(arg)] = k["id"]
                 if w:
@@ -268,7 +270,7 @@ class Rosette(Clocked):
                 if q.endswith(arg[:-1]):
                     k = p.c.get(H.pop(key(q), ""))
                     if k:
-                        p.out(k, s, p.way_of(s, k, "arm" if arg == "arms" else "leg"))
+                        p.out(k, s, k.pop("to", None) or arg[:-1])
         elif what == "heart":
             t = w.torso if w else c.get("part")
             if t and t["q"] >= 1:
@@ -296,7 +298,7 @@ class Rosette(Clocked):
         elif what == "lay_head" and w:
             c["hung"], c["strap"] = 0, 1
             p.out(c, s, "head")
-        elif what == "let":
+        elif what == "down":
             b = p.c.get(H.pop(key("torso"), "")) or (c if c["k"] == "part" else None)
             if b:
                 b["hung"] = 0

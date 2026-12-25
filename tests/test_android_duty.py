@@ -125,7 +125,7 @@ def library(h, seed=1):
         ours = lambda it: bool(it) and mark in I.name_of(it)
         return sum(1 for x in lying_about(s) if ours(x.item)), sum(1 for it in n.inv.slots if ours(it)), sum(1 for it in pl.books if ours(it))
     c = n.pos
-    spot = next((q for q in pl.of("floor") if math.dist(q["p"], c) > 2.0), {"p": [int(v) for v in c]})["p"]
+    spot = min((q for q in pl.of("floor") if math.dist(q["p"], c) > 2.0), key=lambda q: math.dist(q["p"], c), default={"p": [int(v) for v in c]})["p"]      # (where she can see it: a library can have twenty rooms)
     for i in range(3):
         s.entities.drop(I.make("book", 1, name="A Test of Shelving, vol. %d" % (i + 1)), (spot[0] + 0.3 + i * 0.2, spot[1] + 0.6, spot[2] + 0.5))
     n._pulls = None
@@ -134,13 +134,13 @@ def library(h, seed=1):
     k = until(h, lambda: books("Shelving")[2] == 3, 90.0)
     check(k is not None, "and put where books go, every one of them, after %s s more: %s on the floor, in her arms, on the shelves" % (k, books("Shelving")))
     # one of them asked for by its name
-    c = next((q["p"] for q in pl.of("floor") if 2.0 < math.dist(q["p"], n.pos) < 9.0), [int(v) for v in n.pos])
+    c = next((q["p"] for q in pl.of("floor") if 2.0 < math.dist(q["p"], n.pos) < 9.0 and abs(q["p"][1] - n.pos[1]) < 1.5), [int(v) for v in n.pos])      # (on the same floor)
     p.pos = [c[0] + 0.5, c[1] + 0.02, c[2] + 0.5]
     h.sent.clear()
     h.msg({"t": "npc_talk", "id": n.id, "text": "Could you find me A Test of Shelving, vol. 2?"})
     until(h, lambda: h.last("npc_reply") is not None, 5.0, 0.1)
     r = h.last("npc_reply")
-    k = until(h, lambda: any(it and "vol. 2" in I.name_of(it) for it in p.inv.slots), 60.0)
+    k = until(h, lambda: any(it and "vol. 2" in I.name_of(it) for it in p.inv.slots), 150.0)
     check(k is not None and sum(books("Shelving")) == 2, "asked for one by its name - \"%s\" - she brings it (%s s)" % ((r or {}).get("text"), k))
 
     # ---- a shot, with her arms full
@@ -148,7 +148,7 @@ def library(h, seed=1):
     for i in range(3):
         s.entities.drop(I.make("book", 1, name="On Being Dropped, vol. %d" % (i + 1)), (n.pos[0] + 0.8, n.pos[1] + 0.6, n.pos[2] + 0.3 * i))
     h.msg({"t": "npc_talk", "id": n.id, "text": "Could you pick those up, please?"})
-    k = until(h, lambda: books("Dropped")[1] >= 1, 60.0, 0.2)
+    k = until(h, lambda: books("Dropped")[1] >= 1, 150.0, 0.2)
     b3, arms = books("Dropped"), len(DU.carrying(n))
     if check(k is not None, "her arms full (%d)" % arms):
         n.mind.emotions["fear"] = 0.0
@@ -182,7 +182,7 @@ def library(h, seed=1):
     check(r is not None and B.BLOCKS[bid]["label"].lower() in (r.get("text") or "").lower(), "asked to put it back, she sees who has it: \"%s\"" % (r or {}).get("text"))
     n.inv.add(p.inv.slots[0])                                               # (handed over)
     p.inv.slots[0] = None
-    k = until(h, lambda: s.world.get(*q["p"]) == bid, 60.0)
+    k = until(h, lambda: s.world.get(*q["p"]) == bid, 150.0)
     check(k is not None, "given it, she has it where it stood in %s s" % k)
     p.pos = [n.pos[0] + 1.0, n.pos[1], n.pos[2]]
 

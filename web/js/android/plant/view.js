@@ -56,6 +56,13 @@ export class Station {
   E(id) { let e = this.ports['e' + id]; if (!e) { const x = this.edge(id); e = this.ports['e' + id] = x ? { p: this.local(x.pts[0]), q: this.local(x.pts[x.pts.length - 1]) } : { p: [0, 20, 0], q: [0, 20, 0] }; } return e; }
   // where what comes in by a port is let go of.  (Two belts may come to one mouth: it is the one this came by)
   port(name, alt) { const by = this._cur && this._cur.by, c = by && this.view.ed.get(by); if (c && c.b === this.id && c.port === name) return this.E(by).q; for (const e of this.view.ed.values()) if (e.b === this.id && (e.port === name || e.id === name || e.id === this.io[name])) return this.E(e.id).q; return alt === undefined ? null : [0, 40, 0]; }
+  // from wherever it was when it came here to where it is to be, in so many seconds, over a hump of so much (metres); o.fall: as things fall
+  fly(T, p, q, secs, hump = 0, o = {}) {
+    const C = T.obj, v = this.view, key = T.at.join(); let u = T.fly; if (!u || u.key !== key) u = T.fly = { key, t: v.t, on: C.o.at > 0 && v.t - C.o.at < 0.4 && C.g.visible, p: C.g.position.clone(), q: C.g.quaternion.clone(), P: new THREE.Vector3(), Q: new THREE.Quaternion() };
+    const k = u.on ? clamp((v.t - u.t) / secs) : 1; if (k >= 1) return this.carry(T, p, q, o); u.P.copy(u.p).lerp(p, k); u.P.y = u.p.y + (p.y - u.p.y) * (o.fall ? k * k : k) + Math.sin(k * Math.PI) * hump; u.Q.copy(u.q).slerp(q, smooth(k)); return this.carry(T, u.P, u.Q, o);
+  }
+  // how something lies at the very beginning of a way out: as steep as that is, and in a chute straight
+  slope(id) { const e = this.edge(id); if (!e) return {}; const a = e.pts[0], b = e.pts[1], q = Math.asin(clamp((b[1] - a[1]) / (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1), -1, 1)); return e.k === 'chute' ? { pitch: q, turn: 0 } : { pitch: q }; }
   railYaw(id, end = 1) { let e = this.edge(id); if (!e) for (const x of this.view.ed.values()) if (x.b === this.id && x.port === id) { e = x; break; } if (!e) return 0; const P = e.pts, a = end ? P[P.length - 2] : P[0], b = end ? P[P.length - 1] : P[1]; return yawOf(b[0] - a[0], b[2] - a[2]) - this.yaw; }
   // how steep an edge is where it begins (or ends)
   pitch(id, end = 0) { const e = this.edge(id); if (!e) return 0; const P = e.pts, a = end ? P[P.length - 2] : P[0], b = end ? P[P.length - 1] : P[1], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1; return Math.asin(clamp((b[1] - a[1]) / L, -1, 1)); }
@@ -307,7 +314,7 @@ export class PlantView {
       T.ring = null; if (e.k === 'tube') { E1.set(0, T.yaw, 0); g.scale.setScalar(C.m ? 0.9 : 0.62); C.pose(C.limb ? 'raw' : 'sit', dt, st); V1.copy(O.p); V1.y -= C.limb ? 0 : C.h * 0.5; C.to(V1, Q2.setFromEuler(E1), dt, e.v); if (N) N.capsule(O.p, O.d, T.L || DIM); continue; } if (e.id === 'k2' || !this.grand && e.k === 'lift' && e.a !== 'hoist') { g.visible = false; continue; } if (e.k === 'pan' && N) N.pan(O.p, T.yaw, T.L || DIM);
       const pit = Math.asin(clamp(O.d.y, -1, 1)), slide = e.k === 'chute', box = T.d.k === 'cube' || T.d.k === 'flat'; V1.copy(O.p); V1.y += box ? 0.01 : 0.03; if (T.d.k === 'shred' || T.d.k === 'metal') g.scale.setScalar(0.8);
       if (e.id === 'in') { C.pose('stand', dt, st); E1.set(0, T.yaw, 0); C.to(V1, Q2.setFromEuler(E1), dt); continue; }
-      if (C.big || C.limb || C.torso) { C.pose(slide && C.big ? 'fall' : 'lie', dt, st); C.layOn(V1, T.yaw, dt, slide && C.limb ? { pitch: pit, turn: T.x * 1.9, v: e.v } : { pitch: pit, v: e.v }); continue; }
+      if (C.big || C.limb || C.torso || C.bigp || C.face_ || C.shell) { C.pose(slide && C.big ? 'fall' : 'lie', dt, st); C.layOn(V1, T.yaw, dt, slide && C.limb ? { pitch: pit, turn: T.x * 1.9, v: e.v } : { pitch: pit, v: e.v }); continue; }
       C.pose(C.m ? 'sit' : box ? 'box' : 'lie', dt, st); E1.set(slide && !C.m ? T.x * 2 : pit, T.yaw, slide && C.m ? Math.sin(T.x * 2.2) * 0.5 : 0); C.to(V1, Q2.setFromEuler(E1), dt, e.v, slide ? e.v * 2 : 0);
     }
     if (N) { if (this.grand) this._pans(N, c); N.end(); }

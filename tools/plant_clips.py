@@ -113,6 +113,7 @@ def main(out, secs=2400.0, seed=7, grand=False):
             clips[k + "/idle"] = {"size": 0, "id": sid, "k": k, "name": "idle", "dur": 8.0, "b": [], "full": f, "ev": [[2.0, [["cue2", sid, "blow" if k == "lungs" else "flare", 3.0]]]], "mv": [], "t0": t, "ids": set(), "near": sorted(near), "keep": sorted(keep)}
     for c in clips.values():
         near, keep = set(c.pop("near")), set(c.pop("keep"))
+        own = c["full"]["runs"][-1][1].get("c") if c["b"] and c["full"]["runs"] else 0
         c.pop("ids")
         c.pop("t0")
         ids = {q[0]["id"] for q in c["full"]["toks"]}
@@ -123,7 +124,7 @@ def main(out, secs=2400.0, seed=7, grand=False):
                 if ev[0] == "add" and (ev[2][0] == "s" and ev[2][1] in keep or ev[2][0] == "e" and ev[2][1] in near or ev[2][0] == "x"):
                     ids.add(ev[1]["id"])
                     K.append(ev)
-                elif ev[0] == "ch" and ev[1]["id"] in ids or ev[0] in ("del", "at", "jolt") and ev[1] in ids or ev[0] in ("run", "end", "st") and ev[1] in keep and ev[1] != c["id"] or ev[0] in ("st", "cue2") and ev[1] in keep:
+                elif ev[0] == "ch" and ev[1]["id"] in ids or ev[0] in ("del", "at", "jolt") and ev[1] in ids or ev[0] in ("run", "end", "st") and ev[1] in keep and ev[1] != c["id"] or ev[0] in ("st", "cue2") and ev[1] in keep or ev[0] == "end" and ev[1] == c["id"] and ev[2] == own:
                     K.append(ev)
             if K:
                 ev2.append([tt, K])
