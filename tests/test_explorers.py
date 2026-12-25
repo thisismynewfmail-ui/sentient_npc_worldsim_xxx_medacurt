@@ -76,6 +76,21 @@ def ticks(s, n, nap=0.0):
             time.sleep(nap)
 
 
+def think(X, ex, limit=40.0):
+    """The leader bends over the map until the way is planned: a moment, in which the land along it is looked up by the processes that make it
+    (explorers.py _known).  -> the longest the world stood still for it (ms)"""
+    t0, worst = time.time(), 0.0
+    while ex.get("route") is None and time.time() - t0 < limit:
+        t = time.perf_counter()
+        X.survey.step()
+        if X.ahead:
+            X._look_ahead()
+        X._update(ex)
+        worst = max(worst, (time.perf_counter() - t) * 1000.0)
+        time.sleep(0.004)
+    return worst
+
+
 def set_hour(s, hour):
     """The clock forward to the next time it is this hour."""
     c = s.clock
@@ -349,7 +364,20 @@ def main():
         check(ex is not None and len(ex["members"]) >= 2, "an expedition from %s to %s: %s (asked: %s)" % (
             t["name"], poi.get("name"), [idx[m]["name"] for m in (ex or {}).get("members", [])],
             {idx[k]["name"]: v["ans"] for k, v in (ex or {}).get("invited", {}).items()}))
-        X._update(ex)
+        lm_ = R.landmap(s.wm)
+        think(X, ex)
+        while X.survey.busy():
+            X.survey.step()
+            time.sleep(0.02)
+        blank = R.LandMap(s.wm)
+        blank.bridges()
+        rows = range(0, blank.N, max(1, blank.N // 6))
+        same = all(blank.edge(a_, b_, d_) == lm_.edge(a_, b_, d_) for cz_ in rows for cx_ in range(1, blank.N - 1) for k_, dx_, dz_, o_, d_ in blank._n8 if 0 <= cz_ + dz_ < blank.N
+                   for a_, b_ in ((cz_ * blank.N + cx_, cz_ * blank.N + cx_ + o_),))
+        check(same and R.UNSEEN not in lm_._cost[8 * blank.N + 8:16 * blank.N - 8], "the land was surveyed by the processes that make it, and is what one finds oneself")
+        a_, b_, near_, mode_ = X._way_out(dict(ex))
+        at_once = R.plan_route(blank, a_, b_, max_nodes=12000, near=near_, trail=X.trail_at, trail_mode=mode_, now=s.clock.t)
+        check(ex.get("route") is not None and ex["route"] == at_once, "the way thought through a little at a time is the one planned at once (%s m)" % (ex.get("route") or {}).get("len"))
         plan = ex.get("plan") or {}
         m = len(ex["members"])
         check(plan.get("ration", 0) >= m * 2 and plan.get("water_flask", 0) >= m * 2 and plan.get("days", 0) > 0.2

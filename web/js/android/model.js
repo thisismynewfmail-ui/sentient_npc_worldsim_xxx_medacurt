@@ -116,7 +116,7 @@ export class AndroidModel extends HumanModel {
     this.cls = H.S.c;
     const face = this.aface = new AndroidFace(H.S, H.S.d, H.S.c); if (app.blind) { face.blind = true; face.draw(); }
     this.face = { tex: face.tex, hl: face.hl, update: (st) => { face.update(st, this._fdt || 0.033); this.face.hl = face.hl; }, dispose: () => face.dispose() }; yield 'face';
-    const mat = this.mat = this.faceMat = androidMaterial({ face: face.tex });
+    const mat = this.mat = this.faceMat = androidMaterial({ face: face.tex }); face.lazy = true; mat.onBeforeRender = () => face.seen();
     mat.userData.uDirt.value = Math.max(clamp(app.dirt || 0) * 0.9, P.torso && P.torso.errand ? 0.34 : 0);
     this.materials = [mat];
     this.mask = null; this.tells = new Blink(this.cls, app.seed || 7, this); this.cloakF = 0; this.cloakOn = false;

@@ -859,7 +859,7 @@ def candidates(brain, ctx, n, out, add, sch, exposed):
     if st == "preparing":
         if role == "leader":
             a = X.supply_anchor(ex)
-            packing = not ex.get("prepared") and a is not None and a.get("s") and not sch["night"]
+            packing = not ex.get("prepared") and a is not None and a.get("s") and not sch["night"] and eid not in X.reading
             if packing:
                 # (the leader's duty before the journey, like the muster and the report after it: before the day's work)
                 add(1.25, PrepareSupplies, "I need to pack the supplies", anchor=a, exp=eid)

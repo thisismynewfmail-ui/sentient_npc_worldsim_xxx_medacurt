@@ -44,7 +44,7 @@ import random
 import time
 import traceback
 
-from ..core import errors
+from ..core import errors, turns as TURNS
 from ..core.rng import hash64, clamp
 from ..persist import writer
 from ..world import blocks as B
@@ -145,6 +145,9 @@ class Explorers:
         self._road_cells = {}        # plan id -> {chunk: [(index, x, z)]} (built lazily from the plan's points)
         self._mat_wait = {}          # expedition id -> real time before which it is not tried again (materialize found no ground)
         self._hooked = False
+        self.survey = R.Survey(session)      # (the steps between the cells of the land, looked at before anybody plans a way over them)
+        self.ahead = {}              # ways being thought through before they are wanted (_known, _look_ahead)
+        self.reading = set()         # parties that would be off already, but for their leader still being bent over the map
 
     # ================================================================== genesis: the calling
     def enlist_town(self, t, created):
@@ -394,6 +397,9 @@ class Explorers:
     def step(self, dt):
         if not self.enabled:
             return
+        self.survey.step()
+        if self.ahead:
+            self._look_ahead()
         if not self._hooked:
             self._install_hooks()
         if not self.ready:
@@ -673,9 +679,12 @@ class Explorers:
         if kind != "expedition":
             # an outing or a work party: no lodge to fetch packs from, they meet where the leader is and buy what they need
             ex["muster"] = [round(v, 1) for v in (ex["pos"] or ex["home"])]
-            self._ensure_route(ex)
-            self.plan_supplies(ex)
-            self.gather_supplies(ex)
+            if state or self._known(eid, *self._way_out(ex)):
+                self._ensure_route(ex)
+                self.plan_supplies(ex)
+                self.gather_supplies(ex)
+            else:
+                self.reading.add(eid)                  # (when it is: _update_preparing)
         self._log(ex, "%s plans to go to %s" % (self.name_of(leader), goal.get("name")))
         ln = self._npc(leader)
         if ln is not None:
@@ -967,16 +976,70 @@ class Explorers:
         if state == "camping":
             self.stats["camps"] += 1
 
+    # ---- To plan a way is to look through thousands of cells of the land, and to ask what it is like all along the way that comes of it - where
+    # water lies on it, how high it stands.  Done at once that stood the world still for a tenth of a second, and for a whole one over country
+    # nobody had looked at yet.  So the search goes a little at a time (_look_ahead), what the land is like is worked out by one of the processes
+    # that make it, and a moment later the way is there: the same way.
+    def _known(self, key, start, goal, near=0.0, mode="follow"):
+        """Has a way from start to goal been thought through?  If not it is begun, and has been when this is asked again.  True: it has (or
+        there is nobody to ask: then it is planned at once, as ever)."""
+        a = self.ahead.get(key)
+        if a is not None:
+            return a["ready"] or time.time() - a["t"] > 12.0
+        w = self.s.world
+        if not TURNS.SPREAD or getattr(w, "pool_kind", None) != "process" or w.pool is None or len(self.ahead) > 40:
+            return True
+        self.ahead[key] = {"ask": (start, goal, near, mode), "rs": None, "look": None, "ready": False, "t": time.time()}
+        return False
+
+    def _look_ahead(self):
+        """(every step) one of the ways being thought through, a little further"""
+        for key, a in self.ahead.items():
+            if a["ready"] or self.survey.busy():
+                continue
+            try:
+                rs = a["rs"]
+                if rs is None:
+                    start, goal, near, mode = a["ask"]
+                    rs = a["rs"] = R.RouteSearch(R.landmap(self.s.wm), start, goal, max_nodes=12000, near=near, trail=self.trail_at, trail_mode=mode, now=self.s.clock.t)
+                    rs.bare = True
+                elif not rs.done:
+                    rs.step(260)
+                elif a["look"] is None:
+                    from ..world import gen
+                    way = rs.way()
+                    a["look"] = self.s.world.pool.submit(gen.worker_look, way) if way is not None else False
+                    a["ready"] = way is None
+                elif a["look"].done():
+                    R.landmap(self.s.wm).learn(a["look"].result())
+                    a["ready"] = True
+                else:
+                    continue
+            except Exception:                        # (the world is closing, or the pool has broken: it is planned at once then)
+                a["rs"], a["ready"] = None, True
+            return
+
+    def _thought(self, key):
+        """The way that was thought through, or None."""
+        a = self.ahead.pop(key, None)
+        rs = a["rs"] if a is not None and a["ready"] else None
+        return rs.route() if rs is not None and rs.done and not rs.failed else None
+
+    def _way_out(self, ex):
+        """Where they go from and to, and how near will do, and what they think of trodden ways."""
+        g = ex["goal"]
+        start = ex["pos"] or ex["home"]
+        return (start[0], start[2]), (g["x"], g["z"]), 10.0 if g.get("type") in ("site", "landmark", "resource") else (40.0 if g.get("type") == "hidden" else 0.0), "avoid" if g.get("type") == "survey" else "follow"
+
     def _ensure_route(self, ex):
+        self.reading.discard(ex["id"])
         if ex.get("route") and ex["route"].get("pts"):
             return ex["route"]
         lm = R.landmap(self.s.wm)
         g = ex["goal"]
         start = ex["pos"] or ex["home"]
-        mode = "avoid" if g.get("type") == "survey" else "follow"
-        near = 10.0 if g.get("type") in ("site", "landmark", "resource") else (40.0 if g.get("type") == "hidden" else 0.0)
-        route = R.plan_route(lm, (start[0], start[2]), (g["x"], g["z"]), max_nodes=12000, near=near, trail=self.trail_at, trail_mode=mode,
-                             now=self.s.clock.t)
+        a, b, near, mode = self._way_out(ex)
+        route = self._thought(ex["id"]) or R.plan_route(lm, a, b, max_nodes=12000, near=near, trail=self.trail_at, trail_mode=mode, now=self.s.clock.t)
         if route is None:
             route = {"pts": [[start[0], start[1], start[2], ""], [g["x"], lm.surface(g["x"], g["z"]), g["z"], ""]], "len":
                      math.hypot(g["x"] - start[0], g["z"] - start[2]), "partial": True, "crossings": []}
@@ -986,6 +1049,7 @@ class Explorers:
 
     def _route_home(self, ex):
         lm = R.landmap(self.s.wm)
+        self.ahead.pop("home " + ex["id"], None)
         start = ex["pos"]
         home = ex["home"]
         route = R.plan_route(lm, (start[0], start[2]), (home[0], home[2]), max_nodes=12000, trail=self.trail_at, trail_mode="follow",
@@ -1078,8 +1142,12 @@ class Explorers:
     def _update_preparing(self, ex, now):
         ln = self._npc(ex["leader"])
         if ex.get("route") is None:
+            if not self._known(ex["id"], *self._way_out(ex)):
+                return
             self._ensure_route(ex)
             self.plan_supplies(ex)
+            if ex["kind"] != "expedition" and not ex.get("prepared"):
+                self.gather_supplies(ex)
         if ln is None:
             # nobody near: the preparations take their time, then they go
             if now - ex["phase_t"] > 0.5 * GAME_HOUR:
@@ -1228,6 +1296,8 @@ class Explorers:
                 self._set_state(ex, "returning")
             return
         self.survey_from(ex, close=True)
+        if ex.get("pos") and ex.get("home"):         # (the way home will be wanted next)
+            self._known("home " + ex["id"], (ex["pos"][0], ex["pos"][2]), (ex["home"][0], ex["home"][2]))
         if ex["kind"] == "work":
             self._set_state(ex, "working")
         elif g.get("type") in ("site", "landmark", "hidden", "resource", "survey"):
@@ -2382,6 +2452,9 @@ class Explorers:
             del g["history"][:-30]
         g["last_trip_t"] = now
         self.exps.pop(ex["id"], None)
+        self.reading.discard(ex["id"])
+        self.ahead.pop(ex["id"], None)
+        self.ahead.pop("home " + ex["id"], None)
         self._mat_wait.pop(ex["id"], None)
 
     # ================================================================== everyone's eyes on the land (active people)

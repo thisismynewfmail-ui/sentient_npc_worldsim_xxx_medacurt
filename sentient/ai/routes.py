@@ -20,6 +20,7 @@ which cost more when they plan again.
 """
 import heapq
 import math
+from array import array
 from collections import OrderedDict
 
 from ..world.worldmap import BIOMES, BIOME_ID, WATER
@@ -33,6 +34,7 @@ BRIDGE_REACH = 22.0        # how far from where a straight line would cross a ri
 N8 = ((1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, SQ2), (1, -1, SQ2), (-1, 1, SQ2), (-1, -1, SQ2))
 
 LAND, WATERC, SEA = 0, 1, 2
+UNSEEN, NOWAY = -2.0, -1.0      # of a step between two cells: nobody has looked at it yet; it can't be walked
 # how much longer a block of each kind of ground takes to cross than open grassland
 FACTOR = {"plains": 1.0, "meadow": 1.0, "savanna": 1.05, "beach": 1.1, "tropical_beach": 1.1, "desert": 1.25, "badlands": 1.3,
           "forest": 1.25, "birch_forest": 1.2, "autumn_forest": 1.25, "cherry_grove": 1.15, "highlands": 1.2, "taiga": 1.35,
@@ -86,7 +88,12 @@ class LandMap:
         self.grid_mode = bool(g) and gc == self.cell and self.g_N == self.N
         self.drawn = int(getattr(wm, "worldgen", 1) or 1) >= 4            # (generation 4: lakes with drawn shores)
         self._info = {}
-        self._edges = {}
+        # the step out of every cell to each of the eight round it (N8): what it costs, NOWAY or UNSEEN; and what is crossed on it, where
+        # something is.  Looked at when somebody asks, and ahead of time by the processes that make the land (survey, adopt)
+        self._cost = array("d", [UNSEEN]) * (self.N * self.N * 8)
+        self._cross = {}
+        self._n8 = tuple((k, dx, dz, dz * self.N + dx, dx != 0 and dz != 0) for k, (dx, dz, _) in enumerate(N8))
+        self._k = {(dx, dz): k for k, (dx, dz, _) in enumerate(N8)}
         self._samples = {}
         self._bridges = None
         self._bridges_by_river = {}
@@ -263,10 +270,14 @@ class LandMap:
                     out.append({"ri": ri, "road": rdi, "x": round(x, 1), "z": round(z, 1), "w": round(w, 2), "deck": int(deck),
                                 "a": [round(x - ux * reach, 1), round(z - uz * reach, 1)],
                                 "b": [round(x + ux * reach, 1), round(z + uz * reach, 1)]})
-        self._bridges = out
-        self._bridges_by_river = {}
+        return self._by_river(out)
+
+    def _by_river(self, out):
+        by = {}
         for k, br in enumerate(out):
-            self._bridges_by_river.setdefault(br["ri"], []).append(k)
+            by.setdefault(br["ri"], []).append(k)
+        self._bridges_by_river = by
+        self._bridges = out
         return out
 
     def _crossings(self, ax, az, bx, bz):
@@ -314,15 +325,58 @@ class LandMap:
     # ------------------------------------------------------------------ steps between cells
     def edge(self, a, b, diag):
         """(cost, crossings) of the step from cell a to neighbouring cell b, or None if it can't be walked."""
-        key = (a, b)
-        r = self._edges.get(key, False)
-        if r is not False:
-            return r
+        N = self.N
+        i = a * 8 + self._k[b % N - a % N, b // N - a // N]
+        c = self._cost[i]
+        if c == UNSEEN:
+            c = self._look(a, b, i, diag)
+        return None if c < 0.0 else (c, self._cross.get(i, ()))
+
+    def _look(self, a, b, i, diag):
+        """What the step from cell a to b costs (NOWAY: it can't be walked), written down as the i-th."""
         r = self._make_edge(a, b, diag)
-        if len(self._edges) > 400000:
-            self._edges.clear()
-        self._edges[key] = r
-        return r
+        if r is None:
+            self._cost[i] = NOWAY
+            return NOWAY
+        if r[1]:
+            self._cross[i] = r[1]
+        self._cost[i] = r[0]
+        return r[0]
+
+    # ---- the whole of it ahead of time: the first who planned a way over country nobody had looked at stood the world still for up to a
+    # second.  Rows z0 .. z1 of the cells, worked out in another process from the same map (survey), and taken over (adopt)
+    def survey(self, z0, z1):
+        N, cost = self.N, self._cost
+        self.bridges()
+        for cz in range(max(0, z0), min(N, z1)):
+            for cx in range(N):
+                a = cz * N + cx
+                for k, dx, dz, off, diag in self._n8:
+                    if 0 <= cx + dx < N and 0 <= cz + dz < N and cost[a * 8 + k] == UNSEEN:
+                        self._look(a, a + off, a * 8 + k, diag)
+        lo, hi = max(0, z0) * N * 8, min(N, z1) * N * 8
+        return lo, cost[lo:hi].tobytes(), {i: c for i, c in self._cross.items() if lo <= i < hi}, self._bridges
+
+    def look_over(self, way):
+        """What the points of the land are like that one asks about in making a route of a way (RouteSearch.way): {place: what column() says of it}, for learn()."""
+        cells, cross, start, goal, partial = way
+        have, self._samples = self._samples, {}
+        try:
+            make_route(self, cells, cross, start, goal, partial=partial)
+        finally:
+            new, self._samples = self._samples, have
+        have.update(new)
+        return new
+
+    def learn(self, points):
+        self._samples.update(points)
+
+    def adopt(self, found):
+        lo, cost, cross, bridges = found
+        if self._bridges is None:
+            self._by_river(bridges)
+        self._cross.update(cross)                  # (first what is crossed, then that it is known)
+        self._cost[lo:lo + len(cost) // 8] = array("d", cost)
 
     def _make_edge(self, a, b, diag):
         self.stats["edges"] += 1
@@ -459,6 +513,9 @@ class RouteSearch:
         self.came = {s: None}
         self.gcost = {s: 0.0}
         self.cross = {}
+        self.far, self.tread = {}, {}
+        self.end = None              # (the cell it ended in)
+        self.bare = False            # (only which cells the way leads over is wanted: way())
         self.best = (self._h(s), s)
         lm.stats["searches"] += 1
 
@@ -472,55 +529,77 @@ class RouteSearch:
         lm = self.lm
         N = lm.N
         openh, came, gcost, cross = self.open, self.came, self.gcost, self.cross
-        trail, mode, now = self.trail, self.trail_mode, self.now
+        trail, now = self.trail, self.now
+        follow = self.trail_mode == "follow"
         blocked = lm.blocked
-        n = 0
+        cost, crossed, look, n8 = lm._cost, lm._cross, lm._look, lm._n8
+        far, tread = self.far, self.tread              # (of a cell, for as long as this search runs: how far it still is from there; what the trail makes of a step on to it)
+        cell, half = lm.cell, lm.cell // 2
+        gx, gz = self.gx, self.gz
+        pop, push, hypot = heapq.heappop, heapq.heappush, math.hypot
         g = self.g
         near2 = self.near * self.near
-        while openh and n < budget and self.expanded < self.max_nodes:
-            f, gc, cur = heapq.heappop(openh)
+        best = self.best
+        n = 0
+        left = min(budget, self.max_nodes - self.expanded)
+        while openh and n < left:
+            f, gc, cur = pop(openh)
             if gc > gcost.get(cur, 1e18) + 1e-9:
                 continue
-            self.expanded += 1
-            lm.stats["expanded"] += 1
             n += 1
             hd = f - gc
-            if hd < self.best[0]:
-                self.best = (hd, cur)
+            if hd < best[0]:
+                best = (hd, cur)
             arrived = cur == g
+            cx, cz = cur % N, cur // N
             if not arrived and near2 > 0:
-                px, pz = lm.center(cur)
-                arrived = (px - self.gx) ** 2 + (pz - self.gz) ** 2 <= near2
+                arrived = (cx * cell + half - gx) ** 2 + (cz * cell + half - gz) ** 2 <= near2
             if arrived:
-                self.result = self._route(cur)
+                self.best = best
+                self.expanded += n
+                lm.stats["expanded"] += n
+                self.end = cur
+                if not self.bare:
+                    self.result = self._route(cur)
                 self.done = True
                 return True
-            cx, cz = cur % N, cur // N
-            for dx, dz, _ in N8:
-                nx, nz = cx + dx, cz + dz
-                if nx < 0 or nz < 0 or nx >= N or nz >= N:
+            inside = 0 < cx < N - 1 and 0 < cz < N - 1
+            i0 = cur * 8
+            for k, dx, dz, off, diag in n8:
+                if not inside and not (0 <= cx + dx < N and 0 <= cz + dz < N):
                     continue
-                nb = nz * N + nx
-                e = lm.edge(cur, nb, dx != 0 and dz != 0)
-                if e is None:
-                    continue
-                cost = e[0]
+                c = cost[i0 + k]
+                if c < 0.0:
+                    if c == UNSEEN:
+                        c = look(cur, cur + off, i0 + k, diag)
+                    if c < 0.0:
+                        continue
+                nb = cur + off
                 if blocked and nb in blocked and lm.blocked_at(nb, now):
-                    cost *= 4.0
+                    c *= 4.0
                 if trail is not None:
-                    x, z = lm.center(nb)
-                    s = trail(x, z)
-                    if s > 0.02:
-                        cost *= (1.0 - 0.3 * min(1.0, s)) if mode == "follow" else (1.0 + 0.4 * min(2.0, s))
-                ng = gc + cost
+                    m = tread.get(nb)
+                    if m is None:
+                        s = trail((nb % N) * cell + half, (nb // N) * cell + half)
+                        m = tread[nb] = (0.0 if not s > 0.02 else (1.0 - 0.3 * min(1.0, s)) if follow else (1.0 + 0.4 * min(2.0, s)))
+                    if m:
+                        c *= m
+                ng = gc + c
                 if ng < gcost.get(nb, 1e18):
                     gcost[nb] = ng
                     came[nb] = cur
-                    if e[1]:
-                        cross[nb] = e[1]
-                    else:
-                        cross.pop(nb, None)
-                    heapq.heappush(openh, (ng + self._h(nb), ng, nb))
+                    e = crossed.get(i0 + k)
+                    if e:
+                        cross[nb] = e
+                    elif nb in cross:
+                        del cross[nb]
+                    h = far.get(nb)
+                    if h is None:
+                        h = far[nb] = hypot((nb % N) * cell + half - gx, (nb // N) * cell + half - gz) * 1.08
+                    push(openh, (ng + h, ng, nb))
+        self.best = best
+        self.expanded += n
+        lm.stats["expanded"] += n
         if openh and self.expanded < self.max_nodes:
             return False
         self.done = True
@@ -530,6 +609,23 @@ class RouteSearch:
         while not self.done:
             self.step(1 << 30)
         return self.result
+
+    def way(self):
+        """The cells it leads over and what is crossed on them, and whether it ends short of the goal - what make_route wants to know; None: there is no way."""
+        self.bare = True
+        self.run()
+        if self.failed:
+            return None
+        cells, c = [], self.best[1] if self.end is None else self.end
+        while c is not None:
+            cells.append(c)
+            c = self.came[c]
+        cells.reverse()
+        return cells, {c: self.cross[c] for c in cells if c in self.cross}, self.start_xz, None if self.end is None else self.goal_xz, self.end is None
+
+    def route(self):
+        """The route of a search that has run to its end - or to the cell nearest the goal, if there is no way to it (as plan_route)."""
+        return self.partial() if self.end is None else self._route(self.end)
 
     def partial(self):
         if self.failed or not hasattr(self, "came"):
@@ -647,6 +743,48 @@ def landmap(wm):
         lm = LandMap(wm)
         _MAPS[id(wm)] = lm
     return lm
+
+
+class Survey:
+    """The whole land looked at ahead of time by the processes that make it, strip after strip while they have little else to do, the
+    country round the player first.  (Whoever plans a way over a strip nobody has looked at yet looks at it then, as ever.)"""
+    ROWS = 8
+
+    def __init__(self, session):
+        self.s = session
+        self.left = None
+        self.out = []
+
+    def busy(self):
+        return self.left is None or bool(self.left or self.out)
+
+    def step(self):
+        """(in the game's own thread, every step)"""
+        if self.left is None:
+            w = self.s.world
+            lm = landmap(self.s.wm) if getattr(w, "pool_kind", None) == "process" and int(getattr(self.s.wm, "version", 1) or 1) >= 2 else None
+            z = int(self.s.player.pos[2]) // CELL if self.s.player is not None else 0
+            self.left = sorted(range(0, lm.N, self.ROWS), key=lambda r: -abs(r + self.ROWS // 2 - z)) if lm is not None else []
+        if not self.left and not self.out:
+            return
+        keep = []
+        for f in self.out:
+            if not f.done():
+                keep.append(f)
+                continue
+            try:
+                landmap(self.s.wm).adopt(f.result())
+            except Exception:                       # (the world is closing, or the pool has broken: then it is looked at when somebody asks)
+                self.left = []
+        self.out = keep
+        w = self.s.world
+        if self.left and len(self.out) < 2 and len(w.pending) < 3 and w.pool is not None:
+            from ..world import gen as G
+            z = self.left.pop()
+            try:
+                self.out.append(w.pool.submit(G.worker_survey, z, z + self.ROWS))
+            except Exception:
+                self.left = []
 
 
 def plan_route(lm, start, goal, max_nodes=9000, near=0.0, trail=None, trail_mode=None, now=0.0, allow_partial=True):

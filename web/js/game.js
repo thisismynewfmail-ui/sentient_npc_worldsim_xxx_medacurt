@@ -760,8 +760,10 @@ export class Game extends Emitter {
   // the next picture.  Where there is time to spare, as soon as the screen wants one.  On a machine that has none, a picture that begins the moment the last one is
   // done leaves nothing else a turn: what the server says is taken in at a message or two a picture, and the world one sees falls a second, and then a minute, behind the
   // one that is there.  So there it waits a breath first, in which everything that has come is read (tests/test_link.py; net.js)
+  // (only there, under twenty a second: the breath ends when the screen shows its next picture, so where one takes a little over the sixtieth of a second there is it made
+  // thirty of what could be fifty - a few busy moments, and for a while everything went at half the pace)
   _next(t) {
-    const gap = t - (this._cb || t); this._cb = t; this._slow = (this._slow || 0) * 0.9 + (gap > 22 ? 0.1 : 0);
+    const gap = t - (this._cb || t); this._cb = t; this._slow = (this._slow || 0) * 0.9 + (gap > 50 ? 0.1 : 0);
     if (this._slow > 0.25) setTimeout(() => requestAnimationFrame(this._frame), 2); else requestAnimationFrame(this._frame);
   }
 
