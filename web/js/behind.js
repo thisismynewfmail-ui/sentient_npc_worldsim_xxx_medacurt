@@ -52,7 +52,7 @@ function find(w, ax, ay, az, bx, by, bz, c, q) {
 
 export class Behind {
   constructor(renderer, world = null) {
-    this.world = world; this.eye = [0, 0, 0]; this.r = renderer; this.on = true; this.free = []; this.wait = []; this.asked = []; this.age = 0; this.n = 0; this.late = 2; this.at = null; this.v = 0; this.t = 0; this.wait_ = 0; this.stats = { asked: 0, hid: 0 }; this.vp = new THREE.Matrix4();
+    this.world = world; this.eye = [0, 0, 0]; this.r = renderer; this.on = true; this.free = []; this.wait = []; this.asked = []; this.age = 0; this.n = 0; this.late = 2; this.mute = 0; this.blind = false; this.at = null; this.v = 0; this.t = 0; this.wait_ = 0; this.stats = { asked: 0, hid: 0 }; this.vp = new THREE.Matrix4();
     const gl = this.gl = renderer && renderer.getContext && renderer.getContext(); if (!gl || typeof gl.createQuery !== 'function' || typeof gl.drawArrays !== 'function') { this.on = false; return; }
     try {
       const sh = (t, x) => { const s = gl.createShader(t); gl.shaderSource(s, x); gl.compileShader(s); return s; }, p = this.p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, VERT)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, FRAG)); gl.linkProgram(p);
@@ -61,7 +61,7 @@ export class Behind {
   }
 
   // is r out of sight just now?  (Known from the picture before this one, or not known: then it is not.)
-  hid(r) { return r !== undefined && r.hid === true && r.last === this.n && r.age === this.age && this.on && this.walled(r); }
+  hid(r) { return r !== undefined && r.hid === true && r.last === this.n && r.age === this.age && this.on && !this.blind && this.walled(r); }
 
   // is there a solid block on every line from the eye (from: where the camera is this frame) to the box?
   from(p) { const e = this.eye; e[0] = p.x; e[1] = p.y; e[2] = p.z; }
@@ -95,7 +95,11 @@ export class Behind {
       const seen = gl.getQueryParameter(q.q, gl.QUERY_RESULT), r = q.r; q.r = null; this.late += (this.n - q.n - this.late) * 0.05; this.free.push(q); if (q.age !== this.age) continue;
       if (seen) { r.n = 0; r.hid = false; } else if (++r.n >= SURE) r.hid = true;
     }
-    if (k) W.splice(0, k); if (W.length > 900) { for (const q of W) this.free.push({ q: gl.createQuery() }); W.length = 0; this.on = false; for (const r of L) r.hid = false; L.length = 0; return; }          // (no answers at all here: everybody is seen)
+    // (no answer for a while: what is known is old, and everybody is seen; far behind: nothing more is asked until the card has caught up; ten seconds and never a word: it is left alone)
+    if (k) { W.splice(0, k); this.mute = 0; } else if (W.length) this.mute++; else this.mute = 0;
+    this.blind = W.length > 0 && this.n - W[0].n > 12;
+    if (this.mute > 600) { for (const q of W) gl.deleteQuery(q.q); W.length = 0; this.on = false; }
+    if (!this.on || W.length > 400) { for (const r of L) { r.n = 0; r.hid = false; } L.length = 0; return; }
     // ---- what is asked of this one
     if (!L.length) return; const e = this.vp.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse).elements, lead = (this.late + 2) * Math.min(0.2, Math.max(dt, 0.012)); let set = false, hid = 0, asked = 0;
     for (let i = 0; i < L.length; i++) {
