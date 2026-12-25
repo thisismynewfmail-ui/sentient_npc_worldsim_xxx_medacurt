@@ -30,8 +30,8 @@ against the plain one.
 - **The collector** runs between steps, never in one (`Session._gc_spare`), and over everything only when nobody can see it (`_settle_now`: a word with
   somebody, asleep, nobody there). It finds next to nothing: what the game drops is freed at once.
 - **Workers stand back** (`core/pools.py stand_back`): the land ahead, the far-off towns and what goes on in them are worked out in processes of
-  their own while somebody plays. What goes on far away takes only what time the game's loop and the browser leave; what makes the land stands a
-  little behind them (it must not wait for a language model that keeps every processor busy). Every pool's initializer sees to it.
+  their own while somebody plays, and stand a little behind the game's loop and the browser - never last: a language model that keeps every
+  processor busy must not keep the land from being made, nor somebody on a journey waiting. Every pool's initializer sees to it.
 - **What was made once is not made again** (`persist/larder.py`): the horizon took several processes a minute or two after every start, and as long as
   they were at it the browser drew half as many pictures. It is kept beside the save now.
 

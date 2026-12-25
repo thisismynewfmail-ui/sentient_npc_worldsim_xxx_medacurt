@@ -6728,13 +6728,15 @@ class NPCManager:
         if self.bg_pool is None:
             try:
                 ctx = multiprocessing.get_context("spawn")
-                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_from_afar)
+                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_parent)
                 self.bg_kind = "process"
             except Exception:
                 self.bg_pool = cf.ThreadPoolExecutor(max_workers=1)
                 self.bg_kind = "thread"
         try:
-            fut = self.bg_pool.submit(BG.simulate_town, job)
+            tr = getattr(self.s, "travel", None)
+            wanted = tr is not None and tr.job is not None                # (somebody is on the road and waits for it)
+            fut = self.bg_pool.submit(BG.simulate_town if wanted else BG.simulate_town_unhurried, job)
         except Exception as e:
             print("background submit failed", e)
             return False

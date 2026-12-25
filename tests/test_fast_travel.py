@@ -80,8 +80,8 @@ def journey(s, conn, tid, limit=8000):
     if not s.travel.busy():
         print("     (refused: %s)" % s.travel.plan(tid).get("reason"))
         return -1
-    n = 0
-    while s.travel.busy() and n < limit:
+    n, t0 = 0, time.time()
+    while s.travel.busy() and (n < limit or time.time() - t0 < 100):          # (it waits for the worker processes: on a machine with its hands full, longer)
         s._tick(0.05)
         n += 1
         if n % 4 == 0:

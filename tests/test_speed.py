@@ -363,11 +363,11 @@ def workers():
     import multiprocessing
     import os
     from sentient.core import pools
-    for first, by, what in ((pools.watch_parent, 5, "what makes the land stands a little behind the game and the browser"), (pools.watch_from_afar, 10, "what sees to things far away takes what time is left over")):
-        with cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"), initializer=first) as ex:
-            pid, how = ex.submit(_rank).result(60)
-        mine = os.getpriority(os.PRIO_PROCESS, 0) if os.name != "nt" else 0
-        check(pid != os.getpid() and (how is None or how[0] == min(19, mine + by) and (how[1] or not sys.platform.startswith("linux"))), "%s (%s)" % (what, "nice %d, the game %d" % (how[0], mine) if how else "Windows"))
+    with cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"), initializer=pools.watch_parent) as ex:
+        pid, how = ex.submit(_rank).result(60)
+    mine = os.getpriority(os.PRIO_PROCESS, 0) if os.name != "nt" else 0
+    check(pid != os.getpid() and (how is None or how[0] == min(19, mine + 5) and (how[1] or not sys.platform.startswith("linux"))),
+          "what works in the background stands a little behind the game and the browser (%s)" % ("nice %d, the game %d" % (how[0], mine) if how else "Windows"))
 
 
 def shore():
