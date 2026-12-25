@@ -1,0 +1,43 @@
+--- a/web/js/hollow/poses.js
++++ b/web/js/hollow/poses.js
+@@ -263,7 +263,7 @@
+ 
+ // a carriage object to pass as holdPose's `out` (made once by its user)
+ export function poseOut() {
+-  return { hipsY: 0, lean: 0, lie: 0, spin: 0, follow: false, look: true, headLying: false, lids: 1, noBlink: false, talk: 0, expr: null, gaze: null,
++  return { hipsY: 0, lean: 0, lie: 0, spin: 0, follow: false, look: true, headLying: false, lids: 1, noBlink: false, talk: 0, expr: null, gaze: null, stair: null,
+     _gz: [0, 0], _ex: ['neutral', 0] };
+ }
+ // metres to skin pixels for the model being posed: one function for every model (so every call of it is the same call -
+@@ -289,7 +289,7 @@
+     : (m.holdPh = m.app && Number.isFinite(Number(m.app.seed)) ? holdPhase(m.app.seed) : (B.legLen * 13.7) % 6.283);
+   const slot = hold.s | 0, side = slot % 2 ? 1 : -1;     // her place in a row: a neighbour to talk to, alternating
+   const o = out || m._ho || (m._ho = poseOut());
+-  o.hipsY = B.legLen; o.lean = 0; o.lie = 0; o.spin = 0; o.follow = false; o.look = true; o.headLying = false;
++  o.hipsY = B.legLen; o.lean = 0; o.lie = 0; o.spin = 0; o.follow = false; o.look = true; o.headLying = false; o.stair = null;
+   const ey = hold.ey;
+   o.lids = fin(ey) ? (ey < 0 ? 0 : ey > 1 ? 1 : ey) : md.lids; o.noBlink = false; o.talk = md.talk || 0; o.expr = null; o.gaze = null;
+   p.wrL = 0; p.wrR = 0;
+--- a/web/js/person.js
++++ b/web/js/person.js
+@@ -1623,7 +1623,8 @@
+       const ht = this.holdTurn;
+       const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
+       const flat = fd ? F.flat : Math.max(c.lie, W.turn), floor = flat > 0.5 || turned || fd ? null : Math.min(soleL, soleR);
+-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: flat, floor, roll: c.pelvisZ || 0, lap: !turned });
++      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: flat, floor, roll: c.pelvisZ || 0, lap: !turned,
++        stair: ho && ho.stair ? [ho.stair[0] / S - c.hipsY, ho.stair[1]] : null });
+     }
+     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
+     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
+--- a/web/js/folk/skirt.js
++++ b/web/js/folk/skirt.js
+@@ -94,6 +94,8 @@
+         let x = bx * wd * fd * up, z = bz * hz * fd * up; const x1 = x * ct - z * st, z1 = x * st + z * ct; x = x1 + (this.sx * t2 + wob * t) * free; z = z1 + z0 + this.sz * t2 * free * (bz > 0 || this.sz < 0 ? 1 : 0.35);
+         let y = lerp(yb, yf, clamp(fr)) + lift - (p.dip ? p.dip * t * (this.f[c] > 0 ? 1 : 0.4) : 0);
+         if (Number.isFinite(a.floor)) { const fl = a.floor + 0.25; if (y < fl) { const ov = fl - y; z += (bz < 0 ? -1 : 1) * ov * Math.abs(bz); x += bx * ov * 0.6; y = fl + (c % 2) * 0.03; } }
++        // a stair before her (a.stair: [how high its lips are at her hips, their rise toward her front], her hips' frame): a hem that comes down on it lies on it
++        if (a.stair && r) { const st = a.stair[0] - a.stair[1] * z + 0.75; if (y < st) y = Math.min(st, p.topY - 0.5) + (c % 2) * 0.03; }
+         const o = (r * (N + 1) + c) * 3; P[o] = x; P[o + 1] = y; P[o + 2] = z;
+       }
+     }

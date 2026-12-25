@@ -6,3 +6,4 @@
 - plan: the Stair's extra verbs stopstall (care) and unjam/restart (hive); free is "Help her down off the steps".
 - docs/hollow-kinds/stepmill.md is the page.
 - CLIENT 6.24 / the plan's drum: 86 steps 0.17 m apart on a radius of 2.33 m, the axle 1.6 m under the floor, climbed at 0.2 m/s.
+- CLIENT 6.24, the rail: its loops hang at x 0.26, y 1.04, z -0.36 from her place (nearer than before: the new bodies have shorter arms).

@@ -1,103 +1,13 @@
 diff --git a/web/js/hollow/kind_stepmill.js b/web/js/hollow/kind_stepmill.js
-index 2f9a3bd0..a79b5ce8 100644
+index 3479b874..d3618302 100644
 --- a/web/js/hollow/kind_stepmill.js
 +++ b/web/js/hollow/kind_stepmill.js
-@@ -48,8 +48,8 @@ const strutPath = (x) => [[x, 0.0, 0.2], [x, 0.5, 0.0], [x, 1.04, -0.36], [x, 1.
+@@ -48,7 +48,7 @@ const strutPath = (x) => [[x, 0.0, 0.2], [x, 0.5, 0.0], [x, 1.04, -0.36], [x, 1.
  const RIB_W = [0.14, 0.085, 0.115, 0.075, 0.125, 0.09, 0.13];
  // a stall's wall, flat, between the rib's back half and the strut; at her shoulder it has a gill, and before the gill hangs a leaf of hide
  // (`stepLeaf`, one a wall) that gives way when a woman broader than her stall leans against it
--const GILL = [1.31, 0.01, 0.22, 0.215], LEAF = 0.46;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
--const around = (n, k, f) => { const o = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), sn = Math.sin(a), q = k * Math.pow(c ** 4 + sn ** 4, -0.25); o.push(f(GILL[0] + GILL[2] * sn * q, GILL[1] + GILL[3] * c * q)); } return o; };
-+const GILL = [1.32, -0.005, 0.245, 0.245], LEAF = 0.44;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
-+const around = (n, k, f) => { const o = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), sn = Math.sin(a), q = k * Math.pow(c ** 8 + sn ** 8, -0.125); o.push(f(GILL[0] + GILL[2] * sn * q, GILL[1] + GILL[3] * c * q)); } return o; };
+-const GILL = [1.32, -0.005, 0.245, 0.245], LEAF = 0.44;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
++const GILL = [1.29, 0.0, 0.285, 0.25], LEAF = 0.44;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
+ const around = (n, k, f) => { const o = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), sn = Math.sin(a), q = k * Math.pow(c ** 8 + sn ** 8, -0.125); o.push(f(GILL[0] + GILL[2] * sn * q, GILL[1] + GILL[3] * c * q)); } return o; };
  function wall(x, a, b, flip) {
    const line = (p, n) => new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(v[2], v[1], 0)), false, 'centripetal').getSpacedPoints(n).map((v) => new THREE.Vector2(v.x, v.y));
-   const sh = new THREE.Shape([...line(a, 9), ...line(b, 9).reverse()]); sh.holes.push(new THREE.Path(around(12, 1, (y, z) => new THREE.Vector2(z, y))));
-@@ -63,7 +63,7 @@ function wall(x, a, b, flip) {
- // the leaf at x = 0: a shallow scale, both its sides
- function leaf() {
-   const pos = [], ix = [], N1 = 12, ring = (k, x) => around(N1, k, (y, z) => pos.push(x, y, z));
--  for (const s of [1, -1]) { const v = pos.length / 3; pos.push(0.016, GILL[0], GILL[1]); ring(0.7, 0.014); ring(1.2, 0.004);
-+  for (const s of [1, -1]) { const v = pos.length / 3; pos.push(0.016, GILL[0], GILL[1]); ring(0.7, 0.014); ring(1.12, 0.004);
-     for (let i = 0; i < N1; i++) { const j = (i + 1) % N1, a = v + 1 + i, b = v + 1 + j, t = [v, a, b, a, a + N1, b, b, a + N1, b + N1]; for (let q = 0; q < 9; q += 3) ix.push(t[q], t[q + (s > 0 ? 2 : 1)], t[q + (s > 0 ? 1 : 2)]); } }
-   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((q, i) => (i % 3 ? [q] : [])), 2)); g.setIndex(ix); g.computeVertexNormals();
-   return g;
-@@ -208,7 +208,7 @@ const KIND = {
-       }
-       const a = rib.slice(0, 5), b = st.slice(0, 5);
-       // (the wall is flat: a broad woman's sleeves have a finger's room on either side of her; its seams are cords)
--      if (!far) for (const [u, v] of [[0.2, 0.16], [0.42, 0.4], [0.62, 0.63], [0.82, 0.84]]) {
-+      if (!far) for (const [u, v] of [[0.2, 0.16], [0.4, 0.38], [0.7, 0.7], [0.84, 0.86]]) {
-         const P = alongPath(a, u), Q = alongPath(b, v);
-         sinew.push(sweep([P, [x, (P[1] + Q[1]) / 2 - 0.07, (P[2] + Q[2]) / 2], Q], (t) => 0.011 + 0.012 * Math.abs(2 * t - 1) ** 3, { radial: 3, nseg: 4 }));
-       }
-diff --git a/web/js/hollow/pose_stepmill.js b/web/js/hollow/pose_stepmill.js
-index e1ba83af..e42d40c5 100644
---- a/web/js/hollow/pose_stepmill.js
-+++ b/web/js/hollow/pose_stepmill.js
-@@ -24,14 +24,14 @@ const FULL = 0.08;           // m/s: from here on she climbs step by step; slowe
- // the grip, her frame, metres; HAND[3]: how far the elbow stands out (rad); HAND[4], back: how far the grip stays from it (m)
- const HAND = new Float64Array(5);
- function reach(p, o, C, side) {
--  const B = C.B, S = C.S;
-+  const B = C.B, S = C.S, own = B.grip ? 1 : 0;                       // (own: the people's bodies, folk/model.js; 0: person.js's plain frame)
-   // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
-   const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
-   const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
-   const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
--  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
-+  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * ((B.chestW + B.armW) / 2 - 0.05 * own), ty = y1 - B.chestH + 1.5 + 0.12 * own, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
-   // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
--  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
-+  const A = B.upperArm - 1.5, L = B.lowerArm - (own ? B.grip : 1.3), b = Math.sqrt(L * L + 0.09);
-   const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
-   let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
-   if (e < 0.02) e = 0.02;
-@@ -61,12 +61,12 @@ function reach(p, o, C, side) {
- 
- // ---- her feet. A step k above the floor's (0: the one level with it, 1: the next) stands at (y, z) from where she stands; the drum
- // turns, so the step she is on goes from 1 to 0 while the other foot goes from 0 to 1 behind its lip and over it.
--// FOOT in: [0] how high, [1] how far to her back (m), [4] her hips' height, [5] one bone's length; out: [2] hip, [3] knee (the two bones are of
--// one length; a foot out of reach: the leg straight). onStep: [6] which step -> [0], [1]. (No number is passed: nothing boxed.)
--const FOOT = new Float64Array(10);
-+// FOOT in: [0] how high, [1] how far to her back (m), [4] her hips' height, [5] her thigh's length, [10] her shin's; out: [2] hip, [3] knee
-+// (a foot out of reach: the leg straight). onStep: [6] which step -> [0], [1]. (No number is passed: nothing boxed.)
-+const FOOT = new Float64Array(11);
- function leg() {
--  const y = FOOT[4] - FOOT[0], z = FOOT[1], d = Math.sqrt(y * y + z * z) / (2 * FOOT[5]), b = Math.acos(d > 0.999 ? 0.999 : d < 0.35 ? 0.35 : d);
--  FOOT[2] = Math.atan2(-z, y) + b; FOOT[3] = -2 * b;
-+  const y = FOOT[4] - FOOT[0], z = FOOT[1], a = FOOT[5], b = FOOT[10], far = Math.sqrt(y * y + z * z) / (a + b), d = (far > 0.999 ? 0.999 : far < 0.35 ? 0.35 : far) * (a + b);
-+  FOOT[2] = Math.atan2(-z, y) + Math.acos((a * a + d * d - b * b) / (2 * a * d)); FOOT[3] = Math.acos((a * a + b * b - d * d) / (2 * a * b)) - Math.PI;
- }
- // the same leg with the foot on its ball: her shin leans over the step, so its front edge would stand IN the lip; the foot comes up by that much
- function ball() {
-@@ -77,7 +77,7 @@ function ball() {
- const DEEP = new Float64Array(1);        // (how deep a leg of hers is, front to back, m)
- // how high her hips go over the step that bears her: the shorter her legs, the softer her knees (the stair is the same for all, and G9
- // allows her legs 0.9 rad between them)
--function tall() { const k = 0.975 + 0.3 * (FOOT[5] - 0.26); FOOT[4] = 2 * FOOT[5] * (k > 0.985 ? 0.985 : k); }
-+function tall() { const l = FOOT[5] + FOOT[10], k = 0.975 + 0.15 * (l - 0.52); FOOT[4] = l * (k > 0.985 ? 0.985 : k); }
- function onStep() { const a = UNDER + FOOT[6] * STEP; FOOT[0] = DRUM.r * Math.sin(a) - Y0 + 0.012; FOOT[1] = DRUM.r * Math.cos(a) - Z0; }
- 
- // the other foot, FOOT[9] of the way from the floor's step to the next: up first, a little back from the lips, and only then over the next one
-@@ -108,7 +108,7 @@ registerPose('stepmill', {
-     // (standing still she has both feet on the step nearest the floor's height)
-     if (q < 0.5) FOOT[6] = -q; else FOOT[6] = 1 - q;
-     onStep(); FOOT[7] = FOOT[0]; FOOT[8] = FOOT[1];
--    FOOT[5] = B.legLen * 0.5 * C.S; DEEP[0] = B.legD * C.S; tall();
-+    FOOT[5] = B.thighLen * C.S; FOOT[10] = B.shinLen * C.S; DEEP[0] = B.legD * C.S; tall();
-     FOOT[4] = FOOT[4] * (1 - 0.02 * sa * still) + still * FOOT[7];
-     FOOT[6] = 1 - q; onStep();
-     FOOT[0] = FOOT[0] * a + FOOT[7] * still; FOOT[1] = FOOT[1] * a + FOOT[8] * still;
-@@ -162,9 +162,9 @@ registerPose('stepmill', {
-     let most = 0, off = 0;
-     for (const bone of [0.26, 0.3, 0.38]) for (let i = 0; i <= 40; i++) {      // (both legs over one step: short, middling and long bones)
-       const q = i / 40;
--      FOOT[5] = bone; tall(); const up = FOOT[4];
-+      FOOT[5] = bone; FOOT[10] = bone * 1.083; tall(); const up = FOOT[4];
-       FOOT[6] = 1 - q; onStep(); const y = FOOT[0], z = FOOT[1]; leg(); const hip = FOOT[2], kn = FOOT[3];
--      off = Math.max(off, Math.abs(up - bone * (Math.cos(hip) + Math.cos(hip + kn)) - y), Math.abs(-bone * (Math.sin(hip) + Math.sin(hip + kn)) - z));
-+      off = Math.max(off, Math.abs(up - bone * (Math.cos(hip) + 1.083 * Math.cos(hip + kn)) - y), Math.abs(-bone * (Math.sin(hip) + 1.083 * Math.sin(hip + kn)) - z));
-       FOOT[9] = q; lift(); leg(); most = Math.max(most, Math.abs(hip - FOOT[2]));
-     }
-     out.push([off < 0.004, 'stepmill: the foot that bears her stays on its step all the way down (off by ' + (off * 1000).toFixed(1) + ' mm)']);

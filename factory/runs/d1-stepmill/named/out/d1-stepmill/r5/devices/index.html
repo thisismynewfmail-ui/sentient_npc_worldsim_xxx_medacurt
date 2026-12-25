@@ -1,22 +1,20 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
 body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
 img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>
-<h1>The devices gallery</h1><p>2026-12-24T23:45:59.495Z - ca73be70 - SwiftShader (software): every ms is an upper bound for a GPU</p>
+<h1>The devices gallery</h1><p>2026-12-24T23:58:17.178Z - 6ee1f95e - SwiftShader (software): every ms is an upper bound for a GPU</p>
 <h2 id="stepmill">stepmill - Endless Stair</h2><table>
-<tr><td class="bad">FAIL</td><td>drawn: 0.00 % of its night cell changes (&gt; 0.5 %)</td></tr>
-<tr><td class="ok">PASS</td><td>glow hue none measured (the light it adds at night; its glow colour null) - not judged: the kind declares no palette (KIND.palette)</td></tr>
-<tr><td class="ok">PASS</td><td>the light rule: the largest glow step over 180 frames of power and state flips 0 &lt;= 0.25</td></tr>
-<tr><td class="bad">FAIL</td><td>stand-ins: 0 crowd figures for 6 occupied places</td></tr>
+<tr><td class="ok">PASS</td><td>near (L0, occupied): 12 draws &lt;= 12, 29830 tris &lt;= 30000 (alone: 12 draws, 29830 tris)</td></tr>
+<tr><td class="ok">PASS</td><td>far (L1, tier 2): 0 draws &lt;= 4</td></tr>
+<tr><td class="ok">PASS</td><td>far triangles 0 &lt;= 40 % of near 29830</td></tr>
+<tr><td class="ok">PASS</td><td>static vertices 14481 &lt;= 32000, far 1137 &lt;= 6000</td></tr>
+<tr><td class="ok">PASS</td><td>drawn: 6.54 % of its night cell changes (&gt; 0.5 %)</td></tr>
+<tr><td class="ok">PASS</td><td>glow hue 145 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)</td></tr>
+<tr><td class="ok">PASS</td><td>the light rule: the largest glow step over 180 frames of power and state flips 0.2 &lt;= 0.25</td></tr>
+<tr><td class="ok">PASS</td><td>stand-ins: 6 crowd figures for 6 occupied places</td></tr>
 <tr><td class="ok">PASS</td><td>occupants posed by their kind's hold (stepmill/walk, stepmill/walk, stepmill/walk, stepmill/walk, stepmill/walk, stepmill/walk)</td></tr>
 <tr><td class="ok">PASS</td><td>no device errors (none)</td></tr>
+<tr><td class="ok">PASS</td><td>first build 232 ms (with its geometry merge); merges 175.2 ms</td></tr>
 </table>
 <img src="stepmill.png" loading="lazy">
-<img src="panel_stepmill.png" loading="lazy" style="max-width:640px">
-<img src="panel_stepmill_failing.png" loading="lazy" style="max-width:640px">
-<img src="panel_stepmill_empty.png" loading="lazy" style="max-width:640px">
-<img src="panel_stepmill_seq.png" loading="lazy" style="max-width:640px">
-<img src="panel_stepmill_lock.png" loading="lazy" style="max-width:640px">
-<img src="panel_stepmill_hold.png" loading="lazy" style="max-width:640px">
-<h2>effects</h2><img src="fx.png" loading="lazy">
 <h2>every kind together</h2><img src="together.png" loading="lazy">
 </body></html>

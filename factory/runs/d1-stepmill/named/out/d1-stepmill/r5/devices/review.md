@@ -1,6 +1,6 @@
 # The devices gallery: review
 
-Made 2026-12-24T23:45:59.495Z on `ca73be70` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill/r5/devices`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
+Made 2026-12-24T23:58:17.178Z on `6ee1f95e` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-stepmill/r5/devices`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
 
 ## The content gate (every sheet, every cell)
 
@@ -16,16 +16,21 @@ Made 2026-12-24T23:45:59.495Z on `ca73be70` (SwiftShader (software): every ms is
 
 ## stepmill - Endless Stair
 
-Pictures: `stepmill.png`, `panel_stepmill.png`, `panel_stepmill_failing.png`, `panel_stepmill_empty.png`, `panel_stepmill_seq.png`, `panel_stepmill_lock.png`, `panel_stepmill_hold.png`
+Pictures: `stepmill.png`
 
 Automatic gates:
 
-- FAIL drawn: 0.00 % of its night cell changes (> 0.5 %)
-- PASS glow hue none measured (the light it adds at night; its glow colour null) - not judged: the kind declares no palette (KIND.palette)
-- PASS the light rule: the largest glow step over 180 frames of power and state flips 0 <= 0.25
-- FAIL stand-ins: 0 crowd figures for 6 occupied places
+- PASS near (L0, occupied): 12 draws <= 12, 29830 tris <= 30000 (alone: 12 draws, 29830 tris)
+- PASS far (L1, tier 2): 0 draws <= 4
+- PASS far triangles 0 <= 40 % of near 29830
+- PASS static vertices 14481 <= 32000, far 1137 <= 6000
+- PASS drawn: 6.54 % of its night cell changes (> 0.5 %)
+- PASS glow hue 145 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)
+- PASS the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25
+- PASS stand-ins: 6 crowd figures for 6 occupied places
 - PASS occupants posed by their kind's hold (stepmill/walk, stepmill/walk, stepmill/walk, stepmill/walk, stepmill/walk, stepmill/walk)
 - PASS no device errors (none)
+- PASS first build 232 ms (with its geometry merge); merges 175.2 ms
 
 ### The look
 
@@ -43,42 +48,11 @@ Automatic gates:
 - [ ] stepmill occupied - night, another side: no limb through the device from the other side; the back of the device as grown as its front
 - [ ] stepmill empty - night: the empty device reads as itself; nothing left of a person (no hovering cuffs, no imprint)
 - [ ] stepmill working state, close (demo.st2): the working motion legible (the swing, the arc, the stroke, the pump); nothing strobing
-- [ ] stepmill stand-ins at night (0/6 figures): a crowd figure in every occupied place, in the device's pose, garment colours over torso and hips; agrees with the live cell (flagged by the tool)
-- [ ] stepmill occupied - 30 m (tier ?): the silhouette kept at the far quality; the occupant (crowd figure past her radius) still in place
-- [ ] stepmill occupied - 70 m (tier ?, 1 beacons): the beacons give the device's light (no pop to nothing); nothing floating
+- [ ] stepmill stand-ins at night (6/6 figures): a crowd figure in every occupied place, in the device's pose, garment colours over torso and hips; agrees with the live cell
+- [ ] stepmill occupied - 30 m (tier 0): the silhouette kept at the far quality; the occupant (crowd figure past her radius) still in place
+- [ ] stepmill occupied - 70 m (tier 2, 1 beacons): the beacons give the device's light (no pop to nothing); nothing floating
 - [ ] stepmill close look - day: the attachments sit where CLIENT 0.2 allows (masks, inner-elbow lines, nets on the hair, thorns over the sleeve, temples, a cup that never touches); no gore; a seat pad dressed
 - [ ] stepmill close look - night: the same at night; glows soft, no lone specks
 - [ ] stepmill hive power failing (pw 0.1): dim and faltering, never strobing (compare with the night cell)
 - [ ] stepmill a chore: wright, unjam (lever): the unit at the work point, its hands at the work (chores.js on the tree) or in its work pose; nothing of the unit through the device
-
-### The panel
-
-- [ ] panel_stepmill.png: legible at 1280 x 860 - sections, gauges, a sequence's state, the lock's tumblers, the disabled reasons; every string within the boundaries
-- [ ] panel_stepmill_failing.png: legible at 1280 x 860 - sections, gauges, a sequence's state, the lock's tumblers, the disabled reasons; every string within the boundaries
-- [ ] panel_stepmill_empty.png: legible at 1280 x 860 - sections, gauges, a sequence's state, the lock's tumblers, the disabled reasons; every string within the boundaries
-- [ ] panel_stepmill_seq.png: legible at 1280 x 860 - sections, gauges, a sequence's state, the lock's tumblers, the disabled reasons; every string within the boundaries
-- [ ] panel_stepmill_lock.png: legible at 1280 x 860 - sections, gauges, a sequence's state, the lock's tumblers, the disabled reasons; every string within the boundaries
-- [ ] panel_stepmill_hold.png: legible at 1280 x 860 - sections, gauges, a sequence's state, the lock's tumblers, the disabled reasons; every string within the boundaries
-
-## The effects (`fx.png`)
-
-- [ ] hollow_arc (ignition): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_peal (carillon): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_haze (censer): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_startle (carousel): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_capsule: nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_bobbin (spinneret): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_flask (orrery): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_heart (inmost): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_strike (lung): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_scream (ganglion): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_seen (vigil): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_missing (tally): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_vent: drawn - a ramp, never a strobe; within the content gate
-- [ ] hollow_jam (stepmill): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_grow: nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_gem (frame): drawn - a ramp, never a strobe; within the content gate
-- [ ] hollow_chord (organ): nothing drawn on this tree - a ramp, never a strobe; within the content gate
-- [ ] hollow_crack (cocoon): drawn - a ramp, never a strobe; within the content gate
-- [ ] hollow_pulse (loom): nothing drawn on this tree - a ramp, never a strobe; within the content gate
 
