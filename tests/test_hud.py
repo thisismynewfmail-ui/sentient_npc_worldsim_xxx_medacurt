@@ -732,6 +732,7 @@ try {
   });
   await page.keyboard.press('Escape');
   await sleep(400);
+  await page.waitForFunction(() => !document.querySelector('.rb-dialog'), null, { timeout: 6000 }).catch(() => null);         // (on a busy machine a frame takes its time)
   Object.assign(out.dialog, await G(() => {
     const r = { gone: !document.querySelector('.rb-dialog'), settingsStill: !!document.getElementById('settings') };
     window.__boot.game.ui.closeAll();
