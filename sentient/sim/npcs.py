@@ -545,6 +545,14 @@ class NPCManager:
         for _ in self.save_steps():
             pass
 
+    def save_near(self, pos, r=8.0):
+        """Those one may be dealing with this moment, written down as they are now (the end of an autosave)."""
+        near = sorted((math.dist(n.pos, pos), n.id) for n in self.active.values() if n.alive and math.dist(n.pos, pos) < r)
+        for _d, nid in near[:8]:
+            n = self.active[nid]
+            n.d["habits"] = self.brains[nid].to_json() if nid in self.brains else n.d.get("habits")
+            self._write(n.to_json())
+
     def save_steps(self):
         """Everybody who is about, and what is known of everybody, written down a little at a time (Session._autosave)."""
         for k, n in enumerate(list(self.active.values()), 1):
@@ -6720,13 +6728,15 @@ class NPCManager:
         if self.bg_pool is None:
             try:
                 ctx = multiprocessing.get_context("spawn")
-                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_from_afar)
+                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_parent)
                 self.bg_kind = "process"
             except Exception:
                 self.bg_pool = cf.ThreadPoolExecutor(max_workers=1)
                 self.bg_kind = "thread"
         try:
-            fut = self.bg_pool.submit(BG.simulate_town, job)
+            tr = getattr(self.s, "travel", None)
+            wanted = tr is not None and tr.job is not None                # (somebody is on the road and waits for it)
+            fut = self.bg_pool.submit(BG.simulate_town if wanted else BG.simulate_town_unhurried, job)
         except Exception as e:
             print("background submit failed", e)
             return False

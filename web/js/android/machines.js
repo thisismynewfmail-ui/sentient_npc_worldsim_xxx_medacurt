@@ -89,15 +89,25 @@ function heap(J, x, y, z, R, H, max, flat = false) {
 // everything in a group, as one geometry in the group's own frame
 const V = new THREE.Vector3(), N3 = new THREE.Matrix3();
 const ATTR = [['position', 3], ['normal', 3], ['uv', 2], ['aCol', 3], ['aFx', 4], ['aPat', 4], ['aPt', 4]];
-export function bake(objs) {
+export function bake(objs) { for (const g = baking(objs); ;) { const q = g.next(); if (q.done) return q.value; } }
+// ... a few thousand corners at a time (yield: the rest of it may wait for the next frame)
+export function* baking(objs) {
   const list = []; let nv = 0, ni = 0; for (const o of objs) { o.updateMatrixWorld(true); o.traverseVisible((m) => { const g = m.isMesh && m.geometry; if (!g || !g.attributes.aCol || !g.index) return; list.push([g, m.matrixWorld]); nv += g.attributes.position.count; ni += g.index.count; }); }
   if (!list.length) return null;
   const out = {}; for (const [k, n] of ATTR) out[k] = new Float32Array(nv * n); const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v0 = 0, i0 = 0;
+  const P = out.position, Q = out.normal; let since = 0;
   for (const [g, m] of list) {
-    N3.getNormalMatrix(m); const c = g.attributes.position.count;
-    for (const [k, n] of ATTR) out[k].set(g.attributes[k].array.subarray(0, c * n), v0 * n);
-    for (let i = 0; i < c; i++) { const j = (v0 + i) * 3; V.fromArray(out.position, j).applyMatrix4(m).toArray(out.position, j); V.fromArray(out.normal, j).applyMatrix3(N3).normalize().toArray(out.normal, j); }
+    const c = g.attributes.position.count, e = m.elements, n = N3.getNormalMatrix(m).elements, n0 = n[0], n1 = n[1], n2 = n[2], n3 = n[3], n4 = n[4], n5 = n[5], n6 = n[6], n7 = n[7], n8 = n[8];
+    for (const [k, s] of ATTR) out[k].set(g.attributes[k].array.subarray(0, c * s), v0 * s);
+    // (Vector3.applyMatrix4, and applyMatrix3 with normalize, written out)
+    for (let i = 0, j = v0 * 3; i < c; i++, j += 3) {
+      let x = P[j], y = P[j + 1], z = P[j + 2]; const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+      P[j] = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w; P[j + 1] = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w; P[j + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+      x = Q[j]; y = Q[j + 1]; z = Q[j + 2]; const a = n0 * x + n3 * y + n6 * z, b = n1 * x + n4 * y + n7 * z, d = n2 * x + n5 * y + n8 * z, l = 1 / (Math.sqrt(a * a + b * b + d * d) || 1);
+      Q[j] = a * l; Q[j + 1] = b * l; Q[j + 2] = d * l;
+    }
     const a = g.index.array; for (let i = 0; i < a.length; i++) idx[i0 + i] = a[i] + v0; v0 += c; i0 += a.length;
+    if ((since += c) > 3000) { since = 0; yield 'baked'; }
   }
   const g = new THREE.BufferGeometry(); for (const [k, n] of ATTR) g.setAttribute(k, new THREE.BufferAttribute(out[k], n)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
 }

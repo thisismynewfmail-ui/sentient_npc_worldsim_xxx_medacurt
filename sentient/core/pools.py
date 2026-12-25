@@ -8,7 +8,7 @@ has not gone a few seconds later.  The caller never waits.
 
 ``watch_parent()`` is every pool's initializer: a worker waits for work for ever, so when the game was killed, crashed or
 was closed the hard way its workers stayed behind on the machine, several of them each time.  And it has every worker
-``stand_back()``: the game's own steps and the picture come first.  (``watch_from_afar()``: a pool whose work can wait.)
+``stand_back()``: the game's own steps and the picture come first.
 """
 import os
 import sys
@@ -22,14 +22,11 @@ def stand_back(by=5):
     The land ahead, the far-off towns and what goes on in them are worked out here, several processes at once, while
     somebody plays.  As equals they took turns with the game's loop and with the browser whenever the machine had its
     hands full: every so often a few seconds of stutter, and then it was smooth again.
-    by: 10 for what can wait (what goes on far away: only what time is left over); 5 for what somebody may be walking
-    toward - a little behind the others, never last: a language model that has all the processors to itself must not
-    keep the land from being made (and on Windows, where whoever ranks lower waits until nobody else wants to, not
-    behind them at all)."""
+    A little behind the others, never last: a language model that has all the processors to itself must not keep the land
+    from being made, nor somebody on a journey waiting.  (On Windows, where whoever ranks lower waits until nobody else
+    wants to, not behind them at all: only a job nobody is waiting for is done like that, unhurried().)"""
     try:
-        if os.name == "nt":
-            _windows(by >= 10)
-        else:
+        if os.name != "nt":
             os.nice(by)
     except Exception:
         return
@@ -69,12 +66,6 @@ class unhurried:
                 _windows(False)
             except Exception:
                 pass
-
-
-def watch_from_afar():
-    """watch_parent, for the processes that see to what goes on far away."""
-    stand_back(10)
-    _watch()
 
 
 def watch_parent():

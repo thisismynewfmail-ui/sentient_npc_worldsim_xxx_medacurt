@@ -35,6 +35,7 @@ import random
 from ..core.rng import hash64, clamp
 from ..world import blocks as B
 from ..world import fauna as FA
+from ..world.chunk import H
 from ..ai import nav
 from ..ai import perception as P
 from . import beasts as BEASTS
@@ -46,6 +47,7 @@ HAZARD = {LAVA, B.bid("campfire"), B.bid("cactus")}
 for _n in ("fire", "magma", "magma_block", "brazier"):
     if _n in B.BY_NAME:
         HAZARD.add(B.bid(_n))
+_FIRM = frozenset(i for i in range(1, len(B.SOLID)) if B.SOLID[i] and not B.IS_LIQUID[i] and i not in HAZARD)       # what one can stand on
 LEAVES = set(B.LEAVES.values())
 LOGS = set(B.LOG.values())
 GRAZE = {B.bid(n) for n in ("grass", "tall_grass", "fern", "flower", "dry_grass", "moss_block", "podzol") if n in B.BY_NAME}
@@ -55,6 +57,18 @@ LOUD = {"gunshot": 1.0, "explosion": 1.0, "scream": 0.8, "fight": 0.7, "shout": 
 ALARM_TIME = 9.0          # seconds a group keeps running after it last sensed what it runs from
 GOLDEN = 2.39996          # radians between neighbouring slots around a leader (a sunflower spread)
 STEP_DT = 0.05            # the game's tick: the longest step physics takes while a hop or a swim is under way
+
+
+def _ring(r):
+    """The columns r away, in the order they are looked at (_nearest_land), each once."""
+    out = {}
+    for k in range(-r, r + 1):
+        for q in ((k, -r), (k, r), (-r, k), (r, k)):
+            out.setdefault(q)
+    return tuple(out)
+
+
+_RINGS = [_ring(r) for r in range(15)]
 
 
 class WildMind:
@@ -959,7 +973,7 @@ class WildMind:
                 c.shore_bad = ((getattr(c, "shore_bad", None) or []) + [(int(math.floor(c.shore[0])), int(math.floor(c.shore[2])))])[-8:]
                 c.shore, c.shore_best = None, None
         if c.shore is None or rt > c.shore_t:
-            c.shore = self._nearest_land(c, getattr(c, "shore_bad", None))
+            c.shore = self._land_from(c)
             c.shore_t = rt + 3.0
         if c.shore is None:
             self._stop(c)
@@ -1844,13 +1858,38 @@ class WildMind:
         w = self.s.world
         bx, by, bz = int(math.floor(c.pos[0])), int(math.floor(c.pos[1])), int(math.floor(c.pos[2]))
         bad = set(bad or ())
-        for up, far in ((1, 8), (1, 14), (2, 8)):
-            for r in range(1, far + 1):
-                for k in range(-r, r + 1):
-                    for x, z in ((bx + k, bz - r), (bx + k, bz + r), (bx - r, bz + k), (bx + r, bz + k)):
-                        if (x, z) in bad:
+        chunks, plain = w.chunks, 4 <= by < H - 6
+        for up, near, far in ((1, 1, 8), (1, 9, 14), (2, 1, 8)):           # (the second time only what lies beyond the first)
+            for r in range(near, far + 1):
+                for dx, dz in _RINGS[r]:
+                    x, z = bx + dx, bz + dz
+                    if (x, z) in bad:
+                        continue
+                    if plain:
+                        # (nothing to stand on in the few blocks that count - open water, nearly always: seen at a glance)
+                        ch = chunks.get((x >> 4, z >> 4))
+                        if ch is None:
                             continue
-                        f = self._floor_near(x, by + 1, z, up, 2)
-                        if f is not None and w.get(x, f[1], z) not in WATERY:
-                            return [x + 0.5, float(f[1]), z + 0.5]
+                        i = (((x & 15) << 4) | (z & 15)) * H + by
+                        if _FIRM.isdisjoint(ch.ids[i - 2:i + 1 + up]):
+                            continue
+                    f = self._floor_near(x, by + 1, z, up, 2)
+                    if f is not None and w.get(x, f[1], z) not in WATERY:
+                        return [x + 0.5, float(f[1]), z + 0.5]
         return None
+
+    def _land_from(self, c):
+        """_nearest_land, remembered.  Whoever swims where there is no bank within reach asks again at every step, and looked fifteen hundred columns over each
+        time: the answer is the same until they are somewhere else, or something changes in the chunks it was looked for in."""
+        bad = getattr(c, "shore_bad", None)
+        bx, by, bz = int(math.floor(c.pos[0])), int(math.floor(c.pos[1])), int(math.floor(c.pos[2]))
+        get, here = self.s.world.chunks.get, []
+        for cx in range((bx - 14) >> 4, ((bx + 14) >> 4) + 1):
+            for cz in range((bz - 14) >> 4, ((bz + 14) >> 4) + 1):
+                ch = get((cx, cz))
+                here.append((id(ch), ch.version) if ch is not None else None)
+        asked = (bx, by, bz, tuple(bad or ()), here)
+        had = getattr(c, "shore_seen", None)
+        if had is None or had[0] != asked:
+            had = c.shore_seen = (asked, self._nearest_land(c, bad))
+        return list(had[1]) if had[1] is not None else None

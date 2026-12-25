@@ -184,7 +184,30 @@ def hands():
     check(len(want) > 60 and not names, "all %d machines, belts and buttons answer to a hand %s" % (len(want), names[:20]))
 
 
+LOADS_JS = C.HEAD_JS + r"""
+const { Cargo } = await import(R + 'js/android/plant/cargo.js'), G = '777777700000', body = ['t', 'la', 'ra', 'll', 'rl'].map((k) => 'f.1.' + k + '.4.' + G).join('+'), head = 'f.1.h.4.' + G;
+const box = { id: 'k1', k: 'cube', of: [body, head], sz: 0.5 }, size = (c) => { let n = 0, v = 0; c.g.traverse((o) => { if (o.isMesh) { n++; v += o.geometry.attributes.position.count; } }); return [n, v]; };
+const sum = (c) => { let a = 0; c.g.traverse((o) => { if (o.isMesh) for (const k in o.geometry.attributes) { const q = o.geometry.attributes[k].array; for (let i = 0; i < q.length; i++) a = (a * 31 + q[i]) % 1000003; } }); return a; };
+new Cargo(box); Math.random = () => 0.37;                // (what chance has a hand in, the same for both)
+const once = new Cargo(box), bits = new Cargo(box, true), before = size(bits); let k = 0; while (!bits.more()) k++;
+const other = new Cargo({ id: 'k2', k: 'metal' }, true), there = other.more(); other.set({ id: 'k2', k: 'cube', of: [body], sz: 0.5 });
+const left = new Cargo(box, true); left.more(); left.more(); left.free();
+console.log('@@' + JSON.stringify({ once: [...size(once), sum(once)], bits: [...size(bits), sum(bits)], before, k, there, after: size(other), rest: !!left.rest || size(left)[0] > 0 }));
+"""
+
+
+def loads():
+    """What lies on the belts, made a piece at a time as one comes nearer (view.js _cargo, cargo.js more)."""
+    o, said = node(LOADS_JS, {})
+    if not check(o is not None, "the loads are made %s" % ("" if o is not None else said)):
+        return
+    check(o["before"][0] == 0 and o["k"] > 4 and o["once"][0] == 1 and o["once"] == o["bits"], "a box pressed in %d pieces is the box pressed at once, number for number (%s, %s)" % (o["k"] + 1, o["bits"], o["once"]))
+    check(o["there"] and o["after"][0] == 1 and o["after"][1] > 500, "whatever is pressed into one later, before one's eyes, is there at once (%s)" % o["after"])
+    check(not o["rest"], "and one given up half-way leaves nothing behind")
+
+
 if __name__ == "__main__":
+    loads()
     hands()
     hall()
     grand()

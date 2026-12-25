@@ -21,14 +21,17 @@ against the plain one.
 - **A town's architects take a draft a step** (`ai/buildmind3.py design3_steps`, `TownRegistry._draft`), not all six in one.
 - **People and androids come and go a few a step** (`_let_in`, `going`, `AndroidManager._activate_steps`), their records are read by a thread of its
   own before they are wanted (`NPCManager._fetch`), and land one has left goes out of memory a few pieces a step (`World.put_away`).
+- **An animal in the water asks for the nearest bank once** (`wildlife.py _land_from`), and again when it is somewhere else or something has changed
+  about it. Where there is none within reach it looked fifteen hundred columns over at every step.
 - **The autosave is made while the world goes on** (`Session._autosave`): a few milliseconds of it a step for two seconds or so (`save_steps` of
-  whoever has much to say), held back until all of it is there (`writer.hold`), and then written by the writer's thread. "Save & quit" and
-  the save command are made in one go, as ever, and the files are the same.
+  whoever has much to say), held back until all of it is there (`writer.hold`), and then written by the writer's thread. Its last step
+  goes once more over what may have changed hands meanwhile (those near the player, chunks touched since, the player, the things on the
+  ground), so nothing is in two places or in none. "Save & quit" and the save command are made in one go, as ever, and the files are the same.
 - **The collector** runs between steps, never in one (`Session._gc_spare`), and over everything only when nobody can see it (`_settle_now`: a word with
   somebody, asleep, nobody there). It finds next to nothing: what the game drops is freed at once.
 - **Workers stand back** (`core/pools.py stand_back`): the land ahead, the far-off towns and what goes on in them are worked out in processes of
-  their own while somebody plays. What goes on far away takes only what time the game's loop and the browser leave; what makes the land stands a
-  little behind them (it must not wait for a language model that keeps every processor busy). Every pool's initializer sees to it.
+  their own while somebody plays, and stand a little behind the game's loop and the browser - never last: a language model that keeps every
+  processor busy must not keep the land from being made, nor somebody on a journey waiting. Every pool's initializer sees to it.
 - **What was made once is not made again** (`persist/larder.py`): the horizon took several processes a minute or two after every start, and as long as
   they were at it the browser drew half as many pictures. It is kept beside the save now.
 

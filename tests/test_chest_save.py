@@ -172,6 +172,44 @@ def inside(data):
     w.wait_chunk(first[0] >> 4, first[2] >> 4, 30)
     check(held((w.get_tile(*first) or {}).get("inv") or ()) == was1, "back again it holds what was put in before leaving")
 
+    # -- 3b. an autosave is made a little at a time, and one goes on moving things meanwhile.  What is on the disk then is of one moment
+    from sentient.world.chunk import Chunk
+    fill_pack()
+    s.entities.items.clear()
+    for c in cells:
+        w.wait_chunk(c[0] >> 4, c[2] >> 4, 30)
+        open_(c)
+        op("quick", "c:0")
+    s.save()
+    writer.flush()
+    all_ = total(p.inv.slots, *[w.get_tile(*c)["inv"] for c in cells])
+    k = 0
+    for _ in s._autosave():
+        c = cells[k % len(cells)]
+        inv = open_(c)
+        j = next((i for i in range(9, 36) if p.inv.slots[i]), None)
+        if k % 3 < 2 and j is not None:
+            op("xfer", "i:%d" % j, "c:%d" % (k % 2), 1)                         # (one into a chest ...)
+        elif any(inv):
+            op("quick", "c:%d" % next(i for i, it in enumerate(inv) if it))     # (... or a stack out of it)
+        k += 1
+    writer.flush()
+
+    def on_disk(c):
+        with open(w._chunk_path(c[0] >> 4, c[2] >> 4), "rb") as f:
+            ch = Chunk.from_save(f.read())
+        return next(t["inv"] for t in ch.tiles.values() if t.get("inv") is not None and held(t["inv"]) == held(w.get_tile(*c)["inv"]))
+    with open(os.path.join(s.dir, "player.json"), encoding="utf-8") as f:
+        pack_ = json.load(f)["inv"]
+    with open(os.path.join(s.dir, "entities.json"), encoding="utf-8") as f:
+        floor = [e["item"] for e in json.load(f)]
+    try:
+        kept = total(pack_["slots"] if isinstance(pack_, dict) else pack_, floor, *[on_disk(c) for c in cells])
+    except StopIteration:
+        kept = "a chest on the disk is not as it was at the end"
+    check(k > 12 and kept == all_ and total(p.inv.slots, *[w.get_tile(*c)["inv"] for c in cells]) == all_,
+          "things moved about in all %d steps of an autosave: on the disk each of them is in one place%s" % (k, "" if kept == all_ else " (%s, was %s)" % (kept, all_)))
+
     # -- 4. a container changed in place by something that says nothing about it
     s.save()
     check(s.world.save() == 0, "a world nothing has changed in has nothing to save")

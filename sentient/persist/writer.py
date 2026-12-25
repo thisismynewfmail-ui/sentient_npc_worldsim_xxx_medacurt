@@ -22,6 +22,7 @@ Use it from new code like this::
 import json
 import os
 import threading
+import time
 import traceback
 
 from ..core import errors
@@ -90,10 +91,10 @@ def hold():
 
 def let_go():
     global _held
-    with _lock:
+    with _lock:                                   # (at one stroke: whoever asks for one of them finds it here or in the queue)
         held, _held = _held, None
-    for path, data in (held or {}).items():
-        write_bytes(path, data)
+        for path, data in (held or {}).items():
+            write_bytes(path, data)
 
 
 def pending(path):
@@ -124,7 +125,14 @@ def _write_now(path, data):
     tmp = path + ".tmp"
     with open(tmp, "wb") as f:
         f.write(data)
-    os.replace(tmp, path)
+    for left in (4, 3, 2, 1, 0):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:                   # (Windows: somebody has it open just now - a virus scanner, a thread that reads it)
+            if not left:
+                raise
+            time.sleep(0.05)
 
 
 def _run():
