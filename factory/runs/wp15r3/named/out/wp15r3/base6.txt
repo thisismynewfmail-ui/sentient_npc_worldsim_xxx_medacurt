@@ -1,0 +1,1 @@
+wp15r3 test_hollow rc=1 314s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235313_1007_test_hollow.log

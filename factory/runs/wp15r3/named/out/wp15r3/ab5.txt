@@ -1,3 +1,9 @@
 wp15r3 test_hollow_background rc=0 31s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/234112_30893_test_hollow_background.log
 wp15r3 test_hollow_background rc=1 30s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/234143_30951_test_hollow_background.log
 wp15r3 test_hollow_words rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/234213_31030_test_hollow_words.log
+wp15r3 r3b_wired_run rc=0 58s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/234832_32447_r3b_wired_run.log
+wp15r3 r3b_wired_run rc=0 62s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/234930_32727_r3b_wired_run.log
+wp15r3 test_hollow_logistics rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235032_457_test_hollow_logistics.log
+wp15r3 r3b_mutate rc=0 102s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235034_491_r3b_mutate.log
+wp15r3 r3b_race rc=0 55s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15r3/logs/235216_857_r3b_race.log
+AFTER5 DONE
