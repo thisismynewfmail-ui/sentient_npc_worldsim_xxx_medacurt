@@ -27,7 +27,7 @@ const FX = -0.74, FZ = -0.8;                                   // a fruit in its
 const FRUIT_R = 0.215, FRUIT_H = 0.4, GLASS_H = 0.17, GLASS_DROP = 0.5;       // the drip glass hangs this far under the stalk's end
 const LIFT = SEAT_Y - 0.55;                                     // (the couch is drawn for a seat at 0.55 and stands on its stem)
 const REST = [-0.34, 0.885 + LIFT, -0.12];                      // the left armrest's top, where her forearm lies
-const HANG = [-0.362, 0.885, -0.45];                              // the claw that ends it: a line out of her arm (or of an empty couch) is hooked over it
+const HANG = [-0.402, 0.885, -0.45];                              // the claw that ends it: a line out of her arm (or of an empty couch) is hooked over it
 // the hive's stand is at (0, 4.0) in every hall: the root's cup and its valve an arm in front of it
 const CUP = [0.05, 0.92, 3.22];
 const TAP = [0.3, 0.98, 3.3];
@@ -96,7 +96,7 @@ function couch(k, q, far, bone, chitin, sinew) {
     // the ribs that hold it: from the knot behind the seat out, up beside the back, in at the head
     B.push(ribBand([[s * 0.05, 0.36, 0.36], [s * 0.3, 0.25, 0.27], [s * 0.5, 0.36, 0.2], [s * 0.52, 0.6, 0.42], [s * 0.5, 0.84, 0.6], [s * 0.22, 1.1, 0.8]], 0.034, { q: far ? 0.3 : 0.5, segs: 6, radial: far ? 4 : 5, keelSide: s, tip: 0.4, up: [s, 0, 0] }));
     // the armrest: a rib that comes down over its end like a claw, on a post, its top wrapped where the wrist lies
-    const y = REST[1] - LIFT - 0.075, arm = [[s * 0.47, 0.64, 0.42], [s * 0.5, y - 0.06, 0.2], [s * 0.42, y - 0.005, -0.08], [s * 0.365, y + 0.01, -0.3], [s * 0.35, y - 0.01, -0.4], [s * 0.345, y - 0.075, -0.46]];
+    const y = REST[1] - LIFT - 0.075, arm = [[s * 0.47, 0.64, 0.42], [s * 0.5, y - 0.06, 0.2], [s * 0.42, y - 0.005, -0.08], [s * 0.375, y + 0.01, -0.28], [s * 0.39, y - 0.01, -0.4], [s * 0.4, y - 0.075, -0.46]];
     B.push(sweep(arm, (t) => 0.03 * (1 + 0.25 * Math.sin(t * 13 + k)) * (1 - 0.92 * Math.pow(t, 4)), { radial: far ? 4 : 6, nseg: far ? 4 : 9, cap: true, q: 1 }), sweep([[s * 0.46, 0.48, 0.2], [s * 0.452, (y + 0.46) / 2, 0.1], [s * 0.43, y - 0.02, -0.02]], (t) => 0.019 * (1 + 0.95 * Math.pow(Math.abs(2 * t - 1), 3)), { radial: far ? 3 : 5, nseg: far ? 2 : 6, cap: true, q: 1 }));
     S.push(sweep([[s * 0.4, y + 0.002, 0.03], [s * 0.38, y + 0.02, -0.1], [s * 0.362, y + 0.016, -0.28]], (t) => 0.04 * (0.8 + 0.3 * Math.sin(Math.PI * t)), { radial: far ? 4 : 6, nseg: far ? 2 : 4, cap: true, q: 1, profile: FLAT(0.45), up: [1, 0, 0] }));
   }
