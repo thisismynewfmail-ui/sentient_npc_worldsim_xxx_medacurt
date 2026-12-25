@@ -13,7 +13,7 @@
 //   pressed(looks, [w, h, d], seed, head)   parts pressed into a box: one geometry
 import * as THREE from 'three';
 import { AndroidModel, loose } from '../model.js';
-import { bake } from '../machines.js';
+import { bake, baking } from '../machines.js';
 import { androidMaterial } from '../mat.js';
 import { LOOK_PX, shadeHex } from '../kit.js';
 import { parseLook } from '../designs.js';
@@ -34,7 +34,10 @@ const V = new THREE.Vector3(), N = new THREE.Vector3();
 export function pressed(looks, dim, seed = 1, head = null) { for (const g = pressing(looks, dim, seed, head); ;) { const q = g.next(); if (q.done) return q.value; } }
 // ... a piece at a time (yield: the rest of it may wait for the next frame - 'long': and had better), the geometry at the end
 export function* pressing(looks, dim, seed = 1, head = null) {
-  const r = seeded(seed * 7 + 3), [w, h, d] = dim, hw = w / 2, hd = d / 2, L = [], own = [], flat = h < 0.3, s = 1 / U, all = looks.flatMap((q) => String(q).split('+')), front = head || all.some((q) => /\.h\./.test(q));
+  const own = []; own.whole = false; try { return yield* press(own, looks, dim, seed, head); } finally { if (!own.whole) for (const o of own) (o.dispose || (() => 0)).call(o); }       // (given up half-way: nothing of it stays behind)
+}
+function* press(own, looks, dim, seed, head) {
+  const r = seeded(seed * 7 + 3), [w, h, d] = dim, hw = w / 2, hd = d / 2, L = [], flat = h < 0.3, s = 1 / U, all = looks.flatMap((q) => String(q).split('+')), front = head || all.some((q) => /\.h\./.test(q));
   // what fills it, to the edges: shell in the colours they were, plates, wire
   const hue = []; for (const q of all) { const p = parseLook(q), c = p && (p.col && p.col.s || p.d && p.d.pal && p.d.pal.s); if (c) hue.push(c); } const own_ = hue.length ? hue.map((c) => fin(shadeHex(c, 0.62 + r() * 0.3), { k: KIND.paint, gloss: 0.25 })) : [M.rust, M.old, M.cream, M.iron], col = [...own_, ...own_, M.dull, M.iron, M.rust];
   const K = new Kit({ wear: 0.62, seed: seed % 90 }); K.box(0, h * s / 2, 0, w * s * 0.86, h * s * 0.9, d * s * 0.86, withPat(fin(hue[0] ? shadeHex(hue[0], 0.34) : '#3a2a20', { k: KIND.paint, gloss: 0.15 }), [PAT.rivet, 2.6, 0, 0]), { ch: 0.7 });
@@ -58,7 +61,7 @@ export function* pressing(looks, dim, seed = 1, head = null) {
   }
   // their face: on the front of it, spread by what pressed it there
   if (head) { const g = head.group, hh = head.head.h * head.s, kw = head.head.w * 2 * head.s, k = clamp(Math.min(h * 0.74 / hh, w * 0.7 / kw), 0.7, 1.65), kz = Math.min(k, 0.8); g.position.set((r() - 0.5) * w * 0.08, clamp(h * 0.55 - hh * k * 0.5, 0, Math.max(0, h - hh * k)), -hd + head.head.w * head.s * kz * 0.66); g.rotation.set((r() - 0.5) * 0.05, (r() - 0.5) * 0.05, (r() - 0.5) * 0.42); g.scale.set(k, k, kz); L.push(g); }
-  yield 'long'; const geo = bake(L); for (const o of own) (o.dispose || (() => 0)).call(o); if (head) { head.group.position.set(0, 0, 0); head.group.rotation.set(0, 0, 0); head.group.scale.setScalar(1); }
+  yield 'long'; const geo = yield* baking(L); own.whole = true; for (const o of own) (o.dispose || (() => 0)).call(o); if (head) { head.group.position.set(0, 0, 0); head.group.rotation.set(0, 0, 0); head.group.scale.setScalar(1); }
   yield 'long';
   // (whatever is outside the box is pressed onto its side, a finger deep - and what stood out furthest is still on top; the box itself is a little rumpled)
   const P = geo.attributes.position, Q = geo.attributes.normal, q = flat ? 0.02 : 0.034, sq = (v, lo, hi) => (v < lo + q ? lo + q * Math.exp((v - lo - q) / 0.11) : v > hi - q ? hi - q * Math.exp((hi - q - v) / 0.11) : v);
@@ -153,7 +156,7 @@ export class Cargo {
     if (!this.m || !this.big || a.k !== b.k) return false; const A = a.k === 'unit' ? a.body : (a.of || [])[0], B = b.k === 'unit' ? b.body : (b.of || [])[0]; if (!A || !B || b.k === 'unit' && (a.head !== b.head || JSON.stringify(a.outfit || {}) !== JSON.stringify(b.outfit || {}) || (a.blind || 0) !== (b.blind || 0))) return false; const la = String(A).split('+'), lb = String(B).split('+'); if (la[0].split('.').slice(0, 3).join('.') !== lb[0].split('.').slice(0, 3).join('.')) return false; const S = { la: 'l_arm', ra: 'r_arm', ll: 'l_leg', rl: 'r_leg' }, of = (L) => new Set(L.slice(1).map((q) => S[q.split('.')[2]])), x = of(la), y = of(lb); for (const q of y) if (!x.has(q)) return false; for (const q of x) if (!y.has(q)) this.lose(q); return true;
   }
   lose(slot) { if (this.m && this.big && this.m.lose(slot)) { this._lit(); return true; } return false; }
-  _clear() { if (this.rest) { for (const g = this.rest; ;) { const q = g.next(); if (q.done) { if (q.value) q.value.dispose(); break; } } this.rest = null; } if (this.m) { this.m.dispose(); this.m = null; } this.act = this.nod = this.limb = this.pg = null; if (this.mat && this.matOwn) this.mat.dispose(); this.mat = null; this.matOwn = false; for (const e of this.used || []) e.refs--; this.used = []; if (this.own) for (const g of this.own) g.dispose(); this.own = []; for (const c of [...this.g.children]) this.g.remove(c); this.cr = this.st = null; this.cutAt = null; }
+  _clear() { if (this.rest) { this.rest.return(); this.rest = null; } if (this.m) { this.m.dispose(); this.m = null; } this.act = this.nod = this.limb = this.pg = null; if (this.mat && this.matOwn) this.mat.dispose(); this.mat = null; this.matOwn = false; for (const e of this.used || []) e.refs--; this.used = []; if (this.own) for (const g of this.own) g.dispose(); this.own = []; for (const c of [...this.g.children]) this.g.remove(c); this.cr = this.st = null; this.cutAt = null; }
   _mesh(e, mat, par = this.g) { if (!e) return null; e.refs++; this.used.push(e); const m = new THREE.Mesh(e.geo, mat); par.add(m); return m; }
   _build(d) {
     this.big = this.bare = this.torso = this.empty = false; this.h = 0.3; this.neck = 0; this.drawn = 0;
