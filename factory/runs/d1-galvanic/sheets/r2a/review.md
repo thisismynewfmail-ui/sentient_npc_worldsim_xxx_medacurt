@@ -1,6 +1,6 @@
 # The devices gallery: review
 
-Made 2026-12-25T00:02:16.802Z on `?` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/sheets/r2a`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
+Made 2026-12-25T00:04:26.933Z on `?` (SwiftShader (software): every ms is an upper bound for a GPU); out dir `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galvanic/sheets/r2a`. Read every picture named below (the Read tool, or open it) and tick a box ([x]) only after reading it; write a note under any box you cannot tick. A wave is not done with an unticked cell (CLIENT 10.5). The automatic gates are filled in from report.json; the boxes are the reader's.
 
 ## The content gate (every sheet, every cell)
 
@@ -21,6 +21,7 @@ Pictures: `galvanic.png`
 Automatic gates:
 
 - PASS no device errors (none)
+- PASS first build 168.6 ms (with its geometry merge); merges 151.0 ms
 
 ### The look
 
