@@ -351,8 +351,29 @@ def page():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _rank():
+    """(in a worker process) how it stands to the others: how nice it is, and whether it is of a session of its own"""
+    import os
+    return os.getpid(), (os.getpriority(os.PRIO_PROCESS, 0), os.getsid(0) == os.getpid()) if os.name != "nt" else None
+
+
+def workers():
+    """What is worked out in processes of its own while somebody plays (the land ahead, far-off towns) takes what time is left over."""
+    import concurrent.futures as cf
+    import multiprocessing
+    import os
+    from sentient.core import pools
+    with cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"), initializer=pools.watch_parent) as ex:
+        pid, how = ex.submit(_rank).result(60)
+    check(pid != os.getpid(), "a worker works")
+    if how is not None:
+        mine = os.getpriority(os.PRIO_PROCESS, 0)
+        check(how[0] >= min(19, mine + 10) and (how[1] or not sys.platform.startswith("linux")), "... and stands back for the game and the browser (nice %d, the game %d)" % (how[0], mine))
+
+
 def main():
     t0 = time.time()
+    workers()
     ways()
     senses()
     plans()
