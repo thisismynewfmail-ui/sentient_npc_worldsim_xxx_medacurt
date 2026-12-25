@@ -1,1 +1,1 @@
-{"jobs":[],"next":1,"sales":[],"texts":[]}
+{"jobs":[{"id":"j2","by":"n1515","to":null,"kind":"gather","pay":23,"hours":12.0,"what":"wood","n":8,"target":null,"text":"","pos":[1312.99,57.5,176.5],"via":"board","town":"t32","status":"open","t0":109.44999999999592,"due":0.0},{"id":"j3","by":"n1514","to":null,"kind":"watch","pay":30,"hours":4.0,"what":null,"n":1,"target":null,"text":"","pos":[1334.7,58.11,170.52],"via":"board","town":"t32","status":"open","t0":194.10000000000989,"due":0.0}],"next":3,"sales":[],"texts":[]}

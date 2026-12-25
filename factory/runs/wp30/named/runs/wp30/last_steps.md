@@ -1,31 +1,7 @@
-# wp30: the last steps of the agent that had not finished (stage: build; run wf_412d969d-d91; written 2026-12-24T23:48Z)
+# wp30: the last steps of the agent that had not finished (stage: build; run wf_412d969d-d91; written 2026-12-25T00:01Z)
 
 ## agent a917130aa31366363
 
-- GOT   16:export const CS = 16, H = WORLD_H, VOL = CS * CS * H; /     from sentient.hollow import logistics as L /     from sentient.hollow.manager import HollowManager /     from sentient.items import items as I /     from sentient.sim.interact import Interact /     from sent
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; python3 - <<'E'
-p="tests/test_hollow_factory_world.py";s=open(p).read()
-def r(a,b):
-    global s
-    assert s.count(a)==1,a; s=s.replace(a,b)
-r("const { World, VOL } =","const { World, VOL, H } =")
-r("ids[i * 128 + y]","ids[i * H + y]")
-r('for sub in ("", "weapons", "android"):','for sub in ("", "weapons", "android", "kit"):')
-r("        w.set = set_\n","        w.set = set_\n        w.tile_changed = lambda x, y, z: True\n")
-open(p,"w").write(s)
-E
-F=/tmp/claude-0/s/700943689241/scratchpad/factory; PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_factory_world.py --unit | grep -A8 "FAIL\|Trace\|FAILED\|ALL OK"
-c
-- GOT   [hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / FAIL U12 player.js ran in Node (t finalizeResolution (node:internal/modules/esm/resolve:275:11) /     at m
-- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $S; rm -rf trial; git clone -q --shared --no-checkout /home/user/sentient_npc_worldsim_xxx_medacurt trial; cd trial; git config commit.gpgsign false; git config user.name t; git config user.email t@t; git checkout -q origin/fp/wp30; for b in wp22 kits integ wp15r3 kitc; do git merge --no-edit origin/fp/$b 2>&1 | grep -i "conflict"; if [ -n "$(git diff --name-only --diff-filter=U)" ]; then echo "== $b"; git diff | head -120; break; fi; done
-- GOT   CONFLICT (content): Merge conflict in tests/test_hollow_background.py / CONFLICT (content): Merge conflict in tests/test_hollow_decks.py / CONFLICT (content): Merge conflict in tests/test_hollow_panel_math.py / CONFLICT (content): Merge conflict in tests/test_hollow
-- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $S/trial; git merge --abort; git diff --stat origin/fp/wp30 HEAD | tail -30 | cut -c1-100; export PYTHONDONTWRITEBYTECODE=1; time python3 -B $F/out/wp30/gamedays.py 3 5 7 2>&1 | grep "FAIL\|seed\|looms\|lowest" | cut -c1-200;  python3 -B $F/out/wp30/loomwhy.py harvest medium 5 | cut -c1-400; cat $F/out/wp30/r2/*.txt | cut -c1-90
-- GOT   sentient/hollow/alloc.py      | 480 +++++++++++++++++++++++------ /  sentient/hollow/background.py |  27 +- /  sentient/hollow/cantor.py     | 452 +++++++++++++++++++-------- /  sentient/hollow/economy.py    | 361 +++++++++++++++++----- /  sentient/hollow/kindspec.py 
-- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -h "FAIL" $F/runs/wp30/logs/*_test_hollow_factory_world.log | tail -3 | cut -c1-900; cd $S/trial; git merge --no-edit origin/fp/wp28 2>&1 | grep -i "conflict"; git diff | head -60;  git diff --name-only --diff-filter=U
-- GOT   2 FAILED in 2s /   FAILED: U12 player.js ran in Node (esolve:275:11) /   FAILED: u13_vaults ran to its end
-- DID   Bash:  | S=/tmp/claude-0/s/550356310506/scratchpad; F=/tmp/claude-0/s/700943689241/scratchpad/factory; L=$(ls -t $F/runs/wp30/logs/*_test_hollow_factory_world.log | head -1); grep  "FAIL\|Error\|u12\|U12" $L | cut -c1-900;  cd $S/trial; git log --oneline -1; git status --short | head -3; ls sentient/hollow/chores.py; export PYTHONDONTWRITEBYTECODE=1;  python3 -B $F/out/wp30/gamedays.py 3 5 7 2>&1 | grep "FAIL\|seed\|looms\|lowest\|Error" | cut -c1-200;  python3 -B $F/out/wp30/loomwhy.py harvest medium 5 | cut -c1-400
-- GOT   FAIL W4 ... every stock within 15 % of its cap of the twin's ({'lumen': (0.63, 0.41)}) / 1 FAILED in 155s /   FAILED: W4 ... every stock within 15 % of its cap of the twin's ({'lumen': (0.63, 0.41)}) / 28b6ad46 Merge remote-tracking branch 'origin/fp/wp28' into HEAD
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; cat sentient/hollow/kspec/loom.py | head -120; grep -n "^def \|^class " sentient/hollow/alloc.py
 - GOT   """KindSpec row: the Labor Loom (sentient/hollow/kindspec.py; v1 values from dev_basic.Loom, dev_loom and the v1 tables of / cantor, holds, devices and alien_mind; the v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain / data.""" /  / _RESTED = 
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; sed -n 398,534p sentient/hollow/alloc.py; sed -n 1566,1662p sentient/hollow/alloc.py; sed -n 2505,2660p sentient/hollow/alloc.py
 - GOT   def need_vector(lv): /     """The Cantor's need vector (economy_minds.md 5.2), each 0..1, from the hive's levels (a dict: economy.view and /     economy.needs' inputs, or the harness's model): /  /         stock, target, cap, pipeline, debt   {res: amount} - need clam
@@ -96,3 +72,21 @@ const { chromium } = createRequire(ROOT + '/tools/x.mjs')('playwright');
 fs.mkdirSyn
 - GOT   Running at http://127.0.0.1:8874/ /  Saves and settings: /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/wp30/use /  Close this window (or press Ctrl+C) to quit. The world is saved automatically. / ================================================================
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next 2>/dev/null && git log --oneline -1 && git status --short | head -3; cd /tmp/claude-0/s/550356310506/scratchpad; rm -rf fnext; git clone -q --shared --no-checkout /home/user/sentient_npc_worldsim_xxx_medacurt fnext; cd fnext; git checkout -q 3076f61c; export PYTHONDONTWRITEBYTECODE=1; (python3 -B tests/test_hollow_plan_msg.py 2>&1 | grep "FAIL"; python3 -B tests/test_hollow_cantor2.py 2>&1 | grep FAIL; python3 -B tests/test_hollow_ground.py --days 2>&1 | grep FAIL) | cut -c1-260; F=/tmp/claude-0/s/700943689241/scratchpad/factory;cat $F/out/wp30/r2/{w,p,s}*.txt | cut -c1-80 | grep -v rc=0; tail -4 $(ls -t $F/runs/
+- GOT   3076f61c Preview: merge WP-25 the three decks on the map and in the browser at 51fbf0b0 into factory-next (PASS; its times by the common yardstick) / Command did not complete within its 120s timeout and was moved to the background (ID: b47eb5gxe). Output is bein
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; sleep 100; cat $F/out/wp30/r2/*.txt | cut -c1-80 | grep -v rc=0; tail -4 $(ls -t $F/runs/wp30/logs/*node*.log|head -1)|cut -c1-300; for f in $(ls -t $F/runs/wp30/logs/*factory_world.log | head -3); do echo "== $f"; tail -4 $f | cut -c1-250; done; uptime; date -u
+- GOT   wp30 test_hollow_factory_world rc=1 2s fails=2 log=/tmp/claude-0/s/700943689241/ / wp30 test_hollow_ground rc=1 8s fails=5 log=/tmp/claude-0/s/700943689241/scratch / wp30 test_hollow_cantor2 rc=1 8s fails=2 log=/tmp/claude-0/s/700943689241/scratc / wp30 test_hollow_
+- DID   Bash:  | cat /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/efa339f6-aebc-5c09-b9e1-ee5584dda5b8/tasks/b47eb5gxe.output | cut -c1-280; free -m | head -2; dmesg 2>/dev/null | grep -i oom | tail -3; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp30; sed -n 1444,1520p tests/test_hollow_factory_world.py; grep -n "^STOCK\|^STAFF\|^LOOSE\|^FAST" -A1 tests/test_hollow_factory_world.py
+- GOT   3076f61c Preview: merge WP-25 the three decks on the map and in the browser at 51fbf0b0 into factory-next (PASS; its times by the common yardstick) / FAIL world coordinates: every device's anchor lies in its hall's box (122 devices; off: ['h1:murmur:1']) / FAIL th
+- DID   ToolSearch:  | {"query": "select:Monitor"}
+- GOT   
+- DID   Bash:  | cat >> /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/needs.md <<'E'
+
+(N5 a/b and N6 are taken up by fp/wp22 (56e28b66) and fp/integ; nothing of them is left here.)
+
+## N7 (tests/test_hollow_ground.py `days`, KITS) - the looms stand empty because nobody needs what they make: the check asks the wrong thing
+Dec 24, on 3076f61c + fp/wp30 (`out/wp30/loomneed.py harvest medium 5`): at every decision 9-18 women pass the loom's gate, 4 looms are free, movers are left - and the loom's want is 0.0 (0.22 in the first hours, for lumen only):
+plates 10 / 10, silk 8 / 8 (`economy` targets 6 + faults + 6 x queued growth, 2 + 3 x missing crowns), lumen over its 24.  Nothing in the stand-in's fou
+- DID   Monitor: world runs, play and browser check finishing | F=/tmp/claude-0/s/700943689241/scratchpad/factory; for i in $(seq 1 120); do n=$(cat $F/out/wp30/r2/{w4242,w7,w99,play,use}.txt 2>/dev/null | grep -c rc=); if [ "$n" != "$p" ]; then echo "$n done"; p=$n; fi; [ "$n" = 5 ] && break; sleep 10; done; echo end
+- GOT   (Bash completed with no output)
+- GOT   Monitor started (task bthp82ww2, expires in 21m 40s unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final re
+- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; for i in $(seq 1 55); do n=$(cat $F/out/wp30/r2/{w4242,w7,w99,play,use}.txt 2>/dev/null | grep -c rc=); [ "$n" = 5 ] && break; sleep 10; done; cat $F/out/wp30/r2/{w4242,w7,w99,play,use}.txt | cut -c1-90; for f in $(ls -t $F/runs/wp30/logs/*factory_world.log | head -3); do echo "== $f"; grep "FAIL\|a beat\|two days\|a tick\|Error" $f | cut -c1-350; done; tail -12 $(ls -t $F/runs/wp30/logs/*node*.log|head -1)|cut -c1-300

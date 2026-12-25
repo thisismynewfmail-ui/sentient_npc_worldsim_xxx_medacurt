@@ -74,3 +74,22 @@ place"), pens are never offered, 25 clock s past the end the restraints open (HE
 women waiting (probe_want.py).  Now a move that is due lands in a tick between two beats too (`background.land_between`, called by `manager.step` when no beat ran in the tick; told to
 the next beat's ledger with its time) and `io_moves` allows IO_MOVES for every 30 clock s until the next decision at every tier (`H.lands_between`; stand-ins without it keep the old
 formula).  Same hive after it, three days at 20 and at 120 clock s a beat: every woman held or resting, banks 0.86-1.0.
+
+(N5 a/b and N6 are taken up by fp/wp22 (56e28b66) and fp/integ; nothing of them is left here.)
+
+## N7 (tests/test_hollow_ground.py `days`, KITS) - the looms stand empty because nobody needs what they make: the check asks the wrong thing
+Dec 24, on 3076f61c + fp/wp30 (`out/wp30/loomneed.py harvest medium 5`): at every decision 9-18 women pass the loom's gate, 4 looms are free, movers are left - and the loom's want is 0.0 (0.22 in the first hours, for lumen only):
+plates 10 / 10, silk 8 / 8 (`economy` targets 6 + faults + 6 x queued growth, 2 + 3 x missing crowns), lumen over its 24.  Nothing in the stand-in's four days uses a plate or a thread (`stats.used`: lumen 101, water 94, gel 23), so by
+5.3 no order is written, and a loom is no harvest or archive hive's own kind (no 0.3 floor).  Nobody is turned away and nobody is lost on her way.  In the labor hive (its own kind) somebody sits there at 23-28 of 37 looks.
+* Proposed: "somebody at the looms at 40 % of the looks" -> "at 40 % of the looks at which the loom's want is over `alloc.THRESHOLD`" (`cs` holds no wants: ask `alloc.wants(need_vector(levels), snap)` as the probe does); or let the stand-in use plates (one queued growth).
+* The bank half of the same section: its beat is `beat2.run` alone, without `land_between` and `turned_away`, as no hive of the game is beaten (banks 0.34 / 0.26). As the game beats them (`out/wp30/gamedays.py`): 0.6 and over in 12 of 12 hives (seeds 3 5 7 11).
+
+## N8 (merge order) - fp/wp22 must not be merged without fp/wp28
+`cantor._injured` (fp/wp22) calls `dev_cradle.breaks`, which only fp/wp28 has: without it every read of every woman raises (4600 errors in four game days), no machine is staffed, the banks fall to 0.05. With both: green (trial merge wp30 + wp22 + kits + wp15r3 + kitc + wp28,
+no conflict in any source file; fp/integ conflicts with factory-next in four test files).
+
+## N9 - reds of factory-next 3076f61c itself, not of this branch
+* test_hollow_plan_msg: `h1:murmur:1`'s anchor lies outside its hall's box (D5.3 or hive_gen2); the stamp queue's check by chance.
+* test_hollow_cantor2 F2: with ganglion, lexicon, murmur and yoke live no rest kind is gentler than they are for scream / restless_h / defy_with (`alloc.check_answers`).
+* every start prints: "murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it" (kspec/murmur.py).
+* test_hollow_cantor2 "finding 8" is red with this branch (the swap in `background.move`); fp/wp22 d311e38e has the check in its new form.

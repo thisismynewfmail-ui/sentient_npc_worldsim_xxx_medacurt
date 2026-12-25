@@ -1,1 +1,1 @@
-{"v":1,"rolled":false,"next_id":{"hive":1,"ufo":1},"hives":{},"events":[],"met":false,"news":[],"ufos":{"ships":{},"pending":{}},"towns":{"towns":{}},"logi":{}}
+{"v":1,"rolled":true,"next_id":{"hive":1,"ufo":1},"hives":{},"events":[{"t":2.0,"text":"No hive grew in this world (off).","hive":null},{"t":21.2,"text":"No hive could grow at 1349, 1519: a town's ground or an ancient site is too near.","hive":null}],"met":false,"news":[],"ufos":{"ships":{},"pending":{}},"towns":{"towns":{}},"logi":{}}

@@ -9,3 +9,4 @@ wp30 test_hollow_route rc=0 13s fails=0 log=/tmp/claude-0/s/700943689241/scratch
 wp30 test_hollow_saves rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234404_3809_test_hollow_saves.log
 wp30 test_hollow_cantor2 rc=1 8s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234428_3932_test_hollow_cantor2.log
 wp30 test_hollow_plan_msg rc=1 75s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234436_3965_test_hollow_plan_msg.log
+wp30 test_hollow_growth rc=1 214s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp30/logs/234551_4296_test_hollow_growth.log
