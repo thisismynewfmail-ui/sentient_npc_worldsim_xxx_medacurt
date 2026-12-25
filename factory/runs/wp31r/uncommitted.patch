@@ -1,31 +1,56 @@
-diff --git a/tests/test_hollow_kind.py b/tests/test_hollow_kind.py
-index 403440b8..b796d029 100644
---- a/tests/test_hollow_kind.py
-+++ b/tests/test_hollow_kind.py
-@@ -1504,7 +1504,7 @@ def u5(r):
-             before, after, inbank, float(ECO.stock_of(bed.hive, res))))
-         if "stock:" + res not in bed.holds:
-             came = after - bed._goods0.get(res, 0.0) - float(LG.pipeline(bed.hive).get(res, 0.0) or 0.0) - bed.racked(res) - bed.tally.get(("lost", res), 0.0)
--            r.ok(near(bed.made(res), came, 1e-6 + 1e-3 * came), "the ledger counts %.4f of it made, and %.4f came home" % (bed.made(res), came))
-+            r.ok(near(bed.made(res), came, ROUNDED + 1e-3 * came), "the ledger counts %.4f of it made, and %.4f came home" % (bed.made(res), came))
-         whole = int(tray + 1e-9)
-         if cap and whole:
-             r.ok(float(ECO.stock_of(bed.hive, res)) >= inbank + whole - 1e-6 or bed.goods(res) - bed.tray(res) >= whole,
-@@ -1526,6 +1526,7 @@ def u5(r):
-            "v1's client never drew it")
+diff --git a/tests/kinds/_world.py b/tests/kinds/_world.py
+index 9b5f17c9..aabd2284 100644
+--- a/tests/kinds/_world.py
++++ b/tests/kinds/_world.py
+@@ -420,7 +420,7 @@ def scene(r, w):
+     lives(r, w)
+     chore(r, w)
+     if her is not None and her.held:
+-        away(r, w, her)
++        her = away(r, w, her)
+     if her is not None and her.held:
+         release(r, w, her)
+     elif her is not None:
+@@ -588,7 +588,8 @@ def chore(r, w):
  
  
-+ROUNDED = 0.002                                         # (a bank keeps four places, the count of what was made all of them: two days of beats)
- FRAMEWORK_FX = ("hollow_hold", "hollow_free", "hollow_strip", "hollow_crown", "hollow_hold_noise")
- _WEB = []
- _BLOCKS = []
-@@ -2110,7 +2111,8 @@ def spared(r, text, bring, holds, rule, makes):
-     for path, up, _v in thresholds(rule) if rule is not None else ():
-         if path.split(".")[0] in ("med", "body"):
-             fields.setdefault(path, 1.0 if up else -1.0)
--    fields = {x: up for x, up in fields.items() if value_of(a, x) is not None}
-+    held = {"body." + x for x in reckoned(rule)} if rule is not None else set()      # (the runner holds these itself: they tell nothing)
-+    fields = {x: up for x, up in fields.items() if x not in held and value_of(a, x) is not None}
+ def away(r, w, her):
+-    """The player goes, and she leaves the world with him, held; he comes back, and she is where she was."""
++    """The player goes, and she leaves the world with him, held; he comes back, and she is where she was - or where the hive has
++    moved her meanwhile, whole.  Returns who is let go next: her, or whoever is in the machine then."""
+     spot, slot, dev = list(w.player.pos), her.slot, w.dev
+     w.away()
+     for _ in range(60):
+@@ -598,7 +599,7 @@ def away(r, w, her):
+     if her.n is not None:
+         r.fail("the player %.0f m away for 30 s, and she is still in the world" % math.dist(w.player.pos, dev["a"]))
+         w.go(spot)
+-        return
++        return her
+     w.run(AWAY, scale=5.0)                  # (a hive far from him beats every 20 clock seconds: the machine works on her there twice)
+     was = her.held
+     med = {k: v for k, v in her.med.items() if isinstance(v, float)}
+@@ -610,12 +611,22 @@ def away(r, w, her):
+     w.ticks(20)
+     if was and not her.held:
+         r.ok(her.alive, "her session ended while the player was away: she is out of it, alive")
+-        return
++        return her
++    if her.held and her.dev is not dev and her.dev is not None:      # (the Cantor's moves go on without him: a berth heals her and she goes on)
++        to = her.dev
++        good = her.alive and her.nid not in dev["occ"] and list(to["occ"]).count(her.nid) == 1 and (her.ah or {}).get("dev") == to["id"]
++        r.ok(good, "while the player was away the hive took her on to %s: she is there, and out of here" % to["id"] if good else
++             "while the player was away she was taken on to %s: alive %s, there %d times, here still %s, her hold names %s" % (
++                 to["id"], her.alive, list(to["occ"]).count(her.nid), her.nid in dev["occ"], (her.ah or {}).get("dev")))
++        if not any(dev["occ"]) and w.D.free_slot(dev) is None:
++            promised(r, w)
++        return next((w.women[o] for o in dev["occ"] if o), None) or w.put("rested")
+     good = her.n is not None and her.alive and her.slot == slot and (her.ah or {}).get("dev") == dev["id"]
+     odd = [k for k, v in med.items() if not math.isfinite(v)]
+     r.ok(good and not odd, "the player leaves and she leaves the world with him; he comes back and she is in place %d still, held as before" % slot if good and not odd else
+          "after the player came back: in the world %s, alive %s, place %s (was %d), her hold names %s%s" % (
+              her.n is not None, her.alive, her.slot, slot, (her.ah or {}).get("dev"), "; not finite: %s" % odd if odd else ""))
++    return her
  
-     def again(bed):                                         # (a wound closes, a pulse comes down: the stop is asked about while it lasts)
-         if rule is not None and any(bed.dev["occ"]) and not holds(bed):
+ 
+ def release(r, w, her):
