@@ -31,7 +31,8 @@ on its walls and on its faces.
 | `plant/fancy.py` | people who come in for one of the eight, and where they put it at home |
 | `sentient/sim/made.py` | what the eight do, out in the world |
 | `sentient/build/arch4/reclaim2.py` | the building round it |
-| `web/js/android/plant/st2_*.js` | the thirty-one machines: `top` (roof), `hands`, `room` (the middle floors), `press`, `deep` (the fire) |
+| `web/js/android/plant/st2_*.js` | the thirty-one machines: `top` (the roof, faces, tanks), `rosette`, `heads` (voices, the choir, the Quorum Press), `hands` (cords, legs, the Crank Shop), `flat` (spreading, rolling, firing, packing), `room` (the Assize, the desk, the waking room), `deep` (the skips, the well, the Chandelier, the bay, the engine room, the dock) |
+| `web/js/android/plant/busy.js` | what machines have in common that never stands still: a hand on a dial, a steam engine with its governor, rakes, rods of carbon, weights |
 | `web/js/android/plant/desk*.js` | the desk: `desk.js` the window, `desk_eye.js` its lens, `desk_plan.js` the tower of four floors, `desk_words.js` |
 | `web/js/android/frames3.js`, `errand_heads.js` | the bodies of the twelve |
 | `web/js/kit/made.js`, `folk/hats.js`, `folk/wear.js` | the eight: six that stand or hang, a face and a breastplate on a body |
