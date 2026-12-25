@@ -102,8 +102,11 @@ export class AndroidFace {
       + '|' + (this.live ? Math.floor(this.t * this.live) : 0) + '|' + (c.tr > 0.3 ? Math.floor(this.t * 14) : 0) + '|' + (this.speaking ? 1 : 0);
     if (k2 === this.key) return;
     this.key = k2;
-    this.draw();
+    if (this.lazy) this.stale = true; else this.draw();
   }
+  // lazy: nobody paints it before it is looked at - whoever wears it says so just before anything of them is drawn (model.js: their material's
+  // onBeforeRender).  There may be sixty of them in a works, each with something new on its face eighteen times a second, and ten of them in the picture
+  seen() { if (this.stale) { this.stale = false; this.draw(); } }
 
   draw() {
     const P = this.P, f = KINDS[this.kind] || (this.kind.startsWith('l_') ? KINDS.l_visorbox : this.kind.startsWith('b_') ? KINDS.b_glass : KINDS.fem_mask);
@@ -141,10 +144,10 @@ const KINDS = {
   // what is drawn here lies in the sockets and along the lips that are modelled there
   doll(P, c, e) {
     const d = this.d, q = this.q, tr = e.tr > 0.3 ? Math.sin(this.t * 60) * 0.5 : 0, on = this.lampOn(), eg = this.S.g.eye * 0.03, EX = 14.88, CY = 31.6, RX = 11.5 * (1 + eg), RY = 12.8 * (1 + eg), ink = c.ink, sh = c.shell, lidc = c.lid;
-    P.fill(sh);
-    // the glaze: warm where the light goes into it - cheeks, nose, chin, the lids - and a cool shade where the fringe hangs over
-    const warm = mix(sh, [255, 190, 172], 0.34), cool = mix(sh, [150, 146, 178], 0.5);
-    P.each(0, 0, 63, 63, (x, y) => { const u = x + 0.5 - 32, v = y + 0.5, a = Math.abs(u); let w = 0.55 * Math.exp(-(((a - 19) / 10) ** 2) - ((v - 47) / 8) ** 2) + 0.4 * Math.exp(-((u / 4) ** 2) - ((v - 44) / 3.6) ** 2) + 0.24 * Math.exp(-((u / 8) ** 2) - ((v - 60) / 4) ** 2); if (w > 0.03) P.px(x, y, warm, Math.min(1, w)); const s = clamp((17 - v) / 11) * 0.5 + clamp((a - 27) / 6) * 0.34; if (s > 0.02) P.px(x, y, cool, s); });
+    // the glaze: warm where the light goes into it - cheeks, nose, chin, the lids - and a cool shade where the fringe hangs over  (always the same on the same face: kept)
+    if (this.glaze) P.d.set(this.glaze); else {
+    P.fill(sh); const warm = mix(sh, [255, 190, 172], 0.34), cool = mix(sh, [150, 146, 178], 0.5);
+    P.each(0, 0, 63, 63, (x, y) => { const u = x + 0.5 - 32, v = y + 0.5, a = Math.abs(u); let w = 0.55 * Math.exp(-(((a - 19) / 10) ** 2) - ((v - 47) / 8) ** 2) + 0.4 * Math.exp(-((u / 4) ** 2) - ((v - 44) / 3.6) ** 2) + 0.24 * Math.exp(-((u / 8) ** 2) - ((v - 60) / 4) ** 2); if (w > 0.03) P.px(x, y, warm, Math.min(1, w)); const s = clamp((17 - v) / 11) * 0.5 + clamp((a - 27) / 6) * 0.34; if (s > 0.02) P.px(x, y, cool, s); }); this.glaze = P.d.slice(); }
     // blush: a disc of paint low on each cheek, its edge broken, a lighter touch where it catches the light
     const ba = q <= 1 ? 0.2 : q === 2 ? 0.46 : 0.7, bl = mix(c.blush, [255, 92, 108], e.bl * 0.45);
     for (const s of [-1, 1]) { const k = (q === 2 && s > 0 ? 0.4 : 1) * ba, cx = 32 + s * 20.6, cy = 48.8, rx = 7.4 + e.bl, ry = 6.2 + e.bl * 0.8; P.each(cx - rx - 2, cy - ry - 2, cx + rx + 2, cy + ry + 2, (x, y) => { const r = Math.hypot((x + 0.5 - cx) / rx, (y + 0.5 - cy) / ry); if (r > 1.14) return; const edge = r > 0.98 ? 0.3 : r > 0.84 ? 0.72 : 1; P.px(x, y, r < 0.5 ? mix(bl, [255, 214, 206], 0.14) : bl, k * edge * ((x + y) % 2 && r > 0.84 ? 0.8 : 1)); }); P.line(cx - 3 * s - 1, cy - 3.4, cx - 3 * s + 1.6, cy - 4.2, 1, [255, 240, 234], 0.5 * k); }
@@ -331,14 +334,15 @@ function mouth(P, F, cx, cy, c, e, k, o = {}) {
 const FX = 13.28, FY = 29.2;
 function fem(P, F, c, e, o) {
   const on = F.lampOn(), S = F.S, d = F.d, q = F.q, sh = c.shell, t = F.t, L = c.lip, ink = c.ink, dk = mix(sh, [58, 34, 44], 0.42), hi = mix(sh, [255, 250, 236], 0.4), warm = mix(sh, [226, 110, 96], 0.34), br = c.brow, H = (x, y) => { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + S.seed) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-  P.fill(sh);
   // ---- the skin: light from above on the brow, the nose and the cheekbones; shade at the temples, under the cheekbone, below the lip, along the jaw - in four tones, two texels at a time
+  // (always the same on the same face: kept)
+  if (F.glaze) P.d.set(F.glaze); else { P.fill(sh);
   for (let y = 0; y < 64; y += 2) for (let x = 0; x < 64; x += 2) {
     const u = x + 1 - 32, a = Math.abs(u), v = y + 1; let k = 0;
     k += 0.55 * Math.exp(-((a / 13) ** 2) - ((v - 15) / 7) ** 2) + 0.7 * Math.exp(-(((a - 18) / 6) ** 2) - ((v - 39) / 3) ** 2) + 0.35 * Math.exp(-((a / 5) ** 2) - ((v - 59) / 3) ** 2);
     k -= clamp((a - 25) / 7) * 0.8 + 0.7 * Math.exp(-(((a - 19) / 5) ** 2) - ((v - 47) / 4) ** 2) + 0.5 * Math.exp(-((a / 7) ** 2) - ((v - 57) / 1.6) ** 2) + clamp((v - 60) / 4) * 0.5 + clamp((11 - v) / 8) * 0.5 + 0.5 * Math.exp(-(((a - 6) / 2.4) ** 2) - ((v - 34) / 6) ** 2);
     k += (H(x >> 1, y >> 1) - 0.5) * 0.34; const n = Math.round(k * 3) / 3; if (n) P.rect(x, y, 2, 2, n > 0 ? hi : dk, Math.min(0.62, Math.abs(n) * 0.44));
-  }
+  } F.glaze = P.d.slice(); }
   if (o.opal) P.each(0, 0, 63, 63, (x, y) => P.px(x, y, mix(sh, rgbOf(S.P.g), 0.5), 0.18 + 0.1 * Math.sin(t * 0.7 + y * 0.12), 0.18 * on));
   const bl = 0.26 + e.bl * 0.6; for (const s of [-1, 1]) for (let y = 40; y < 46; y += 2) for (let x = 0; x < 10; x += 2) if ((x > 0 && x < 8) || y === 42) P.rect(32 + s * (15 + x) - (s < 0 ? 2 : 0), y, 2, 2, warm, bl * (0.7 + 0.3 * H(x, y)));
   if (o.seams && q > 0) { const g = mix(sh, [20, 18, 26], 0.62), g2 = mix(sh, [255, 255, 255], 0.35); for (const s of [-1, 1]) { P.rect(32 + s * 27 - 0.5, 14, 1, 20, g, 0.85); P.line(32 + s * 26.5, 34, 32 + s * 21, 52, 1, g, 0.85); P.line(32 + s * 21, 52, 32 + s * 13, 60, 1, g, 0.85); P.rect(32 + s * 27 - 0.5 + s, 14, 1, 20, g2, 0.4); } P.rect(31, 6, 1, 8, g, 0.7); }
