@@ -1,0 +1,4 @@
+- tools/hollow_docs.py garbles a chore whose condition is an 'any' rule at the top level: the Twin Yoke's restart chore opens when `a n 'y'`. Fix: In rule(): if r is a dict, wrap it first (r = [r]). Then write the page anew.
+- docs/hollow.md's generated tables are behind the rows (kinds 14 lines, state 12, economy 2, chores 14); live kinds stand there as 'planned'. Fix: After the rule() fix, run --out and copy the page, here or at the wave's close.
+- runs/wp31s/mutants.py is out of date: two of its 17 mutations can no longer be made, because the Lull Censer they use is live now. Fix: Use a kind that is still a stub (shelfward), or choose the first one that is not live.
+- The registry suite's whole-suite time bound has little room and will get tighter as kinds go live. Fix: Measure it again when all 33 are live; the suite's outer clock may need the same longer fixed work beside it.

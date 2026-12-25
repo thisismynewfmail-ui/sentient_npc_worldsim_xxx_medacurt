@@ -11,22 +11,31 @@
  "id": "wp31s",
  "run": "wf_02a19050-738",
  "started": "2026-12-24T23:40:20.812Z",
- "now": "verify",
+ "now": "repair 1",
  "have": {
-  "build": true
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
  },
  "agents": [
   [
    "verify",
    null,
    "ac814d85bcf74815b",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a82b48c0ea56bd49b",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/wp31s",
- "head": "8f41c825b0c7797d8c72dea9f1a5ea92bd45e15c",
+ "head": "a3b2e22f99043f932b18f061cd65bbf2df7c56dd",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:48Z"
+ "as_of": "2026-12-25T00:01Z"
 }

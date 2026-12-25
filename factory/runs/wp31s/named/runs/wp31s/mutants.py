@@ -1,4 +1,4 @@
-"""Does tests/test_hollow_registry.py notice?  Seventeen mistakes a package could make in the shared registries, each made in a scratch copy
+"""Does tests/test_hollow_registry.py notice?  Eighteen mistakes a package could make in the shared registries, each made in a scratch copy
 of the tree (never in a worktree), the suite's sections that should see it run, and the file put back.
 
     mutants.py <scratch copy of the tree>"""
@@ -12,6 +12,10 @@ assert "/scratchpad/" in ROOT and not os.path.exists(os.path.join(ROOT, ".git"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENV = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
 KS, JS, DOC = "sentient/hollow/kspec/", "web/js/hollow/", "docs/hollow.md"
+# (a kind that is a stub still: the first by name; none is left once all 33 are live, and the two mutations of a stub go with it)
+STUB = next((f[:-3] for f in sorted(os.listdir(os.path.join(ROOT, KS))) if f.endswith(".py") and f != "__init__.py"
+             and re.search(r"\blive=False", open(os.path.join(ROOT, KS, f), encoding="utf-8").read())), None)
+print("a stub: %s" % STUB)
 
 
 def swap(s):
@@ -20,7 +24,7 @@ def swap(s):
 
 
 M = [
-    ("a stub set live", KS + "censer.py", "live=False", "live=True", "rows_validate factory_shared"),
+    ("a stub set live", KS + "%s.py" % STUB, "live=False", "live=True", "rows_validate factory_shared"),
     ("a kind left out of its aggregator", JS + "kinds_fold.js", "import * as censer from './kind_censer.js';\n", "", "factory_shared"),
     ("a kind in another deck's aggregator", JS + "kinds_works.js", "import * as ", "import * as censer from './kind_censer.js';\nimport * as ",
      "factory_shared"),
@@ -35,15 +39,19 @@ M = [
     ("a number in the page's table", DOC, "| 0.005 idle | 2 | - | calm 0.3 |", "| 0.005 idle | 2 | - | calm 0.4 |", "docs_index"),
     ("another number of places", KS + "galley.py", "slots=8,", "slots=7,", "rows_validate factory_shared"),
     ("another deck", KS + "censer.py", "deck=(1,)", "deck=(2,)", "factory_shared rows_validate r1_r2_r10"),
-    ("words in a stub", "sentient/hollow/klines/censer.py", "LINES = {}", 'LINES = {"censer.enter": ("The haze again.",)}', "factory_shared"),
+    ("words in a stub", "sentient/hollow/klines/%s.py" % STUB, "LINES = {}", 'LINES = {"' + str(STUB) + '.enter": ("The haze again.",)}', "factory_shared"),
     ("a wet Lavage", KS + "lavage.py", "a warm, dry antiseptic vapour", "a warm, damp antiseptic mist", "strings factory_shared"),
     ("an item with no drawing", "sentient/items/items.py", 'sprite=spr("resin"', 'sprite=spr("resinn"', "factory_items"),
     ("Hush Resin with a use on a person", "sentient/items/items.py", 'item("hush_resin", "Hush Resin", "material", stack=32, value=8.0, weight=0.2, '
      'sprite=spr("resin", "#a884c8", "#4a3658"),\n     tags=["hollow", "alien"])',
      'item("hush_resin", "Hush Resin", "material", stack=32, value=8.0, weight=0.2, sprite=spr("resin", "#a884c8", "#4a3658"),\n'
      '     tags=["hollow", "alien"])\nITEMS["hush_resin"]["potion"] = {"effects": [("calm", 1.0, 0)]}', "factory_items"),
+    ("the docs tool reads a bare 'any' by its letters", "tools/hollow_docs.py", "for c in (r,) if isinstance(r, dict) else r or ():", "for c in r or ():",
+     "docs_index"),
     ("a kind without a sigil", "web/js/textures.js", "  censer(sh) {", "  censor(sh) {", "factory_shared"),
 ]
+if STUB is None:
+    M = [m for m in M if m[0] not in ("a stub set live", "words in a stub")]
 
 
 def fails(sections):
