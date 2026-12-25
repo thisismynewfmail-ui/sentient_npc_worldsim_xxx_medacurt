@@ -20,7 +20,7 @@ export const KEY = CFG.key, K = kindDef(KEY), M = kindMeta(KEY), out = { errors:
 if (!K) { console.log(JSON.stringify({ err: 'no kind ' + KEY + ' in devices.js: is it in its aggregator (kinds_*.js)?' })); process.exit(0); }
 
 // ---- a small world with the device in it
-export const H = 128, Y = 40, X0 = 8;
+export const H = 192, Y = 40, X0 = 8;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y, chunks = new Map();
 const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(256 * H), meta: new Uint8Array(256 * H), tiles: {} }); return chunks.get(k); };
 const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));

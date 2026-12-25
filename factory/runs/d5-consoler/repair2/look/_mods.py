@@ -7,14 +7,14 @@ import shutil
 import subprocess
 import sys
 
-REPO = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/factory-next"
+REPO = "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d5-consoler"
 
 
 def copy(repo, tmp, extra=()):
     """web/js (and hollow/) as .mjs in tmp; extra: files laid over hollow/ (pose_<key>.js, kind_<key>.js of a draft)."""
     three = os.path.join(repo, "web", "lib", "three.module.min.js")
     src = {}
-    for sub in ("", "hollow"):
+    for sub in ("", "hollow", "weapons", "android", "kit", "fauna", "folk", "far"):
         d = os.path.join(repo, "web", "js", sub)
         for fn in os.listdir(d):
             if fn.endswith(".js"):
@@ -22,11 +22,13 @@ def copy(repo, tmp, extra=()):
     for f in extra:
         src[("hollow", os.path.basename(f))] = f
     os.makedirs(os.path.join(tmp, "hollow"), exist_ok=True)
+    for sub in {s for s, _ in src}:
+        os.makedirs(os.path.join(tmp, sub), exist_ok=True)
     for (sub, fn), path in src.items():
         with open(path, encoding="utf-8") as f:
             t = f.read()
         # (import '...', import ... from '...', export ... from '...': all three forms)
-        t = re.sub(r"(from|import)\s+'((?:\.\.?/)+(?:hollow/)?[a-z_0-9]+)\.js'", r"\1 '\2.mjs'", t)
+        t = re.sub(r"(from|import)\s+'((?:\.\.?/)+(?:[a-z_0-9]+/)?[A-Za-z_0-9]+)\.js'", r"\1 '\2.mjs'", t)
         t = t.replace("from 'three'", "from 'file://%s'" % three)
         with open(os.path.join(tmp, sub, fn[:-3] + ".mjs"), "w", encoding="utf-8") as f:
             f.write(t)
