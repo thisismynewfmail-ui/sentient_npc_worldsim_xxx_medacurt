@@ -6,7 +6,7 @@
    "id": "wp22",
    "title": "WP-22 Cantor v2 (ECON, I-D)",
    "notes": true,
-   "extra": "New since the pause (F/plan/cloud/continue_message.txt, read it in full): before you go on, the builder/repairer merges the newest factory-next into the package's branch (git merge --no-edit factory-next, signed, never rebased or forced; a verifier only checks that it is in). Run owncheck with --base factory-next after that merge, so that the merge's own files do not count as this package's. Block numbers moved: v1 machines 472-485, the 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Never touch or extend the owner's own Breeder files. Repair bug and boundary findings; minors go to runs/wp22/later.md."
+   "extra": "New since the pause (F/plan/cloud/continue_message.txt, read it in full): before you go on, merge the newest factory-next into the package's branch again (git merge --no-edit factory-next, signed, never rebased or forced). Run owncheck with --base factory-next after that merge. The world is 192 blocks high (chunk.H; never write 128). Block numbers moved: v1 machines 472-485, the 33 kinds 563-595, the socket 596, transport stubs 993-1001. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Never touch or extend the owner's own Breeder files. Repair bug and boundary findings; minors go to runs/wp22/later.md. No second verifier follows: prove each repair yourself (red before, green after)."
   }
  },
  "id": "wp22",
@@ -36,5 +36,5 @@
  "branch": "fp/wp22",
  "head": "dc5425652c1e7fda328d94479561e6d027908407",
  "uncommitted": 0,
- "as_of": "2026-12-25T00:01Z"
+ "as_of": "2026-12-25T00:02Z"
 }
