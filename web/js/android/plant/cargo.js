@@ -148,7 +148,8 @@ export class Cargo {
     this.rest = pressing(of, dim, this.seed, m); this.boxed = have;
   }
   // a piece of the work that is left (cargo made with bit).  true: it is all there
-  more() { if (!this.rest) return true; const q = this.rest.next(); if (!q.done) return false; this.rest = null; this.boxed(q.value); this.bit = false; return true; }
+  // (and from then on whatever becomes of it is made at once: it is in somebody's sight)
+  more() { if (this.rest) { const q = this.rest.next(); if (!q.done) return false; this.rest = null; this.boxed(q.value); } this.bit = false; return true; }
   // true: it has been made anew
   set(d) { const was = this.d; this.d = d; const k = this._want(d); if (k === this.key) { this._flags(d); return false; } if (was && this._lost(was, d)) { this.key = k; this._flags(d); return false; } this.key = k; const A = this.act, big = this.big; this._clear(); this._build(d); if (A && big && this.act && this.big) this.act.take(A); if (was && (big !== this.big || was.k !== d.k)) this.o.at = -9; this._flags(d); this._lit(); return true; }
   // the same body with a limb less: that limb is not there any more, and that is all

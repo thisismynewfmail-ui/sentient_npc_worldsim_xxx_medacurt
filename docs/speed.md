@@ -21,6 +21,8 @@ against the plain one.
 - **A town's architects take a draft a step** (`ai/buildmind3.py design3_steps`, `TownRegistry._draft`), not all six in one.
 - **People and androids come and go a few a step** (`_let_in`, `going`, `AndroidManager._activate_steps`), their records are read by a thread of its
   own before they are wanted (`NPCManager._fetch`), and land one has left goes out of memory a few pieces a step (`World.put_away`).
+- **An animal in the water asks for the nearest bank once** (`wildlife.py _land_from`), and again when it is somewhere else or something has changed
+  about it. Where there is none within reach it looked fifteen hundred columns over at every step.
 - **The autosave is made while the world goes on** (`Session._autosave`): a few milliseconds of it a step for two seconds or so (`save_steps` of
   whoever has much to say), held back until all of it is there (`writer.hold`), and then written by the writer's thread. Its last step
   goes once more over what may have changed hands meanwhile (those near the player, chunks touched since, the player, the things on the
