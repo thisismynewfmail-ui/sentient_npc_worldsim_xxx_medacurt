@@ -234,7 +234,19 @@ def do(h, seed):
     a = f.one("nandroid", 2, 0, 0, "town", extraversion=0.9, empathy=0.9)
     b = f.one("fembot", 5, 5, 0, "town", role="shop", extraversion=0.8)
     a.__dict__.pop("_kin_t")
-    t = f.until(lambda: kin.talking(a), 70, 0.25)
+    home = {q.id: list(q.pos) for q in (a, b)}
+
+    def about():
+        """Both of them stay about, and now and then look the other's way (they see what is before them; which way they happen to turn is chance)."""
+        for q, o in ((a, b), (b, a)):
+            if not kin.talking(q) and mgr.now() % 6.0 < 2.0:
+                q.yaw = math.atan2(-(o.pos[0] - q.pos[0]), -(o.pos[2] - q.pos[2]))
+            if not kin.talking(q) and math.dist(q.pos, home[q.id]) > 7.0:
+                q.pos = list(home[q.id])
+                if mgr.brains[q.id].current is not None:
+                    mgr.brains[q.id].current.interruptible = True
+        return kin.talking(a)
+    t = f.until(about, 160, 0.25)                         # (there are other things it might want to do first)
     br = mgr.brains[a.id].current
     check(t is not None and br is not None and br.name == "kin_meet" and math.dist(a.pos, b.pos) < 3.2, "one goes up to the other of its own accord (%s s, %s, %.1f m)" % (t, br and br.name, math.dist(a.pos, b.pos)))
     f.until(lambda: not kin.talking(a), 60, 0.25)

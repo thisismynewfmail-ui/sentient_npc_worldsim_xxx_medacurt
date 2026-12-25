@@ -24,14 +24,20 @@ export class DeskEye {
   solid(x, y, z) { const w = this.game.world, v = this.view(); if (!w || !v) return false; const id = w.get(Math.floor(x), Math.floor(y), Math.floor(z)); return id > 0 && v.solid(id); }
   // from a, toward b: how far one gets
   free(a, b) { const d = W.copy(b).sub(a), L = d.length(), n = Math.ceil(L / 0.22); for (let i = 1; i <= n; i++) { const k = i / n; if (this.solid(a.x + d.x * k, a.y + d.y * k, a.z + d.z * k)) return Math.max(0, (i - 1) / n) * L; } return L; }
+  // how much room one takes, along the world's own two ways (it is told as the building lies on paper)
+  ext(d) { return (this.info.rot || 0) % 2 ? [d.d, d.w] : [d.w, d.d]; }
+  // does one look through another machine, from a to b?  (it stands on p, so wide and deep to either side, so high)
+  through(a, b, p, wx, wz, hi) {
+    let t0 = 0, t1 = 1; for (const [o, q, lo, up] of [[a.x, b.x, p[0] - wx, p[0] + wx], [a.y, b.y, p[1], p[1] + hi], [a.z, b.z, p[2] - wz, p[2] + wz]]) { const d = q - o; if (Math.abs(d) < 1e-6) { if (o < lo || o > up) return false; continue; } const u = (lo - o) / d, v = (up - o) / d; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); if (t0 > t1) return false; } return true;
+  }
   // the best place to look at a machine from: before it, a little above it, where nothing else is
   spot(id) {
     let s = this.spots.get(id); if (s) return s; const v = this.view(), q = v && v.sta.get(id), d = this.info.st.find((x) => x.id === id); if (!q || !d) return null; const hi = Math.min(9, d.hi || 4), r = Math.max(d.w, d.d) * 0.5, c = new THREE.Vector3(q.p[0], q.p[1] + Math.min(hi * 0.42, 3), q.p[2]), front = q.yaw; let best = null;
     for (const a of [0, 0.5, -0.5, 0.95, -0.95, 1.5, -1.5, 2.2, -2.2, Math.PI]) for (const h of [0.42, 0.75, 0.12]) for (const f of [1, 0.72]) {
       const D = (r + 2.6 + hi * 0.42) * f, e = new THREE.Vector3(c.x - Math.sin(front + a) * D, c.y + hi * h, c.z - Math.cos(front + a) * D); if (this.solid(e.x, e.y, e.z) || this.solid(e.x, e.y + 0.4, e.z)) continue;
-      // (looking back from the machine's own skin: what is inside it is no wall)
-      const o = V.copy(e).sub(c).normalize().multiplyScalar(Math.min(D * 0.7, r + 0.4)).add(c), L = e.distanceTo(o), got = this.free(o.clone(), e); let bad = L - got > 0.3 ? 3 + (L - got) : 0;
-      for (const x of v.sta.values()) { if (x === q || !x.p) continue; const y = this.info.st.find((z) => z.id === x.id); if (!y) continue; if (Math.abs(e.x - x.p[0]) < y.w * 0.5 + 0.3 && Math.abs(e.z - x.p[2]) < y.d * 0.5 + 0.3 && e.y > x.p[1] - 0.4 && e.y < x.p[1] + y.hi) bad += 4; }
+      // (from there to all over it, as far as its own skin - what is inside it is no wall: how much of the picture is behind something)
+      const [wx, wz] = this.ext(d), n = e.clone().sub(c).setY(0).normalize(), s1 = new THREE.Vector3(-n.z, 0, n.x), pw = Math.abs(s1.x) * wx + Math.abs(s1.z) * wz, skin = (Math.abs(n.x) * wx + Math.abs(n.z) * wz) * 0.5 + 0.35; let bad = 0; for (const u of [0, -0.2, 0.2, -0.42, 0.42]) for (const q of [-0.1, 0.25]) { const T = c.clone().addScaledVector(s1, u * pw).setY(c.y + q * Math.min(6, hi)); if (this.free(e.clone(), T) < e.distanceTo(T) - skin) bad += u ? 0.45 : 0.9; }
+      for (const x of v.sta.values()) { if (x === q || !x.p) continue; const y = this.info.st.find((z) => z.id === x.id); if (!y) continue; const [wx, wz] = this.ext(y); if (Math.abs(e.x - x.p[0]) < wx * 0.5 + 0.3 && Math.abs(e.z - x.p[2]) < wz * 0.5 + 0.3 && e.y > x.p[1] - 0.4 && e.y < x.p[1] + y.hi) bad += 4; else if (this.through(e, c, x.p, wx * 0.5 - 0.2, wz * 0.5 - 0.2, y.hi)) bad += 2; }
       const cost = bad + Math.abs(a) * 0.55 + (h === 0.42 ? 0 : 0.35) + (f < 1 ? 0.5 : 0); if (!best || cost < best.cost) best = { cost, e, c };
     }
     if (!best) best = { e: new THREE.Vector3(c.x, c.y + hi, c.z - r - 4), c }; this.spots.set(id, best); return best;

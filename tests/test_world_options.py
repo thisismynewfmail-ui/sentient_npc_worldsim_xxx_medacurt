@@ -257,9 +257,11 @@ def terrain_checks():
     wm, hist, st = results["frozen"]
     ctx = terrain2.GenContext(wm.seed, wm.to_features(), hist.towns)
     pk = 0
-    for _ in range(40):
+    for _ in range(400):
         x, z = rng.randrange(64, SIZE - 64), rng.randrange(64, SIZE // 2)
         h, b, info = wm.column(x, z)
+        if min(math.hypot(q["x"] - x, q["z"] - z) for q in hist.towns) < 300:         # (a town digs itself level ground to stand on, in the ice as anywhere)
+            continue
         if info and info.get("ice"):
             ch = terrain2.generate(ctx, x // 16, z // 16)
             pk = sum(1 for v in ch.ids if v == B.bid("packed_ice"))
