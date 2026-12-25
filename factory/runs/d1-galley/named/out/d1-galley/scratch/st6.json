@@ -1,0 +1,3 @@
+[["catch",{"view":[1.8,0.85,-3.3,2.2,-0.9,0.3],"u":0.02}],["pair",{"view":[0,0.9,-1.2,3.2,0.6,0.75]}],["whisper",{"view":[0,0.9,-1.2,3.2,0.6,0.75],"hold":{"m":"talk"}}],
+["slump",{"view":"her2","hold":{"m":"slump"}}],["no power, night",{"view":"all","night":1,"tile":{"pw":0}}],["empty hull",{"view":"all","nobody":1,"st":{"ship":255}}],
+["30 m",{"view":"far30"}],["30 m night",{"view":"far30","night":1}],["drum",{"view":"bow","u":0.45}]]

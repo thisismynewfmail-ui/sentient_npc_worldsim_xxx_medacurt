@@ -7,7 +7,7 @@
    "title": "WP-D1.5 `galley` - Galley",
    "device": "galley",
    "notes": true,
-   "extra": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/from_coordinator.md right after the coordinator notes, its newest entry first. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+   "extra": "Read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-galley/from_coordinator.md right after the coordinator notes, its newest entry (at the end) first. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
   }
  },
  "id": "d1-galley",
@@ -30,7 +30,7 @@
  ],
  "post": false,
  "branch": "fp/d1-galley",
- "head": "44f2290541a3b216a20286d98bc167a0790dce94",
+ "head": "37797cbcfaf1c9754e4742fc7abbe22aea34fbf4",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:49Z"
+ "as_of": "2026-12-25T00:01Z"
 }

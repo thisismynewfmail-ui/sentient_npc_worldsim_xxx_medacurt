@@ -1,0 +1,4 @@
+[["all day",{"view":"all"}],["all night",{"view":"all","night":1}],["other night",{"view":"other","night":1}],
+["bow",{"view":"bow"}],["stern",{"view":"stern"}],["her",{"view":"her"}],
+["her wrapped, look flesh blue",{"view":"her","st":{"wr":255},"cfg":{"flesh":"#3060c0"}}],["all, sap 0.2",{"view":"all","night":1,"st":{"sap":0.2}}],["all, sap 1",{"view":"all","night":1,"st":{"sap":1}}],
+["her shipped",{"view":"her","st":{"ship":255}}],["crank off, open valve",{"view":"other","st":{"cpl":0,"sr":0,"rel":1,"sap":0.2}}],["keel",{"view":"keel"}]]

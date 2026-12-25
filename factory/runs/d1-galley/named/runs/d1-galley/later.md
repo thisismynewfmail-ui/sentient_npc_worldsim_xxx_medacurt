@@ -1,0 +1,4 @@
+- The rumour of the open valve starts only from a woman present in the hull.
+- At 70 m the people are drawn and the machine is not (its far tier ends sooner).
+- Triangles are near the budget (29,292 of 30,000): any new part must replace one.
+- The pose's elbow check was lowered from 0.5 to 0.35 rad with the shorter swing; it now also asks 0.6 rad of her back.

@@ -20,3 +20,13 @@ FOR EVERYONE
 5. tests/test_hollow_controls_fuzz.py S4: `economy._fail` does not exist (base too).
 6. hive2/deck3.py puts the Galley's stand at (3, 0, 5) of the model, 5 m from the relief valve: the kind has a lever there; a chore at the valve itself would need a second stand.
 7. branch `fp/wp28` carries a merge (3fcfc27) of a trunk commit named "The Breeder", which does not agree with decisions.md's content boundaries. It is not in factory-next; I did not touch it.
+
+## Dec 24 (repair)
+Closed since: 1 (panel budget by places), 2, 3 (registry is green with the Galley live). STILL OPEN: 0 (low sap makes no door slack: repro_slack.py on factory-next 3076f61c, 0 entries; routed to kits as its item 3).
+8. hive2/deck3.py `galley_well` (or panel.py `_near`): THE PANEL DOES NOT OPEN FROM THE MACHINE'S OWN STAND. The anchor is bench 0 at the bow, OPEN_R 7 m; the stand is 8.1 m off, the last bench 8.0 m
+   (`python3 -B F/runs/d1-galley/verify/probe4.py` from a tree's root). Proposed, best first: in panel.py measure to the nearest of the anchor, the device's `sc` cells and its `stand` (cures every long
+   machine); or `h.consoles.append(...)` on the sternmost keel socket in `galley_well`.
+9. standins.js: the crowd figures keep person.js's old measures; since main's web/js/folk the live women have other bodies, so test_hollow_people's "the crowd's figure within 2 cm of the live woman"
+   fails for every kind (the Drover's Ring: 366 mm; the Galley: 181 mm). Its fit check (FIT_JS) also still measures the old bodies: it does not load folk/index.
+10. tools/hollow_devices_gallery.mjs still builds its small world with H = 128 (line 248): since the world is 192 high no device is found and every sheet fails; it also draws person.js bodies, not web/js/folk
+   (cure: H = 192 and `await import("/js/folk/index.js")` after person.js, as hollow_people_gallery.mjs does).
