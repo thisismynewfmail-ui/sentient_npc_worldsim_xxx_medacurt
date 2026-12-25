@@ -385,24 +385,33 @@ class Desk:
             c["fate"] = str(arg)
 
     def _spare(self, conn, p, s, sid, arg, pl):
-        """Let down, there and then."""
+        """Let down, there and then; or, when a machine has hold of them, the moment it has done with them (grandflow.py, step)."""
         c = p.c.get(sid)
         if c is None or not c.get("aid"):
             return
-        at = c["at"]
-        if at[0] == "s" and any(r["c"] == c["id"] or c["id"] in (p.st[at[1]].get("with") or ()) for r in p.st[at[1]]["runs"]) and p.run and p.st[at[1]]["on"]:
-            c["spare"] = 1
-            return self.m.notify(conn, "It is in the middle of something. (Stop that machine first.)")
-        n = p.free(c, by=pl.id)
-        if n is not None:
-            p.book("free", "%s was let down, and is standing on the floor" % n.d["first"])
-            self.ps.staff.saw(p, "spared", pl.id)
-            if not n.body.unconscious:
-                from .. import persona as AP
-                n.ad["own"] = None
-                AP.say(self.m.mgr, n, "p_spared", force=True)
-                n.mind.feel("joy", 1.0, pl.id, "the hook opened, and I was standing on the floor", None, self.m.now())
-                n.mind.adjust(pl.id, like=0.5, trust=0.5, familiarity=0.1)
+        if p.fast(c):
+            c["spare"], c["let"] = 2, pl.id
+            w = p.who(c)
+            return self.s.send(conn, {"t": "plant_desk", "a": "let", "key": p.key, "id": c["id"], "nm": w.first if w else c.get("nm") or "", "now": 0})
+        self.let_down(p, c, pl.id)
+
+    def let_down(self, p, c, by=None):
+        cid, by = c["id"], by or c.get("let")
+        n = p.free(c, by=by)
+        if n is None:
+            return None
+        whole = n.form() == "whole"
+        p.book("free", ("%s was let down, and is standing on the floor" if whole else "%s was taken out of it, what there is of them, and is lying on the floor") % n.d["first"])
+        self.ps.staff.saw(p, "spared", by)
+        if not n.body.unconscious:
+            from .. import persona as AP
+            n.ad["own"] = None
+            AP.say(self.m.mgr, n, "p_spared", force=True)
+            n.mind.feel("joy", 1.0, by, "the hook opened, and I was standing on the floor" if whole else "it stopped, and somebody had put me on the floor", None, self.m.now())
+            if by:
+                n.mind.adjust(by, like=0.5, trust=0.5, familiarity=0.1)
+        self.s.app.broadcast({"t": "plant_desk", "a": "let", "key": p.key, "id": cid, "aid": n.id, "nm": n.d["first"], "now": 1, "whole": int(whole)})
+        return n
 
     def _call(self, conn, p, s, sid, arg, pl):
         if hasattr(p, "call"):

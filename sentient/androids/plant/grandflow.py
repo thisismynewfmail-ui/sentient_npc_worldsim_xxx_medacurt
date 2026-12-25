@@ -88,6 +88,11 @@ class Grand(F.Plant):
             return
         near = self.near
         self.near_ = near
+        self.t_let = getattr(self, "t_let", 0.0) - dt
+        if self.t_let <= 0.0:                                                       # (whoever is to be let down as soon as a machine has done with them)
+            self.t_let = 0.5
+            for c in [q for q in self.c.values() if q.get("spare") == 2 and not self.fast(q)]:
+                self.m.plants.desk.let_down(self, c)
         if near:
             self.wait = min(self.wait, 9.0)
             self.w_body -= dt * self.rate
@@ -226,6 +231,11 @@ class Grand(F.Plant):
             x, h, z = self.pl.back(*at)
         g = min(self.lay.reach, key=lambda c: abs(c[0] + 0.5 - x) + abs(c[2] + 0.5 - z) + (abs(c[1] - h) * 0.8 if c[1] <= h + 1.0 else 60.0))
         return self.pl.p(g[0] + 0.5, g[1] + 0.05, g[2] + 0.5)
+
+    def fast(self, c):
+        """Has a machine hold of it, that is going on with it?"""
+        s = self.st.get(c["at"][1]) if c["at"][0] == "s" else None
+        return bool(s and self.run and s["on"] and (c["id"] in (s.get("with") or ()) or any(r["c"] == c["id"] for r in s["runs"])))
 
     def free(self, c, to=None, vel=None, by=None):
         """(half of them hang over nothing: they are let down where there is a floor)"""
