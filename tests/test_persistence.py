@@ -114,6 +114,7 @@ def main():
                 if isinstance(q, dict):
                     q.pop("last_played", None)
             return x == y
+        s.save()                                                  # (to be asked about them, people remember whom they have hardly met: once before the two that are compared)
         writer.flush()
         before = files()
         parts, early = 0, None

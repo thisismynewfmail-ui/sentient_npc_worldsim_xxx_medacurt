@@ -530,7 +530,7 @@ export class Environment {
     // drops and flakes fall until they reach the highest block that keeps rain off (world.rainHeight: roofs, leaves,
     // water) - never into a building or under a roof - and start again round the camera above it
     // (none of it falling, and none left from before: nothing to work out, nothing to send to the graphics card, nothing to draw)
-    const rain = rainN > 0 && enabled, snow = snowN > 0 && enabled; this.rain.visible = rain; this.snow.visible = snow;
+    const rain = rainN > 0 && enabled, snow = snowN > 0 && enabled; this.rain.visible = rain || !this.rainGone; this.snow.visible = snow || !this.snowGone;      // (once at the very start all the same: then the graphics card knows how, and the first flake is no jolt)
     const rp = this.rain.geometry.attributes.position.array;
     const d = this.drops;
     if (rain || !this.rainGone) for (let i = 0; i < this.rainN; i++) {
