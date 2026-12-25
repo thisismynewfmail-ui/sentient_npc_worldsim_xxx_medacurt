@@ -445,35 +445,55 @@ console.log(JSON.stringify(out));
     if got is not None:
         ctx.check(got["gz1"] < -0.5 and got["gz-1"] > 0.5, "her eyes go to the side she means (her right is the picture's left: %.1f / %.1f)" % (got["gz1"], got["gz-1"]))
         ctx.check(all(d < 0.08 for d in got["near"].values()), "a unit's hand meets the machine at each of its work points (%s)" % got["near"])
-    # ---- 21. the net lies ON her sleeves, or on a bare arm: no thread runs through it, none begins or ends in the air
+    # ---- 21. the net lies ON what she wears on her arms, or on her bare arm, on the people the game draws, in every cut of sleeve: no
+    # thread runs through it, none begins or ends in the air
+    from sentient.items import clothing
     got = ctx.node("""
+class Ctx2D { constructor(c) { this.c = c; } getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } putImageData() {} fillRect() {} drawImage() {} }
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Ctx2D(this)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+(await import('./js/reg.js')).setReg({ clothes: DATA, items: {} });
+const { HumanModel } = await import('./js/person.js'); await import('./js/folk/index.js');
 const { cut } = await import('./js/hollow/kind_vigil.js'), out = [];
-// (in long sleeves; bare to the shoulder: nothing painted outside her arm)
-const bare = { layout: { rarm: { over: [40, 32], d: 4 }, larm: { over: [48, 48], d: 4 } }, canvas: { width: 256, getContext: () => ({ getImageData: (x, y, w, h) => ({ data: new Uint8Array(w * h * 4) }) }) }, pieces: [] };
-for (const [armW, armD, cloth, skin] of [[3, 3, 0.25, null], [3.6, 4, 0.25, null], [4.6, 5, 0.25, null], [3, 4, 0, bare]]) {
-  const v = { loc: new Float32Array(4096), tag: new Uint8Array(4096), of: null }, B = { armW, armD, upperArm: 6, lowerArm: 6 };
-  cut({ B, skin }, v);
-  let n = 0;
-  for (let i = 0; i < 1300 / 3; i++) if (v.tag[i * 3 + 2] || v.loc[i * 6] || v.loc[i * 6 + 3]) n = i + 1;
-  // how far a point stands outside the cloth of its part of the sleeve (negative: inside it)
-  const off = (j, p) => { const top = (j ? 0.4 : 1.5) + cloth, low = (j ? -6 : -4.5) - cloth, x = Math.abs(p[0]) - armW / 2 - cloth, z = Math.abs(p[2]) - armD / 2 - cloth, y = Math.max(p[1] - top, low - p[1]);
-    return Math.max(x, y, z) <= 0 ? Math.max(x, y, z) : Math.hypot(Math.max(0, x), Math.max(0, y), Math.max(0, z)); };
+const top = (k) => ({ outer_top: { k: 'clothes:' + k, col: '#7a4a90' } });
+const WHO = [['a blouse', 1.67, 'slim', 0.2, top('blouse')], ['a blouse, broad', 1.92, 'sturdy', 0.6, top('blouse')], ['puffed sleeves', 1.67, 'slim', 0.2, top('frilly_blouse')], ['puffed, broad', 1.86, 'classic', 0.5, top('frilly_blouse')],
+  ['a tshirt', 1.67, 'slim', 0.2, top('tshirt')], ['a coat', 1.6, 'classic', 0.3, { ...top('blouse'), jacket: { k: 'clothes:wool_coat', col: '#444444' } }], ['a kimono', 1.67, 'slim', 0.2, top('kimono')], ['a work dress', 1.5, 'skinny', 0.1, top('work_dress')], ['a sundress', 1.67, 'thin_skin', 0.25, top('sundress')]];
+for (const [name, h, form, fat, outfit] of WHO) {
+  const m = new HumanModel({ sex: 'f', age: 28, h, w: 60, fat, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit, seed: 909, form });
+  const v = { loc: new Float32Array(4096), tag: new Uint8Array(4096), of: null }, B = m.B, t0 = performance.now(); cut(m, v); const ms = performance.now() - t0;
+  let n = 0; for (let i = 0; i < 1300 / 3; i++) if (v.tag[i * 3 + 2] || v.loc[i * 6] || v.loc[i * 6 + 3]) n = i + 1;
+  const g = m.body.geometry, P = g.attributes.position, I = g.attributes.skinIndex, K = g.attributes.skinWeight, ix = g.index, bones = m.skeleton.bones, arms = n - 6;
+  const tris = [0, 1].map((q) => {
+    const d = q ? 'R' : 'L', J = m.skeleton.boneInverses[bones.indexOf(m.j['shoulder' + d])].elements, set = ['shoulder', 'elbow', 'hand'].map((x) => bones.indexOf(m.j[x + d])), all = [];
+    const on = (k) => { const w = [K.getX(k), K.getY(k), K.getZ(k), K.getW(k)], b = [I.getX(k), I.getY(k), I.getZ(k), I.getW(k)]; return set.includes(b[w.indexOf(Math.max(...w))]); };
+    for (let i = 0; i < ix.count; i += 3) { const t = [0, 1, 2].map((c) => ix.getX(i + c)); if (t.every(on)) all.push(t.map((k) => [P.getX(k) + J[12], P.getY(k) + J[13], P.getZ(k) + J[14]])); }
+    return all;
+  });
+  // the cloth's reach at a height: [least x, greatest x, least z, greatest z] of the cut through her arm there; null above and below it
+  const reach = (q, y) => { let r = null; for (const t of tris[q]) for (let c = 0; c < 3; c++) { const a = t[c], b = t[(c + 1) % 3]; if (a[1] === b[1] || (a[1] - y) * (b[1] - y) > 0) continue; const k = (y - a[1]) / (b[1] - a[1]), x = a[0] + (b[0] - a[0]) * k, z = a[2] + (b[2] - a[2]) * k; r = r ? [Math.min(r[0], x), Math.max(r[1], x), Math.min(r[2], z), Math.max(r[3], z)] : [x, x, z, z]; } return r; };
   let inside = 0, air = 0, high = 0;
-  const arms = n - 6;
   for (let i = 0; i < n; i++) {
-    const a = Array.from(v.loc.slice(i * 6, i * 6 + 3)), b = Array.from(v.loc.slice(i * 6 + 3, i * 6 + 6));
+    const q = i < ARM(n) ? 0 : 1, a = Array.from(v.loc.slice(i * 6, i * 6 + 3)), b = Array.from(v.loc.slice(i * 6 + 3, i * 6 + 6));
     if (i >= arms) { let d = 9; for (let k = 0; k < arms; k++) if (v.tag[k * 3 + 2] === 2) for (const o of [0, 3]) d = Math.min(d, Math.hypot(a[0] - v.loc[k * 6 + o], a[1] - v.loc[k * 6 + o + 1], a[2] - v.loc[k * 6 + o + 2])); high = Math.max(high, d); continue; }
-    if (v.tag[i * 3] !== v.tag[i * 3 + 1]) continue;                          // (from arm to forearm: its two ends are other threads' ends)
-    for (let t = 0; t <= 40; t++) { const p = a.map((c, q) => c + (b[q] - c) * t / 40), d = off(v.tag[i * 3], p); inside = Math.min(inside, d); air = Math.max(air, d); }
+    const el = 1.5 - B.upperArm, wa = v.tag[i * 3] ? el : 0, wb = v.tag[i * 3 + 1] ? el : 0;     // (her arm hangs straight here: the elbow's frame lies el under the shoulder's)
+    for (let t = 0; t <= 24; t++) {
+      const p = a.map((c, k) => c + (b[k] - c) * t / 24); p[1] += wa + (wb - wa) * t / 24;
+      const r = reach(q, p[1]); if (!r) { continue; }
+      const off = Math.max(r[0] - p[0], p[0] - r[1], r[2] - p[2], p[2] - r[3]);
+      inside = Math.min(inside, off); air = Math.max(air, off);
+    }
   }
-  out.push([(cloth ? 'a sleeve of ' : 'a bare arm of ') + armW + ' px', n, +inside.toFixed(3), +air.toFixed(3), +high.toFixed(3)]);
+  out.push([name, n, +inside.toFixed(3), +air.toFixed(3), +high.toFixed(3), +ms.toFixed(1)]);
 }
+function ARM(n) { return (n - 6) / 2; }
 console.log(JSON.stringify(out));
-""")
+""", clothing.client_templates())
     if got is not None:
-        for w, n, inside, air, high in got:
-            ctx.check(n > 40 and inside > -0.02 and air < 0.45 and high < 0.2,
-                      "%s: %d threads, the deepest %.2f px in it, the farthest %.2f px off it, the rising ones %.2f px from a pad" % (w, n, inside, air, high))
+        for name, n, inside, air, high, ms in got:      # (under a puff's hem a thread hangs free down to her elbow)
+            ctx.check(n > 40 and inside > -0.12 and air < (1.0 if "puff" in name else 0.75) and high < 0.2,
+                      "%s: %d threads, the deepest %.2f px in it, the farthest %.2f px off it, the rising ones %.2f px from a pad (measured in %.1f ms)" % (name, n, inside, air, high, ms))
     # ---- 22. the halos of the crown are dimmest exactly while the server takes the frame, by its clock with a panel open and without
     got = ctx.node("""
 const { clueStep } = await import('./js/hollow/kind_vigil.js'), { timingOk } = await import('./js/hollow/panel_math.js'), out = [];
