@@ -1,47 +1,7 @@
-# wp14r3: the last steps of the agent that had not finished (stage: repair 1; run wf_dab92913-90b; written 2026-12-24T23:48Z)
+# wp14r3: the last steps of the agent that had not finished (stage: repair 1; run wf_dab92913-90b; written 2026-12-25T00:01Z)
 
 ## agent a6eded071209db568
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; grep -n "def _suspic\|suspic\|mask" sentient/hollow/town_watch.py | head -50; git log --oneline 6ffbd9f2..factory-next -- sentient/hollow/town_watch.py sentient/ai/percept*.py sentient/hollow/hooks.py | head; git diff 6ffbd9f2 HEAD --stat -- sentient/hollow/town_watch.py sentient/hollow/hooks.py sentient/hollow/manager.py
-- GOT   (mgr.brains[g.id].current.name if g and mgr.brains.get(g.id) and mgr.brains[g.id].current else None))) /     rec = W.towns.get(tid) or {} /     check(rec.get("alert", 0.0) > 0.1 and W.rumour_level(tid) in ("rumour", "known"), "the town's alert rises (%.2f) and it 
-- GOT   1:"""What people make of the Hollow (docs/hollow.md, the design's "human side"): terror at the true form, suspicion of a / 26:    .perceived(n, pc, now)                 a person percept of one of them (pc["hollow"] / pc["mask"] / pc["cloak"]), / 47:from . import i
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; python3 -B - <<'E'
-p='tests/test_hollow_town_watch.py'; s=open(p,encoding='utf-8').read()
-a='''    obs = [o for o in mgr.active.values() if not o.d.get("species") and o.alive and not o.d.get("taken") and o.age >= 12][:4]
-'''
-assert s.count(a)==1
-s=s.replace(a,'''    # (people: an android looks at a face and sees a face)
-    obs = [o for o in mgr.active.values() if not o.d.get("species") and not o.d.get("android") and o.alive and
-           not o.d.get("taken") and o.age >= 12][:4]
-    if not check(obs, "people about to watch it"):
-        return
-''')
-open(p,'w',encoding='utf-8').write(s)
-E
-sed -n 845,870p sentient/
-- GOT   def _saw_mask(self, n, pc, now): /         mgr = self.s.npcs /         aid = pc["id"] /         tell = clamp(float(pc.get("mask") or 0.0)) /         hw = self._hw(n) /         su = hw.setdefault("susp", {}) /         e = su.get(aid) /         if e is None: /             if le
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; mkdir -p $O/probes
-cat > $O/probes/probe_mask.py <<'E'
-"""The first two sections, the watchers of the Mask printed. argv: any | people"""
-import importlib.util, os, sys, re
-ROOT=os.getcwd(); sys.path.insert(0,ROOT); src=open("tests/test_hollow_town_watch.py",encoding="utf-8").read()
-who=os.environ.get("WHO","people")
-if who=="any":
-    src=src.replace('''if not o.d.get("species") and not o.d.get("android") and o.alive and
-           not o.d.get("taken") and o.age >= 12][:4]''','''if not o.d.get("species") and o.alive and
-           not o.d.get("taken") a
-- GOT   running / [1]-  Exit 124                WHO=$w PYTHONHASHSEED=1 timeout 118 /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun wp14r3 light 600 $O/probes/probe_mask.py > $O/pm_$w.txt 2>&1 / [2]+  Exit 124                WHO=$w PYTHONHASHSEED=1 timeout 1
-- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs; ps -eo pid,ppid,pgid,etimes,args | grep "probe_mask\|town_watch" | grep -v grep | cut -c1-150; cat $O/first.txt; F=$(ls -t $L/*town_watch* | head -1); grep -v "^ok" $F | cut -c1-700 | tail -14; for f in $(ls -t $L/*probe_mask*); do echo "- $f"; grep "PROBE\|FAIL\|watching\|Trace\|Error\|^--" $f | cut -c1-1800; done; date; uptime
-- GOT   32457     1 32457     121 timeout -k 30 600 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3/probes/probe_mask.py / 32459     1 32459     121 timeout -k 30 600 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3/probes/prob
-- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs; F=$L/234057_31619_test_hollow_town_watch.log; grep -n "^FAIL\|^\[\|Trace" $F | cut -c1-2500; echo; sed -n '/-- a call for help/,/-- set down/p' $F | cut -c1-600; sed -n '/no one born in/,$p' $F | cut -c1-500 | head -40; for f in $(ls -t $L/*probe_mask*|head -2); do grep "PROBE\|FAIL\|watching\|Trace\|Error\|^--" $f | cut -c1-1800; done
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; grep -n "def abduct_record" -A45 sentient/hollow/manager.py; grep -n "def takeable_id" -A40 sentient/hollow/*.py | head -80; git diff 6ffbd9f2 HEAD -- sentient/hollow/manager.py
-- GOT   4:[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead / 18:FAIL watching it by night, they grow suspicious of it, look by look ([0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
-- GOT   1255:    def abduct_record(self, hive, nid, how="raid", by=None): / 1256-        """Someone out of the world taken (a background mission): stripped, the hive's, put through the intake.""" / 1257-        mgr = self.s.npcs / 1258-        if nid in mgr.active: / 1259-   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; grep -n "^def \|^@" tests/test_hollow_town_watch.py | sed -n 1,80p; sed -n '/^def sec_minor_noise/,/^def court_cells/p' tests/test_hollow_town_watch.py; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs; for f in $(ls -t $L/*probe_mask*|head -2); do echo "- $f"; grep "PROBE\|FAIL\|watching\|Trace\|Error\|^--" $f | cut -c1-1800; done
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; sed -n '/^def sec_birth_clear/,/^def sec_one_child/p' tests/test_hollow_town_watch.py
-- GOT   67:def check(ok, what): / 99:def load_around(w, x, z, r=3): / 109:def ticks(n, each=None): / 116:def set_hour(hour): / 124:def open_spot(near, rmin=3): / 138:def ground_spot(x, z, r=8, y_ref=None): / 151:def own_ages(fn): / 175:def note_age(nid, age): / 181:def set_age(o, age
-- GOT   def sec_birth_clear(): /     """Decisions (no pregnancy and no birth anywhere in the Hollow; the post-check's N3): a woman whose pregnancy is due, /     standing in a hive's courtyard, then in its pad outside the walls, has no birth there - a birth queued for her 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; sed -n '/^    def activate(/,/^    def release(/p' sentient/sim/npcs.py; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs; for f in $(ls -t $L/*probe_mask*|head -2); do echo "- $f"; grep "PROBE\|FAIL\|watching\|Trace\|Error" $f | cut -c1-1800; done; git diff 6ffbd9f2 HEAD -- sentient/sim/npcs.py | grep -n "^[-+]" | sed -n 1,140p | cut -c1-190
 - GOT   def activate(self, nid, at=None, ground=False): /         """Bring someone into the world: where they were when last seen (exactly), at `at`, or where their background /         life puts them - on the nearest safe place to stand (ground: only on the ground itself
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; cat sentient/core/turns.py | head -60; grep -rn "SPREAD" sentient --include=*.py | head; grep -n "SPREAD" tests/*.py | head;  sed -n 1330,1356p sentient/sim/npcs.py; sed -n 1462,1480p tests/test_hollow_town_watch.py; grep -n "looked(\|look_ahead(" tests/*.py; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs; for f in $(ls -t $L/*probe_mask*|head -2); do echo "- $f"; tail -3 $f | cut -c1-1800; done; uptime
 - GOT   """Whose turn it is. /  / A step of the game is a twentieth of a second, and most of what goes on in the world is seen to less often than that: who has come near / enough to be there every second, what everybody can see three times a second, the weather every two, t
@@ -114,3 +74,59 @@ r('''            mgr = X.s.npcs                              # (the session of n
 ''','''            mgr = X.s.npcs                              # (the session of now: a section may have reloaded the world)
             # (their towns' background jobs that are out bring back the ages they were sent with: those first)
             for f in [mgr.bg_futures.get((mgr.index.get(nid) or {}).get("town")) for nid i
+- GOT   def bg_collect(self): /         """Merge the background jobs that have come back.""" /         with self.bg_lock: /             done = [k for k, f in self.bg_futures.items() if f.done()] /         for tid in done: /             f = self.bg_futures.pop(tid) /             t
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; H=/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun
+(PYTHONHASHSEED=1 setsid $H wp14r3 heavy 900 $O/births_only.py > $O/bo.txt 2>&1 &); sleep 100; F=$(ls -t /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/*probe_noise*|head -1); tail -2 $F | cut -c1-300;  grep -n "BADGOAL" -A14 $F | cut -c1-300 | head -70
+- GOT   ALL OK in 188s / # rc=0  188s (after 0s in the queue)
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; grep -n "travellers" tests/test_hollow_town_watch.py; python3 -B - <<'E'
+p='tests/test_hollow_town_watch.py'; s=open(p,encoding='utf-8').read()
+def r(a,b):
+    global s
+    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
+r('''    trav = getattr(X, "travellers", None)
+    if not check(trav is not None and all(o.id in mgr.active for o in trav), "the three travellers still in the world"):
+        return
+''','''    # (as they are in the world now: whoever left it and came back since is another object)
+    trav = [mgr.active.get(o.id) for o in getattr(X, "travellers", None) or [None]] if getattr(X, "travellers", N
+- GOT   94:    minor_hive = travellers = None / 985:    X.travellers = (y15, y17, a30) / 999:    trav = getattr(X, "travellers", None) / 1000:    if not check(trav is not None and all(o.id in mgr.active for o in trav), "the three travellers still in the world"): / 1219:    fo
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; git add sentient/sim/npcs.py tests/test_hollow_town_watch.py && git commit -q -F - <<'E'
+A child comes beside her mother wherever she is; the town watch suite in the world as it is now
+
+npcs._birth brings the child into the world at her mother's place when that is clear of every hive and pad. It asked for
+her home first: with the home far off and its land not loaded, no child came at all and only a record was left there.
+
+test_hollow_town_watch, after the owner's main came in:
+- everyone's five-second look is at a moment of their own (npcs._moment): the checks wait for hers;
+- whoever watches the Mask is a person, 
+- GOT   1 /  23:53:22 up 14 min,  0 user,  load average: 4.85, 4.39, 2.77
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp14r3; cd $W; python3 - <<'E'
+p='/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3/mk_mut.py'; s=open(p).read()
+s=s.replace('''}
+for k, reps''',''' "home": [('self.activate(nid, at=list(m.pos) if clear else None)', 'self.activate(nid)')],
+}
+for k, reps''')
+s=s.replace("if c and self.clear_of_hives(m.pos):","            clear = self.clear_of_hives(m.pos)").replace("if c and HROUTE.minor_hive(self.s.hollow, m.pos, pad=0.0) is None:","            clear = HROUTE.minor_hive(self.s.hollow, m.pos, pad=0.0) is None")
+s=s.replace('print("made"','''d = os.path.jo
+- GOT   /dev/vda        252G   11G   59G  15% / / made ['merge', 'birthax', 'waitsax', 'heldax', 'bothlocks', 'outpad', 'sync', 'record', 'padplace', 'home'] /  for m in base mut/merge mut/birthax mut/waitsax mut/heldax mut/bothlocks mut/outpad mut/sync mut/record mut/pad
+- DID   Bash:  | R=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3; cd $R; python3 - <<'E'
+p='doc_delta.md'; s=open(p).read()
+a='''A child is set beside her mother only where that place is clear of every hive and its 8 blocks
+(`_birth`; else she stays where `activate` brought her into the world, which keeps anyone under 18 out of a hive).'''
+assert s.count(a)==1
+s=s.replace(a,'''A child comes into the world beside her mother, however far off their home is, wherever that place is clear of every
+hive and its 8 blocks (`_birth`; else at her home, by `activate`, which keeps anyone under 18 out of a hive).''')
+s=s.replace("`~75 s` -> `~150 s` (WP-14's delta sets `~75 s`; the two new sections add most 
+- GOT   1 / 69:Hollow's hives or within 8 blocks of it, nor to anyone the Hollow has (decisions): a due pregnancy waits while the Hollow / 71:next five-second look once she is free and clear (`NPCManager.birth_waits`; one held in a device has no such look there - / -- adult
+- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3; sleep 25; O=../../out/wp14r3; F=$(ls -t logs/*town_watch*|head -1); cat $O/first.txt; tail -4 $F | cut -c1-600; grep "calls for help\|look by look\|walks clear\|own back" $F | cut -c1-420
+cat > $O/final.sh <<'E'
+O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3
+bash $O/runs.sh acc > $O/acc.txt 2>&1; echo ACC-DONE >> $O/acc.txt
+bash $O/runs.sh mut > $O/mut.txt 2>&1; echo MUT-DONE >> $O/mut.txt
+E
+
+- GOT   wp14r3 test_hollow_town_watch rc=0 223s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/235132_2304_test_hollow_town_watch.log / ok   everyone a section gave another age has their own back ([]) / ok   no error in the game loop ({}) / ALL
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; (setsid bash $O/final.sh >/dev/null 2>&1 &); sleep 2; ps -eo pid,args | grep "wp14r3/\(final\|runs\)" | grep -v grep; cat /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/owncheck.py | head -5 >/dev/null; python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/owncheck.py --repo /home/user/sentient_npc_worldsim_xxx_medacurt --base factory-next --head fp/wp14r3 --allow /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/allow.txt
+- DID   Monitor: wp14r3 acceptance and mutation results | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; tail -n +1 -F $O/acc.txt $O/mut.txt 2>/dev/null | grep -E --line-buffered "rc=|DONE|Traceback"
+- GOT   3290 bash /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3/final.sh /  3292 bash /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3/runs.sh acc / ok   sentient/sim/npcs.py / ok   tests/test_hollow_town_watch.py / CLEAN (2 files)
+- GOT   Monitor started (task bvptzeny5, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
+- DID   Bash:  | timeout 590 bash -c 'O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3; until [ $(grep -c "rc=" $O/acc.txt) -ge 2 ]; do sleep 5; done'; cat /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp14r3/acc.txt

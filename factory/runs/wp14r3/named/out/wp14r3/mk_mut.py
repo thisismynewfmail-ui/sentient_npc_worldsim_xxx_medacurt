@@ -11,7 +11,8 @@ M = {
  "outpad": [('(not sm.get("ax") and self.clear_of_hives(sm.get("pos") if sm.get("pos_valid") else None))', '(not sm.get("ax"))')],
  "sync": [('        sm["preg"] = dict(n.body.pregnant) if n.body.pregnant else None\n', '')],
  "record": [('                mrec["body"]["pregnant"] = None\n', '                pass\n')],
- "padplace": [('if c and self.clear_of_hives(m.pos):', 'if c and HROUTE.minor_hive(self.s.hollow, m.pos, pad=0.0) is None:')],
+ "padplace": [('            clear = self.clear_of_hives(m.pos)', '            clear = HROUTE.minor_hive(self.s.hollow, m.pos, pad=0.0) is None')],
+ "home": [('self.activate(nid, at=list(m.pos) if clear else None)', 'self.activate(nid)')],
 }
 for k, reps in M.items():
     d = os.path.join(O, "mut", k)
@@ -22,4 +23,8 @@ for k, reps in M.items():
     for a, b in reps:
         assert s.count(a) == 1, (k, s.count(a), a); s = s.replace(a, b)
     open(p, "w", encoding="utf-8").write(s)
+d = os.path.join(O, "base")
+shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+subprocess.check_call("git -C %s archive factory-next | tar x -C %s" % (W, d), shell=True)
+shutil.copy(W + "/tests/test_hollow_town_watch.py", d + "/tests/")
 print("made", list(M))

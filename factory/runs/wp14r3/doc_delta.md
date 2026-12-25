@@ -50,7 +50,7 @@ calm or afraid; a catch-up only to the gate) and following again once the player
 calm or afraid; a catch-up from a place on the open ground far behind only to the gate) and following again once the player is out on open ground she can walk up to (a fright at the Hollow's own about the gate cut short);
 ```
 
-and its time `~75 s` -> `~150 s` (WP-14's delta sets `~75 s`; the two new sections add most of a minute; 130-160 s on Dec 23's machine).
+and its time `~75 s` -> `~270 s` (WP-14's delta sets `~75 s`; with the two new sections and the owner's main of Dec 24, on a shared machine).
 
 ## docs/npc-mind.md
 
@@ -74,6 +74,6 @@ queued at a journey's end before a hive's gate, one for a woman out of the world
 same way, her pregnancy put back on her as it was (`_birth_held`). One pregnancy is one child: a town's background job
 brings a birth only for a woman whose life it lived and who still carries it when it comes back (`_merge_bg` - one taken,
 or come into the world, since keeps hers), the index's pregnancy follows her living body (`sync_record`), and a birth ends
-it in her written record too. A child is set beside her mother only where that place is clear of every hive and its 8 blocks
-(`_birth`; else she stays where `activate` brought her into the world, which keeps anyone under 18 out of a hive).
+it in her written record too. A child comes into the world beside her mother, however far off their home is, wherever that place is clear of every
+hive and its 8 blocks (`_birth`; else at her home, by `activate`, which keeps anyone under 18 out of a hive).
 ```

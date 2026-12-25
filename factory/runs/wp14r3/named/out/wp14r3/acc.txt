@@ -1,9 +1,3 @@
 HS=1
-wp14r3 test_hollow_town_watch rc=124 1500s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/000538_6030_test_hollow_town_watch.log
+wp14r3 test_hollow_town_watch rc=0 254s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/235530_3293_test_hollow_town_watch.log
 HS=2
-wp14r3 test_hollow_town_watch rc=124 1500s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/003038_8033_test_hollow_town_watch.log
-HS=3
-wp14r3 test_hollow_town_watch rc=124 1500s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/005539_10026_test_hollow_town_watch.log
-HS=4
-wp14r3 test_hollow_town_watch rc=0 172s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp14r3/logs/012039_12021_test_hollow_town_watch.log
-HS=5
