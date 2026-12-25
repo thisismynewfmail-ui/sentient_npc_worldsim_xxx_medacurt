@@ -293,6 +293,18 @@ def made():
     from sentient.world import blocks as B, kit as K
     s, m, mgr, pl, w, Tr = h.s, h.m, h.mgr, h.p, h.s.world, h.m.plants.trade
     MA = s.made
+    # a piece of it that was kept from before its plan was changed: what one walks into stands where the machines stand now, and nothing else has been touched
+    hull = {p.pl.cell(*q) for q in p.lay.solid()}
+    was = {c: w.get(*c) for c in hull}
+    p.__dict__.pop("fitted", None)
+    h.m.plants.refit(p)
+    same = all(w.get(*c) == b for c, b in was.items())
+    a, b = p.pl.cell(*sorted(p.lay.hull("boilerA"))[40]), p.pl.cell(29, -12, 40)
+    w.set(*a, 0, 0, ("androids", None))
+    w.set(*b, B.PLANT_HULL, 0, ("androids", None))
+    p.fitted.clear()
+    h.m.plants.refit(p)
+    check(same and w.get(*a) == B.PLANT_HULL and w.get(*b) == 0, "a building kept from before has its machines where they are now (%d cells)" % len(hull))
     v = Tr.store(p)
     check([r["key"] for r in v["wares"]] == list(S2.WARES) and all(r["price"] > 5 and r["words"] for r in v["wares"]) and not v["heads"] and not v["racked"] and not v["cubes"],
           "its shop sells all %d of them, and nobody's head" % len(S2.WARES))
@@ -438,12 +450,16 @@ def made():
             if a is not None:
                 from sentient.ai.townlife_actions import UseProp
                 h.sent.clear()
-                br.switch(UseProp(anchor=a), mgr)
-                t = 0
-                while t < 25 and isinstance(br.current, UseProp):
-                    h.tick(0.1)
-                    t += 0.1
-                check(any(d.get("t") == "fx" and d.get("a") == ("organ" if kind == "throat_organ" else "mumble") for d in h.sent), "... and it is used in that house from then on")
+                used = lambda k: any(d.get("t") == "fx" and d.get("a") == ("organ" if k == "throat_organ" else "mumble") for d in h.sent)        # noqa: E731
+                for _ in range(3):                                             # (something else may come first: somebody at the door, a noise)
+                    br.switch(UseProp(anchor=a), mgr)
+                    t = 0
+                    while t < 25 and isinstance(br.current, UseProp):
+                        h.tick(0.1)
+                        t += 0.1
+                    if used(kind):
+                        break
+                check(used(kind), "... and it is used in that house from then on")
     check(M.KEEP and not errs(), "nothing went wrong %s" % errs()[:2])
     return T
 

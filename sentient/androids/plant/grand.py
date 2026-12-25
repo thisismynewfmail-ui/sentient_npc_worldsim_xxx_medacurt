@@ -143,6 +143,25 @@ class Grand(Layout):
     def levels(self):
         return sorted({q[4] for q in self.floors})
 
+    def solid(self):
+        """Every cell that nobody walks through for the sake of a machine: their hulls, the mouths behind the scales, what goes straight up in a casing
+        (arch4/reclaim2.py solids lays them)."""
+        out = set()
+        for sid, s in self.st.items():
+            out |= self.hull(sid)
+            if s["k"] == "scale":
+                x0 = int(s["x"]) - 2
+                out |= {(x, h, 13) for x in range(x0, x0 + 4) for h in range(4)}
+        for e in self.ed.values():
+            if e["k"] in ("pan", "lift"):
+                s = 0.0
+                while s <= e["len"]:
+                    (x, h, z), d = LY.along(e["pts"], s)
+                    if abs(d[1]) > 0.8:
+                        out.add((int(math.floor(x)), int(math.floor(h)), int(math.floor(z))))
+                    s += 0.4
+        return out
+
     def holes(self, h):
         """The cells of the floor at h that something goes through: whatever hangs, lies, falls or climbs there, and what stands on the floor
         below and is taller than it is."""
