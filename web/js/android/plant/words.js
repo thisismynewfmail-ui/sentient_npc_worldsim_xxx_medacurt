@@ -20,7 +20,7 @@ export class Words {
     s.t += dt; const n = Math.max(0, Math.min(s.text.length, Math.floor((s.t - 1.1) * 22))); if (n !== s.n) { s.n = n; s.sp.textContent = s.text.slice(0, n) + (n < s.text.length ? '\u2588' : ''); } if (s.t > s.T) s.el.classList.remove('on'); if (s.t > s.T + 0.6) { s.el.remove(); this.line = null; }
   }
   update(dt) {
-    if (this.line || this.queue.length) this._above(dt); if (!this.L.length) return; const cam = this.game.camera, W = window.innerWidth, H = window.innerHeight;
+    if (this.line || this.queue.length) this._above(dt); else if (this.box && !this.L.length) { this.box.remove(); this.box = null; } if (!this.L.length) return; const cam = this.game.camera, W = window.innerWidth, H = window.innerHeight;
     for (const q of [...this.L]) {
       q.t += dt; if (q.t > q.T) { this._drop(q); continue; } V.set(q.p[0], q.p[1] + q.t * 0.08, q.p[2]); const d = cam ? V.distanceTo(cam.position) : 0; if (cam) V.project(cam); const out = !cam || V.z > 1 || d > FAR; if (out) { if (!q.hid) { q.hid = 1; q.el.style.display = 'none'; } continue; }
       if (q.hid) { q.hid = 0; q.el.style.display = ''; } const n = Math.min(q.text.length, Math.floor(q.t * 26)); if (n !== q.n) { q.n = n; q.el.textContent = q.text.slice(0, n); }
