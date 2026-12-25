@@ -171,8 +171,9 @@ void main() {
 }`;
 
 // ---- trees and houses: boxes
+// (position and normal: the sides toward +x, up and +z; aBack: the same corners on the sides across from them.  Whichever of the two the eye is on that side of)
 export const BOX_VERT = /* glsl */`
-in vec3 iPos, iDim;
+in vec3 iPos, iDim, aBack;
 in vec4 iTop, iSide;
 flat out vec4 vTop, vSide;
 flat out vec3 vN;
@@ -180,10 +181,12 @@ out vec2 vF;
 out float vFoot;
 ${VHEAD}
 void main() {
-  vec4 wp = modelMatrix * vec4(iPos + position * iDim, 1.0);
-  vWorld = wp.xyz; vTop = iTop; vSide = iSide; vN = normal;
-  vF = vec2(abs(normal.x) > 0.5 ? wp.z : wp.x, wp.y);
-  vFoot = position.y;
+  bool back = dot(cameraPosition - (modelMatrix * vec4(iPos + 0.5 * iDim, 1.0)).xyz, normal) < 0.0 && normal.y < 0.5;
+  vec3 at = back ? aBack : position, n = back ? -normal : normal;
+  vec4 wp = modelMatrix * vec4(iPos + at * iDim, 1.0);
+  vWorld = wp.xyz; vTop = iTop; vSide = iSide; vN = n;
+  vF = vec2(abs(n.x) > 0.5 ? wp.z : wp.x, wp.y);
+  vFoot = at.y;
   vCloud = cloudLit(wp.xyz, uSunDir);
   gl_Position = projectionMatrix * viewMatrix * wp;
 }`;

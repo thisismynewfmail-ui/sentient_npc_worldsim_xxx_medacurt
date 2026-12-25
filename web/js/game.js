@@ -161,6 +161,7 @@ export class Game extends Emitter {
       () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
       () => { if (this.androids) this.androids.dispose(); this.androids = null; },
       () => { if (this.far) this.far.dispose(); this.far = null; },
+      () => { if (this.env && this.env.cloudMap) this.env.cloudMap.dispose(); if (this.behind) this.behind.dispose(); },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
       () => { if (this.beacon) this.beacon.dispose(); this.beacon = null; this.marker = null; this.mapView = null; },
@@ -768,8 +769,10 @@ export class Game extends Emitter {
     if (!this.running) return;
     const t0 = performance.now();
     this._next(t);
+    // (a limit is seldom a whole share of what the screen shows: 60 on one of 144 a second, counted from the last picture, was every third - 48.  So each is due so long after
+    // the one before it was due, not after it was drawn, and on average it is what was asked for)
     const maxFps = this.settings.graphics.max_fps || 0;
-    if (maxFps && t - this.last < 1000 / maxFps - 1) return;
+    if (maxFps) { const gap = 1000 / maxFps, due = this._due || 0; if (t - this.last < gap - 1 && t < due - 1) return; this._due = Math.min(t, t - due < gap ? due : t) + gap; }
     const dt = Math.min(0.1, (t - this.last) / 1000);
     this.last = t;
     this.fps = this.fps ? this.fps * 0.95 + (1 / Math.max(dt, 1e-3)) * 0.05 : 60;

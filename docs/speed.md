@@ -26,3 +26,16 @@ against the plain one.
 - **Out of the picture, out of the drawing** (`Entities.aside`): those well outside it are not walked through at all.
 - **Shader programs are kept** (`shaders.js`) and made while the world opens: a puff of smoke must not be what compiles one.
 - **A chunk meshed again** sends only the parts that changed (`mesher_worker.js sameAsBefore`).
+- **What is not before the camera is not drawn** (`cull.js`). A chunk used to count as seen if a ball of a hundred metres round it was, so
+  nearly all of them were, wherever one looked. The mesher now says how far each part of a chunk really reaches, moving pieces included
+  (`mesher_worker.js reach`).
+- **Nor what is behind a wall** (`behind.js`): people, androids, the machines that are somebody, the machines of the works. Two who know nothing
+  of each other have to agree: the finished picture's own depth (an occlusion query round each of them) and lines through the blocks, asked
+  afresh every frame. Whoever may be seen again is there in the same picture. `tests/test_behind.py` holds every picture of a walk through a
+  town against the one with everybody in it.
+- **Hidden groups are left alone** (`matrices.js Backstage`): thousands of joints of machines nobody can see were worked out every frame.
+- **The clouds' shadow is looked up** (`cloudfield.js CloudMap`). Every corner of every block and of every far-off house asks how much sun comes
+  through the clouds; each worked it out for itself, with thirty-six hashes. Now the field is drawn once a picture into a small map, by the same
+  code, and the answer is the same number.
+- **Far-off houses and trees are half boxes** (`far/shaders.js BOX_VERT`): the shader takes whichever two sides are turned this way. There are a
+  hundred thousand of them, and nobody sees the back of one.

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { clamp, lerp, rng } from './util.js';
 import { inLiquid } from './physics.js';
 import { Clouds } from './clouds.js';
+import { CloudMap } from './cloudfield.js';
 import { Particles } from './particles.js';
 import { Glow } from './glow.js';
 import { SunShadows } from './shadows.js';
@@ -138,7 +139,8 @@ export class Environment {
     // ---- clouds (their field is shared with the world shader for cloud shadows)
     const sh = this.game.world.materials.shared;
     this.clouds = new Clouds(scene, { uCloudOff: sh.uCloudOff, uCloudCell: sh.uCloudCell, uCloudCover: sh.uCloudCover, uCloudScale: sh.uCloudScale,
-      uCloudEvo: sh.uCloudEvo, uCloudBase: sh.uCloudBase, uCloudShadow: sh.uCloudShadow }, this.skyU);
+      uCloudEvo: sh.uCloudEvo, uCloudBase: sh.uCloudBase, uCloudShadow: sh.uCloudShadow, uCloudMap: sh.uCloudMap, uCloudWin: sh.uCloudWin }, this.skyU);
+    this.cloudMap = new CloudMap(this.game.renderer, sh);        // (their field, worked out once a picture for everything under them)
     const cw = this._cw, v = this._v;
     cw.albedo = v.cAlb; cw.amb = v.cAmb; cw.sun = v.cSun; cw.sunDir = v.lightDir;
     // ---- lights used by entities (Lambert materials)
@@ -468,6 +470,7 @@ export class Environment {
     this.clouds.visible = cloudsOn;
     this._clouds(dt, camPos, day, overcast, dusk, night, sunDir, sunTint, skyTint, direct, precip);
     sh.uCloudShadow.value = cloudsOn && gs.cloud_shadows !== false ? 0.55 * clamp((sunY - 0.02) / 0.15) * (1 - smoothstep(0.82, 1.02, sh.uCloudCover.value)) : 0;
+    this.cloudMap.update(camPos, sh.uSunDir.value, cloudsOn);
     // ---- rain and snow, ambient particles, lamp glow; the wind and rain heard, muffled under a roof
     this._precip(dt, camPos);
     const audio = this.game.audio;
