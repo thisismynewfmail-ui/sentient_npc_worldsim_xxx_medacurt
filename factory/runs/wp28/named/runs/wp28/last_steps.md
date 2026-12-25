@@ -2,33 +2,6 @@
 
 ## agent a378644ef5ce003d3
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n "_round_free\|_round_in(\|_round_out(\|def _round\b\|def _round(" sentient/hollow/devices.py; sed -n '/    def _round(/,/    def _back/p' sentient/hollow/devices.py; sed -n '/^def stay/,/^def /p' tests/test_hollow_floor2.py | head -60; grep -n "niche" tests/test_hollow_floor2.py | head -12
-- GOT   4186:    def _round(self, now): / 4213:                        self._round_out(DCR, hive, nid, sm, v2, now, out) / 4216:                        self._round_in(DCR, hive, n, sm, v2, now, secs) / 4229:                self._round_free(DCR, n, med, now, secs) / 4254:    d
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; python3 -B - <<'E'
-p='tests/test_hollow_floor2.py'; s=open(p,encoding='utf-8').read()
-def one(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
-one('''            n.body.parts["l_thigh"]["bleed"] = 0.05
-            gone(H, n)
-''','''            n.body.parts["l_thigh"]["bleed"] = 0.5
-            if dev is None:
-                H.mark_taken(n.d, hive, "a1", how="raid", stage="loose")
-                H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
-            gone(H, n)
-''')
-one('''            watch(H, [], 2.0, None)
-            n = back(H, n.id)
-            watch(H, [n], 2.0, None)
-       
-- GOT   ok   a wound bound out of sight is dressed as she comes back into the world (in no device: bleed 0.000) / ok   a wound bound out of sight is dressed as she comes back into the world (cradle: bleed 0.000) / all 30 checks pass (seed 20261224), 2 s of CPU, 2 s by the
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs; f=$(ls -t $L/*floor2*|head -1); grep -E "FAIL|Traceback|Error" -A4 $f | cut -c1-600; tail -2 $f | cut -c1-300; date
-git add sentient/hollow/devices.py tests/test_hollow_floor2.py; cat > /tmp/claude-0/s/767759068003/scratchpad/m.txt <<'E'
-A wound the Arbour bound out of sight is dressed wherever she is next seen (WP-28)
-
-med.bound was read by the Mending Arbour alone: a woman moved on from it and loaded in a niche, a cradle or free again
-came back with her wound undressed and the mark for good on her record. devices.bones takes it down as it takes a bre
-- GOT   FAIL ... and its own gate is red: 42 sorts of fault on a well body  (again: --only BRUTE --seed 20261224) / -- F-Z: 13 bodies, two game days, 40x and 200x, in the world and out of it (seed 20261224) / ok   F-Z berth: back: held 39, beats 142, held 18720 (1.2 s) / ok
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n "sorts of fault" -B45 -A8 tests/test_hollow_floor2.py; for s in 20261223 20261224 7; do PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_floor2.py --only BRUTE --seed $s 2>&1 | grep -E "FAIL|sorts" | head -2|cut -c1-200; done
 - GOT   1003-                b = w.n.body / 1004-                b.energy, b.hunger, b.thirst = max(b.energy, 0.4), min(b.hunger, 0.5), min(b.thirst, 0.5) / 1005-                if w.n.d.get("ahold"): / 1006-                    H.devices.update_held(w.n, 0.25, 10.0 / GH, no
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; cp tests/test_hollow_floor2.py tests/_x.py; sed -i 's/^        kinds = {k\[1\] for k in found.first if k\[0\] == "normal"}/&\n        print(sorted(kinds), [(k,t[:170]) for k,t in found.first.items() if k[1] in ("floor","guard")][:6], dict(stats))/' tests/_x.py; for s in 20261224 7; do PYTHONDONTWRITEBYTECODE=1 python3 -B tests/_x.py --only BRUTE --seed $s 2>&1 | grep "^\["; done; rm tests/_x.py; grep -n '"floor")' tests/test_hollow_floor2.py | head; for s in $(seq 1 40); do PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_floor2.py --only BRUTE --seed $s 2>&1 | grep -E "^FAIL"|cut -c1-160; done
@@ -117,3 +90,16 @@ New text (the paragraph goes on as it stands; after its last word, `voice`, come
 O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; cd $O/wt_fnx && git status --short | head -3; git fetch -q /home/user/sentient_npc_worldsim_xxx_medacurt factory-next && git checkout -q --detach FETCH_HEAD; git log -1 --oneline
 W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28
 (cd $O/wt_fnx; bash $O/q.sh $O/n1.out light:900:test_hollow_cantor2 light:900:test_hollow_controls_fuzz & cd $O/wt_fnx; bash $O/q.sh $O/n2.out light:900:test_hollow_growth & cd $W;  bash $O/q.
+- GOT   == cantor2 / FAIL F2 ... and on the live registry: 4 of the 9 answer kinds live (ganglion, lexicon, murmur, yoke) (['scream: no rest kind is gentler than ganglion', 'restless_h: no rest kind is gentler than murmur', 'defy_with: no rest kind is gentler than yoke'
+- SAID  `cantor2` fails on the base too. `controls_fuzz` passes on the base but failed on my branch both today and on the 23rd with the same message, so that one is mine to explain.
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n "its own proof, by the hive" tests/test_hollow_controls_fuzz.py; n=$(grep -n "its own proof, by the hive" tests/test_hollow_controls_fuzz.py|head -1|cut -d: -f1); sed -n $((n-75)),$((n+6))p tests/test_hollow_controls_fuzz.py; sed -n 1,60p tests/test_hollow_controls_fuzz.py | cut -c1-220; grep -h "hive's own hand" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/*controls_fuzz* | cut -c1-420
+- GOT   1282:          "... its own proof, by the hive's own hand: a freed loom's place given to a woman at rest is allowed, one more " /             said.extend(H2.devices.put_record(nid, did, 0, by="a1") for nid, did in puts) /         start, base, other = twins(world, 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n "^def answer_worse" -A62 tests/test_hollow_controls_fuzz.py; grep -n "^def answer_proof" -A26 tests/test_hollow_controls_fuzz.py; grep -n "def _row_caps\|def _row_levels" -A28 sentient/hollow/devices.py; grep -n "strain" sentient/hollow/kspec/loom.py sentient/hollow/kindspec.py | cut -c1-200| head -40; grep -h "^# cwd" /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/*controls_fuzz* | cut -c1-140
+cat > /tmp/claude-0/s/767759068003/scratchpad/p.py <<'E'
+import sys,os
+sys.path.insert(0,os.getcwd());sys.path.insert(0,os.getcwd()+"/tests")
+sys.argv=["x"]
+import test_hollow_controls_fuzz as T
+E
+
+- GOT   1092:def answer_worse(start, base, other, let_go=()): / 1093-    """The hive's answer to a verb, judged as audit F1(2) puts it: over the window "neither the hive's total planned / 1094-    held-hours nor any captive's exposure may rise above the twin hive's.  Re-a
