@@ -59,5 +59,3 @@ sentient/hollow/devices.py
 web/js/hollow/service_v1.js
 web/js/hollow/devices.js
 tests/test_hollow_chores.py
-# the draw clock's check looks at her while she is still in the frame (its session now ends at 800 ml)
-tests/test_hollow_cantor2.py

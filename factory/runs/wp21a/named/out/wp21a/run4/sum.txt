@@ -13,3 +13,5 @@ wp21a test_hollow_framework2 rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/sc
 wp21a test_hollow_logistics rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234313_26110_test_hollow_logistics.log
 wp21a test_hollow_saves rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234317_26177_test_hollow_saves.log
 wp21a test_hollow_controls_fuzz rc=0 299s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234020_21488_test_hollow_controls_fuzz.log
+wp21a test_hollow_creative rc=0 330s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234046_22306_test_hollow_creative.log
+wp21a test_hollow_panel rc=0 1097s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234020_21489_test_hollow_panel.log

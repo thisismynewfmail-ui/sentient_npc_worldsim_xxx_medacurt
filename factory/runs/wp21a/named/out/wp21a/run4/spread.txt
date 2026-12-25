@@ -1,0 +1,2 @@
+wp21a test_hollow_controls_fuzz rc=0 297s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235427_5981_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 316s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235427_5980_test_hollow_controls_fuzz.log

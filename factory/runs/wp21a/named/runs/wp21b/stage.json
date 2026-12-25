@@ -6,7 +6,7 @@
    "id": "wp21b",
    "title": "WP-21 Panel v2 integration, guard v2, the session clock, the RX rule, the 14 tables, the fuzz (FRAME, I-D): second half, the 14 tables",
    "notes": true,
-   "extra": "Since the pause (Dec 24): (1) before you go on, if you are the builder or a repairer, bring your branch to the newest preview: git fetch origin claude/bold-tesla-5qkxg2-wip/factory-next && git merge --no-edit FETCH_HEAD (signed, never rebased, never forced; commit or set aside unfinished edits first, without losing them: five unfinished files are in the worktree); a verifier checks that this was done. (2) Block numbers moved: the 14 first machines 472-485, the factory's 33 kinds 563-595, the socket 596, new blocks only after it (597-605 belong to ways0). hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files. (3) design/dark.md: a finding whose only ground was the old no gore / no lasting harm / no skulls is void: strike it, do not repair it. Everything its section 2 lists under Never stands. (4) Test runs the pause cut off are no results: run them again. (5) Run suites that do not depend on each other at the same time, each through hrun, which queues them safely; leave none of the checks out; keep your own probe scripts to about a minute unless a reliable answer needs longer."
+   "extra": "Dec 24 (replaces older notes on the same points): read /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/continue_message.txt first. (1) Builder or repairer: before you go on, merge the newest preview: git fetch origin claude/bold-tesla-5qkxg2-wip/factory-next && git merge --no-edit FETCH_HEAD (signed, never rebased, never forced; first commit or set aside unfinished edits without losing them). A verifier checks that this was done and judges the package's own changes, not what the merge brought. (2) The world is 192 blocks high (chunk.H). Blocks: 14 first machines 472-485, the 33 kinds 563-595, socket 596, main's own 597-992, transport stubs 993-1001, new ones only from 1002 at the end of the table. hollow.takeable refuses whoever is not dressed. Suites that copy web/js take weapons, android and kit along. Never touch, name or build on the owner's own Breeder files. (3) design/dark.md: findings whose only ground was the old no gore / no lasting harm / no skulls are void; its Never list stands in full. (4) Test runs that were cut off are no results: run them again. (5) One check, one repair, done: nobody verifies after the repair, so the repairer re-runs every acceptance suite on the final merged head and reports each result honestly, a red one included. (6) Run independent suites at the same time through hrun; leave none out; keep own probes to about a minute unless a reliable answer needs longer."
   }
  },
  "id": "wp21b",
@@ -25,7 +25,7 @@
  ],
  "post": false,
  "branch": "fp/wp21b",
- "head": "67c62903ebc176cc546adcbe022c98834b892657",
- "uncommitted": 0,
- "as_of": "2026-12-24T23:49Z"
+ "head": "fa729ee51b04ac13380273af88a6bdb375cb23f3",
+ "uncommitted": 2,
+ "as_of": "2026-12-25T00:02Z"
 }

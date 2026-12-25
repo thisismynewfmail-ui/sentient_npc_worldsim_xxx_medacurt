@@ -9,3 +9,8 @@ wp21a p09_memory_goal rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpa
 wp21a test_hollow_controls_fuzz rc=1 112s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234221_25427_test_hollow_controls_fuzz.log
 wp21a test_hollow_controls_fuzz rc=0 130s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234413_26760_test_hollow_controls_fuzz.log
 wp21a test_hollow_controls_fuzz rc=1 132s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234623_29064_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=1 146s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/234835_31095_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=1 142s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235102_1542_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 138s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235324_4021_test_hollow_controls_fuzz.log
+wp21a test_hollow_controls_fuzz rc=0 44s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21a/logs/235542_7308_test_hollow_controls_fuzz.log
+ALLDONE
