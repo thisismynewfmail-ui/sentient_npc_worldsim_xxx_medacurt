@@ -40,3 +40,8 @@ for (const w of FILE.ways) {
 }
 
 fs.writeFileSync(P + 'arms_' + process.argv[2] + '.json', JSON.stringify(pts));
+for (const p of pts) if (/loom:1$|orrery:3/.test(p.dev)) { const r = p.rec, q = (i) => r[i]; console.log(p.dev, 'rest: root', q(0), 'elbow', q(8), 'wrist', q(17), 'tip', q(26)); }
+{ const p = pts.find((q) => q.dev === 'loom:1'), n = p.rec.length / 27; let el = 0, ti = 0, dz = 0, dt = 0; const seq = []; for (let i = 0; i < n; i++) { const e = p.rec[i * 27 + 8], t = p.rec[i * 27 + 26], inw = (q) => q[2] < -19 && q[1] < -29; if (inw(e)) { el++; dz = Math.max(dz, -19 - e[2]); } if (inw(t)) { ti++; dt = Math.max(dt, -19 - t[2]); } if (i % 10 === 0 && i < 260) seq.push(e.join('/') + ' ' + t.join('/')); }
+  console.log('LOOM elbow in the wall', el, 'of', n, 'steps, up to', dz.toFixed(2), 'm deep; claw in the wall', ti, 'up to', dt.toFixed(2)); console.log(seq.join('\n')); }
+{ const p = pts.find((q) => q.dev === 'orrery:3'), n = p.rec.length / 27; let c = {}, bad = 0; for (let i = 0; i < n; i++) { let h = false; for (let j = 0; j < 27; j++) { const q = p.rec[i * 27 + j], x = Math.floor(q[0]), y = Math.floor(q[1]); if (x === 66 && (y === -20 || y === -21)) h = true; } if (h) bad++; }
+  console.log('ORRERY steps with a link in the catwalk (deck y -21, rail y -20 at x 66)', bad, 'of', n, 'rest elbow', p.rec[8], 'tip', p.rec[26]); }

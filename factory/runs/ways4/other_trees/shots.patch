@@ -1,4 +1,4 @@
-# worktree shots on 03155e8a319b64b39b61f6b3ea107fed8f8516fd
+# worktree shots on d2cf1dbc90d70acc641f17a07242edad1508c681
 diff --git a/tools/hollow_devices_gallery.mjs b/tools/hollow_devices_gallery.mjs
 index 0edb8d30..3eeff08f 100644
 --- a/tools/hollow_devices_gallery.mjs
@@ -13,7 +13,7 @@ index 0edb8d30..3eeff08f 100644
    const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
    const chunks = new Map();
 diff --git a/web/js/hollow/kind_orchard.js b/web/js/hollow/kind_orchard.js
-index 4fb64466..79b85c0b 100644
+index 75ae0ee8..80e0f65f 100644
 --- a/web/js/hollow/kind_orchard.js
 +++ b/web/js/hollow/kind_orchard.js
 @@ -302,7 +302,7 @@ const KIND = {
@@ -21,7 +21,7 @@ index 4fb64466..79b85c0b 100644
    reads: ['dr', 'fr', 'tx', 'warm', 'ln', 'up', 'po'],
    budget: { draws: 14, drawsFar: 4, tris: 30000 },
 -  view: [2.6, 9.0, 0.06, 0.55, 1.9], detail: [-0.95, 1.5, 1.0, 2.9, 0.5, 0.05], cam: [9.5, 3.2, -0.12],
-+  view: [0.7, 5.2, 0.1, 0.55, 1.6], detail: [0, 0.7, 0, 4.4, 0.25, 0.0], cam: [9.5, 3.2, -0.12],
++  view: [0.9, 3.4, 0.35, 0.9, 2.4], detail: [1.7, 0.95, -0.6, 1.5, 0.35, 2.6], cam: [9.5, 3.2, -0.12],
    beacons: GROW.map((g, k) => { const p = at(k, FX, g[3] - 0.18, FZ); return [p[0], p[1], p[2], 0.55, '#e8a040', (d) => (0.25 + 0.6 * c01(d.st.fr)) * d.glowK]; }),
    pick: [[-0.5, 0, -0.5, 0.5, 4.2, 0.5], [-0.62, 0, 2.9, 0.45, 1.15, 3.45], ...SEATS.map((s) => [s[0] - 0.5, 0, s[2] - 0.5, s[0] + 0.5, 1.25, s[2] + 0.5])],
    // (for the loading arms: gel and salt go into the cup from above; the full flasks hang in the rack)

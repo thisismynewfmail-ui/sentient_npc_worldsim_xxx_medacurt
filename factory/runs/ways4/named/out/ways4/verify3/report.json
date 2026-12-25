@@ -1,0 +1,302 @@
+{
+ "views": {
+  "hall": {
+   "draws": 8,
+   "tris": 51480,
+   "ms50": 0,
+   "ms95": 0.2,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    143,
+    13,
+    26,
+    20,
+    80
+   ]
+  },
+  "rope_far": {
+   "draws": 8,
+   "tris": 50062,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    172,
+    6,
+    28,
+    19,
+    76
+   ]
+  },
+  "rope_near": {
+   "draws": 8,
+   "tris": 48802,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    207,
+    10,
+    26,
+    6,
+    42
+   ]
+  },
+  "rope_tip": {
+   "draws": 7,
+   "tris": 38570,
+   "ms50": 0.1,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    95,
+    0,
+    12,
+    3,
+    9
+   ]
+  },
+  "screws_near": {
+   "draws": 6,
+   "tris": 43002,
+   "ms50": 0.1,
+   "ms95": 0.2,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    272,
+    0,
+    8,
+    3,
+    28
+   ]
+  },
+  "screws_far": {
+   "draws": 7,
+   "tris": 50902,
+   "ms50": 0.1,
+   "ms95": 0.2,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    364,
+    1,
+    18,
+    9,
+    50
+   ]
+  },
+  "belt_near": {
+   "draws": 7,
+   "tris": 43750,
+   "ms50": 0.1,
+   "ms95": 0.2,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    198,
+    0,
+    15,
+    9,
+    29
+   ]
+  },
+  "belt_under": {
+   "draws": 7,
+   "tris": 45258,
+   "ms50": 0.1,
+   "ms95": 0.2,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    289,
+    0,
+    11,
+    5,
+    36
+   ]
+  },
+  "post_near": {
+   "draws": 7,
+   "tris": 32886,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    6,
+    0,
+    2,
+    2,
+    4
+   ]
+  },
+  "arm_close": {
+   "draws": 8,
+   "tris": 39596,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    54,
+    13,
+    10,
+    3,
+    11
+   ]
+  },
+  "hand_close": {
+   "draws": 8,
+   "tris": 37336,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    47,
+    9,
+    5,
+    5,
+    3
+   ]
+  },
+  "arm_high": {
+   "draws": 8,
+   "tris": 43186,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    85,
+    14,
+    13,
+    9,
+    8
+   ]
+  },
+  "hatch": {
+   "draws": 7,
+   "tris": 33578,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    15,
+    0,
+    3,
+    4,
+    6
+   ]
+  },
+  "pack": {
+   "draws": 5,
+   "tris": 32418,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    0,
+    0,
+    1,
+    3,
+    0
+   ]
+  },
+  "pump": {
+   "draws": 7,
+   "tris": 39874,
+   "ms50": 0,
+   "ms95": 0.1,
+   "errors": [],
+   "arms": 2,
+   "n": [
+    117,
+    0,
+    13,
+    11,
+    14
+   ]
+  }
+ },
+ "strips": {
+  "arm_orrery": {
+   "k": 18,
+   "state": {
+    "a": "claw",
+    "leg": 5,
+    "jobs": 0,
+    "got": true,
+    "off": -0.40188480541837635,
+    "G": 68.41238898038469
+   }
+  },
+  "arm_loom": {
+   "k": 7,
+   "state": {
+    "none": true,
+    "dev": true
+   }
+  },
+  "arm_spinneret": {
+   "k": 38,
+   "state": {
+    "a": "hook",
+    "leg": 4,
+    "jobs": 0,
+    "got": true,
+    "off": -0.048571504256187836,
+    "G": 54.81238898038469
+   }
+  },
+  "arm_palate": {
+   "k": 25,
+   "state": {
+    "none": true,
+    "dev": true
+   }
+  }
+ },
+ "setup": {
+  "kinds": [
+   false,
+   false,
+   false,
+   false
+  ],
+  "arms": [
+   {
+    "a": "claw",
+    "leg": -1,
+    "jobs": 0,
+    "got": false,
+    "off": 3.7369387863215877,
+    "G": 68.41238898038469
+   },
+   {
+    "none": true,
+    "dev": true
+   },
+   {
+    "a": "hook",
+    "leg": -1,
+    "jobs": 0,
+    "got": false,
+    "off": 3.961488592258867,
+    "G": 54.81238898038469
+   },
+   {
+    "none": true,
+    "dev": true
+   }
+  ]
+ },
+ "errors": []
+}
