@@ -62,6 +62,7 @@ class AndroidManager:
         self.towns = {}                       # town id -> {"n": how many, "t": when}
         self.open = None                      # the android window open at the player: {"id", "t"}
         self.timer, self.t2 = TURNS.start(0.75), TURNS.start(0.2)       # (core/turns.py: not in the step the people are seen to in)
+        self.job, self.few = None, False                                # (of the rounds: one that takes several steps, and whether there are any to share it out among)
         self.rounds = []             # what is due of the things seen to every second
         self.box_t = {}
         self.counts = {"picked": 0, "kicked": 0, "mounted": 0, "fitted": 0, "taken": 0}
@@ -1043,15 +1044,22 @@ class AndroidManager:
             errors.report("androids: carried and kicked")
         if self.timer >= 1.0:
             self.timer = 0.0
-            self.rounds += [("where every head is", lambda: self.reconcile(self.now())), ("bringing androids into the world", self._activate),
+            self.rounds += [("where every head is", lambda: self.reconcile(self.now())), ("bringing androids into the world", self._activate_steps),
                             ("a town's androids", self._people_towns), ("bins", self._bins_step), ("what runs out of them", lambda: self._drip(self.now()))]
-        while self.rounds:
-            what, fn = self.rounds.pop(0)
+        self.few = TURNS.few(dt)
+        while self.job or self.rounds:
+            what, fn = self.job or self.rounds.pop(0)
             try:
-                fn()
+                if self.job is None:
+                    fn = fn()
+                if fn is not None and hasattr(fn, "__next__"):               # (one that takes several steps)
+                    self.job = (what, fn)
+                    if next(fn, self) is self:
+                        self.job = None
             except Exception:
+                self.job = None
                 errors.report("androids: " + what)
-            if TURNS.few(dt):
+            if self.few:
                 break                                                        # (one of them a step)
         if self.t2 >= 0.5:
             self.t2 = 0.0
@@ -1076,6 +1084,13 @@ class AndroidManager:
                 self.s.stains._put(ST.DROPS, n.pos[0] + math.sin(a) * 0.18, n.pos[1], n.pos[2] + math.cos(a) * 0.18, now, ST.COOLANT, n.id, ml=2.0 + 5.0 * n.body.leak, r=0.12 + 0.05 * n.body.leak, a=a)
 
     def _activate(self):
+        few, self.few = self.few, False
+        for _ in self._activate_steps():
+            pass
+        self.few = few
+
+    def _activate_steps(self):
+        """Who has come near enough to be there: into the world with them.  (yield: here the rest may wait for the next step.)"""
         p, mgr = self.s.player, self.mgr
         near, whole, things, lined = [], 0, 0, 0
         for n in mgr.active.values():
@@ -1087,7 +1102,9 @@ class AndroidManager:
                 else:
                     whole += 1
         px, pz, index, active = p.pos[0], p.pos[2], mgr.index, mgr.active
-        for aid in self.ids:
+        for k, aid in enumerate(list(self.ids), 1):
+            if self.few and k % 900 == 0:
+                yield
             sm = index.get(aid)
             pos = sm.get("pos") if sm is not None else None
             if not pos or not -WAKE_R < pos[0] - px < WAKE_R:         # (thousands of them in the world, a few dozen of them here)
@@ -1098,7 +1115,14 @@ class AndroidManager:
             if d < WAKE_R:
                 near.append((d, aid, bool(sm.get("thing"))))
         near.sort()
+        brought = 0
         for d, aid, th in near:
+            if self.few and (brought >= 2 or aid in active or aid not in index):
+                if brought >= 2:
+                    brought = 0
+                    yield
+                if aid in active or aid not in index:
+                    continue
             line = (mgr.index[aid] or {}).get("inp")
             if line:
                 if lined >= self.plants.MAX_AWAKE or d > 46.0:
@@ -1112,6 +1136,7 @@ class AndroidManager:
             if (mgr.index[aid] or {}).get("beat"):
                 at = self._on_its_round(aid)
             if self.bring(aid, at=at) is not None:
+                brought += 1
                 if line:
                     lined += 1
                 elif th:

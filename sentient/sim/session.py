@@ -11,6 +11,7 @@ import time
 import traceback
 from ..persist import writer
 from ..core import errors
+from ..core import turns as TURNS
 import zlib
 
 from .. import VERSION
@@ -33,7 +34,8 @@ from .entities import EntityManager
 
 TICK = 0.05
 GC_SOON, GC_LATE = 3000, 60000   # objects made since the last collection: seen to between ticks from here on; at once, in the middle of one (Session._gc_spare)
-GC_EVERY = 900.0                 # seconds between two settlings where no autosave brings one
+GC_EVERY = 900.0                 # seconds between two settlings, at a moment when nobody sees it: a word with somebody, asleep, nobody there (Session._settle_now)
+GC_LONG = 7200.0                 # ... and between two if there never is one (what is found is next to nothing: a few hundred things a minute)
 GC_USUAL = gc.get_threshold()
 b = B.bid
 
@@ -135,6 +137,18 @@ def load_session(app, save_dir, progress):
 
 
 # ---------------------------------------------------------------------------
+def _fine_clock():
+    """On Windows a short sleep lasts until the next beat of the system's timer, sixty-four a second, unless somebody asks for a finer one: the steps of the
+    game came a little early and a little late by turns.  (Python 3.11 and later ask by themselves.)"""
+    if os.name == "nt" and not _fine_clock.__dict__.get("on"):
+        _fine_clock.on = True
+        try:
+            import ctypes
+            ctypes.WinDLL("winmm").timeBeginPeriod(1)
+        except Exception:
+            pass
+
+
 class Session:
     def __init__(self, app, save_dir, meta, wm, hist, fresh):
         self.app = app
@@ -165,6 +179,7 @@ class Session:
         self.perf = {"tick_ms": 0.0, "ticks": 0}
         self.last_save = time.time()
         self._gc_t = time.time()      # when everything was last collected (_gc_settle)
+        self.saving = None            # an autosave going on (_autosave)
         self.subsystems = []          # objects with step(dt) / to_json / etc. registered by later modules
         self.chunk_hooks = []         # callables(chunk) run in the game thread when chunks arrive
         self._chunk_q = queue.Queue()
@@ -369,8 +384,57 @@ class Session:
 
     def _save_locked(self):
         tr = getattr(self, "travel", None)
+        if self.saving is not None:            # (an autosave half done: this is the whole of it, and later)
+            self.saving.close()
+            self.saving = None
         if tr is not None and tr.job is not None:
             tr.finish_now()                    # a save on the road: arrive first, so nothing is saved half-way there
+        self._save_head()
+        for sub in self.subsystems:
+            if hasattr(sub, "save"):
+                try:
+                    sub.save()
+                except Exception:
+                    errors.report("saving " + type(sub).__name__)
+        n = self.world.save()
+        self.last_save = time.time()
+        return n
+
+    def _autosave(self):
+        """The world written down while it goes on: a few milliseconds of it a step, for a second or two, and only when all of it is there does it go
+        to the disk (writer.hold).  In one go it stood everybody still for a third of a second - and as long again for the collecting after it."""
+        writer.hold()
+        try:
+            for sub in self.subsystems:
+                try:
+                    if hasattr(sub, "save_steps"):
+                        yield from sub.save_steps()
+                    elif hasattr(sub, "save"):
+                        sub.save()
+                except Exception:
+                    errors.report("saving " + type(sub).__name__)
+                yield
+            yield from self.world.save_steps()
+            self._save_head()
+        finally:
+            writer.let_go()
+        self.last_save = time.time()
+
+    def _save_on(self, all_of_it=False):
+        """The next part of the autosave that is going on."""
+        while self.saving is not None:
+            try:
+                next(self.saving)
+            except StopIteration:
+                self.saving = None
+                self.notify("system", "World saved")
+            except Exception:
+                self.saving = None
+                errors.report("the autosave")
+            if not all_of_it:
+                break
+
+    def _save_head(self):
         self.meta["last_played"] = time.time()
         self.meta["clock"] = self.clock.to_json()
         self.meta["day"] = self.clock.day
@@ -385,21 +449,13 @@ class Session:
         if text != self.__dict__.get("_hist_saved"):
             writer.write_bytes(os.path.join(self.dir, "history.json"), text)
             self._hist_saved = text
-        for sub in self.subsystems:
-            if hasattr(sub, "save"):
-                try:
-                    sub.save()
-                except Exception:
-                    errors.report("saving " + type(sub).__name__)
-        n = self.world.save()
-        self.last_save = time.time()
-        return n
 
     # ------------------------------------------------------------------ loop
     def start(self):
         if self.running:
             return
         self.running = True
+        _fine_clock()
         self.thread = threading.Thread(target=self._loop, name="game", daemon=True)
         self.thread.start()
 
@@ -447,13 +503,20 @@ class Session:
         """Python's full garbage collection walks every object the game holds (the world, its towns, the people:
         about 170,000 in a big town) and stops the game thread for 50-80 ms - more on a slower machine - at a moment
         of its own choosing, every 20 s or so: a missed snapshot or two, and everyone on screen freezes and then jumps.
-        Instead, the full collection is run at moments where a pause goes unnoticed (the world just loaded, an
-        autosave), and what is left is frozen out of the collector's way (gc.freeze); the collections in between only
-        walk what was made since, a few ms.  Everything is still freed when nothing refers to it any more."""
+        Instead, the full collection is run at moments where a pause goes unnoticed (the world just loaded, a word with
+        somebody, asleep: _settle_now), and what is left is frozen out of the collector's way (gc.freeze); the collections
+        in between only walk what was made since, a few ms.  Everything is still freed when nothing refers to it any more."""
         gc.unfreeze()
         gc.collect()
         gc.freeze()
         gc.set_threshold(GC_LATE, 20, 1000000)
+
+    def _settle_now(self):
+        self._gc_t = time.time()
+        try:
+            self._gc_settle()
+        except Exception:
+            errors.report("settling the garbage collector")
 
     @staticmethod
     def _gc_spare():
@@ -518,6 +581,8 @@ class Session:
                 except Exception:
                     errors.report("a chunk hook")
         tr = getattr(self, "travel", None)
+        if self.saving is not None:
+            self._save_on(tr is not None and tr.job is not None)       # (setting out: what is being saved is saved before the hours go by)
         if tr is not None and tr.job is not None:
             # on the road: the world waits while the journey's hours are worked through (sim/travel.py)
             tr.transit_step(dt)
@@ -528,6 +593,8 @@ class Session:
         pl = self.parley
         if pl.on:
             # a word with somebody: nothing else in the world moves until the window is shut (ai/parley.py)
+            if time.time() - self._gc_t > GC_EVERY:
+                self._settle_now()                 # (nobody sees the world hold its breath now)
             try:
                 pl.step(dt)
             except Exception:
@@ -571,30 +638,26 @@ class Session:
         if self.tick_n % 10 == 0:
             self.app.broadcast({"t": "hud", "hud": p.hud(), "clock": self.clock.state(), "weather": self.weather.state(p.pos)})
         if self.tick_n % 200 == 0:
-            self._maintain_chunks()
+            self._maintain_chunks(TURNS.few(dt))
+        elif self.world.leaving:
+            self._maintain_chunks(on=True)
         autosave = self.app.settings.get("gameplay", {}).get("autosave_minutes", 5)
-        if autosave and time.time() - self.last_save > autosave * 60:
-            try:
-                self.save()
-                self.notify("system", "World saved")
-            except Exception:
-                errors.report("the autosave")
-            try:
-                self._gc_settle()              # the save has stopped the game a moment already: collect in the same pause
-            except Exception:
-                errors.report("settling the garbage collector")
-            self._gc_t = time.time()
-        elif time.time() - self._gc_t > GC_EVERY:
-            self._gc_t = time.time()           # (no autosave: once in a long while all the same)
-            self._gc_settle()
+        if autosave and self.saving is None and time.time() - self.last_save > autosave * 60:
+            self.last_save = time.time()
+            self.saving = self._autosave()
+            if not TURNS.few(dt):
+                self._save_on(True)
+        elif time.time() - self._gc_t > (GC_EVERY if p.sleeping or not self.app.clients else GC_LONG):
+            self._settle_now()
 
     def _on_chunk(self, ch):
         self._chunk_q.put(ch)
 
-    def _maintain_chunks(self):
+    def _maintain_chunks(self, few=False, on=False):
         centers = [(int(self.player.pos[0]) >> 4, int(self.player.pos[2]) >> 4)]
         centers += self.npcs.active_chunk_centers()
-        self.world.unload_far(centers, max(10, self.view_distance + 4))
+        w = self.world
+        (w.put_away if on else w.leave_far if few else w.unload_far)(centers, max(10, self.view_distance + 4))
 
     # ------------------------------------------------------------------ protocol
     def on_message(self, conn, msg):

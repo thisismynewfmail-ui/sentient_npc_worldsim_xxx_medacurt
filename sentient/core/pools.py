@@ -8,7 +8,7 @@ has not gone a few seconds later.  The caller never waits.
 
 ``watch_parent()`` is every pool's initializer: a worker waits for work for ever, so when the game was killed, crashed or
 was closed the hard way its workers stayed behind on the machine, several of them each time.  And it has every worker
-``stand_back()``: the game's own steps and the picture come first.
+``stand_back()``: the game's own steps and the picture come first.  (``watch_from_afar()``: a pool whose work can wait.)
 """
 import os
 import sys
@@ -16,21 +16,21 @@ import threading
 import time
 
 
-def stand_back():
-    """In a worker process: take only what time the game and the browser leave.
+def stand_back(by=5):
+    """In a worker process: let the game and the browser go first.
 
     The land ahead, the far-off towns and what goes on in them are worked out here, several processes at once, while
     somebody plays.  As equals they took turns with the game's loop and with the browser whenever the machine had its
-    hands full: every so often a few seconds of stutter, and then it was smooth again."""
+    hands full: every so often a few seconds of stutter, and then it was smooth again.
+    by: 10 for what can wait (what goes on far away: only what time is left over); 5 for what somebody may be walking
+    toward - a little behind the others, never last: a language model that has all the processors to itself must not
+    keep the land from being made (and on Windows, where whoever ranks lower waits until nobody else wants to, not
+    behind them at all)."""
     try:
         if os.name == "nt":
-            import ctypes
-            k = ctypes.WinDLL("kernel32")
-            k.GetCurrentProcess.restype = ctypes.c_void_p
-            k.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
-            k.SetPriorityClass(k.GetCurrentProcess(), 0x4000)        # (below normal)
+            _windows(by >= 10)
         else:
-            os.nice(10)
+            os.nice(by)
     except Exception:
         return
     if sys.platform.startswith("linux"):
@@ -38,14 +38,52 @@ def stand_back():
         try:
             os.setsid()
             with open("/proc/self/autogroup", "w") as f:
-                f.write("10")
+                f.write(str(by))
         except OSError:
             pass
 
 
+def _windows(low):
+    import ctypes
+    k = ctypes.WinDLL("kernel32")
+    k.GetCurrentProcess.restype = ctypes.c_void_p
+    k.SetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    k.SetPriorityClass(k.GetCurrentProcess(), 0x4000 if low else 0x20)        # (below normal; normal)
+
+
+class unhurried:
+    """with unhurried(): a job nobody is waiting for, in a process that also does others (Windows, where a process may go back to
+    its place in the row afterwards; elsewhere it keeps the one it has)."""
+
+    def __enter__(self):
+        self.on = os.name == "nt"
+        if self.on:
+            try:
+                _windows(True)
+            except Exception:
+                self.on = False
+
+    def __exit__(self, *a):
+        if self.on:
+            try:
+                _windows(False)
+            except Exception:
+                pass
+
+
+def watch_from_afar():
+    """watch_parent, for the processes that see to what goes on far away."""
+    stand_back(10)
+    _watch()
+
+
 def watch_parent():
-    """In a worker process: stand back, and go when the game that started it is gone."""
-    stand_back()
+    """In a worker process: a little behind the game, and go when the game that started it is gone."""
+    stand_back(5)
+    _watch()
+
+
+def _watch():
     try:
         import multiprocessing
         from multiprocessing.connection import wait

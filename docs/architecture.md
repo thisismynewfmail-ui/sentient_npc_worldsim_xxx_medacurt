@@ -21,8 +21,8 @@ The loop sleeps to the next 50 ms mark; a slow tick is caught up by the next one
 are dropped), so the game runs slower than real time only when ticks take more than 50 ms on average. Python's full
 garbage collection would stop it for 50-90 ms (more on a slower machine) at a moment of its own choosing, every 20 s or
 so with a big town about: `Session._gc_settle` runs it where a pause goes unnoticed - as the loop starts (the world
-just loaded) and right after each autosave - and freezes what is left (`gc.freeze`), so the collections in between
-walk only what was made since. `stop()` unfreezes.
+just loaded), and once in a while during a word with somebody, asleep or with nobody there (`_settle_now`) - and freezes
+what is left (`gc.freeze`), so the collections in between walk only what was made since. `stop()` unfreezes.
 
 ## The tick (`Session._tick`)
 
@@ -34,7 +34,7 @@ walk only what was made since. `stop()` unfreezes.
    `weather, townreg, economy, npcs, creatures, director, interact, explorers` (see explorers.md) and the rest of
    `_init_subsystems`, the blood on the ground (`stains`, arsenal.md) last.
 4. Broadcast block changes; every 2nd tick an entity snapshot (`ents`, 10 Hz, carries `tick`), every 10th a HUD
-   update; every 200th tick chunk maintenance; autosave when due.
+   update; every 200th tick chunk maintenance; autosave when due, a part of it a tick (`_autosave`, speed.md).
 
 The NPC manager (`sim/npcs.py` `NPCManager.step`) updates every *active* NPC each tick (people within 72 m of
 the player; the rest live on in the coarse background simulation in `sim/background.py`). Path searches share

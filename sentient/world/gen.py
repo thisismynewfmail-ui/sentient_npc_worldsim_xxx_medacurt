@@ -76,4 +76,20 @@ def far(ctx, what, *args):
 
 
 def worker_far(what, *args):
-    return far(_CTX, what, *args)
+    from ..core.pools import unhurried
+    with unhurried():
+        return far(_CTX, what, *args)
+
+
+def worker_survey(z0, z1):
+    """What the steps between the cells of the land in rows z0 .. z1 cost whoever plans a long way (ai/routes.py LandMap.survey)."""
+    from ..ai import routes
+    from ..core.pools import unhurried
+    with unhurried():
+        return routes.landmap(_CTX.wm).survey(z0, z1)
+
+
+def worker_look(way):
+    """What the land is like along a way somebody means to go (ai/routes.py LandMap.look_over)."""
+    from ..ai import routes
+    return routes.landmap(_CTX.wm).look_over(way)

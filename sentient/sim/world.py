@@ -59,6 +59,7 @@ class World:
         self.towns = towns
         self.chunks = {}
         self.pending = {}
+        self.leaving = []            # chunks one has walked away from, on their way out of memory a few a step (put_away)
         self.made_at = {}            # (cx, cz) -> how far the buildings in it had got when its generator was asked (sites_in)
         self.payload_cache = {}
         self.lock = threading.RLock()
@@ -398,6 +399,18 @@ class World:
             n += self._keep(key, c)
         return n
 
+    def save_steps(self):
+        """save(), a little at a time (Session._autosave)"""
+        with self.lock:
+            keys = list(self.chunks)
+        n = 0
+        for key in keys:
+            c = self.chunks.get(key)
+            if c is not None and self._keep(key, c):       # (one put away meanwhile has been kept then)
+                n += 1
+                if n % 4 == 0:
+                    yield
+
     def _keep(self, key, c):
         """A chunk onto disk, if there is anything new in it.  -> 1 or 0"""
         if not c.touched:
@@ -415,18 +428,25 @@ class World:
         c.kept = held
         return 1
 
+    def _far(self, centers, radius_chunks):
+        with self.lock:
+            return [key for key in self.chunks if not any(abs(key[0] - cx) <= radius_chunks and abs(key[1] - cz) <= radius_chunks for (cx, cz) in centers)]
+
     def unload_far(self, centers, radius_chunks):
         """Drop untouched chunks far from every centre (touched ones are saved first)."""
-        drop = []
-        with self.lock:
-            for key, c in self.chunks.items():
-                far = True
-                for (cx, cz) in centers:
-                    if abs(key[0] - cx) <= radius_chunks and abs(key[1] - cz) <= radius_chunks:
-                        far = False
-                        break
-                if far:
-                    drop.append(key)
+        self.leaving = []
+        return self._put_away(self._far(centers, radius_chunks))
+
+    def leave_far(self, centers, radius_chunks):
+        """The same, a few of them a step (put_away)."""
+        self.leaving = self._far(centers, radius_chunks)
+
+    def put_away(self, centers, radius_chunks, few=4):
+        """... the next few of those, if nobody has come back to them."""
+        some, self.leaving = self.leaving[:few], self.leaving[few:]
+        return self._put_away([key for key in some if not any(abs(key[0] - cx) <= radius_chunks and abs(key[1] - cz) <= radius_chunks for (cx, cz) in centers)])
+
+    def _put_away(self, drop):
         mv = getattr(self, "nav_moves", None)
         for key in drop:
             self.nav_cache.pop(key, None)

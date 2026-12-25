@@ -94,6 +94,48 @@ def main():
         people = [n for n in mgr.active.values() if n.alive and not n.d.get("party")]
         check(len(people) >= 6, "%d people about" % len(people))
 
+        # the autosave (Session._autosave): a part of it a step, nothing of it on the disk before all of it is there, and then the same files as a save in one go
+        def files():
+            out = {}
+            for r, _, fs in os.walk(s.dir):
+                for f in fs:
+                    with open(os.path.join(r, f), "rb") as fh:
+                        out[os.path.relpath(os.path.join(r, f), s.dir)] = fh.read()
+            return out
+
+        def same(x, y):
+            if x == y:
+                return True
+            try:
+                x, y = json.loads(x), json.loads(y)
+            except (TypeError, ValueError):
+                return False
+            for q in (x, y):
+                if isinstance(q, dict):
+                    q.pop("last_played", None)
+            return x == y
+        writer.flush()
+        before = files()
+        parts, early = 0, None
+        for _ in s._autosave():
+            parts += 1
+            if parts == 12:
+                early = files() == before
+        writer.flush()
+        a_ = files()
+        s.save()
+        writer.flush()
+        b_ = files()
+        off = [k for k in sorted(set(a_) | set(b_)) if not same(a_.get(k), b_.get(k))]
+        check(parts > 20 and early and not off, "an autosave in %d parts writes nothing before it is whole, and then what a save in one go does (%d files; not the same: %s)" % (parts, len(b_), off[:4]))
+        s.last_save -= 1e6
+        app.settings.setdefault("gameplay", {})["autosave_minutes"] = 5
+        k_ = 0
+        while (s.saving is not None or k_ < 3) and k_ < 2000:
+            s._tick(0.05)
+            k_ += 1
+        check(s.saving is None and 20 < k_ < 2000 and time.time() - s.last_save < 60 and writer._held is None, "... and it is made while the world goes on (%d steps)" % k_)
+
         # someone asleep in their own bed
         sleeper = None
         for n in people:

@@ -13,9 +13,22 @@ against the plain one.
 - **Kept answers.** A town's plan is drawn once, in a worker process (`build/city_engine.py kept_plan`, `sim/towns.py planned`); the steps
   out of a cell are remembered until a block changes near them (`ai/nav.py moves_from`, `World.nav_moves`), and so are lines of sight
   (`ai/perception.py _clear`). Whoever changes blocks goes through `World.set`, which is what forgets them.
-- **The collector** runs between steps, never in one (`Session._gc_spare`), and everything once with an autosave.
+- **Long ways** (`ai/routes.py`). Whoever sets out for somewhere far looks through thousands of cells of the land, and over country nobody had looked
+  at yet that was a second in one step, with everybody in the world standing still for it. What a step from any cell to the next costs is now
+  surveyed ahead of time by the processes that make the land (`Survey`, `LandMap.survey`), the search goes a little at a time while the party still
+  packs, and what the land is like along the way that comes of it is looked up by such a process too (`Explorers._known`, `_look_ahead`). The same
+  ways come of it, to the last digit.
+- **A town's architects take a draft a step** (`ai/buildmind3.py design3_steps`, `TownRegistry._draft`), not all six in one.
+- **People and androids come and go a few a step** (`_let_in`, `going`, `AndroidManager._activate_steps`), their records are read by a thread of its
+  own before they are wanted (`NPCManager._fetch`), and land one has left goes out of memory a few pieces a step (`World.put_away`).
+- **The autosave is made while the world goes on** (`Session._autosave`): a few milliseconds of it a step for two seconds or so (`save_steps` of
+  whoever has much to say), held back until all of it is there (`writer.hold`), and then written by the writer's thread. "Save & quit" and
+  the save command are made in one go, as ever, and the files are the same.
+- **The collector** runs between steps, never in one (`Session._gc_spare`), and over everything only when nobody can see it (`_settle_now`: a word with
+  somebody, asleep, nobody there). It finds next to nothing: what the game drops is freed at once.
 - **Workers stand back** (`core/pools.py stand_back`): the land ahead, the far-off towns and what goes on in them are worked out in processes of
-  their own while somebody plays, and take only what time the game's loop and the browser leave. Every pool's initializer sees to it.
+  their own while somebody plays. What goes on far away takes only what time the game's loop and the browser leave; what makes the land stands a
+  little behind them (it must not wait for a language model that keeps every processor busy). Every pool's initializer sees to it.
 
 ## In the browser
 

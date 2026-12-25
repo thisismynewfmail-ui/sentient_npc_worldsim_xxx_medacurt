@@ -31,6 +31,7 @@ _data = {}            # path -> bytes waiting to be written
 _order = []           # paths in queue order
 _busy = 0             # writes in progress (taken from the queue, not yet replaced)
 _thread = None
+_held = None          # path -> bytes: a save that is being put together a little at a time (hold); none of it goes to the disk before all of it is there
 
 
 _warned = set()
@@ -61,6 +62,10 @@ def write_bytes(path, data, sync=False):
         return
     global _thread
     with _lock:
+        if _held is not None:
+            _held.pop(path, None)
+            _held[path] = data
+            return
         if path not in _data:
             _order.append(path)
         _data[path] = data
@@ -74,19 +79,40 @@ def write_json(path, obj, sync=False):
     write_bytes(path, dumps(obj), sync)
 
 
+def hold():
+    """From now on whatever is written waits here, all of it, until let_go(): the autosave is put together over a second or two while the
+    game goes on (Session._autosave), and if the machine goes down in the middle the last whole save is still the one on the disk."""
+    global _held
+    with _lock:
+        if _held is None:
+            _held = {}
+
+
+def let_go():
+    global _held
+    with _lock:
+        held, _held = _held, None
+    for path, data in (held or {}).items():
+        write_bytes(path, data)
+
+
 def pending(path):
     """Bytes queued for path that are not on disk yet (or None)."""
     with _lock:
+        if _held is not None and path in _held:
+            return _held[path]
         return _data.get(path)
 
 
 def busy():
     with _lock:
-        return bool(_data) or _busy > 0
+        return bool(_data) or _busy > 0 or bool(_held)
 
 
 def flush(timeout=60.0):
     """Wait until every queued write is on disk."""
+    if _held is not None:
+        let_go()
     with _lock:
         _lock.wait_for(lambda: not _data and _busy == 0, timeout=timeout)
 
