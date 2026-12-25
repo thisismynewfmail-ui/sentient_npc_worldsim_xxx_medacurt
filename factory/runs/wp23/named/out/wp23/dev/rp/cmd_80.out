@@ -1,0 +1,346 @@
+ok   D1 a captive for deck 1
+    0.0 ('h1:cradle:1', None, '{}', None, None) her [718, 41, 1538] ah None tether None | by dist None sp False
+    0.8 ('h1:cradle:1', 'n3477', "{'n3477': ('n3463', 1074.9999999997158)}", 'hollow_order', 'fetch') her [718, 41, 1538] ah None tether None | by dist [684.6, 41.0, 1580.4] sp True
+    2.8 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [724, 41, 1544] ah None tether None | by dist [687.2, 41.0, 1577.8] sp True
+    3.3 ('h1:cradle:1', None, '{}', None, None) her [724, 41, 1545] ah None tether None | by dist None sp False
+    6.8 ('h1:cradle:1', None, "{'n3476': ('n3463', 1080.9999999997103)}", None, None) her [718, 41, 1535] ah None tether None | by dist None sp False
+    7.1 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1080.9999999997103)}", 'hollow_order', 'fetch') her [717, 41, 1534] ah None tether None | by dist [693.4, 41.0, 1574.1] sp True
+    8.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1534] ah None tether None | by dist [694.5, 41.0, 1570.9] sp True
+    9.1 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1534] ah None tether None | by dist None sp False
+   10.1 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1534] ah None tether None | by dist None sp False
+   10.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1084.9999999997067)}", 'hollow_order', 'fetch') her [717, 41, 1534] ah None tether None | by dist [698.0, 41.0, 1569.5] sp True
+   12.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [699.8, 41.0, 1566.4] sp True
+   13.6 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1531] ah None tether None | by dist None sp False
+   14.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1088.999999999703)}", 'hollow_order', 'fetch') her [717, 41, 1530] ah None tether None | by dist [701.2, 41.0, 1562.9] sp True
+   16.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [703.7, 41.0, 1560.5] sp True
+   17.1 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   18.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1092.9999999996994)}", 'hollow_order', 'fetch') her [721, 41, 1537] ah None tether None | by dist [704.2, 41.0, 1560.5] sp True
+   20.1 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1092.9999999996994)}", 'hollow_order', 'fetch') her [724, 41, 1540] ah None tether None | by dist [706.4, 41.0, 1561.4] sp True
+   20.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [724, 41, 1542] ah None tether None | by dist [707.8, 41.0, 1561.9] sp True
+   23.6 ('h1:cradle:1', None, '{}', None, None) her [726, 45, 1542] ah None tether None | by dist None sp False
+   24.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1098.999999999694)}", 'hollow_order', 'fetch') her [726, 47, 1537] ah None tether None | by dist [711.0, 41.0, 1562.7] sp True
+   26.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1531] ah None tether None | by dist [714.7, 42.5, 1563.5] sp True
+   27.6 ('h1:cradle:1', None, '{}', None, None) her [726, 47, 1529] ah None tether None | by dist None sp False
+   28.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1102.9999999996903)}", 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [713.5, 41.0, 1563.5] sp True
+   30.1 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1102.9999999996903)}", 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [716.1, 43.5, 1563.5] sp True
+   30.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [717.6, 45.0, 1563.5] sp True
+   31.1 ('h1:cradle:1', None, '{}', None, None) her [726, 47, 1529] ah None tether None | by dist None sp False
+   32.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1106.9999999996867)}", 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [714.7, 42.4, 1563.5] sp True
+   34.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [718.6, 46.0, 1563.5] sp True
+   35.1 ('h1:cradle:1', None, '{}', None, None) her [726, 47, 1529] ah None tether None | by dist None sp False
+   36.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1110.999999999683)}", 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [715.5, 43.1, 1563.5] sp True
+   38.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [719.6, 47.0, 1563.5] sp True
+   40.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [722.1, 49.5, 1563.5] sp True
+   50.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [717.2, 56.0, 1549.5] sp True
+   52.1 ('h1:cradle:1', None, '{}', None, None) her [726, 47, 1529] ah None tether None | by dist None sp False
+   52.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1126.9999999996685)}", 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [715.0, 56.0, 1549.5] sp True
+   54.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [711.9, 56.0, 1547.9] sp True
+   55.1 ('h1:cradle:1', None, '{}', None, None) her [726, 47, 1529] ah None tether None | by dist None sp False
+   56.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1130.9999999996649)}", 'hollow_order', 'fetch') her [726, 47, 1529] ah None tether None | by dist [711.5, 56.0, 1547.5] sp True
+   58.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [726, 47, 1533] ah None tether None | by dist [709.0, 56.0, 1545.0] sp True
+   59.1 ('h1:cradle:1', None, '{}', None, None) her [726, 47, 1534] ah None tether None | by dist None sp False
+   60.1 ('h1:cradle:1', None, '{}', None, None) her [726, 47, 1538] ah None tether None | by dist None sp False
+   60.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1134.9999999996612)}", 'hollow_order', 'fetch') her [726, 47, 1540] ah None tether None | by dist [708.7, 56.0, 1544.7] sp True
+   62.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [724, 41, 1545] ah None tether None | by dist [706.0, 56.0, 1542.7] sp True
+   63.1 ('h1:cradle:1', None, '{}', None, None) her [723, 41, 1544] ah None tether None | by dist None sp False
+   64.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1138.9999999996576)}", 'hollow_order', 'fetch') her [719, 41, 1540] ah None tether None | by dist [704.7, 56.1, 1543.4] sp True
+   66.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [718, 41, 1536] ah None tether None | by dist [704.5, 56.1, 1540.0] sp True
+   68.1 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   68.3 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [705.5, 56.0, 1539.3] sp True
+   69.6 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   70.1 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   70.3 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [705.5, 56.0, 1540.5] sp True
+   75.6 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1532] ah None tether None | by dist None sp False
+   76.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [705.2, 56.1, 1533.5] sp True
+   78.1 ('h1:cradle:1', None, '{}', None, None) her [717, 41, 1532] ah None tether None | by dist None sp False
+   78.8 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1152.9999999996448)}", 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [705.4, 56.0, 1533.4] sp True
+   80.1 ('h1:cradle:1', 'n3476', "{'n3476': ('n3463', 1152.9999999996448)}", 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [706.9, 56.0, 1532.5] sp True
+   80.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [708.2, 56.0, 1532.5] sp True
+   90.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [712.5, 46.0, 1538.4] sp True
+   94.3 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [717, 41, 1532] ah None tether n3476 | by dist [714.5, 41.0, 1532.8] sp True
+  100.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [714, 44, 1536] ah None tether n3476 | by dist [713.4, 48.0, 1540.7] sp True
+  110.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [710, 53, 1537] ah None tether n3476 | by dist [708.9, 56.0, 1532.6] sp True
+  120.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [706, 56, 1535] ah None tether n3476 | by dist [705.5, 56.0, 1539.2] sp True
+  130.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [706, 56, 1538] ah None tether n3476 | by dist [705.8, 56.0, 1542.6] sp True
+  134.8 ('h1:cradle:1', 'n3476', "{'n3477': ('n3463', 1208.999999999594)}", 'hollow_order', 'lead') her [706, 56, 1540] ah None tether None | by dist [707.0, 56.0, 1543.7] sp True
+  140.1 ('h1:cradle:1', 'n3476', "{'n3477': ('n3463', 1208.999999999594)}", 'hollow_order', 'lead') her [713, 56, 1543] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  148.8 ('h1:cradle:1', 'n3476', "{'n3458': ('n3463', 1222.9999999995812)}", 'hollow_order', 'lead') her [717, 56, 1538] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  150.1 ('h1:cradle:1', 'n3476', "{'n3458': ('n3463', 1222.9999999995812)}", 'hollow_order', 'lead') her [715, 56, 1538] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  160.1 ('h1:cradle:1', 'n3476', "{'n3458': ('n3463', 1222.9999999995812)}", 'hollow_order', 'lead') her [716, 56, 1530] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  162.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [725, 56, 1530] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  170.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [728, 56, 1529] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  180.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [717, 56, 1529] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  190.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [714, 56, 1528] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  200.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [712, 56, 1528] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  210.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [714, 56, 1535] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  220.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [722, 56, 1563] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  230.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [725, 56, 1570] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+  240.1 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'lead') her [727, 56, 1583] ah None tether None | by dist [707.2, 56.0, 1543.4] sp True
+FAIL D1 deck 1 in SHED, 4 of 3 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:1)
+FAIL ... a Keeper (home deck 1) let go of his errand and had her in 94 s (<= 1 game hour)
+FAIL ... she is in a place of recovery after None s (None)
+FAIL ... and her body went no further than 0.635 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 2
+    0.0 ('h1:cradle:1', None, '{}', None, None) her [698, 30, 1510] ah None tether None | by dist None sp False
+   10.1 ('h1:cradle:1', None, '{}', None, None) her [715, 30, 1515] ah None tether None | by dist None sp False
+   20.1 ('h1:cradle:1', None, '{}', None, None) her [719, 30, 1513] ah None tether None | by dist None sp False
+   30.1 ('h1:cradle:1', None, '{}', None, None) her [700, 30, 1524] ah None tether None | by dist None sp False
+   40.1 ('h1:cradle:1', None, '{}', None, None) her [701, 30, 1524] ah None tether None | by dist None sp False
+   50.1 ('h1:cradle:1', None, '{}', None, None) her [689, 30, 1517] ah None tether None | by dist None sp False
+   60.1 ('h1:cradle:1', None, '{}', None, None) her [692, 30, 1510] ah None tether None | by dist None sp False
+   68.8 ('h1:cradle:1', None, "{'n3477': ('n3463', 1392.9999999994266)}", None, None) her [700, 30, 1523] ah None tether None | by dist None sp False
+   70.1 ('h1:cradle:1', None, "{'n3477': ('n3463', 1392.9999999994266)}", None, None) her [700, 30, 1523] ah None tether None | by dist None sp False
+   70.8 ('h1:cradle:1', 'n3477', "{'n3477': ('n3463', 1392.9999999994266)}", 'hollow_order', 'fetch') her [700, 30, 1523] ah None tether None | by dist [683.5, 41.1, 1581.5] sp True
+   72.8 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [700, 30, 1524] ah None tether None | by dist [684.1, 41.1, 1580.9] sp True
+   80.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [699, 30, 1524] ah None tether None | by dist [693.5, 41.0, 1573.2] sp True
+   90.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [705, 30, 1521] ah None tether None | by dist [695.3, 41.0, 1558.3] sp True
+  100.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [718, 30, 1518] ah None tether None | by dist [685.0, 36.0, 1568.4] sp True
+  110.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [722, 30, 1515] ah None tether None | by dist [690.7, 30.0, 1556.7] sp True
+  120.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [722, 30, 1515] ah None tether None | by dist [698.5, 30.0, 1540.4] sp True
+  130.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [722, 30, 1515] ah None tether None | by dist [701.7, 30.0, 1521.3] sp True
+  139.6 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'lead') her [717, 31, 1512] ah None tether n3477 | by dist [716.3, 30.0, 1512.7] sp True
+  140.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'lead') her [716, 31, 1513] ah None tether n3477 | by dist [715.4, 30.0, 1513.4] sp True
+  150.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'lead') her [700, 31, 1525] ah None tether n3477 | by dist [700.4, 30.0, 1525.8] sp True
+  160.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'lead') her [700, 31, 1547] ah None tether n3477 | by dist [700.5, 30.0, 1548.1] sp True
+  170.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'lead') her [701, 31, 1566] ah None tether n3477 | by dist [700.5, 30.0, 1567.5] sp True
+  180.1 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'lead') her [699, 31, 1588] ah None tether n3477 | by dist [698.1, 30.0, 1588.9] sp True
+FAIL D1 deck 2 in SHED, 3 of 3 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:1)
+FAIL ... a Keeper (home deck 1) let go of his errand and had her in 140 s (<= 1 game hour)
+ok   ... she is in a place of recovery after 189 s (cradle)
+FAIL ... and her body went no further than 0.605 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 3
+    0.0 ('h1:cradle:1', None, '{}', None, None) her [710, 19, 1597] ah None tether None | by dist None sp False
+    5.8 ('h1:cradle:1', 'n3458', "{'n3458': ('n3463', 1518.999999999312)}", 'hollow_order', 'fetch') her [710, 19, 1597] ah None tether None | by dist [659.5, 30.0, 1576.2] sp True
+    7.8 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [710, 19, 1597] ah None tether None | by dist [658.6, 30.0, 1572.5] sp True
+   10.0 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [710, 19, 1597] ah None tether None | by dist [660.4, 30.0, 1568.6] sp True
+   14.0 ('h1:cradle:1', None, '{}', None, None) her [710, 19, 1597] ah None tether None | by dist None sp False
+   15.8 ('h1:cradle:1', 'n3458', "{'n3458': ('n3463', 1528.9999999993029)}", 'hollow_order', 'fetch') her [709, 19, 1597] ah None tether None | by dist [666.5, 30.0, 1560.2] sp True
+   17.8 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [707, 19, 1597] ah None tether None | by dist [668.7, 30.0, 1557.5] sp True
+   18.3 ('h1:cradle:1', None, '{}', None, None) her [706, 19, 1597] ah None tether None | by dist None sp False
+   19.8 ('h1:cradle:1', 'n3458', "{'n3458': ('n3463', 1532.9999999992992)}", 'hollow_order', 'fetch') her [705, 19, 1596] ah None tether None | by dist [671.9, 30.0, 1557.0] sp True
+   20.0 ('h1:cradle:1', 'n3458', "{'n3458': ('n3463', 1532.9999999992992)}", 'hollow_order', 'fetch') her [705, 19, 1596] ah None tether None | by dist [672.3, 30.0, 1556.6] sp True
+   21.8 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [704, 19, 1595] ah None tether None | by dist [675.9, 30.0, 1556.5] sp True
+   30.0 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [702, 19, 1588] ah None tether None | by dist [684.5, 30.0, 1562.2] sp True
+   34.3 ('h1:cradle:1', None, '{}', None, None) her [703, 19, 1586] ah None tether None | by dist None sp False
+   35.8 ('h1:cradle:1', 'n3458', "{'n3458': ('n3463', 1548.9999999992847)}", 'hollow_order', 'fetch') her [704, 19, 1585] ah None tether None | by dist [685.5, 26.5, 1567.2] sp True
+   37.8 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [706, 19, 1585] ah None tether None | by dist [687.3, 24.0, 1569.3] sp True
+   40.0 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [708, 19, 1584] ah None tether None | by dist [687.5, 20.5, 1564.7] sp True
+   41.5 ('h1:cradle:1', None, '{}', None, None) her [709, 19, 1584] ah None tether None | by dist None sp False
+   41.8 ('h1:cradle:1', None, "{'n3458': ('n3463', 1554.9999999992792)}", None, None) her [709, 19, 1584] ah None tether None | by dist None sp False
+   42.0 ('h1:cradle:1', 'n3458', "{'n3458': ('n3463', 1554.9999999992792)}", 'hollow_order', 'fetch') her [709, 19, 1584] ah None tether None | by dist [688.0, 19.0, 1562.4] sp True
+   43.8 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [711, 19, 1583] ah None tether None | by dist [688.6, 19.0, 1559.1] sp True
+   44.0 ('h1:cradle:1', None, '{}', None, None) her [711, 19, 1583] ah None tether None | by dist None sp False
+   45.8 ('h1:cradle:1', 'n3458', "{'n3458': ('n3463', 1558.9999999992756)}", 'hollow_order', 'fetch') her [712, 19, 1582] ah None tether None | by dist [688.5, 19.0, 1562.4] sp True
+   47.8 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [714, 19, 1581] ah None tether None | by dist [688.6, 19.0, 1558.5] sp True
+   50.0 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [715, 19, 1580] ah None tether None | by dist [692.2, 19.0, 1557.5] sp True
+   60.0 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [722, 19, 1573] ah None tether None | by dist [698.9, 19.0, 1573.8] sp True
+   70.0 ('h1:cradle:1', 'n3458', '{}', 'hollow_order', 'fetch') her [728, 19, 1572] ah None tether None | by dist [711.7, 19.0, 1580.1] sp True
+   74.0 ('h1:cradle:1', None, '{}', None, None) her [730, 19, 1574] ah None tether None | by dist None sp False
+   74.3 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [731, 19, 1574] ah None tether None | by dist [679.0, 56.0, 1554.5] sp True
+   80.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [732, 20, 1578] ah None tether None | by dist [690.7, 56.0, 1554.5] sp True
+   90.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [732, 24, 1583] ah None tether None | by dist [709.9, 56.0, 1555.5] sp True
+  100.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [732, 24, 1585] ah None tether None | by dist [724.5, 54.6, 1558.2] sp True
+  110.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [730, 30, 1577] ah None tether None | by dist [711.5, 41.0, 1560.6] sp True
+  120.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [727, 30, 1569] ah None tether None | by dist [727.9, 41.0, 1551.5] sp True
+  130.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [727, 30, 1560] ah None tether None | by dist [729.4, 41.0, 1570.9] sp True
+  140.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [720, 30, 1558] ah None tether None | by dist [732.5, 31.0, 1578.2] sp True
+  150.0 ('h1:cradle:1', 'n3477', '{}', 'hollow_order', 'fetch') her [710, 30, 1558] ah None tether None | by dist [726.4, 30.0, 1561.7] sp True
+  153.0 ('h1:cradle:1', None, '{}', None, None) her [708, 30, 1558] ah None tether None | by dist None sp False
+  153.3 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [707, 30, 1558] ah None tether None | by dist [684.2, 41.1, 1578.5] sp True
+  160.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [703, 31, 1560] ah None tether n3477 | by dist [694.1, 41.0, 1571.9] sp True
+  170.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [702, 31, 1576] ah None tether n3477 | by dist [694.2, 41.0, 1557.6] sp True
+  180.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [702, 31, 1581] ah None tether n3477 | by dist [685.8, 41.0, 1560.2] sp True
+  190.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [684.5, 41.0, 1563.7] sp True
+  195.8 ('h1:cradle:1', 'n3476', "{'n3458': ('n3463', 1708.9999999991392)}", 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [685.0, 39.0, 1565.7] sp True
+  200.0 ('h1:cradle:1', 'n3476', "{'n3458': ('n3463', 1708.9999999991392)}", 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [685.0, 39.0, 1565.7] sp True
+  209.8 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [685.0, 39.0, 1565.7] sp True
+  210.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [685.0, 39.0, 1565.7] sp True
+  220.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [685.0, 39.0, 1565.7] sp True
+  230.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [685.0, 39.0, 1565.7] sp True
+  240.0 ('h1:cradle:1', 'n3476', '{}', 'hollow_order', 'fetch') her [701, 30, 1585] ah None tether None | by dist [685.0, 39.0, 1565.7] sp True
+FAIL D1 deck 3 in SHED, 3 of 3 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:1)
+FAIL ... a Keeper (home deck 1) let go of his errand and had her in 158 s (<= 1 game hour)
+FAIL ... she is in a place of recovery after None s (None)
+FAIL ... and her body went no further than 0.635 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 1
+    0.0 ('h1:cradle:2', None, '{}', None, None) her [719, 41, 1539] ah None tether None | by dist None sp False
+    6.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1892.9999999989718)}", 'hollow_order', 'fetch') her [719, 41, 1539] ah None tether None | by dist [691.3, 41.0, 1576.3] sp True
+    8.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [719, 41, 1539] ah None tether None | by dist [693.5, 41.0, 1573.2] sp True
+   10.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [719, 41, 1540] ah None tether None | by dist [695.6, 41.0, 1570.3] sp True
+   20.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1534] ah None tether None | by dist [708.7, 41.0, 1562.4] sp True
+   20.5 ('h1:cradle:2', None, '{}', None, None) her [717, 41, 1534] ah None tether None | by dist None sp False
+   22.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1908.9999999989573)}", 'hollow_order', 'fetch') her [717, 41, 1534] ah None tether None | by dist [711.8, 41.0, 1563.4] sp True
+   24.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [715.8, 43.5, 1563.5] sp True
+   25.3 ('h1:cradle:2', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   26.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1912.9999999989536)}", 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [719.6, 47.0, 1563.5] sp True
+   28.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [723.3, 50.0, 1562.7] sp True
+   28.3 ('h1:cradle:2', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   30.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1916.99999999895)}", 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [723.5, 53.5, 1559.3] sp True
+   31.0 ('h1:cradle:2', None, "{'n3477': ('n3463', 1916.99999999895)}", None, None) her [717, 41, 1532] ah None tether None | by dist None sp False
+   31.3 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1916.99999999895)}", 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [723.5, 55.0, 1557.4] sp True
+   32.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [724.1, 56.1, 1556.0] sp True
+   32.3 ('h1:cradle:2', None, '{}', None, None) her [717, 41, 1532] ah None tether None | by dist None sp False
+   34.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1920.9999999989464)}", 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [721.6, 56.0, 1553.3] sp True
+   36.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [718.6, 56.0, 1550.6] sp True
+   36.5 ('h1:cradle:2', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   38.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1924.9999999989427)}", 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [715.0, 56.0, 1550.2] sp True
+   40.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [711.9, 56.0, 1547.9] sp True
+   49.8 ('h1:cradle:2', None, '{}', None, None) her [722, 41, 1539] ah None tether None | by dist None sp False
+   50.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1936.9999999989318)}", 'hollow_order', 'fetch') her [722, 41, 1539] ah None tether None | by dist [706.0, 56.0, 1532.5] sp True
+   52.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [720, 41, 1537] ah None tether None | by dist [708.5, 55.8, 1534.1] sp True
+   52.3 ('h1:cradle:2', None, '{}', None, None) her [720, 41, 1537] ah None tether None | by dist None sp False
+   54.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1940.9999999989282)}", 'hollow_order', 'fetch') her [719, 41, 1536] ah None tether None | by dist [706.5, 56.0, 1532.5] sp True
+   56.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [718, 41, 1535] ah None tether None | by dist [708.5, 55.1, 1534.7] sp True
+   60.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [709.9, 48.0, 1541.5] sp True
+   63.0 ('h1:cradle:2', None, '{}', None, None) her [717, 41, 1533] ah None tether None | by dist None sp False
+   64.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1950.999999998919)}", 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [712.5, 48.0, 1540.2] sp True
+   66.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [712.5, 44.0, 1536.2] sp True
+   66.3 ('h1:cradle:2', None, '{}', None, None) her [717, 41, 1532] ah None tether None | by dist None sp False
+   68.0 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 1954.9999999989154)}", 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [712.5, 47.5, 1539.6] sp True
+   70.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [712.5, 43.5, 1535.6] sp True
+   73.0 ('h1:cradle:2', None, '{}', None, None) her [718, 41, 1532] ah None tether None | by dist None sp False
+   73.8 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [718, 41, 1533] ah None tether None | by dist [714.8, 41.0, 1533.2] sp True
+   75.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [716, 42, 1532] ah None tether n3477 | by dist [716.8, 41.0, 1532.6] sp True
+   80.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [714, 49, 1540] ah None tether n3477 | by dist [713.0, 48.0, 1541.1] sp True
+   90.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [706, 57, 1537] ah None tether n3477 | by dist [705.5, 56.0, 1538.3] sp True
+  100.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [719, 57, 1551] ah None tether n3477 | by dist [720.2, 56.0, 1551.2] sp True
+  110.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [718, 46, 1563] ah None tether n3477 | by dist [716.6, 44.5, 1563.5] sp True
+  120.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [698, 42, 1559] ah None tether n3477 | by dist [696.7, 41.0, 1558.7] sp True
+  130.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [684, 37, 1568] ah None tether n3477 | by dist [685.1, 36.0, 1568.5] sp True
+  140.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [692, 31, 1558] ah None tether n3477 | by dist [693.2, 30.0, 1557.5] sp True
+  150.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [698, 31, 1576] ah None tether n3477 | by dist [698.5, 30.0, 1576.6] sp True
+  160.0 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'lead') her [692, 31, 1592] ah None tether n3477 | by dist [690.9, 30.0, 1592.5] sp True
+FAIL D1 deck 1 in SHED, 3 of 2 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:2)
+FAIL ... a Keeper (home deck 1) let go of his errand and had her in 75 s (<= 1 game hour)
+ok   ... she is in a place of recovery after 164 s (cradle)
+FAIL ... and her body went no further than 0.592 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 2
+    0.0 ('h1:cradle:2', None, '{}', None, None) her [698, 30, 1511] ah None tether None | by dist None sp False
+    0.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2050.9999999988418)}", 'hollow_order', 'fetch') her [698, 30, 1511] ah None tether None | by dist [661.5, 30.0, 1587.4] sp True
+    1.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [698, 30, 1511] ah None tether None | by dist [661.5, 30.0, 1585.5] sp True
+    7.3 ('h1:cradle:2', None, '{}', None, None) her [698, 30, 1511] ah None tether None | by dist None sp False
+    7.6 ('h1:cradle:2', None, "{'n3458': ('n3463', 2057.999999998867)}", None, None) her [698, 30, 1511] ah None tether None | by dist None sp False
+    7.8 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2057.999999998867)}", 'hollow_order', 'fetch') her [698, 30, 1511] ah None tether None | by dist [659.5, 30.0, 1574.4] sp True
+    8.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [698, 30, 1511] ah None tether None | by dist [659.0, 30.0, 1573.1] sp True
+   10.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [698, 30, 1511] ah None tether None | by dist [658.8, 30.0, 1570.4] sp True
+   12.6 ('h1:cradle:2', None, '{}', None, None) her [698, 30, 1513] ah None tether None | by dist None sp False
+   13.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2063.999999998889)}", 'hollow_order', 'fetch') her [699, 30, 1514] ah None tether None | by dist [661.0, 30.0, 1567.0] sp True
+   14.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [699, 30, 1515] ah None tether None | by dist [662.4, 30.0, 1565.6] sp True
+   20.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [701, 30, 1517] ah None tether None | by dist [667.9, 30.0, 1557.2] sp True
+   20.3 ('h1:cradle:2', None, '{}', None, None) her [701, 30, 1517] ah None tether None | by dist None sp False
+   20.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2070.9999999989145)}", 'hollow_order', 'fetch') her [701, 30, 1517] ah None tether None | by dist [668.1, 30.0, 1557.2] sp True
+   21.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [700, 30, 1517] ah None tether None | by dist [669.3, 30.0, 1555.7] sp True
+   23.8 ('h1:cradle:2', None, '{}', None, None) her [701, 30, 1516] ah None tether None | by dist None sp False
+   24.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2074.999999998929)}", 'hollow_order', 'fetch') her [701, 30, 1516] ah None tether None | by dist [671.2, 30.0, 1552.5] sp True
+   25.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [702, 30, 1515] ah None tether None | by dist [671.5, 30.0, 1550.6] sp True
+   28.8 ('h1:cradle:2', None, '{}', None, None) her [704, 30, 1512] ah None tether None | by dist None sp False
+   29.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2079.9999999989473)}", 'hollow_order', 'fetch') her [704, 30, 1512] ah None tether None | by dist [672.4, 30.0, 1544.8] sp True
+   30.1 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2079.9999999989473)}", 'hollow_order', 'fetch') her [705, 30, 1512] ah None tether None | by dist [673.0, 30.0, 1544.0] sp True
+   30.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [705, 30, 1512] ah None tether None | by dist [673.4, 30.0, 1543.1] sp True
+   34.6 ('h1:cradle:2', None, '{}', None, None) her [708, 30, 1512] ah None tether None | by dist None sp False
+   35.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2085.999999998969)}", 'hollow_order', 'fetch') her [709, 30, 1512] ah None tether None | by dist [678.4, 30.0, 1537.6] sp True
+   36.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [710, 30, 1512] ah None tether None | by dist [680.0, 30.0, 1536.6] sp True
+   38.3 ('h1:cradle:2', None, '{}', None, None) her [712, 30, 1512] ah None tether None | by dist None sp False
+   38.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2088.99999999898)}", 'hollow_order', 'fetch') her [712, 30, 1512] ah None tether None | by dist [683.4, 30.0, 1536.4] sp True
+   39.6 ('h1:cradle:2', None, '{}', None, None) her [713, 30, 1512] ah None tether None | by dist None sp False
+   40.1 ('h1:cradle:2', None, '{}', None, None) her [713, 30, 1512] ah None tether None | by dist None sp False
+   40.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2090.9999999989873)}", 'hollow_order', 'fetch') her [714, 30, 1512] ah None tether None | by dist [684.3, 30.0, 1535.8] sp True
+   41.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [715, 30, 1512] ah None tether None | by dist [686.2, 30.0, 1535.5] sp True
+   41.8 ('h1:cradle:2', None, '{}', None, None) her [715, 30, 1512] ah None tether None | by dist None sp False
+   42.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2092.9999999989946)}", 'hollow_order', 'fetch') her [716, 30, 1512] ah None tether None | by dist [683.0, 30.0, 1535.5] sp True
+   43.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [717, 30, 1511] ah None tether None | by dist [684.1, 30.0, 1534.0] sp True
+   50.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [721, 30, 1511] ah None tether None | by dist [695.4, 30.0, 1529.5] sp True
+   60.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [720, 30, 1517] ah None tether None | by dist [706.0, 30.0, 1516.0] sp True
+   68.1 ('h1:cradle:2', None, '{}', None, None) her [713, 30, 1515] ah None tether None | by dist None sp False
+   68.3 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [712, 30, 1515] ah None tether None | by dist [709.4, 30.0, 1514.5] sp True
+   69.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [711, 31, 1515] ah None tether n3458 | by dist [709.5, 30.0, 1514.5] sp True
+   70.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [710, 31, 1515] ah None tether n3458 | by dist [709.1, 30.0, 1514.5] sp True
+   80.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [706, 31, 1517] ah None tether n3458 | by dist [705.7, 30.0, 1517.3] sp True
+   90.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  100.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  110.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  120.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  130.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  140.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  150.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  160.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  170.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 30, 1516] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  177.6 ('h1:cradle:2', 'n3458', "{'n3477': ('n3463', 2227.9999999994857)}", 'hollow_order', 'lead') her [704, 30, 1517] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  180.1 ('h1:cradle:2', 'n3458', "{'n3477': ('n3463', 2227.9999999994857)}", 'hollow_order', 'lead') her [710, 30, 1513] ah None tether None | by dist [705.4, 30.0, 1518.0] sp True
+  181.1 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 2227.9999999994857)}", 'hollow_order', 'fetch') her [713, 30, 1513] ah None tether None | by dist [704.1, 56.0, 1554.5] sp True
+  181.6 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [714, 30, 1513] ah None tether None | by dist [704.3, 56.0, 1554.5] sp True
+  182.6 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 2232.999999999504)}", 'hollow_order', 'fetch') her [716, 30, 1511] ah None tether None | by dist [704.9, 56.0, 1554.5] sp True
+  183.6 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [717, 30, 1510] ah None tether None | by dist [706.9, 56.0, 1554.5] sp True
+  184.8 ('h1:cradle:2', None, '{}', None, None) her [715, 30, 1512] ah None tether None | by dist None sp False
+  185.6 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 2235.999999999515)}", 'hollow_order', 'fetch') her [714, 30, 1512] ah None tether None | by dist [708.5, 56.0, 1554.5] sp True
+  186.6 ('h1:cradle:2', None, '{}', None, None) her [713, 30, 1512] ah None tether None | by dist None sp False
+  187.6 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 2237.999999999522)}", 'hollow_order', 'fetch') her [712, 30, 1513] ah None tether None | by dist [708.9, 56.0, 1554.5] sp True
+  188.6 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [711, 30, 1514] ah None tether None | by dist [710.8, 56.0, 1554.5] sp True
+  189.8 ('h1:cradle:2', None, '{}', None, None) her [714, 30, 1514] ah None tether None | by dist None sp False
+  190.1 ('h1:cradle:2', None, '{}', None, None) her [714, 30, 1514] ah None tether None | by dist None sp False
+  190.6 ('h1:cradle:2', 'n3477', "{'n3477': ('n3463', 2240.999999999533)}", 'hollow_order', 'fetch') her [714, 30, 1514] ah None tether None | by dist [711.8, 56.0, 1554.5] sp True
+  191.6 ('h1:cradle:2', 'n3477', '{}', 'hollow_order', 'fetch') her [714, 30, 1514] ah None tether None | by dist [713.8, 56.0, 1554.5] sp True
+  191.8 ('h1:cradle:2', None, '{}', None, None) her [714, 30, 1514] ah None tether None | by dist None sp False
+  192.6 ('h1:cradle:2', 'n3458', '{}', None, None) her [714, 30, 1514] ah None tether None | by dist [705.4, 30.0, 1518.0] sp False
+  192.8 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [714, 30, 1514] ah None tether None | by dist [705.5, 30.0, 1517.9] sp True
+  198.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [714, 30, 1513] ah None tether n3458 | by dist [711.5, 30.0, 1514.2] sp True
+  200.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [713, 30, 1514] ah None tether n3458 | by dist [708.2, 30.0, 1515.0] sp True
+  210.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [701, 30, 1522] ah None tether n3458 | by dist [700.5, 30.0, 1527.0] sp True
+  220.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [700, 30, 1538] ah None tether n3458 | by dist [700.5, 30.0, 1542.8] sp True
+  230.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [703, 30, 1554] ah None tether n3458 | by dist [704.4, 30.0, 1557.5] sp True
+  240.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [701, 30, 1573] ah None tether n3458 | by dist [700.5, 30.0, 1576.3] sp True
+FAIL D1 deck 2 in SHED, 2 of 1 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:2)
+FAIL ... a Keeper (home deck 2) let go of his errand and had her in 69 s (<= 1 game hour)
+FAIL ... she is in a place of recovery after None s (None)
+FAIL ... and her body went no further than 0.635 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 3
+    0.0 ('h1:cradle:2', None, '{}', None, None) her [710, 19, 1596] ah None tether None | by dist None sp False
+    5.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3464', 2305.9999999997694)}", 'hollow_order', 'fetch') her [710, 19, 1596] ah None tether None | by dist [660.5, 30.0, 1579.1] sp True
+    6.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [710, 19, 1596] ah None tether None | by dist [659.6, 30.0, 1577.4] sp True
+   10.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [702, 19, 1588] ah None tether None | by dist [658.7, 30.0, 1570.7] sp True
+   16.3 ('h1:cradle:2', None, '{}', None, None) her [720, 19, 1575] ah None tether None | by dist None sp False
+   16.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3464', 2316.9999999998095)}", 'hollow_order', 'fetch') her [721, 19, 1574] ah None tether None | by dist [666.4, 30.0, 1560.6] sp True
+   17.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [724, 19, 1571] ah None tether None | by dist [667.2, 30.0, 1558.8] sp True
+   19.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3464', 2319.9999999998204)}", 'hollow_order', 'fetch') her [730, 19, 1572] ah None tether None | by dist [670.2, 30.0, 1557.5] sp True
+   20.1 ('h1:cradle:2', 'n3458', "{'n3458': ('n3464', 2319.9999999998204)}", 'hollow_order', 'fetch') her [732, 19, 1574] ah None tether None | by dist [671.2, 30.0, 1557.5] sp True
+   20.6 ('h1:cradle:2', None, '{}', None, None) her [732, 19, 1575] ah None tether None | by dist None sp False
+   21.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3464', 2321.9999999998277)}", 'hollow_order', 'fetch') her [732, 21, 1580] ah None tether None | by dist [672.7, 30.0, 1558.3] sp True
+   22.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [732, 24, 1584] ah None tether None | by dist [674.5, 30.0, 1557.5] sp True
+   30.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [726, 30, 1558] ah None tether None | by dist [689.4, 30.0, 1556.5] sp True
+   33.1 ('h1:cradle:2', None, '{}', None, None) her [714, 30, 1558] ah None tether None | by dist None sp False
+   33.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3464', 2333.9999999998713)}", 'hollow_order', 'fetch') her [712, 30, 1558] ah None tether None | by dist [695.7, 30.0, 1558.7] sp True
+   34.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [708, 30, 1558] ah None tether None | by dist [697.5, 30.0, 1559.5] sp True
+   36.6 ('h1:cradle:2', None, '{}', None, None) her [703, 30, 1559] ah None tether None | by dist None sp False
+   37.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3464', 2337.999999999886)}", 'hollow_order', 'lead') her [701, 30, 1560] ah None tether n3458 | by dist [700.5, 30.0, 1561.3] sp False
+   38.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [701, 30, 1560] ah None tether n3458 | by dist [700.5, 30.0, 1563.3] sp True
+   40.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [701, 30, 1561] ah None tether n3458 | by dist [700.5, 30.0, 1565.8] sp True
+   50.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [701, 30, 1577] ah None tether n3458 | by dist [700.5, 30.0, 1581.7] sp True
+   60.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [695, 30, 1590] ah None tether n3458 | by dist [691.5, 30.0, 1592.5] sp True
+FAIL D1 deck 3 in SHED, 1 of 1 Keepers with somebody on the cord: the floor's order stands (failing:water to h1:cradle:2)
+ok   ... a Keeper (home deck 2) let go of his errand and had her in 38 s (<= 1 game hour)
+ok   ... she is in a place of recovery after 67 s (cradle)
+ok   ... and her body went no further than 0.543 (let out at 0.510; lethal 1.0)
+ok   D1 a captive for deck 1
+    0.0 ('h1:cradle:2', None, '{}', None, None) her [718, 41, 1538] ah None tether None | by dist None sp False
+    5.6 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2373.000000000013)}", 'hollow_order', 'fetch') her [718, 41, 1538] ah None tether None | by dist [659.5, 30.0, 1576.8] sp True
+    6.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [718, 41, 1536] ah None tether None | by dist [659.5, 30.0, 1574.7] sp True
+   10.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [716, 41, 1532] ah None tether None | by dist [660.3, 30.0, 1568.6] sp True
+   17.3 ('h1:cradle:2', None, '{}', None, None) her [716, 41, 1533] ah None tether None | by dist None sp False
+   17.6 ('h1:cradle:2', None, "{'n3458': ('n3463', 2385.000000000057)}", None, None) her [716, 41, 1533] ah None tether None | by dist None sp False
+   17.8 ('h1:cradle:2', 'n3458', "{'n3458': ('n3463', 2385.000000000057)}", 'hollow_order', 'fetch') her [716, 41, 1533] ah None tether None | by dist [669.3, 30.0, 1557.5] sp True
+   18.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [716, 41, 1533] ah None tether None | by dist [670.8, 30.0, 1557.5] sp True
+   20.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [716, 41, 1533] ah None tether None | by dist [673.5, 30.0, 1556.5] sp True
+   30.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [727, 47, 1530] ah None tether None | by dist [688.5, 30.0, 1563.4] sp True
+   40.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [725, 41, 1543] ah None tether None | by dist [686.6, 41.0, 1558.7] sp True
+   50.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [727, 41, 1534] ah None tether None | by dist [705.4, 41.0, 1560.6] sp True
+   60.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [727, 47, 1533] ah None tether None | by dist [723.5, 51.0, 1561.6] sp True
+   70.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [720, 41, 1541] ah None tether None | by dist [714.6, 56.0, 1549.5] sp True
+   80.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [717, 41, 1532] ah None tether None | by dist [705.5, 56.0, 1534.0] sp True
+   90.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'fetch') her [717, 41, 1533] ah None tether None | by dist [712.5, 45.9, 1538.1] sp True
+   93.6 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [717, 41, 1532] ah None tether n3458 | by dist [714.6, 41.0, 1532.8] sp True
+  100.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [713, 48, 1541] ah None tether n3458 | by dist [710.5, 49.5, 1540.1] sp True
+  110.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [706, 56, 1536] ah None tether n3458 | by dist [705.5, 56.0, 1540.1] sp True
+  120.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [717, 56, 1550] ah None tether n3458 | by dist [720.2, 56.0, 1551.2] sp True
+  130.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [722, 50, 1563] ah None tether n3458 | by dist [718.5, 46.4, 1563.5] sp True
+  140.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [707, 41, 1561] ah None tether n3458 | by dist [703.9, 41.0, 1560.5] sp True
+  150.1 ('h1:cradle:2', 'n3458', '{}', 'hollow_order', 'lead') her [689, 41, 1558] ah None tether n3458 | by dist [686.3, 41.0, 1559.7] sp True

@@ -385,3 +385,24 @@ Status log (repair, newest last):
 * ea832c7: F1(6) and D6. 5e301a7: findings 3-7, 9-12, 14 and the standing-move rule. 0893802, 2a5def5: the stand-in
   sections and A12. Mutation run: 106 of 111; 47b2c7c closes the 5; da99dbb makes the floor check merge-safe (the
   merged economy keeps its caps in its device table). Final acceptance as in the table.
+
+## Repair round 2 (after reverdict.md, R1 to R14)
+
+Commits: 56e28b66, 580f3408, 103c1060, 229a4c9d, d311e38e, 4817688d (the agents before), the merges of factory-next
+(0e74cec1; be88ae38, then 3076f61c), 2f65699a (this one). All fourteen findings are real; every one has a check, every guard a mutant.
+
+- R1, R2: every exit's list ends in recovery for what wore her out, rest, holding; all full: a pen on a lit deck, tag or not.
+- R3, R4: taken from KITS (2f68811, 7dcaa31). The case left over in R4 (a frame halted while empty) needs no change: the
+  hive's Wright starts it again unseen after 3 gh and it is used; only the Wright-less stand-in never did.
+- R5: looks ahead past the next decision; a mover kept for each finished session; the move lands at her end.
+- R6, R9: one waiting list for the shift, after the exits, before the needs, every woman read again; a pair goes together.
+- R7: a prio-3 order stands only if it leads to usable care with her place there. R8: "ordered" is not "led out"; the real
+  Heart (dev_inmost.on_free) holds the same rule. R10: the next Heart keeps her prep seat. R11 to R13 as advised. R14: checks.
+- INTEG's note: hivetwin with the generator cut, seeds 5, 1, 7, 23: nothing worse than the twin. WP-28's two lines: done.
+
+**Found in this round:** 4817688d had taken the guard off `dev_cradle.breaks`, which is on fp/wp28 only: every woman
+failed to be read and no decision was made (38 reds in cantor2, more in ground, growth, fuzz, background). Guard back;
+its check now runs with and without WP-28. And `check_answers` called it a fault that no rest kind is live yet (red on
+factory-next since ganglion, murmur and yoke are live): it now judges where the answer really leads.
+
+Not mine: Murmur's exit asks `dev.proc.restless`, which the Cantor cannot see (kspec/murmur.py:23, LESSON 140).

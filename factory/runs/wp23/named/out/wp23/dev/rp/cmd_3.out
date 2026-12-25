@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev/repl.py", line 20, in loop
+    try: exec(compile(open(f).read(), f, "exec"), G)
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp23/dev/rp/cmd_3.py", line 1, in <module>
+    T.w_bells(x, 777)
+    ~~~~~~~~~^^^^^^^^
+  File "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp23/tests/test_hollow_castes2.py", line 1407, in w_bells
+    ds.append(room(x, ("berth", "memory", "echo"), 1, [d["id"] for d in ds], away=None if far is None else ds[far]))
+                                                       ~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+# done 0 s

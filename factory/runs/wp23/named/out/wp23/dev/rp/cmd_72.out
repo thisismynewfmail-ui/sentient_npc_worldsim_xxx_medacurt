@@ -1,0 +1,10 @@
+ok   C4 two places on deck 3 and two on deck 1
+ok   C4 a captive in h1:cocoon:1, stations on decks 3 and 1
+ok   C4 the near Keeper (n3474) brought her to the station, and the capsule left with her: [{'id': 'n3463', 'from': 'h1:cocoon:2', 'to': 'h1:berth:1', 'by': 'n3474', 't': 387.55000000005384, 'ok': True, 'far': 'n3457'}]
+ok   ... only once a Keeper of the far deck was promised to her (n3457, home deck 1)
+ok   ... he met the car with his hand at its hatch, and opened it (('n3457', 72); tend [('tt_tube', 'meet')]; open after 131 s)
+ok   ... took her by his own cord and she is where the order said (h1:echo:1 after 233 s; cords ['n3474', 'n3457'])
+ok   ... never loose on the way (0 looks), and the order is done with (None)
+ok   C4 a capsule that stays at the station: her ride holds for 40 s and is none after a game hour, and the Cantor thinks again (boarded True, order now None)
+ok   ... and a Keeper takes her out of it by the cord (n3476)
+# done 106 s

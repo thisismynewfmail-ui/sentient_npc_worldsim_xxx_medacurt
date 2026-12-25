@@ -1,0 +1,159 @@
+diff --git a/sentient/hollow/alien_mind.py b/sentient/hollow/alien_mind.py
+index 4956a503..659b7b6e 100644
+--- a/sentient/hollow/alien_mind.py
++++ b/sentient/hollow/alien_mind.py
+@@ -276,6 +276,23 @@ def _reflex(H, ctx, n, hive, see, inside):
+ 
+ 
+ # ====================================================================== the candidates
++def _temper(hive):
++    """How sharp a factory hive is, 0..1: the Inmost Heart's fear and what it hears of the alarm (dev_inmost), as the ledger's
++    line has it.  None: a hive without one."""
++    line = (hive.get("eco") or {}).get("line") if AA.factory(hive) else None
++    v = line.get("temper") if isinstance(line, dict) else None
++    return clamp(float(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
++
++
++def _pace(hive, n, now):
++    """The hive's temper in every one of its minds: the wait until its next thought (npcs.step has just set it) is x (1.2 -
++    0.4 temper) - a calm heart, a slow hive; a frightened one, and they are on it at once (economy_minds.md 2.2)."""
++    t = _temper(hive)
++    wait = float(getattr(n, "next_think", now) or now) - now
++    if t is not None and 0.0 < wait <= 2.5:
++        n.next_think = now + wait * (1.2 - 0.4 * t)
++
++
+ def candidates(brain, ctx, n, out, add, sch):
+     H = AA.H_of(ctx)
+     hive = AA.hive_of(H, n)
+@@ -292,6 +309,8 @@ def candidates(brain, ctx, n, out, add, sch):
+     if v2 and now < float(rt.get("freeze_t") or 0.0):
+         add(9.0, AA.HollowStill, "...", until=float(rt["freeze_t"]))     # (its heart has stopped: cantor.heart_stop)
+         return out
++    if v2:
++        _pace(hive, n, now)
+     if not isinstance(n.body.sensations, _Numb):
+         n.body.sensations = _Numb()
+     _scrub(n, ctx)
+@@ -425,12 +444,13 @@ def _sentinel(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
+     if al is not None and al.get("pos"):
+         add(1.55 + 0.2 * float(dr.get("obey", 0.5)), AA.HollowConverge, "The alarm. There.", pos=al["pos"], by=al.get("by"))
+     # heard inside the walls: someone who is not of the hive (nor its stock) making a noise
++    ears = 1.0 + 0.2 * (_temper(hive) or 0.0)       # (a hive whose heart is afraid listens harder)
+     for hp in getattr(n, "heard", None) or ():
+         try:
+             pos, lvl, kind, src = hp[0], hp[1], hp[2], hp[3]
+         except (TypeError, IndexError):
+             continue
+-        if lvl < 0.15 or not src or kind in ("screech", "voice"):
++        if lvl * ears < 0.15 or not src or kind in ("screech", "voice"):
+             continue
+         if src == ctx.s.player.id and player_hidden(ctx.s):
+             continue                                # (creative mode: no noise of the player's reaches it)
+diff --git a/tests/test_hollow_castes2.py b/tests/test_hollow_castes2.py
+index 581cb36f..c46d5176 100644
+--- a/tests/test_hollow_castes2.py
++++ b/tests/test_hollow_castes2.py
+@@ -873,6 +873,28 @@ def words(seed):
+     check(ask(H1, old) == base, "a hive of generator 1 has no Lexicon: its Masks as before (%.3f)" % ask(H1, old))
+ 
+ 
++def pace(seed):
++    """The hive's temper (the Inmost Heart's fear, the alarm it hears) in every one of its minds: the wait until the next
++    thought x (1.2 - 0.4 temper) (economy_minds.md 2.2); in a hive of generator 1 as before."""
++    from types import SimpleNamespace as NS
++    from sentient.hollow import alien_mind as AM
++    H, hive = stand(kinds=())
++    H1 = HS.stand_h()
++    old = HS.v1_hive(H1)
++    got = []
++    for t in (0.0, 0.5, 1.0, float("nan"), None):
++        hive["eco"]["line"]["temper"] = t
++        n = NS(next_think=102.0)
++        AM._pace(hive, n, 100.0)
++        got.append(round(n.next_think - 100.0, 6))
++    n, gone = NS(next_think=102.0), NS(next_think=90.0)
++    AM._pace(old, n, 100.0)
++    hive["eco"]["line"]["temper"] = 0.0
++    AM._pace(hive, gone, 100.0)
++    check(got == [2.4, 2.0, 1.6, 2.0, 2.0], "a calm heart, a slow hive: a wait of 2 s is %s s at temper 0 / 0.5 / 1; no number: 2 s" % got[:3])
++    check(n.next_think == 102.0 and gone.next_think == 90.0, "a hive of generator 1 thinks as before; a mind called on at once is not held up")
++
++
+ # ====================================================================== the small world (C1, C4-C6, C8, D1)
+ class FakeWS:
+     def __init__(self):
+@@ -1254,8 +1276,11 @@ def dock(x, st):
+         st["st"]["dock"] = 1
+ 
+ 
++PLACES = ("berth", "memory", "echo", "organ", "frame", "cocoon", "loom")       # (where a captive may sit out a section)
++
++
+ def room(x, kinds, deck, not_in=(), away=None):
+-    """free_dev - or, all of them taken, one whose occupant is let go to a berth first."""
++    """free_dev - or, all of them taken, one whose occupant is moved first to whatever place is free anywhere."""
+     d = free_dev(x, kinds, deck, not_in, away)
+     if d is not None:
+         return d
+@@ -1263,9 +1288,9 @@ def room(x, kinds, deck, not_in=(), away=None):
+         if d["kind"] in kinds and C.deck_of(x.h, d) == deck and d.get("stand") and not d.get("broken") and d["id"] not in not_in \
+                 and off(away, d):
+             for nid in [o for o in d["occ"] if o]:
+-                n = x.mgr.active.get(nid)
+-                b = free_dev(x, ("berth",), 1, not_in)
+-                if n is None or b is None or x.H.devices.put(n, b["id"], None, by=x.h.get("cantor")) is not None:
++                n = x.mgr.active.get(nid) or x.H.activate(nid, mid(d["stand"]))
++                to = [b for k in (1, 2, 3) for b in [free_dev(x, PLACES, k, tuple(not_in) + (d["id"],))] if b is not None]
++                if n is None or not any(x.H.devices.put(n, b["id"], None, by=x.h.get("cantor")) is None for b in to):
+                     break
+             if not any(d["occ"]):
+                 return d
+@@ -1288,7 +1313,9 @@ def w_capsule(x, seed):
+     s3 = room(x, works, 3)
+     frm = room(x, works, 3, (s3["id"],))
+     s1 = room(x, ("berth",), 1)
+-    to = room(x, ("berth",), 1, (s1["id"],), away=s1)        # (the berths last: whoever sat in the others was moved to one)
++    to = room(x, ("berth", "memory", "echo"), 1, (s1["id"],), away=s1)     # (deck 1 last: whoever sat in the others may be there)
++    if not check(s3 is not None and frm is not None and s1 is not None and to is not None, "C4 two places on deck 3 and two on deck 1"):
++        return
+     with alone(x), standins(x, ("tt_tube", Tube, TUBE)), \
+             turned(x, (s3, "tt_tube", 1, {"dock": 2, "eta": 0.0}), (s1, "tt_tube", 1, {"dock": 2, "eta": 0.0})):
+         her = captive(x, frm)
+@@ -1374,9 +1401,12 @@ def w_bells(x, seed):
+     from sentient.hollow import alloc as AL
+     H, h = x.H, x.h
+     Bell = bell_kind()
++    # (the bells, two women, and where each is to go: a walk away from where she sits, so that the way there can be seen)
+     ds = []
+-    for _ in range(6):
+-        ds.append(room(x, ("berth",), 1, [d["id"] for d in ds]))
++    for far in (None, None, None, 1, 2, 3):
++        ds.append(room(x, ("berth", "memory", "echo"), 1, [d["id"] for d in ds], away=None if far is None else ds[far]))
++    if not check(all(ds), "C5 six places on deck 1 (%s)" % [d and d["id"] for d in ds]):
++        return
+     bell, a, b, ga, gb, gc = ds
+     roles = AL.ROLES["call"]
+     AL.ROLES["call"] = ("tt_bell",)
+@@ -1471,8 +1501,10 @@ def w_distress(x, seed):
+     H, h, mgr = x.H, x.h, x.mgr
+     Breath = breath_kind()
+     bed = room(x, ("berth",), 1)
+-    seat = room(x, ("berth",), 1, (bed["id"],), away=bed)
+-    cen = room(x, ("berth",), 1, (bed["id"], seat["id"]))
++    seat = room(x, ("berth", "memory", "echo"), 1, (bed["id"],), away=bed)
++    cen = room(x, ("berth", "memory", "echo"), 1, (bed["id"], (seat or bed)["id"]))
++    if not check(seat is not None and cen is not None, "C6 three places on deck 1"):
++        return
+     roles = AL.ROLES["calm"]
+     AL.ROLES["calm"] = ("tt_calm",)
+     try:
+@@ -1891,7 +1923,7 @@ def main(argv):
+         parts = [("U", "every live kind's chores (C2, C3)", every_kind), ("J", "the hive's own work (C2)", own_jobs),
+                  ("C1", "the index", index_), ("C7", "the crews of the decks", crews),
+                  ("T", "who goes for whom: the floor's asks, the tube's promises (D1, F3)", going), ("S", "slung behind whoever carries her", slung), ("H", "the crowns: the nerve line, a scream", crowns),
+-                 ("W", "a Mask's words", words)]
++                 ("W", "a Mask's words", words), ("P", "the hive's temper in its minds", pace)]
+         for key, name, fn in parts:
+             if only is None or key in only:
+                 section("%s. %s" % (key, name))
