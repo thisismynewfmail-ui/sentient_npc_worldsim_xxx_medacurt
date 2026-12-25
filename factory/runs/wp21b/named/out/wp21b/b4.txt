@@ -1,0 +1,2 @@
+wp21b test_hollow_kind rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/235125_1893_test_hollow_kind.log
+ALLDONE

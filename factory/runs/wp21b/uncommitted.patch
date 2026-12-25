@@ -1,0 +1,88 @@
+diff --git a/tests/test_hollow.py b/tests/test_hollow.py
+index 5b9173e9..0af5d2a3 100644
+--- a/tests/test_hollow.py
++++ b/tests/test_hollow.py
+@@ -691,6 +691,36 @@ def snap_of(s, nid):
+     return sn[0] if sn else None
+ 
+ 
++def panel_way_out(s, H, conn, dev, slot, ticks):
++    """The player lets her out through the device's panel as it offers it: each step of the release when its button is live
++    (held down as long as it asks), waiting while a step runs by itself.  (the steps offered at first, the steps acted.)"""
++    from sentient.hollow import panel as PNL
++    nid, done, first = dev["occ"][slot], [], None
++    order = ["halt", "rinse", "free"]
++    for _ in range(80):
++        off = H.devices.offers.get(id(conn))
++        ent = off.entries if isinstance(off, PNL.Offer) else {}
++        now = [(v, pl) for v in order for pl in (slot, None) if (v, pl) in ent]
++        if first is None:
++            first = [v for v, _ in now]
++        now = [x for x in now if x[0] not in done or x[0] == "free"]
++        if now:
++            v, pl = now[0]
++            m = {"t": "hdev_act", "pos": dev["a"], "a": v, "slot": pl}
++            hold = ent[(v, pl)].hold
++            if hold > 0:
++                s._handle(conn, dict(m, ph="down"))
++                ticks(s, int(math.ceil(hold / 0.05)) + 2)
++                m["ph"] = "up"
++            s._handle(conn, m)
++            done.append(v)
++            if dev["occ"][slot] != nid:
++                break
++        ticks(s, 10)
++        s._handle(conn, {"t": "hdev_focus", "pos": dev["a"], "slot": slot, "tab": "held"})
++    return first or [], done
++
++
+ def maw_bands(s, H, h, mgr, rng):
+     """The Sorting Maw end to end: her pockets emptied, a band round her wrist - never a mark, no pain; the band comes off
+     with her release; an older save's glyph fades within three game days of it; an old record's "scar" reads as faded.
+@@ -812,7 +842,9 @@ def minors_kept_out(s, H, h, mgr, rng):
+         mgr._write(d)
+         people[tag] = mgr.activate(nid, at=list(d["pos"]))
+     ready = all(people.values()) and held is not None
+-    check(ready, "a youth of 17.9, a grown-up of 18 and a held woman")
++    check(ready, "a youth of 17.9, a grown-up of 18 and a held woman (in the world: %s; held: %s of %d captives, %d of them in the "
++                 "world)" % ({k: v is not None for k, v in people.items()}, held and held.id, len(h["captives"]),
++                             sum(1 for x in h["captives"] if x in mgr.active)))
+     if not ready:
+         return
+     watch = H.watch
+@@ -1081,10 +1113,12 @@ def main():
+             op = [m for m in ws.sent if m.get("t") == "hdev_open"]
+             vals = (op[-1].get("vals") or {}) if op else {}
+             okp = bool(op) and op[-1]["kind"] == frame["kind"] and op[-1].get("pv") == 2 and \
+-                (vals.get("h.who") or {}).get("name") == nw.name and (vals.get("a.free") or {}).get("en") is True
+-            check(okp, "the device panel shows her and offers to free her")
++                (vals.get("h.who") or {}).get("name") == nw.name
+             slot = next(i for i, o in enumerate(frame["occ"]) if o == woman)
+-            s._handle(conn, {"t": "hdev_act", "pos": frame["a"], "a": "free", "slot": slot})
++            steps, done = panel_way_out(s, H, conn, frame, slot, ticks)
++            check(okp and steps[:1] == ["halt"] and done[-1:] == ["free"],
++                  "the device panel shows her and offers her way out, step by step: the draw halted, the gland's blood given "
++                  "back, then the clamps (acted: %s)" % (done,))
+             check(not nw.d.get("ahold") and frame["occ"][slot] is None and (nw.d.get("taken") or {}).get("stage") != "held",
+                   "freed: out of the device, which is empty again, and her record knows it")
+             p.pos = [sp[0] + 40.5, sp[1] + 6.0, sp[2] + 0.5]
+diff --git a/tests/test_hollow_creative.py b/tests/test_hollow_creative.py
+index 7bf78a02..d9260bc9 100644
+--- a/tests/test_hollow_creative.py
++++ b/tests/test_hollow_creative.py
+@@ -797,6 +797,7 @@ def main():
+             hive["alarm"] = 0.0
+             f0 = int((hive.get("stats") or {}).get("freed", 0))
+             AM.on_alarm = on_alarm_spy
++            ORGAN._break = lambda *a_, **kw_: None              # (as above: the organ's own unease is not the player's)
+             del told[:]
+             real_rel_, worse_ = H.devices.release, ["no release"]
+ 
+@@ -814,6 +815,7 @@ def main():
+                 ticks(2)
+             finally:
+                 AM.on_alarm = real_on_alarm
++                ORGAN._break = real_break
+                 H.devices.__dict__.pop("release", None)
+             s._handle(conn, {"t": "hdev_close", "pos": cell_of(crowned)})
+             lv_ = round(float(hive.get("alarm", 0.0)), 3)

@@ -1,0 +1,3 @@
+wp21b test_hollow_panel_client rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/235337_4254_test_hollow_panel_client.log
+wp21b test_hollow_panel rc=0 21s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/235337_4253_test_hollow_panel.log
+wp21b test_hollow_body_devices rc=0 364s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/235337_4241_test_hollow_body_devices.log

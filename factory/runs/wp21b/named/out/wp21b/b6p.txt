@@ -1,0 +1,3 @@
+wp21b test_hollow_cantor2 rc=1 23s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/235337_4250_test_hollow_cantor2.log
+wp21b test_hollow_background rc=0 45s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp21b/logs/235337_4251_test_hollow_background.log
+ALLDONE
