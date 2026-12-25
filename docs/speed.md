@@ -14,6 +14,8 @@ against the plain one.
   out of a cell are remembered until a block changes near them (`ai/nav.py moves_from`, `World.nav_moves`), and so are lines of sight
   (`ai/perception.py _clear`). Whoever changes blocks goes through `World.set`, which is what forgets them.
 - **The collector** runs between steps, never in one (`Session._gc_spare`), and everything once with an autosave.
+- **Workers stand back** (`core/pools.py stand_back`): the land ahead, the far-off towns and what goes on in them are worked out in processes of
+  their own while somebody plays, and take only what time the game's loop and the browser leave. Every pool's initializer sees to it.
 
 ## In the browser
 
@@ -33,9 +35,14 @@ against the plain one.
   of each other have to agree: the finished picture's own depth (an occlusion query round each of them) and lines through the blocks, asked
   afresh every frame. Whoever may be seen again is there in the same picture. `tests/test_behind.py` holds every picture of a walk through a
   town against the one with everybody in it.
+- **An android's face is painted when it is looked at** (`android/face.js seen`): until something of whoever wears it is really drawn it is only
+  marked as out of date.
 - **Hidden groups are left alone** (`matrices.js Backstage`): thousands of joints of machines nobody can see were worked out every frame.
 - **The clouds' shadow is looked up** (`cloudfield.js CloudMap`). Every corner of every block and of every far-off house asks how much sun comes
   through the clouds; each worked it out for itself, with thirty-six hashes. Now the field is drawn once a picture into a small map, by the same
   code, and the answer is the same number.
 - **Far-off houses and trees are half boxes** (`far/shaders.js BOX_VERT`): the shader takes whichever two sides are turned this way. There are a
   hundred thousand of them, and nobody sees the back of one.
+- **The next picture is asked for at once** (`Game._next`). Only where things crawl, under twenty a second, is there a breath between two of them in
+  which the server's messages get their turn; it ends with the screen's next picture, so on a machine that needs a little over a sixtieth of a
+  second it would halve the rate. A frame limit counts from when a picture was due, not from when it was drawn.
