@@ -272,7 +272,8 @@ try {
   ok(nk && !nk.empty && nk.has && pk && pk.empty, 'and the drag back out of your pack into her pocket moved it (her slot: ' + JSON.stringify(nk) + ', yours now empty: ' + JSON.stringify(pk) + ')');
   // 4. a garment off her body onto yours (a swap: your sock goes to her)
   ok(await drag(`[data-addr="p:${cfg.npc}:feet_inner"]`, '[data-addr="o:feet_inner"]') === null, 'the garment drag ran');
-  const outfit = await G(() => (window.__boot.game.inv.outfit || {}).feet_inner);
+  let outfit = null;                                    // (the server has to say so first: that takes as long as it takes)
+  for (let i = 0; i < 60; i++) { outfit = await G(() => (window.__boot.game.inv.outfit || {}).feet_inner); if (outfit && outfit.k === cfg.her_sock) break; await new Promise((r) => setTimeout(r, 100)); }
   ok(outfit && outfit.k === cfg.her_sock, 'a garment drags off her body onto yours (' + (outfit && outfit.k) + ')');
   // 5. a real single click on her slot does nothing (the delete is gone; drag is the way) - the book stays
   const before5 = await ready(npcSel(nEmpty));
