@@ -237,6 +237,21 @@ class Grand(F.Plant):
         s = self.st.get(c["at"][1]) if c["at"][0] == "s" else None
         return bool(s and self.run and s["on"] and (c["id"] in (s.get("with") or ()) or any(r["c"] == c["id"] for r in s["runs"])))
 
+    def snatch(self, c):
+        """Out of a machine with its hands still in them.  It goes on with whoever else it has; if there is nobody else it lets go of nothing, and stops."""
+        s, cid = self.st[c["at"][1]], c["id"]
+        rest = [k for k in s.get("with") or () if k != cid and k in self.c]
+        if "with" in s:
+            s["with"] = rest
+        for r in s["runs"]:
+            if r["c"] == cid:
+                self.tell("end", s["id"], cid)
+                if rest and s["k"] == "chandelier":
+                    r["c"], r["w"], s["with"] = rest[0], rest[1:], rest[1:]
+                    self.tell("run", s["id"], self.view_run(r))
+            elif cid in (r.get("w") or ()):
+                r["w"].remove(cid)
+
     def free(self, c, to=None, vel=None, by=None):
         """(half of them hang over nothing: they are let down where there is a floor)"""
         return super().free(c, to or self.landing(self.pos_of(c)[0]), vel, by)

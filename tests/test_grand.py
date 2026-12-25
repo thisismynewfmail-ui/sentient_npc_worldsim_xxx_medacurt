@@ -222,6 +222,28 @@ def desk():
             break
     n, said = h.m.person(aid), [d for d in h.sent if d.get("a") == "let" and d["now"]]
     check(held and n is not None and n.alive and said and said[-1]["aid"] == aid, "and somebody a machine has hold of: when it has done with them (%.1f s later), and the desk is told" % left)
+    # and out of what leaves nothing of anybody: there and then, and it goes on with the others
+    st = p.st["chandelier"]
+    for _ in range(3000):
+        r = next(iter(st["runs"]), None)
+        if r and 4.0 < r["t"] < 9.0 and st.get("with") and all(p.c.get(k, {}).get("aid") for k in [r["c"]] + st["with"]):
+            break
+        if not r and len(st["hold"]) >= 3:
+            st["since"] = 999.0
+        p.near = True
+        p.step(0.1)
+    six, h.sent[:] = [r["c"]] + list(st["with"]), []
+    who = [p.c[k]["aid"] for k in six[:2]]
+    for k in six[:2]:                                                          # (the one the run goes by, and one that is only in it)
+        op("spare", k)
+    said, n = [d for d in h.sent if d.get("a") == "let"], [h.m.person(a) for a in who]
+    r2 = next(iter(st["runs"]), None)
+    check(len(said) == 2 and all(d["now"] == 2 for d in said) and all(q is not None and q.alive for q in n), "off the Chandelier, on the way down: there and then (%s)" % ", ".join(q.d["first"] for q in n if q))
+    check(len(six) < 3 or r2 is not None and r2["c"] in six[2:] and set(st["with"]) == set(six[2:]) - {r2["c"]}, "and it goes on with the others (%d of them)" % (len(six) - 2))
+    for _ in range(420):
+        p.near = True
+        p.step(0.1)
+    check(not [k for k in six[2:] if k in p.c and p.c[k]["at"][:2] == ["s", "chandelier"]], "who are not left hanging there for it")
     check(not ps_, "no switch on it does nothing but fail %s" % ps_[:3])
     check(not p.sound() and not errs(), "it is all still in order %s %s" % (p.sound()[:2], errs()[:2]))
     return T

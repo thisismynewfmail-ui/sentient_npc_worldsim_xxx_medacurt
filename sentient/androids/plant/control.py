@@ -87,6 +87,8 @@ DOING = {"lever": "has a hand on a lever", "watch": "watching", "taunt": "talkin
          "peer": "looking into somebody's eye", "words": "taking down last words", "read_out": "reading them out", "prowl": "on the prowl", "bark": "barking at somebody", "sniff": "has found somebody", "conduct": "conducting", "glean": "picking up what fell",
          "pester": "pulling at somebody's toes", "try_on": "trying on a face", "fit_one": "fitting a face", "horn": "sounding the horn", "chalk": "writing on the slate"}
 LEVELS = [(24, "T", "The top of the house"), (12, "M", "The upper floor"), (0, "G", "The street"), (-12, "F", "The fire")]
+# where there is nobody any more when it has done
+ENDS = {"lattice", "jaw", "shredder", "crucible", "quorum", "calender", "chandelier", "compactor"}
 SHORT = {"basic": "b", "fembot": "f", "nandroid": "n", "labor": "l", "tracked": "t", "errand": "o"}
 
 
@@ -389,13 +391,16 @@ class Desk:
         c = p.c.get(sid)
         if c is None or not c.get("aid"):
             return
+        if p.fast(c) and p.st[c["at"][1]]["k"] in ENDS:                                    # (there would be nothing to let down afterwards)
+            p.snatch(c)
+            return self.let_down(p, c, pl.id, 2)
         if p.fast(c):
             c["spare"], c["let"] = 2, pl.id
             w = p.who(c)
             return self.s.send(conn, {"t": "plant_desk", "a": "let", "key": p.key, "id": c["id"], "nm": w.first if w else c.get("nm") or "", "now": 0})
         self.let_down(p, c, pl.id)
 
-    def let_down(self, p, c, by=None):
+    def let_down(self, p, c, by=None, how=1):
         cid, by = c["id"], by or c.get("let")
         n = p.free(c, by=by)
         if n is None:
@@ -410,7 +415,7 @@ class Desk:
             n.mind.feel("joy", 1.0, by, "the hook opened, and I was standing on the floor" if whole else "it stopped, and somebody had put me on the floor", None, self.m.now())
             if by:
                 n.mind.adjust(by, like=0.5, trust=0.5, familiarity=0.1)
-        self.s.app.broadcast({"t": "plant_desk", "a": "let", "key": p.key, "id": cid, "aid": n.id, "nm": n.d["first"], "now": 1, "whole": int(whole)})
+        self.s.app.broadcast({"t": "plant_desk", "a": "let", "key": p.key, "id": cid, "aid": n.id, "nm": n.d["first"], "now": how, "whole": int(whole)})
         return n
 
     def _call(self, conn, p, s, sid, arg, pl):
