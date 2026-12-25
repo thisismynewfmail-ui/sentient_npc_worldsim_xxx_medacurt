@@ -7,27 +7,6 @@ p='web/js/hollow/pose_throatway.js'; s=open(p).read()
 def r(a,b,n=1):
     global s
     assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
-r('''// the low seat, knees up''','''// how far she has to lean (LEAN[0], rad, to the hatch's side) and turn (LEAN[1]) for her hand to come down on the sill: by her
-// own shoulders and arms, no farther than it takes
-const LEAN = new Float64Array(2);
-function leanOut(o, C) {
-  const B = C.B, S = C.S, w = (B.chestW + B.armW) / 2, h = B.waistH + B.chestH - 1.5, y0 = o.hipsY + B.hipsH, far = (B.upperArm 
-- GOT   1.5slim{"m" tip [0.404, -0.01, 0.035] off sill 0.062 [0.219, 0.471, 0.01] [1, -0.8, 0.67, 0.02] / 1.5classic{ tip [0.433, -0.029, 0.034] off sill 0.027 [0.219, 0.482, 0.024] [0.99, -0.87, 0.67, 0.02] / 1.67slim{"m tip [0.444, -0.022, 0.049] off sill 0.025 [0.243, 
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 - <<'E'
-p='web/js/hollow/pose_throatway.js'; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
-r("own shoulders and arms, no farther than it takes\n","own shoulders and arms, no farther than it takes, and her head never against the hull\n")
-r("  let l = 0.2;\n  while (l < 0.72) {","  const top = Math.asin(c01((0.72 / S - B.head / 2) / (B.torsoH + B.head / 2))), most = top < 0.72 ? top : 0.72;\n  let l = 0.12;\n  while (l < most) {")
-open(p,'w').write(s)
-p='web/js/hollow/kind_throatway.js'; s=op
-- GOT   web/js/folk/measure.js:84:  B.legX = th / 2 + gap / 2; B.legLen = B.thighLen + B.shinLen; B.torsoH = B.chestH + B.waistH + B.hipsH; / web/js/folk/measure.js:85:  B.total = B.legLen + B.torsoH + B.neckH + B.head; / web/js/folk/wear.js:322:  const { B } = C, long = 
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 - <<'E'
-p='web/js/hollow/pose_throatway.js'; s=open(p).read()
-def r(a,b,n=1):
-    global s
-    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
 r("(0.72 / S - B.head / 2)","(0.67 / S - B.head / 2)")
 open(p,'w').write(s)
 p='web/js/hollow/kind_throatway.js'; s=open(p).read()
@@ -115,3 +94,14 @@ const RUFF = [0.52, 1.56];                                            // (locked
 - DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/C/throatway.png
 - GOT   1 sum 13160 / 0.6 sum 3344 / 0.3 sum 3176 / folk import at 13098 / d1-throatway node rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/logs/000110_9163_node.log
 - GOT   
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; cat > $SP/k4.py <<'E'
+p='web/js/hollow/kind_throatway.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+i=s.index("const JAM = "); j=s.index("\n",i)
+s=s[:i]+"const JAM = [[0.25, 1.5, 2.2, 0.3], [0.5, 1.52, 1.75, -0.35], [0.4, 1.5, 2.05, 0.2], [0.6, 1.55, 1.8, -0.4], [0.3, 1.5, 2.15, 0.35], [0.2, 2.2, 2.2, -0.3], [0.3, 1.75, 1.75, 0.3], [0.8, 1.4, 1.4, 0], [0.3, 1.5, 2.1, -0.25]];"+s[j:]
+r("else s.gulp -= s.gulp * (1 - Math.exp(-dt * 1.6));","else s.gulp += (0.3 * jam - s.gulp) * (1 - Math.exp(-dt 
+- DID   Read:  | /tmp/claude-0/s/697386624199/scratchpad/crop.png
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]
+- GOT   [Tool call skipped: your task was stopped before this call ran. Run it only if a later message tells you to continue.]

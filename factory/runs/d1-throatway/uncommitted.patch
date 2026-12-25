@@ -1,5 +1,5 @@
 diff --git a/web/js/hollow/kind_throatway.js b/web/js/hollow/kind_throatway.js
-index 4764f1b39..3487b81f1 100644
+index 4764f1b39..51c15d00f 100644
 --- a/web/js/hollow/kind_throatway.js
 +++ b/web/js/hollow/kind_throatway.js
 @@ -3,10 +3,13 @@
@@ -77,7 +77,7 @@ index 4764f1b39..3487b81f1 100644
 +// How a jammed iris stands: for each scale how far it is drawn in, how far it is bent forward out of the ring where the
 +// hatch slides over it, how far where nothing does (rad; past a right angle its point stands off the hull), and its twist.
 +// The scales 0, 1 and 8 stand on the hatch's side, 2, 3 and 4 over the roof where the open hatch lies, 5 to 7 below
-+const JAM = [[0.3, 1.5, 1.8, 0.3], [0.5, 1.52, 1.62, -0.35], [0.4, 1.5, 1.9, 0.2], [0.6, 1.55, 1.7, -0.4], [0.3, 1.5, 1.85, 0.35], [0.35, 1.78, 1.78, -0.3], [0.3, 1.72, 1.72, 0.3], [0.8, 1.4, 1.4, 0], [0.36, 1.5, 1.7, -0.25]];
++const JAM = [[0.25, 1.5, 2.2, 0.3], [0.5, 1.52, 1.75, -0.35], [0.4, 1.5, 2.05, 0.2], [0.6, 1.55, 1.8, -0.4], [0.3, 1.5, 2.15, 0.35], [0.2, 2.2, 2.2, -0.3], [0.3, 1.75, 1.75, 0.3], [0.8, 1.4, 1.4, 0], [0.3, 1.5, 2.1, -0.25]];
 +const RUFF = [0.52, 1.56];                                            // (locked: every scale the same, laid along the hull)
 +// the scales laid for an opening k (0 shut .. 1 drawn into the ring): each turns about its root and draws in; g: how far the
 +// lock has laid them round the car; j: how far the jam has bent them; hat: the hatch, as above. Written into the instances'
@@ -277,9 +277,9 @@ index 4764f1b39..3487b81f1 100644
 +    // the hatch: where the server has it - shut on her, open for the next, and in between while it closes on a hand; a car
 +    // only moves with its hatch shut
 +    if (!here || s.at > 0.03) s.hat -= s.hat * (1 - Math.exp(-dt * 1.5)); else s.hat += (hatv - s.hat) * (1 - Math.exp(-dt * 2.2));
-+    // the way in and out: the gullet stretches first, the scales draw wide, then the car moves; it has gone when they close
++    // the way in and out (a jam stands in the throat like a bone: it stays swollen): the gullet stretches first, the scales draw wide, then the car moves; it has gone when they close
 +    const go = here ? s.at > 0.0001 : s.at < 0.9999 && s.hat < 0.06;
-+    if (go && (here || s.at > 0.02)) s.gulp += (1 - s.gulp) * (1 - Math.exp(-dt * 5)); else s.gulp -= s.gulp * (1 - Math.exp(-dt * 1.6));
++    if (go && (here || s.at > 0.02)) s.gulp += (1 - s.gulp) * (1 - Math.exp(-dt * 5)); else s.gulp += (0.3 * jam - s.gulp) * (1 - Math.exp(-dt * 1.6));
 +    if (here) { if (s.at < 0.97 || (s.gulp > 0.9 && s.ir > 0.85)) { s.at -= dt * 0.6; if (s.at < 0.0001) s.at = 0.0001; } }
 +    else if (s.hat < 0.06) { s.at += dt * (s.gulp > 0.5 || s.at < 0.03 ? 0.7 : 0.1); if (s.at > 0.9999) s.at = 0.9999; }
 +    // 2. the car in the throat, at its one size; it shudders under a bleed
