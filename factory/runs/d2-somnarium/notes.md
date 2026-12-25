@@ -30,3 +30,4 @@ READ runs/d2-somnarium/from_coordinator.md (10:57 UTC): the per-kind runner is i
 - 11:36 UTC: repair finished: report.md, needs.md, doc_delta.md, repair_report.json; review of the last render in review_r3.md (boxes not ticked there).
 
 READ runs/d2-somnarium/from_coordinator.md points 5-8 (11:45 UTC) before you report.
+- 2026-12-24: repair 2 finished: report.md, needs.md, later.md, repair2_report.json.

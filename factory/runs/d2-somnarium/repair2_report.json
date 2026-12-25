@@ -1,0 +1,62 @@
+{
+ "commits": [
+  "fa067efe551bee3381285d1cb71376ad811620d6",
+  "0f97acce18867e9389e09a46feadf6146296208d",
+  "58c70c4500251d4f3c7f46c9bed08511c63a7967",
+  "ff291b33e8d1e9f9945d40b8761b6a8b798bc361",
+  "29f9e116b56eb76462e8f3aacc161b8e1209140b",
+  "0cf6778dd7e3a3ce999363b007c60bfd222e9359",
+  "c78fe8cdc03b7c9d1f5dc55d26edffa84a4a306b",
+  "6cd7870698b72bdc7d0d5d96c389e495fba80993",
+  "280fd5e763da0fdbe63fc27c38241e6465764ed6",
+  "a0cf0c1c4ab35a642bd1f17421e28ad86e63b57d",
+  "a5d3d723f2caf6c0620681796f01eae9772b3de1",
+  "201cf64218740760b994d771e55ca8377c3da2bd"
+ ],
+ "summary": "All three findings are real. The nightmare limit now has a check that goes red without it. recovery_for was solved upstream. Rested women in the beds is only bounded in the package: its root is in shared alloc.py, for which a measured patch waits. The model was rebuilt to the coordinator's five points, factory-next 3076f61c is merged, and ownership is clean.",
+ "acceptance": [
+  {
+   "name": "test_hollow_kind.py --kind somnarium, seeds 11, 7771, 90210",
+   "result": "pass"
+  },
+  {
+   "name": "test_hollow_kind.py --kind somnarium --world",
+   "result": "pass, 18 checks; a Keeper of the hive did the wake chore in a real session"
+  },
+  {
+   "name": "own real session script",
+   "result": "0 failed"
+  },
+  {
+   "name": "panel_kind, panel, lines, words, registry, safety, nopreg, kept, panel_math, devices, captive_mind --no-world, controls_fuzz, minds2",
+   "result": "pass"
+  },
+  {
+   "name": "saves, standins, factory_client, economy, cantor2 (timed), shaders",
+   "result": "pass"
+  },
+  {
+   "name": "test_hollow_people.py --no-browser",
+   "result": "FAIL, 40 lines: the crowd agreement of every kind in mode endure, one of them the Somnarium's; the same 40 on factory-next itself"
+  },
+  {
+   "name": "test_hollow_chores.py",
+   "result": "FAIL, 2 lines: ganglion's tend; the same on factory-next itself"
+  },
+  {
+   "name": "device gallery (private copy, world height 192)",
+   "result": "no browser errors; budgets hold in the batch (6 of 7 draws near, 2 of 2 far, 7950 of 8000 triangles); the hue gate FAILS, 167 against 217"
+  },
+  {
+   "name": "mutations",
+   "result": "red: night limit removed, lead-off of the rested removed, its limit by free places removed"
+  },
+  {
+   "name": "ownership (owncheck.py), signatures",
+   "result": "clean, 7 files; all signed"
+  }
+ ],
+ "deviations": "Finding 1's proposed check (a strain-0 woman is not sent in; no move between two rows) is not in the suite: it would be red until alloc.py is fixed. The override is now called 'Stop the row, open it all'. The final pictures come from a private copy of the shared gallery tool, because the shared one draws nothing on this base.",
+ "blocked": "alloc.py is shared: the coordinator must apply runs/d2-somnarium/shared_fix_alloc.patch. Without it 18 of 50 entries (Keepers present) and 26 of 51 (none) are still women with strain 0, and with no holding place free such a woman is still moved from one Somnarium to another. Also for its owner: tools/hollow_devices_gallery.mjs line 248 has H = 128, the world is 192 high, so every kind's pictures are empty.",
+ "notes": "FINDING 1 (rested women sent in, kept, moved in a circle): real, NOT fixed at the root. Package: the Keeper leads rested women on no roster to a free holding place, no more than there are places; the page no longer claims 'never to another bed'. The patch on the present base gives 0 of 36 and 0 of 33 entries with strain 0 and no move between rows; the kind's suite and cantor2 pass with it. | FINDING 2 (recovery_for ignores gen): solved upstream; recovery_for(None,1) = cradle, berth; registry green. | FINDING 3 (one nightmare a night untested): real, check added; 6 nightmares in the day without the limit. | COORDINATOR'S LOOK 1-5: done in the model, seen in the pictures. | Pictures: out/d2-somnarium/final/ (occupied, night, empty, four_lights_night, panel, panel_empty, panel_tabs), all read; Machine and Hive tabs as layout only, since the gallery sends live values for the opened tab alone. | NOT PROVEN: a roster's shift change in a running game; the session still runs the v1 beat until WP-30, eco.shift is None. The kind's own checks prove it on the stand-in hive. | Weak: at 30 m in a hive night the bodies barely read; an empty bed's blanket is hard to tell from the pad (later.md). | Most of this round's commits are the stopped agent's; mine are the merge a5d3d723 and 201cf642."
+}

@@ -87,3 +87,27 @@ held_h exit replaced by the Keeper's chore; chore wake unseen_h 0.25 (was 1); ne
 Before the row goes live in the shared tree: kindspec.recovery_for must respect gen (S10), and kindspec._event should not import life.mind (purity checks). Both are in kindspec.py, not in my seven files.
 
 NOT PROVEN: a shift change inside a running session (only alloc.rosters driven by the kind's own test, with the test carrying out the orders). The women who are gone from the ward a game hour later in the real session were moved on by the Cantor; two releases traced were the memory's and the dynamo's own 'bound' endings, not this kind's. Machine, hive and looks tabs were not looked at as pictures in the last render.
+
+# Repair round 2 (2026-12-23/24)
+
+Commits: fa067efe 0f97acce 58c70c45 ff291b33 29f9e116 0cf6778d c78fe8cd 6cd78706 280fd5e7 a0cf0c1c, merge a5d3d723 (factory-next 3076f61c), 201cf642. All signed.
+
+## Findings
+- **1 rested women in the beds**: real; the root is in shared alloc.py and is NOT fixed here. In the package: the Keeper leads rested women on no roster to a free holding place, the page says what the Cantor may still do. Still true on this branch: 18 of 50 entries have strain 0, and with no holding place free the Cantor moves such a woman between two Somnaria. runs/d2-somnarium/shared_fix_alloc.patch brings both to 0 (measured) and needs the coordinator. The verifier's proposed allocator check is not in the suite: it would be red until the patch lands.
+- **2 recovery_for ignores the generation**: solved upstream. recovery_for(None, 1) = cradle, berth. The registry suite is green.
+- **3 one nightmare a night untested**: real. A day of fear at 1x is a check now; without the limit it goes red (6 nightmares).
+- **coordinator_look 1-5**: the model is new: legs of bone from a floor root, open cradles of seven rib pairs, a crown of threads 0.27 m over each brow, what climbs runs along the spine to the next sleeper and into the floor, an arch 3.5 m high, empty beds dark with the threads drawn up.
+- Added: a few darker lines; the override's label says that it stops the row.
+
+## Results on 201cf642
+Pass: kind (3 seeds), kind --world, panel_kind, panel, lines, words, registry, safety, nopreg, kept, panel_math, devices, captive_mind --no-world, controls_fuzz, minds2, saves, standins, factory_client, economy, cantor2 (timed), shaders, own real session (0 failed). Ownership clean.
+Red, with the same lines on factory-next itself: people --no-browser (40), chores (2, ganglion).
+Mutations red: the night limit; the lead-off of the rested; its limit by places free.
+Budgets in the batch: 6 of 7 draws near, 2 of 2 far, 7,950 of 8,000 triangles.
+
+## Pictures
+out/d2-somnarium/final/. Rendered with a private copy of the gallery (world height 192; the shared tool draws nothing). Read: all of them. The Machine and Hive tabs were seen as layout only: the gallery sends live values for the opened tab alone.
+The hue gate is red (later.md).
+
+## Not proven
+A roster's shift change in a running game: the session still runs the v1 beat (WP-30).

@@ -1,0 +1,4 @@
+- The hue gate of the gallery is red (167 against 217): it averages the lit hive-green surfaces; every light of the kind is blue.
+- In a hive night the stand-ins and the spine are dark at 30 m; the threads read, the bodies barely.
+- Exits of equal priority are served by nid, not by how long each is due (alloc.py).
+- The folded blanket and the pad share a material: from the hall's door the blanket of an empty bed is hard to tell from the pad's folds.

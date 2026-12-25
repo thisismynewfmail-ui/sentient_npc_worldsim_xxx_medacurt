@@ -7,13 +7,13 @@
    "title": "WP-D2.2 `somnarium` - Somnarium",
    "device": "somnarium",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md; its loop moves factory-next, the handbook and fp/<other package>). BINDING, read in full: runs/d2-somnarium/from_coordinator.md (its LAST section is the newest: merge factory-next first, new block numbers, speed) and runs/d2-somnarium/from_main/coordinator_look.md (each point is fixed, or is a finding), and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137, 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d2-somnarium-private/ for builder and repairers, d2-somnarium-v-<lens>/ or d2-somnarium-rv<n>/ for verifiers). Never push: this machine's coordinator does."
+   "extra": "Helper machine of the build farm. BINDING: runs/d2-somnarium/from_coordinator.md (start with its LAST section, the newest: merge factory-next first and how) and runs/d2-somnarium/from_main/coordinator_look.md (each point is fixed); LESSONS 137, 138 and 140-147 in runs/devkit/LESSONS.md (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN), the others when you need them. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d2-somnarium-private/ for builder and repairers, d2-somnarium-v-<lens>/ for verifiers). Never push: this machine's coordinator does."
   }
  },
  "id": "d2-somnarium",
  "run": "wf_8376ad81-563",
  "started": "2026-12-24T23:41:05.836Z",
- "now": "repair 2",
+ "now": "finished",
  "have": {
   "build": true,
   "verdict": "FAIL",
@@ -21,6 +21,9 @@
    {
     "repair": true,
     "verdict": "FAIL"
+   },
+   {
+    "repair": true
    }
   ]
  },
@@ -29,13 +32,13 @@
    "repair2",
    null,
    "ae2a842d0a63d3c21",
-   "open",
+   "done",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-somnarium",
- "head": "a5d3d723f2caf6c0620681796f01eae9772b3de1",
- "uncommitted": 3,
- "as_of": "2026-12-24T23:49Z"
+ "head": "201cf64218740760b994d771e55ca8377c3da2bd",
+ "uncommitted": 0,
+ "as_of": "2026-12-25T00:00Z"
 }

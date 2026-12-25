@@ -16,3 +16,4 @@
 - client_arch.md 6.28: the model is new. One spine arches over the row out of the floor and into it again (3.5 m high); the beds are open cradles of seven pairs of ribs on three legs of its floor root, with an open ring for the head; over each head a crown of nine threads ends 0.27 m above the brow; four lights (asleep, awake, being woken, empty). What climbs runs along the spine to the next sleeper and from the last into the floor.
 - Chore `wake` also leads rested women on no roster out, at any hour, no more than there are holding places free.
 - Row: verbs dial (care), override (release), retune (hive), effect override (stop), so that the row alone equals the row in the game.
+- Panel: the override is called "Stop the row, open it all" (was "Open every band", easily taken for "Lift every band", which leaves the machine running).

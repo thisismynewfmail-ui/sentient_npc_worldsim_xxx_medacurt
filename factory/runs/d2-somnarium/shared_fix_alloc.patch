@@ -1,6 +1,6 @@
---- a/sentient/hollow/alloc.py	2026-12-23 11:21:52.332566458 +0000
-+++ b/sentient/hollow/alloc.py	2026-12-23 11:57:19.140834591 +0000
-@@ -2031,7 +2031,7 @@
+--- a/sentient/hollow/alloc.py
++++ b/sentient/hollow/alloc.py
+@@ -2032,7 +2032,7 @@
  def _with_rest(plan, k, to):
      """An exit's destinations with rest last (the rest kinds no harsher than k): an exit that holds always has
      somewhere to go - nobody is left in a device past her exit for want of a working destination."""
@@ -9,7 +9,7 @@
  
  
  def _done_to(plan, kd):
-@@ -2061,6 +2061,11 @@
+@@ -2062,6 +2062,11 @@
                  ctx = D.ctx(c)
              if not _work_ok(D, kd, c, ctx):
                  continue

@@ -39,3 +39,10 @@
   Until then this kind bounds the harm itself: its Keeper leads rested idle women out as soon as a holding place is free (longest idle stay 7.4 h, was 56 to 84 h).
 - **docs/hollow.md** is behind the registry (hollow_docs.py --check: kinds, state, chores, 2 lines each): its owner pastes the tool's page after the merge.
 - **shared scratchpad**: two builders wrote to the same helper names (ci.sh, mut.sh) in scratchpad/. Mine ran the other's once: `git commit` in fp-d4-thorn with nothing staged, so no commit came of it (reflog checked). Everything of mine is in d2-somnarium-private since.
+
+## Repair round 2, finished (2026-12-24, factory-next 3076f61c)
+- **OPEN: alloc.py** as above. shared_fix_alloc.patch is regenerated and applies to this base. Measured on it, stand-in hive, five days: entries with strain 0 were 18 of 50 (Keepers) and 26 of 51 (no Keepers); with the patch 0 of 36 and 0 of 33. rv2_t4 no longer moves a rested woman from one Somnarium to another. The kind's suite passes with the patch.
+- **tools/hollow_devices_gallery.mjs line 248: `H = 128`**, the world is 192 high: every kind's pictures are EMPTY (cradle too: built 0). Fix: 192. Proven in a private copy.
+- **test_hollow_people.py --no-browser: the crowd agreement is red for every kind** (40 lines; mode `endure`, up to 366 mm). The same 40 on factory-next itself.
+- **test_hollow_chores.py**: `ganglion _ tend` does not reach (1.62 m). The same on factory-next.
+- A roster's shift change in a running game waits for WP-30 (beat2 not wired: eco.shift is None in a session).
