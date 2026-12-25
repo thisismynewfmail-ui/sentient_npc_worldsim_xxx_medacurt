@@ -1,96 +1,117 @@
-# d1-throatway: the last steps of the agent that had not finished (stage: repair 1; run wf_b20c2903-01b; written 2026-12-24T23:48Z)
+# d1-throatway: the last steps of the agent that had not finished (stage: repair 1; run wf_b20c2903-01b; written 2026-12-25T00:01Z)
 
 ## agent a31f3abc4f636db78
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; grep -n "export function capsule" -A75 web/js/hollow/biomech.js | cut -c1-260; grep -n "capsule" web/js/hollow/biomech.js | grep -v "^.*export function capsule" | head -20 | cut -c1-300; sed -n 790,860p web/js/hollow/bmat.js | cut -c1-220; grep -n "quad" web/js/hollow/devices.js | head | cut -c1-240
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cat tests/kinds/throatway.py | cut -c1-230; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "node\|mjs\|NODE\|client" tests/test_hollow_kind.py | head -40 | cut -c1-200
-- GOT   total 2380 / drwx------ 19 root root   4096 Dec 24 23:40 . / drwx------  3 root root   4096 Dec 23 09:37 .. / -rw-r--r--  1 root root    596 Dec 23 10:39 a / -rw-r--r--  1 root root      0 Dec 23 10:39 b / drwxr-xr-x  8 root root   4096 Dec 23 12:07 base / -rw-r--r--  1 r
-- GOT   """The Throatway Station's own checks (tests/kinds/__init__.py's ctx): a hive with its four stations and somebody ordered to / another deck.  The trip end to end, F3's two halves (no launch without the far Keeper, the 60 seconds), the pressure, the / player's hand
-- GOT   774:export function capsule(o = {}) { / 775-  const q = o.q === undefined ? 1 : o.q; / 776-  const R = num(o.r, CAR.R) >= 0.5 ? num(o.r, CAR.R) : CAR.R, len = Math.max(1.4, num(o.len, CAR.len)), L = len / 2, ay = R; / 777-  const hz0 = clamp(num(o.hatch && o.hatch[0
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; ls -d $SP/*/ ; F=/tmp/claude-0/s/700943689241/scratchpad/factory; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; (time FUZZ_SEED=3131 timeout 200 python3 -B tests/test_hollow_kind.py --kind throatway 2>&1 | grep -iv "^ *ok" | tail -12); cd $SP/look2 && timeout 200 python3 -B check_fit.py throatway --repo $W --heights 1.5,1.67,1.92 2>&1 | tail -60; diff $F/runs/devkit/demo/look/_mods.py $SP/look/_mods.py
-- DID   Bash:  | F=/tmp/claude-0/s/700943689241/scratchpad/factory; cd $F/runs/d1-throatway; cat pic.sh lay.sh; cat verify/state_sheets.py | head -80 | cut -c1-200; ls verify/client; cat verify/mirror.mjs | cut -c1-300; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; grep -n "argv\|--" $W/tools/hollow_devices_gallery.mjs | head -60 | cut -c1-220
-- GOT   /tmp/claude-0/s/697386624199/scratchpad/base/ / /tmp/claude-0/s/697386624199/scratchpad/client/ / /tmp/claude-0/s/697386624199/scratchpad/d3-tally-fix/ / /tmp/claude-0/s/697386624199/scratchpad/d3-tally-private/ / /tmp/claude-0/s/697386624199/scratchpad/floor/ / /tmp/cl
-- GOT   cd /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/tree; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/pics; mkdir -p $O / /tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d1-throatway browser 400 node tools/hol
-- SAID  Server gate is green on the merged tree. I'll repair my copy of the fit tool, take a baseline, and test the mirror normals.
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; F=/tmp/claude-0/s/700943689241/scratchpad/factory; ls -d $W/web/js/*/
-for d in look look2; do sed -i 's/"weapons", "android"/"weapons", "android", "kit"/' $SP/$d/_mods.py; done
-cd $SP/look2 && timeout 200 python3 -B check_fit.py throatway --repo $W --heights 1.5,1.67,1.92 2>&1 | tail -50 | cut -c1-1500; node $F/runs/d1-throatway/verify/mirror.mjs $W | awk '{a[$1]+=$(NF-2)} END{for(k in a) print k,a[k]}'; grep -n "agree" $F/runs/d1-throatway/verify/mirror.mjs | tail -c 200
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; sed -n 846,875p web/js/hollow/biomech.js | cut -c1-300; grep -n "export function seatGeo" -A70 web/js/hollow/biomech.js | cut -c1-260; grep -n "through her skirt" -B70 tests/test_hollow_people.py | cut -c1-260 | tail -80
-- GOT   /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway/web/js/android/ / /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway/web/js/far/ / /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-th
-- GOT   frame.push(sweep(pts, (u) => 0.03 * (1 - 0.35 * Math.pow(Math.abs(2 * u - 1), 6)), { radial: 6, nseg: qn(18, q, 6), cap: true, knot: 0.34, q })); /   } /   // the seat, low on the floor (SEAT_DEFS.capsule): she sits upright, her knees up, her feet on the floor /   c
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -n "fit_run\|argv\|__main__\|which(\"node\|def find_node\|node = " tests/test_hollow_people.py | head -20; grep -n "^FIT_JS" -A175 tests/test_hollow_people.py | cut -c1-260
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cat > $SP/fit.py <<'E'
-"""the people suite's own fit of one kind (the full sweep), its faults and what a cm of it is; and the cloth points as cells"""
-import sys, os, json, shutil
-W = sys.argv[1]; K = sys.argv[2] if len(sys.argv) > 2 else "throatway"
-sys.path[:0] = [W, W + "/tests"]; os.chdir(W)
-import test_hollow_people as P
-r = P.fit_run(shutil.which("node"), [K])[K]
-if r.get("err") or r.get("errors"): print("ERR", str(r)[:1500])
-for s, seat in enumerate(r["seats"]):
-    print("seat", s, "points", seat["points"], "moments", seat["moments"])
-    for f in P.fit_fault
-- GOT   1163:await page.goto(process.argv[2]); / 2386:def fit_run(node, keys): / 2434:    fit_checks(fit_run(node, keys)) / 2439:    node = shutil.which("node") / 2481:    fit_checks(fit_run(node, None)) / 2484:    if "--no-browser" not in sys.argv: / 2490:if __name__ == "__main_
-- GOT   seat 0 points 337257 moments 576 /   FAULT through her skirt: car.chitin | back, e.g. at (-0.34, 0.32, 0.58) (1.50 m, long skirt, endure) /   FAULT through her skirt: car.bone | back, e.g. at (-0.25, 0.34, 0.55) (1.50 m, long skirt, endure) /   FAULT through her ski
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cat > $SP/fitpts.py <<'E'
-"""where the machine's points in the cloth lie (cells of 3 cm) and the skirt's extent in the device's frame"""
-import sys, os, json, shutil
-W = sys.argv[1]; sys.path[:0] = [W, W + "/tests"]; os.chdir(W)
-import test_hollow_people as P
-j = P.FIT_JS
-i = j.index("for (const G of [G0")if "for (const G of [G0" in j else -1
-a = "        for (let r = 0; r + 1 < R.length; r++) {\n"
-assert a in j
-b = "    for (let x = Math.floor(c[0] / CELL); x <= Math.floor(c[3] / CELL); x++)"
-assert b in j
-j = j.replace(b, """    { const key = m.h0 || (m.h0 = global
-- GOT   FAULT through her skirt: car.chitin | back, e.g. at (-0.34, 0.32, 0.58) (1.50 m, long skirt, endure) /   FAULT through her skirt: car.bone | back, e.g. at (-0.25, 0.34, 0.55) (1.50 m, long skirt, endure) /   FAULT through her skirt: car.chitin | side, e.g. at (-0.
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -rn "stations\|throatway" web/js/hollow/conduits.js | head -40 | cut -c1-260; grep -n "throatway\|\"dock\"" sentient/hollow/layout*.py sentient/hollow/route.py sentient/hollow/plan*.py 2>/dev/null | head -50 | cut -c1-260; sed -n 1,109p docs/hollow-kinds/throatway.md | cut -c1-700
-- DID   Bash:  | cd /tmp/claude-0/s/700943689241/scratchpad/factory/design; grep -n -i "throatway\|station" decisions.md | cut -c1-900 | head -20; grep -n -i "gullet\|passing car\|squeez\|swell" plan.md client_arch.md layout.md | cut -c1-500 | head -20; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -rn "pelvisY" web/js/hollow/pose_*.js web/js/hollow/poses.js web/js/person.js | head -20 | cut -c1-220
-- GOT   18://   * Capsules in transit (hollow_capsule, integration 3.5): a capsule on the path between its two stations along the / 341:      if (r.type === 'trachea') D = ownWay(D, this.runs, P.stations.reduce((m, s) => (s.run === r.id ? Math.max(m, s.s) : m), 0)); / 103
-- GOT   28:5. Poses neutral: standing, seated, reclined, lying, upright-suspended, curled, walking, working at a station. Never / 135:- **The Throatway car and the trachea (coordinator, Dec 19; WP-25's conduits and wave D1.6):** the car is one fixed size, / 137:  slides o
-- DID   Bash:  | sed -n 133,146p /tmp/claude-0/s/700943689241/scratchpad/factory/design/decisions.md; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -rn "stand=\|\"run\": \|stations.append\|def.*station" sentient/hollow/*.py | grep -i -v "^sentient/hollow/dev_" | head -20 | cut -c1-260; grep -n "\.dock\b\|\.stand\b\|ownWay" web/js/hollow/conduits.js | head -20 | cut -c1-300
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; cat > /tmp/claude-0/s/697386624199/scratchpad/skel.mjs <<'E'
-import { register } from 'node:module';
-const W=process.argv[2];
-register('data:text/javascript,'+encodeURIComponent(`export function resolve(s,c,n){return s==='three'?{url:'file://${W}/web/lib/three.module.min.js',shortCircuit:true}:n(s,c)}`));
-const B=await import('file://'+W+'/web/js/hollow/biomech.js');
-const K=(await import('file://'+W+'/web/js/hollow/kind_throatway.js')).default;
-const tri=(g)=>(g.index?g.index.count:g.attributes.position.count)/3;
-for (const q of [1,.6,.3]){const P=K.parts(q,''); let s=0; for(const p in P)for(const m in
-- GOT   days; filaments on the hair, no needle, no nosebleed, no head-pain spike) - never deleting coverage. Every other check /   in the file stays WP-21's. Appendix A is amended at the phase close. / - **The Throatway car and the trachea (coordinator, Dec 19; WP-25's co
-- GOT   1 base bone 6648 / 1 base chitin 2448 / 1 base glow 486 / 1 car chitin 1030 / 1 car bone 1612 / 1 hatch chitin 378 / 1 goods resin 144 / 1 sum 12746 / 0.6 base bone 2368 / 0.6 base chitin 414 / 0.6 base glow 0 / 0.6 car chitin 536 / 0.6 car bone 0 / 0.6 hatch chitin 134 / 0.6 sum 3452 / 0.
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -n "^FIT_JS" tests/test_hollow_people.py; sed -n 2228,2340p tests/test_hollow_people.py | cut -c1-330; sed -n 1555,1600p web/js/person.js | cut -c1-260; grep -rn "0\.42" sentient/hollow/kspec/throatway.py sentient/hollow/klines/throatway.py | head; grep -n "sole\|seatH\|floorOf\|a\.floor\|floor:" web/js/person.js | head -20 | cut -c1-220
-- GOT   2053:FIT_JS = r""" /       } /     } /   } / } /  / // ---- each seat in turn: the heights, the builds and outfits, her modes, both shown states / const PARTS = ['head', 'hair', 'upper arm', 'forearm+hand', 'thigh', 'shin+foot', 'torso']; / const flat = (map) => [...map].map(
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -n "^POSES_JS" -A110 tests/test_hollow_people.py | grep -n "hip\|pelvis\|spread\|knee\|wide\|limit\|LIM\|bad" | cut -c1-420 | head -40; sed -n 1598,1660p web/js/person.js | cut -c1-240; grep -n "SEATS = " -A22 web/js/hollow/poses.js | cut -c1-200; grep -n "handAt\|export function" web/js/hollow/poses.js | cut -c1-200 | head -40
-- GOT   12:1999-const J12 = ['head', 'chest', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'], v = new THREE.Vector3(), w = new THREE.Vector3(); / 18:2005-  const r = out.poses[k] = { n: 0, bad: [], sag: [], sets: 
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 -B - <<'E'
-import sys
-sys.path[:0]=['.','tests']
-import test_hollow_people as P
-s=P.REGISTRY_JS; print(s[s.index("const woman = "):s.index("// a pose's sweep:")][:9000])
-print("=======")
-print(P.POSES_JS[1200:7000])
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 - <<'E'
+p='web/js/hollow/pose_throatway.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
+r('''// the low seat, knees up''','''// how far she has to lean (LEAN[0], rad, to the hatch's side) and turn (LEAN[1]) for her hand to come down on the sill: by her
+// own shoulders and arms, no farther than it takes
+const LEAN = new Float64Array(2);
+function leanOut(o, C) {
+  const B = C.B, S = C.S, w = (B.chestW + B.armW) / 2, h = B.waistH + B.chestH - 1.5, y0 = o.hipsY + B.hipsH, far = (B.upperArm 
+- GOT   1.5slim{"m" tip [0.404, -0.01, 0.035] off sill 0.062 [0.219, 0.471, 0.01] [1, -0.8, 0.67, 0.02] / 1.5classic{ tip [0.433, -0.029, 0.034] off sill 0.027 [0.219, 0.482, 0.024] [0.99, -0.87, 0.67, 0.02] / 1.67slim{"m tip [0.444, -0.022, 0.049] off sill 0.025 [0.243, 
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 - <<'E'
+p='web/js/hollow/pose_throatway.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
+r("own shoulders and arms, no farther than it takes\n","own shoulders and arms, no farther than it takes, and her head never against the hull\n")
+r("  let l = 0.2;\n  while (l < 0.72) {","  const top = Math.asin(c01((0.72 / S - B.head / 2) / (B.torsoH + B.head / 2))), most = top < 0.72 ? top : 0.72;\n  let l = 0.12;\n  while (l < most) {")
+open(p,'w').write(s)
+p='web/js/hollow/kind_throatway.js'; s=op
+- GOT   web/js/folk/measure.js:84:  B.legX = th / 2 + gap / 2; B.legLen = B.thighLen + B.shinLen; B.torsoH = B.chestH + B.waistH + B.hipsH; / web/js/folk/measure.js:85:  B.total = B.legLen + B.torsoH + B.neckH + B.head; / web/js/folk/wear.js:322:  const { B } = C, long = 
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 - <<'E'
+p='web/js/hollow/pose_throatway.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:80]); s=s.replace(a,b)
+r("(0.72 / S - B.head / 2)","(0.67 / S - B.head / 2)")
+open(p,'w').write(s)
+p='web/js/hollow/kind_throatway.js'; s=open(p).read()
+r("-Math.PI / 2 + 0.5, Math.PI * 1.5 - 0.5, 30, 'z')","-Math.PI / 2 + 0.7, Math.PI * 1.5 - 0.7, 30, 'z')")
+r("-Math.PI / 2 + s * 0.55, RING_Z + 0.09)","-Math.PI / 2 + s * 0.74, RING_Z + 0.09)")
+r("[0.86, 0.63, 0.36]","[0.86, 0.63, 0.32]")
+open(p,'w').write(s)
 E
-sed -n 495,560p web/js/hollow/poses.js | cut -c1-260
-- GOT   const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }; / const base = () => ({ chestX: 0.01, spineX: 0, spineZ: 0, chestY: 0, 
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cat > $SP/body.py <<'E'
-"""extents of her parts in the device's frame, by height, look and mode; and the miss of her hands"""
-import sys, os, json, shutil
-W = sys.argv[1]; MODES = sys.argv[2].split(","); LOOKS = (sys.argv[3] if len(sys.argv) > 3 else "slim,broad and long-haired").split(",")
-sys.path[:0] = [W, W + "/tests"]; os.chdir(W)
-import test_hollow_people as P
-j = P.FIT_JS
-a = "        moments++;\n"; assert a in j
-j = j.replace(a, a + """        { const key = h + ' ' + look + ' ' + mode + (st === demo.st ? ' open' : ' shut'), E = (globalThis.EXT || (globalThis.
-- GOT   1.5 slim watch open /    hair           x -0.23..0.29  y 0.64..1.26  z 0.01..0.48 /    head           x -0.28..0.27  y 1.03..1.50  z -0.02..0.57 /    forearm+handL  x -0.36..-0.06  y 0.52..0.95  z -0.16..0.26 /    upper armL     x -0.39..-0.08  y 0.68..1.15  z -0.03..
-- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; cat > /tmp/claude-0/s/697386624199/scratchpad/cnt.mjs <<'E'
-import { register } from 'node:module';
-const W=process.argv[2];
-register('data:text/javascript,'+encodeURIComponent(`export function resolve(s,c,n){return s==='three'?{url:'file://${W}/web/lib/three.module.min.js',shortCircuit:true}:n(s,c)}`));
-const K=(await import('file://'+W+'/web/js/hollow/kind_throatway.js')).default;
-const tri=(g)=>(g.index?g.index.count:g.attributes.position.count)/3;
-const P=K.parts(1,''); for(const p in P)for(const m in P[p]) console.log(p,m,P[p][m].map((g)=>{g.computeBoundingBox();const b=g.boundingBox;return tri(g)+
-- GOT   base bone 266@y-0.1..2.2  1380@y-0.1..2.4  180@y0.0..0.2  280@y-0.0..0.2  180@y0.0..0.2  280@y-0.0..0.2  168@y2.0..2.2  168@y2.1..2.4  168@y2.0..2.2  168@y1.6..1.8  168@y1.0..1.2  168@y0.5..0.7  168@y-0.1..0.2  130@y0.1..0.2  130@y0.1..0.2  70@y-0.0..0.1  70@y
-- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 -B $SP/body.py $W watch,endure,struggle "broad and long-haired" 2>&1 | grep -A16 "^1.92\|^1.67" | grep "^1\|torso\|head\|hair\|shoulder\|upper" ; grep -rn -i "brow\|over the ring\|boot\|foot\|feet" sentient/hollow/klines/throatway.py sentient/hollow/kspec/throatway.py sentient/hollow/dev_throatway.py | cut -c1-230; F=/tmp/claude-0/s/700943689241/scratchpad/factory; grep -n "view:\|view \[" $F/runs/devkit/05_client.md | head -5 | cut -c1-300; grep -n "KIND.out\|\bout: \[\|def.out\|\.in\b" web/js/hollow/devices.js web/js/hollow/conduits.js web/js/hollow/
-- GOT   1.67 broad and long-haired watch open /    head           x -0.32..0.32  y 1.08..1.64  z -0.05..0.65 /    hair           x -0.27..0.33  y 0.86..1.38  z -0.07..0.36 /    upper armL     x -0.52..-0.11  y 0.69..1.26  z -0.09..0.46 /    upper armR     x 0.12..0.52  y 0.68
+python3 -B $
+- GOT   seat 0 points 218479 moments 576 / 1.5slim{"m" tip [0.407, -0.008, 0.032] off sill 0.061 / 1.5classic{ tip [0.433, -0.026, 0.032] off sill 0.029 / 1.67slim{"m tip [0.447, -0.02, 0.048] off sill 0.026 / 1.67classic tip [0.459, -0.065, 0.026] off sill 0.020 / 1.92slim{"m 
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -n "const shot = \|function shot\|function step\|const step = \|function setTile\|const setTile\|const look = \|function look" -A9 tools/hollow_devices_gallery.mjs | cut -c1-220 | head -60; sed -n 1,20p /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/vc2/patch.py | cut -c1-300
+cat > $SP/gal.sh <<'E'
+#!/bin/bash
+# gal.sh <A|B|M|sheets>: the branch's files in a scratch tree, its gallery patched with my state sheet
+SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; O
+- GOT   Exit code 1 / 534:  const step = (n, dt = 1 / 30) => { / 535-    for (let i = 0; i < n; i++) { / 536-      T += dt; / 537-      for (const e of people) stepPerson(e, dt); / 538-      for (const k in workers) stepPerson(workers[k], dt); / 539-      if (hub) hub.update(dt, 
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; cat > $SP/gal.sh <<'E'
+#!/bin/bash
+# gal.sh <A|B|M|sheets> [sheet kinds]: the branch's files in a scratch tree, its gallery patched with my state sheet
+SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep; mkdir -p $O; rm -rf $SP/gal_$1; mkdir -p $SP/gal_$1
+tar -C $W --exclude=.git --exclude=__pycache__ --exclude=./tests --exclude=./docs -cf - . | tar -C $SP/gal_$1 -xf -; cd $SP/gal_$1; git init -q . 2>/dev/null
+[ $1 = sheets ] || python3 $SP/galpatch.py $1
+/tmp/claude-0/s/700943689241/scratchpad/factory/p
+- GOT   d1-throatway node rc=0 5s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/logs/235818_7874_node.log /  / real	0m5.378s / user	0m2.602s / sys	0m0.437s / total 156 / drwxr-xr-x 2 root root   4096 Dec 24 23:58 . / drwxr-xr-x 3 root root   4096 Dec
+- DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/A; head -c 2800 $O/report.json; sed -n 1,30p $O/review.md | cut -c1-400
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/A/throatway.png
+- GOT   { /  "tool": "hollow_devices_gallery", /  "when": "2026-12-24T23:58:21.657Z", /  "size": [ /   512, /   384 /  ], /  "kinds": { /   "throatway": { /    "label": "Throatway Station", /    "live": true, /    "kind": "throatway", /    "tier": "standard", /    "v1": false, /    "stub": false
+- GOT   
+- DID   Bash:  | W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -n "128\|192\|chunk.H\|\bH = " tools/hollow_devices_gallery.mjs | head; sed -n 247,275p tools/hollow_devices_gallery.mjs | cut -c1-200; git log --oneline -4 -- tools/hollow_devices_gallery.mjs; grep -n "128\|\bH\b" web/js/hollow/devices.js | grep -i "tile\|chunk\|idx\| H = " | head | cut -c1-200; for b in $(git branch --list 'fp/*' | tr -d ' +*'); do git diff --quiet HEAD $b -- tools/hollow_devices_gallery.mjs || echo $b; done | head -30
+- GOT   21://   panel_<kind>.png    1280 x 860, the panel docked over the device at night, from Devices.panel_spec on a stand-in hive / 145:    H = HS.stand_h() / 226:  const W = opt.w, Hh = opt.h, PW = 1280, PH = 860; / 248:  const H = 128, DIRS = [[0, -1], [1, 0], [0, 1],
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -n "import(" tools/hollow_devices_gallery.mjs | cut -c1-200; sed -n 280,292p tools/hollow_people_gallery.mjs | cut -c1-240
+python3 - <<'E'
+p='/tmp/claude-0/s/697386624199/scratchpad/galpatch.py'; s=open(p).read()
+s=s.replace('''assert a in s
+''','''assert a in s
+import re
+s,n=re.subn(r"const H = 128, DIRS","const H = 192, DIRS",s); assert n==1
+i=s.index("await import('/js/person.js')") if "await import('/js/person.js')" in s else -1
+print("folk import at", i)
+if i>0:
+    j=s.rindex("\\n",0,i); s=s[:j]+"\\n    await import('/js/folk/index.js');"+s[j:]
+''',
+- GOT   211:  const THREE = await import('three'); / 212:  const DV = await import('/js/hollow/devices.js'); / 213:  const PM = await import('/js/person.js'); / 214:  const { setReg } = await import('/js/reg.js'); / 215:  const icons = await import('/js/icons.js'); / 216:  cons
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/A/throatway.png
+- GOT   
+- DID   Bash:  | bash /tmp/claude-0/s/697386624199/scratchpad/gal.sh B
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/B/throatway.png
+- GOT   folk import at 13098 / d1-throatway node rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/logs/235855_8327_node.log
+- GOT   
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; python3 -c "
+from PIL import Image
+im=Image.open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/B/throatway.png'); print(im.size)
+c=[im.crop((i*512,0,i*512+512,384)) for i in (0,1,3)]+[im.crop((512,384,1024,768))]
+o=Image.new('RGB',(2048,1536))
+for i,x in enumerate(c): o.paste(x.resize((1024,768)),((i%2)*1024,(i//2)*768))
+o.save('$SP/crop.png')"; grep -n "blades\|ruff\|s\.jam\|v\.laid\|irq" web/js/hollow/kind_throatway.js | cut -c1-220; grep -n "export function iris" -A40 web/js/hollow/biomech.js | cut -c1-200 | head -60
+- DID   Read:  | /tmp/claude-0/s/697386624199/scratchpad/crop.png
+- GOT   (2048, 2688) / 8:// closed round the car like a ruff while the station is locked (st.lock), buckled out of their ring where it has jammed / 83:  g.throatwayBlade = iris({ style: 'scale', R: RING_R, blades: BLADES, th: 0.026, q: 0.6 }).blade; / 135:    const f = iris
+- GOT   
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; cat > $SP/k2.py <<'E'
+p='web/js/hollow/kind_throatway.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+i=s.index("// How a jammed iris stands:"); j=s.index("const KIND = {",i)
+s=s[:i]+'''// How a jammed iris stands: for each scale how far it is drawn in, how far it is bent forward out of the ring where the
+// hatch slides over it, how far where nothing does (rad; past a right angle its point stands off the hull), and its twist.
+// The scales 0, 1 and 8 stand on the hatch's side, 2, 3 and 4 over t
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/C/throatway.png
+- GOT   97:function layBlades(m, k, g, j, hat) { / 315:    if (Math.abs(lay - s.laid) > 0.002) { s.laid = lay; layBlades(v.blades, s.ir, s.ruff, s.jam, s.hat); } / folk import at 13098 / d1-throatway node rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/r
+- GOT   
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; sed -n 274,345p web/js/hollow/kind_throatway.js; sed -n 128,236p web/js/hollow/kind_throatway.js | cut -c1-330
+- GOT   }, /  /   frame(D, dev, v, f) { /     // live: 0 stopped or without power - what the station does of itself goes by `run`, its lights by `lit`. (The car goes by /     // the tube's breath, not by the deck's power: where the server says it is.) Values are stored in bra
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; grep -n "export function ribTube" -A16 web/js/hollow/biomech.js | cut -c1-260; grep -n "^function capsule\|export function capsule" -A30 web/js/hollow/biomech.js | cut -c1-230; cat $SP/cnt.mjs | head -30
+- GOT   409:export function ribTube(path, r, o = {}) { / 410-  const q = o.q === undefined ? 1 : o.q, ribs = o.ribs || 6, amp = o.ribAmp === undefined ? 0.14 : o.ribAmp, sharp = o.ribSharp || 8; / 411-  const len = new THREE.CatmullRomCurve3(openClosed(path, o.closed).map
+- DID   Bash:  | SP=/tmp/claude-0/s/697386624199/scratchpad; W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d1-throatway; cd $W; cat > $SP/k3.py <<'E'
+import re
+p='web/js/hollow/kind_throatway.js'; s=open(p).read()
+def r(a,b,n=1):
+    global s
+    assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
+i=s.index("const JAM = "); j=s.index("// the scales laid",i)
+s=s[:i]+'''const JAM = [[0.3, 1.5, 1.8, 0.3], [0.5, 1.52, 1.62, -0.35], [0.4, 1.5, 1.9, 0.2], [0.6, 1.55, 1.7, -0.4], [0.3, 1.5, 1.85, 0.35], [0.35, 1.78, 1.78, -0.3], [0.3, 1.72, 1.72, 0.3], [0.8, 1.4, 1.4, 0], [0.36, 1.5, 1.7, -0.25]];
+const RUFF = [0.52, 1.56];                                            // (locked: every s
+- DID   Read:  | /tmp/claude-0/s/700943689241/scratchpad/factory/out/d1-throatway/rep/C/throatway.png
+- GOT   1 sum 13160 / 0.6 sum 3344 / 0.3 sum 3176 / folk import at 13098 / d1-throatway node rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d1-throatway/logs/000110_9163_node.log
+- GOT   
