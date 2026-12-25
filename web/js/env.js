@@ -526,9 +526,11 @@ export class Environment {
     const enabled = this.game.settings ? this.game.settings.graphics.weather_particles !== false : true;
     // drops and flakes fall until they reach the highest block that keeps rain off (world.rainHeight: roofs, leaves,
     // water) - never into a building or under a roof - and start again round the camera above it
+    // (none of it falling, and none left from before: nothing to work out, nothing to send to the graphics card, nothing to draw)
+    const rain = rainN > 0 && enabled, snow = snowN > 0 && enabled; this.rain.visible = rain; this.snow.visible = snow;
     const rp = this.rain.geometry.attributes.position.array;
     const d = this.drops;
-    for (let i = 0; i < this.rainN; i++) {
+    if (rain || !this.rainGone) for (let i = 0; i < this.rainN; i++) {
       let x = d[i * 4], y = d[i * 4 + 1], z = d[i * 4 + 2];
       if (i >= rainN || !enabled) { rp.fill(0, i * 6, i * 6 + 6); continue; }
       const speed = d[i * 4 + 3] || 18;
@@ -545,12 +547,13 @@ export class Environment {
       rp[i * 6] = x; rp[i * 6 + 1] = y; rp[i * 6 + 2] = z;
       rp[i * 6 + 3] = x - wx * 0.02; rp[i * 6 + 4] = y + len; rp[i * 6 + 5] = z - wz * 0.02;
     }
-    this.rain.geometry.attributes.position.needsUpdate = true;
+    if (rain || !this.rainGone) this.rain.geometry.attributes.position.needsUpdate = true;
+    this.rainGone = !rain;
     this.rainMat.opacity = 0.25 + this.daylight * 0.3;
     // snow
     const sp = this.snow.geometry.attributes.position.array;
     const f = this.flakes;
-    for (let i = 0; i < this.rainN; i++) {
+    if (snow || !this.snowGone) for (let i = 0; i < this.rainN; i++) {
       let x = f[i * 4], y = f[i * 4 + 1], z = f[i * 4 + 2];
       if (i >= snowN || !enabled) { sp[i * 3 + 1] = -9999; continue; }
       y -= (1.2 + (i % 7) * 0.12) * dt * (1 + c.storm);
@@ -565,7 +568,8 @@ export class Environment {
       f[i * 4] = x; f[i * 4 + 1] = y; f[i * 4 + 2] = z;
       sp[i * 3] = x; sp[i * 3 + 1] = y; sp[i * 3 + 2] = z;
     }
-    this.snow.geometry.attributes.position.needsUpdate = true;
+    if (snow || !this.snowGone) this.snow.geometry.attributes.position.needsUpdate = true;
+    this.snowGone = !snow;
     this.snowMat.opacity = 0.55 + this.daylight * 0.4;
     this.precipReady = true;
   }

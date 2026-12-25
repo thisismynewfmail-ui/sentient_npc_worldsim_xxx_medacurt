@@ -29,6 +29,7 @@ import { Androids } from './android/index.js';
 import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
 import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
+import { Behind } from './behind.js';
 import { keepPrograms, warmPrograms } from './shaders.js';
 
 // what the server says of weapons, and of bodies under them: weapons/index.js shows it
@@ -84,6 +85,7 @@ export class Game extends Emitter {
     this.env.init(scene, this.camera);
     this.far = new FarLand(this);                              // the land and the towns beyond the loaded chunks (far/)
     this.far.init(scene, this.reg, this.tex, this.env);
+    this.behind = new Behind(this.renderer, this.world);   // who and what is behind a wall just now (behind.js)
     this.entities = new Entities(this);
     this.entities.init(scene);
     this.arsenal.init(scene);
@@ -797,6 +799,7 @@ export class Game extends Emitter {
     document.getElementById('underwater').style.opacity = this.underwater ? '1' : '0';
     this.entities.aside(view);                           // (whoever is well out of the picture)
     try { this.renderer.render(this.scene, view); } finally { this.entities.aside(null); }
+    this.behind.look(view);                              // (the picture's depth is still there: who could not be seen in it?)
     this.player.renderViewmodel(this.renderer);          // (nothing while the arm is out of sight: player.js)
     keepPrograms(this.renderer);
     this.input.endFrame();
