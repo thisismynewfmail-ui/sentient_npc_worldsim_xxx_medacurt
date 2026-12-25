@@ -6,7 +6,7 @@
    "id": "wp30",
    "title": "WP-30 Wiring and world tests (FRAME, I-E)",
    "notes": true,
-   "extra": "Your allow.txt is already written (runs/wp30/allow.txt): keep to it; anything else goes through needs.md. FIRST, once the unfinished edits in the worktree are read hunk by hunk and committed or dropped: git fetch origin claude/bold-tesla-5qkxg2-wip/factory-next && git merge --no-edit FETCH_HEAD into fp/wp30 (signed, never a rebase). Block numbers moved: first machines 472-485, the factory's 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Suites that copy web/js take the folders weapons and android along. Never touch the owner's own Breeder files. Test runs cut off by the pause (out/wp30/beq.py) are no results: run them again. The machine is shared with wp29: split long suites into independent parts and run them side by side through hrun."
+   "extra": "Your allow.txt is already written (runs/wp30/allow.txt): keep to it; anything else goes through needs.md. FIRST: git fetch origin claude/bold-tesla-5qkxg2-wip/factory-next && git merge --no-edit FETCH_HEAD into fp/wp30 (signed, never a rebase). The world is 192 blocks high now (chunk.H; never write 128). Block numbers: first machines 472-485, the factory's 33 kinds 563-595, the socket 596, main's own 597-992, the transport stubs 993-1001. hollow.takeable refuses whoever is not dressed (a stand-in needs an outfit; make_npc gives one). Suites that copy web/js take the folders weapons, android and kit along. Never touch the owner's own Breeder files. Test runs cut off by the pause or the limit are no results: run them again. The machine is shared with wp29: split long suites into independent parts and run them side by side through hrun. The whole hive waits for your loop and the coordinator merges it step by step: commit in steps that are each green, and after each such step append one line to runs/wp30/green_steps.md (short sha, what works now, which suites ran green on it). dark.md section 4 holds: work for the result, a report of thirty lines."
   }
  },
  "id": "wp30",
@@ -27,5 +27,5 @@
  "branch": "fp/wp30",
  "head": "c49df0f3d3ae26219deeed7a380e39c166c61b1a",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:48Z"
+ "as_of": "2026-12-25T00:01Z"
 }
