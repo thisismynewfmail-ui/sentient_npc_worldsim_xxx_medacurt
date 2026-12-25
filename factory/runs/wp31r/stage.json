@@ -6,7 +6,7 @@
    "id": "wp31r",
    "title": "WP-31 The per-kind runner and the registry stubs for the 33 kinds (REG, I-E): half two, the runner",
    "notes": true,
-   "extra": "FIRST, the builder: look at the unfinished edits in the worktree (tests/kinds/_world.py, tests/test_hollow_kind.py) and commit what is right, then merge factory-next (the owner's main plus all merged work) into fp/wp31r with a signed merge commit, never a rebase. Then finish the package. The runner's boundary checks follow content rules v2 (dark.md 2), not the old no-gore rules. Block numbers moved: the 14 first machines 472-485, the 33 kinds 563-595, the socket 596. hollow.takeable refuses whoever is not dressed (make_npc gives an outfit). Suites that copy web/js take the folders weapons and android along. Speed: start independent suites side by side in one call through hrun (its lanes keep the machine safe), write probes that finish in about a minute unless a reliable answer needs longer; every check is still run."
+   "extra": "FIRST, the builder: read F/plan/cloud/continue_message.txt (F = /tmp/claude-0/s/700943689241/scratchpad/factory). An older factory-next is merged already (470afafd). Look at the unfinished edits in the worktree (tests/kinds/__init__.py, tests/test_hollow_kind.py) and commit what is right, then merge the newest local branch factory-next (3076f61c or later) into fp/wp31r with a signed merge commit, never a rebase; it conflicts in tests/test_hollow_kind.py: read both sides, keep both sides' intent. Then finish the package. The runner's boundary checks follow content rules v2 (dark.md 2), not the old no-gore rules. The world is 192 blocks high (chunk.H, never write 128). Block numbers: the 14 first machines 472-485, the 33 kinds 563-595, the socket 596, main's own 597-992, the transport stubs 993-1001. hollow.takeable refuses whoever is not dressed (make_npc gives an outfit). Suites that copy web/js take the folders weapons, android and kit along. Speed: start independent suites side by side in one call through hrun (its lanes keep the machine safe), write probes that finish in about a minute unless a reliable answer needs longer; every check is still run."
   }
  },
  "id": "wp31r",
@@ -27,5 +27,5 @@
  "branch": "fp/wp31r",
  "head": "37a9ad9dbcd405984c77a51f881a3b6cd0464e15",
  "uncommitted": 1,
- "as_of": "2026-12-24T23:58Z"
+ "as_of": "2026-12-25T00:01Z"
 }
