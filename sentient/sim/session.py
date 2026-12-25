@@ -415,6 +415,10 @@ class Session:
                     errors.report("saving " + type(sub).__name__)
                 yield
             yield from self.world.save_steps()
+            # (what went from hand to hand in the meantime - picked up, put into a chest, given to somebody - is not to be in two places, nor in none:
+            # those near the player, the chunks something has changed in since, and with the head the player and what lies on the ground: all of one moment)
+            self.npcs.save_near(self.player.pos)
+            self.world.save()
             self._save_head()
         finally:
             writer.let_go()

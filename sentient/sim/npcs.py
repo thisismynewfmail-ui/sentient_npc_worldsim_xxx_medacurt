@@ -545,6 +545,14 @@ class NPCManager:
         for _ in self.save_steps():
             pass
 
+    def save_near(self, pos, r=8.0):
+        """Those one may be dealing with this moment, written down as they are now (the end of an autosave)."""
+        near = sorted((math.dist(n.pos, pos), n.id) for n in self.active.values() if n.alive and math.dist(n.pos, pos) < r)
+        for _d, nid in near[:8]:
+            n = self.active[nid]
+            n.d["habits"] = self.brains[nid].to_json() if nid in self.brains else n.d.get("habits")
+            self._write(n.to_json())
+
     def save_steps(self):
         """Everybody who is about, and what is known of everybody, written down a little at a time (Session._autosave)."""
         for k, n in enumerate(list(self.active.values()), 1):
