@@ -2,6 +2,7 @@
 // the points, the vault, the switch (st_line.js for what a station is).
 import { Arm, Cue, G, M, HOTC, keys, lerp, clamp, smooth, seeded, TAU, PAT, KIND, fin, withPat, U } from './rig.js';
 import * as FX from './fx.js';
+import { Dial } from './busy.js';
 
 const m = (v) => v * 16, NECK = m(2.92), mix3 = (a, b, k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 
@@ -106,8 +107,8 @@ const vault = {
 
 // ================================================================================================ the mains
 const mains = {
-  make(S) { const { R } = S; R.node('base', '', [0, 0, 0], (K) => { K.box(0, 24, 2, 34, 48, 10, M.old, { ch: 1.2 }); K.box(0, 24, -3.4, 28, 40, 1, M.iron, { ch: 0.3 }); K.box(0, 42, -4.2, 22, 5, 0.5, M.haz, { ch: 0.1 }); for (const s of [-1, 1]) { K.box(s * 7, 32, -5, 3, 5, 3, M.copper, { ch: 0.2 }); K.box(s * 7, 14, -5, 3, 5, 3, M.copper, { ch: 0.2 }); G.pipe(K, [[s * 12, 46, 4], [s * 12, 74, 4]], 2.6, M.rust); } for (let i = 0; i < 3; i++) G.gauge(K, -8 + i * 8, 24, -4.6, 2.4, 0.5 + i * 0.12); K.text('MAINS', 0, 4, -4.4, 0.5, M.cream); }); R.node('knife', '', [0, 14, -7], (K) => { for (const s of [-1, 1]) K.box(s * 7, 9, 0, 1.2, 18, 2, M.copper, { ch: 0.2 }); K.box(0, 17, -1, 18, 2.6, 2.6, M.black, { ch: 0.3 }); K.rod([0, 17, -2], [0, 17, -9], 1.5, M.red); K.ball(0, 17, -10, 2, M.red); }); R.lamp('on', 'base', [0, 0, 0], (L) => { L.ball(-9, 46, -4.6, 1.4, M.glow(HOTC.green)); }); R.lamp('off', 'base', [0, 0, 0], (L) => { L.ball(9, 46, -4.6, 1.4, M.glow(HOTC.red)); }, { k: 0 }); S.kk = 1; },
-  step(S, dt) { const on = S.view.run ? 1 : 0; S.kk += (on - S.kk) * Math.min(1, dt * 7); S.n.knife.rotation.x = lerp(-1.5, 0, S.kk); S.R.lit('on', on); S.R.lit('off', on ? 0.05 : 0.5 + 0.5 * Math.sin(S.t * 5)); },
+  make(S) { const { R } = S; R.node('base', '', [0, 0, 0], (K) => { K.box(0, 24, 2, 34, 48, 10, M.old, { ch: 1.2 }); K.box(0, 24, -3.4, 28, 40, 1, M.iron, { ch: 0.3 }); K.box(0, 42, -4.2, 22, 5, 0.5, M.haz, { ch: 0.1 }); for (const s of [-1, 1]) { K.box(s * 7, 32, -5, 3, 5, 3, M.copper, { ch: 0.2 }); K.box(s * 7, 14, -5, 3, 5, 3, M.copper, { ch: 0.2 }); G.pipe(K, [[s * 12, 46, 4], [s * 12, 74, 4]], 2.6, M.rust); } K.box(0, 9.4, -4.2, 24, 4.4, 1, M.black, { ch: 0.2 }); K.text('MAINS', 0, 4, -4.4, 0.5, M.cream); }); S.di = [0, 1, 2].map((i) => new Dial(S, 'base', [-8 + i * 8, 24, -4.6], 2.4)); S.rl = [0, 1, 2, 3, 4, 5].map((i) => R.node(null, 'base', [-9.5 + i * 3.8, 8, -5], (K) => { K.box(0, 1.6, 0, 2.4, 3.4, 0.8, i % 2 ? M.copper : M.brass, { ch: 0.2 }); K.box(0, 3, -0.7, 1.4, 1, 0.8, M.red, { ch: 0.2 }); })); S.rn = -1; R.node('knife', '', [0, 14, -7], (K) => { for (const s of [-1, 1]) K.box(s * 7, 9, 0, 1.2, 18, 2, M.copper, { ch: 0.2 }); K.box(0, 17, -1, 18, 2.6, 2.6, M.black, { ch: 0.3 }); K.rod([0, 17, -2], [0, 17, -9], 1.5, M.red); K.ball(0, 17, -10, 2, M.red); }); R.lamp('on', 'base', [0, 0, 0], (L) => { L.ball(-9, 46, -4.6, 1.4, M.glow(HOTC.green)); }); R.lamp('off', 'base', [0, 0, 0], (L) => { L.ball(9, 46, -4.6, 1.4, M.glow(HOTC.red)); }, { k: 0 }); S.kk = 1; },
+  step(S, dt) { const on = S.view.run ? 1 : 0; S.kk += (on - S.kk) * Math.min(1, dt * 7); S.n.knife.rotation.x = lerp(-1.5, 0, S.kk); let w = 0; for (const q of S.view.sta.values()) if (q.runs.length) w++; if (w !== S.rn) { S.rn = w; if (S.near_ && on) S.sound('clonk', 0.25); } S.rl.forEach((q, i) => { q.rotation.x += ((on && (w >> i) & 1 ? -0.1 : -0.85) - q.rotation.x) * Math.min(1, dt * 26); }); S.di.forEach((q, i) => q.step(on * [0.72 + 0.04 * Math.sin(S.t * 1.7), clamp(0.1 + w / 60), 0.5 + 0.2 * Math.sin(S.t * 0.9)][i], dt, S.t)); S.R.lit('on', on); S.R.lit('off', on ? 0.05 : 0.5 + 0.5 * Math.sin(S.t * 5)); },
   beat() {},
 };
 
