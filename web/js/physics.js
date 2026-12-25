@@ -121,7 +121,7 @@ export function onClimbable(world, x, y, z, w = W_HALF) {
   for (const yy of [y + 0.1, y + 1.0]) {
     for (const [dx, dz] of [[0, 0], [w, 0], [-w, 0], [0, w], [0, -w]]) {
       const id = world.get(Math.floor(x + dx), Math.floor(yy), Math.floor(z + dz));
-      if (id > 0 && T.climb[id]) return id;          // (which: a rope that pulls is climbed another way, player.js)
+      if (id > 0 && T.climb[id]) { onClimbable.x = Math.floor(x + dx) + 0.5; onClimbable.z = Math.floor(z + dz) + 0.5; return id; }          // (which, and where: a rope that pulls is climbed another way, player.js)
     }
   }
   return false;

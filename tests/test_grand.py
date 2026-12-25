@@ -431,7 +431,51 @@ console.log(JSON.stringify({ kinds, BEAT, desk: desk.length, kit: out }));
     check(all(q[0] and all(isinstance(x, int) for x in q[1]) for q in got["kit"].values()), "and a model, in all its poses, of everything that is made there %s" % {k: q for k, q in got["kit"].items() if not q[0]})
     check(all(k in S.KIND for k in list(CT.WAYS) + list(CT.NOW)), "every switch on the desk belongs to a machine there is")
     check(len(L.cams) >= 20, "%d fixed lenses look at it" % len(L.cams))
+    rope()
     return None
+
+
+ROPE_JS = r"""
+import { readFileSync } from 'node:fs'; globalThis.requestAnimationFrame = () => 0; globalThis.window = globalThis.window || { innerWidth: 800, innerHeight: 600 };
+const IN = JSON.parse(readFileSync(process.argv[3], 'utf8')), SH = await import(R + 'js/shapes.js'); SH.setup(IN.blocks); const { Player } = await import(R + 'js/player.js');
+const V = new Map(); for (const [x, y, z, i] of IN.cells) V.set(x + ',' + y + ',' + z, i); const world = { reg: { blocks: IN.blocks }, get: (x, y, z) => V.get(x + ',' + y + ',' + z) || 0, getMeta: () => 0, loadedAt: () => true, readyAround: () => true, lightAt: () => [15, 0] };
+const K = new Set(), input = { locked: true, isDown: (a) => K.has(a), wasPressed: () => false, doublePressed: () => false, consumeMouse: () => [0, 0], consumeWheel: () => 0, keys: {} };
+const p = Object.create(Player.prototype); Object.assign(p, { game: { world, input, settings: { controls: {}, gameplay: {}, graphics: {} }, hud: {}, admin: { active: false }, ui: { isOpen: () => false, notify() {} }, audio: null, link: { send() {} }, inv: { slots: [], hotbar: 0 }, androids: { noise() {} }, reg: { blocks: IN.blocks }, entities: { pick: () => null, map: new Map() } }, pos: [0, 0, 0], vel: [0, 0, 0], yaw: 0, pitch: 0, ready: true, eye: 1.62, lastJump: 0, onGround: false, fallStart: null, bobPhase: 0 });
+for (const k of ['_camera', '_target', '_actions', '_stopBreak', '_send', '_report']) p[k] = () => {}; const dt = 1 / 60, go = (s, keys, yaw = p.yaw, pitch = 0) => { K.clear(); keys.forEach((k) => K.add(k)); p.yaw = yaw; p.pitch = pitch; let far = 0; for (let t = 0; t < s; t += dt) { try { p.update(dt); } catch (e) { if (!go.err) go.err = String(e.stack || e).slice(0, 300); } far = Math.max(far, Math.hypot(p.pos[0] - IN.rope[0], p.pos[2] - IN.rope[2])); } K.clear(); return far; };
+const [rx, , rz] = IN.rope, to = Math.atan2(-(rx - IN.land[0]), -(rz - IN.land[2])), o = {};
+p.setPos([IN.land[0], IN.floors[1], IN.land[2]]); go(0.3, []); let far = go(2.2, ['forward'], to); o.rise = p.pos[1] - IN.floors[1]; o.far = far;
+far = go(12, ['jump'], to); o.top = p.pos[1]; o.far = Math.max(o.far, far); go(1.0, []); o.hold = p.pos[1]; go(20, ['crouch'], to); o.down = p.pos[1];
+// up to the third floor by the jump key, and off
+p.setPos([rx, IN.floors[0] + 2, rz]); let n = 0; while (p.pos[1] < IN.floors[2] + 0.3 && n++ < 60 * 20) go(dt, ['jump'], to); const back = to + Math.PI; go(1.2, ['forward'], back); go(0.6, []); o.off = [p.pos[1] - IN.floors[2], Math.hypot(p.pos[0] - IN.land[0], p.pos[2] - IN.land[2]), p.onGround];
+// and nobody walks off it over nothing
+p.setPos([rx, IN.floors[1] + 5, rz]); o.edge = go(2.5, ['forward', 'left'], to + 0.4); o.err = go.err || null; console.log('@@' + JSON.stringify(o)); process.exit(0);
+"""
+
+
+def rope():
+    """Up the shaft by one of the works' own Sinew Hoists, with the browser's own legs."""
+    import plantground as G
+    import test_androids_client as C
+    from sentient.build.arch4.reclaim2 import Descent
+    from sentient.world import blocks as B
+    bp = G.blueprint("meridian", "grand")
+    x, z, dx, dz = Descent.ROPES[0]
+    val = lambda v: v[0] if isinstance(v, tuple) else v                                                                                               # noqa: E731
+    cells = [[a, b + 20, c, val(v)] for (a, b, c), v in bp.blocks.items() if abs(a - x) < 6 and abs(c - z) < 6 and val(v)]
+    d = tempfile.mkdtemp(prefix="rope")
+    with open(os.path.join(d, "in.json"), "w") as f:
+        json.dump({"blocks": B.client_registry(), "cells": cells, "rope": [x + .5, 0, z + .5], "land": [x + dx + .5, 0, z + dz + .5], "floors": [9, 21, 33, 45]}, f)
+    with open(os.path.join(d, "run.mjs"), "w") as f:
+        f.write(C.HEAD_JS + ROPE_JS)
+    r = subprocess.run(["node", os.path.join(d, "run.mjs"), os.path.join(ROOT, "web"), os.path.join(d, "in.json")], capture_output=True, text=True, timeout=90)
+    out = [ln for ln in r.stdout.splitlines() if ln.startswith("@@")]
+    if not check(bool(out), "somebody can try the rope %s" % ("" if out else r.stderr[-500:])):
+        return
+    o = json.loads(out[-1][2:])
+    check(o["err"] is None and o["rise"] > 3 and o["far"] < 2.2, "walking off a floor on to a hoist, one is pulled up and not past it (%.1f up, never more than %.1f from it) %s" % (o["rise"], o["far"], o["err"] or ""))
+    check(o["top"] > 52 and abs(o["hold"] - o["top"]) < 1.5 and o["down"] < 11.5, "to the roof, held there, and down again to the fire (%.0f, %.0f, %.0f)" % (o["top"], o["hold"], o["down"]))
+    check(abs(o["off"][0]) < 0.6 and o["off"][1] < 2.6 and o["off"][2], "off at whichever floor one likes (%s)" % [round(float(q), 1) for q in o["off"][:2]])
+    check(o["edge"] < 1.3, "and nobody lets go of it over nothing (%.1f)" % o["edge"])
 
 
 def main():

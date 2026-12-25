@@ -201,10 +201,10 @@ export class Player {
         else if (climb) this.vel[1] = haul ? 6.4 : 2.6;
         else if (this.onGround && legs > 0.3 && !(this.gripT > 0) && performance.now() - this.lastJump > 250) { this.vel[1] = 8.1; this.lastJump = performance.now(); }
       }
-      if (climb && !this.onGround) {
-        if (len > 0 && input.isDown('forward')) this.vel[1] = Math.max(this.vel[1], haul ? 6.4 : 2.6);
-        else if (this.crouch) this.vel[1] = haul ? -5.2 : 0;
-        else if (haul && this.vel[1] < 4) this.vel[1] = 0;
+      if (climb && haul && !this.onGround) this._hauled(world, dt, mvx, mvz, len, input, playing);
+      else if (climb && !this.onGround) {
+        if (len > 0 && input.isDown('forward')) this.vel[1] = Math.max(this.vel[1], 2.6);
+        else if (this.crouch) this.vel[1] = 0;
         else this.vel[1] = Math.max(this.vel[1], -1.8);
       }
       if (liquid) { this.vel[1] = Math.max(this.vel[1], -2.2); this.vel[1] *= Math.exp(-1.5 * dt); }
@@ -303,6 +303,15 @@ export class Player {
 
   // creative flight: Space rises, crouch sinks, sprint flies faster - colliding with the world as walking does; coming
   // down onto the ground lands (the flight ends there)
+  // On a Sinew Hoist (sentient/sim/made.py): it pulls whoever has hold of it the way they are looking, or up for the jump key and down for crouching; and it
+  // is not let go of over nothing - only where there is a floor to step off to
+  _hauled(world, dt, mvx, mvz, len, input, playing) {
+    const p = this.pos, up = playing && input.isDown('jump'), fwd = playing && len > 0; let off = false;
+    if (fwd) { const n = Math.hypot(mvx, mvz) || 1, x = Math.floor(p[0] + (mvx / n) * 0.95), z = Math.floor(p[2] + (mvz / n) * 0.95), y = Math.floor(p[1] + 0.05), solid = (yy) => { const id = world.get(x, yy, z); return id > 0 && T.solid[id]; }; off = (x + 0.5 !== onClimbable.x || z + 0.5 !== onClimbable.z) && !solid(y + 1) && (solid(y - 1) || solid(y) && !solid(y + 2) || solid(y - 2)); }
+    if (off) { this.vel[1] = up ? 6.4 : Math.max(0, Math.min(this.vel[1], 2.2)); if (world.get(Math.floor(p[0] + (mvx / (Math.hypot(mvx, mvz) || 1)) * 0.95), Math.floor(p[1] + 0.05), Math.floor(p[2] + (mvz / (Math.hypot(mvx, mvz) || 1)) * 0.95)) > 0) this.vel[1] = Math.max(this.vel[1], 2.4); return; }
+    const k = 1 - Math.exp(-9 * dt); this.vel[0] += ((onClimbable.x - p[0]) * 5 - this.vel[0]) * k; this.vel[2] += ((onClimbable.z - p[2]) * 5 - this.vel[2]) * k;
+    const want = up ? 6.4 : this.crouch ? -5.2 : fwd && input.isDown('forward') ? (this.pitch < -0.45 ? -5.2 : 6.4) : 0; this.vel[1] += (want - this.vel[1]) * (1 - Math.exp(-7 * dt));
+  }
   _flyStep(dt, mvx, mvz, playing) {
     const g = this.game, input = g.input, world = g.world;
     this.crouch = false;                          // (crouch is "down" in the air, not sneaking)

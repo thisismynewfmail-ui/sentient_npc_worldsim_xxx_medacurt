@@ -29,7 +29,7 @@ def build(E):
     if E.w < GR.W or E.d < GR.D or E.headroom < 76:
         raise BuildFailed("reclaim: no room for the great one")
     R = Descent(E)
-    for part in (R.ground, R.hall, R.front, R.floors, R.solids, R.pod, R.public, R.gallery, R.offices, R.rails, R.lights, R.about, R.crown, R.yard):
+    for part in (R.ground, R.hall, R.front, R.floors, R.solids, R.pod, R.public, R.gallery, R.offices, R.rails, R.ropes, R.lights, R.about, R.crown, R.yard):
         part()
     E.lawn({(x, 0) for x in range(E.w)} | {(x, 1) for x in range(E.w)})
     E.close(4, max(q[1] for q in E.bp.blocks), plant="grand")
@@ -625,6 +625,27 @@ class Descent(Reclaim):
                     out.append(f)
                 if out:
                     self.put(x, h + 1, z, kit, K.meta((out[0] + 2) & 3, self.iron))
+
+    # ------------------------------------------------------------------ and for whoever is in a hurry
+    ROPES = ((41, 26, 0, -1), (60, 60, 0, 1))                                                        # (where in the shaft, and which way the floors are from there)
+
+    def ropes(self):
+        """Two lengths of what is made here, from the roof to the fire, down either side of the shaft: whoever takes hold is pulled (Sinew Hoist: sim/made.py).  At every
+        floor there is a gap in the rail, and a light in the floor before it."""
+        self.bp.phase = PH_FURNISH
+        for x, z, dx, dz in self.ROPES:
+            top = next((q for q in range(TOP + 8, ROOF + 8) if self.at(x + dx, q, z + dz) and B.OPAQUE[self.at(x + dx, q, z + dz)]), None)
+            if top is None or any(self.at(x, q, z) not in (0, B.PLANT_LIGHT) for q in range(F + 1, top)):
+                continue
+            self.put(x, top, z, self.beam)
+            for q in range(F + 2, top):
+                self.put(x, q, z, KID["sinew_hoist"], K.meta(0, 0))
+            for h in (F, G, MID, TOP):
+                c = (x + dx, h, z + dz)
+                if self.at(c[0], h + 1, c[2]) == KID["iron_rail"]:
+                    self.put(c[0], h + 1, c[2], 0)
+                self.put(*c, b("neon_amber"))
+                self.keep.add(c)
 
     # ------------------------------------------------------------------ light: brown, and not enough of it
     def lights(self):
