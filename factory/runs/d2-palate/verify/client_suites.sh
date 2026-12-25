@@ -1,0 +1,7 @@
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-palate-v browser 900 node tools/vgal.mjs --kinds palate --size 960x720 --port 8871 --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-palate/vc/g1; echo "gallery rc $?"
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-palate-v light 900 tests/test_hollow_kind.py --kind palate | tail -25; echo "kind rc ${PIPESTATUS[0]}"
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-palate-v light 900 tests/test_hollow_factory_client.py | tail -12; echo "fclient rc ${PIPESTATUS[0]}"
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-palate-v light 900 tests/test_hollow_standins.py | tail -8; echo "standins rc ${PIPESTATUS[0]}"
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-palate-v light 900 tests/test_hollow_seams.py | tail -8; echo "seams rc ${PIPESTATUS[0]}"
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-palate-v light 900 tests/test_hollow_people.py --kind palate | tail -12; echo "people rc ${PIPESTATUS[0]}"
+/tmp/claude-0/s/700943689241/scratchpad/factory/plan/bin/hrun d2-palate-v light 900 tests/test_hollow_panel_kind.py --kind palate | tail -12; echo "panelkind rc ${PIPESTATUS[0]}"

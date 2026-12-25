@@ -1,0 +1,44 @@
+# hrun d2-palate-v browser 900 :: node tools/vprobe.mjs --kinds palate --size 720x560 --port 8873 --sheets none --out /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-palate/vc/p --probe /tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/verify/p1.json,/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/verify/p2.json,/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/verify/p3.json,/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate/verify/p4.json
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-client  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-client  queued 2026-12-24T23:56:24+00:00
+# start 2026-12-24T23:56:24+00:00 on browser1
+out: /tmp/claude-0/s/700943689241/scratchpad/factory/out/d2-palate/vc/p
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+1 kinds: palate; gpu: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+{"label":"from the front","lips":[0,1.26,-0.164],"tip":[0.8,1.3,-0.3],"gap":0.813,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"her left","lips":[0,1.26,-0.164],"tip":[0.8,1.3,-0.3],"gap":0.812,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"her right","lips":[0.001,1.257,-0.17],"tip":[0.8,1.3,-0.3],"gap":0.811,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"behind","lips":[-0.002,1.256,-0.173],"tip":[0.8,1.3,-0.3],"gap":0.813,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"above","lips":[0.001,1.264,-0.155],"tip":[0.8,1.3,-0.3],"gap":0.813,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"low front","lips":[0,1.26,-0.164],"tip":[0.8,1.3,-0.3],"gap":0.812,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"front night","lips":[-0.001,1.254,-0.179],"tip":[0.8,1.3,-0.3],"gap":0.812,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"her left night","lips":[0.001,1.261,-0.162],"tip":[0.8,1.3,-0.3],"gap":0.811,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"behind night","lips":[-0.001,1.262,-0.159],"tip":[0.8,1.3,-0.3],"gap":0.814,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"sour","lips":[0,1.258,-0.17],"tip":[0.8,1.3,-0.3],"gap":0.812,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"home gold","lips":[0,1.219,-0.183],"tip":[0.039,1.212,-0.268],"gap":0.094,"near":1,"wrist":[0.139,1.142,-0.268],"elbow":[0.568,1.224,-0.272],"meshes":1,"hits":{}}
+{"label":"off (on 0)","lips":[-0.001,1.26,-0.164],"tip":[0.8,1.3,-0.3],"gap":0.813,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"pw 0","lips":[0,1.259,-0.167],"tip":[0.8,1.3,-0.3],"gap":0.812,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"broken","lips":[0.001,1.255,-0.175],"tip":[0.8,1.3,-0.3],"gap":0.81,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"fault","lips":[-0.002,1.262,-0.16],"tip":[0.8,1.3,-0.3],"gap":0.815,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"empty tray full gel+salt"}
+{"label":"gut look red, coil 0, crust 0","lips":[0,1.254,-0.178],"tip":[0.8,1.3,-0.3],"gap":0.811,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"default same","lips":[-0.001,1.258,-0.169],"tip":[0.8,1.3,-0.3],"gap":0.813,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"endure cup","lips":[0,1.212,-0.195],"tip":[0.039,1.202,-0.28],"gap":0.094,"near":1,"wrist":[0.139,1.132,-0.28],"elbow":[0.569,1.22,-0.278],"meshes":1,"hits":{}}
+{"label":"resist cup","lips":[-0.039,1.31,-0.127],"tip":[0.8,1.3,-0.3],"gap":0.857,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"defiant cup","lips":[0,1.345,-0.086],"tip":[0.8,1.3,-0.3],"gap":0.829,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"relive home","lips":[0.035,1.293,-0.14],"tip":[0.8,1.3,-0.3],"gap":0.782,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"sag","lips":[0.058,1.235,-0.196],"tip":[0.8,1.3,-0.3],"gap":0.752,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"watch","lips":[-0.069,1.3,-0.126],"tip":[0.8,1.3,-0.3],"gap":0.887,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"struggle","lips":[-0.096,1.307,-0.121],"tip":[0.499,1.376,-0.335],"gap":0.636,"near":0.4,"wrist":[0.599,1.306,-0.335],"elbow":[0.856,1.37,-0.635],"meshes":1,"hits":{}}
+{"label":"despair doze","lips":[-0.001,1.2,-0.211],"tip":[0.8,1.3,-0.3],"gap":0.813,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"despair","lips":[0.002,1.203,-0.206],"tip":[0.8,1.3,-0.3],"gap":0.809,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":1,"hits":{}}
+{"label":"1.50 long hair long_skirt cup 0","lips":[-0.001,1.208,-0.161],"tip":[0.8,1.3,-0.3],"gap":0.818,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":4,"hits":{}}
+{"label":"1.50 long hair long_skirt cup 1","lips":[-0.001,1.172,-0.173],"tip":[0.038,1.165,-0.258],"gap":0.094,"near":1,"wrist":[0.138,1.095,-0.258],"elbow":[0.572,1.202,-0.267],"meshes":4,"hits":{}}
+{"label":"1.67 long hair long_skirt cup 0","lips":[0,1.299,-0.165],"tip":[0.8,1.3,-0.3],"gap":0.811,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":4,"hits":{}}
+{"label":"1.67 long hair long_skirt cup 1","lips":[0,1.301,-0.16],"tip":[0.8,1.3,-0.3],"gap":0.812,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":4,"hits":{}}
+{"label":"1.92 long hair long_skirt cup 0","lips":[0.001,1.374,-0.18],"tip":[0.8,1.3,-0.3],"gap":0.811,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":2,"hits":{}}
+{"label":"1.92 long hair long_skirt cup 1","lips":[0.001,1.325,-0.203],"tip":[0.04,1.317,-0.289],"gap":0.094,"near":1,"wrist":[0.14,1.247,-0.289],"elbow":[0.563,1.277,-0.282],"meshes":2,"hits":{}}
+{"label":"1.50 long hair long_skirt cup 1 side","lips":[0,1.192,-0.164],"tip":[0.603,1.308,-0.287],"gap":0.626,"near":0.33,"wrist":[0.703,1.238,-0.287],"elbow":[0.867,1.31,-0.644],"meshes":4,"hits":{}}
+{"label":"1.67 long hair long_skirt cup 1 side","lips":[0,1.3,-0.164],"tip":[0.8,1.3,-0.3],"gap":0.811,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":4,"hits":{}}
+{"label":"1.92 long hair long_skirt cup 1 side","lips":[0.001,1.369,-0.19],"tip":[0.8,1.3,-0.3],"gap":0.81,"near":0,"wrist":[0.9,1.23,-0.3],"elbow":[1.077,1.315,-0.648],"meshes":2,"hits":{}}
+errors ["warning: THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.","warning: [.WebGL-0xe6c003b9c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels","warning: [.WebGL-0xe6c003b9c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels","warning: [.WebGL-0xe6c003b9c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels","warning: [.WebGL-0xe6c003b9c00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"]
+# rc=0  23s (after 0s in the queue)

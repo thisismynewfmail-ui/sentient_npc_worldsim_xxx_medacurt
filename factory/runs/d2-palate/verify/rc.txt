@@ -1,0 +1,25 @@
+kind 90211 rc 0
+panel_kind rc 0
+fuzz 90211 rc 0
+kind 555001 rc 0
+fuzz 555001 rc 0
+kind 31337 rc 0
+registry rc 0
+lines rc 0
+minds2 rc 0
+fuzz 77 rc 0
+mindgate rc 0
+words rc 0
+chores rc 1
+economy rc 0
+logistics rc 0
+framework2 rc 0
+chores_base rc 1
+nopreg rc 0
+cantor2 rc 1
+panel rc 0
+world rc 0
+cantor2_base rc 1
+capmind rc 0
+pmath rc 0
+safety rc 0

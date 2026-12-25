@@ -1,0 +1,45 @@
+# hrun d2-palate-v light 900 :: python3 -B tests/test_hollow_controls_fuzz.py --kinds palate
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  queued 2026-12-24T23:55:58+00:00
+# start 2026-12-24T23:55:58+00:00 on light2
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+fuzz: FUZZ_N=60, 30 steps a walk, kinds ['palate']
+seeds: {'palate': 1373565439, 'i-care': 1749164998}
+-- S0 the static rules: F-4, every live kind's table, F-8
+ok   F-4: every live row's body.conscious_floor is 0 (24 live kinds; [])
+ok   F-4: the validator refuses a conscious_floor above 0 (no device keeps a woman awake)
+ok   every live kind compiles (its table, or the legacy adapter's from its v1 hooks): [('berth', 'legacy'), ('carillon', 'table'), ('censer', 'table'), ('cocoon', 'legacy'), ('cradle', 'legacy'), ('drover', 'table'), ('dynamo', 'legacy'), ('echo', 'legacy'), ('frame', 'legacy'), ('ganglion', 'table'), ('inmost', 'table'), ('lexicon', 'table'), ('loom', 'legacy'), ('maw', 'legacy'), ('memory', 'legacy'), ('murmur', 'table'), ('nexus', 'legacy'), ('organ', 'legacy'), ('palate', 'table'), ('rest', 'legacy'), ('skinvat', 'legacy'), ('tally', 'table'), ('vine', 'legacy'), ('yoke', 'table')]
+ok   F-8: tk_lab's up-dial warm at its cap (36.90) raises no exposure component (ok, [])
+ok   F-8: tk_ward's up-dial lamp at its cap (22.00) raises no exposure component (ok, [])
+ok   F-8: the up-dials were set to their caps (2 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+     [S0 0.7 s]
+-- S1 the walks: 60 walks of 30 steps a kind (I-MS, I-RX, I-GUARD, I-QUIET, I-TRAP, I-OUT)
+[hollow] a panel verb refused on palate (bad arg): 'salt' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on palate (not a declared player's verb): 'faster' - and any more like it, counted in devices.REFUSED
+[hollow] a panel verb refused on palate (hold out of order): 'salt' - and any more like it, counted in devices.REFUSED
+ok   palate: 60 walks (seed 1373565439): no harm started or intensified - {'fill': 256, 'junk': 182, 'lever': 76, 'ok': 569, 'out_offered': 1450, 'quiet': 149, 'refused': 227, 'verb': 796, 'work': 341} (19.2 s)
+     [S1 19.2 s]
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: palate out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: palate out after 1 of its steps (['lift']): no worse ([])
+ok   I-PREFIX: palate out after 2 of its steps (['lift', 'free']): no worse ([])
+ok   I-PREFIX ran on 3 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: palate's release sequence driven step by step frees her (driven)
+     [S2 0.3 s]
+skip S3 (asked)
+-- S4 I-CARE widened (audit F1(5), D3): every verb against its twin over its full window, FAILED decks too
+ok   the twin world offers verbs to judge (5: ['palate cup@None', 'palate gel@None', 'palate salt@None', 'palate crop@None', 'palate valves@None'])
+ok   I-CARE (the verb's own effect, the hive's decisions held): 5 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (7.8 s)
+ok   I-CARE (the hive's answer, the Cantor deciding; audit F1(2)): 5 verbs, 0 answered with another woman's turn - never more hours, more women or more harm in the hive than in its twin, no turn to a woman worse off than anyone there
+ok   ... its own proof, by the hive's own hand: a freed loom's place given to a woman at rest is allowed, one more woman put in besides is caught, and so is the turn given to the most strained ({'one for one': [], 'one besides': ['end:held', 'end:planned_h', 'past the worst-off:hoarse', 'sum:expo_h', 'sum:held_h', 'sum:hoarse', 'worst:held', 'worst:planned_h'], 'the most strained': ['past the worst-off:strain']})
+ok   deck 2 goes dark by the ledger's own window before its verbs are judged
+ok   I-CARE with deck 2 FAILED (dark from the start): 0 verbs on its devices against their twins, the hive's decisions held - no captive worse ([])
+     [S4 11.6 s]
+-- S5 U-EXP: a game hour of the procedure against what exposure projected (10 %% or 0.01)
+ok   U-EXP: palate's exposure is honest over a game hour (['hush'])
+     live kinds: [('palate', ['hush'])]
+ok   U-EXP's own proof: the honest drawer passes ({'draw_ml': 100.0})
+ok   U-EXP's own proof: the lying drawer is caught ([('draw_ml', 30.0, 100.0)])
+     [S5 0.0 s]
+ok   no error reported in the fuzz ({})
+ALL OK in 33.6 s
+# rc=0  34s (after 0s in the queue)

@@ -1,0 +1,1 @@
+d2-palate-v test_hollow_lines rc=0 6s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235728_5447_test_hollow_lines.log

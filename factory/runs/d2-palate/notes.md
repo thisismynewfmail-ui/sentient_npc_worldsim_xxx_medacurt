@@ -13,3 +13,4 @@
 - Evidence it held only my stray run: no other log names v2; their sheets are g1..g6. Not proven: whether v2 existed before 10:02. Not recreated. The stray log line (rc=2, 14046 tris) is NOT a d4-bloom result of theirs.
 - My tools now live in SP/d2-palate/ only. Rule: delete nothing outside runs/d2-palate, out/d2-palate, SP/d2-palate.
 - [x] live, merged, reports written; incident recorded in report.md
+- [x] Dec 24: edit committed, factory-next 3076f61c merged, light rule, new bodies; papers written anew

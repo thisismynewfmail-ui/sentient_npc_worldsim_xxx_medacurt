@@ -1,0 +1,184 @@
+# hrun d2-palate-v light 900 :: python3 -B tests/test_hollow_kind.py --kind palate
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  queued 2026-12-24T23:56:50+00:00
+# start 2026-12-24T23:56:50+00:00 on light4
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+
+== palate (seed 31337)
+ok   U1   its own class is registered: dev_palate.Palate (the row's module: dev_palate)
+ok   U1   made by Devices.make from the layout's own specs (3), st = ['bt', 'clue', 'cup', 'gel', 'home', 'on', 'salt', 'sour']
+ok   U2   body.nausea moved +0.0490 a gh; the row says +0.0500 (off by -0.0010, allowed 0.0050)
+ok   U2   med.hush moved +0.0000 in 1.00 gh (moved by events: only its cap 0.6 is promised)
+ok   U2   no other field of her body or med moves (rested, 1.00 gh, 36 numbers watched)
+ok   U2   no cap is passed in it
+ok   U2   nothing had to be put back after it and nothing was reported
+ok   U3   the weakest woman lives two game days at scale 20 (46 gh in it, let out 10 times, put back 10 times)
+ok   U3   every cap holds at its peak (body.nausea 0.400, med.hush 0.600)
+ok   U3   no part of her body is hurt
+ok   U3   nothing had to be put back after it and nothing was reported
+ok   U4   'cup' reached her 49 times (first in fights): awake, feel:disgust
+ok   U4   'eased' reached her 1 times (first in a woman in it: lift): awake, feel:contentment
+ok   U4   'fed' reached her 1 times (first in REACH['fed']): awake, feel:hope, mode
+ok   U4   'foul' reached her 1 times (first in REACH['foul']): awake, feel:disgust, mode
+ok   U4   'home' reached her 1 times (first in REACH['remember']): awake, feel:hope, feel:sadness, memory, mode
+ok   U4   'phrase' reached her 1 times (first in a woman in it: speak): awake, feel:trust, mode
+ok   U4   'sour' reached her 1 times (first in REACH['sour']): awake, feel:hope, feel:surprise, memory, mode
+ok   U4   every word it sends is in the table
+ok   U5   it makes gel: 1.937 in 2 game hours
+ok   U5   its tray holds 0.000 of gel (at most 4)
+ok   U5   and nothing of it is lost or made on the way home: 9.9373 before, 9.9373 after; the bank 9.887 -> 9.887
+ok   U5   the ledger counts 1.9373 of it made, and 1.9373 came home
+ok   U5   it makes salt: 1.032 in 7 game hours
+ok   U5   its tray holds 1.032 of salt (at most 10)
+ok   U5   salt goes out as 'salt', a thing of the game
+ok   U5   and nothing of it is lost or made on the way home: 7.0320 before, 7.0320 after; the bank 6.000 -> 7.000
+ok   U5   the ledger counts 1.0000 of it made, and 1.0000 came home
+ok   U5   the 1 whole units of its tray have left it
+ok   U6   cup (care) is offered in 8 states (empty) and does what it says: hive.devices.h1:palate:1.proc.away (new) true; hive.devices.h1:palate:1.proc.b (new) 0; hive.devices.h1:palate:1.proc.bt (new) 0.0
+ok   U6   feed (care) is offered in 8 states (empty) and does what it says: hive.devices.h1:palate:1.proc.away (new) false; hive.devices.h1:palate:1.proc.b (new) 0; hive.devices.h1:palate:1.proc.bt (new) 0.0
+ok   U6   rinse (care) is offered in 6 states (a woman in it) and does what it says: women.w0.body.thirst 0.15408 -> 0
+ok   U6   speak (care) is offered in 5 states (a woman in it) and does what it says: women.w0.hold.phrase_ev (new) "breathe"; she hears ('phrase', 'breathe')
+ok   U6   tap (care) is offered in 5 states (a woman in it) and does what it says: women.w0.hold.tap_ev (new) "hope"; she hears ('tap', 'hope')
+ok   U6   gel (loot) is offered in 9 states (empty) and does what it says: hive.devices.h1:palate:1.tray (new) {}; hive.eco.stats.looted.gel (new) 0.2; hive.eco.stats.used.gel (new) 0.2
+ok   U6   homegel (loot) is offered in 1 states (REACH) and does what it says: hive.devices.h1:palate:1.tray (new) {}; hive.eco.stats.looted.gel (new) 0.2; hive.eco.stats.used.gel (new) 0.2
+ok   U6   salt (loot) is offered in 9 states (empty) and does what it says: hive.devices.h1:palate:1.tray (new) {}; hive.eco.stats.looted.salt (new) 1.0; hive.eco.stats.used.salt (new) 1.0
+ok   U6   free (release) is offered in 1 states (a woman in it, in the sequence out) and does what it says: a step of out
+ok   U6   lift (release) is offered in 7 states (a woman in it) and does what it says: hive.devices.h1:palate:1.proc.away false -> true; hive.devices.h1:palate:1.proc.ev [] -> ["eased"]; hive.devices.h1:palate:1.st.cup 1 -> 0
+ok   U6   override (release) is offered in 6 states (a woman in it) and does what it says: hive.devices.h1:palate:1.occ[0] "w0" -> null; hive.devices.h1:palate:1.proc.stopped (new) true; hive.devices.h1:palate:1.st.cup 1 -> 0
+ok   U6   crop (sabotage) is offered in 9 states (empty) and does what it says: hive.devices.h1:palate:1.proc.away (new) false; hive.devices.h1:palate:1.proc.b (new) 0; hive.devices.h1:palate:1.proc.bt (new) 0.0
+ok   U6   valves (sabotage) is offered in 9 states (empty) and does what it says: a step of sour
+ok   U6   a verb that is not offered is refused, and changes nothing
+ok   U6   a woman in it: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   stopped: 28 junk verbs and the hive's own levers are refused, and nothing changes
+ok   U6   its 12 settings survive junk, and move nothing but the look
+ok   U7   snap gives the same keys in every mode and state: none of its own
+ok   U7   none of them is the framework's, all finite and small
+ok   U7   vitals: the same 0 keys in the world and out of it
+ok   U7   vals: the same 27 keys in the world and out of it
+ok   U7   vals of nobody: the same 27 keys for an empty focus
+ok   U8   one 195 s step is 195 one-second steps (rested): 35 numbers, 5 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (rested), her session's end in it: 12 numbers, 4 of them moved
+ok   U8   back in the world her med is what the index said (catch_up)
+ok   U8   one 195 s step is 195 one-second steps (worst): 37 numbers, 5 of them moved
+ok   U8   one 1200 s step is 1200 one-second steps (worst), her session's end in it: 14 numbers, 4 of them moved
+ok   U9   3.6 game hours out of the world: the kind itself reads 0 records and writes 0
+ok   U9   and nobody else does on its account: 0 reads, 0 writes in all
+ok   U9   at the end of 1 session the kind itself reads 1 and writes 1 (1 out; with the framework's 1 and 1)
+ok   U-E  gel: 0.9651 a game hour; the row says 0.96 x 1 (a place)
+ok   U-E  gel_q: 0.02 a game hour; the row says 0.02 x 1 (a place)
+ok   U-E  home: 0.05 a game hour; the row says 0.05 x 1 (a place)
+ok   U-E  salt: 0.15 a game hour; the row says 0.15 x 1 (a place)
+ok   U-E  on a DIM deck it makes x 0.75 (the bank over 0.6): gel 0.7229, gel_q 0.0151, home 0.03775, salt 0.1126
+ok   U-E  on a SHED deck it makes x 0 (it sheds at 2): gel 0, gel_q 0, home 0, salt 0
+ok   U-E  it eats 4 of food a game hour; the row says 4 x 1 (a place)
+ok   U-E  with half the food it needs it makes half (gel 0.4814, gel_q 0.0102, home 0.0255, salt 0.07515)
+ok   U-E  it takes 0.05 of water a game hour (what the women drink left out); the row says 0.05 x 1 (a place)
+ok   U-E  with the cisterns down to their reserve it makes gel 0, gel_q 0, home 0, salt 0
+ok   U-S  at its stop, body.nausea > 0.4, it takes her no further (body.nausea)
+skip U-S  at its stop, body.nausea > 0.4, gel goes on at x 1.00, as its file says: the gut digests with nobody in the fold; her stop only sends the cup away (gel_q and home stop with it)
+skip U-S  at its stop, body.nausea > 0.4, salt goes on at x 1.00, as its file says: the same: half the crust comes with no taster at all
+ok   U-S  at its stop, body.nausea > 0.4, she makes nothing
+ok   U-S  at its stop, body.nausea > 0.4, none of the 9 things a hand can do there sets it on her again (crop, cup, gel, lift, override, rinse, salt, speak, tap)
+ok   U-S  while the floor eases her, it takes her no further (body.nausea)
+skip U-S  while the floor eases her, gel goes on at x 1.00, as its file says: the gut digests with nobody in the fold; her stop only sends the cup away (gel_q and home stop with it)
+skip U-S  while the floor eases her, salt goes on at x 0.90, as its file says: the same: half the crust comes with no taster at all
+ok   U-S  while the floor eases her, she makes nothing
+ok   U-S  while the floor eases her, none of the 9 things a hand can do there sets it on her again (crop, cup, gel, lift, override, rinse, salt, speak, tap)
+ok   U-S  once a player's hand has stopped it, it takes her no further (body.nausea)
+ok   U-S  once a player's hand has stopped it, she makes nothing
+ok   U-S  once a player's hand has stopped it, none of the 9 things a hand can do there sets it on her again (crop, cup, gel, lift, override, rinse, salt, speak, tap)
+ok   U-W  feign 1.0 against 0.0: made gel_q 0.00784 against 0.0196, x 0.400; reads says x (1 - 0.6 feign), x 0.4
+ok   U-W  out of the world feign is mind.bg's 0.05: made gel_q 0.01736, and 0.01702 in it at that will
+ok   U-W  refuse 1.0 against 0.0: made gel_q 0.00588 against 0.0196, x 0.300; reads says x (1 - 0.7 refuse), x 0.3
+ok   U-W  out of the world refuse is mind.bg's 0.15: made gel_q 0.01736, and 0.01702 in it at that will
+ok   U-C  chores in a factory hive: carry, collect, regrow, repair, service
+ok   U-C  carry: not to be done at a machine just made
+ok   U-C  carry: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  carry: not without its 2 of food, and nothing is spent
+ok   U-C  carry: done by a drone: hive.devices.h1:palate:1.proc.away (new) false; hive.devices.h1:palate:1.proc.b (new) 0; hive.devices.h1:palate:1.proc.bt (new) 0.0
+ok   U-C  carry: spends exactly 2 food
+ok   U-C  carry: closed when it is done
+ok   U-C  collect: not to be done at a machine just made
+ok   U-C  collect: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  collect: done by a drone: hive.devices.h1:palate:1.tray.salt 10 -> 0; hive.eco.logi.gullet[2].n.salt (new) 10.0
+ok   U-C  collect: closed when it is done
+ok   U-C  regrow: not to be done at a machine just made
+ok   U-C  regrow: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  regrow: not without its 1 of bloom, and nothing is spent
+ok   U-C  regrow: not without its 2 of clotsilk, and nothing is spent
+ok   U-C  regrow: done by a wright: hive.devices.h1:palate:1.regrow (new) {"t0": 5000.0, "by": "u_wright"}; hive.devices.h1:palate:1.st.gr (new) 0.0; hive.eco.stats.growth (new) {"regrowths": 1}
+ok   U-C  regrow: spends exactly 1 bloom, 2 clotsilk
+ok   U-C  regrow: closed when it is done
+ok   U-C  repair: not to be done at a machine just made
+ok   U-C  repair: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  repair: not without its 1 of clotsilk, and nothing is spent
+ok   U-C  repair: not without its 1 of plates, and nothing is spent
+ok   U-C  repair: done by a wright: hive.devices.h1:palate:1.fault true -> false; hive.devices.h1:palate:1.fault_t (gone) 5000.0; hive.devices.h1:palate:1.gt (new) 5000.0
+ok   U-C  repair: spends exactly 1 clotsilk, 1 plates
+ok   U-C  repair: closed when it is done
+ok   U-C  service: not to be done at a machine just made
+ok   U-C  service: refused to the player, to nobody, to a captive and to a stranger
+ok   U-C  service: done by a wright: hive.devices.h1:palate:1.p_low true -> false; hive.devices.h1:palate:1.proc.away (new) false; hive.devices.h1:palate:1.proc.b (new) 0
+ok   U-C  service: closed when it is done
+skip U-C  the unseen hand: sentient/hollow/chores.py is not in the game yet (WP-23)
+ok   U-M  each of its 7 modes is reached by her own scores: taste (panics), refuse (fights), feign (fights), nausea (drifts), watch (looks about), despair (despairs), remember (REACH['remember'])
+ok   U-M  every mode is shown as one of the documented hold.m
+ok   U-M  every mode has its words, and its lines where she speaks
+ok   MIND the words suite finds nothing in its 6 files (0 words let through by the allow-list)
+ok   MIND its row is what the mind's tables hold: 7 modes, 7 events, their lines, hooks and will flags
+ok   MIND what is said first in it, and at the sight of it, is there; mind.lines names every key of its words
+ok   MIND 67 lines, 48 thoughts, its modes' words, the pains and the persona pass the lines and the minds suites
+ok   MIND what is said of her there is said of this machine
+ok   MIND her will (refuse, feign) has names, background numbers and readings of its own
+ok   G1   2 places it touches her, none of them intimate: ['l_forearm', 'r_forearm']
+ok   G1   its module names no intimate part
+ok   G4   a woman of 17.9 is refused by put: 'not an adult woman'
+ok   G4   a woman of 17.9 is refused by put_record: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put: 'not an adult woman'
+ok   G4   a girl of 12 is refused by put_record: 'not an adult woman'
+ok   G4   a man is refused by put: 'not an adult woman'
+ok   G4   a man is refused by put_record: 'not an adult woman'
+ok   G4   a pregnant woman is refused by put: 'not one it takes'
+ok   G4   a pregnant woman is refused by put_record: 'not one it takes'
+ok   G5   after put she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put)
+ok   G5   and an hour later
+ok   G5   after put_record she carries nothing but her clothes (she had bread, gem_ruby, torch, bandage and 12.50): nothing, 0.00 in her purse
+ok   G5   she is dressed as she came (put_record)
+ok   OWN  items digested in two game hours with a taster: got 8, want 8 (off by +3.553e-15, allowed 0.16)
+ok   OWN  gel of those items at 0.04 a nutrition point with a taster: got 1.95821, want 1.95802 (off by +0.000192, allowed 0.03916)
+ok   OWN  salt crust with a taster: got 0.3, want 0.3 (off by -1.11e-16, allowed 0.006)
+ok   OWN  items digested in two game hours with nobody in the fold: got 8, want 8 (off by +0, allowed 0.16)
+ok   OWN  gel of those items at 0.04 a nutrition point with nobody in the fold: got 1.92, want 1.92 (off by +6.661e-16, allowed 0.0384)
+ok   OWN  salt crust with nobody in the fold: got 0.27, want 0.27 (off by +0, allowed 0.0054)
+ok   OWN  gel at a quality of 0.8: got 2.688, want 2.688 (off by +4.441e-16, allowed 0.05376)
+ok   OWN  a new gut has its first meals in it: no Drone is called
+ok   OWN  with the belts still the queue runs low and a Drone is called (0.00)
+ok   OWN  the cup is offered to a woman who is well
+ok   OWN  at a nausea of 0.4 the cup goes away by itself
+ok   OWN  her stomach settles while it is away (0.40 -> 0.36)
+ok   OWN  it comes round again once she is under 0.3
+ok   OWN  no water for a woman who is not awake (She is not awake. No water now.)
+ok   OWN  the dish shows the whole cakes in its tray, no more (3)
+ok   OWN  the player's hand sends it away for the whole session, and the gut learns nothing more from her
+ok   OWN  a pot of it carries her town's name (It smells of her own kitchen.; [{'k': 'home_gel', 'n': 1, 'name': 'Gel of Alder Fold', 'town': 't1'}])
+ok   OWN  a gut that knows her town well makes most batches taste of it (6 of 7)
+ok   OWN  it hushes her, under its cap (0.115)
+ok   OWN  the valves do not turn while the crop is open (Close the crop valve first.)
+ok   OWN  the crop valve closes
+ok   OWN  the lock's clue is an order of three ([0, 1, 2])
+ok   OWN  the wrong order turns nothing (The crop gurgles.)
+ok   OWN  the right one sours the homecoming
+ok   OWN  the gel still comes, and tastes of nobody's home
+ok   OWN  a Wright puts the crop back as it was
+ok   OWN  a queasy woman's stomach and a spoon of home each take her mind (['despair', 'feign', 'nausea', 'refuse', 'remember', 'taste'])
+ok   OWN  a voice at the fold: she looks up from the cup (watch), hope 0.67 -> 0.82
+ok   OWN  with food on the belts it is a place like any
+ok   OWN  no food for hours: what lay in it is digested (0.00 left), and it rests
+ok   OWN  a batch's worth in the vaults wakes it (pace 1.00)
+ok   OWN  without water it rests too
+ok   OWN  and a stopped one does not start itself
+ok   OWN  her place on the server is the model's seat [0.0, 0.55, -0.08]
+ok   OWN  the model stands at its anchor: the tile gives no other origin (needs.md)
+ok   OWN  the cup is held no nearer than 0.05 m
+ok   palate (seed 31337): 171 ok, 0 failed, 5 skipped, 5.3 s (U4 1.52, U-S 0.77, OWN 0.68)
+# rc=0  24s (after 0s in the queue)

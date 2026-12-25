@@ -1,0 +1,14 @@
+d2-palate-v node rc=0 32s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235532_3775_node.log
+gallery rc 0
+d2-palate-v test_hollow_kind rc=0 12s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235605_4238_test_hollow_kind.log
+kind rc 0
+d2-palate-v test_hollow_factory_client rc=0 80s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235635_4740_test_hollow_factory_client.log
+fclient rc 0
+d2-palate-v test_hollow_standins rc=0 8s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235755_5969_test_hollow_standins.log
+standins rc 0
+d2-palate-v test_hollow_seams rc=0 18s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235803_6064_test_hollow_seams.log
+seams rc 0
+d2-palate-v test_hollow_people rc=1 61s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235821_6407_test_hollow_people.log
+people rc 1
+d2-palate-v test_hollow_panel_kind rc=0 9s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235922_7257_test_hollow_panel_kind.log
+panelkind rc 0

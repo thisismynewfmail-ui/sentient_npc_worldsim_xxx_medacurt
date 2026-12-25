@@ -1,0 +1,7 @@
+- The window's raw food could carry something specific (a button, a ring): 54 triangles are left of 14000.
+- The slightest women of 1.5 m lay their hands about 5 cm further up the trough than the others.
+- The black saddles stand a little off the gut at their ends, seen from behind at 4 m.
+- (client verifier) Tame for the new register: nothing in the machine tells of the people whose food it is or of those who sat here before. Fix: With the 54 triangles left, or by saving some on unseen backs: worn grooves and scratched tallies on the troughs, a button and a ring in the raw window.
+- (client verifier) The two haunches from the couch to the floor end in thin needles and read as loose spikes from the front. Fix: tip 0.2 to about 0.6 and a small root flare, or end them on the stalk.
+- (client verifier) With nobody held the panel still shows HER STOMACH with nausea 0.00, hunger 0.00 and a forecast curve. Fix: Hide the section or say that nobody is here when the place is empty.
+- (client verifier) Without power (pw 0) the panes go darker than on a broken machine, so broken looks healthier than unpowered. Fix: Low priority: the framework dims the lights, the pane's own colour stays; let the slurry's colours sink a little when broken.

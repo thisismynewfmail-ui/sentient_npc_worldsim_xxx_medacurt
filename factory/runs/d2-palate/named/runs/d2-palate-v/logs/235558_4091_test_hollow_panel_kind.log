@@ -1,0 +1,72 @@
+# hrun d2-palate-v light 900 :: python3 -B tests/test_hollow_panel_kind.py --kind palate
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  queued 2026-12-24T23:55:58+00:00
+# start 2026-12-24T23:55:58+00:00 on light3
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+== palate (sentient.hollow.dev_palate), seed 1568929922
+ok   palate has a panel table of its own (`controls = P.Controls(...)` in its class; class from sentient.hollow.dev_palate)
+     tabs ['held', 'machine', 'hive', 'tamper', 'looks'], sig 15fb40ea, 42 widgets: {'button': 7, 'curve': 1, 'flow': 1, 'gauge': 2, 'lamp': 3, 'list': 2, 'lock': 1, 'log': 1, 'meter': 8, 'note': 1, 'phrases': 2, 'readout': 3, 'section': 4, 'seq': 2, 'spark': 1, 'strip': 1, 'vitals': 1, 'wave': 1}
+     verbs: {'care': ['cup', 'feed', 'rinse', 'speak', 'tap'], 'loot': ['gel', 'homegel', 'salt'], 'release': ['free', 'lift', 'override'], 'sabotage': ['crop', 'valves']}
+     effects: {'crop': '(step)', 'valves': 'stale:home', 'gel': 'take:hollow_gel:1', 'homegel': 'take:home_gel:1', 'salt': 'take:salt:1', 'override': 'stop'}
+-- verbs
+ok   its KindSpec row has exactly its table's verbs and effects {name: (row, table)} (the same)
+ok   care     cup       at None in held    -> ok 'The arm folds the cup away.'
+ok   care     feed      at None in held    -> ok "The gut's mouth folds over the bread."; log ['Something fresh went down: bread']
+ok   care     rinse     at None in held    -> ok 'Clean water. She lets out a breath.'
+ok   care     speak     at 0 in held    -> ok 'She hears you.'
+ok   care     tap       at 0 in held    -> ok 'She feels it through the plate.'
+ok   loot     gel       at None in machine -> ok 'A pot of warm gel.'
+note  loot     homegel   NOT JUDGED here ('It makes no home flavour.'): test_hollow_kind.py --kind palate --only U6 acts it (REACH)
+ok   loot     salt      at None in machine -> ok 'A fist of grey salt.'
+ok   release  free      at 0 in held    -> ok 'She is free of it.'
+ok   release  lift      at 0 in held    -> ok 'The cup swings up and away from her.'
+ok   release  override  at 0 in held    -> ok 'The restraints spring open with a clatter; she is out.'; alarm +0.05; record lv 0.0 fx stop; log ['The restraints were tripped']
+ok   sabotage crop      at None in tamper  -> ok 'The crop clenches shut.'; record lv 0.0 fx (step)
+ok   sabotage valves    at None in tamper  -> ok "The gold runs out of the crop. It will taste of nobody's home."; record lv 0.05 fx stale:home; log ['A lock was opened']
+ok   the hive's levers and junk verbs are refused and change nothing (Counter({'refused': 8}))
+ok   a creative (unseen) player: 2 of 2 sabotages answered Counter({'ok': 2}), no alarm, no record
+     [verbs 1.1 s]
+-- words
+ok   I-WORDS: 240 strings of the panel pass the content scans []
+     [words 0.2 s]
+-- size
+ok   spec size: 10943 bytes at most (held tab, every place occupied) <= 16384
+     widgets whose value is None now (a dash): {}
+ok   values: a pass <= 0.30 ms of CPU (1 places) on a quiet machine, this one 1.48 times as slow; {tab: (ms, how often vals() ran)} {'held': (0.144, 2), 'machine': (0.162, 2), 'hive': (0.06, 1), 'tamper': (0.101, 2), 'looks': (0.039, 1)}
+ok   live: the message after 5 s, held tab: 466 bytes <= 1536
+ok   live: the message after 5 s, machine tab: 227 bytes <= 1536
+     [size 0.5 s]
+-- pure
+ok   pure: vals, when, exposure, exit_t, lamp and every source write nothing (none does)
+     [pure 0.4 s]
+-- offers
+ok   I-GUARD offers: exactly the enabled verbs in view, in 10 views (0 differ)
+ok   no lock is drawn as usable while its verb is refused (a lock has no words for a `when`: let do_<verb> return the reason) []
+     [offers 0.1 s]
+-- walks
+ok   I-MS I-RX I-GUARD I-QUIET I-TRAP I-OUT MONOTONE: 30 walks of 30 steps, seed 1568929922: {'work': 164, 'out_offered': 729, 'fill': 136, 'lever': 34, 'verb': 409, 'ok': 301, 'junk': 81, 'refused': 108, 'quiet': 76}
+     [walks 10.0 s]
+-- prefix
+-- S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step
+ok   I-PREFIX: palate out after 0 of its steps ([]): no worse ([])
+ok   I-PREFIX: palate out after 1 of its steps (['lift']): no worse ([])
+ok   I-PREFIX: palate out after 2 of its steps (['lift', 'free']): no worse ([])
+ok   I-PREFIX ran on 3 prefixes of the 1 kinds with a release sequence
+ok   I-OUT's search: palate's release sequence driven step by step frees her (driven)
+     [prefix 0.2 s]
+-- uexp
+     projected for the next game hour: {'hush': 0.0}
+ok   U-EXP: a game hour of tick() against exposure() (10 % or 0.01): honest
+     [uexp 0.0 s]
+-- care
+ok   I-CARE: 8 offered verbs against their twins over their windows: nobody worse
+     [care 7.5 s]
+-- browser
+ok   the browser draws every widget of every tab (112; missing []; warnings [])
+ok   every control pressed sends an act the server accepts (21 acts of 11 verbs) []
+ok   every offered verb has a control that sends it (none for [])
+     [browser 0.9 s]
+ok   the monitor undid nothing (panel.MONOTONE {})
+ok   no error reported ({})
+== palate: all ok in 21.1 s
+ALL OK: 1 kinds in 21.1 s (palate)
+# rc=0  25s (after 0s in the queue)

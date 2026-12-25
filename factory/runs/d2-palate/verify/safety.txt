@@ -1,0 +1,1 @@
+d2-palate-v test_hollow_safety rc=0 234s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235807_6104_test_hollow_safety.log

@@ -1,0 +1,1 @@
+d2-palate-v test_hollow_framework2 rc=0 3s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-palate-v/logs/235939_7676_test_hollow_framework2.log

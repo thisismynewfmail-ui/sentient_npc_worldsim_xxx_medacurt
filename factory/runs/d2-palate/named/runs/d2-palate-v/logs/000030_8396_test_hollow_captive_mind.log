@@ -1,0 +1,171 @@
+# hrun d2-palate-v light 2400 :: python3 -B tests/test_hollow_captive_mind.py --no-world
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/v-d2-palate-server  queued 2026-12-25T00:00:30+00:00
+# start 2026-12-25T00:00:30+00:00 on light1
+-- every kind's modes, reachable; the signs within 0..1; hold.m one of the documented modes
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+     by the machine's own word: palate.nausea, palate.remember, yoke.rest
+     by the scene of its hold.m: murmur.hoarse
+     for the machine itself: ganglion.hush, ganglion.shaken, inmost.hold, yoke.carry, yoke.defy, yoke.answer
+ok   every device kind's every mode is reached (all 114 of 17 kinds)
+ok   struggle, sag and eyes stay within 0..1 (132300 samples, 0 outside)
+ok   the snapshot's hold.m is always one of docs/hollow.md's modes ([])
+-- lines: rare, spaced, aloud, filled in
+ok   never two lines from one person within 2.5 s (closest 3.0 s)
+ok   lines come rarely: 4.1 a minute each (366 lines from 9 people in 10 minutes)
+ok   no line carries an unfilled placeholder ([])
+     366 lines, 111 of them shouted for help; e.g. ["Like a ribcage... I'm standing inside a ribcage.", "There's a spine behind my head - a great spine, all spikes at the top -", 'I can only whisper... why can I only whisper...']
+-- the device's events change the mode; her will is written into the hold
+ok   events force their modes (16 events)
+ok   the first gem made of her blood is remembered (once): ['My blood was drawn up into the swollen gland above me and set into a jewel']
+ok   a resisting worker slows her hands (ah resist up to 0.62) until the crown's pulse drives her back to work
+ok   her will against the device is in the hold, 0..1 ({'shield': 0.87, 'break': 0.87, 'silence': 0.87})
+-- one voice: the Echo Cistern speaks for her, and her mind says nothing over it
+ok   the plate draws 4 lines out of her in 150 s and nothing else comes out with them: 12 lines in all, never two within 2.5 s ([])
+ok   her mind still runs its modes under the bell (speak)
+-- someone from outside: hope, and a call or a plea
+ok   hope flares when a human from outside appears (0.06 -> 0.34)
+ok   she feels it (hope 0.41)
+ok   and says so: ["Quiet - they'll hear you! But please - help us!", "I'm here! They're draining my blood - help me!"]
+ok   and calls or pleads to them (['call'])
+ok   her eyes go to them (('ent', 'player'))
+-- one of them close: by what it is, and by what it is doing
+ok   one of them come for her frightens her more than one passing by ({False: (0.3, ['plead', 'struggle']), True: (0.51, ['struggle'])})
+ok   and she pleads with it or fights it (['struggle'])
+-- a touch while held
+ok   one of them: fear and revulsion (fear 0.60 -> 0.68, disgust 0.23 -> 0.52)
+ok   a human hand: surprise, then hope - nothing else (hope 0.00 -> 0.30)
+-- let go: how she takes it, and what she does next
+ok   freed: she starts disoriented - an action the hold's gates allow
+ok   freed by the player, she thanks them: ['If you ever need anything, come to Ashbrook and ask for me.']
+ok   and likes them for it (0.40)
+ok   and remembers who got her out
+ok   freed: the harm it leaves her (scar 0.56)
+ok   rescued: she starts disoriented - an action the hold's gates allow
+ok   rescued: the harm it leaves her (scar 0.54)
+ok   power: she starts hollow_escape - an action the hold's gates allow
+ok   power: the harm it leaves her (scar 0.60)
+ok   gone: she starts disoriented - an action the hold's gates allow
+ok   gone: the harm it leaves her (scar 0.57)
+ok   admin: she starts disoriented - an action the hold's gates allow
+ok   admin: the harm it leaves her (scar 0.54)
+ok   escape: she starts hollow_escape - an action the hold's gates allow
+ok   escape: the harm it leaves her (scar 0.57)
+ok   with the crown still gripping her, nothing is started past its gate
+ok   drawn into a capsule: no reaction
+ok   out of the world: a memory written into her record (and nothing else of it lost), the harm, the belief
+-- the persona and the template answers, in every situation
+ok   device:berth: a persona clause (1250 chars), no 18+ rule
+ok   device:berth: told what she is doing in her own words ('your')
+ok   device:berth: every answer in the social reply's shape (16 asked)
+ok   device:cocoon: a persona clause (1226 chars), no 18+ rule
+ok   device:cocoon: told what she is doing in her own words ('your')
+ok   device:cocoon: every answer in the social reply's shape (16 asked)
+ok   device:cradle: a persona clause (915 chars), no 18+ rule
+ok   device:cradle: told what she is doing in her own words ('your')
+ok   device:cradle: every answer in the social reply's shape (16 asked)
+ok   device:drover: a persona clause (1451 chars), no 18+ rule
+ok   device:drover: told what she is doing in her own words ('your')
+ok   device:drover: every answer in the social reply's shape (16 asked)
+ok   device:dynamo: a persona clause (912 chars), no 18+ rule
+ok   device:dynamo: told what she is doing in her own words ('your')
+ok   device:dynamo: every answer in the social reply's shape (16 asked)
+ok   device:echo: a persona clause (1024 chars), no 18+ rule
+ok   device:echo: told what she is doing in her own words ('your')
+ok   device:echo: every answer in the social reply's shape (16 asked)
+ok   device:frame: a persona clause (1108 chars), no 18+ rule
+     e.g.  You stand clamped upright in a Harvest Frame, black chitin ribs opened round you like a ribcage, cuffs at your wrists and ankles. Two barbed lines sit in the veins of your inner forearms: they draw your blood up into the Lumen Gland above you, where the plasma is separated and slowly sets into a ge...
+ok   device:frame: told what she is doing in her own words ('your')
+ok   device:frame: every answer in the social reply's shape (16 asked)
+ok   device:ganglion: a persona clause (1776 chars), no 18+ rule
+ok   device:ganglion: told what she is doing in her own words ('your')
+ok   device:ganglion: every answer in the social reply's shape (16 asked)
+ok   device:inmost: a persona clause (1921 chars), no 18+ rule
+ok   device:inmost: told what she is doing in her own words ('your')
+ok   device:inmost: every answer in the social reply's shape (16 asked)
+ok   device:lexicon: a persona clause (1587 chars), no 18+ rule
+ok   device:lexicon: told what she is doing in her own words ('your')
+ok   device:lexicon: every answer in the social reply's shape (16 asked)
+ok   device:loom: a persona clause (1024 chars), no 18+ rule
+ok   device:loom: told what she is doing in her own words ('your')
+ok   device:loom: every answer in the social reply's shape (16 asked)
+ok   device:maw: a persona clause (968 chars), no 18+ rule
+ok   device:maw: told what she is doing in her own words ('your')
+ok   device:maw: every answer in the social reply's shape (16 asked)
+ok   device:memory: a persona clause (1046 chars), no 18+ rule
+ok   device:memory: told what she is doing in her own words ('your')
+ok   device:memory: every answer in the social reply's shape (16 asked)
+ok   device:murmur: a persona clause (1717 chars), no 18+ rule
+ok   device:murmur: told what she is doing in her own words ('your')
+ok   device:murmur: every answer in the social reply's shape (16 asked)
+ok   device:organ: a persona clause (986 chars), no 18+ rule
+ok   device:organ: told what she is doing in her own words ('your')
+ok   device:organ: every answer in the social reply's shape (16 asked)
+ok   device:palate: a persona clause (1587 chars), no 18+ rule
+ok   device:palate: told what she is doing in her own words ('your')
+ok   device:palate: every answer in the social reply's shape (16 asked)
+ok   device:yoke: a persona clause (1410 chars), no 18+ rule
+ok   device:yoke: told what she is doing in her own words ('your')
+ok   device:yoke: every answer in the social reply's shape (16 asked)
+ok   tether: a persona clause (880 chars), no 18+ rule
+ok   tether: every answer in the social reply's shape (16 asked)
+ok   sling: a persona clause (875 chars), no 18+ rule
+ok   sling: every answer in the social reply's shape (16 asked)
+ok   crown: a persona clause (1056 chars), no 18+ rule
+ok   crown: every answer in the social reply's shape (16 asked)
+ok   ufo: a persona clause (780 chars), no 18+ rule
+ok   ufo: every answer in the social reply's shape (16 asked)
+ok   beam: a persona clause (777 chars), no 18+ rule
+ok   beam: every answer in the social reply's shape (16 asked)
+ok   loose: a persona clause (847 chars), no 18+ rule
+ok   loose: every answer in the social reply's shape (16 asked)
+ok   pen: a persona clause (838 chars), no 18+ rule
+ok   pen: every answer in the social reply's shape (16 asked)
+ok   after: a persona clause (238 chars), no 18+ rule
+ok   after: no template answer of its own (the ordinary one stands)
+ok   unconscious: a persona clause (100 chars), no 18+ rule
+ok   unconscious: every answer in the social reply's shape (16 asked)
+ok   nobody the Hollow ever held: no clause
+ok   free: no template answer of its own (the ordinary one stands)
+-- the lasting harm and its flashbacks
+ok   it builds while she is held (0.67, ['frame'])
+ok   it fades over days (0.67 now, 0.17 in ten days)
+ok   one of them in sight again: a flashback (fear 0.60)
+ok   remembered
+ok   and cried out: ["It's one of them... it's one of them..."]
+ok   not again at once
+ok   and not once it has faded
+ok   nor for someone they never held
+-- the v1 kinds as the boundaries left them: the Echo, the Maw, the Memory Loom, the fading glyph
+ok   the Echo Cistern: she sits upright, a resonator plate at her jaw - no kneel, no probe, nothing at the throat: ' You sit upright on a low bone seat under the Echo Cistern, a tall bell of dark glass; a cold resonator plate rests at the side of your jaw. It makes you speak,'
+ok   the Echo Cistern's describe: she is seated, a resonator plate at her jaw - no kneel, no knee, no probe, nothing at the throat, no open mouth: 'A bell of dark glass over a woman seated upright on a low bone seat; a resonator plate rests at the side of her jaw: it makes her speak, and keeps her voice.'
+ok   the Echo Cistern touches her head only, a light pressure (one touch, <= 0.1; nothing at the neck or the throat, no pain, nothing at her shins): (('head', 'pressure', 0.1),)
+ok   the Sorting Maw: her pockets emptied into its tray, a band round her wrist - no feelers, nothing burned or marked: ' You stand still inside the Sorting Maw, an arch of fused ribs like a jaw: what was in your pockets goes into its tray, a pale light passes over you, and a band'
+ok   the Memory Loom: filaments resting on her hair - no needle, no bleeding, in what she is told, feels or remembers (12 texts)
+ok   the Maw: its band forces her terror and is remembered once, as a band round her wrist (['They closed a band of black chitin round my left wrist, and a light in it was lit for me'])
+ok   the Maw's events are its search, its band and through - no mark, no feelers (['band', 'search', 'through'])
+ok   a hive glyph glows while she is theirs and is gone three game days after her release; an older save's 'scar' reads as faded, however recent her release ([])
+ok   afterwards: half a day out the glyph still glows faintly; four days out, or an old save's 'scar', nothing - she is never told of a scar or a burn
+ok   the Memory Loom's gaps are bounded (a name back within 3 game days, never past 5) and only the missing ones count
+-- the Lithic Cocoon: before an open back-shell, in its bands
+ok   the Lithic Cocoon: no word of hers or of the device's puts a shell round her, seals her or gives her an opening for her face (12 texts)
+ok   ... she is told of the back-shell behind her, its spine and crown, the four cold bands and where they hold her, the creak, the crystals - and that her face and her front are free: 'You stand held before a Lithic Cocoon, an upright back-shell of ribbed amber resin rooted to the floor behind you, its spine of bone arching up behind'
+ok   ... the kind's describe has it behind her and its bands holding her; her pains are the bands; a crystal is cracked off the thing behind her: 'An upright back-shell of ribbed amber resin, rooted by tendrils. Its cold bands hold her still before it; it leaches the minerals from her bones and grows them as geodes on its flanks and crown.'
+ok   ... it touches her where its bands are - the upper arms, the shins, the cold of the low band at her belt - and nowhere else: no neck, no back, no thighs ((('l_upper_arm', 'pressure', 0.5), ('r_upper_arm', 'pressure', 0.5), ('l_upper_arm', 'cold', 0.3), ('r_upper_arm', 'cold', 0.3), ('l_shin', 'pressure', 0.4), ('r_shin', 'pressure', 0.4), ('abdomen', 'cold', 0.3)))
+ok   ... and she remembers its bands - put there, fainting, the days that went by, moved on, let go, here and out of the world - and never being in it (12 memories)
+-- a captive loose in the halls or shut in a pen
+ok   the first bowl of gel: she will not touch it (['hollow_pace', 'hollow_refuse_gel'])
+ok   she turns her back on it (refused 1)
+ok   hunger wins: she eats it (['hollow_eat_gel', 'hollow_pace'])
+ok   the bowl is gone and her hunger eased (0.67)
+ok   shut in, she paces (['hollow_eat_gel', 'hollow_pace'])
+ok   a frightened woman beside her: she comforts her (['hollow_comfort', 'hollow_eat_gel', 'hollow_pace'])
+ok   night and rain on the open pen: she curls up on the floor
+ok   loose in the halls: she makes for the gate (['hollow_escape'])
+ok   once the gate would not open, less sure of it for a while
+ok   one of them coming: away from it, or small in a corner (['cower', 'hollow_escape'])
+ok   someone from outside: she goes to them, begging (['hollow_escape', 'hollow_hail'])
+ok   her own town's bed and roads are far from here: those wishes count for little
+ok   on a tether: nothing of hers (the hold's own actions only)
+ok   nothing sexual in 2754 things said, thought, remembered or told ([])
+ALL OK in 13s
+# rc=0  13s (after 0s in the queue)
