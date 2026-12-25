@@ -2345,6 +2345,28 @@ def sec_decks(seed):
               and r[6] < 0.6 and not r[7] and r[8] for r in got), "from deck 3 to the gate behind the one who went first: she never stands "
           "about while the other gets away, is beside her at the gate, on foot, and knows as well as she that it holds (apart at first, "
           "how it ended, decks, seconds stood still while 4 m off, farthest, apart at the gate, longest step, ...: %s)" % got)
+    # the same with nothing left for her in three ticks of four: the next bit of her way is looked for while she walks
+    H, hive, plan = factory_hive(seed)
+    hive["doors"] = {i: {"slack": True} for i in sap}
+    hive["eco"]["line"]["sap"] = 0.05
+    RT.doors_changed(H, hive)
+    p, q = pairs[len(pairs) // 2]
+    a, b = (loose_in(H, i, sd, (c[0] + 0.5, float(c[1]), c[2] + 0.5)) for i, sd, c in (("va", 81, p), ("vb", 82, q)))
+    for n in (a, b):
+        n.d["taken"]["hive"] = hive["id"]
+        CM._cm(n)["hope"] = 0.6
+    ctx = Crowded(H)
+    halt = {"was": list(b.pos), "n": 0, "on": False, "tick": 0}
+
+    def tight_tick(t):
+        still = math.dist(halt["was"], b.pos) < 0.02 and math.dist(a.pos, b.pos) > 3.0
+        halt.update({"was": list(b.pos), "n": halt["n"] + (still and not halt["on"]), "on": still, "tick": halt["tick"] + 1})
+        ctx.tick(120 if halt["tick"] % 4 == 0 else 0)
+    ctx.tick()
+    res = drive_all(H, ctx, [(a, CM.HollowEscape(mode="away")), (b, CM.HollowStayWith(target=a.id, until=200.0))], 150.0, dt=0.05,
+                    each=tight_tick)
+    check(res == {"va": "done", "vb": "done"} and halt["n"] <= 20, "in a crowd that leaves her a way looked for only now and then she "
+          "still does not stop at every few steps of it (%s, stopped %d times from deck 3 to the gate)" % (res, halt["n"]))
     # as their own minds have it: the sap run out (no word of it from the settle yet), a plan for the first door on their way,
     # and the hive shutting the doors behind them - in its rounds, or at once, before the second is through
     p, q = pairs[len(pairs) // 2]
