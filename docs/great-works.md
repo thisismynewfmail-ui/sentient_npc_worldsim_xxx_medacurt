@@ -2,7 +2,8 @@
 
 A city that has androids has a [reclamation works](recycling.md) to be rid of them in. A metropolis has one of these instead (`grand_reclaim`): a hundred and one blocks by eighty-nine, four
 floors round a shaft, a hundred and twenty-four machines of fifty-five kinds, a hundred and seventy-four belts, rails, lifts and chutes between them. It is planned in worlds made since it exists
-(town record `rev >= 2`), where the town digs itself a level bench big enough for it before the roads are laid (`city4.make_room`); older worlds keep what they had.
+(town record `rev >= 2`), where the town digs itself a level bench big enough for it before the roads are laid (`city4.make_room`); older worlds keep what they had. Since `rev 3` every metropolis of
+a new world has one ([below](#every-one-of-them)); before that it was one in four.
 
 Two things make it different from the works of a city. **Nothing is kept.** There is no vault, there are no racks, nobody is stacked: whoever comes in at the front is on a wagon, in the pot, or
 part of something within a quarter of an hour, and `tests/test_grand.py` counts. **And they are of use.** Besides cubes and bars it makes eight things of them, and the town has those in its shops,
@@ -18,6 +19,21 @@ on its walls and on its faces.
              |                                                                | skips, down the slope
  F  -12   the Well; four Crucibles, each with its Ladle, Casting Wheel, Quench and Cage; the Boilers, the Lungs, the Dynamos
 ```
+
+## Every one of them
+
+A hundred and one by eighty-nine is a tenth of the town, so it comes first, and the rest gives way to it (worlds with androids, town record `rev 3`):
+
+1. **Room** (`WorldMap4.make_space`, before any town has its ground). A metropolis reaches 168 blocks from its square, 138 where land is scarce. Whoever was about to settle too near one settles a little
+   further off, on the nearest ground that is as good and leaves everybody else theirs - forty blocks, as a rule; if somebody cannot, it goes itself. One that would have hardly any dry land (`LAND`) looks for
+   better further afield. Where there is none at all - a few islets, in the age of towers - it is a city. Whoever ends up far from where they were going to be is told what land it is (`_new_land`).
+2. **A seat** (`TownPlanner4.find_seat`, `make_room`). Every place in the four quarters between the main streets where it fits, either way round, is weighed: dry, level, well out from the square, a street before
+   the door, no river on the way. The best is dug level (`lie.bench`) and written into the town's record (`seat`). If no dry one is large enough the ground is made in the water: `fill` in the site, `WorldMap4.column`,
+   `lie.drained`. Where dry land is dear that is what is looked for first, and the houses have the island.
+3. **The town round it**. People who build round a square cut it out of its quarter and split the rest as ever (`_carve`); those who build by rule fit their grid to it (`_seat_lines`: it is two blocks by three).
+   It is counted before anything else a town raises, its works quarter lies about it, and if water cuts it off a street is thrown across (`_led_to`).
+
+`tests/test_metropolis.py` makes a dozen worlds and looks at every one.
 
 ## Where things are
 

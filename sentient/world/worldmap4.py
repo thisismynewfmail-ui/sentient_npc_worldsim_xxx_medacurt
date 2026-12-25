@@ -366,7 +366,9 @@ class WorldMap4(WorldMap2):
             near = sorted((o for o in towns if o is not m and apart(m, o) < self._gap(m, o, metro)), key=lambda o: (apart(m, o), o["id"]))
             was = [(o, o["x"], o["z"]) for o in near]
             for o in near:
-                s = self._spot(o, towns, metro, wide) if rank.get(o["id"], 999) > rank[m["id"]] else None
+                s = None
+                if rank.get(o["id"], 999) > rank[m["id"]]:                                  # (to where it can be the town that it is, if there is such a place)
+                    s = self._spot(o, towns, metro, wide, o["type"] != "metropolis") or self._spot(o, towns, metro, wide)
                 if s is None:
                     break
                 put(o, *s)
@@ -423,14 +425,16 @@ class WorldMap4(WorldMap2):
         st.update({"coast": sea, "river": river, "lake": lake})
         t.update({"coast": sea or river or lake, "river": river, "seaside": sea})
 
-    def _spot(self, t, towns, metro, wide=1):
-        """The nearest good ground for a town where it has room and leaves the others theirs, or None: (x, z).  (wide: how much further afield than a day's walk)"""
+    def _spot(self, t, towns, metro, wide=1, roomy=False):
+        """The nearest good ground for a town where it has room and leaves the others theirs, or None: (x, z).  (wide: how much further afield than a day's walk;
+        roomy: no less room than its kind would sooner have)"""
         st, x0, z0, big = self.sites[t["site"]], int(round(t["x"])), int(round(t["z"])), t["type"] == "metropolis"
         q, n0, reach = (22, 6, 15 * wide) if big else (10, 4, 26 * wide)
         disc = [(i, j) for i in range(-n0, n0 + 1) for j in range(-n0, n0 + 1) if i * i + j * j <= n0 * n0]
         m, seen, far = (metro if big else 42.0) + 40, {}, (reach * q + 460) ** 2
         own = self.SOONER.get(t["type"], 50.0)
-        others = [(o["x"], o["z"], self._gap(t, o, metro) ** 2, (metro if big else own) * 1.13 + (metro if o["type"] == "metropolis" else self.SOONER.get(o["type"], 50.0)) * 1.13)
+        more = max(0.0, own - self.LEAST.get(t["type"], 42.0)) * 1.13 if roomy else 0.0
+        others = [(o["x"], o["z"], (self._gap(t, o, metro) + more) ** 2, (metro if big else own) * 1.13 + (metro if o["type"] == "metropolis" else self.SOONER.get(o["type"], 50.0)) * 1.13)
                   for o in towns if o is not t and (o["x"] - x0) ** 2 + (o["z"] - z0) ** 2 < far]
         port, best = 0.12 if t.get("type") == "fishing" or st.get("coast") else 0.0, None
 
@@ -466,8 +470,10 @@ class WorldMap4(WorldMap2):
         self.roads = []
         self.rebuild_index()
         for k, t in enumerate(towns):
-            st = self.sites[t["site"]]
+            st, x, z = self.sites[t["site"]], t["x"], t["z"]
             self._drier(t, st, towns)
+            if (t["x"] - x) ** 2 + (t["z"] - z) ** 2 > 100.0 ** 2:
+                self._new_land(t)
             big = t["r"] >= 75
             slope = 0.15 if big else 0.2 if t["r"] >= 45 else 0.26
             if t.get("culture") in ("stone", "frost", "elder") and not big:

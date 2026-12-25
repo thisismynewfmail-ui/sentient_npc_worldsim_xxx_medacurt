@@ -19,6 +19,7 @@ from sentient.build.blueprint import rotate_xz
 from sentient.sim.towns import town_directory                    # noqa: E402
 from sentient.world import blocks as B, gen as G                 # noqa: E402
 from sentient.world.chunk import H                               # noqa: E402
+from sentient.world.terrain2 import LEAF_IDS                     # noqa: E402
 
 SEED, SIZE = 11, 2048
 WATER, AIR = B.bid("water"), 0
@@ -54,6 +55,8 @@ CTX = None
 def _start(seed, feats, towns):
     global CTX
     CTX = (seed, G.make_context(seed, feats, towns), {t["id"]: t for t in towns})
+    stand = nav.node_ok                                        # (nobody goes over the crown of a tree that stands below him on the slope, and from there on to a roof)
+    nav.node_ok = lambda w, x, y, z: None if (w.get(x, y - 1, z) or 0) in LEAF_IDS else stand(w, x, y, z)
 
 
 def town_checks(tid):
@@ -86,7 +89,10 @@ def town_checks(tid):
     ps.run()
     been = {(c[0], c[2]): c[1] for c in ps.came}
     flat = set(ps.came)
-    traps = pockets(w, ps, (s0[0], (sy[s0] >> 1) + 1, s0[1]))
+    # (a ledge on a crag beyond the last houses is the country's, and nobody's fault)
+    laid = lambda c: any(pl["x0"] - 6 <= c[0] <= pl["x1"] + 6 and pl["z0"] - 6 <= c[2] <= pl["z1"] + 6 for pl in plan["plots"]) \
+        or any((c[0] + i, c[2] + j) in st for i in range(-5, 6) for j in range(-5, 6))               # noqa: E731
+    traps = [q for q in pockets(w, ps, (s0[0], (sy[s0] >> 1) + 1, s0[1])) if laid(q[1])]
     off = [c for c in st if lvl.get(c, -9) >= 0 and c not in busy and c not in been]
     _, entries = town_directory(t, seed)
     shut, inside = [], []

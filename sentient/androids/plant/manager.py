@@ -163,7 +163,7 @@ class Plants:
         for cid, c in list(p.c.items()):
             if cid not in seen:
                 if c.get("aid") and c["k"] == "unit":
-                    p.put_on(c, "in" if p.big(c) else "in2")
+                    p.put_on(c, p.way_in("whole" if p.big(c) else "head"))
                 else:
                     p.c.pop(cid)
 

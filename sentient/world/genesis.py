@@ -32,7 +32,9 @@ RADIUS4 = {"hamlet": 34, "camp": 32, "village": 56, "monastery": 48, "fortress":
 
 
 def fit_radii4(towns):
-    """Room for every town of generation 4: where two would meet the lesser gives way, down to what it needs, then the greater."""
+    """Room for every town of generation 4: where two would meet the lesser gives way, down to what it needs, then the greater.  (A metropolis gives what it can spare before
+    a town beside it has to be a village.)"""
+    from .worldmap4 import WorldMap4 as W4
     for t in towns:
         t["r"] = RADIUS4.get(t["type"], 56)
     least = {"hamlet": 28, "camp": 28, "metropolis": 138}                 # (worldmap4.make_space has seen to it that they have that)
@@ -48,9 +50,14 @@ def fit_radii4(towns):
                     continue
                 lo, hi = (a, c) if (a["r"], a["id"]) < (c["r"], c["id"]) else (c, a)
                 need = over / 1.13
-                give = min(need, max(0.0, lo["r"] - least.get(lo["type"], 42)))
-                lo["r"] -= give
-                hi["r"] = max(30.0, hi["r"] - (need - give))
+                steps = [(lo, least.get(lo["type"], 42))]
+                if hi["type"] == "metropolis":
+                    steps = [(lo, W4.WANT if lo["type"] == "metropolis" else W4.SOONER.get(lo["type"], 50.0)), (hi, W4.WANT)] + steps
+                for t, floor in steps:
+                    give = min(need, max(0.0, t["r"] - floor))
+                    t["r"] -= give
+                    need -= give
+                hi["r"] = max(30.0, hi["r"] - need)
                 changed = True
         if not changed:
             break

@@ -787,7 +787,8 @@ class Plant:
         return "in" if form == "whole" else "in2"
 
     def hand_in(self, aid=None, part=None, by=None, at=None, frm=None):
-        """Over the counter.  aid: somebody; part: something.  frm: where they are standing (the machine reaches out for them)."""
+        """Over the counter.  aid: somebody; part: something.  frm: where they are standing (the machine reaches out for them).  at: a belt; "back": the one that
+        whoever has their shape comes in by from the back room."""
         s = self.st[self.scale_at(frm)]
         if aid:
             w = C.Who(self.m, aid)
@@ -809,6 +810,8 @@ class Plant:
         else:
             c = self.make("part", part=part, nm=P.name(part), by=by)
             c["grade"] = C.of_part(part)
+        if at == "back":
+            at = self.way_in("whole" if self.big(c) else "head")
         if at:
             self.put_on(c, at)
         else:

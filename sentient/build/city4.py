@@ -103,6 +103,8 @@ def make_room(wm, towns, seed):
                 t["lie"], t["seat"] = lie, list(seat)
                 st["lie"] = lie
                 wm._lies = {}
+            else:                                            # (what has no room for them is no metropolis: worldmap4.make_space sees to it that this does not happen)
+                t["type"] = "city"
             continue
         for _ in range(4):
             seat, ok = seat_of(t, seed)
@@ -1798,11 +1800,13 @@ class TownPlanner4(TownPlanner3):
         for c, y in ring.items():
             fixed.setdefault(c, y)
         lim, cx, cz = (self.R * 1.2 + 24) ** 2, self.cx, self.cz
+        railed = int(self.t.get("rev") or 0) >= 3            # (towns that know where a rail stands, and that a street may lie half a step higher than its block)
+        half = lambda c: sy[c] if c in streets and c in sy else 2 * level[c]                   # noqa: E731
 
         def cone(sign):
             """How high (sign 1) or low (-1) the ground may lie at a cell and still be a bank from everything laid near it."""
             best = {}
-            heap = [(sign * y, c) for c, y in fixed.items()]
+            heap = [(-((sy[c] + 1) >> 1) if railed and sign < 0 and c in streets else sign * y, c) for c, y in fixed.items()]
             heapq.heapify(heap)
             while heap:
                 v, c = heapq.heappop(heap)
@@ -1849,13 +1853,19 @@ class TownPlanner4(TownPlanner3):
         dq = deque(sorted(out))
         self._via = via = {}                                 # (how one gets from each cell to a street: the next cell on the way)
 
+        def leads(c, n):
+            """Whether one gets from a cell to the next: a step up, or down as far as one may jump - and there is no rail (terrain4._ground4: along whatever falls two from
+            a lot, three from a street)."""
+            if not railed:
+                return -3 <= level[n] - level[c] <= 1
+            return -(5 if c in streets else 3 if c in ring and c not in yard else 6) <= half(n) - half(c) <= 2
+
         def climb():
             while dq:
                 x, z = dq.popleft()
-                y = level[(x, z)]
                 for dx, dz in NEIGH:
                     n = (x + dx, z + dz)
-                    if n in level and n not in out and n not in shut and -3 <= y - level[n] <= 1:
+                    if n in level and n not in out and n not in shut and leads(n, (x, z)):
                         out.add(n)
                         via[n] = (x, z)
                         dq.append(n)
@@ -1874,7 +1884,7 @@ class TownPlanner4(TownPlanner3):
                     if n not in level or n in shut:
                         continue
                     if n in out:
-                        up = level[n] - y
+                        up = (half(n) + 1 >> 1) - y if railed else level[n] - y
                         if 1 < up <= 9 and (best is None or up < best[0]):
                             best = (up, (x, z), f)
                     elif n not in pit and abs(level[n] - y) <= 1:
@@ -1884,6 +1894,8 @@ class TownPlanner4(TownPlanner3):
                 up, (x, z), f = best
                 self.ladders.append((x, z, level[(x, z)], up, f))
                 self.features.append({"type": "set", "x": x, "z": z, "y": level[(x, z)], "k": "ladder", "b": [(0, 1 + k, 0, LADDER, (f + 2) & 3) for k in range(up)]})
+                if railed:                                   # (and where it comes up there is no rail)
+                    self.features[-1]["open"] = [(NEIGH[f][0], up + 1, NEIGH[f][1]), (NEIGH[f][0], up, NEIGH[f][1])]
                 self.occ.setdefault((x, z), "feature")
                 out |= pit
                 dq.extend(sorted(pit))
