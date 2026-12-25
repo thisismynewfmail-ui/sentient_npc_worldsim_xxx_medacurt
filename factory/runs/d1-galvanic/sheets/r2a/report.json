@@ -1,0 +1,140 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-25T00:02:16.802Z",
+ "size": [
+  800,
+  560
+ ],
+ "kinds": {
+  "galvanic": {
+   "label": "Galvanic String",
+   "live": true,
+   "kind": "galvanic",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 13,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "whole, day",
+     "bad": false
+    },
+    {
+     "label": "whole, night",
+     "bad": false
+    },
+    {
+     "label": "seat and stalk",
+     "bad": false
+    },
+    {
+     "label": "arms and cushions",
+     "bad": false
+    },
+    {
+     "label": "cord and clips",
+     "bad": false
+    },
+    {
+     "label": "cowls from behind",
+     "bad": false
+    },
+    {
+     "label": "behind the spine",
+     "bad": false
+    },
+    {
+     "label": "funnel, gutter",
+     "bad": false
+    },
+    {
+     "label": "pile and lumen cell",
+     "bad": false
+    },
+    {
+     "label": "all told: open",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "firstBuild": null,
+   "mergeMs": 0,
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 0,
+  "updateMs": 0.016,
+  "updateP95": 0.1,
+  "frameMs": 0.025,
+  "crowdFigures": 0,
+  "draws": 2,
+  "tris": 12,
+  "programs": 36
+ },
+ "layouts": {
+  "galvanic.png": {
+   "cols": 2,
+   "rows": 5,
+   "cw": 800,
+   "ch": 560,
+   "labels": [
+    "whole, day",
+    "whole, night",
+    "seat and stalk",
+    "arms and cushions",
+    "cord and clips",
+    "cowls from behind",
+    "behind the spine",
+    "funnel, gutter",
+    "pile and lumen cell",
+    "all told: open"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 800,
+   "ch": 560,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 36,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 6
+ }
+}

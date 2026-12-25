@@ -1,0 +1,14 @@
+# worktree mut-bloom on 9569d9d20c14d798100f03261710288211b1d5c9
+diff --git a/sentient/hollow/dev_bloom.py b/sentient/hollow/dev_bloom.py
+index 10ca90d77..ad156ef9b 100644
+--- a/sentient/hollow/dev_bloom.py
++++ b/sentient/hollow/dev_bloom.py
+@@ -117,7 +117,7 @@ def at_stop(med, temp, loss):
+         return "bar"
+     if temp is not None and f_(temp, 37.0) >= HOT:
+         return "temp"
+-    return "loss" if f_(loss) >= LOST else None
++    return None
+ 
+ 
+ def rib_hour(nid, med):
