@@ -691,6 +691,11 @@ class Descent(Reclaim):
 
         def free(x, h, z, r=0):
             return all((x + a, z + c) in self.fl.get(h, ()) and not self.at(x + a, h + 1, z + c) and (x + a, h, z + c) not in self.taken and (x + a, h, z + c) not in self.keep and (x + a, h, z + c) not in self.low for a in range(-r, r + 1) for c in range(-r, r + 1))
+        # what is written up, where nobody reads it (first: nothing tall is put before it)
+        for x, y, z, f, t in ((52, 3, 14, S_, "NO TALKING TO THE STOCK"), (30, 14, 14, S_, "Days since anybody cared: 0"), (60, 14, 14, S_, "They only sound like people."), (30, 26, 14, S_, "MIND YOUR HEAD. Mind theirs."),
+                              (70, 26, 14, S_, "If it says your name, it is a coincidence."), (90, 3, 14, S_, "Wash your hands. Wash the other hands.")):
+            if self.at(x, y, z) == 0:
+                self.sign(x, y, z, f, t)
         # tanks and heaps against the walls, a crate with hands in it, a drain
         for h in (F, G, MID, TOP):
             for (x, z) in sorted(self.fl.get(h, ())):
@@ -723,11 +728,6 @@ class Descent(Reclaim):
                     continue
                 for q in range(n):
                     self.put(x, top - 1 - q, z, KID["chain_hook"], K.meta(i % 4, LOAD[("none", "android_arm", "cable", "engine_part", "android_leg", "shell")[i % 6]] if q == n - 1 else 0))
-        # what is written up, where nobody reads it
-        for x, y, z, f, t in ((52, 3, 14, S_, "NO TALKING TO THE STOCK"), (30, 14, 14, S_, "Days since anybody cared: 0"), (60, 14, 14, S_, "They only sound like people."), (30, 26, 14, S_, "MIND YOUR HEAD. Mind theirs."),
-                              (70, 26, 14, S_, "If it says your name, it is a coincidence."), (90, 3, 14, S_, "Wash your hands. Wash the other hands.")):
-            if self.at(x, y, z) == 0:
-                self.sign(x, y, z, f, t)
 
     # ------------------------------------------------------------------ what the city sees over its roofs
     def crown(self):

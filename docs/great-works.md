@@ -41,7 +41,7 @@ Two of its own Sinew Hoists hang down either side of the shaft, from the roof to
 looking, up for the jump key, down for crouching; one lets go only where there is a floor (`player.js` `_hauled`). Those who work there climb them too.
 
 When the plan is changed, a world that has one keeps up: pieces of the building nobody has touched are made anew, and in those somebody has (a block set down, a door left open) the unseen blocks of
-the machines are laid again where the machines are now (`Plants.refit`, from `Descent.solid`).
+the machines are laid again where the machines are now (`Plants.refit`, from `Grand.solid`).
 
 An edge that ends on another waits for a gap; after six seconds the other one is asked for it (`Plant.give`). Steam from the boilers drives the presses and the hammers (`force`): stop them and
 everything goes slowly.
