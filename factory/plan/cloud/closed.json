@@ -18,5 +18,10 @@
  "d6-lexicon": "repaired once: the coordinator merges it, the wave's gate checks it",
  "d5-ganglion": "repaired once (88a24f24): the coordinator merges it",
  "d3-drover": "repaired once (58281557): the coordinator merges it",
- "ways2": "repaired once (2b4c76d5): the coordinator merges it behind ways0"
+ "ways2": "repaired once (2b4c76d5): the coordinator merges it behind ways0",
+ "z6": "done: merged into the preview (machine 5 says so; look with git log before anything else)",
+ "kitm": "done: merged into the preview; two late commits of its machine are still to be taken: 3e10ecec and e80da7ce (farm-6)",
+ "wp26": "done at d73072d6 (farm-10): the coordinator merges it",
+ "ways3": "repaired once (337d8cd0, farm-3): the coordinator merges it after ways0 and ways2",
+ "d2-somnarium": "done at 201cf642: the coordinator merges it together with runs/d2-somnarium/shared_fix_alloc.patch"
 }

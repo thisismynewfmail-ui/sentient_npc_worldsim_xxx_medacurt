@@ -3,6 +3,9 @@
 **Nothing goes on until the owner says so.** All agents, workflows, loops and monitors here were stopped by the owner at 23:41 UTC Dec 24 (container restarted 23:52); the 16 helper sessions got PAUSE at 00:01 UTC Dec 25 (each runs pause.sh and stays stopped until a message that begins with CONTINUE).
 The order to go on is the newest full text of Dec 24 23:27 UTC (design/dark.md section 1): finish everything, the Harrow and the Breakers, no bare room.
 
+**Confirmed 00:05:48 UTC:** all 16 helper sessions are idle and saved. Fifteen stopped at 00:02; machine 3 sat in a long foreground command and never read the first order: it took an interrupt and a second order (00:04:45) to stop its agents. At the next PAUSE: look at every machine's list_events a minute later, "delivered" alone proves nothing.
+Nothing runs on this machine; factory-next, fp/ways0 (b05e7a68) and this folder are on GitHub.
+
 ## A. State
 - **factory-next = 3076f61c** (GitHub the same) = the owner's main 02e201de + Murmur, Nerve Junction, Drover's Ring, Lexicon Well, wp16 growth, wp25 decks, on top of what 810b634a had. **9 of 33 kinds are in**: tally, carillon, censer, inmost, yoke, murmur, ganglion, drover, lexicon.
   One uncommitted line in its worktree (tests/kinds/lexicon.py takes WORLD_H from shapes.js; also runs/coordinator_patches/lexicon_world_height.patch): not run yet; run `--kind lexicon`, then commit.
@@ -15,9 +18,14 @@ The order to go on is the newest full text of Dec 24 23:27 UTC (design/dark.md s
 - **The design of the Harrow and the Breakers had only just begun** (no map written): start `F/plan/book2_design.js` with Workflow again (lean version: 4 maps, 4 concepts, composer, 2 critics, settle).
 - Not started again since the limit: kits, kitc (fp_packages.js, runs/_in/local_fp.json without ways0), wp10b, wp13, wp18, wp19 (post_reverify.js, runs/_in/local_pr.json), halls T, A, B, C and the router (SendMessage, ids in plan/cloud/agents.json). Their notes from_coordinator_dec24.md say 597-605 for the stubs and be88ae38 for the base: now 993-1001 and factory-next.
 
+- **d4-bloom** (machine 3): repaired, head 9569d9d2, not reported as done: its safety suite and the break-the-code proof were cut off and nobody has looked at its pictures (list in runs/d4-bloom/coordinator_check.md). **Decision for its open question:** rule 6 covers EVERY living captive, the next woman too: emptying the flasks while the bed is free
+  must not make it take more from whoever lies in it next. What the bed takes follows from her and its cycle, never from the room in the glass; a full glass runs over into the drain. Goes to machine 3 with CONTINUE. d2-palate: built, failed the browser and picture check. d1-galvanic: repair 2 cut off (a8748810).
+- nopreg stays open only for its check; it brings no change of its own.
+
 ## B. Tests on the merged state (61ef7b8b and 3076f61c)
 Green: registry, saves, hive_v1_pin, hive_gen2, decks, words, factory_client, route, site2, devices, economy, framework2, kinds inmost, yoke, murmur, ganglion, drover, smoke_server on 61ef7b8b. Without a result at the stop on 3076f61c: look at the logs in out/coord/next/3076f61c.
 Red, to be worked off:
+(read from the logs at the stop, none of it run again: the causes below are what the logs say, not proven cures)
 1. test_hollow (61ef7b8b): "a youth of 17.9, a grown-up of 18 and a held woman" = the scene could not be set up (one of the three was not active), so **the adults-only section behind it did not run: get it to run first**; and "its people come into the world (16 of 25 aliens)".
 2. test_hollow_people --no-browser: 40 fails, "mode endure", the crowd figure against main's new folk body (machines 10 and 2; the same on a clean export of 3076f61c).
 3. test_hollow_panel_kind: drover, I-CARE (its ease and lock against their twins: tone 0.8486 against 0.8). Drover's first-check findings were never confirmed as cured by a second look (nor were ways2's): look closer at drover in the wave's gate.
