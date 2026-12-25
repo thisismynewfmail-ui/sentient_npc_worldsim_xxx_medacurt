@@ -477,7 +477,7 @@ function sleeves(D, dev, v, m) {
       else {
         A[0] = from + (to - from) * u;
         if (arm) { along(D, dev, v, jl, ju, B.upperArm); X[i] = r; Y[i] = (B.armD * (wz < 1e3 ? 0.98 : 0.86) + 0.25) * m.s / r; v.q.x += (l & 1 ? 1 : -1) * (wz < 1e3 ? 0.021 : 0.012 * u); }       // (narrow toward her side, and a little out from it)
-        else { shins(D, dev, v, m); X[i] = A[1] * 1.4 + 0.012; Y[i] = (A[2] * 1.95 + 0.012) / X[i]; }
+        else { shins(D, dev, v, m); X[i] = A[1] * 1.56 + 0.015; Y[i] = (A[2] * 1.95 + 0.012) / X[i]; }
         p.copy(v.q);
       }
       p.x += sh * ((i & 1) * 2 - 1); p.y += sh;
