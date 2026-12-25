@@ -14,3 +14,27 @@ tests/test_hollow_registry.py :: rc=0 6s fails=0
 tests/test_hollow_captive_mind.py :: rc=0 92s fails=0
 tests/test_hollow_framework2.py :: rc=0 2s fails=0
 tests/test_hollow_minds2.py :: rc=0 83s fails=0
+tests/test_hollow_safety.py :: rc=0 184s fails=0
+tests/test_hollow_factory_client.py :: rc=0 29s fails=0
+tests/test_hollow_panel.py :: rc=0 5s fails=0
+tests/test_hollow_panel_client.py :: rc=0 4s fails=0
+tests/test_hollow_economy.py :: rc=0 4s fails=0
+tests/test_hollow_econz.py :: rc=0 6s fails=0
+tests/test_hollow_cantor2.py :: rc=1 8s fails=1
+FAIL F2 ... and on the live registry: 5 of the 9 answer kinds live (ganglion, lattice, lexicon, murmur, yoke) (['scream: no rest kind is gentler than ganglion', 'restless_h: no rest kind is gentler than murmur', 'defy_with: no rest kind is gentler than yoke'])
+tests/test_hollow_standins.py :: rc=0 4s fails=0
+tests/test_hollow_devices.py :: rc=0 7s fails=0
+tests/test_hollow_ground.py :: rc=1 11s fails=6
+FAIL days: a small labor hive (91 devices, 27 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.34)
+FAIL days: a small labor hive (91 devices, 27 women), nobody near, 4 game days: somebody at the wheel at 12 of 37 looks
+FAIL days: a medium harvest hive (123 devices, 41 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.37)
+FAIL days: a medium harvest hive (123 devices, 41 women), nobody near, 4 game days: somebody at the looms at 0 of 37 looks
+FAIL days: a medium archive hive (119 devices, 40 women), nobody near, 4 game days: from the second day on no deck's bank ever falls under 0.6 (lowest 0.05)
+FAIL days: a medium archive hive (119 devices, 40 women), nobody near, 4 game days: somebody at the looms at 6 of 37 looks
+tests/test_hollow_nopreg.py :: rc=0 7s fails=0
+tests/test_hollow_seams.py :: rc=0 9s fails=0
+tests/test_hollow_growth.py :: rc=1 299s fails=2
+FAIL W6 ... each walked out on her own feet and was free out of its walls - from the pen, from deck 3, from the stand at {'pen': 61, 'deck 3': None, 'stand': 46} s; 34 of 36 women free within 420 s ({'dormant': 34})
+FAIL the world sections in 292 s (< 240 s: W6 walks the women out for real)
+tests/test_hollow_holds.py :: rc=0 170s fails=0
+DONE

@@ -1,0 +1,381 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-24T23:48:37.694Z",
+ "size": [
+  560,
+  420
+ ],
+ "kinds": {
+  "lattice": {
+   "label": "Reckoning Lattice",
+   "live": true,
+   "kind": "lattice",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 14,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "lattice occupied - day",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "lattice empty - night",
+     "bad": false
+    },
+    {
+     "label": "lattice working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "lattice stand-ins at night (6/6 figures)",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "lattice occupied - 70 m (tier 2, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "lattice close look - day",
+     "bad": false
+    },
+    {
+     "label": "lattice close look - night",
+     "bad": false
+    },
+    {
+     "label": "lattice hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "lattice crown a",
+     "bad": false
+    },
+    {
+     "label": "lattice hand x",
+     "bad": false
+    },
+    {
+     "label": "lattice before a",
+     "bad": false
+    },
+    {
+     "label": "lattice before b",
+     "bad": false
+    },
+    {
+     "label": "lattice before c",
+     "bad": false
+    },
+    {
+     "label": "lattice crown b",
+     "bad": false
+    },
+    {
+     "label": "lattice crown c",
+     "bad": false
+    },
+    {
+     "label": "lattice rack a",
+     "bad": false
+    },
+    {
+     "label": "lattice rack b",
+     "bad": false
+    },
+    {
+     "label": "lattice hub",
+     "bad": false
+    },
+    {
+     "label": "lattice way",
+     "bad": false
+    },
+    {
+     "label": "lattice slate through the jaws",
+     "bad": false
+    },
+    {
+     "label": "lattice closed ball",
+     "bad": false
+    },
+    {
+     "label": "lattice slates riding",
+     "bad": false
+    },
+    {
+     "label": "lattice hooded day",
+     "bad": false
+    },
+    {
+     "label": "lattice hooded night",
+     "bad": false
+    },
+    {
+     "label": "lattice hatch open, two lifted",
+     "bad": false
+    },
+    {
+     "label": "lattice a chore: wright, restart (tap)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "lattice_p0",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p1",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p2",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p3",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p4",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "lattice_p5",
+     "k": "lattice",
+     "m": "engaged",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0923,
+    "hue": 79,
+    "n": 21715,
+    "declared": null,
+    "glow": "#5dff8a",
+    "hueDiff": null,
+    "coverageOk": true,
+    "hueOk": null
+   },
+   "standins": {
+    "places": 6,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 6
+   },
+   "near": {
+    "draws": 14,
+    "tris": 29886,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 14,
+     "tris": 29886
+    }
+   },
+   "staticVerts": 19657,
+   "farVerts": 5016,
+   "far": {
+    "draws": 0,
+    "tris": 0,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 2,
+    "gpu": {
+     "draws": 0,
+     "tris": 0
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "restart",
+    "style": "tap",
+    "prop": null,
+    "chorePose": true,
+    "tendT": {
+     "style": "tap",
+     "fwd": 0.6,
+     "up": 1.45
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 368.1,
+    "withKg": true
+   },
+   "mergeMs": 344.8,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied): 14 draws <= 14, 29886 tris <= 30000 (alone: 14 draws, 29886 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 2): 0 draws <= 4"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 0 <= 40 % of near 29886"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 19657 <= 32000, far 5016 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 9.23 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": true,
+     "what": "glow hue 79 measured (the light it adds at night; its glow colour #5dff8a) - not judged: the kind declares no palette (KIND.palette)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 6 crowd figures for 6 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (lattice/engaged, lattice/engaged, lattice/engaged, lattice/engaged, lattice/engaged, lattice/engaged)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 368.1 ms (with its geometry merge); merges 344.8 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.068,
+  "updateP95": 0.2,
+  "frameMs": 0.074,
+  "crowdFigures": 6,
+  "draws": 12,
+  "tris": 30434,
+  "programs": 47
+ },
+ "layouts": {
+  "lattice.png": {
+   "cols": 3,
+   "rows": 10,
+   "cw": 560,
+   "ch": 420,
+   "labels": [
+    "lattice occupied - day",
+    "lattice occupied - hive night",
+    "lattice occupied - night, another side",
+    "lattice empty - night",
+    "lattice working state, close (demo.st2)",
+    "lattice stand-ins at night (6/6 figures)",
+    "lattice occupied - 30 m (tier 0)",
+    "lattice occupied - 70 m (tier 2, 1 beacons)",
+    "lattice close look - day",
+    "lattice close look - night",
+    "lattice hive power failing (pw 0.1)",
+    "lattice crown a",
+    "lattice hand x",
+    "lattice before a",
+    "lattice before b",
+    "lattice before c",
+    "lattice crown b",
+    "lattice crown c",
+    "lattice rack a",
+    "lattice rack b",
+    "lattice hub",
+    "lattice way",
+    "lattice slate through the jaws",
+    "lattice closed ball",
+    "lattice slates riding",
+    "lattice hooded day",
+    "lattice hooded night",
+    "lattice hatch open, two lifted",
+    "lattice a chore: wright, restart (tap)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 560,
+   "ch": 420,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 47,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 13
+ }
+}

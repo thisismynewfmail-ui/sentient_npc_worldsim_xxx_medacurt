@@ -7,7 +7,7 @@
    "title": "WP-D6.1 `lattice` - Reckoning Lattice",
    "device": "lattice",
    "notes": true,
-   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). GOING ON AFTER THE PAUSE: read /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/continue_message.txt. Before anything else merge the newest local factory-next into the package's branch (a signed merge, never a rebase): it now holds the owner's main (arsenal, androids); block numbers moved (the 33 kinds: 563-595, the socket 596); hollow.takeable refuses whoever is not dressed; suites that copy web/js also take the folders weapons and android. Never touch the owner's own Breeder files."
+   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step. GOING ON AFTER THE WEEKLY LIMIT: read runs/d6-lattice/resume_note.md and last_steps.md, then /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/continue_message.txt (what is new) and design/dark.md section 4 (one check, one repair, done). Before anything else merge the newest local factory-next into the package's branch (signed, never a rebase; the block number conflict: plan/tools/resolve_kind.py). Never touch, name or build on the owner's own Breeder files."
   }
  },
  "id": "d6-lattice",
@@ -26,7 +26,7 @@
  ],
  "post": false,
  "branch": "fp/d6-lattice",
- "head": "ade289557cadc5e86539ca2f7886269cd5e75f98",
+ "head": "73a297d534fb1009caf560926614e0a18ac6e394",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:48Z"
+ "as_of": "2026-12-25T00:01Z"
 }
