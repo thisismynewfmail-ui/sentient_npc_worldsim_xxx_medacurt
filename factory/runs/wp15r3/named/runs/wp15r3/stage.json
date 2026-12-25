@@ -6,7 +6,7 @@
    "id": "wp15r3",
    "title": "WP15R3 Logistics: the third post-merge fix (coordinator package)",
    "notes": true,
-   "extra": "Dec 23, 23:50: the base is now factory-next (it was factory): be88ae38 was merged into fp/wp15r3 (047cfef2, signed, no conflicts). The acceptance runs of the earlier agent were cut off or made on the older tree and are no results: run the whole acceptance list again on this merged head. Run owncheck with --base factory-next."
+   "extra": "Dec 24, 23:42: the base is factory-next (it was factory): 3076f61c is merged into fp/wp15r3 (7e38c57c, signed, no conflicts). The earlier agent was cut off by a usage limit after commit 8c4c6c62; its acceptance runs were cut off or made on older trees and are no results: run the acceptance list once on this merged head, finish what is missing, write the report and return. Run owncheck with --base factory-next. The machine is otherwise nearly free: suites that do not depend on each other may run side by side in hrun's lanes, one heavy suite of yours at a time."
   }
  },
  "id": "wp15r3",
@@ -27,5 +27,5 @@
  "branch": "fp/wp15r3",
  "head": "7e38c57cede8014c22a25a1cbd03ab88acbf4d06",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:48Z"
+ "as_of": "2026-12-25T00:01Z"
 }
