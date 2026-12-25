@@ -1,6 +1,6 @@
 # worktree merged on f500f70ed8e6c904222d3b922e01309ea9c4e895
 diff --git a/docs/hollow-kinds/ways.md b/docs/hollow-kinds/ways.md
-index 95ce1f92..c5ce655f 100644
+index 95ce1f925..c5ce655f4 100644
 --- a/docs/hollow-kinds/ways.md
 +++ b/docs/hollow-kinds/ways.md
 @@ -19,39 +19,45 @@ A hub part of its own (`hub.ways`, beside the conduits) draws a v2 hive's `rack`
@@ -88,7 +88,7 @@ index 95ce1f92..c5ce655f 100644
 +**Seeing it.** `node tools/hollow_ways_gallery.mjs --out <dir> [--views ring,gallery,rail,hall,hatch,hoist,night,halt,jam,wheel,loads,film,time]`
  stands the part in a real hive without a server; a plan without ways gets the tool's own lines. `--synth` forces those.
 diff --git a/sentient/hollow/hive2/__init__.py b/sentient/hollow/hive2/__init__.py
-index c37a0aa8..7c07bd5c 100644
+index c37a0aa80..7c07bd5c4 100644
 --- a/sentient/hollow/hive2/__init__.py
 +++ b/sentient/hollow/hive2/__init__.py
 @@ -13,6 +13,8 @@
@@ -102,7 +102,7 @@ index c37a0aa8..7c07bd5c 100644
  # The halls' display names for the browser's plan message (integration P-1 (b), O-7): a fixed table, word-scanned with every
 diff --git a/sentient/hollow/hive2/ways.py b/sentient/hollow/hive2/ways.py
 new file mode 100644
-index 00000000..13cf377f
+index 000000000..13cf377f6
 --- /dev/null
 +++ b/sentient/hollow/hive2/ways.py
 @@ -0,0 +1,736 @@
@@ -843,7 +843,7 @@ index 00000000..13cf377f
 +    h.ways, h.way_space = out, sp
 +    return out
 diff --git a/sentient/hollow/hive_gen2.py b/sentient/hollow/hive_gen2.py
-index 407f47e0..3f9355aa 100644
+index 407f47e0e..3f9355aab 100644
 --- a/sentient/hollow/hive_gen2.py
 +++ b/sentient/hollow/hive_gen2.py
 @@ -27,7 +27,7 @@ from . import hive_gen as V1
@@ -880,7 +880,7 @@ index 407f47e0..3f9355aa 100644
      h.world = world
      return h
 diff --git a/sentient/hollow/manager.py b/sentient/hollow/manager.py
-index c1aeeafc..374e7967 100644
+index c1aeeafcc..374e79674 100644
 --- a/sentient/hollow/manager.py
 +++ b/sentient/hollow/manager.py
 @@ -1927,14 +1927,15 @@ class HollowManager:
@@ -919,7 +919,7 @@ index c1aeeafc..374e7967 100644
      def _growth_progress(hive):
 diff --git a/sentient/hollow/ways.py b/sentient/hollow/ways.py
 new file mode 100644
-index 00000000..0201faa1
+index 000000000..0201faa16
 --- /dev/null
 +++ b/sentient/hollow/ways.py
 @@ -0,0 +1,1872 @@
@@ -2797,7 +2797,7 @@ index 00000000..0201faa1
 +        "hoard": "things that belonged to people"}
 diff --git a/sentient/hollow/ways_path.py b/sentient/hollow/ways_path.py
 new file mode 100644
-index 00000000..0acb0c26
+index 000000000..0acb0c267
 --- /dev/null
 +++ b/sentient/hollow/ways_path.py
 @@ -0,0 +1,206 @@
@@ -3008,7 +3008,7 @@ index 00000000..0acb0c26
 +    out["n"] = int(math.floor(n * f + 0.5))
 +    return out
 diff --git a/tests/hollow_ways_client.mjs b/tests/hollow_ways_client.mjs
-index 20b21de2..da8ba7bd 100644
+index 20b21de22..da8ba7bd9 100644
 --- a/tests/hollow_ways_client.mjs
 +++ b/tests/hollow_ways_client.mjs
 @@ -340,8 +340,8 @@ T.wheels = () => {
@@ -3033,7 +3033,7 @@ index 20b21de2..da8ba7bd 100644
      const A = S.W.way(hv, x.id); if (!A) { check(false, x.id + ' is not there'); continue; }
 diff --git a/tests/test_hollow_ways.py b/tests/test_hollow_ways.py
 new file mode 100644
-index 00000000..01ffe99d
+index 000000000..01ffe99d6
 --- /dev/null
 +++ b/tests/test_hollow_ways.py
 @@ -0,0 +1,354 @@
@@ -3392,7 +3392,7 @@ index 00000000..01ffe99d
 +if __name__ == "__main__":
 +    sys.exit(main())
 diff --git a/tests/test_hollow_ways_client.py b/tests/test_hollow_ways_client.py
-index 6b12bafb..f22fcc75 100644
+index 6b12bafb1..f22fcc754 100644
 --- a/tests/test_hollow_ways_client.py
 +++ b/tests/test_hollow_ways_client.py
 @@ -63,7 +63,7 @@ def real_plans(judge, node):
@@ -3406,7 +3406,7 @@ index 6b12bafb..f22fcc75 100644
          S, want = 12.5, []
 diff --git a/tests/ways_vectors.json b/tests/ways_vectors.json
 new file mode 100644
-index 00000000..6dc5cfac
+index 000000000..6dc5cfac6
 --- /dev/null
 +++ b/tests/ways_vectors.json
 @@ -0,0 +1,3348 @@
@@ -6759,7 +6759,7 @@ index 00000000..6dc5cfac
 +]
 +}
 diff --git a/tools/hollow_ways_gallery.mjs b/tools/hollow_ways_gallery.mjs
-index e699d8f0..740c9484 100644
+index e699d8f0a..740c94844 100644
 --- a/tools/hollow_ways_gallery.mjs
 +++ b/tools/hollow_ways_gallery.mjs
 @@ -9,9 +9,10 @@

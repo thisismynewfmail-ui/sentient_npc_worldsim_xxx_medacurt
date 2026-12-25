@@ -1,6 +1,6 @@
 # worktree wt2 on 7532e98fc339ffa1d0d699b916ceb5390d7fa678
 diff --git a/sentient/hollow/dev_bloom.py b/sentient/hollow/dev_bloom.py
-index bde44a72..5f95b7a1 100644
+index bde44a728..5f95b7a1d 100644
 --- a/sentient/hollow/dev_bloom.py
 +++ b/sentient/hollow/dev_bloom.py
 @@ -255,7 +255,7 @@ class Bloom(DV.Kind):
@@ -13,7 +13,7 @@ index bde44a72..5f95b7a1 100644
      @staticmethod
      def sets(hive, dev):
 diff --git a/tests/kinds/__init__.py b/tests/kinds/__init__.py
-index 37ce4a86..bfd2b0fd 100644
+index 37ce4a866..bfd2b0fdc 100644
 --- a/tests/kinds/__init__.py
 +++ b/tests/kinds/__init__.py
 @@ -921,7 +921,7 @@ class Bed:
@@ -26,7 +26,7 @@ index 37ce4a86..bfd2b0fd 100644
          b.consciousness = 1.0
          n.stats.setdefault("courage", 0.5)
 diff --git a/tests/kinds/bloom.py b/tests/kinds/bloom.py
-index 8e9a6d5e..6fdf4d23 100644
+index 8e9a6d5ed..6fdf4d235 100644
 --- a/tests/kinds/bloom.py
 +++ b/tests/kinds/bloom.py
 @@ -310,6 +310,7 @@ STATES = (

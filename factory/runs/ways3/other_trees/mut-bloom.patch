@@ -1,0 +1,14 @@
+# worktree mut-bloom on 9569d9d20c14d798100f03261710288211b1d5c9
+diff --git a/sentient/hollow/dev_bloom.py b/sentient/hollow/dev_bloom.py
+index 10ca90d77..9cef155ec 100644
+--- a/sentient/hollow/dev_bloom.py
++++ b/sentient/hollow/dev_bloom.py
+@@ -523,7 +523,7 @@ class Bloom(DV.Kind):
+         if s["mode"] != "tonic" or s["given"] or s["ret"]:      # (once someone lets her out, nothing more is given)
+             return False
+         if at_stop(med, n.body.temp if n is not None else None, n.body.blood_loss if n is not None else blood_now(med, now)):
+-            return False                                     # (nor to a woman who is feverish or short of blood)
++            pass                                     # (nor to a woman who is feverish or short of blood)
+         give(med, now)
+         if n is not None:
+             stamp(med, now)
