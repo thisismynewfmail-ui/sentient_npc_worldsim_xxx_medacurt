@@ -65,6 +65,7 @@ class Made:
         self.hour = None
         self.held = {}                       # who a rail has hold of: id -> [the cell, till when, where they are held]
         self.rest = {}                       # rail cell -> till when its fingers rest
+        self.freed = {}                      # who has just been let go -> till when they are left alone
         self.said = {}                       # relief cell / person id -> when it last said something
 
     # ------------------------------------------------------------------ where they are
@@ -295,14 +296,14 @@ class Made:
         if not L:
             return
         for n in list(s.npcs.active.values()):
-            if n.id in self.held or not n.alive:
+            if n.id in self.held or not n.alive or self.freed.get(n.id, -1e9) > now:
                 continue
             for q in L:
                 if abs(n.pos[0] - q[0] - 0.5) < 0.86 and abs(n.pos[2] - q[2] - 0.5) < 0.86 and -0.6 < n.pos[1] - q[1] < 1.1 and self.foe(n, self.owner(q)):
                     self.take(n, q)
                     break
         for n in self._beasts():
-            if n.id not in self.held:
+            if n.id not in self.held and self.freed.get(n.id, -1e9) <= now:
                 for q in L:
                     if abs(n.pos[0] - q[0] - 0.5) < 0.9 and abs(n.pos[2] - q[2] - 0.5) < 0.9 and -0.6 < n.pos[1] - q[1] < 1.1 and self.owner(q):
                         self.take(n, q)
@@ -333,7 +334,10 @@ class Made:
             self.s.npcs.hear_noise(n.pos, 0.6, "scream", n.id)
 
     def let_go(self, k):
-        self.held.pop(k, None)
+        if self.held.pop(k, None) is not None:
+            self.freed[k] = self.t + 40.0                                  # (long enough to have gone on)
+            if len(self.freed) > 60:
+                self.freed = {a: b for a, b in self.freed.items() if b > self.t}
 
     # ------------------------------------------------------------------ what one does with them (sim/kituse.py)
     def use(self, U, c):

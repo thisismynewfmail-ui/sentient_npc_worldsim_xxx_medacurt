@@ -8,6 +8,7 @@ Every kind of the kit (`sentient/world/kit.py`) is one block, `k_<kind>`, of the
 | `style` | whose it is: 0 plain, else `1 + people * 5 + class` (`kit.variant(people, class)`): twelve peoples (the works among them) by five classes |
 | `mat` | the material a carved piece is cut from (`MATS`) |
 | `color`, `food`, `drink`, `goods`, `pic`, `book`, `cargo`, `load`, `trade`, `letter`, `form` | which dye, dish, drink ... it is |
+| `pose` | how somebody was lying, and what they were glazed with (a Relief) |
 
 So some 350 kinds are many thousands of pieces: the same armchair is a rush-bottomed ladderback in a Hearthfolk cottage, buttoned
 oxblood leather on a magnate's landing, a pan seat on breeze blocks in the ash. About 200 furnishings exist in every people's and every class's own
@@ -25,6 +26,9 @@ only near.
 **Every furnishing does something.** Pressing E on one calls `KitUse.use`, which goes by its `use`: a cup is picked up or drunk where it
 stands, a kettle boils, a piano is played, a fire is lit, a clock tells the hour, a departures board opens the map. People use the
 same pieces in the same way (`ai/townlife_actions.py`). `tests/test_kit_use.py` presses E on every kind.
+
+The last seven kinds (`MADE`) are what the great works of a metropolis make of people ([great-works.md](great-works.md), `sim/made.py`): they do things by themselves as well, and keep whoever they
+were (`who`, `says`) in their tile and in the item. New kinds go at the end of the table, after them: a kind's number is saved in every chunk it stands in.
 
 ## Carried and set down
 

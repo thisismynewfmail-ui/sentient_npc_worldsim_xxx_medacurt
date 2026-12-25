@@ -206,7 +206,9 @@ class Grand(F.Plant):
             for q in r["b"]:
                 if q[1] in ("say", "place"):
                     q[2] = to
-            if s.pop("asks", None) is not None or r["t"] >= nx[0] - 0.6:
+            if s.pop("asks", None) is None:
+                c["told"] = 1                                                        # (before it had been asked: then it is not asked)
+            if not c.get("told") or r["t"] >= nx[0] - 0.6:
                 r["t"] = max(r["t"], nx[0] - 0.05)
             self.tell("cue", s["id"], self.view_run(r))
             return True
