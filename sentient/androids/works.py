@@ -727,7 +727,7 @@ class Works:
                 f = self.m.fix.get(tuple(at or ()))
                 if f:
                     f["aid"] = None
-            works.hand_in(aid=aid, by="shop", at="in2")
+            works.hand_in(aid=aid, by="shop", at="back")
             if e is not None and at:
                 from . import populate
                 populate.rack_one(self.m, self.town_of(e), e, at, self.mgr.rng, now)

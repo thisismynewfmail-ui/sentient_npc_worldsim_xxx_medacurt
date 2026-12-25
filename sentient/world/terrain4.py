@@ -628,6 +628,9 @@ def _feature4(ch, x0, z0, f):
     if k == "set":
         for (dx, dy, dz, bid, meta) in f["b"]:
             put(fx + dx, y + dy, fz + dz, bid, meta, soft=dy > 0)
+        for (dx, dy, dz) in f.get("open") or ():
+            if 0 <= fx + dx - x0 < CS and 0 <= fz + dz - z0 < CS and ch.get(fx + dx - x0, y + dy, fz + dz - z0) in RAILS:
+                put(fx + dx, y + dy, fz + dz, AIR)
     elif k == "street_tree":
         rng = random.Random(f.get("seed", 0))
         wood, leaf = T2.STREET_TREE.get(f.get("tree"), ("oak", "oak"))

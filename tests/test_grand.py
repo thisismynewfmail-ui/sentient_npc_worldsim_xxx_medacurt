@@ -356,8 +356,12 @@ def made():
     c, F = at_("gait_engine_off")
     check(B.BLOCKS[w.get(*c)]["kit"] == "gait_engine" and (w.get_tile(*c) or {}).get("who") == "Ada", "the legs begin to walk when they are told to, and are still whose they were")
     d = m.create("basic", 2, None, "stray", [c[0] - 1.5, y0 + .02, c[2] + .5])
-    h.tick(0.3)
-    n = m.person(d["id"])
+    n = None
+    for _ in range(60):                                      # (they come into the world a couple at a time)
+        h.tick(0.1)
+        n = m.person(d["id"])
+        if n is not None:
+            break
     n.body.charge = 0.3
     MA.look()
     for _ in range(30):

@@ -96,7 +96,8 @@ basilica, a cathedral, a terminus (its departures board opens the map to choose 
 town in it, a gate cut for giants, a wrecked landship, a colossus with a stair inside, the Works, where the androids come from, and the Reclamation Works, where they end ([recycling.md](recycling.md):
 `reclaim.py`, 57 by 51, laid out by `sentient/androids/plant/layout.py`). Cities get one or more by their people, size and wealth; every city, metropolis and
 industrial town that has androids gets the last, if it was planned since there was one (`rev >= 1`); a metropolis, since `rev >= 2`, one of three times the size
-instead, [the great works](great-works.md) (`reclaim2.py`, 101 by 89), for which it digs itself a level bench when the world is made (`city4.make_room`).
+instead, [the great works](great-works.md) (`reclaim2.py`, 101 by 89), for which it digs itself a level bench when the world is made (`city4.make_room`). Since `rev 3` every metropolis has it:
+it is given the room (`worldmap4.make_space`: lesser towns settle a little further off), and the works' ground is chosen before a street is laid.
 
 ## A world that goes on
 

@@ -345,11 +345,21 @@ def slider_checks():
     d1 = world({"density": 1.0})[1]
     check(len(d1.towns) > len(d0.towns) * 1.5, "the settlement slider: dense %d vs sparse %d towns" % (len(d1.towns), len(d0.towns)))
     l0, _ = world({"lost": 0.0})
-    l2, _ = world({"lost": 2.0})
+    l2, h2_ = world({"lost": 2.0})
     lk, _ = world({"lost_kinds": ["stone_circle", "ancient_vault"]})
     base, hb = world(None)
-    check(not l0.pois and len(l2.pois) > len(base.pois) and lk.pois and {p["kind"] for p in lk.pois} <= {"stone_circle", "ancient_vault"},
-          "the lost age: none (0), many (%d vs %d), and only the kinds chosen" % (len(l2.pois), len(base.pois)))
+
+    def places(wm, h):
+        """(how many there are over six throws of the dice: in one world, crowded as it is, chance may have it that many are no more than usual)"""
+        was, seed, n = wm.pois, wm.seed, 0
+        for k in (5, 4, 3, 2, 1, 0):
+            wm.seed = seed + k
+            n += len(wm.place_pois(h.towns))
+        wm.pois = was
+        return n
+    n2, n1 = places(l2, h2_), places(base, hb)
+    check(not l0.pois and n2 > n1 * 1.1 and lk.pois and {p["kind"] for p in lk.pois} <= {"stone_circle", "ancient_vault"},
+          "the lost age: none (0), many (%d vs %d over six), and only the kinds chosen" % (n2, n1))
     ruins = []
     for rf in (0.0, 2.0):
         wm, h = world({"ruins": rf})
