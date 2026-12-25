@@ -1,115 +1,596 @@
-diff --git a/web/js/hollow/standins.js b/web/js/hollow/standins.js
-index 7807a77f..4333830e 100644
---- a/web/js/hollow/standins.js
-+++ b/web/js/hollow/standins.js
-@@ -27,6 +27,7 @@ import * as THREE from 'three';
- import { holdPose, holdGroupMath, holdSpeedTo, holdPhase, poseOut, poseDef, MODES, KICKS, KICK_S, TAU } from './poses.js';
- import { CROWD_VERT, CROWD_FRAG, shaderMaterial, makeUniforms } from './bmat.js';
- import { REG } from '../reg.js';
-+import { measure } from '../folk/measure.js';
- 
- const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
- const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
-@@ -149,25 +150,13 @@ export function lookOfApp(app, reg) {
+diff --git a/tests/test_hollow_people.py b/tests/test_hollow_people.py
+index d3610358..dde77098 100644
+--- a/tests/test_hollow_people.py
++++ b/tests/test_hollow_people.py
+@@ -2062,6 +2062,8 @@ globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width
+ globalThis.document = { createElement: () => new Canvas() };
+ const THREE = await import('three');
+ const P = await import('./person.mjs');
++await import('./folk/index.mjs');                          // (her as the game draws her)
++const { footBlocks } = await import('./folk/body.mjs');
+ (await import('./reg.mjs')).setReg({ clothes: CFG.clothes });
+ const { DeviceVisuals, kindDef, kindMeta } = await import('./hollow/devices.mjs');
+ await import('./hollow/poses_all.mjs');
+@@ -2169,17 +2171,17 @@ function lay(G, root, wantStatic, tag) {
+   });
  }
  
- // ------------------------------------------------------------------------------------------------- the figure's body
--// person.js's measures (_measure) for a slim adult woman with no shaping genes, her body fat 0.2 + 0.05 * the look's
--// build (-3..3): the same skeleton as a live woman's (her joints), in skin pixels. One table of seven builds.
-+// the measures of the people of the game (folk/measure.js) for a slim adult woman with no shaping genes, her body fat
-+// 0.2 + 0.05 * the look's build (-3..3): the same skeleton as a live woman's (her joints), in skin pixels. One table of
-+// seven builds.
- const BODIES = [];
- export function standinB(b) {
-   const i = clampN(Math.round(num(b, 0)), -3, 3) + 3;
--  if (BODIES[i]) return BODIES[i];
--  const D = 0.05 * (i - 3);
--  const chestW = 7.55 + 1.6 * D, chestD = 3.8 + 2 * D, armW = 3 + 1.1 * D, armD = 4 + 1.1 * D, legW = 3.9 + 1.2 * D;
--  const waistW = Math.max(6.85 + 3 * D, chestW * 0.62), waistD = 3.5 + 3.2 * D;
--  const gap = 0.38 * (1 - clampN(D * 3, 0, 0.8));
--  const thighW = legW + 0.15 + 0.2 * D, shinW = legW - 0.35;
--  const hipsW = Math.max(7.9 + 2.8 * D, 2 * thighW + gap + 0.1), hipsD = 4.25 + 2.6 * D, hipsZ = (hipsD - chestD) * 0.4;
--  const B = { chestW, chestD, chestH: 6, waistW, waistD, waistH: 2, hipsW, hipsD, hipsH: 4, hipsZ, armW, armD, upperArm: 6, lowerArm: 6,
--    legW: thighW, legD: thighW, shinW, shinD: shinW, thighLen: 6, shinLen: 6, gap, head: 8, fem: 1, grow: 1, masc: 0 };
--  B.legX = thighW / 2 + gap / 2;
--  B.legLen = B.thighLen + B.shinLen;
--  B.torsoH = B.chestH + B.waistH + B.hipsH;
--  B.total = B.legLen + B.torsoH + B.head;
--  return (BODIES[i] = Object.freeze(B));
-+  return BODIES[i] || (BODIES[i] = Object.freeze(measure({ sex: 'f', age: 30, form: 'slim', fat: 0.2 + 0.05 * (i - 3) })));
+-// ---- her body as boxes (every box person.js built, base layer; clothes sit 1.3 cm outside it) and her skirts as walls
+-const partOf = (m, o) => { let q = o; while (q && !m.j[q.name]) q = q.parent; const n = q ? q.name : '?';
+-  return n === 'head' || n === 'neck' ? (o === m.meshes.head ? 'head' : 'hair') : /shoulder/.test(n) ? 'upper arm' : /elbow|wrist|grip/.test(n) ? 'forearm+hand' : /hip[LR]/.test(n) ? 'thigh' : /knee|ankle/.test(n) ? 'shin+foot' : 'torso'; };
+-const inv = new THREE.Matrix4(), W = new THREE.Vector3(), R3 = new THREE.Matrix4(), EU = new THREE.Euler();
+-function boxesOf(m) {                                 // [{o, part, side, c, s, rot, inv}]
+-  const L = [];
+-  m.group.traverse((o) => { if (!o.isMesh || !o.geometry.userData.boxes) return; for (let q = o; q; q = q.parent) if (q.visible === false) return;
+-    const part = partOf(m, o);
+-    o.geometry.userData.boxes.forEach((b, i) => { const mn = Math.min(...b.s); if (mn < 0.35) return;      // (a flat layer)
+-      const hair = part === 'head' && i > 1; L.push({ o, part: hair ? 'hair' : part, side: /L$/.test((o.parent && o.parent.name) || '') ? 'L' : /R$/.test((o.parent && o.parent.name) || '') ? 'R' : '', b,
+-        rot: b.rot ? new THREE.Matrix4().makeRotationFromEuler(EU.set(b.rot[0], b.rot[1], b.rot[2])).setPosition(b.c[0], b.c[1], b.c[2]).invert() : null }); }); });
++// ---- her body as boxes (folk/model.js's own on her joints - what a hand laid on her finds - and her feet; her clothes lie on them)
++// and her skirts as they are drawn. (Her hair is not judged: it hangs in chains of its own, the head's block is)
++const PART = { head: 'head', chest: 'torso', abdomen: 'torso', hips: 'torso', pelvis: 'torso', upper_arm: 'upper arm', forearm: 'forearm+hand', thigh: 'thigh', shin: 'shin+foot' };
++const inv = new THREE.Matrix4(), W = new THREE.Vector3(), R3 = new THREE.Matrix4();
++function boxesOf(m) {                                 // [{o, part, side, b: {c, s}}]
++  const L = m._boxes().map((b) => {
++    const part = PART[b.part.replace(/^[lr]_/, '')]; if (!part) throw new Error('a part of hers the fit does not know: ' + b.part);
++    return { o: m.j[b.j], part, side: /[LR]$/.test(b.j) ? b.j.slice(-1) : '', b, rot: null };
++  });
++  const f = footBlocks(m.B);
++  for (const sd of ['L', 'R']) for (const [jn, q] of [['ankle', f.heel], ['toe', f.toe]]) L.push({ o: m.j[jn + sd], part: 'shin+foot', side: sd, b: { c: q[0], s: q[1] }, rot: null });
+   return L;
  }
+ const corner = new THREE.Vector3(), lo = [0, 0, 0], hi = [0, 0, 0];
+@@ -2204,26 +2206,24 @@ function near(G, m, bx, reach, fn) {                  // every point within `rea
+     }
+   }
+ }
+-// a skirt's four walls (front, back, both sides), each ring to ring: how many points of the machine lie IN the cloth (+-5 mm)
++// a skirt as it is drawn, quad by quad: how many points of the machine lie IN the cloth (+-5 mm), and on which side of her
++const QV = [0, 1, 2, 3].map(() => new THREE.Vector3()), T1 = new THREE.Triangle(QV[0], QV[1], QV[2]), T2 = new THREE.Triangle(QV[0], QV[2], QV[3]), QC = new THREE.Vector3(), QP = new THREE.Vector3();
+ function clothOf(G, m, fn) {
+   for (const sk of m.skirts) {
+-    const R = sk.rings; if (!R) continue;
+-    const mesh = sk.mesh, s = m.s; mesh.updateWorldMatrix(true, false); inv.copy(mesh.matrixWorld).invert();
+-    const box = new THREE.Box3().setFromBufferAttribute(sk.geo.attributes.position), c = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+-    for (let k = 0; k < 8; k++) { corner.set(k & 1 ? box.max.x : box.min.x, k & 2 ? box.max.y : box.min.y, k & 4 ? box.max.z : box.min.z).applyMatrix4(mesh.matrixWorld); D._toLocal(dev, corner, corner);
+-      c[0] = Math.min(c[0], corner.x); c[1] = Math.min(c[1], corner.y); c[2] = Math.min(c[2], corner.z); c[3] = Math.max(c[3], corner.x); c[4] = Math.max(c[4], corner.y); c[5] = Math.max(c[5], corner.z); }
+-    for (let x = Math.floor(c[0] / CELL); x <= Math.floor(c[3] / CELL); x++) for (let y = Math.floor(c[1] / CELL); y <= Math.floor(c[4] / CELL); y++) for (let z = Math.floor(c[2] / CELL); z <= Math.floor(c[5] / CELL); z++) {
+-      const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
+-      if (a) for (const i of a) {
+-        W.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]); D._toWorld(dev, W); W.applyMatrix4(inv);
+-        for (let r = 0; r + 1 < R.length; r++) {
+-          const A = R[r], B = R[r + 1], seg = (y0, z0, y1, z1) => { const dy = y1 - y0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((W.y - y0) * dy + (W.z - z0) * dz) / Math.max(1e-9, dy * dy + dz * dz))); return [Math.hypot(W.y - y0 - dy * t, W.z - z0 - dz * t), t]; };
+-          const f = seg(A.y[0], A.zf, B.y[0], B.zf), k = seg(A.y[1], A.zb, B.y[1], B.zb), e = 0.005 / s;
+-          if (f[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * f[1]) { fn(i, 'front'); break; }
+-          if (k[0] < e && Math.abs(W.x) < A.w + (B.w - A.w) * k[1]) { fn(i, 'back'); break; }
+-          const t = (f[1] + k[1]) / 2, zf = A.zf + (B.zf - A.zf) * t, zb = A.zb + (B.zb - A.zb) * t, wy = [A.y[0] + (B.y[0] - A.y[0]) * t, A.y[1] + (B.y[1] - A.y[1]) * t];
+-          const top = Math.max(A.y[0], A.y[1]), bot = Math.min(B.y[0], B.y[1]);
+-          if (W.z > zf && W.z < zb && W.y < top && W.y > bot && Math.abs(Math.abs(W.x) - (A.w + (B.w - A.w) * t)) < e && wy) { fn(i, 'side'); break; }
++    const pa = sk.geo.attributes.position, na = sk.geo.attributes.normal, had = new Set(), e = 0.005;
++    sk.mesh.updateWorldMatrix(true, false);
++    for (let q = 0; q + 3 < pa.count; q += 4) {
++      const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
++      for (let i = 0; i < 4; i++) { const v = QV[i].fromBufferAttribute(pa, q + i).applyMatrix4(sk.mesh.matrixWorld); D._toLocal(dev, v, v); const c = [v.x, v.y, v.z]; for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], c[k] - e); hi[k] = Math.max(hi[k], c[k] + e); } }
++      const nx = na.getX(q), nz = na.getZ(q), wall = Math.abs(nx) > Math.abs(nz) ? 'side' : (pa.getZ(q) + pa.getZ(q + 2)) / 2 < sk.p.z ? 'front' : 'back';
++      const C = (v) => Math.floor(v / CELL);
++      for (let x = C(lo[0]); x <= C(hi[0]); x++) for (let y = C(lo[1]); y <= C(hi[1]); y++) for (let z = C(lo[2]); z <= C(hi[2]); z++) {
++        const a = G.cells.get(((x + 512) * 1024 + (y + 512)) * 1024 + z + 512);
++        if (a) for (const i of a) {
++          if (had.has(i)) continue;
++          QP.set(G.xyz[i * 3], G.xyz[i * 3 + 1], G.xyz[i * 3 + 2]);
++          if (QP.x < lo[0] || QP.x > hi[0] || QP.y < lo[1] || QP.y > hi[1] || QP.z < lo[2] || QP.z > hi[2]) continue;
++          if (T1.closestPointToPoint(QP, QC).distanceTo(QP) < e || T2.closestPointToPoint(QP, QC).distanceTo(QP) < e) { had.add(i); fn(i, wall); }
+         }
+       }
+     }
+@@ -2260,14 +2260,14 @@ for (let slot = 0; slot < M.seats.length; slot++) {
+           const low = -bx.b.s[1] / 2, arm = bx.part === 'forearm+hand', sits = bx.part === 'thigh' || bx.part === 'torso', foot = bx.part === 'shin+foot';
+           near(G, m, bx, 0, (k, d, w) => {
+             if (d <= 0.002) return;
+-            const spot = arm ? (w.y < low + 3.4 ? 1 : 0) : sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : foot && w.y < low + 0.05 / m.s ? 1 : 0;
++            const spot = arm ? (w.y < low + 2.6 ? 1 : 0) : sits ? (G.xyz[k * 3 + 1] < seat0.y + 0.03 ? 1 : 0) : foot && w.y < low + 0.05 / m.s ? 1 : 0;
+             const at = G.who[k] * 16 + PARTS.indexOf(bx.part) * 2 + spot;
+             if (d <= (deepest[at] || 0)) return;
+             deepest[at] = d;
+             hits.set(names[G.who[k]] + ' | ' + (arm ? (spot ? 'hand (holds on)' : 'forearm') : bx.part + (spot ? (sits ? ' (sat on)' : ' (stood on)') : '')), { v: d, at: pt(G, k), where });
+           });
+         }
+-        for (const G of [G0, G1]) clothOf(G, m, (k, wall) => note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }));
++        for (const G of [G0, G1]) clothOf(G, m, (k, wall) => { const u = seat0.y - G.xyz[k * 3 + 1]; if (u > -0.03 && u < CFG.rest) return; note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }); });      // (the cloth she sits on lies in the seat's own thickness: folk/skirt.js knows no seat)
+       }, sg ? 24 : -1);
+     }
+   }
+@@ -2342,7 +2342,7 @@ def poses_checks(res):
+ # how deep a part may go, by what it meets (m): a pad gives 2 cm; her thighs sink about 4 cm into a pad whose top is the
+ # seat's height (poses.js seat()) and one foot rail serves soles of every length (5.5 cm); hair gives way to a rest; a hand
+ # (a box 0.16-0.2 m thick) closes round a bar
+-FIT_PAD, FIT_REST, FIT_LIMIT = 0.02, 0.055, {"hand (holds on)": 0.1, "hair": 0.1}
++FIT_PAD, FIT_REST, FIT_SEAT, FIT_LIMIT = 0.02, 0.055, 0.1, {"hand (holds on)": 0.1, "hair": 0.1}
  
- // the joints a figure poses, in person.js's order of application (16 matrices; the wrists are read off the elbows)
-@@ -228,14 +217,15 @@ export function boxTable(B, L, t) {
-   put(0, 5, 0, 4, 0, 8, 8, 8);
-   put(1, 5, 0, 6.6, 0.3, 8.6, 3.2, 8.6);
-   put(2, 5, 0, 8 - hl / 2, 4.4, 8.2, hl, 1.6);
--  put(3, 3, 0, 3, 0, B.chestW, 6, B.chestD);
--  put(4, 2, 0, 1, 0, B.waistW, 2, B.waistD);
--  put(5, 1, 0, 2, B.hipsZ, B.hipsW, 4, B.hipsD);
--  put(6, 6, 0, -1.5, 0, B.armW, 6, B.armD); put(7, 7, 0, -1.5, 0, B.armW, 6, B.armD);
--  put(8, 8, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2); put(9, 9, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2);
--  put(10, 10, 0, -3, 0, B.legW, 6, B.legW); put(11, 11, 0, -3, 0, B.legW, 6, B.legW);
--  put(12, 12, 0, -3, 0, B.shinW, 6, B.shinW); put(13, 13, 0, -3, 0, B.shinW, 6, B.shinW);
--  put(14, 14, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8); put(15, 15, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8);
-+  const ua = B.upperArm, la = B.lowerArm, th = B.thighLen, sh = B.shinLen, ft = B.ankleW * 0.55;     // (ft: the heel behind the ankle, as folk/body.js footOf)
-+  put(3, 3, 0, (B.chestH + B.neckH) / 2, 0, B.chestW, B.chestH + B.neckH, B.chestD);                  // (up to the chin: her collar)
-+  put(4, 2, 0, B.waistH / 2, 0, B.waistW, B.waistH, B.waistD);
-+  put(5, 1, 0, B.hipsH / 2, B.hipsZ, B.hipsW, B.hipsH, B.hipsD);
-+  put(6, 6, 0, 1.5 - ua / 2, 0, B.armW, ua, B.armD); put(7, 7, 0, 1.5 - ua / 2, 0, B.armW, ua, B.armD);
-+  put(8, 8, 0, -la / 2, 0, B.armW * 0.96, la, B.armD * 0.96); put(9, 9, 0, -la / 2, 0, B.armW * 0.96, la, B.armD * 0.96);
-+  put(10, 10, 0, -th / 2, 0, B.legW, th, B.legD); put(11, 11, 0, -th / 2, 0, B.legW, th, B.legD);
-+  put(12, 12, 0, -sh / 2, 0, B.shinW, sh, B.shinD); put(13, 13, 0, -sh / 2, 0, B.shinW, sh, B.shinD);
-+  put(14, 14, 0, 0.6, ft - B.foot / 2, B.ankleW, 1.2, B.foot); put(15, 15, 0, 0.6, ft - B.foot / 2, B.ankleW, 1.2, B.foot);
-   put(16, 5, 0, 8.4, 0, 8.8, 0.8, 8.8);
-   return t;
+ 
+ # v1's machines, drawn before this rule was a check: the deepest a part of each goes (cm, over the full sweep) and the
+@@ -2367,32 +2367,16 @@ def fit_faults(seat, h):
+     return bad
+ 
+ 
+-def fit_modules(tmp):
+-    """The modules again, with her boxes and her skirts' rings kept on her geometry (person.js itself does not need them)."""
+-    copy_modules(tmp)
+-    path = os.path.join(tmp, "person.mjs")
+-    with open(path, encoding="utf-8") as f:
+-        src = f.read()
+-    for a, b in (("  box(c, s, F, opts = {}) {", "  box(c, s, F, opts = {}) {\n    (this.boxes || (this.boxes = [])).push({ c: c.slice(), s: s.slice(), rot: opts.rot ? opts.rot.slice() : null });"),
+-                 ("    g.computeBoundingSphere();\n    return g;", "    g.computeBoundingSphere(); g.userData.boxes = this.boxes;\n    return g;"),
+-                 ("    const P = this.pos, N = this.nor;\n", "    const P = this.pos, N = this.nor; this.rings = rings;\n")):
+-        if a not in src:
+-            check(False, "person.js still builds her of boxes and rings as the fit reads them (%r not found)" % a.strip()[:60])
+-        src = src.replace(a, b, 1)
+-    with open(path, "w", encoding="utf-8") as f:
+-        f.write(src)
+-
+-
+ def fit_run(node, keys):
+     """{kind: FIT_JS's result} for `keys` (the whole sweep) or for every kind that holds someone (a thinned one)."""
+     tmp = tempfile.mkdtemp(prefix="hollow_people_fit_")
+     try:
+-        fit_modules(tmp)
++        copy_modules(tmp)
+         full = bool(keys)
+         if not keys:
+             keys = node_run(node, tmp, "fit_kinds.mjs", PAGE_STUB + "const D = await import('./hollow/devices.mjs');\n"
+                             "console.log(JSON.stringify(D.DEVICE_KINDS.filter((k) => D.kindMeta(k).seats.length)));") or []
+-        cfg = {"clothes": clothes_templates(), "every": 4 if full else 20, "h": 0.008 if full else 0.016, "heights": [1.5, 1.67, 1.92] if full else [1.5, 1.92],
++        cfg = {"clothes": clothes_templates(), "rest": FIT_SEAT, "every": 4 if full else 20, "h": 0.008 if full else 0.016, "heights": [1.5, 1.67, 1.92] if full else [1.5, 1.92],
+                "looks": ["slim", "broad and long-haired", "long skirt", "dress"] if full else ["broad and long-haired", "long skirt"],
+                "modes": [["endure", 0, 0], ["struggle", 1, 0]] + ([["panic", 1, 0], ["despair", 0, 1]] if full else [])}
+         with ThreadPoolExecutor(3) as ex:
+diff --git a/web/js/hollow/devices.js b/web/js/hollow/devices.js
+index ae3960fc..79deeeaa 100644
+--- a/web/js/hollow/devices.js
++++ b/web/js/hollow/devices.js
+@@ -670,7 +670,9 @@ function coScanMesh(o) {
+   if (CO_VB.length < n * 3) CO_VB = new Float32Array(n * 3 + 3072);
+   const P = CO_VB, D = CO_SD, dev = CO_SDEV;
+   for (let i = 0; i < n; i++) {
+-    CO_Q.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
++    CO_Q.fromBufferAttribute(pa, i);
++    if (o.isSkinnedMesh) o.applyBoneTransform(i, CO_Q);                // (folk/model.js draws her as one mesh on her bones: where it stands, not as it was sewn)
++    CO_Q.applyMatrix4(o.matrixWorld);
+     D._toLocal(dev, CO_Q, CO_Q);
+     P[i * 3] = CO_Q.x; P[i * 3 + 1] = CO_Q.y; P[i * 3 + 2] = CO_Q.z;
+   }
+diff --git a/web/js/hollow/kind_ganglion.js b/web/js/hollow/kind_ganglion.js
+index 0acedad6..7dc4123c 100644
+--- a/web/js/hollow/kind_ganglion.js
++++ b/web/js/hollow/kind_ganglion.js
+@@ -425,7 +425,7 @@ const KIND = {
+     for (const s of [-1, 1]) chitin.push(sweep([[s * 0.05, 0.1, 0.2], [s * 0.15, 0.07, -0.08], [s * 0.17, 0.12, -0.34], [s * 0.15, SEAT_Y - 0.31, -0.45], [s * 0.13, SEAT_Y - 0.305, -0.55]], (t) => 0.046 - 0.02 * t, { radial: far ? 3 : 6, nseg: far ? 4 : 8, cap: true, q: 1 }));
+     // her back: two files of small scutes on three ribs off a stub of the spine, a hand behind her shoulder blades (as near as a small woman's head lets it when she fights); between
+     // the files a gap for her hair
+-    const Y = SEAT_Y + 0.46, Z = SEAT_Z + 0.266;
++    const Y = SEAT_Y + 0.46, Z = SEAT_Z + 0.276;
+     for (const y of far ? [0] : [0.075, 0.0, -0.075]) for (const s of [1, -1]) {
+       const w = 0.175 - 0.5 * Math.abs(y - 0.01);
+       chitin.push(ribBand([[s * 0.05, Y + y + 0.03, Z + 0.026], [s * 0.085, Y + y + 0.014, Z + 0.004], [s * (w - 0.03), Y + y - 0.006, Z + 0.002], [s * w, Y + y - 0.035, Z + 0.024]], 0.046, { q: far ? 0.4 : 0.6, segs: 20, tip: 0.2, head: 0.8, k: 0.22, keel: 0.3, keelSide: s, twist: 0, up: [0, 1, 0] }));
+diff --git a/web/js/hollow/kind_inmost.js b/web/js/hollow/kind_inmost.js
+index 848581aa..4eb800c6 100644
+--- a/web/js/hollow/kind_inmost.js
++++ b/web/js/hollow/kind_inmost.js
+@@ -407,14 +407,14 @@ const KIND = {
+     const pan = seatGeo('stool', { q: far ? 0.3 : 0.7, seed: 21 });
+     pan.frame.dispose();
+     chitin.push(pan.pad.scale(1, 1, 0.7).translate(0, -0.48, -0.005).rotateY(Math.PI).translate(0, SEAT_Y, SEAT_Z));
+-    bone.push(tubeGrid([sf(0, -0.8, 0.06), sf(0, -0.4, 0.06), sf(0, -0.1, -0.02)], (t, a) => (0.11 + 0.08 * Math.pow(Math.abs(2 * t - 1), 3) * (1 - 0.6 * t)) * (1 + (far ? 0 : 0.12 * Math.cos(a * 6))), { nseg: far ? 3 : 7, radial: far ? 5 : 12, minRadial: 5, q: 1 }));
++    bone.push(tubeGrid([sf(0, -0.8, 0.02), sf(0, -0.4, 0), sf(0, -0.1, -0.05)], (t, a) => (0.095 + 0.08 * Math.pow(Math.abs(2 * t - 1), 3) * (1 - 0.6 * t)) * (1 + (far ? 0 : 0.12 * Math.cos(a * 6))), { nseg: far ? 3 : 7, radial: far ? 5 : 12, minRadial: 5, q: 1 }));
+     const stalk = [sf(0, -0.85, 0.3), sf(0.02, -0.42, 0.5), sf(0, 0.05, 0.54), sf(-0.01, 0.34, 0.5), sf(0, 0.44, 0.45)];
+     bone.push(tubeGrid(stalk, (t, a) => (0.08 - 0.025 * t) * (1 + (far ? 0 : 0.22 * Math.pow(Math.abs(Math.sin(t * Math.PI * 6)), 3) + 0.1 * Math.cos(a * 3))), { nseg: far ? 5 : 24, radial: far ? 4 : 7, minRadial: 4, q: 1, cap: true }));
+     for (const [y, w, z, h] of far ? [[0.45, 0.2, 0.42, 0.075]] : [[0.375, 0.17, 0.41, 0.03], [0.445, 0.21, 0.43, 0.034], [0.515, 0.19, 0.45, 0.03]])
+       bone.push(ribBand([sf(-w, y + 0.03, z - 0.04), sf(-w * 0.55, y + 0.005, z - 0.01), sf(0, y, z + 0.005), sf(w * 0.55, y + 0.005, z - 0.01), sf(w, y + 0.03, z - 0.04)], h, { q: far ? 0.4 : 0.6, segs: 22, radial: 6, tip: 0.8, head: 1, up: [0, 1, 0], twist: 0, keelSide: 1 }));
+     // the two palm rests: one rib, let through the bracket under her and up outside her skirts, each end turned in to a broad knuckle
+     // under her hand
+-    const top = REST.y - 0.035, half = (x) => [sf(x * 0.32, top - 0.008, REST.z - 0.04), sf(x * 0.43, top - 0.015, REST.z - 0.04), sf(x * 0.54, top - 0.1, REST.z - 0.02), sf(x * 0.57, 0.0, REST.z), sf(x * 0.5, -0.36, -0.14), sf(x * 0.26, -0.6, -0.1)];
++    const top = REST.y - 0.035, half = (x) => [sf(x * 0.345, top - 0.008, REST.z - 0.04), sf(x * 0.43, top - 0.015, REST.z - 0.04), sf(x * 0.54, top - 0.1, REST.z - 0.02), sf(x * 0.57, 0.0, REST.z), sf(x * 0.5, -0.36, -0.14), sf(x * 0.26, -0.6, -0.1)];
+     bone.push(ribBand([...half(-1), sf(0, -0.68, -0.08), ...half(1).reverse()], 0.045, { q: far ? 0.4 : 0.6, segs: 16, maxSegs: 34, radial: 6, tip: 1, head: 1, up: [0, 0, 1], twist: 0 }));
+     for (const x of [-1, 1]) bone.push(boneKnot(sf(x * (REST.x + 0.02), REST.y - 0.037, REST.z - 0.043), 0.075, { q: far ? 0.3 : 0.6, seed: 50 + x, sx: 0.85, sy: 0.56, sz: 0.88 }));
+     if (!far) {
+diff --git a/web/js/hollow/kind_lexicon.js b/web/js/hollow/kind_lexicon.js
+index 392311b1..066b5814 100644
+--- a/web/js/hollow/kind_lexicon.js
++++ b/web/js/hollow/kind_lexicon.js
+@@ -189,7 +189,7 @@ const KIND = {
+     for (const s of [-1, 1]) chitin.push(sweep([[0.12 + s * 0.14, 0.08, 0.7], [s * 0.6, 0.05, 0.35], [s * 0.64, 0.045, -0.35], [s * 0.4, 0.05, -0.92], [0.06 + s * 0.05, 0.1, -1.12]], (t) => 0.055 - 0.02 * Math.sin(Math.PI * t), { q: qb, radial: 6, segs: 6, knot: 0.25 }));
+     // the seat: a banded tail out of the great root, risen under her; pointed scutes round its head, a ribbed hide on it. It
+     // is narrow and open beside and below: a skirt hangs free of it
+-    chitin.push(carapace([[0.1, 0.13, 0.68], [0.05, 0.12, 0.36], [0.01, 0.13, 0.08], [0, 0.23, -0.14], [0, 0.49, -0.26]], (t) => 0.135 - 0.03 * Math.sin(Math.PI * t), { n: far ? 4 : 8, q: far ? 0.3 : 0.45, keel: 0.35, flare: 0.22, up: [0, 1, 0] }));
++    chitin.push(carapace([[0.1, 0.13, 0.68], [0.05, 0.12, 0.36], [0.01, 0.12, 0.08], [0, 0.2, -0.2], [0, 0.49, -0.28]], (t) => 0.115 - 0.03 * Math.sin(Math.PI * t), { n: far ? 4 : 8, q: far ? 0.3 : 0.45, keel: 0.35, flare: 0.22, up: [0, 1, 0] }));
+     [[-2.75, 0.3], [-1.95, 0.22], [-1.1, 0.24], [-0.3, 0.32], [0.65, 0.2], [2.35, 0.25]].forEach(([a, dy]) => {
+       const c = Math.cos(a), z = Math.sin(a);
+       scute([[c * 0.165, 0.535, -0.262 + z * 0.15], [c * 0.185, 0.45, -0.262 + z * 0.165], [c * 0.14, 0.53 - dy, -0.25 + z * 0.13]], 0.085, [-z, 0, c]);
+diff --git a/web/js/hollow/kind_yoke.js b/web/js/hollow/kind_yoke.js
+index 1aeee7e3..ee2ebf45 100644
+--- a/web/js/hollow/kind_yoke.js
++++ b/web/js/hollow/kind_yoke.js
+@@ -85,15 +85,15 @@ function teeth(list, line, dir, far, n) {
+ const CLAW = [-0.118, 0.385];                                         // the tip of a claw of the beam (y, z): a cord comes out of the knot there
+ const LUG = [0.365, 0.18, 0.03];                                      // where a cord is tied to it (the other mirrored)
+ function bar(q) {
+-  const w = HALF0, gy = 1.0 * PX0 + 0.045, gz = -5.2 * PX0 - 0.04, far = q < 0.7, half = [[0.43, gy + 0.01, gz - 0.01], [0.43, 0.145, gz + 0.07], [0.385, 0.175, -0.08], [0.365, 0.168, 0.06], [0.32, 0.07, 0.195], [0.19, -0.08, 0.235]];
+-  const u = [...half.map(mir), [0, -0.115, 0.235], ...half.slice().reverse()];
++  const w = HALF0, gy = 1.0 * PX0 + 0.045, gz = -5.2 * PX0 - 0.04, far = q < 0.7, half = [[0.43, gy + 0.01, gz - 0.01], [0.43, 0.145, gz + 0.07], [0.385, 0.175, -0.08], [0.365, 0.168, 0.06], [0.33, 0.045, 0.235], [0.2, -0.13, 0.31]];
++  const u = [...half.map(mir), [0, -0.165, 0.32], ...half.slice().reverse()];
+   const L = [sweep(u, (t) => 0.034 + 0.012 * Math.cos((t - 0.5) * TAU), { q, radial: far ? 5 : 8, segs: far ? 20 : 12, profile: [[1, 0], [0.7, 0.6], [0, 0.72], [-0.7, 0.6], [-1, 0], [-0.7, -0.5], [0, -0.6], [0.7, -0.5]].reverse() })];
+   for (const s of [-1, 1]) {
+     L.push(sweep([[s * 0.445, gy, gz], [s * w, gy + 0.006, gz], [s * (w - 0.045), gy, gz]], (t) => 0.02 * (1 - 0.35 * t), { q: 1, radial: far ? 4 : 6, nseg: far ? 2 : 5, cap: true }));      // the grip
+     L.push(boneKnot([s * LUG[0], LUG[1], LUG[2]], 0.045, { q: far ? 0.3 : 0.5, seed: 5 + s }));                                                                                          // the lug its cord is tied to
+-    if (!far) L.push(knuckles([[s * 0.345, 0.13, 0.15], [s * 0.21, -0.06, 0.24]], { r: 0.022, out: [0, 0.3, 1], q: 0.35, seed: 9 + s }));
++    if (!far) L.push(knuckles([[s * 0.345, 0.13, 0.15], [s * 0.22, -0.11, 0.312]], { r: 0.022, out: [0, 0.3, 1], q: 0.35, seed: 9 + s }));
+   }
+-  if (!far) L.push(knuckles([[-0.07, -0.11, 0.245], [0.07, -0.11, 0.245]], { r: 0.026, out: [0, 0, 1], q: 0.4, seed: 14 }));
++  if (!far) L.push(knuckles([[-0.07, -0.16, 0.33], [0.07, -0.16, 0.33]], { r: 0.026, out: [0, 0, 1], q: 0.4, seed: 14 }));
+   return mergeX(L);
  }
-@@ -246,7 +236,8 @@ const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vect
- // a figure: a fake model for holdPose (its measures, clock, phase, carriage) and the eased joints, as person.js keeps them
- export class Figure {
-   constructor() {
--    this.M = { B: standinB(0), s: 1.65 / 32, t: 0, dt: 0, holdPh: 0, phase: 0, dims: { H: 1.65, s: 1.65 / 32, legLen: 12 * 1.65 / 32 }, app: null,
-+    const B0 = standinB(0), s0 = 1.65 / B0.total;
-+    this.M = { B: B0, s: s0, t: 0, dt: 0, holdPh: 0, phase: 0, dims: { H: 1.65, s: s0, legLen: B0.legLen * s0 }, app: null,
-       _ho: poseOut(), holdTurn: null, _hg: null, poseBroken: null };
-     this.p = {};
-     this.cur = new Float32Array(NC);
-@@ -292,7 +283,7 @@ export class Figure {
-   setLook(look) {
-     this.look = look;
-     const M = this.M;
--    M.B = standinB(look.b); M.s = look.h / 3200; M.dims.H = look.h / 100; M.dims.s = M.s; M.dims.legLen = M.B.legLen * M.s;
-+    M.B = standinB(look.b); M.s = look.h / 100 / M.B.total; M.dims.H = look.h / 100; M.dims.s = M.s; M.dims.legLen = M.B.legLen * M.s;
-     M.holdPh = holdPhase(look.seed);
-     boxTable(M.B, look, this.boxes);
-     this.lookSet = false;
-@@ -348,23 +339,23 @@ export class Figure {
-     link(R0, this.world.elements, L, 112, 0);
-     link(R0, R0, L, 119, 0);
-     const hipsY = this.hipsY + (this.M.dims.H * 0.09 / S - this.hipsY) * lie;
--    const lean = this.lean, hp = this.headPitch, hy = this.headYaw, sx = B.chestW / 2 + B.armW / 2;
-+    const lean = this.lean, hp = this.headPitch, hy = this.headYaw, sx = B.chestW / 2 + B.armW / 2 - 0.05, sy = B.chestH - 1.62;   // (folk/model.js's joints)
-     // hips (pelvisY, pelvisZ); spine; chest; neck; head
-     L[7] = 0; L[8] = hipsY; L[9] = 0; L[10] = 0; L[11] = c[23]; L[12] = c[24]; L[13] = 1;
-     L[14] = 0; L[15] = B.hipsH; L[16] = 0; L[17] = lean * 0.6 + c[1]; L[18] = -c[23] * 0.5; L[19] = c[2]; L[20] = 1;
-     L[21] = 0; L[22] = B.waistH; L[23] = 0; L[24] = lean * 0.4 + c[0]; L[25] = c[3]; L[26] = c[4]; L[27] = 1;
-     L[28] = 0; L[29] = B.chestH; L[30] = 0; L[31] = -hp * 0.35 + c[28]; L[32] = hy * 0.4; L[33] = 0; L[34] = 1;
--    L[35] = 0; L[36] = 0; L[37] = 0; L[38] = -hp * 0.65; L[39] = hy * 0.6; L[40] = c[27] + Math.sin(this.M.t * 0.7) * 0.015; L[41] = 1;
-+    L[35] = 0; L[36] = B.neckH; L[37] = 0; L[38] = -hp * 0.65; L[39] = hy * 0.6; L[40] = c[27] + Math.sin(this.M.t * 0.7) * 0.015; L[41] = 1;
-     // shoulders (ZXY); elbows
--    L[42] = -sx; L[43] = B.chestH - 1.5; L[44] = 0; L[45] = c[5]; L[46] = c[6]; L[47] = c[7]; L[48] = 1;
--    L[49] = sx; L[50] = B.chestH - 1.5; L[51] = 0; L[52] = c[8]; L[53] = c[9]; L[54] = c[10]; L[55] = 1;
-+    L[42] = -sx; L[43] = sy; L[44] = 0; L[45] = c[5]; L[46] = c[6]; L[47] = c[7]; L[48] = 1;
-+    L[49] = sx; L[50] = sy; L[51] = 0; L[52] = c[8]; L[53] = c[9]; L[54] = c[10]; L[55] = 1;
-     L[56] = 0; L[57] = -(B.upperArm - 1.5); L[58] = 0; L[59] = c[11]; L[60] = 0; L[61] = 0; L[62] = 1;
-     L[63] = 0; L[64] = -(B.upperArm - 1.5); L[65] = 0; L[66] = c[12]; L[67] = 0; L[68] = 0; L[69] = 1;
-     // hips L/R; knees; ankles
-     L[70] = -B.legX; L[71] = 0; L[72] = 0; L[73] = c[15]; L[74] = 0; L[75] = c[17]; L[76] = 1;
-     L[77] = B.legX; L[78] = 0; L[79] = 0; L[80] = c[16]; L[81] = 0; L[82] = c[18]; L[83] = 1;
--    L[84] = 0; L[85] = -B.thighLen; L[86] = 0; L[87] = c[19]; L[88] = 0; L[89] = 0; L[90] = 1;
--    L[91] = 0; L[92] = -B.thighLen; L[93] = 0; L[94] = c[20]; L[95] = 0; L[96] = 0; L[97] = 1;
-+    L[84] = -B.kneeX; L[85] = -B.thighLen; L[86] = 0; L[87] = c[19]; L[88] = 0; L[89] = 0; L[90] = 1;
-+    L[91] = B.kneeX; L[92] = -B.thighLen; L[93] = 0; L[94] = c[20]; L[95] = 0; L[96] = 0; L[97] = 1;
-     L[98] = 0; L[99] = -B.shinLen; L[100] = 0; L[101] = c[21]; L[102] = 0; L[103] = 0; L[104] = 1;
-     L[105] = 0; L[106] = -B.shinLen; L[107] = 0; L[108] = c[22]; L[109] = 0; L[110] = 0; L[111] = 1;
-     for (let q = 0; q < LINKS.length; q++) {
+ function shapes(g) {
+diff --git a/web/js/hollow/pose_ganglion.js b/web/js/hollow/pose_ganglion.js
+index 4beedfc9..86477de4 100644
+--- a/web/js/hollow/pose_ganglion.js
++++ b/web/js/hollow/pose_ganglion.js
+@@ -2,63 +2,22 @@
+ // the two contact plates, the head left free under the threads that rest on it. The plates are where the model draws them
+ // (kind_ganglion.js reads PLATE), so hand and plate never part. What moves her is her own state: worn she sinks a little
+ // forward, fighting she lifts one palm and then the other, a spark coming in turns her head, a scream takes it back.
+-import { SEATS, seat, flinch, kickEnv, registerPose } from './poses.js';
++import { SEATS, seatRail, flinch, kickEnv, HAND, reach, registerPose } from './poses.js';
+ 
+ // the middle of a palm lying on its plate, in HER SEAT'S FRAME (metres: x to her right, y up from the seat's surface, z to
+ // her back), and how far under it the plate's face lies
+-export const PLATE = Object.freeze({ x: 0.33, y: 0.39, z: -0.24, under: 0.085 });
++export const PLATE = Object.freeze({ x: 0.35, y: 0.42, z: -0.24, under: 0.085 });
+ 
+ // where a unit's hand works on the knot, in the MODEL's frame: the rod in its cradle, the junction's claw. One side wall of the
+ // place stands at x 0.5 or -0.5, whichever: both points lie inside that, before the knot's brow
+ export const HANDS = Object.freeze({ restart: Object.freeze([0.391, 2.246, -0.532]), rejoin: Object.freeze([-0.391, 2.246, -0.532]) });
+ 
+-// ---- a hand on a point -----------------------------------------------------------------------------------------------
+-// The closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), solved after the torso is set.
+-// HAND[0..2]: the point for the middle of the hand, seat frame, metres; HAND[3]: how far the elbow stands out (rad). side -1
+-// her left, 1 her right. Writes p.sh?X/Y/Z and p.el?; HAND[4]: how far the hand stays from the point (m). (A Float64Array in
+-// and out: a computed number passed to a helper is boxed, and a pose allocates nothing per frame.)
+-const HAND = new Float64Array(5);
+-function reach(p, o, C, side) {
+-  const B = C.B, S = C.S;
+-  // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
+-  const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
+-  const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
+-  const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
+-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+-  // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
+-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
+-  const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
+-  let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
+-  if (e < 0.02) e = 0.02;
+-  if (e > 2.4) e = 2.4;
+-  const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
+-  // the elbow out by z; what is left sideways is the forearm turned in or out about the upper arm (y); then x lifts it
+-  let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
+-  for (let i = 0; i < 6; i++) {
+-    x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
+-    const r = x2 / wz;
+-    if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
+-    y = r > 0 ? 1.22 : -1.22;
+-    z += (x2 > 0 ? 1 : -1) * 0.1;                                     // too far to that side for the forearm alone
+-  }
+-  const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;       // (G9: the arms never wide, with room for the breath)
+-  z = z > zMax ? zMax : z < zMin ? zMin : z;
+-  const wx = wz * Math.sin(y), wc = wz * Math.cos(y);
+-  let x = Math.atan2(tz, y2) - Math.atan2(wc, wy);
+-  if (x < -Math.PI) x += 2 * Math.PI; else if (x > Math.PI) x -= 2 * Math.PI;
+-  x = x < -0.55 ? -0.55 : x > 2.5 ? 2.5 : x;
+-  // where the grip really comes, back in the chest's frame: the miss
+-  const gy = wy * Math.cos(x) - wc * Math.sin(x), gz = wy * Math.sin(x) + wc * Math.cos(x);
+-  const ex = wx * Math.cos(z) - gy * Math.sin(z) - tx, ey = wx * Math.sin(z) + gy * Math.cos(z) - ty, ez = gz - tz;
+-  HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
+-  if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
+-}
+ 
+ registerPose('ganglion', {
+   seat: 'seatN', seatH: SEATS.seatN.h, origin: 'seat',
+   pose(p, o, C) {
+     const h = C.hold;
+-    seat(p, C.B, o, C.px);
++    seatRail(p, C.B, o, C.px, 0.24);                                     // (her soles on the ribs)
+     // worn out she sinks a little forward and lets the head go; fighting she turns from side to side against the threads' pull
+     p.spineX -= 0.07 * C.sa; p.chestX -= 0.05 * C.sa;
+     p.chestY = 0.1 * C.sg * Math.sin(C.t * 2.2 + C.ph);
+diff --git a/web/js/hollow/pose_inmost.js b/web/js/hollow/pose_inmost.js
+index 6ba6c36d..a4627310 100644
+--- a/web/js/hollow/pose_inmost.js
++++ b/web/js/hollow/pose_inmost.js
+@@ -3,54 +3,15 @@
+ // solved for her own bones. Nothing holds her but the two bands at her wrists, and those only read. Kept: she lies still, her
+ // eyes shut, breathing slowly, her lips moving when she counts or talks herself down. Afraid or watching: her head turns toward
+ // the landing and the shaft, side to side.
+-import { SEATS, seat, flinch, kickEnv, registerPose } from './poses.js';
++import { SEATS, seat, flinch, kickEnv, HAND, reach, registerPose } from './poses.js';
+ 
+ const TAU = Math.PI * 2;
+ const LEAN = 0.26, SL = Math.sin(LEAN), CL = Math.cos(LEAN);
+ // What the couch's model must match, in HER SEAT'S FRAME, upright, in metres (x to her right, y up from the seat, z to her back):
+ // the middle of a palm rest's top surface, and where both ankles stand on the foot plate
+-export const REST = Object.freeze({ x: 0.33, y: 0.39, z: -0.17 });
++export const REST = Object.freeze({ x: 0.35, y: 0.38, z: -0.12 });
+ export const FOOT = Object.freeze({ y: -0.18, z: -0.385 });
+ 
+-// ---- a hand on a point: the closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the
+-// torso is set. HAND[0..2]: the grip's point in the pose's own (leaned) frame, metres; HAND[3]: how far the elbow stands out
+-// (rad). side -1 her left, 1 her right. HAND[4]: how far the grip stays from the point (m)
+-const HAND = new Float64Array(5);
+-function reach(p, o, C, side) {
+-  const B = C.B, S = C.S;
+-  // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
+-  const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
+-  const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
+-  const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
+-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+-  // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
+-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
+-  const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
+-  let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
+-  if (e < 0.02) e = 0.02;
+-  if (e > 2.4) e = 2.4;
+-  const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
+-  // the elbow out by z; what is left sideways is the forearm turned in or out about the upper arm (y); then x lifts it
+-  let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
+-  for (let i = 0; i < 6; i++) {
+-    x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
+-    const r = x2 / wz;
+-    if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
+-    y = r > 0 ? 1.22 : -1.22;
+-    z += (x2 > 0 ? 1 : -1) * 0.1;                                     // too far to that side for the forearm alone
+-  }
+-  const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;       // (G9: the arms never wide, with room for the breath)
+-  z = z > zMax ? zMax : z < zMin ? zMin : z;
+-  const wx = wz * Math.sin(y), wc = wz * Math.cos(y);
+-  let x = Math.atan2(tz, y2) - Math.atan2(wc, wy);
+-  if (x < -Math.PI) x += 2 * Math.PI; else if (x > Math.PI) x -= 2 * Math.PI;
+-  x = x < -0.55 ? -0.55 : x > 2.5 ? 2.5 : x;
+-  // where the grip really comes, back in the chest's frame: the miss
+-  const gy = wy * Math.cos(x) - wc * Math.sin(x), gz = wy * Math.sin(x) + wc * Math.cos(x);
+-  const ex = wx * Math.cos(z) - gy * Math.sin(z) - tx, ey = wx * Math.sin(z) + gy * Math.cos(z) - ty, ez = gz - tz;
+-  HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
+-  if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
+-}
+ // (a grip lies this far over what the hand lies on: half the hand's thickness and its forward dip, her skin px)
+ const PALM = 0.7;
+ // the point in HAND, given in the upright seat's frame, turned into the leaned one about her seated hips
+@@ -94,7 +55,7 @@ registerPose('inmost', {
+     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
+     flinch(p, kickEnv(h, 'scream', 0.1, 0.2, 1.1));
+   },
+-  head: 0.5,
++  head: 0.4,
+   recline: LEAN,
+   gallery: [
+     { seat: 'couch', hold: { m: 'endure' }, label: 'keeping still' },
+diff --git a/web/js/hollow/pose_lexicon.js b/web/js/hollow/pose_lexicon.js
+index ee97bae4..a9715dec 100644
+--- a/web/js/hollow/pose_lexicon.js
++++ b/web/js/hollow/pose_lexicon.js
+@@ -2,61 +2,24 @@
+ // small bone plates at the foot of the tray, her wrists in soft open cuffs. The tray is before her, the horn's ear at her
+ // left cheek (never before her face): she turns to it when she speaks and away from it when she will not.
+ //   the kind's side: seats [[0, SEAT_Y, SEAT_Z, 0]], pose 'lexicon'; hx() fills {ear}: 1 while the horn asks, 0 at rest.
+-import { c01, seat, flinch, kickEnv, gaze, registerPose } from './poses.js';
++import { c01, seatRail, flinch, kickEnv, gaze, HAND, reach, registerPose } from './poses.js';
+ 
+ // Her seat in the DEVICE's frame (the server's body_at says the same two numbers): over the anchor's chair block (its seat
+ // 0.5 high, its front at z -0.44) and far enough forward that her shins hang clear of it.
+ export const SEAT_Y = 0.56, SEAT_Z = -0.28;
+ // The plates under her hands in HER SEAT'S frame, metres: kind_lexicon.js draws them from these numbers.
+-export const PLATE = Object.freeze({ x: 0.335, y: 0.495, z: -0.39 });
++export const PLATE = Object.freeze({ x: 0.33, y: 0.48, z: -0.28 });
+ 
+-// a hand on a point: closed form for person.js's arm, after the torso is set. HAND[0..2] the point for the grip (seat frame,
+-// m), HAND[3] how far the elbow stands out (rad); side -1 her left, 1 her right; HAND[4] how far the grip stays off (m).
+-const HAND = new Float64Array(5);
+-function reach(p, o, C, side) {
+-  const B = C.B, S = C.S;
+-  // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
+-  const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
+-  const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
+-  const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
+-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+-  // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
+-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
+-  const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
+-  let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
+-  if (e < 0.02) e = 0.02;
+-  if (e > 2.4) e = 2.4;
+-  const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
+-  // the elbow out by z; what is left sideways is the forearm turned in or out about the upper arm (y); then x lifts it
+-  let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
+-  for (let i = 0; i < 6; i++) {
+-    x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
+-    const r = x2 / wz;
+-    if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
+-    y = r > 0 ? 1.22 : -1.22;
+-    z += (x2 > 0 ? 1 : -1) * 0.1;                                     // too far to that side for the forearm alone
+-  }
+-  const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;       // (G9: the arms never wide, with room for the breath)
+-  z = z > zMax ? zMax : z < zMin ? zMin : z;
+-  const wx = wz * Math.sin(y), wc = wz * Math.cos(y);
+-  let x = Math.atan2(tz, y2) - Math.atan2(wc, wy);
+-  if (x < -Math.PI) x += 2 * Math.PI; else if (x > Math.PI) x -= 2 * Math.PI;
+-  x = x < -0.55 ? -0.55 : x > 2.5 ? 2.5 : x;
+-  // where the grip really comes, back in the chest's frame: the miss
+-  const gy = wy * Math.cos(x) - wc * Math.sin(x), gz = wy * Math.sin(x) + wc * Math.cos(x);
+-  const ex = wx * Math.cos(z) - gy * Math.sin(z) - tx, ey = wx * Math.sin(z) + gy * Math.cos(z) - ty, ez = gz - tz;
+-  HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
+-  if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
+-}
+ 
+ registerPose('lexicon', {
+   seat: 'stool', seatH: SEAT_Y, origin: 'seat',
+   pose(p, o, C) {
+     const h = C.hold, m = h.m, ear = h.ear === undefined ? 1 : c01(h.ear), sa = C.sa, sg = C.sg;
+     const shut = m === 'silence' || m === 'silent', raw = m === 'hoarse', lie = m === 'lie';
+-    seat(p, C.B, o, C.px);
++    seatRail(p, C.B, o, C.px, 0.255);                                   // (her soles on the rail)
+     // upright over the tray; her voice going, she folds a little over it; lying, she sits very straight
+     p.spineX -= lie ? 0 : 0.03 + 0.1 * sa + (raw ? 0.07 : 0);
++    const arm = (C.B.upperArm + C.B.lowerArm) * C.S; if (arm < 0.5) p.spineX -= Math.min(0.24, (0.5 - arm) * 3);      // (a small woman's arms are short: she leans to the plates)
+     p.chestX -= lie ? -0.03 : 0.04 + 0.05 * sa;
+     p.chestY = 0.08 * sg * Math.sin(C.t * 2.4 + C.ph);
+     // her eyes on the thing; toward the ear at her left cheek as she answers it, the other way when she will not
+diff --git a/web/js/hollow/pose_murmur.js b/web/js/hollow/pose_murmur.js
+index 506f05d6..94423285 100644
+--- a/web/js/hollow/pose_murmur.js
++++ b/web/js/hollow/pose_murmur.js
+@@ -2,60 +2,19 @@
+ // the horn. The horn stands before her and a little to her left, lower than her mouth: speaking she bends to it, silent she
+ // holds her chin up and away from it, listening she turns an ear to the wall the veins run into, resting she leans back.
+ //   the kind's side:  seats: [[SEAT.x, SEAT.y, SEAT.z, 0]], pose: 'murmur'; the server's hold: cw (the shell is up), rs (at rest)
+-import { c01, seat, flinch, kickEnv, registerPose } from './poses.js';
++import { c01, seatRail, flinch, kickEnv, HAND, reach, registerPose } from './poses.js';
+ 
+ // Where the model and the pose meet. SEAT: her place in the machine's frame (the server's Kind.body_at is the same); GRIP: the
+ // arms' ends under her palms, in HER SEAT'S frame (x to each side, y over the seat, z before her)
+ export const SEAT = Object.freeze({ x: -0.14, y: 0.64, z: -0.22 });
+-export const GRIP = Object.freeze({ x: 0.3, y: 0.46, z: -0.3 });
++export const GRIP = Object.freeze({ x: 0.31, y: 0.48, z: -0.25 });
+ 
+-// ---- a hand on a point -----------------------------------------------------------------------------------------------
+-// Closed form for person.js's arm (shoulder turned Z, X, Y; the elbow bends about X), after the torso is set. HAND[0..2]:
+-// the point for the GRIP (the middle of the closed hand), seat frame, metres; HAND[3]: how far the elbow stands out (rad).
+-// side -1 her left, 1 her right. Writes p.sh?X/Y/Z and p.el?; HAND[4]: how far the grip stays from the point (m).
+-// (A Float64Array in and out: a computed number passed to a helper is boxed, and a pose allocates nothing per frame.)
+-const HAND = new Float64Array(5);
+-function reach(p, o, C, side) {
+-  const B = C.B, S = C.S;
+-  // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
+-  const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
+-  const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
+-  const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
+-  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * (B.chestW + B.armW) / 2, ty = y1 - B.chestH + 1.5, tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
+-  // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
+-  const A = B.upperArm - 1.5, L = B.lowerArm - 1.3, b = Math.sqrt(L * L + 0.09);
+-  const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
+-  let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
+-  if (e < 0.02) e = 0.02;
+-  if (e > 2.4) e = 2.4;
+-  const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
+-  // the elbow out by z; what is left sideways is the forearm turned in or out about the upper arm (y); then x lifts it
+-  let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
+-  for (let i = 0; i < 6; i++) {
+-    x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
+-    const r = x2 / wz;
+-    if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
+-    y = r > 0 ? 1.22 : -1.22;
+-    z += (x2 > 0 ? 1 : -1) * 0.1;                                     // too far to that side for the forearm alone
+-  }
+-  const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;       // (G9: the arms never wide, with room for the breath)
+-  z = z > zMax ? zMax : z < zMin ? zMin : z;
+-  const wx = wz * Math.sin(y), wc = wz * Math.cos(y);
+-  let x = Math.atan2(tz, y2) - Math.atan2(wc, wy);
+-  if (x < -Math.PI) x += 2 * Math.PI; else if (x > Math.PI) x -= 2 * Math.PI;
+-  x = x < -0.55 ? -0.55 : x > 2.5 ? 2.5 : x;
+-  // where the grip really comes, back in the chest's frame: the miss
+-  const gy = wy * Math.cos(x) - wc * Math.sin(x), gz = wy * Math.sin(x) + wc * Math.cos(x);
+-  const ex = wx * Math.cos(z) - gy * Math.sin(z) - tx, ey = wx * Math.sin(z) + gy * Math.cos(z) - ty, ez = gz - tz;
+-  HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
+-  if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
+-}
+ 
+ registerPose('murmur', {
+   seat: 'throne', seatH: 0.62, origin: 'seat',
+   pose(p, o, C) {
+     const h = C.hold, m = h.m, rest = c01(h.rs), up = c01(h.cw), shut = m === 'silence', ear = m === 'listen' || m === 'hush';
+-    seat(p, C.B, o, C.px);
++    seatRail(p, C.B, o, C.px, 0.27);                                     // (her soles on the step)
+     // the torso: bent to the horn while she speaks (forward is negative), straight and closed when she will not, back at rest
+     const to = shut || rest > 0.5 || ear ? 0 : 1;
+     p.spineX += 0.03 - 0.07 * to - 0.05 * C.sa + 0.03 * rest;
+diff --git a/web/js/hollow/pose_yoke.js b/web/js/hollow/pose_yoke.js
+index d6051292..d15d0ee0 100644
+--- a/web/js/hollow/pose_yoke.js
++++ b/web/js/hollow/pose_yoke.js
+@@ -34,7 +34,7 @@ registerPose('yoke', {
+     if (C.md.talk) p.headX -= 0.08;                                    // (she lifts her face to the far end of the beam)
+     if (refuses) p.headX = -0.05;
+     // both hands on the grips: the elbow for the distance, then the shoulder turned until the hand is there
+-    const B = C.B, A = B.upperArm - 1.5, L = B.lowerArm - 1.3, L2 = Math.sqrt(L * L + 0.09);
++    const B = C.B, A = B.upperArm - 1.5, L = B.lowerArm - (B.grip > 0 ? B.grip : 1.3), L2 = Math.sqrt(L * L + 0.09);
+     const ty = GRIP_PX.y, tz = GRIP_PX.z;
+     let q = (ty * ty + tz * tz - A * A - L2 * L2) / (2 * A * L2);
+     q = q > 1 ? 1 : q < -1 ? -1 : q;
+@@ -48,7 +48,7 @@ registerPose('yoke', {
+     flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
+     flinch(p, kickEnv(h, 'scream', 0.1, 0.2, 1.1));
+   },
+-  head: 0.85,
++  head: 0.6,
+   gallery: [
+     { seat: null, hold: { m: 'work', u: 0, car: 0 }, label: 'her end up' },
+     { seat: null, hold: { m: 'work', u: 1, car: 0 }, label: 'her end down' },
+diff --git a/web/js/hollow/poses.js b/web/js/hollow/poses.js
+index ca42095b..624ddba1 100644
+--- a/web/js/hollow/poses.js
++++ b/web/js/hollow/poses.js
+@@ -160,6 +160,9 @@ export function seatLow(p, B, o, px, h) {
+   p.hipLX = a; p.hipRX = a; p.knL = s2 - a; p.knR = s2 - a; p.anL = 0; p.anR = 0; p.hipLZ = 0.02; p.hipRZ = -0.02;
+   p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
+ }
++// seated on a seat whose rail, step or ribs for her feet lie `h` metres under it (the model's origin is the seat): her own legs
++// solved as seatLow does, so that a tall woman's knees come up and her soles lie ON the rail, never in it
++export function seatRail(p, B, o, px, h) { seatLow(p, B, o, px, h); o.hipsY -= px(h); }
+ // arms hanging at the sides, a little out (a: how far)
+ export function arms(p, a, el = 0.06) {
+   p.shLX = 0.03; p.shRX = 0.03; p.shLY = 0; p.shRY = 0; p.shLZ = -a; p.shRZ = a; p.elL = el; p.elR = el;
+@@ -180,6 +183,48 @@ export function kickEnv(h, name, rise, hold, fall) {
+   const a = h.ka;
+   return a < rise ? a / rise : a < rise + hold ? 1 : Math.max(0, 1 - (a - rise - hold) / fall);
+ }
++// ---- a hand on a point -----------------------------------------------------------------------------------------------
++// The closed form for her arm (shoulder turned Z, X, Y; the elbow bends about X), solved after the torso is set: for the people
++// of folk/ (their measures carry `grip`; joints as folk/model.js sets them) and for the older figure of person.js.
++// HAND[0..2]: the point for the GRIP (the middle of the hand), in the seat's frame, metres; HAND[3]: how far the elbow stands
++// out (rad). side -1 her left, 1 her right. Writes p.sh?X/Y/Z and p.el?; HAND[4]: how far the grip stays from the point (m).
++// (A Float64Array in and out: a computed number passed to a helper is boxed, and a pose allocates nothing per frame.)
++export const HAND = new Float64Array(5);
++export function reach(p, o, C, side) {
++  const B = C.B, S = C.S, folk = B.grip > 0;
++  // the chest's frame: the spine leans by sx at the hips' top, the chest by cx more (> 0 is BACK), then turns by chestY
++  const sx = o.lean * 0.6 + (p.spineX || 0), a = sx + o.lean * 0.4 + (p.chestX || 0), cy = p.chestY || 0;
++  const dx = HAND[0] / S, dy = HAND[1] / S - o.hipsY - B.hipsH - B.waistH * Math.cos(sx), dz = HAND[2] / S - B.waistH * Math.sin(sx);
++  const y1 = dy * Math.cos(a) + dz * Math.sin(a), z1 = dz * Math.cos(a) - dy * Math.sin(a);
++  const tx = dx * Math.cos(cy) - z1 * Math.sin(cy) - side * ((B.chestW + B.armW) / 2 - (folk ? 0.05 : 0)), ty = y1 - B.chestH + (folk ? 1.62 : 1.5), tz = dx * Math.sin(cy) + z1 * Math.cos(cy);
++  // the elbow for the distance; w: the grip from the shoulder with the arm not yet turned
++  const A = B.upperArm - 1.5, L = B.lowerArm - (folk ? B.grip : 1.3), b = Math.sqrt(L * L + 0.09);
++  const d2 = tx * tx + ty * ty + tz * tz, q = (d2 - A * A - b * b) / (2 * A * b);
++  let e = Math.acos(q > 1 ? 1 : q < -1 ? -1 : q) - Math.atan2(0.3, L);
++  if (e < 0.02) e = 0.02;
++  if (e > 2.4) e = 2.4;
++  const wy = -A - L * Math.cos(e) + 0.3 * Math.sin(e), wz = -L * Math.sin(e) - 0.3 * Math.cos(e);
++  // the elbow out by z; what is left sideways is the forearm turned in or out about the upper arm (y); then x lifts it
++  let z = side * HAND[3], y = 0, x2 = 0, y2 = 0;
++  for (let i = 0; i < 6; i++) {
++    x2 = tx * Math.cos(z) + ty * Math.sin(z); y2 = ty * Math.cos(z) - tx * Math.sin(z);
++    const r = x2 / wz;
++    if (r > -0.94 && r < 0.94) { y = Math.asin(r); break; }
++    y = r > 0 ? 1.22 : -1.22;
++    z += (x2 > 0 ? 1 : -1) * 0.1;                                     // too far to that side for the forearm alone
++  }
++  const zMax = side > 0 ? 0.62 : 0.12, zMin = side > 0 ? -0.12 : -0.62;       // (G9: the arms never wide, with room for the breath)
++  z = z > zMax ? zMax : z < zMin ? zMin : z;
++  const wx = wz * Math.sin(y), wc = wz * Math.cos(y);
++  let x = Math.atan2(tz, y2) - Math.atan2(wc, wy);
++  if (x < -Math.PI) x += 2 * Math.PI; else if (x > Math.PI) x -= 2 * Math.PI;
++  x = x < -0.55 ? -0.55 : x > 2.5 ? 2.5 : x;
++  // where the grip really comes, back in the chest's frame: the miss
++  const gy = wy * Math.cos(x) - wc * Math.sin(x), gz = wy * Math.sin(x) + wc * Math.cos(x);
++  const ex = wx * Math.cos(z) - gy * Math.sin(z) - tx, ey = wx * Math.sin(z) + gy * Math.cos(z) - ty, ez = gz - tz;
++  HAND[4] = Math.sqrt(ex * ex + ey * ey + ez * ez) * S;
++  if (side < 0) { p.shLX = x; p.shLY = y; p.shLZ = z; p.elL = e; } else { p.shRX = x; p.shRY = y; p.shRZ = z; p.elR = e; }
++}
+ // a flinch at a sound or a light (the arc's jolt, a bell, a startle: audit E3 allows nothing more): the arms draw in and
+ // up a little, the elbows bend, the chest and the head draw back - never a sag, never the knees (k: the envelope 0..1)
+ export function flinch(p, k) {

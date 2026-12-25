@@ -1,0 +1,2 @@
+integ liveserver rc=0 525s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/234110_7958_liveserver.log
+integ test_hollow rc=1 410s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/integ/logs/235412_19496_test_hollow.log

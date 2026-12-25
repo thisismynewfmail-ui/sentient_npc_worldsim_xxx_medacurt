@@ -1,0 +1,29 @@
+# worktree v-nopreg-mix on 651c6ae9d8c2f136e10cccbbed07fef707e4392f
+diff --git a/tests/test_hollow.py b/tests/test_hollow.py
+index 5b9173e9..4d6a4f95 100644
+--- a/tests/test_hollow.py
++++ b/tests/test_hollow.py
+@@ -812,6 +812,11 @@ def minors_kept_out(s, H, h, mgr, rng):
+         mgr._write(d)
+         people[tag] = mgr.activate(nid, at=list(d["pos"]))
+     ready = all(people.values()) and held is not None
++    if not ready:
++        print("DIAG people", {k: v is not None for k, v in people.items()}, "active", len(mgr.active))
++        for x in h["captives"]:
++            o = mgr.active.get(x); sm = mgr.index[x]
++            print("DIAG", x, o is not None, (o.d.get("ahold") if o is not None else None), (o.d.get("taken") if o is not None else sm.get("taken")), sm.get("state"), sm.get("pos"))
+     check(ready, "a youth of 17.9, a grown-up of 18 and a held woman")
+     if not ready:
+         return
+@@ -1244,6 +1249,11 @@ def main():
+                       "(%d of %d moved, %d stale, %d told)" % (len(moved), len(old), len(stale), len(told & old)))
+                 ticks(s, 200)
+                 act = [x for x in hv["units"] if x in mgr.active]
++                if len(act) < 0.7 * len(hv["units"]):
++                    for x in hv["units"]:
++                        if x not in mgr.active: print("DIAG unit", x, mgr.index[x].get("hcaste"), mgr.index[x].get("state"), mgr.index[x].get("pos"), "active", len(mgr.active))
++                    for q in range(6):
++                        ticks(s, 200); print("DIAG later", q, len([x for x in hv["units"] if x in mgr.active]))
+                 check(bool(hv["units"]) and len(act) >= 0.7 * len(hv["units"]),
+                       "its people come into the world (%d of %d aliens)" % (len(act), len(hv["units"])))
+             check(len(errors._seen) == nerr, "and nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
