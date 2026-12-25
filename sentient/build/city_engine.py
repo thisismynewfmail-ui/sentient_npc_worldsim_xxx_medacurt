@@ -1455,7 +1455,7 @@ def plan_town(town, seed):
 # for the wells, every lot whose site is looked over, every town of the world that puts a lamp up somewhere.  The plan is the same each
 # time for the same town (all that shapes it is read from these entries of its record), so the last few are kept.
 _PLAN_READS = ("androids", "as_made", "born", "capital", "civ", "coast", "culture", "destroyed", "era", "faith", "families", "gates", "gen", "h", "id",
-               "lie", "name", "notables", "r", "rev", "tech", "type", "wealth", "x", "z")
+               "lie", "name", "notables", "r", "rev", "seat", "tech", "type", "wealth", "x", "z")
 _PLANS, _PLANS_MAX, _PLANS_LOCK = OrderedDict(), 20, threading.Lock()
 
 

@@ -61,6 +61,7 @@ GROUND = {"stadium": ((52, 50), (68, 66)), "castle": ((46, 44), (58, 56)), "biod
 # and how far from the square they like to stand
 GREAT_OWN = {"hearth": "great_cathedral", "iron": "great_station", "sun": "great_ziggurat", "frost": "great_gate", "verdant": "great_tree", "aurelian": "great_basilica", "meridian": "great_tower",
              "ashen": "great_wreck", "stone": "great_gate", "neo": "great_twins", "elder": "great_spire"}
+SEAT = (105, 95)                    # the ground of the great works of a metropolis: along its front, and from there to its back
 GREAT_COST = {"great_tower": 1, "great_twins": 2, "great_spire": 1, "great_basilica": 2, "great_cathedral": 2, "great_station": 2, "great_ziggurat": 3, "great_tree": 2, "great_gate": 2, "great_wreck": 2,
               "great_colossus": 1, "great_works": 3, "great_reclaim": 1, "grand_reclaim": 2}
 GREAT_AT = {"great_tower": 0.3, "great_twins": 0.3, "great_spire": 0.35, "great_basilica": 0.25, "great_cathedral": 0.25, "great_station": 0.5, "great_ziggurat": 0.3, "great_tree": 0.35, "great_gate": 0.55,
@@ -87,11 +88,22 @@ def seat_of(town, seed):
 def make_room(wm, towns, seed):
     """When a world is made: a metropolis digs itself a bench for its works (lie.bench), and only then are the roads laid to it.  However it lies, one wants a hundred
     paces by ninety, dead level."""
-    from ..world.lie import bench
+    from ..world.lie import bench, drained
     for t in towns:
         if t["type"] != "metropolis" or int(t.get("rev") or 0) < 2 or not t.get("androids") or not t.get("lie") or t.get("destroyed"):
             continue
         st = wm.sites[t["site"]]
+        if int(t["rev"]) >= 3:                               # (every one of them: its ground is chosen before a street is laid, and the town goes round it)
+            seat, wet = TownPlanner4(t, seed).find_seat()
+            if seat is not None:
+                lie = bench(t["lie"], seat, t["h"], int(round(t["x"])), int(round(t["z"])), t["r"])
+                if wet:                                      # (no dry ground so large anywhere: then it is made, worldmap4.column)
+                    st["fill"] = [seat[0] - 4, seat[1] - 4, seat[2] + 4, seat[3] + 4]
+                    lie = drained(lie, st["fill"])
+                t["lie"], t["seat"] = lie, list(seat)
+                st["lie"] = lie
+                wm._lies = {}
+            continue
         for _ in range(4):
             seat, ok = seat_of(t, seed)
             if ok or seat is None:
@@ -135,9 +147,14 @@ class TownPlanner4(TownPlanner3):
         if self.t.get("androids") and "great_works" in ok and (t == "metropolis" or t in ("city", "industrial") and r.random() < 0.55):
             want.insert(min(1, len(want)), "great_works")
             big = [q for q in big if q[0] != "android_factory"]
-        if int(self.t.get("rev") or 0) >= 1 and self.t.get("androids") and "great_reclaim" in ok and t in ("city", "metropolis", "industrial"):       # (a city that has them has somewhere to be rid of them)
+        if self.seat:
+            want.insert(0, "grand_reclaim")
+            big = [q for q in big if q[0] != "android_recycler"]
+        elif int(self.t.get("rev") or 0) >= 1 and self.t.get("androids") and "great_reclaim" in ok and t in ("city", "metropolis", "industrial"):       # (a city that has them has somewhere to be rid of them)
             want.insert(min(1, len(want)), "grand_reclaim" if self._grand_here() else "great_reclaim")
             big = [q for q in big if q[0] != "android_recycler"]
+        if self.seat and 0 < len(blocks) < 10:               # (little land: then houses before anything else that is great)
+            want = ["grand_reclaim"]
         pref = {"grand_reclaim": "industrial", "great_station": "commercial", "great_works": "industrial", "great_reclaim": "industrial", "great_tower": "financial", "great_twins": "financial"}
         return [(k, pref.get(k, "civic"), {}) for k in want if k in ok or k in ("great_colossus", "grand_reclaim") and k in self.cat] + big, special
 
@@ -151,6 +168,10 @@ class TownPlanner4(TownPlanner3):
 
     def _superblocks(self, blocks, big, center, small_town):
         """(... and for the works of a metropolis six of them: two by three, round no main street)"""
+        if self.seat:
+            mine = [bl for bl in blocks if bl.get("seat")]
+            self._has_grand = bool(mine)
+            return mine + super()._superblocks(blocks, [q for q in big if q[0] != "grand_reclaim"], center, small_town) if self._xl else [bl for bl in blocks if bl.get("reserved_for")]
         if not self._xl:
             return [bl for bl in blocks if bl.get("reserved_for")]                    # (their ground was cut out of the quarters as they were split: _split)
         got = self._six(blocks, center, small_town) if any(q[0] == "grand_reclaim" for q in big) else None
@@ -260,6 +281,9 @@ class TownPlanner4(TownPlanner3):
         self._lots = []
         self._packed = False
         self._no_grand = False
+        self.seat = tuple(town["seat"]) if town.get("seat") and self.type == "metropolis" and not self.ruined else None      # (the ground of its works: make_room)
+        if self.seat:
+            self.MEGA_COST = dict(self.MEGA_COST, grand_reclaim=0)        # (whatever else it can afford)
         self._seek = self._seat = None       # (looking for where the great works would go, however steep it is: seat_of)
         self._xl = self._zl = None
         self._want = []
@@ -429,7 +453,24 @@ class TownPlanner4(TownPlanner3):
     def _mill(self, prm):
         """A square with a street round it and four main streets leaving its corners, turned like a mill's arms."""
         (bmin, bmax, long_), a, street, lane, lanes = prm
-        rng = self.rng
+        (sx0, sz0, sx1, sz1), (W, E, N, S_l), quarters = self._round_square(prm, self._own_rng() if self.seat else self.rng)
+        out = [{"x0": sx0, "z0": sz0, "x1": sx1, "z1": sz1, "lines": (W, E, N, S_l), "square": True}]
+        for q in quarters:
+            if self.seat and q[0] <= self.seat[0] and q[1] <= self.seat[1] and self.seat[2] <= q[2] and self.seat[3] <= q[3]:
+                self._carve(*q, prm, out)
+            else:
+                self._split(*q, prm, out)
+        # the arms run out to meet the country
+        ext = int(self.R * 1.08)
+        self._arms = [(E[0], self.cz - ext, E[1], sz0 - 1), (sx1 + 1, S_l[0], self.cx + ext, S_l[1]), (W[0], sz1 + 1, W[1], self.cz + ext), (self.cx - ext, N[0], sx0 - 1, N[1])]
+        return out
+
+    def _own_rng(self):
+        return random.Random(hash64(self.seed, "square4", self.t["id"]))
+
+    def _round_square(self, prm, rng):
+        """(the square, the streets round it, the four quarters between the main streets: (x0, z0, x1, z1, the streets round each))."""
+        (bmin, bmax, long_), a, street, lane, lanes = prm
         S = {"village": 17, "farm": 17, "fishing": 17, "mining": 17, "monastery": 19, "ruins": 17, "fortress": 21, "town": 21, "industrial": 23, "city": 27, "metropolis": 35}.get(self.lay, 19)
         sw, sd = S + rng.randint(-2, 3), S + rng.randint(-2, 3)
         sx0, sz0 = self.cx - sw // 2, self.cz - sd // 2
@@ -438,26 +479,190 @@ class TownPlanner4(TownPlanner3):
         X0, Z0, X1, Z1 = self.cx - L, self.cz - L, self.cx + L, self.cz + L
         W, E, N, S_l = (sx0 - a, sx0 - 1, 3), (sx1 + 1, sx1 + a, 3), (sz0 - a, sz0 - 1, 3), (sz1 + 1, sz1 + a, 3)
         rim = lambda v, sgn: (v + 1, v + lane, 0) if sgn > 0 else (v - lane, v - 1, 0)           # noqa: E731
-        out = [{"x0": sx0, "z0": sz0, "x1": sx1, "z1": sz1, "lines": (W, E, N, S_l), "square": True}]
-        self._split(X0, Z0, sx1, sz0 - a - 1, (rim(X0, -1), E, rim(Z0, -1), N), prm, out)
-        self._split(sx1 + a + 1, Z0, X1, sz1, (E, rim(X1, 1), rim(Z0, -1), S_l), prm, out)
-        self._split(sx0, sz1 + a + 1, X1, Z1, (W, rim(X1, 1), S_l, rim(Z1, 1)), prm, out)
-        self._split(X0, sz0, sx0 - a - 1, Z1, (rim(X0, -1), W, N, rim(Z1, 1)), prm, out)
-        # the arms run out to meet the country
-        ext = int(self.R * 1.08)
-        self._arms = [(E[0], self.cz - ext, E[1], sz0 - 1), (sx1 + 1, S_l[0], self.cx + ext, S_l[1]), (W[0], sz1 + 1, W[1], self.cz + ext), (self.cx - ext, N[0], sx0 - 1, N[1])]
-        return out
+        return (sx0, sz0, sx1, sz1), (W, E, N, S_l), [
+            (X0, Z0, sx1, sz0 - a - 1, (rim(X0, -1), E, rim(Z0, -1), N)), (sx1 + a + 1, Z0, X1, sz1, (E, rim(X1, 1), rim(Z0, -1), S_l)),
+            (sx0, sz1 + a + 1, X1, Z1, (W, rim(X1, 1), S_l, rim(Z1, 1))), (X0, sz0, sx0 - a - 1, Z1, (rim(X0, -1), W, N, rim(Z1, 1)))]
+
+    # ---- the ground of the great works of a metropolis: found first (make_room), and the town is laid round it
+    def _carve(self, x0, z0, x1, z1, lines, prm, out):
+        """Cut the ground of the works out of its quarter, with a street along each side that has none, and split what is left of the quarter as any other."""
+        X0, Z0, X1, Z1 = self.seat
+        W, E, N, S = lines
+        street = prm[2]
+        a, c = (X0 - street, X0 - 1, 1), (X1 + 1, X1 + street, 1)
+        if X0 > x0:
+            if a[0] - x0 >= 14:
+                self._split(x0, z0, a[0] - 1, z1, (W, a, N, S), prm, out, 1)
+            x0, W = X0, a
+        if X1 < x1:
+            if x1 - c[1] >= 14:
+                self._split(c[1] + 1, z0, x1, z1, (c, E, N, S), prm, out, 1)
+            x1, E = X1, c
+        a, c = (Z0 - street, Z0 - 1, 1), (Z1 + 1, Z1 + street, 1)
+        if Z0 > z0:
+            if a[0] - z0 >= 14:
+                self._split(x0, z0, x1, a[0] - 1, (W, E, N, a), prm, out, 1)
+            N = a
+        if Z1 < z1:
+            if z1 - c[1] >= 14:
+                self._split(x0, c[1] + 1, x1, z1, (W, E, c, S), prm, out, 1)
+            S = c
+        out.append({"x0": X0, "z0": Z0, "x1": X1, "z1": Z1, "lines": (W, E, N, S), "reserved_for": "grand_reclaim", "seat": True})
+
+    def _seat_lines(self, c, blk, least, a, street, lo, hi):
+        """The streets of a grid along one axis (_axis_lines), but that what lies from lo to hi - the works - is two or three blocks to the cell, and so is what lies
+        between it and the main street."""
+        lines = [self._line_cells(c, a) + (3,)]
+        for sign in (1, -1):
+            edge, first, last = (lines[-1][1], lo, hi) if sign > 0 else (lines[0][0], hi, lo)
+            mine, k, todo = (first - c) * sign > 0, 1, []
+            if mine and edge + sign != first:
+                gap = abs(first - edge) - 1
+                n = max(1, int(round(gap / float(blk + street))))
+                room = gap - n * street
+                todo = [(room // n + (q < room % n), True) for q in range(n)]
+            while True:
+                if edge + sign == first:
+                    n = max(1, (hi - lo + 1 + street) // (least + street))
+                    room = hi - lo + 1 - (n - 1) * street
+                    todo = [(room // n + (q < room % n), q < n - 1) for q in range(n)]
+                size, inside = todo.pop(0) if todo else (blk, False)
+                width, level = (a, 2) if k % 3 == 0 and not inside else (street, 1)
+                at = edge + sign * (size + 1)
+                if abs(at - c) > self.R + 4 and not (mine and (last - at) * sign >= 0) and not (mine and at - sign == last):
+                    break
+                edge = at + sign * (width - 1)
+                lines.insert(len(lines) if sign > 0 else 0, (min(at, edge), max(at, edge), level))
+                k += 1
+        return lines
+
+    def _seats(self, prm):
+        """Everywhere the works could stand so that a town can be laid round it: in a quarter between the main streets, on one of them or a block away from it."""
+        (bmin, bmax, long_), a, street, lane, lanes = prm
+        W, D = SEAT
+        r = float(self.t["r"]) * 1.13
+        if self.culture in GRID:
+            D += 4                                           # (three rows of blocks deep)
+
+            def starts(c, least, most, size):
+                for sign, edge in zip((1, -1), self._line_cells(c, a)[::-1]):
+                    for gap in [0] + [g for n in (1, 2) for g in range(n * (least + street), n * (most + street) + 1, 3)]:       # (so many blocks of a fair size between it and the main street)
+                        at = edge + sign * gap
+                        if abs(at - c) + size < r:
+                            yield (at + 1, at + size) if sign > 0 else (at - size, at - 1)
+            for w, d in ((W, D), (D, W)):
+                for x0, x1 in starts(self.cx, long_ - 16, long_, w):
+                    for z0, z1 in starts(self.cz, bmin, bmax + 6, d):
+                        yield x0, z0, x1, z1
+            return
+        for (x0, z0, x1, z1, ln) in self._round_square(prm, self._own_rng())[2]:
+            for w, d in ((W, D), (D, W)):
+                sx, sz = x1 - x0 + 1 - w, z1 - z0 + 1 - d
+                for gx in [0] + list(range(street + 14, max(0, sx) + 1, 3)):
+                    for gz in [0] + list(range(street + 14, max(0, sz) + 1, 3)):
+                        if gx <= sx and gz <= sz:
+                            px, pz = (x0 + gx if ln[0][2] == 3 else x1 - gx - w + 1), (z0 + gz if ln[2][2] == 3 else z1 - gz - d + 1)
+                            yield px, pz, px + w - 1, pz + d - 1
+
+    def find_seat(self):
+        """Where the great works of a metropolis go: ((x0, z0, x1, z1), how many cells of it lie under water), or (None, 0) where the town is too small for them.  Dry
+        ground if there is any, as level as can be had, well out from the square but where people can walk to it."""
+        lie, cx, cz, r = self.lie, self.cx, self.cz, float(self.t["r"])
+        lvl, core, far2, best = float(self.t.get("h") or lie.at(cx, cz)), max(9.0, min(17.0, r * 0.2)), (r * 1.13) ** 2, None
+        lim, dear = (self.R + 8) ** 2, 0.0
+        if lie.w is not None:                                # (on an island land is dear: then it is the works that stand on made ground, and not the houses)
+            at = [lie.wet(cx + x, cz + z) for x in range(-self.R, self.R + 1, 8) for z in range(-self.R, self.R + 1, 8) if x * x + z * z <= self.R * self.R]
+            dear = clamp(1.6 - (len(at) - sum(1 for q in at if q)) * 64.0 / 34000.0)
+        for (x0, z0, x1, z1) in self._seats(PARAMS["metropolis"]):
+            f2 = max((px - cx) ** 2 + (pz - cz) ** 2 for px in (x0, x1) for pz in (z0, z1))
+            if f2 > far2:
+                continue
+            mx, mz, w, d = (x0 + x1) / 2.0, (z0 + z1) / 2.0, x1 - x0, z1 - z0
+            hs = [lie.at(x0 + w * i / 4.0, z0 + d * j / 4.0) for i in range(5) for j in range(5)]
+            give = max(0.0, math.hypot(max(x0 - 4 - cx, 0, cx - x1 - 4), max(z0 - 4 - cz, 0, cz - z1 - 4)) - core) * 0.136            # (as lie.bench has it)
+            level = min(max(sum(hs) / 25.0, lvl - give), lvl + give)
+            sc = sum(abs(h - level) for h in hs) / 25.0 * 1.5 + abs(math.hypot(mx - cx, mz - cz) / self.R - 0.66) * 5.0 + max(0.0, math.sqrt(f2) / r - 0.96) * 30.0
+            wet = 0
+            if lie.w is not None:
+                wet = sum(1 for x in range(x0 - 2, x1 + 3, 2) for z in range(z0 - 2, z1 + 3, 2) if lie.wet(x, z))
+                n = int(math.hypot(mx - cx, mz - cz) / 5.0)                                 # (and no river between it and the square, if there is a choice)
+                sc += (50.0 + wet * 0.06 if wet else 0.0) * (1.0 - dear) + (w * d / 4.0 - wet) * 0.02 * dear + sum(1.2 for i in range(n) if lie.wet(cx + (mx - cx) * i / n, cz + (mz - cz) * i / n))
+            open_ = 0.0                                                                    # (somebody has to be able to get to its door)
+            for s in ((-1, 1) if w > d else ()):
+                z = (z0 if s < 0 else z1) + 3 * s
+                open_ = max(open_, sum((x - cx) ** 2 + (z - cz) ** 2 < lim and not lie.wet(x, z) for x in range(x0, x1 + 1, 5)) * 5.0 / w)
+            for s in ((-1, 1) if d > w else ()):
+                x = (x0 if s < 0 else x1) + 3 * s
+                open_ = max(open_, sum((x - cx) ** 2 + (z - cz) ** 2 < lim and not lie.wet(x, z) for z in range(z0, z1 + 1, 5)) * 5.0 / d)
+            sc += max(0.0, 0.9 - open_) * 25.0
+            if best is None or sc < best[0]:
+                best = (sc, (x0, z0, x1, z1), wet)
+        return best[1:] if best else (None, 0)
+
+    def _led_to(self, bl):
+        """There is always a way to the works: where water lies between it and the square a street is thrown across."""
+        st = self.streets
+        c0 = min(st, key=lambda c: (c[0] - self.cx) ** 2 + (c[1] - self.cz) ** 2)
+        seen, dq = {c0}, deque([c0])
+        while dq:
+            x, z = dq.popleft()
+            for dx, dz in NEIGH:
+                c = (x + dx, z + dz)
+                if c in st and c not in seen:
+                    seen.add(c)
+                    dq.append(c)
+        x0, z0, x1, z1 = bl["x0"], bl["z0"], bl["x1"], bl["z1"]
+        ring = [c for k in (1, 2, 3) for c in [(x, z) for x in range(x0, x1 + 1) for z in (z0 - k, z1 + k)] + [(x, z) for z in range(z0, z1 + 1) for x in (x0 - k, x1 + k)]]
+        if sum(c in seen for c in ring) >= 90:
+            return
+        lim = (self.t["r"] * 1.2) ** 2
+        prev, dq = {}, deque()
+        for c in [(x, z) for x in range(x0 + 20, x1 - 19) for z in (z0 - 3, z1 + 3)] + [(x, z) for z in range(z0 + 20, z1 - 19) for x in (x0 - 3, x1 + 3)]:
+            prev[c] = None
+            dq.append(c)
+        inside = {(x, z) for q in self._raw for x in range(q["x0"], q["x1"] + 1) for z in range(q["z0"], q["z1"] + 1)}
+        while dq:
+            c = dq.popleft()
+            if c in seen:
+                break
+            for dx, dz in NEIGH:
+                q = (c[0] + dx, c[1] + dz)
+                if q not in prev and q not in inside and (q[0] - self.cx) ** 2 + (q[1] - self.cz) ** 2 <= lim:
+                    prev[q] = c
+                    dq.append(q)
+        else:
+            return
+        while c is not None:
+            for dx in range(-2, 3):
+                for dz in range(-2, 3):
+                    q = (c[0] + dx, c[1] + dz)
+                    if q not in st and q not in inside:
+                        st[q] = _street_material(self.tech, self.culture, 1, self.ruined)
+                        self.street_level[q] = 1
+                        self.occ[q] = "street"
+            c = prev[c]
 
     def _by_rule(self, prm):
         """A grid, for the peoples who build by rule."""
         (bmin, bmax, long_), a, street, lane, lanes = prm
-        xl = self._axis_lines(self.cx, self.R, long_ - 12, long_ - 4, a, street, 0.0, True)
-        zl = self._axis_lines(self.cz, self.R, bmin + 3, bmax + 3, a, street, 0.0, True)
+        g = self.seat
+        if g:
+            xl = self._seat_lines(self.cx, long_ - 8, long_ - 12, a, street, g[0], g[2])
+            zl = self._seat_lines(self.cz, (2 * bmin + 6 + bmax - bmin) // 2, bmin, a, street, g[1], g[3])
+        else:
+            xl = self._axis_lines(self.cx, self.R, long_ - 12, long_ - 4, a, street, 0.0, True)
+            zl = self._axis_lines(self.cz, self.R, bmin + 3, bmax + 3, a, street, 0.0, True)
         self._xl, self._zl = xl, zl
         out = []
+        if g:
+            i, j = next(k for k, q in enumerate(xl) if q[1] == g[0] - 1), next(k for k, q in enumerate(zl) if q[1] == g[1] - 1)
+            out.append({"i": i, "j": j, "x0": g[0], "z0": g[1], "x1": g[2], "z1": g[3], "reserved_for": "grand_reclaim", "seat": True,
+                        "lines": (xl[i], next(q for q in xl if q[0] == g[2] + 1), zl[j], next(q for q in zl if q[0] == g[3] + 1))})
         for i in range(len(xl) - 1):
             for j in range(len(zl) - 1):
                 x0, x1, z0, z1 = xl[i][1] + 1, xl[i + 1][0] - 1, zl[j][1] + 1, zl[j + 1][0] - 1
+                if g and g[0] <= x0 and x1 <= g[2] and g[1] <= z0 and z1 <= g[3]:
+                    continue
                 if x1 - x0 < 8 or z1 - z0 < 8:
                     continue
                 out.append({"i": i, "j": j, "x0": x0, "z0": z0, "x1": x1, "z1": z1, "lines": (xl[i], xl[i + 1], zl[j], zl[j + 1])})
@@ -473,7 +678,7 @@ class TownPlanner4(TownPlanner3):
         if self.size >= 2 and not rule:
             k = {2: 0.0, 3: 0.35, 4: 1.0}.get(self.size, 0.0)
             kinds = [q[0] for q in self._megas([])[0]]
-            for kind in dict.fromkeys(q for q in kinds if q in GROUND):
+            for kind in dict.fromkeys(q for q in kinds if q in GROUND and not (self.seat and q == "grand_reclaim")):
                 lo, hi = GROUND[kind]
                 k_ = max(k, 0.4) if kind in GREAT_COST else k
                 self._want.append((kind, (int(lo[0] + (hi[0] - lo[0]) * k_), int(lo[1] + (hi[1] - lo[1]) * k_))))
@@ -494,6 +699,12 @@ class TownPlanner4(TownPlanner3):
             x0, z0, x1, z1 = bl["x0"], bl["z0"], bl["x1"], bl["z1"]
             mx, mz = (x0 + x1) / 2.0, (z0 + z1) / 2.0
             dist = math.hypot(mx - self.cx, mz - self.cz)
+            if self.seat and (bl.get("seat") or bl.get("square")):                   # (whatever else has to go)
+                bl["d"] = dist / self.R
+                bl.setdefault("i", int((mx - self.cx) // 26))
+                bl.setdefault("j", int((mz - self.cz) // 26))
+                blocks.append(bl)
+                continue
             near = math.hypot(max(x0 - self.cx, 0, self.cx - x1), max(z0 - self.cz, 0, self.cz - z1))
             if not bl.get("square") and (dist > self.R * 1.0 or near > self.R * 0.86):
                 continue
@@ -519,6 +730,9 @@ class TownPlanner4(TownPlanner3):
             self._lay(El[0], Nl[0], El[1], Sl[1], El[2])
             self._lay(Wl[0], Nl[0], El[1], Nl[1], Nl[2])
             self._lay(Wl[0], Sl[0], El[1], Sl[1], Sl[2])
+        if self.seat:
+            self._raw = blocks
+            self._led_to(next(bl for bl in blocks if bl.get("seat")))
         blocks = self._joined(blocks)
         if len(blocks) < 2:                                  # (water all but cuts it to pieces: a lane on the piece that is left)
             for d in (self.streets, self.street_level, self.occ, self._on[0], self._on[1]):
@@ -758,9 +972,11 @@ class TownPlanner4(TownPlanner3):
         them, the rich across the town from both, the rest between - in the greatest cities all of them, whatever the town is worth."""
         rng = self.rng
         typ, base, cult = self.type, self._base_tier(), self.culture
-        center = next((q for q in blocks if q.get("square")), None) or min(blocks, key=lambda q: q["d"])
+        center = next((q for q in blocks if q.get("square")), None) or min((q for q in blocks if not q.get("seat")), key=lambda q: q["d"])
         center["district"] = "plaza"
         ind = rng.random() * math.tau
+        if self.seat:                                        # (the works stand about the great one)
+            ind = math.atan2((self.seat[1] + self.seat[3]) / 2.0 - self.cz, (self.seat[0] + self.seat[2]) / 2.0 - self.cx)
         rich = ind + math.pi + rng.uniform(-0.6, 0.6)
         poor = ind + rng.choice((-1.0, 1.0)) * rng.uniform(0.8, 1.2)
         noble = (self.t.get("capital") or typ in ("city", "metropolis")) and cult in ("aurelian", "hearth", "stone", "frost", "sun", "elder")
@@ -772,7 +988,7 @@ class TownPlanner4(TownPlanner3):
             a = math.atan2((bl["z0"] + bl["z1"]) / 2.0 - self.cz, (bl["x0"] + bl["x1"]) / 2.0 - self.cx)
             d = bl["d"]
             tier = base + rng.uniform(-0.6, 0.6)
-            if typ in ("industrial", "metropolis", "city") and turn(a, ind) < (0.75 if typ == "industrial" else 0.55) and d > 0.42:
+            if bl.get("seat") or typ in ("industrial", "metropolis", "city") and turn(a, ind) < (0.75 if typ == "industrial" else 0.55) and d > 0.42:
                 dt = "industrial"
             elif d < (0.36 if self.size >= 3 else 0.33) or (self.size >= 3 and d < 0.6 and rng.random() < 0.18):
                 dt = "commercial" if rng.random() < 0.68 else "civic"
@@ -833,6 +1049,11 @@ class TownPlanner4(TownPlanner3):
         """Toward the square if a street runs there; else the side with the widest, longest street before it."""
         by = self._streets_by(bl)
         span = [bl["x1"] - bl["x0"] + 1, bl["z1"] - bl["z0"] + 1] * 2
+        if bl.get("seat"):                                   # (it goes in one way round or the other: before the side with a street at its middle, that toward the square first)
+            a, mx, mz = CAT.ARCHETYPES["grand_reclaim"], (bl["x0"] + bl["x1"]) // 2, (bl["z0"] + bl["z1"]) // 2
+            door = {N_: (mx, bl["z0"]), S_: (mx, bl["z1"]), E_: (bl["x1"], mz), W_: (bl["x0"], mz)}
+            way = lambda q: any(self.street_level.get((door[q][0] + NEIGH[q][0] * k, door[q][1] + NEIGH[q][1] * k), -1) >= 0 for k in range(1, 5))           # noqa: E731
+            return max((q for q in (N_, E_, S_, W_) if span[q] - 2 >= a.min_size[0] and span[q ^ 1] - 3 >= a.min_size[1]), key=lambda q: (way(q), by[q] / float(span[q]) + (0.3 if q == rot else 0.0)))
         if by[rot] >= span[rot] * 0.7:
             return rot
         lv = [q[2] for q in (bl["lines"][2], bl["lines"][1], bl["lines"][3], bl["lines"][0])] if bl.get("lines") else [0] * 4

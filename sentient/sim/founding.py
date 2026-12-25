@@ -274,7 +274,7 @@ class Founding:
         n = max([int(t["id"][1:]) for t in s.towns if str(t["id"])[1:].isdigit()] or [0]) + 1
         tid = "t%d" % n
         rng = random.Random(hash64(s.seed, "born", tid))
-        t = {k: copy.deepcopy(v) for k, v in mother.items() if k not in ("lie", "site", "gates", "rumors", "capital", "leader", "goods", "trade", "events", "notables", "androids", "keep_water", "remote", "as_made",
+        t = {k: copy.deepcopy(v) for k, v in mother.items() if k not in ("lie", "seat", "site", "gates", "rumors", "capital", "leader", "goods", "trade", "events", "notables", "androids", "keep_water", "remote", "as_made",
                                                                           "era_note", "river", "coast", "seaside", "lake", "precursor", "refounded", "born", "metro")}
         leader = mgr.index.get(ex["leader"]) or {}
         last = (leader.get("name") or "").split(" ")[-1]

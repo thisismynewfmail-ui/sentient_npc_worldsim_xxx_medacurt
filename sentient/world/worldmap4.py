@@ -9,8 +9,9 @@ import math
 from ..core.noise import Perlin
 from ..core.rng import clamp, hash64, smoothstep
 from .chunk import H as TOP
+from .history import SIM_NPCS
 from .lie import Lie, survey, lie_of
-from .worldmap import SEA, WATER, BIOME_ID as B
+from .worldmap import SEA, WATER, BIOMES, BIOME_ID as B
 from .worldmap2 import WorldMap2
 
 
@@ -336,6 +337,130 @@ class WorldMap4(WorldMap2):
             t["x"], t["z"] = x0 + best[1] * q, z0 + best[2] * q
             st["x"], st["z"] = t["x"], t["z"]
 
+    # ---- room for the great (before any town has its ground)
+    WANT, MUST = 168.0, 138.0                # how far a metropolis reaches from its square at the least, and where land is scarce: less does not hold its great works
+    LAND = 36000.0                           # ... and how much dry ground it wants (blocks: a tenth of them for the works)
+    LEAST = {"hamlet": 28.0, "camp": 28.0}   # what any other can be brought down to (else 42), and what it would sooner have (else 50)
+    SOONER = {"hamlet": 32.0, "camp": 32.0, "town": 66.0, "industrial": 76.0, "city": 98.0, "fortress": 54.0}
+
+    def _gap(self, a, c, metro):
+        """How far apart two towns have to stand so that each has what it cannot do without (genesis.fit_radii4)."""
+        return sum(metro if t["type"] == "metropolis" else self.LEAST.get(t["type"], 42.0) for t in (a, c)) * 1.13 + 1.0
+
+    def make_space(self, towns):
+        """A metropolis has the ground that it needs, and its great works with it (build/city4.py make_room).  Whoever was about to settle too near one settles a little
+        further off; where the land does not have that, it stands a little further off itself; and where there is no room for one at all, it never grew past a city."""
+        great = sorted((t for t in towns if t["type"] == "metropolis" and not t.get("destroyed")), key=lambda t: (not t.get("capital"), -float(t.get("pop", 0.0)), t["id"]))
+        if not great:
+            return
+        rank, first = {t["id"]: k for k, t in enumerate(great)}, {t["id"]: (t["x"], t["z"]) for t in towns}
+        apart = lambda a, c: math.hypot(a["x"] - c["x"], a["z"] - c["z"])                                       # noqa: E731
+        self.roads = []
+        self.rebuild_index()
+
+        def put(t, x, z):
+            st = self.sites[t["site"]]
+            t["x"], t["z"] = st["x"], st["z"] = x, z
+
+        def room(m, metro, wide=1):
+            near = sorted((o for o in towns if o is not m and apart(m, o) < self._gap(m, o, metro)), key=lambda o: (apart(m, o), o["id"]))
+            was = [(o, o["x"], o["z"]) for o in near]
+            for o in near:
+                s = self._spot(o, towns, metro, wide) if rank.get(o["id"], 999) > rank[m["id"]] else None
+                if s is None:
+                    break
+                put(o, *s)
+            else:
+                return True
+            for q in was:                                    # (they stay, then, and it goes)
+                put(*q)
+            s = self._spot(m, towns, metro, wide)
+            if s is not None:
+                put(m, *s)
+            return s is not None
+        def land(m):
+            """How much dry ground it can build on, as its neighbours leave it: in blocks."""
+            r = max(self.MUST, min([184.0] + [apart(m, o) / 1.13 - (self.MUST if o["type"] == "metropolis" else self.LEAST.get(o["type"], 42.0)) for o in towns if o is not m])) * 0.9
+            at = [self.natural(m["x"] + i * r / 6.0, m["z"] + j * r / 6.0) for i in range(-6, 7) for j in range(-6, 7) if i * i + j * j <= 36]
+            return math.pi * r * r * sum(1 for h, w in at if w is None or w < h) / len(at)
+
+        def better(m):
+            """(an island with room for a dozen houses is no place for one, if there is another)"""
+            was, x, z = land(m), m["x"], m["z"]
+            for metro in (self.WANT, self.MUST):
+                s = self._spot(m, towns, metro, 3)
+                if s is not None:
+                    put(m, *s)
+                    if land(m) > was * 1.2:
+                        return
+                    put(m, x, z)
+        for m in great:
+            if land(m) < self.LAND:
+                better(m)
+        no = [m for m in great if not room(m, self.WANT) and not room(m, self.MUST) and not room(m, self.WANT, 3) and not room(m, self.MUST, 3)]
+        for m in great:
+            if m not in no and land(m) < self.LAND:
+                better(m)
+            if m in no or land(m) < self.LAND * 0.7:
+                kinds = self.opts.get("kinds") or ()
+                m["type"] = next((k for k in ("city", "town", "village") if not kinds or k in kinds), "city")
+                m["sim_npcs"] = min(m.get("sim_npcs", 0), SIM_NPCS[m["type"]][1])
+        for t in towns:
+            x, z = first[t["id"]]
+            if (t["x"] - x) ** 2 + (t["z"] - z) ** 2 > 100.0 ** 2:
+                self._new_land(t)
+
+    def _new_land(self, t):
+        """What is told of a town's land and its waters, where it was not founded where it was going to be."""
+        st = self.sites[t["site"]]
+        near = [self._shored(t["x"] + i * 30, t["z"] + j * 30, None) for i in range(-4, 5) for j in range(-4, 5)]
+        lake = bool(self.lake_cells) and any((self._lake_at(t["x"] + i * 30, t["z"] + j * 30) or (0.0,))[0] > 0.0 for i in range(-4, 5) for j in range(-4, 5))
+        sea = sum(1 for h, _b, info in near if h < SEA and not (info and info.get("water") is not None)) >= 3
+        river = any(info and info.get("water") is not None for _h, _b, info in near) and not lake
+        dry = [b for h, b, info in near if h >= WATER and not (info and info.get("water") is not None) and b not in (B["ocean"], B["deep_ocean"], B["river"])]
+        here = self._shored(t["x"], t["z"], None)[1]
+        t["biome"] = BIOMES[here if here in dry or not dry else max(sorted(set(dry)), key=dry.count)]
+        st.update({"coast": sea, "river": river, "lake": lake})
+        t.update({"coast": sea or river or lake, "river": river, "seaside": sea})
+
+    def _spot(self, t, towns, metro, wide=1):
+        """The nearest good ground for a town where it has room and leaves the others theirs, or None: (x, z).  (wide: how much further afield than a day's walk)"""
+        st, x0, z0, big = self.sites[t["site"]], int(round(t["x"])), int(round(t["z"])), t["type"] == "metropolis"
+        q, n0, reach = (22, 6, 15 * wide) if big else (10, 4, 26 * wide)
+        disc = [(i, j) for i in range(-n0, n0 + 1) for j in range(-n0, n0 + 1) if i * i + j * j <= n0 * n0]
+        m, seen, far = (metro if big else 42.0) + 40, {}, (reach * q + 460) ** 2
+        own = self.SOONER.get(t["type"], 50.0)
+        others = [(o["x"], o["z"], self._gap(t, o, metro) ** 2, (metro if big else own) * 1.13 + (metro if o["type"] == "metropolis" else self.SOONER.get(o["type"], 50.0)) * 1.13)
+                  for o in towns if o is not t and (o["x"] - x0) ** 2 + (o["z"] - z0) ** 2 < far]
+        port, best = 0.12 if t.get("type") == "fishing" or st.get("coast") else 0.0, None
+
+        def look(i, j):
+            v = seen.get((i, j))
+            if v is None:
+                v = seen[(i, j)] = self.natural(x0 + i * q, z0 + j * q)
+            return v
+        for d, i, j in sorted((math.hypot(i, j) * q, i, j) for i in range(-reach, reach + 1) for j in range(-reach, reach + 1) if i * i + j * j <= reach * reach):
+            sc = d * (0.05 if wide == 1 else 0.025)
+            if best is not None and sc >= best[0]:
+                break
+            x, z = x0 + i * q, z0 + j * q
+            if not (m < x < self.size - m and m < z < self.size - m):
+                continue
+            gaps = [((x - ox) ** 2 + (z - oz) ** 2, g2, w) for ox, oz, g2, w in others]
+            if any(d2 < g2 for d2, g2, _w in gaps):
+                continue
+            h, w = look(i, j)
+            if w is not None and w >= h:
+                continue
+            cells = [look(i + a, j + c) for a, c in disc]
+            hs = sorted(h for h, _w in cells)
+            wet = sum(1 for h, w in cells if w is not None and w >= h) / float(len(cells))
+            sc += (15.0 if t["type"] == "fishing" and not wet else 0.0) + abs(wet - port) * (100.0 if big else 60.0) + (hs[int(len(hs) * 0.95)] - hs[int(len(hs) * 0.05)]) * 0.5
+            sc += sum(0.05 * max(0.0, w - math.sqrt(d2)) for d2, _g2, w in gaps) + (8.0 if st.get("waste") and not self._waste(x, z) else 0.0)
+            if sc < (50.0 + 30.0 * (wide - 1) if best is None else best[0]):
+                best = (sc, x, z)
+        return best and best[1:]
+
     def survey(self, towns, progress=None):
         """Survey the ground of every town (lie.py): kept in its record and in its site.  Before the roads are laid."""
         self.roads = []
@@ -429,6 +554,12 @@ class WorldMap4(WorldMap2):
         info = info if info is not None else {}
         info["site"] = ref
         info["site_k"] = k
+        f = self.sites[ref].get("fill")
+        if f and f[0] <= x <= f[2] and f[1] <= z <= f[3]:         # (ground made where there was water, for the great works of a metropolis: city4.make_room)
+            for q in ("water", "fall", "ice", "lava"):
+                info.pop(q, None)
+            hi = int(math.floor(self._lie(ref).at(x, z) + 0.5))
+            return hi, self.biome_from(hi, fields if fields is not None else self.slow_fields(x, z), False, x, z), info
         if info.get("water") is None and hi >= WATER:
             low = self._lie(ref).at(x, z) + 0.5
             nh = int(math.floor(low + (hi + 0.5 - low) * k))
