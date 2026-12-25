@@ -489,7 +489,7 @@ def its_lights(ctx):
               "the pile's beacon and its outline stand at the end the pile stands at, for a row either way (%s, %s)" % (b1, b2))
     ctx.check(r["open"]["off"] > 0.99 and 0 < r["open"]["first"] < 0.3 and r["other"]["off"] == 0, "she who holds it open draws her hands back, and not at once; her neighbour does not")
     ctx.check([round(x) for x in r["nb"]] == [1, -1, 1], "sharing, she turns to the weaker of the two beside her, whichever way the row runs (%s)" % r["nb"])
-    ctx.check(min(r["both"]) > 0.99 and r["mate"] == 0, "two who hold it open both have their hands in their laps (%s), she between them has not (%s)" % (r["both"], r["mate"]))
+    ctx.check(min(r["both"]) > 0.99 and r["mate"] == 0, "two who hold it open both have their hands off the plates (%s), she between them has not (%s)" % (r["both"], r["mate"]))
     ctx.check([[round(x) for x in p] for p in r["told"]] == [[1, -1], [-1, 1]], "of two equal neighbours she turns to the one the server names, in a row either way (%s)" % r["told"])
 
 

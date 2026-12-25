@@ -1,9 +1,9 @@
 // pose_galvanic.js - her pose at the Galvanic String: upright on the stool in her shell, a palm on each resin plate, the sleeved
 // forearms on the sealed cushions. What she does with her hands is her own (a palm lifted: her will to open the string); nothing
 // of the machine ever moves her: no current is shown in her (audit E3), no kick but the flinch at an arc's crack.
-//   the kind's side: hx() fills {drn} her drain 0..1, {off} how far she has drawn her hands back (0 on the plates, 1 in her lap)
+//   the kind's side: hx() fills {drn} her drain 0..1, {off} how far she has drawn her hands back (0 on the plates, 1 held to herself)
 //   and {nb} the side of the neighbour whose weight she takes (1 her right, -1 her left)
-// Two of her states are the String's own (h.m): `open`, her hands lie in her own lap and she looks up and ahead, and the string
+// Two of her states are the String's own (h.m): `open`, she holds her hands to herself, before her own belt, and looks up and ahead, and the string
 // stays dark; `share`, she turns and leans to the woman beside her while her palms stay where they are.
 import { c01, seatLow, flinch, kickEnv, registerPose } from './poses.js';
 
@@ -11,21 +11,22 @@ import { c01, seatLow, flinch, kickEnv, registerPose } from './poses.js';
 // from the same numbers, over any skirt's lap; under: how far the
 // plate's face lies below the middle of her closed hand. SEAT: her seat's surface over the floor (the seat's block is 0.625 m high) and how
 // far it stands before the middle of its cell, so that her shins hang clear of the block; dev_galvanic.body_at says the same.
-export const PLATE = Object.freeze({ x: 0.3, y: 0.5, z: -0.3, under: 0.14 });
+export const PLATE = Object.freeze({ x: 0.3, y: 0.535, z: -0.3, under: 0.14 });
 export const SEAT = Object.freeze({ h: 0.64, z: -0.16 });
 export const STEP = 0.25;                          // the step under her feet, this far below her seat
 
 // a hand on a point (closed form for person.js's arm; HAND[0..2] the grip's point in the
 // seat's frame, HAND[3] the elbow out, HAND[4] the miss in metres)
 const HAND = new Float64Array(5);
-// how far a hand lies from the point asked of it, drawn back by `off` (0..1) into her lap: over the plate's rim, never through it
+// how far a hand lies from the point asked of it, drawn back by `off` (0..1) to herself, before her own belt: over the
+// plate's rim and the cushions, never through them
 function hand(p, o, C, side, off, lift) {
-  const e = off * off * (3 - 2 * off), lap = (o.hipsY + C.B.legD * 0.5) * C.S + 0.15;
-  HAND[0] = side * (PLATE.x + (0.1 - PLATE.x) * e);
+  const e = off * off * (3 - 2 * off), own = (o.hipsY + C.B.legD * 0.5) * C.S + 0.26;
+  HAND[0] = side * (PLATE.x + (0.12 - PLATE.x) * e);
   // (a small woman's forearms climb to the plate, a tall one's lie level: the hand's own height makes the same flat palm of both)
   const tall = 0.16 * (C.S / 0.055 - 1);
-  HAND[1] = PLATE.y + (tall > 0.03 ? 0.03 : tall < -0.03 ? -0.03 : tall) * (1 - e) + 0.09 * lift + (lap - PLATE.y) * e + 0.16 * Math.sin(Math.PI * off);
-  HAND[2] = PLATE.z + 0.06 * lift + (-0.24 - PLATE.z) * e;
+  HAND[1] = PLATE.y + (tall > 0.03 ? 0.03 : tall < -0.03 ? -0.03 : tall) * (1 - e) + 0.09 * lift + (own - PLATE.y) * e + 0.08 * Math.sin(Math.PI * off);
+  HAND[2] = PLATE.z + 0.06 * lift + (-0.2 - PLATE.z) * e;
   reach(p, o, C, side);
 }
 function reach(p, o, C, side) {
@@ -91,7 +92,7 @@ registerPose('galvanic', {
     { seat: 'stool', hold: { m: 'endure', drn: 0.1 }, label: 'palms on the plates' },
     { seat: 'stool', hold: { m: 'slump', drn: 0.95 }, label: 'nearly spent' },
     { seat: 'stool', hold: { m: 'resist', sg: 0.7, off: 1 }, s: { expr: ['angry', 0.7] }, label: 'she has taken her hands off' },
-    { seat: 'stool', hold: { m: 'open', off: 1, drn: 0.4 }, label: 'she holds it open, hands in her lap' },
+    { seat: 'stool', hold: { m: 'open', off: 1, drn: 0.4 }, label: 'she holds it open, her hands her own' },
     { seat: 'stool', hold: { m: 'share', nb: 1, drn: 0.3 }, label: 'taking some of her neighbour\'s weight' },
     { seat: 'stool', hold: { m: 'talk', drn: 0.3 }, label: 'a word to her neighbour' },
   ],
@@ -103,7 +104,7 @@ registerPose('galvanic', {
     r = T.pose({ k: 'galvanic', m: 'slump', drn: 1 });
     out.push([HAND[4] < 0.03, 'galvanic: spent, her palm still lies on it (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
     r = T.pose({ k: 'galvanic', m: 'open', off: 1, drn: 0.3 });
-    out.push([HAND[0] < 0.12 && HAND[1] < 0.42 && HAND[4] < 0.03, 'galvanic: holding it open, her hands lie in her own lap (x ' + HAND[0].toFixed(2) + ', y ' + HAND[1].toFixed(2) + ', off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
+    out.push([HAND[0] < 0.13 && HAND[2] > PLATE.z + 0.08 && HAND[4] < 0.03, 'galvanic: holding it open, she holds her hands to herself, off the plates (x ' + HAND[0].toFixed(2) + ', y ' + HAND[1].toFixed(2) + ', off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
     r = T.pose({ k: 'galvanic', m: 'share', nb: 1, drn: 0.3 });
     out.push([HAND[4] < 0.01, 'galvanic: turned to her neighbour, her palm still lies on its plate (off by ' + (HAND[4] * 1000).toFixed(1) + ' mm)']);
     return out;
