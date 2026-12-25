@@ -1,21 +1,7 @@
-# wp28: the last steps of the agent that had not finished (stage: build; run wf_0c47087c-370; written 2026-12-24T23:48Z)
+# wp28: the last steps of the agent that had not finished (stage: build; run wf_0c47087c-370; written 2026-12-25T00:01Z)
 
 ## agent a378644ef5ce003d3
 
-- GOT   == 2752,2766 /         hive, dev = self.get(dev_id) /         if dev is not None and slot is None: /             slot = self.free_slot(dev, n.id) /         self._back(n)                               # (just come into the world: her med record as the index kept it) /   
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; python3 -B - <<'E'
-p='sentient/hollow/devices.py'; s=open(p,encoding='utf-8').read()
-def one(a,b):
-    global s
-    assert s.count(a)==1,(s.count(a),a); s=s.replace(a,b)
-one('''    One that holds is over; one that knits aches less.  True when the record changed."""
-    from . import dev_cradle as DCR
-    was = med.get("inj")''','''    One that holds is over; one that knits aches less.  A limb whose wound was bound where nobody saw it (bound, the
-    Mending Arbour's) is dressed, and struck off.  True when the record changed."""
-    from . import dev_cradle as DCR
-    tied = med.pop("bound", None)
-    if isinstance(ti
-- GOT   228:def newcomer(H, nid, rng, at=(0.5, 46.0, 0.5), age=None): / 229-    """A grown woman in the world, in nobody's hands.""" / 230-    n = HS.woman(H, nid, seed=rng.randrange(1 << 30), age=rng.uniform(18.5, 60.0) if age is None else age) / 231-    n.pos = [float(v) 
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; grep -n "_round_free\|_round_in(\|_round_out(\|def _round\b\|def _round(" sentient/hollow/devices.py; sed -n '/    def _round(/,/    def _back/p' sentient/hollow/devices.py; sed -n '/^def stay/,/^def /p' tests/test_hollow_floor2.py | head -60; grep -n "niche" tests/test_hollow_floor2.py | head -12
 - GOT   4186:    def _round(self, now): / 4213:                        self._round_out(DCR, hive, nid, sm, v2, now, out) / 4216:                        self._round_in(DCR, hive, n, sm, v2, now, secs) / 4229:                self._round_free(DCR, n, med, now, secs) / 4254:    d
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28; python3 -B - <<'E'
@@ -125,3 +111,9 @@ New text (the paragraph goes on as it stands; after its last word, `voice`, come
 - GOT   (Bash completed with no output)
 - GOT   Monitor started (task b7rg1tpoz, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon
 - DID   Bash:  | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; timeout 580 bash -c "until [ \$(cat $O/{k,r}[1-3].out | grep -c DONE) = 5 ]; do sleep 5; done"; cat $O/{k,r}[1-3].out | cut -c1-70; uptime
+- GOT   wp28 test_hollow_floor2 rc=0 135s fails=0 log=/tmp/claude-0/s/70094368 / wp28 test_hollow_floor2 rc=0 100s fails=0 log=/tmp/claude-0/s/70094368 / DONE / wp28 test_hollow_floor2 rc=0 134s fails=0 log=/tmp/claude-0/s/70094368 / DONE / wp28 test_hollow_floor2 rc=1 54s fail
+- SAID  Three reds to explain. I'll run the same suites on factory-next itself to compare.
+- DID   Bash:  | L=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs; for x in cantor2 growth controls_fuzz; do echo "== $x"; grep -E "^ *FAIL|Traceback" $(ls -t $L/*$x*|head -1) | cut -c1-600; done
+O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp28; cd $O/wt_fnx && git status --short | head -3; git fetch -q /home/user/sentient_npc_worldsim_xxx_medacurt factory-next && git checkout -q --detach FETCH_HEAD; git log -1 --oneline
+W=/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp28
+(cd $O/wt_fnx; bash $O/q.sh $O/n1.out light:900:test_hollow_cantor2 light:900:test_hollow_controls_fuzz & cd $O/wt_fnx; bash $O/q.sh $O/n2.out light:900:test_hollow_growth & cd $W;  bash $O/q.

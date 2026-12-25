@@ -1,3 +1,8 @@
 wp28 test_hollow_captive_mind rc=0 365s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234031_7640_test_hollow_captive_mind.log
 wp28 test_hollow_castes2 rc=2 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234637_11057_test_hollow_castes2.log
 wp28 test_hollow_background rc=0 93s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234637_11091_test_hollow_background.log
+wp28 test_hollow_growth rc=1 315s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234810_12025_test_hollow_growth.log
+wp28 test_hollow_logistics rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235325_15144_test_hollow_logistics.log
+wp28 test_hollow_minds2 rc=0 85s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235327_15194_test_hollow_minds2.log
+wp28 test_hollow_controls_fuzz rc=1 127s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235452_15751_test_hollow_controls_fuzz.log
+DONE

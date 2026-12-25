@@ -1,0 +1,3 @@
+wp28 test_hollow_cantor2 rc=1 6s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235711_16639_test_hollow_cantor2.log
+wp28 test_hollow_controls_fuzz rc=0 160s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/235718_16964_test_hollow_controls_fuzz.log
+DONE

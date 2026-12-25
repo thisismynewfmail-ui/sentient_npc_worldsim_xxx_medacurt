@@ -3,3 +3,6 @@ wp28 test_hollow_body_devices rc=0 253s fails=0 log=/tmp/claude-0/s/700943689241
 wp28 test_hollow_work_devices rc=0 217s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234452_10093_test_hollow_work_devices.log
 wp28 test_hollow_cantor2 rc=1 12s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234829_12218_test_hollow_cantor2.log
 wp28 test_hollow_economy rc=0 7s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234841_12313_test_hollow_economy.log
+wp28 test_hollow_nopreg rc=0 15s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234848_12520_test_hollow_nopreg.log
+wp28 test_hollow_seams rc=0 33s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp28/logs/234903_13054_test_hollow_seams.log
+DONE
