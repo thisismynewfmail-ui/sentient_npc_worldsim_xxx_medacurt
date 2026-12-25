@@ -7,7 +7,7 @@
    "title": "WP-D6.2 `mimic` - Mimic Glass",
    "device": "mimic",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md; its loop moves factory-next, the handbook and fp/<other package>). BINDING, read in full: runs/d6-mimic/from_coordinator.md (its LAST section is the newest: merge factory-next first, new block numbers, speed) and any coordinator_look.md in runs/d6-mimic or its from_main/, and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137, 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. Suite results from the old shared scratchpad/tree of 09:45-09:56 UTC are void: rerun those suites on the branch. Six unfinished files of your predecessor lie uncommitted in the worktree: review and commit what is right before you merge. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d6-mimic-private/ for builder and repairers, d6-mimic-v-<lens>/ or d6-mimic-rv<n>/ for verifiers). Never push: this machine's coordinator does."
+   "extra": "Helper machine of the build farm. BINDING: runs/d6-mimic/from_coordinator.md (start with its LAST section, the newest: merge factory-next first and how) and any coordinator_look.md in runs/d6-mimic or its from_main/ (each point is done); LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137, 138 and 140-147 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN). Your predecessor's work is all committed, head 581df4b3 (its six last files too, though older notes call them unfinished). Suite results from the old shared scratchpad/tree of 09:45-09:56 UTC Dec 23 are void: rerun those suites on the branch. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d6-mimic-private/ for builder and repairers, d6-mimic-v-<lens>/ for verifiers). Never push: this machine's coordinator does."
   }
  },
  "id": "d6-mimic",
@@ -26,7 +26,7 @@
  ],
  "post": false,
  "branch": "fp/d6-mimic",
- "head": "5bdd05d098b878cef2bd1477674bbbe86cdd48b2",
+ "head": "0efe9b42d159cc8702737530fa0067422329d67d",
  "uncommitted": 0,
- "as_of": "2026-12-24T23:49Z"
+ "as_of": "2026-12-25T00:01Z"
 }
