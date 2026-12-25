@@ -2,7 +2,6 @@
 
 ## agent a74f9d8cb6e64aae8
 
-- SAID  Now the fit suite, so it judges the body the game draws. Every block of the figure is recorded as mesh.js lays it, posed by its bones, along with the folds of her skirts.
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-clip; cat > /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/clip/fitjs.py <<'E'
 p='tests/test_hollow_people.py'; s=open(p).read()
 def r(a,b,n=1):
@@ -121,3 +120,4 @@ def r(a,b,n=1):
     assert s.count(a)==n,(s.count(a),a[:90]); s=s.replace(a,b)
 r("function run(mode, sg, sa, em, n, each, kick = null, at = 22) {","// her eyes and her head on somebody who goes round before her, up to far aside, higher and lower (gaze)\nfunction run(mode, sg, sa, em, n, each, kick = null, at = 22, gaze = false) {")
 r("expr: ['scared', 0.5], em: e.em, hold
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]

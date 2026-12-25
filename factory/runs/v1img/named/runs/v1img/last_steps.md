@@ -2,8 +2,6 @@
 
 ## agent a5caed7bf396cfd7a
 
-- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; git log -3 --format='%h %cd %s' factory-next; git merge-base HEAD factory-next | cut -c1-8; echo "behind/ahead:"; git rev-list --left-right --count factory-next...HEAD; git merge-base --is-ancestor be88ae38 factory-next && echo "be88 in next"; git log --oneline HEAD..factory-next | head -40; git diff --stat HEAD...factory-next | tail -3; git merge-tree --write-tree --name-only HEAD factory-next | tail -8; git diff --name-only HEAD...factory-next | grep -E "devices.js|dev_cocoon|test_hollow_(people|devices|factory_client)|docs/hollow.md|person.js|poses.js|standins|hive_gen|deck3"
-- GOT   3076f61c Thu Dec 24 23:35:46 2026 +0000 Preview: merge WP-25 the three decks on the map and in the browser at 51fbf0b0 into factory-next (PASS; its times by the common yardstick) / de99861a Thu Dec 24 23:35:26 2026 +0000 Preview: merge WP-16 the growth at d999e6
 - SAID  The branch is 381 commits behind, and merging factory-next is the binding first step. The merge comes out clean, so I'll do it now and repeat every check on the new head.
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; H0=$(git rev-parse HEAD)
 git merge --no-commit --no-ff factory-next 2>&1 | tail -4; git diff --name-only --diff-filter=U
@@ -103,3 +101,12 @@ function coScanMesh(o) {
   if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
   const pa = o.geometry.attributes.position, n =
 - GOT   v1img mutate rc=1 67s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/v1img/logs/235957_27149_mutate.log / M0 the file as it is: 17 checks green, 2 RED   <-- UNEXPECTED  (66 s) /      FAIL ... and no band through her hair as it swings, nor across 
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-v1img; S=/tmp/claude-0/s/700943689241/scratchpad/factory
+git add tests/test_hollow_people.py web/js/hollow/devices.js && git commit -q -F - <<'EOF'
+Cocoon: the bands are fitted to her skin where her bones hold it, and the people suite tests the body the game draws
+
+The owner's new people (folk/model.js) are one skin over all their bones. The fit read that mesh's corners as they were
+made, arms hanging: in the game each arm clamp stood 12 mm inside a woman's crossed arm. The people suite stayed green
+because its cocoon part still built person.js's old body. It now builds hers as the game does, posed by her bones and
+dressed
+- GOT   [Tool call not completed: your task was stopped. The call may have run in part or in full. Run it again only if a later message tells you to continue.]

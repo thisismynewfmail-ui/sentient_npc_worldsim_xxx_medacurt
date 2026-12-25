@@ -6,7 +6,7 @@
    "id": "wp27",
    "title": "WP-27 Visual tooling v2 (CLIENT, I-D)",
    "notes": true,
-   "extra": "FIRST STEP after reading the resume note: merge the newest factory-next into fp/wp27 (git merge --no-edit factory-next, signed, never a rebase or force); it now holds the owner's main (arsenal, androids) and block numbers moved. Your base for owncheck and regressions is factory-next, not factory. The picture tour hollow_tour.mjs into out/wp27/tour4 was cut off by the pause: it is no result, run it again where you need it. Tools and suites that copy web/js take the folders weapons and android along. Findings that rest only on the old no-gore/no-skulls rules are void (design/dark.md 3). Never touch the owner's own Breeder files."
+   "extra": "FIRST STEP after reading the resume note: merge the newest factory-next into fp/wp27 again (git merge --no-edit factory-next, signed, never a rebase or force); it holds the owner's newest main: the world is 192 blocks high (chunk.H; never write 128), block numbers moved (F/plan/cloud/continue_message.txt point 4). Your base for owncheck and regressions is factory-next, not factory. Picture tours cut off by a pause or a limit are no results: run again what you need. Tools and suites that copy web/js take the folders weapons, android and kit along. Findings that rest only on the old no-gore/no-skulls rules are void (design/dark.md 3). Nobody verifies after your repair: run the acceptance suites once on the final head, read the final pictures, and say plainly what is not proven. Never touch the owner's own Breeder files."
   }
  },
  "id": "wp27",
@@ -29,7 +29,7 @@
  ],
  "post": false,
  "branch": "fp/wp27",
- "head": "26a1730f525d11458296394be6d2d6091ef952c8",
- "uncommitted": 6,
+ "head": "dbcb7e27fe7241a14cfe8f7e7fa8e7e612aa000f",
+ "uncommitted": 0,
  "as_of": "2026-12-25T00:01Z"
 }

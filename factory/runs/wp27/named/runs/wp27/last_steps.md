@@ -2,14 +2,6 @@
 
 ## agent aa56f9ea727dd3ead
 
-- GOT   live fx: 0 gates: 7 pass, 0 fail, 1 flagged, 0 not judged; done in 94 s, exit 0 / Command did not complete within its 120s timeout and was moved to the background (ID: bl3tey21g). Output is being written to: /tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-med
-- GOT   
-- DID   Bash:  | F=/tmp/claude-0/-home-user-sentient-npc-worldsim-xxx-medacurt/6c441485-c0c4-5954-b5e7-0da83059ebbd/tasks/bl3tey21g.output; for i in $(seq 1 115); do [ $(wc -l < $F) -ge 3 ] && break; sleep 1; done; cat $F; cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp27; grep -n "watching\|service" web/js/hollow/kind_drover.js | head -5; for k in censer drover lexicon; do grep -o '"what": "[^"]*hand[^"]*"' /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp27/g7/report.json | head -0; done; python3 - <<'E'
-import json
-r=json.load(open('/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp27/g7/report.json'))
-for k,v in r['kinds'].items():
-    c=v.get('chore') or {}; print(k,'wa
-- GOT   live fx: 0 gates: 7 pass, 0 fail, 1 flagged, 0 not judged; done in 94 s, exit 0 / censer,drover,lexicon,inmost,murmur,yoke,ganglion device: 0 gates: 81 pass, 0 fail, 0 flagged, 16 not judged; done in 44 s, exit 0 / frame,loom,memory,cradle,organ,dynamo,maw,echo de
 - DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp27; S=/tmp/claude-0/s/700943689241/scratchpad/factory; O=$S/out/wp27; H=$S/plan/bin/hrun
 r(){ timeout 110 $H wp27 browser 100 node tools/hollow_devices_gallery.mjs --kinds $1 --sheets $2 --out $O/t_x >/dev/null; L=$(ls -t $S/runs/wp27/logs/*_node.log|head -1); echo "$1 $2: $(grep -c 'no buffer' $L) $(grep '^gates' $L)"; }
 r berth,cocoon,frame,loom,rest row; r vine,skinvat,rest,nexus,tally device; grep -n "together" tools/hollow_devices_gallery.mjs | cut -c1-200 | tail -8; grep -n "'row'\|'panel'" tools/hollow_devices_gallery.mjs | cut -c1-200
@@ -92,3 +84,18 @@ G='"warning: WebGL: INVALID_OPERATION: drawElements: no buffer is bound to enabl
 sub('tests/test_hollow_tools.py',[
 ('        (g, [("errors", ["warning: slow"])], 0, "pass: browser errors: 0"),\n','        (g, [("errors", ["warning: slow"])], 
 - GOT   FAIL hollow_shots_common counts a draw call the browser refused as an error, warning or not / 1 checks failed / mutated / FAIL hollow_devices_gallery: errors -> exit 0, want 1 with 'FAIL: browser errors: 1' in: ['- pass: browser errors: 0', '- pass: shader errors: 0
+- DID   Bash:  | cd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp27; python3 -B - <<'E'
+def sub(p, reps):
+    s=open(p,encoding='utf-8').read()
+    for a,b in reps:
+        assert s.count(a)==1,(p,s.count(a),a[:80]); s=s.replace(a,b)
+    open(p,'w',encoding='utf-8').write(s)
+sub('tests/test_hollow_tools.py',[
+("edge: cut(1.0, -1.5, 0.99, 3, 0) };","edge: cut(1.0, -1.5, 0.99, 3, 0), rim: cut(0.9, 1.85, 0.9) };"),
+('"behind": 0, "edge": 1}','"behind": 0, "edge": 1, "rim": 1}'),
+("window.__toFace(cam, [{ j: {} }, lone]);","window.__toFace(cam, [{ j: {} }, lone]) || [0, 0, 0];"),
+('            check("C.GL_LOST.test(" in src,','            check(t == COMMON or "C.GL_LOST.test(" in src,'),
+
+- DID   Monitor: final acceptance runs | O=/tmp/claude-0/s/700943689241/scratchpad/factory/out/wp27; for f in g9 p6 ui6 tour6; do until grep -q '^wp27 node' $O/$f.txt 2>/dev/null; do sleep 4; done; echo "$f: $(tail -1 $O/$f.txt)"; done
+- GOT   ok   hollow_devices_gallery: kinds.organ.deviceErrors -> exit 2 / ok   hollow_devices_gallery: summary.shaderErrors -> exit 2 / all checks passed / ok   hollow_devices_gallery: kinds.organ.deviceErrors -> exit 2 / ok   hollow_devices_gallery: summary.shaderErrors -> e
+- GOT   Monitor started (task bsbqgimmq, expires in 30m unless the source ends first; you get one notice at expiry — re-arm if you still need the watch). You will be notified on each event only while you are still working: it is stopped when you give your final respon

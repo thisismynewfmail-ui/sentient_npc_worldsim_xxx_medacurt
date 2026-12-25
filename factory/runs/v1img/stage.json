@@ -6,7 +6,7 @@
    "id": "v1img",
    "title": "WP-V1IMG v1 imagery under the content gate: the Lithic Cocoon opened (CLIENT, I-C closer)",
    "notes": true,
-   "extra": "FIRST STEP after reading the resume note and settling the unfinished edits: merge the newest factory-next into fp/v1img (git merge --no-edit factory-next, signed, never a rebase or force); it now holds the owner's main (arsenal, androids) and block numbers moved. Your base for owncheck and regressions is factory-next, not factory. Findings that rest only on the old no-gore/no-skulls rules are void (design/dark.md 3); 'no person inside a fleshy sac, pod or cocoon of flesh' stands. Never touch the owner's own Breeder files."
+   "extra": "FIRST STEP after reading the resume note: merge the newest factory-next into fp/v1img again (git merge --no-edit factory-next, signed, never a rebase or force); it holds the owner's newest main: the world is 192 blocks high (chunk.H; never write 128), block numbers moved (F/plan/cloud/continue_message.txt point 4). Your base for owncheck and regressions is factory-next, not factory. Suites that copy web/js take the folders weapons, android and kit along. Findings that rest only on the old no-gore/no-skulls rules are void (design/dark.md 3); 'no person inside a fleshy sac, pod or cocoon of flesh' stands. Nobody verifies after your repair: run the acceptance suites once on the final head, read the final pictures, and say plainly what is not proven. Never touch the owner's own Breeder files."
   }
  },
  "id": "v1img",
@@ -29,7 +29,7 @@
  ],
  "post": false,
  "branch": "fp/v1img",
- "head": "1df844053edb2c383078d2631dadba020b5a8b25",
- "uncommitted": 2,
+ "head": "4107eeeb09b0e4c6f01fa01d01e0a3832c17d306",
+ "uncommitted": 0,
  "as_of": "2026-12-25T00:01Z"
 }
