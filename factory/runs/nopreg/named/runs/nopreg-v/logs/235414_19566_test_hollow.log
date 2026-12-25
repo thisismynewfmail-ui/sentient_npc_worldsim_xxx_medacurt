@@ -1,0 +1,122 @@
+# hrun nopreg-v timed 1800 :: python3 -B tests/test_hollow.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/v-nopreg-mix  root /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/v-nopreg-mix  queued 2026-12-24T23:54:14+00:00
+# start 2026-12-24T23:54:14+00:00 on heavy23
+[hollow] murmur: exit[1] asks dev.proc.restless - the Cantor cannot see it, so it never fires, or always does: ask med.*, notes.*, held_h or hive.* instead
+ok   nothing sexual in any string of sentient/hollow/ ([])
+ok   every device kind is registered (['arbour', 'bellows', 'berth', 'bloom', 'carillon', 'carousel', 'censer', 'cocoon', 'consoler', 'cradle', 'drover', 'dynamo', 'echo', 'frame', 'galley', 'galvanic', 'ganglion', 'ignition', 'inmost', 'lattice', 'lavage', 'lexicon', 'loom', 'lung', 'maw', 'memory', 'mimic', 'mindseye', 'mirrorhands', 'murmur', 'nexus', 'orchard', 'organ', 'orrery', 'palate', 'rest', 'shelfward', 'skinvat', 'somnarium', 'spinneret', 'stepmill', 'tally', 'thorn', 'throatway', 'vigil', 'vine', 'yoke'])
+ok   target_ok: adult women only (and only the living)
+ok   found.driven: the loop's own tick keeps its budgets though `running` was just cleared (False); a caller's tick, and a session whose loop never started, wait for the worker (True, True)
+ok   the Keepers' orders in a v2 hive: the vital floor's first whatever the others have waited (0-1100 s) and wherever she is (['fail']); none waits for good - a gallery order 150 m off waited 700 s comes before a fresh one 10 m off (old; waited 60 s: new); a v1 hive keeps the nearest first (rest)
+ok   the option 'off': rolled, and no hive grew
+ok   the option 'always': 2 hive(s) grew
+ok   they are generator v2's hives (gen 2)
+ok   audit 3.4: founding ran in the worker process, its plan and stamp pickled both ways ([('h1', [('build', 'process'), ('compile', 'process')]), ('h2', [('build', 'kept:process'), ('compile', 'process')])])
+ok   h1 (medium, labor): its crew {'cantor': 1, 'mask': 2, 'pilot': 1, 'seeker': 2, 'reaper': 3, 'keeper': 3, 'wright': 2, 'sentinel': 3, 'drone': 2}
+ok   h1: 34 held of a capacity of 90 (20-40%)
+ok   h1: one pen capacity everywhere - the blueprint, the prefill, the Cantor's takings, the Keepers (8 pens of 3; 56 left)
+ok   h1: every captive is an adult woman
+ok   h1: no captive carries an item or a coin
+ok   h1: most of them are held in devices (25)
+ok   h1: held in many kinds of device (['berth', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'ganglion', 'inmost', 'lexicon', 'loom', 'memory', 'murmur', 'organ', 'yoke'])
+ok   h2 (small, archive): its crew {'cantor': 1, 'mask': 1, 'pilot': 1, 'seeker': 1, 'reaper': 2, 'keeper': 2, 'wright': 1, 'sentinel': 2, 'drone': 1}
+ok   h2: 21 held of a capacity of 54 (20-40%)
+ok   h2: one pen capacity everywhere - the blueprint, the prefill, the Cantor's takings, the Keepers (5 pens of 3; 33 left)
+ok   h2: every captive is an adult woman
+ok   h2: no captive carries an item or a coin
+ok   h2: most of them are held in devices (20)
+ok   h2: held in many kinds of device (['berth', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'ganglion', 'inmost', 'lexicon', 'loom', 'memory', 'murmur', 'organ', 'yoke'])
+ok   every device's anchor block is in the world (121 of 121)
+ok   every device's hdev tile shows who is in it (121 of 121)
+ok   the chunk payloads carry every device's tile as the devices push it (121 of 121)
+ok   walking inside the hive marks it visited
+ok   its people come into the world (19 of 19 aliens)
+ok   and the women it holds (25)
+ok   every held woman is exactly where her device holds her
+ok   and does nothing but the held action ({'hollow_held'})
+ok   the snapshot carries hold {k m sg sa ey at f s} for the held (25)
+ok   and al/cst/designation for aliens (17)
+ok   a true form's appearance carries 'alien' and 'glow'
+ok   a man and a girl of sixteen stand beside a device
+ok   neither can be put into it (not an adult woman / not an adult woman)
+ok   nor out of the world
+ok   no ship is sent for either (The Hollow take only adult women. / The Hollow take only adult women.)
+ok   neither can be taken
+ok   the strip takes every item and the purse, and never her clothes
+ok   an adult woman can be put in (None)
+ok   pinned in the device, held
+ok   her menu offers 'free' and 'device' ({'free': 'Unclamp her', 'device': 'Device'})
+ok   the device panel shows her and offers to free her
+ok   freed: out of the device, which is empty again, and her record knows it
+ok   walking away closes the panel
+ok   a death in a device frees it
+ok   the hive has its Sorting Maw
+ok   a captive in the world to walk through the Maw (6)
+ok   the Maw: her pockets emptied, a band round her left wrist (h1/n3897) - never a mark, nothing that hurts (hand pain 0.00 -> 0.00)
+ok   the snapshot: band 1 while she is the hive's, no mark ({'band': 1, 'mark': None})
+ok   an older save's glyph glows while she is theirs (mark 1)
+ok   released: the band is off her wrist, and no scar on her hand ({'band': None, 'mark': 1})
+ok   after her release a glyph glows at most three game days and a 'scar' reads as faded - never a scar shown (mark at 0.5, 2.9, 3.1, 30 days: [('True', 0.5, 1), ('True', 2.9, 1), ('True', 3.1, None), ('True', 30.0, None), ('scar', 0.5, None), ('scar', 2.9, None), ('scar', 3.1, None), ('scar', 30.0, None)])
+ok   an old record's 'scar' reads as faded: no mark in the snapshot (None) nor in the F6 inspector
+DIAG people {'minor': False, 'adult': False} active 58
+DIAG n3898 True {'dev': 'h1:dynamo:2', 'kind': 'dynamo', 'slot': 1, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1159.5, 24.0, 1231.5], 'yaw': 3.1416, 'm': 'walk', 'end_t': 402.1, 'walking': True, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -9467.8, 'how': 'road', 'from': None, 'town': 't18', 'mark': True, 'stage': 'held', 'items': 3, 'known': {}, 'band': 'h1/n3898'} active [1159.5, 24.0, 1231.5]
+DIAG n3899 True None {'hive': 'h1', 'by': None, 't': -1572.2, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'pen', 'items': 2, 'known': {}, 'band': 'h1/n3899', 'pen': 'h1:pen:1'} active [1126.591, 46.0, 1184.409]
+DIAG n3900 True None {'hive': 'h1', 'by': None, 't': -4621.1, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'pen', 'items': 2, 'known': {}, 'band': 'h1/n3900', 'pen': 'h1:pen:2'} active [1126.91, 46.0, 1179.09]
+DIAG n3901 True {'dev': 'h1:dynamo:1', 'kind': 'dynamo', 'slot': 2, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1160.5, 24.0, 1211.5], 'yaw': 3.1416, 'm': 'walk', 'end_t': 402.1, 'walking': True, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -11126.6, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'held', 'items': 3, 'known': {}, 'band': 'h1/n3901'} active [1160.5, 24.0, 1211.5]
+DIAG n3902 True {'dev': 'h1:lexicon:1', 'kind': 'lexicon', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1137.5, 46.56, 1254.22], 'yaw': 0.0, 'm': 'endure', 'end_t': 152.1, 'lie': 0.0, 'silence': 0.04} {'hive': 'h1', 'by': None, 't': -3787.7, 'how': 'road', 'from': None, 'town': 't16', 'mark': True, 'stage': 'held', 'items': 4, 'known': {}, 'band': 'h1/n3902'} active [1137.5, 46.56, 1254.22]
+DIAG n3903 True None {'hive': 'h1', 'by': None, 't': -653.4, 'how': 'road', 'from': None, 'town': 't17', 'mark': True, 'stage': 'pen', 'items': 3, 'known': {}, 'band': 'h1/n3903', 'pen': 'h1:pen:3'} active [1125.628, 46.0, 1176.372]
+DIAG n3904 True None {'hive': 'h1', 'by': None, 't': -13522.9, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'pen', 'items': 3, 'known': {}, 'band': 'h1/n3904', 'pen': 'h1:pen:4'} active [1122.697, 61.0, 1204.461]
+DIAG n3905 True {'dev': 'h1:echo:1', 'kind': 'echo', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1135.5, 46.062, 1245.5], 'yaw': 3.1416, 'm': 'speak', 'end_t': 52.1, 'voice_p': 0.5309, 'silence': 0.0} {'hive': 'h1', 'by': None, 't': -3104.6, 'how': 'road', 'from': None, 'town': 't16', 'mark': True, 'stage': 'held', 'items': 4, 'known': {}, 'band': 'h1/n3905'} active [1135.5, 46.062, 1245.5]
+DIAG n3906 True {'dev': 'h1:cocoon:2', 'kind': 'cocoon', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.2, 'how': 'road', 'at': [1081.5, 24.062, 1213.5], 'yaw': -1.5708, 'm': 'endure', 'end_t': 2402.1} {'hive': 'h1', 'by': None, 't': -5339.7, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3906'} active [1081.5, 24.062, 1213.5]
+DIAG n3907 True {'dev': 'h1:inmost:1', 'kind': 'inmost', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1118.0, 34.0, 1229.8], 'yaw': 3.1416, 'm': 'hold', 'end_t': 602.1, 'fear_h': 0.0, 'al_on': True, 'fl_on': False, 'hold': 0.34, 'evt': {'alarm': 14.0}} {'hive': 'h1', 'by': None, 't': -6492.9, 'how': 'road', 'from': None, 'town': 't12', 'mark': True, 'stage': 'held', 'items': 3, 'known': {}, 'band': 'h1/n3907'} active [1118.0, 34.0, 1229.8]
+DIAG n3908 True None {'hive': 'h1', 'by': None, 't': -4185.6, 'how': 'road', 'from': None, 'town': 't12', 'mark': True, 'stage': 'pen', 'items': 4, 'known': {}, 'band': 'h1/n3908', 'pen': 'h1:pen:5'} active [1119.019, 61.0, 1203.981]
+DIAG n3909 True {'dev': 'h1:loom:5', 'kind': 'loom', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1113.5, 24.625, 1180.5], 'yaw': 0.0, 'm': 'work', 'end_t': 402.1, 'eff': 1.0, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -8888.0, 'how': 'road', 'from': None, 'town': 't15', 'mark': True, 'stage': 'held', 'items': 3, 'known': {}, 'band': 'h1/n3909'} active [1113.5, 24.625, 1180.5]
+DIAG n3910 True None {'hive': 'h1', 'by': None, 't': -10321.1, 'how': 'road', 'from': None, 'town': 't18', 'mark': True, 'stage': 'pen', 'items': 2, 'known': {}, 'band': 'h1/n3910', 'pen': 'h1:pen:6'} active [1116.5, 61.0, 1202.5]
+DIAG n3911 True {'dev': 'h1:loom:2', 'kind': 'loom', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1104.5, 24.625, 1180.5], 'yaw': 0.0, 'm': 'weep', 'end_t': 402.1, 'eff': 1.0, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -9879.0, 'how': 'road', 'from': None, 'town': 't16', 'mark': True, 'stage': 'held', 'items': 1, 'known': {}, 'band': 'h1/n3911'} active [1104.5, 24.625, 1180.5]
+DIAG n3912 True {'dev': 'h1:yoke:1', 'kind': 'yoke', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1137.5, 24.062, 1277.5], 'yaw': 0.0, 'm': 'lift', 'end_t': 402.1, 'ywhy': '', 'yreal': 49.0, 'carry': 0.0, 'rest': 0.0, 'defy': 0.06} {'hive': 'h1', 'by': None, 't': -1884.8, 'how': 'road', 'from': None, 'town': 't17', 'mark': True, 'stage': 'held', 'items': 4, 'known': {}, 'band': 'h1/n3912'} active [1137.5, 24.062, 1277.5]
+DIAG n3913 True {'dev': 'h1:berth:7', 'kind': 'berth', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 35.2, 'how': 'road', 'at': [1098.626, 46.12, 1183.5], 'yaw': 1.5708, 'm': 'despair'} {'hive': 'h1', 'by': None, 't': -9523.9, 'how': 'road', 'from': None, 'town': 't12', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3913'} active [1098.626, 46.12, 1183.5]
+DIAG n3914 True {'dev': 'h1:memory:1', 'kind': 'memory', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1142.5, 46.5, 1245.5], 'yaw': 3.1416, 'm': 'relive', 'end_t': 52.1, 'read': 0.6027, 'dazed': True, 'got': {'home': 'North Delacroix'}, 'shield': 0.0, 'sh_t': 6.2, 'fl': ['ev:taken_home', 'ev:taken_map']} {'hive': 'h1', 'by': None, 't': -5557.4, 'how': 'road', 'from': None, 'town': 't18', 'mark': True, 'stage': 'held', 'items': 3, 'known': {}, 'band': 'h1/n3914'} active [1142.5, 46.5, 1245.5]
+DIAG n3915 True {'dev': 'h1:murmur:1', 'kind': 'murmur', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1103.72, 35.64, 1186.36], 'yaw': -1.5708, 'm': 'despair', 'end_t': 152.1, 'hope': 0.06, 'silence': 0.0} {'hive': 'h1', 'by': None, 't': -4637.0, 'how': 'road', 'from': None, 'town': 't12', 'mark': True, 'stage': 'held', 'items': 3, 'known': {}, 'band': 'h1/n3915'} active [1103.72, 35.64, 1186.36]
+DIAG n3916 True {'dev': 'h1:organ:4', 'kind': 'organ', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1118.5, 35.062, 1178.5], 'yaw': 3.1416, 'm': 'despair', 'break': 0.0} {'hive': 'h1', 'by': None, 't': -8614.4, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'held', 'items': 4, 'known': {}, 'band': 'h1/n3916'} active [1118.5, 35.062, 1178.5]
+DIAG n3917 True {'dev': 'h1:loom:6', 'kind': 'loom', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 22.2, 'last': 35.2, 'how': 'keeper', 'at': [1122.5, 24.625, 1180.5], 'yaw': 0.0, 'm': 'work', 'end_t': 422.2, 'eff': 1.0, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -8879.6, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'held', 'items': 1, 'known': {}, 'band': 'h1/n3917'} active [1122.5, 24.625, 1180.5]
+DIAG n3918 True {'dev': 'h1:ganglion:2', 'kind': 'ganglion', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1124.5, 35.64, 1221.63], 'yaw': 3.1416, 'm': 'tap', 'end_t': 402.1, 'ns': 0.050774999999999966, 'ord_n': 4, 'q': 0, 'fil': True, 'gl': 0.60233, 'scream': 0.0, 'tap': 0.51, 'evt': {'order': 6.2, 'pass': 22.8}, 'fl': ['ev:order']} {'hive': 'h1', 'by': None, 't': -1353.0, 'how': 'road', 'from': None, 'town': 't15', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3918'} active [1124.5, 35.64, 1221.63]
+DIAG n3919 True {'dev': 'h1:frame:3', 'kind': 'frame', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1163.5, 35.062, 1213.5], 'yaw': 1.5708, 'm': 'endure', 'evt': {'tingle': 12.9}} {'hive': 'h1', 'by': None, 't': -14108.8, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'held', 'items': 3, 'known': {}, 'band': 'h1/n3919'} active [1163.5, 35.062, 1213.5]
+DIAG n3920 True {'dev': 'h1:dynamo:2', 'kind': 'dynamo', 'slot': 2, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1160.5, 24.0, 1231.5], 'yaw': 3.1416, 'm': 'walk', 'end_t': 402.1, 'walking': True, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -6833.8, 'how': 'road', 'from': None, 'town': 't12', 'mark': True, 'stage': 'held', 'items': 5, 'known': {}, 'band': 'h1/n3920'} active [1160.5, 24.0, 1231.5]
+DIAG n3921 True {'dev': 'h1:dynamo:1', 'kind': 'dynamo', 'slot': 1, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1159.5, 24.0, 1211.5], 'yaw': 3.1416, 'm': 'walk', 'end_t': 402.1, 'walking': True, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -11025.7, 'how': 'road', 'from': None, 'town': 't18', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3921'} active [1159.5, 24.0, 1211.5]
+DIAG n3922 True {'dev': 'h1:cocoon:3', 'kind': 'cocoon', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.2, 'how': 'road', 'at': [1081.5, 24.062, 1218.5], 'yaw': -1.5708, 'm': 'endure', 'end_t': 2402.1} {'hive': 'h1', 'by': None, 't': -1486.2, 'how': 'road', 'from': None, 'town': 't15', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3922'} active [1081.5, 24.062, 1218.5]
+DIAG n3923 True {'dev': 'h1:loom:3', 'kind': 'loom', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1107.5, 24.625, 1180.5], 'yaw': 0.0, 'm': 'weep', 'end_t': 402.1, 'eff': 1.0, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -8373.5, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3923'} active [1107.5, 24.625, 1180.5]
+DIAG n3924 True None {'hive': 'h1', 'by': None, 't': -7049.3, 'how': 'road', 'from': None, 'town': 't15', 'mark': True, 'stage': 'pen', 'items': 4, 'known': {}, 'band': 'h1/n3924', 'pen': 'h1:pen:7'} active [1111.756, 61.0, 1202.5]
+DIAG n3925 True None {'hive': 'h1', 'by': None, 't': -5067.6, 'how': 'road', 'from': None, 'town': 't8', 'mark': True, 'stage': 'taken', 'items': 4, 'known': {}, 'band': 'h1/n3925'} active [1106.635, 61.0, 1204.365]
+DIAG n3926 True {'dev': 'h1:loom:4', 'kind': 'loom', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1110.5, 24.625, 1180.5], 'yaw': 0.0, 'm': 'work', 'end_t': 402.1, 'eff': 1.0, 'resist': 0.0} {'hive': 'h1', 'by': None, 't': -8792.7, 'how': 'road', 'from': None, 'town': 't16', 'mark': True, 'stage': 'held', 'items': 4, 'known': {}, 'band': 'h1/n3926'} active [1110.5, 24.625, 1180.5]
+DIAG n3927 True {'dev': 'h1:yoke:1', 'kind': 'yoke', 'slot': 1, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1137.5, 24.062, 1265.5], 'yaw': 3.1416, 'm': 'despair', 'end_t': 402.1, 'ywhy': '', 'yreal': 49.0, 'carry': 0.0, 'rest': 0.0, 'defy': 0.0} {'hive': 'h1', 'by': None, 't': -9517.9, 'how': 'road', 'from': None, 'town': 't12', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3927'} active [1137.5, 24.062, 1265.5]
+DIAG n3928 True {'dev': 'h1:berth:11', 'kind': 'berth', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.2, 'how': 'road', 'at': [1098.626, 47.12, 1181.5], 'yaw': 1.5708, 'm': 'endure'} {'hive': 'h1', 'by': None, 't': -2206.2, 'how': 'road', 'from': None, 'town': 't16', 'mark': True, 'stage': 'held', 'items': 2, 'known': {}, 'band': 'h1/n3928'} active [1098.626, 47.12, 1181.5]
+DIAG n3929 True {'dev': 'h1:organ:2', 'kind': 'organ', 'slot': 0, 'by': 'n3878', 'hive': 'h1', 't': 2.1, 'last': 36.0, 'how': 'road', 'at': [1112.5, 35.062, 1178.5], 'yaw': 3.1416, 'm': 'hum', 'break': 0.0} {'hive': 'h1', 'by': None, 't': -9893.3, 'how': 'road', 'from': None, 'town': 't16', 'mark': True, 'stage': 'held', 'items': 4, 'known': {}, 'band': 'h1/n3929'} active [1112.5, 35.062, 1178.5]
+DIAG n3930 True None {'hive': 'h1', 'by': None, 't': -7161.4, 'how': 'road', 'from': None, 'town': 't18', 'mark': True, 'stage': 'pen', 'items': 4, 'known': {}, 'band': 'h1/n3930', 'pen': 'h1:pen:1'} active [1126.42, 46.0, 1183.45]
+FAIL a youth of 17.9, a grown-up of 18 and a held woman
+ok   the power fails: every stasis pod opens (2 women)
+ok   travel lists every hive (2)
+ok   a hive never walked into is refused (You have never set foot inside the Black Chantry: you can travel only to a hive you have walked into.)
+ok   GET /api/hollow/ufos answers
+ok   the player's Tow Tether goes on like the NPC Collar (and is remembered as the tether)
+ok   and comes off again
+ok   it won't close on one of the Hollow
+ok   a v1 hive (gen 1, as an old save holds) can still be founded: no 'gen' in its record, v1's plan
+ok   after a reload: every hive is back
+ok   everyone held is held in the same device (4 of 4)
+ok   and every device names who is in it
+ok   the v1 hive restores as v1 (no 'gen', v1's plan) and its stamp is exactly what it was
+ok   an edit inside the v2 hive survives the reload: the chunk it touched is never stamped again
+ok   h1 is a v2 hive: gen 2, its zones, reach (69), extent, posts, spawn points by deck and doors in the record
+ok   its plan's meta derived from the seed again after the reload (371 segments, 946 portals), the grid dropped once stamped
+     (the restore: pickled back True, from the worker True, the writes True)
+ok   audit 3.4: the plan's meta round-trips through pickle; a saved hive's plan and stamp from the worker process (process, after 0 ticks) are the load's own
+ok   every deck's devices stand in the chunks (by deck: {0: '21/21', 1: '48/48', 2: '27/27', 3: '25/25'})
+ok   its seal-doors stand shut and locked (34 cells, 10 doors; open after 20 ticks: [])
+ok   the bays of kinds the game has not yet stay empty (55 reserved, 0 with a device block)
+ok   from the gate to a stand on every deck leg by leg in the world, each leg in its budget ({1: '23 legs, worst 123', 2: '31 legs, worst 123', 3: '39 legs, worst 123'})
+ok   one of the hive walks from the gate to a deck-3 stand by its own action (cocoon, 37 m below; arrived after 93.95 s of game time, 38 legs)
+ok   ... its legs' searches never given more than the world's 500 path nodes a tick (at most 220), no leg's over 3000 nodes
+ok   a captive loose on deck 3 makes for the gate and, the seal-doors shut, pounds on the first one between (at [1116.5, 24.0, 1217.6], after 24.8 s)
+     (the first door named: ((1116, 24, 1216), 'door:8'); now: None; hollow_gate 169.2; the action now running for the gate, door (1115, 24, 1217); her last steps [(2634, [1116.5, 24.0, 1217.6], 'door', None, 0, 0, True), (2639, [1116.5, 24.0, 1217.6], 'door', None, 0, 0, True), (2644, [1116.5, 24.0, 1217.6], 'door', None, 0, 0, True), (2649, [1116.5, 24.0, 1217.6], 'door', None, 0, 0, True), (2654, [1116.5, 24.0, 1217.6], 'door', None, 0, 0, True), (2659, [1116.5, 24.0, 1217.6], 'door', None, 0, 0, True)]; doors open: ['door:10'])
+ok   with the seal-doors slack and given way she runs leg by leg up the decks to the gate (at [1142.0, 61.1, 1228.5], after 81.2 s)
+/usr/local/lib/python3.13/multiprocessing/resource_tracker.py:479: UserWarning: resource_tracker: There appear to be 15 leaked semaphore objects to clean up at shutdown: {'/mp-any6a103', '/mp-1yk4up48', '/mp-q_uc1ngp', '/mp-0bc_5etq', '/mp-kg391wpi', '/mp-7dyi2cn0', '/mp-okv9zx8d', '/mp-mi01gvh7', '/mp-afw8_ll7', '/mp-oik5d01u', '/mp-9t3841qg', '/mp-57t_jlgr', '/mp-t7u8iye2', '/mp-brgf0nlt', '/mp-2ifa4xl4'}
+  warnings.warn(

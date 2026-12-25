@@ -181,3 +181,13 @@ ok   another worker at a loom; every vine broken
 ok   with no gel she is eased, the hive asked (an order for a Keeper) and she is rotated before any hard mark (let out)
 -- the vital floor: every holding kind, game days, extreme bodies, 40x and 200x
 ok   the hive of this world has 16 holding kinds to try (['berth', 'cocoon', 'cradle', 'drover', 'dynamo', 'echo', 'frame', 'ganglion', 'inmost', 'lexicon', 'loom', 'maw', 'memory', 'murmur', 'organ', 'yoke'])
+     133179 held updates over 20 runs in 85.9 s; let go to recovery: {'normal': 0, 'dehydrated': 4, 'starving': 4, 'anaemic': 29, 'cold': 0, 'exhausted': 0, 'sedated': 0, 'pale': 0, 'parched': 0, 'all at once': 29}; eased: {'pale': ['cocoon', 'drover', 'dynamo', 'echo', 'frame', 'ganglion', 'inmost', 'lexicon', 'loom', 'maw', 'memory', 'murmur', 'organ', 'yoke'], 'parched': ['dynamo', 'loom']}
+ok   no death in a device, ever - every kind, every body, game days at 40x and 200x ([])
+ok   held in a working device, no vital ever past its hard mark: she was let go first ([])
+ok   from a normal body the floor never triggers, in any kind (let go 0, eased in [])
+ok   from an extreme body the floor acts: anaemic, dehydrated, all at once let go to recovery ({'normal': 0, 'dehydrated': 4, 'starving': 4, 'anaemic': 29, 'cold': 0, 'exhausted': 0, 'sedated': 0, 'pale': 0, 'parched': 0, 'all at once': 29})
+ok   past a soft mark only: the procedure eased (pale: ['cocoon', 'drover', 'dynamo', 'echo', 'frame', 'ganglion', 'inmost', 'lexicon', 'loom', 'maw', 'memory', 'murmur', 'organ', 'yoke']; parched: ['dynamo', 'loom']), the hive asked (32 orders), and nobody let go
+ok   no intimate part ever touched - pain or a sensation - in any kind ([])
+
+ALL OK in 498s
+# rc=0  499s (after 0s in the queue)

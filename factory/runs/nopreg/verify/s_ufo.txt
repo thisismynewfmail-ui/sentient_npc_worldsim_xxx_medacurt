@@ -1,0 +1,1 @@
+nopreg-v test_hollow_ufo rc=0 520s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234142_8637_test_hollow_ufo.log

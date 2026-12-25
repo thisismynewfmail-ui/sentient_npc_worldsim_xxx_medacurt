@@ -49,3 +49,35 @@ ok   the strip's effect, once
 -- unloading with the player at the pad
 ok   another woman for the landing near the player
 ok   F6: a ship sets out for Svala Knutsdottir
+ok   beamed up and home with the player waiting at the pad (['lift', 'cruise', 'seek', 'hover', 'beam', 'lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   she comes off the ship into the world, on the pad and inside the compound ([1254.5, 63.0, 548.5])
+ok   taken, not yet through the Maw
+ok   a Keeper is ordered to walk her through the Maw ([{'id': 'n705', 'to': 'maw', 'why': 'ufo', 't': 1555.2, 't0': 1555.2}])
+ok   nobody came for her: the hive takes her in all the same ({'hive': 'h1', 'stage': 'held', 'town': 't19', 'how': 'ufo', 't': 1513.4, 'dev': 'h1:cradle:2', 'slot': 0, 'clk': 1561.2, 'inw': True})
+-- under a roof
+ok   a woman at home, under her roof
+ok   a roof over her head
+ok   F6: a ship sets out for Frieda Vosskopf
+ok   no beam through a roof (['lift', 'cruise', 'seek', 'hover', 'descend', 'landed', 'lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   it set down on open ground near her ([800, 86, 912])
+ok   and sent its Reaper in after her: ('n3489', {'k': 'fetch', 'target': 'n1262', 'ufo': 'u2'})
+ok   it gave up and went home
+ok   she is home, or the Reaper brought her out (None)
+-- far from the player
+ok   the player is far from the hive's ships
+ok   far from everyone a ship's beam takes a woman out of the world: held ({'hive': 'h2', 'stage': 'held', 'band': 'h2/n1262', 'mark': True, 'town': 't33', 'how': 'ufo', 't': 2804.4, 'dev': 'h2:cradle:1', 'slot': 0, 'clk': 2804.4, 'inw': False})
+ok   ... and nobody saw her: she never came into the world
+ok   a raid sets out for Kettenheim
+ok   ... and comes home (by time)
+ok   the admin's ufo_fly sends a ship over the land
+ok   ... it hovers there a while and comes home
+-- a save and a load in flight
+ok   a woman for the flight to be saved
+ok   F6: a ship sets out for Liesl Kettenfeld
+ok   the world loads again
+ok   a ship in flight is saved and loaded: cruise at [747, 90, 694], for n1320
+ok   ... it resumes its mission and comes home (['cruise', 'seek', 'hover', 'beam', 'lift', 'cruise', 'descend', 'unload', 'docked'])
+ok   ... found her, beamed her up and brought her in ({'hive': 'h2', 'stage': 'held', 'band': 'h2/n1320', 'mark': True, 'town': 't33', 'how': 'ufo', 't': 3901.7, 'dev': 'h2:memory:1', 'slot': 0, 'end_t': 4009.5, 'clk': 3959.45, 'inw': False})
+ok   no error in the game loop ({})
+ALL OK in 519s
+# rc=0  520s (after 0s in the queue)

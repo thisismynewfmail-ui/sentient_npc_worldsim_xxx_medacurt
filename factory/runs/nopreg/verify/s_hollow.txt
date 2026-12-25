@@ -1,0 +1,1 @@
+nopreg-v test_hollow rc=1 268s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/nopreg-v/logs/234919_16035_test_hollow.log

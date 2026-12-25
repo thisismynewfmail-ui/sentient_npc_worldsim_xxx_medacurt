@@ -6,3 +6,12 @@
 2 CAUGHT 5 if not takeable_id(mgr, nid):
 3 CAUGHT 1 if not takeable(n):
 4 CAUGHT 1 if not takeable(n) or is_hollow(n):
+5 MISSED 0 self._still_ok(u, nid) and takeable_id(mgr, nid):
+6 CAUGHT 1 if not takeable(o):
+7 MISSED 0 if takeable_id(mgr, nid) and self.H.abduct_record
+8 CAUGHT 1 if takeable_id(mgr, got[1]):
+9 CAUGHT 3 if not takeable_id(mgr, entry["id"]):
+10 CAUGHT 5 and target_ok(n.sex, n.age, n.alive) and not takeable(n):
+11 CAUGHT 6 if not old and not (takeable(sm) and takeable(rec)):
+12 CAUGHT 32 if bp:
+# rc=0  379s (after 0s in the queue)
