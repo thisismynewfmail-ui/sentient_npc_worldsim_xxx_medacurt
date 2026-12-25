@@ -35,7 +35,7 @@ def fit_radii4(towns):
     """Room for every town of generation 4: where two would meet the lesser gives way, down to what it needs, then the greater."""
     for t in towns:
         t["r"] = RADIUS4.get(t["type"], 56)
-    least = {"hamlet": 28, "camp": 28}
+    least = {"hamlet": 28, "camp": 28, "metropolis": 138}                 # (worldmap4.make_space has seen to it that they have that)
     for _ in range(6):
         changed = False
         for i, a in enumerate(towns):
@@ -92,6 +92,7 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
         hist = History(seed, wm, years=years)
         hist.run(progress=progress)
     if version >= 4:
+        wm.make_space(hist.towns)
         fit_radii4(hist.towns)
     else:
         fit_radii(hist.towns)
@@ -99,8 +100,8 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
         for t in hist.towns:
             t["gen"] = version                # towns are planned and built by that generation's engines
             if version >= 4:
-                t["rev"] = 2                  # (... as they are now: a town's plan is made again from its record each time, so what its planner learns to do later is for later worlds.
-                #                                1: a works where androids end;  2: a metropolis has the great one)
+                t["rev"] = 3                  # (... as they are now: a town's plan is made again from its record each time, so what its planner learns to do later is for later worlds.
+                #                                1: a works where androids end;  2: a metropolis has the great one, where it finds the ground;  3: every one of them has it)
     if version >= 3:
         wm.worldgen = version                 # (map features: the chunk generator's generation-3 branches, terrain2 ctx.g3)
         from .options import android_level

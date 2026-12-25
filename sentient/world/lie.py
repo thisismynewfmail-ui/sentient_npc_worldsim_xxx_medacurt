@@ -260,6 +260,17 @@ def survey(natural, cx, cz, r, slope=0.2, sea=48.0):
     return rec, int(lvl)
 
 
+def drained(rec, rect):
+    """The survey again, with no water in a rectangle: ground has been made there."""
+    if not rec.get("w"):
+        return rec
+    w, n = _unpack("B", rec["w"]), rec["wn"]
+    for iz in range(max(0, (rect[1] - rec["wz"]) // WET), min(n - 1, (rect[3] - rec["wz"]) // WET) + 1):
+        for ix in range(max(0, (rect[0] - rec["wx"]) // WET), min(n - 1, (rect[2] - rec["wx"]) // WET) + 1):
+            w[iz * n + ix] = 0
+    return dict(rec, w=_pack("B", w))
+
+
 def bench(rec, rect, lvl, cx, cz, r, slope=0.17, pad=4):
     """A bench dug for one great building: the survey again, with a rectangle (x0, z0, x1, z1) of it level, the square where it was, and the land between
     and behind eased to what a street can climb."""
