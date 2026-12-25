@@ -77,7 +77,9 @@ Recruiting Bench, out of what has come in, and gets up from it as somebody: it i
 
 In the pod in the middle of the shaft (door from the bridge, floor M): use the console. **1-4, 0** the four floors and the tower; **Tab** the next page (machine, window, making, them, us, the book);
 **arrows** the next machine; **Space** stop it, or go; **H** by hand, **G** one step; **F** follow whoever is in it, **E** out of their eyes; **T** the loudspeaker. On a machine: how fast, which of its ways,
-what it can be told to do now (`WAYS`, `NOW`), let go of what is in it. On somebody: who they are and what they think, what is to become of them (`fate`), let them down there and then. On everybody:
+what it can be told to do now (`WAYS`, `NOW`), let go of what is in it. On somebody: who they are and what they think, what is to become of them (`fate`), let them down: there and then if they hang on a rail or lie on a belt; when it has
+done with them, if a machine has hold of them; and out of what would leave nothing of them (`control.ENDS`: the Chandelier, the press, the pot) in the middle of it, while it goes on with the others. The
+lens then finds them on their own feet. On everybody:
 belts, shares, orders, how many come in, a whole floor off. The staff notice.
 
 ## Looking at it
