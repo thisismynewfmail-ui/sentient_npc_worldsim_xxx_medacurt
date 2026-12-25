@@ -612,17 +612,21 @@ globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width 
 globalThis.document = { createElement: () => new Canvas() };
 const THREE = await import('three');
 const P = await import('./person.mjs');
+await import('./folk/index.mjs');                          // (her as the game draws her: `new HumanModel` makes one of those)
 const { setReg } = await import('./reg.mjs');
 const { DeviceVisuals, cocoonBands, kindDef } = await import('./hollow/devices.mjs');
 const { Figure, parseLook, lookString } = await import('./hollow/standins.mjs');
 setReg({ clothes: /*CLOTHES*/{} });
 const out = {};
 try {
+  // (always dressed, as whoever a hive holds is: shirt, trousers and boots under whatever else a case has her wear)
+  const WORN = { outer_top: { k: 'clothes:button_shirt', col: '#8a8478' }, outer_bottom: { k: 'clothes:work_trousers', col: '#4a4a52' }, feet_outer: { k: 'clothes:work_boots', col: '#3a2e24' } };
+  const wearing = (o) => { const r = Object.assign({}, WORN, o), t = r.outer_top.k; if (/dress|gown/.test(t) && !(o && o.outer_bottom)) delete r.outer_bottom; return r; };
   const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' },
-    face: { hips: 0.4, bust: 0.2 }, outfit: {}, seed: 909, form: 'slim' };
+    face: { hips: 0.4, bust: 0.2 }, outfit: wearing(), seed: 909, form: 'slim' };
   const LOOKS = { slim: {}, broad: { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
-    skirt: { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } } },
-    dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } } } };
+    skirt: { outfit: wearing({ outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, outer_top: { k: 'clothes:blouse', col: '#d8d0c0' } }) },
+    dress: { outfit: wearing({ outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }) } };
   const NAMES = ['air', 'hollow_deck', 'hdev_cocoon'];
   const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) };
   const H = 192, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
@@ -707,7 +711,7 @@ try {
   }
   for (const h of [1.5, 1.92]) for (const [slot, item, hair, look, pitches] of [['hat', 'sun_hat', 'long_straight', 'slim', [-0.5, 0.15]], ['hat', 'sou_wester', 'bob', 'broad', [-0.5, 0.15]],
     ['hat', 'straw_hat', 'braid', 'slim', [-0.5, 0.6]], ['hat', 'fedora', 'bob', 'slim', [0.15]], ['jacket', 'elder_hooded_cloak', 'twin_braids', 'broad', [0.6]], ['outer_top', 'maid_dress', 'ponytail', '', [0.15]]]) for (const pitch of pitches) {
-    const app = Object.assign(dress(look ? woman : Object.assign({}, woman, BROADEST), h, look, hair), { outfit: { [slot]: { k: 'clothes:' + item, col: '#5a4a3a' } } });
+    const app = Object.assign(dress(look ? woman : Object.assign({}, woman, BROADEST), h, look, hair), { outfit: wearing({ [slot]: { k: 'clothes:' + item, col: '#5a4a3a' } }) });
     GC.push({ h, md: pitch < 0 ? 'plead' : 'endure', emo: pitch < 0 ? 'pride' : null, pitch, early: n % 2 === 1, what: item + ' ' + hair, app });
     n++;
   }
@@ -719,7 +723,7 @@ try {
     // (and in the restless modes, where a brim swings widest: in a panic, calling, listening; the tallest hat too)
     [1.92, 'sun_hat', 'bob', 'slim', 'grief', 'claustro', 1], [1.92, 'sou_wester', 'bob', 'broad', 'grief', 'listen', 1], [1.92, 'top_hat', 'bob', 'slim', 'grief', 'call', 1], [1.8, 'sun_hat', 'bob', 'slim', 'grief', 'listen', 1],
     [1.8, 'sou_wester', 'bob', 'slim', 'grief', 'claustro', 1], [1.67, 'sou_wester', 'bob', 'slim', 'grief', 'listen', 1], [1.5, 'sun_hat', 'bob', 'slim', 'grief', 'listen', 1], [1.5, 'sou_wester', 'bob', 'slim', 'grief', 'call', 1]]) {
-    GC.push({ h, md, emo, hurt, pitch: -0.5, early: n % 2 === 1, what: item + ' ' + hair, app: Object.assign(dress(woman, h, look, hair), { outfit: { hat: { k: 'clothes:' + item, col: '#5a4a3a' } } }) });
+    GC.push({ h, md, emo, hurt, pitch: -0.5, early: n % 2 === 1, what: item + ' ' + hair, app: Object.assign(dress(woman, h, look, hair), { outfit: wearing({ hat: { k: 'clothes:' + item, col: '#5a4a3a' } }) }) });
     n++;
   }
   GC.forEach((q, k) => {
@@ -737,7 +741,7 @@ try {
   for (const h of [1.5, 1.92]) for (const [what, look, hair, wear] of [['slim', 'slim', 'braid', null], ['broadest', '', 'long_straight', null], ['long dress', 'dress', 'twin_tails', null],
     ['hooded cloak', 'broad', 'twin_braids', { jacket: { k: 'clothes:elder_hooded_cloak', col: '#5a4a3a' } }]]) for (const down of [true, false]) {
     const x = 4 + 4 * (n % 14), z = 73 + 4 * Math.floor(n / 14), f = n % 4, app = dress(look ? woman : Object.assign({}, woman, BROADEST), h, look, hair), [sg, sa] = SGSA.endure || [0, 0];
-    if (wear) app.outfit = wear;
+    if (wear) app.outfit = wearing(wear);
     const e = place(x, z, f, app, 'endure', sg, sa, 'cc' + n);
     Object.assign(e, down ? PROUD : SUNK);
     C.push({ e, x, z, f, h, md: 'endure', look: what + ' ' + hair, em: down ? 'proud, then grief, cold and pain' : 'grief, cold and pain, then proud', then: down ? SUNK : PROUD, inside: 0, deep: -1e9 });
@@ -842,11 +846,20 @@ try {
     e.model.group.traverse((o) => {
       if (!o.isMesh || !o.geometry) return;
       for (let q = o; q; q = q.parent) if (q.visible === false) return;
-      const part = tag || only ? (() => { let q = o.parent; while (q && !q.name) q = q.parent; return q ? q.name : '?'; })() : null;
-      if (only && !only(part)) return;
+      // (the part a mesh hangs on - or, one skin over all her bones, the bone a triangle's first corner follows most: 'head',
+      // 'elbowL', ..., 'hinge_' and its name for one that swings: hair, a sash, a cape)
+      let part = null, partOf = null;
+      if (tag || only) {
+        if (o.isSkinnedMesh) {
+          const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, hangs = new Set(e.model.chains.list.flatMap((c) => c.bones));
+          const nm = o.skeleton.bones.map((q) => (hangs.has(q) ? 'hinge_' : '') + (q.name || '?'));
+          partOf = (i) => { let k = 0; for (let j = 1; j < 4; j++) if (sw.getComponent(i, j) > sw.getComponent(i, k)) k = j; return nm[si.getComponent(i, k)]; };
+        } else { let q = o.parent; while (q && !q.name) q = q.parent; part = q ? q.name : '?'; if (only && !only(part)) return; }
+      }
       const pa = o.geometry.attributes.position, ix = o.geometry.index, nt = ix ? ix.count / 3 : pa.count / 3, L = [];
-      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); D._toLocal(dev, V, W2); L.push([W2.x, W2.y, W2.z]); }
+      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i); if (o.isSkinnedMesh) o.applyBoneTransform(i, V); V.applyMatrix4(o.matrixWorld); D._toLocal(dev, V, W2); L.push([W2.x, W2.y, W2.z]); }
       for (let t = 0; t < nt; t++) {
+        if (partOf) { part = partOf(ix ? ix.getX(t * 3) : t * 3); if (only && !only(part)) continue; }
         const tri = [L[ix ? ix.getX(t * 3) : t * 3], L[ix ? ix.getX(t * 3 + 1) : t * 3 + 1], L[ix ? ix.getX(t * 3 + 2) : t * 3 + 2]];
         if (Math.max(tri[0][1], tri[1][1], tri[2][1]) < y0 || Math.min(tri[0][1], tri[1][1], tri[2][1]) > y1) continue;
         if (keep && !keep(tri)) continue;

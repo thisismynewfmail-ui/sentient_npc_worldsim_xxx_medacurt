@@ -707,15 +707,42 @@ function coTri(Bd, P, i0, i1, i2, mask) {
     Bd.cnt[b]++;
   }
 }
-// her live model's every mesh, triangle by triangle, in the device's frame (a fit's scan: module state, no closure made)
+// her live model's every mesh that is drawn, triangle by triangle, in the device's frame (a fit's scan: module state, no
+// closure made). Her skin is one mesh over all her bones (folk/model.js): its corners lie as she was made, arms hanging, and
+// are taken here to where the bones hold them now - what the renderer does for the picture, with the bones of this moment
 let CO_SD = null, CO_SDEV = null, CO_SBD = null;
+let CO_BM = new Float64Array(12 * 96);                                // each bone's way from there to here (the upper three rows)
+const CO_M4 = new THREE.Matrix4();
+function coBones(o) {
+  const L = o.skeleton.bones, V = o.skeleton.boneInverses;
+  if (CO_BM.length < L.length * 12) CO_BM = new Float64Array(L.length * 12 + 96);
+  for (let k = 0; k < L.length; k++) {
+    const e = CO_M4.multiplyMatrices(L[k].matrixWorld, V[k]).multiply(o.bindMatrix).elements;
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) CO_BM[k * 12 + c * 3 + r] = e[c * 4 + r];
+  }
+}
+function coSkin(o, i, v) {                                              // (its corner i into v, in the world)
+  const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, { x, y, z } = v, B = CO_BM;
+  let X = 0, Y = 0, Z = 0;
+  for (let q = 0; q < 4; q++) {
+    const w = sw.getComponent(i, q);
+    if (!w) continue;
+    const k = si.getComponent(i, q) * 12;
+    X += w * (B[k] * x + B[k + 3] * y + B[k + 6] * z + B[k + 9]);
+    Y += w * (B[k + 1] * x + B[k + 4] * y + B[k + 7] * z + B[k + 10]);
+    Z += w * (B[k + 2] * x + B[k + 5] * y + B[k + 8] * z + B[k + 11]);
+  }
+  v.set(X, Y, Z);
+}
 function coScanMesh(o) {
-  if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
-  const pa = o.geometry.attributes.position, n = pa.count, ix = o.geometry.index;
+  if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes.position) return;
+  const pa = o.geometry.attributes.position, n = pa.count, ix = o.geometry.index, skin = o.isSkinnedMesh === true;
   if (CO_VB.length < n * 3) CO_VB = new Float32Array(n * 3 + 3072);
   const P = CO_VB, D = CO_SD, dev = CO_SDEV;
+  if (skin) coBones(o);
   for (let i = 0; i < n; i++) {
-    CO_Q.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld);
+    CO_Q.fromBufferAttribute(pa, i);
+    if (skin) coSkin(o, i, CO_Q); else CO_Q.applyMatrix4(o.matrixWorld);
     D._toLocal(dev, CO_Q, CO_Q);
     P[i * 3] = CO_Q.x; P[i * 3 + 1] = CO_Q.y; P[i * 3 + 2] = CO_Q.z;
   }
