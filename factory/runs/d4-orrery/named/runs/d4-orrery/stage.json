@@ -8,7 +8,7 @@
    "device": "orrery",
    "notes": true,
    "rounds": 4,
-   "extra": "READ FIRST: design/dark.md, plan/cloud/continue_message.txt, runs/d4-orrery/from_coordinator.md, everything in runs/d4-orrery/from_main/ and LESSONS 110 to the end in runs/devkit/LESSONS.md (all under /tmp/claude-0/s/700943689241/scratchpad/factory). The branch owner merges the newest factory-next into fp/d4-orrery before anything else (signed; block numbers moved). Too dark is no finding any more, but the NEVER list of dark.md section 2 stands in full; this machine keeps its occupants alive and unharmed for good (vital floor). The owner's factory demand, the in and out points for the racks and the blocks that are no longer drawn are part of the brief. You work on a helper machine of the build farm: plan/cloud/REMOTE.md says how it keeps in step."
+   "extra": "READ FIRST: design/dark.md (section 4: one check, one repair, done - you are the last to look at it), plan/cloud/continue_message.txt, runs/d4-orrery/last_steps.md, runs/d4-orrery/from_coordinator.md and coordinator_look.md in runs/d4-orrery/from_main/ (all under /tmp/claude-0/s/700943689241/scratchpad/factory). The only open bug is recall() carrying an earlier session's measure into the next; 433fe086 and the merge ade2dc21 already repair it as far as the stopped agent got: check that, do not start over. Merge the newest factory-next (3076f61c or later; block number conflict: take factory-next's number, plan/tools/resolve_kind.py) with a signed commit. The stopped agent's last suite run (runs/d4-orrery/suites_dec23.txt) had reds in test_hollow_kind (one seed), background, words, ground, minds2, chores and people: after the merge run them again side by side through hrun, and for each that is still red say with evidence whether factory-next alone has the same red; one that comes from this package is repaired. Confirm the boundary cure with a check: after a clamp, every stop, ease and session end brings the bowl home. Render the device sheet once more on the merged branch without the block, side views included (demo/look/sketch.py), READ the pictures, and name their paths in report.md. The NEVER list of dark.md section 2 stands in full; this machine keeps its occupants alive (vital floor)."
   }
  },
  "id": "d4-orrery",
@@ -42,5 +42,5 @@
  "branch": "fp/d4-orrery",
  "head": "2f6c5170ac8dbd973616638978f29ee74a6b1e24",
  "uncommitted": 0,
- "as_of": "2026-12-25T00:00Z"
+ "as_of": "2026-12-25T00:01Z"
 }
