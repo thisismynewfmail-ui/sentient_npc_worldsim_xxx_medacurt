@@ -9,12 +9,16 @@ draws it, docs/generation4.md "The horizon" tells of both).
     GET /api/far/town?id            a town's outline, likewise
 
 Tiles and outlines are made by the processes that make the chunks, and only while no chunk is waited for: the ground under one's feet
-comes first.  Nothing of it is saved; a hidden town is not told of before it has been found.
+comes first.  What has been made is put by (persist/larder.py, the save's folder ``horizon``), so it is there at once after the next start; a hidden
+town is not told of before it has been found.
 """
+import os
+import pickle
 import threading
 from collections import OrderedDict
 
 from ..core import errors
+from ..persist.larder import Larder
 from ..world import farview, gen as G
 
 KEEP = 420                      # tiles and outlines kept
@@ -31,8 +35,16 @@ class FarLand:
         self.lock = threading.Lock()
         self.done = OrderedDict()             # key -> bytes
         self.wanted = OrderedDict()           # key -> what to make it from
-        self.making = set()
+        self.making = {}                      # key -> (its name, what it is made from, its seal)
         self.failed = {}
+        self.looked = set()                   # what has been looked for among the pieces put by
+        try:
+            # (how many of a town's people are about has no part in what it looks like, and is not the same at the next start)
+            towns = [{k: v for k, v in t.items() if k != "sim_npcs"} for t in session.world.towns]
+            self.kept = Larder(os.path.join(session.dir, "horizon"), [session.seed, session.wm.to_features(), towns])
+        except Exception:
+            errors.report("the horizon's larder")
+            self.kept = None
 
     # ------------------------------------------------------------------ what the world is like as a whole
     def _version(self, t):
@@ -63,6 +75,13 @@ class FarLand:
             if v is not None:
                 self.done.move_to_end(key)
                 return v
+            new = key not in self.looked
+            self.looked.add(key)
+        v = self.kept.get(self._name(key), args) if new and self.kept is not None else None
+        with self.lock:
+            if v is not None:
+                self._have(key, v)
+                return v
             if key not in self.making:
                 self.wanted[key] = args
                 self.wanted.move_to_end(key)
@@ -71,6 +90,15 @@ class FarLand:
         self.pump()
         return None
 
+    @staticmethod
+    def _name(key):
+        return "town-%s" % key[1] if key[0] == "town" else "-".join(map(str, key))
+
+    def _have(self, key, data):
+        self.done[key] = data
+        while len(self.done) > KEEP:
+            self.looked.discard(self.done.popitem(last=False)[0])       # (asked for again: it is put by)
+
     def pump(self):
         w = self.s.world
         while True:
@@ -78,7 +106,13 @@ class FarLand:
                 if not self.wanted or len(self.making) >= AT_ONCE or len(w.pending) > QUIET or w.pool is None:
                     return
                 key, args = self.wanted.popitem(last=True)          # (what was asked for last is what is being looked at)
-                self.making.add(key)
+                seal = None
+                try:
+                    args = pickle.loads(pickle.dumps(args))         # (as it is now: the world goes on, and what is made is to be what the seal says)
+                    seal = self.kept.seal(args) if self.kept is not None else None
+                except Exception:
+                    pass
+                self.making[key] = (self._name(key), args, seal)
             try:
                 if w.pool_kind == "process":
                     fut = w.pool.submit(G.worker_far, *args)
@@ -86,7 +120,7 @@ class FarLand:
                     fut = w.pool.submit(self._here, args)
             except Exception:
                 with self.lock:
-                    self.making.discard(key)
+                    self.making.pop(key, None)
                 return
             fut.add_done_callback(lambda f, k=key: self._made(k, f))
 
@@ -106,12 +140,16 @@ class FarLand:
             data = b""
             if self.s.world.pool is not None and not fut.cancelled():
                 errors.report("the horizon: %s" % (key,))
+        name, args, seal = self.making.get(key, (None, None, None))
+        if data and seal:
+            try:
+                self.kept.put(name, args, data, seal)
+            except Exception:
+                errors.report("the horizon's larder")
         with self.lock:
-            self.making.discard(key)
+            self.making.pop(key, None)
             if data:
-                self.done[key] = data
-                while len(self.done) > KEEP:
-                    self.done.popitem(last=False)
+                self._have(key, data)
             else:
                 self.failed[key] = self.failed.get(key, 0) + 1
         self.pump()

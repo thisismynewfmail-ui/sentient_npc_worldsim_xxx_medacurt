@@ -158,6 +158,7 @@ class TownRegistry:
         self.build_log = []      # recent decisions, for the debug panel
         self.dormant = set()     # the largest worlds: towns not surveyed yet (no buildings known, nobody living there yet)
         self.waking = {}         # tid -> future of the town's survey (a worker process)
+        self.drafting = {}       # tid -> what it means to build, being drawn: a draft a step (_draft)
         self.wake_pool = None
         self.planning = {}           # town id -> the plan being drawn up for it in a worker process (planned)
         self.ahead = TURNS.start(0.85)
@@ -266,6 +267,11 @@ class TownRegistry:
 
     # ------------------------------------------------------------------ persistence
     def save(self):
+        for _ in self.save_steps():
+            pass
+
+    def save_steps(self):
+        """What is known of the towns, written down a few of them at a time (Session._autosave)."""
         if self.aest:
             writer.write_json(os.path.join(self.dir, "aesthetics.json"), self.aest.to_json())
         writer.write_json(os.path.join(self.dir, "buildmind.json"), {"planner": self.planner.to_json(),
@@ -274,7 +280,10 @@ class TownRegistry:
                                                                     "repertoire": self.repertoire,
                                                                     "sites": {tid: n.to_json() for tid, n in self.__dict__.get("sites", {}).items()},
                                                                     "log": self.build_log[-40:]})
-        for tid, lst in self.buildings.items():
+        yield
+        for k, (tid, lst) in enumerate(list(self.buildings.items())):
+            if k % 3 == 2:
+                yield
             if tid in self.dormant:
                 if tid in self._dormant_saved:
                     continue                      # (asleep: nothing about it changes until it wakes)
@@ -716,6 +725,8 @@ class TownRegistry:
     def step(self, dt):
         if self.dormant or self.waking:
             self._wake_step(dt)
+        if self.drafting:
+            self._draft(next(iter(self.drafting)))
         self.ahead += dt
         if self.ahead >= 1.0:
             self.ahead = 0.0
@@ -738,7 +749,7 @@ class TownRegistry:
             if self._gen3(t):
                 self._tech_step(t, st, gdt, pop)
             if not st["projects"] and st["dev"] >= 60 + 25 * st["level"] and self.schooled(t) and self.planned(t):
-                self._maybe_start_project(t, st)
+                self._maybe_start_project(t, st, not TURNS.few(dt))
             for proj in st.get("projects", []):
                 self._unstick_front(proj)
         for tid, st in self.state.items():
@@ -1056,7 +1067,7 @@ class TownRegistry:
         return out
 
     def _start_project3(self, t, st, choice, store, kind, lot, info, reason, kidx, f, homeless):
-        """Generation 3: the archetype the town needs on this lot, designed by its architects (ai/buildmind3.design3)."""
+        """Generation 3: the archetype the town needs on this lot, designed by its architects (ai/buildmind3.design3), a draft at a time."""
         from ..build.city3 import TownPlanner3, HOMES
         from ..build.structures import catalogue as CAT
         planner = TownPlanner3(dict(t, tech=self.tech_of(t)), self.s.seed)     # (what the town knows now)
@@ -1112,7 +1123,7 @@ class TownRegistry:
             spec["store_id"] = store or arch.store
         afford = sum(st["stock"].get(r_, 0) for r_ in ("wood", "stone", "goods", "ore", "cloth")) + st.get("treasury", 0) / 20.0
         reps = self.town_repertoires(t["id"])
-        spec, rep = BM3.design3(spec, self.rng, critic=self.aest, style=self.style_net(t), architect=self.architect(t),
+        spec, rep = yield from BM3.design3_steps(spec, self.rng, critic=self.aest, style=self.style_net(t), architect=self.architect(t),
                                 district=lot.get("district") or "residential", quarter=quarter, afford=afford, tries=6, alts=alts,
                                 repertoires=reps, tier_max=min(4, tier + 1), max_floors=2)
         return spec, rep, arch
@@ -1128,7 +1139,29 @@ class TownRegistry:
                                                and idx[nid].get("age", 0) >= 16)
         return missing, have, max(1, len(people)), homeless
 
-    def _maybe_start_project(self, t, st):
+    def _maybe_start_project(self, t, st, at_once=True):
+        """Does the town begin to build something?  (at_once false: its architects take a draft a step, _draft.)"""
+        if t["id"] in self.drafting:
+            return
+        job = self._project_steps(t, st)
+        if at_once or not TURNS.SPREAD:
+            for _ in job:
+                pass
+            return
+        self.drafting[t["id"]] = job
+        self._draft(t["id"])
+
+    def _draft(self, tid):
+        """The next draft of what a town means to build."""
+        try:
+            next(self.drafting[tid])
+        except StopIteration:
+            self.drafting.pop(tid, None)
+        except Exception:
+            self.drafting.pop(tid, None)
+            errors.report("a town's new building", who=tid)
+
+    def _project_steps(self, t, st):
         if st["projects"] or st["dev"] < 60 + 25 * st["level"]:
             return
         lots = [e for e in self.buildings.get(t["id"], []) if e["status"] == "lot"]
@@ -1207,8 +1240,8 @@ class TownRegistry:
                     "variant": self.rng.randint(0, 99), "residents": 0, "stations": None, "name": "%s field" % crop.replace("_", " ").capitalize(), "gen": self.spec_gen(t), "district": lot.get("district"), "quarter": "farmland"}
             rep = []
         elif self._gen3(t):
-            res3 = self._start_project3(t, st, choice, store, kind, lot, info, reason, kidx, f, homeless)
-            if res3 is None:
+            res3 = yield from self._start_project3(t, st, choice, store, kind, lot, info, reason, kidx, f, homeless)
+            if res3 is None or st["projects"] or lot["status"] != "lot":          # (or something else came of the lot while they drew)
                 return
             spec, rep, arch3 = res3
             kind = spec["kind"]

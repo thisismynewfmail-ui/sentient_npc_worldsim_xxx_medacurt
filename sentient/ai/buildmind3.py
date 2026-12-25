@@ -148,9 +148,21 @@ def vote(repertoires, cand_spec, cand_bp):
 
 
 # ------------------------------------------------------------------------------------------------------------- design
-def design3(spec, rng, critic=None, style=None, architect=None, district="residential", quarter="residential", afford=1.0,
-            tries=7, alts=(), repertoires=(), tier_max=None, max_floors=None):
-    """Choose a generation-3 design for `spec` (an archetype spec).  Returns (spec, report).
+def design3(*args, **kw):
+    """Choose a generation-3 design for `spec` (an archetype spec), at once.  Returns (spec, report).  (design3_steps, to its end)"""
+    drafts = design3_steps(*args, **kw)
+    while True:
+        try:
+            next(drafts)
+        except StopIteration as e:
+            return e.value
+
+
+def design3_steps(spec, rng, critic=None, style=None, architect=None, district="residential", quarter="residential", afford=1.0,
+                  tries=7, alts=(), repertoires=(), tier_max=None, max_floors=None):
+    """The same, a draft at a time (each is a whole building drawn, some 25 ms: seven of them in one step of the game were a jolt for everybody in
+    the world).  What is to be drawn is settled at the start; whoever goes on with it later gets the same.
+
 
     max_floors: the most storeys the crew will raise (a town's own builders put up homes, shops and services of two
     storeys at most - the towers of a town are its plan's)."""
@@ -166,6 +178,7 @@ def design3(spec, rng, critic=None, style=None, architect=None, district="reside
                         spec.get("d", 9))
     pm = architect.predict(x)[0] if architect else {}
     ranked = sorted(pm.items(), key=lambda kv: -kv[1]) if pm else []
+    cands = []
     for k in range(max(1, tries)):
         cand = dict(spec)
         if k > 0:
@@ -200,6 +213,10 @@ def design3(spec, rng, critic=None, style=None, architect=None, district="reside
                 if not cand.get("floors"):
                     cand["floors"] = rng.randint(lo, max(lo, hi))
                 cand["floors"] = max(1, min(int(cand["floors"]), int(max_floors)))
+        cands.append(cand)
+    for k, cand in enumerate(cands):
+        if k:
+            yield k
         try:
             bp = plot_blueprint({"spec": cand, "rot": 0, "x0": 0, "z0": 0, "x1": cand["w"] - 1, "z1": cand["d"] - 1})
         except Exception:

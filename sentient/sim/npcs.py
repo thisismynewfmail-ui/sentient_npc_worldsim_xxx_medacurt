@@ -93,7 +93,8 @@ MAX_ACTIVE = 48
 b = B.bid
 
 STATION_PROF = {k: prof for k, label, prof, store, col, motif in B.STATION_DEFS}
-NEW_AT_ONCE = 5            # people brought into the world in one step, at most: the others in the next ones (_let_in)
+NEW_AT_ONCE = 2            # people brought into the world in one step, at most: the others in the next ones (_let_in)
+GONE_AT_ONCE = 2           # ... and let go in one, when one has walked away from them: each of them is written down
 PATH_BUDGET = 500          # path-search nodes expanded per game tick, shared by everyone planning a route
 SITU_BUDGET = 260          # ... and for looking over their surroundings (enclosure fills, see ai/situation.py)
 COLLAR_LEN = 4.2           # the NPC Collar's chain, collar ring to the player's hand (metres)
@@ -168,6 +169,9 @@ class NPCManager:
         self.convos = {}
         self.timer = 0.0
         self.coming = []             # those near enough to be there who are not yet, the nearest first (_let_in)
+        self.going = []              # those one has walked away from, who are still there
+        self.fetched = {}            # id -> (which writing of it, their record as it lies on the disk): read ahead of time (_fetch)
+        self.fetcher = None
         self.bg_timer = 0.0
         self.bg_cursor = 0
         self.bg_pool = None
@@ -526,6 +530,9 @@ class NPCManager:
             queued = writer.pending(self._path(nid))
             if queued is not None:
                 return json.loads(queued)
+            v, data = self.fetched.pop(nid, (None, None))
+            if data is not None and v == self.rec_v.get(nid, 0):
+                return json.loads(data)
             with open(self._path(nid), "r", encoding="utf-8") as f:
                 return json.load(f)
         except (OSError, ValueError):
@@ -535,7 +542,22 @@ class NPCManager:
         return sum(1 for s in self.index.values() if s["alive"])
 
     def save(self, full=False):
-        for n in list(self.active.values()):
+        for _ in self.save_steps():
+            pass
+
+    def save_near(self, pos, r=8.0):
+        """Those one may be dealing with this moment, written down as they are now (the end of an autosave)."""
+        near = sorted((math.dist(n.pos, pos), n.id) for n in self.active.values() if n.alive and math.dist(n.pos, pos) < r)
+        for _d, nid in near[:8]:
+            n = self.active[nid]
+            n.d["habits"] = self.brains[nid].to_json() if nid in self.brains else n.d.get("habits")
+            self._write(n.to_json())
+
+    def save_steps(self):
+        """Everybody who is about, and what is known of everybody, written down a little at a time (Session._autosave)."""
+        for k, n in enumerate(list(self.active.values()), 1):
+            if self.active.get(n.id) is not n:
+                continue                          # (gone meanwhile: written down as they went)
             n.d["habits"] = self.brains[n.id].to_json() if n.id in self.brains else n.d.get("habits")
             if n.alive:
                 self.sync_record(n)               # exact place, what they're doing, needs, wallet... in the index too
@@ -543,6 +565,8 @@ class NPCManager:
                 self.index[n.id]["corpse"] = dict(n.d["corpse"])
                 self._note_loose(n.id, n.d["corpse"].get("pos"))
             self._write(n.to_json())
+            if k % 4 == 0:
+                yield
         gen = getattr(self, "_pop_gen", None)
         if gen is not None:
             # a town being peopled is finished first: its records and the building claims are saved together
@@ -554,10 +578,25 @@ class NPCManager:
             self._pop_gen = None
             if getattr(self, "pop_q", None):
                 self.pop_q.pop(0)
-        idx = {"next_id": self.next_id, "index": self.index, "stats": self.stats}
+        yield
+        # (thousands of them: the index goes into its text a few hundred at a time)
+        parts, seen = [], set()
+        while True:
+            some = [nid for nid in self.index if nid not in seen] if seen else list(self.index)
+            if not some:
+                break
+            for k in range(0, len(some), 400):
+                piece = {nid: self.index[nid] for nid in some[k:k + 400] if nid in self.index}
+                if piece:
+                    parts.append(writer.dumps(piece)[1:-1])
+                yield
+            seen.update(some)
+        idx = {"next_id": self.next_id, "index": 0, "stats": self.stats}
         if getattr(self, "pop_q", None):
             idx["pop_q"] = list(self.pop_q)              # towns woken but not yet peopled (raised again after a reload)
-        writer.write_json(os.path.join(self.dir, "_index.json"), idx)
+        head = writer.dumps({"next_id": self.next_id})[:-1]
+        tail = writer.dumps({k: v for k, v in idx.items() if k not in ("next_id", "index")})[1:]
+        writer.write_bytes(os.path.join(self.dir, "_index.json"), '%s,"index":{%s},%s' % (head, ",".join(parts), tail))
 
     # ------------------------------------------------------------------ keeping records true to the living person
     def _loc_of(self, n):
@@ -712,6 +751,7 @@ class NPCManager:
         self.closed = True
         pool, self.bg_pool = self.bg_pool, None
         pools.retire(pool)                          # in the background; never blocks quitting
+        pools.retire(self.fetcher)
 
     # ================================================================== activation
     def active_chunk_centers(self):
@@ -831,7 +871,33 @@ class NPCManager:
         cand.sort()
         seen = set()
         self.coming = [nid for _, nid in cand if not (nid in seen or seen.add(nid))]
+        if few is not None:
+            self._fetch(self.coming[:24])
         self._let_in(few)
+
+    def _fetch(self, nids):
+        """Their records, read by a thread of its own before they are wanted: a disk may take its time, and a virus scanner more."""
+        if len(self.fetched) > 200:
+            self.fetched.clear()
+        todo = [(nid, self.rec_v.get(nid, 0), self._path(nid)) for nid in nids if nid not in self.active and self.fetched.get(nid, (-1,))[0] != self.rec_v.get(nid, 0)
+                and writer.pending(self._path(nid)) is None]
+        if not todo:
+            return
+        got = self.fetched
+
+        def read():
+            for nid, v, path in todo:
+                try:
+                    with open(path, "rb") as f:
+                        got[nid] = (v, f.read())
+                except OSError:
+                    pass
+        try:
+            if self.fetcher is None:
+                self.fetcher = cf.ThreadPoolExecutor(max_workers=1, thread_name_prefix="records")
+            self.fetcher.submit(read)
+        except RuntimeError:                                         # (the game is closing)
+            pass
 
     def _let_in(self, few=None):
         made = sum(1 for n in self.active.values() if n.d.get("android"))     # (the androids have a cap of their own)
@@ -866,9 +932,7 @@ class NPCManager:
         sm = self.index.get(nid)
         if sm is None or nid in self.active or (sm.get("state") == "capsule" and at is None):
             return None
-        d = self.load_record(nid)
-        if d is None:
-            return None
+        d = None                               # (their record: read when there is ground for them to stand on, not before)
         exact = at is None and bool(sm.get("pos_valid")) and bool(sm.get("pos"))
         pos = list(at) if at is not None else (list(sm["pos"]) if exact else self._spawn_pos(sm))
         if pos is None:
@@ -878,12 +942,22 @@ class NPCManager:
             # never anyone under 18 brought into the world in one of the Hollow's hives or within its pad (audit C1): her
             # last place, a caller's, her background life's - an old save, a hive grown round her while she was away -
             # gives way to the hive's gate spot (nothing resumed there: she was not lying or sitting at it)
-            alt = H.minor_place({"age": sm.get("age") if sm.get("age") is not None else d.get("age")}, pos)
+            age = sm.get("age")
+            if age is None:
+                d = self.load_record(nid)
+                if d is None:
+                    return None
+                age = d.get("age")
+            alt = H.minor_place({"age": age}, pos)
             if alt is not None:
                 pos, exact = list(alt), False
         cx, cz = int(pos[0]) >> 4, int(pos[2]) >> 4
         if self.s.world.get_chunk(cx, cz) is None:
             self.s.world.request(cx, cz)
+            return None
+        if d is None:
+            d = self.load_record(nid)
+        if d is None:
             return None
         # apply background changes recorded in the summary
         d["age"] = sm.get("age", d.get("age"))
@@ -1103,8 +1177,9 @@ class NPCManager:
         self.s.life.step(dt)
         if self.timer >= 1.0:
             self.timer = 0.0
-            self._activation_pass(NEW_AT_ONCE if TURNS.few(dt) else None)
+            self._activation_pass(0 if TURNS.few(dt) else None)       # (0: only who comes; into the world with them in the steps that follow)
             p = s.player
+            self.going = []
             for nid in list(self.active):
                 n = self.active[nid]
                 if n.d.get("party") and nid in p.party:
@@ -1131,7 +1206,10 @@ class NPCManager:
                             br.finish(self, interrupted=True)
                     continue
                 if math.hypot(n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]) > RELEASE_RADIUS:
-                    self.release(nid)
+                    if TURNS.few(dt):
+                        self.going.append(nid)
+                    else:
+                        self.release(nid)
             self.noises = [x for x in self.noises if now - x.t < 6.0]
             self.sync_t = getattr(self, "sync_t", 0) + 1
             if TURNS.few(dt):                     # every half minute the index follows the living (cheap): each at a second of their own
@@ -1146,8 +1224,14 @@ class NPCManager:
             if now - self.light_t > 5:
                 self.light_cache = {}
                 self.light_t = now
-        elif self.coming:
-            self._let_in(NEW_AT_ONCE)
+        elif self.coming or self.going:
+            if self.coming:
+                self._let_in(NEW_AT_ONCE)
+            for nid in self.going[:GONE_AT_ONCE]:
+                n = self.active.get(nid)
+                if n is not None and not (n.d.get("party") and nid in s.player.party) and math.hypot(n.pos[0] - s.player.pos[0], n.pos[2] - s.player.pos[2]) > RELEASE_RADIUS:
+                    self.release(nid)
+            del self.going[:GONE_AT_ONCE]
         try:
             self._minors_out(s.player)          # (audit C1(c): a young follower never stands in a hive - every tick)
         except Exception:
@@ -6650,7 +6734,9 @@ class NPCManager:
                 self.bg_pool = cf.ThreadPoolExecutor(max_workers=1)
                 self.bg_kind = "thread"
         try:
-            fut = self.bg_pool.submit(BG.simulate_town, job)
+            tr = getattr(self.s, "travel", None)
+            wanted = tr is not None and tr.job is not None                # (somebody is on the road and waits for it)
+            fut = self.bg_pool.submit(BG.simulate_town if wanted else BG.simulate_town_unhurried, job)
         except Exception as e:
             print("background submit failed", e)
             return False

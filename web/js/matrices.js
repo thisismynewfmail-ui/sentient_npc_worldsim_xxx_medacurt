@@ -90,3 +90,16 @@ export class Crowd extends THREE.Group {
     for (let i = 0; i < L.length; i++) L[i].updateMatrixWorld(moved);
   }
 }
+
+// ... and a group of machines, most of them out of sight at any moment (android/fixtures.js, android/plant/view.js): a hidden one is left as it is,
+// with everything in it, and worked out anew from the ground up when it is seen again.  (Thousands of cogs, rods and claws in a town's works
+// and shops - each of them had its place worked out sixty times a second behind a wall.)  Whoever wants to know where something in a hidden one is
+// asks for it (updateWorldMatrix).
+export class Backstage extends THREE.Group {
+  updateMatrixWorld(force) {
+    if (this.matrixAutoUpdate) this.updateMatrix();
+    if (this.matrixWorldNeedsUpdate || force) { if (this.parent === null) this.matrixWorld.copy(this.matrix); else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); this.matrixWorldNeedsUpdate = false; }
+    const at = this.was || (this.was = new THREE.Matrix4()), moved = force === true || !same(at.elements, this.matrixWorld.elements), L = this.children; if (moved) at.copy(this.matrixWorld);
+    for (let i = 0; i < L.length; i++) { const c = L[i]; if (c.visible) c.updateMatrixWorld(moved); else c.matrixWorldNeedsUpdate = true; }
+  }
+}

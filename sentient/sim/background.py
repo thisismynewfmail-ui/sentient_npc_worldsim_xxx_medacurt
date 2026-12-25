@@ -71,6 +71,13 @@ def _location(n, hour, rng):
     return "home" if rng.random() < 0.6 else "street"
 
 
+def simulate_town_unhurried(job):
+    """... when nobody is waiting for it (core/pools.py unhurried)."""
+    from ..core.pools import unhurried
+    with unhurried():
+        return simulate_town(job)
+
+
 def simulate_town(job):
     t_start = time.time()
     rng = random.Random(job["seed"])

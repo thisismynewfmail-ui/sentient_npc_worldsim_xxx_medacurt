@@ -276,7 +276,7 @@ def town_life():
 
 PAGE_JS = r"""
 import * as THREE from 'three';
-import { settle, settled, renew, Being, Crowd } from './matrices.mjs';
+import { settle, settled, renew, Being, Crowd, Backstage } from './matrices.mjs';
 const out = {}; let seed = 5; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, V = (k) => (R() - 0.5) * k;
 // ---- a tree of joints: every matrix as three.js has it
 const grow = (p, n) => { for (let i = 0; i < 1 + R() * 3; i++) { const o = R() < 0.2 ? new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()) : new THREE.Object3D(); o.position.set(V(9), V(9), V(9)); o.rotation.set(V(6), V(6), V(6)); if (R() < 0.3) o.scale.set(R() + 0.2, R() + 0.2, R() + 0.2); if (R() < 0.1) { o.updateMatrix(); o.matrixAutoUpdate = false; } p.add(o); if (n) grow(o, n - 1); } };
@@ -293,6 +293,9 @@ out.matrices = { worst, nodes };
   j.position.x = 2; b.done = false; settled(j); look();                                                  // (has settled itself: taken at its word)
   b.position.x = 5; look();                                                                              // stands somewhere else: worked out again
   c.position.x = 100; look(); look(); out.idle = at; void renew; void settle; }
+{ // (machines behind a wall: left alone, and right again in the frame they are seen in - whatever moved meanwhile, in them or under them)
+  const s = new THREE.Scene(), w = new Backstage(), m = new THREE.Group(), a = new THREE.Group(), b = new THREE.Object3D(); b.position.x = 1; b.updateMatrix(); b.matrixAutoUpdate = false; a.add(b); m.add(a); w.add(m); s.add(w); const at = [], look = () => { s.updateMatrixWorld(); at.push(b.matrixWorld.elements[12]); };
+  look(); m.visible = false; a.position.x = 10; m.position.x = 100; look(); w.position.x = 1000; look(); m.visible = true; look(); w.position.x = 0; look(); out.stage = at; }
 // ---- a chunk meshed again
 import fs from 'node:fs';
 const IN = JSON.parse(fs.readFileSync(process.argv[2])); let got = null; globalThis.self = { postMessage: (m) => { got = m; } };
@@ -304,6 +307,7 @@ for (let y = 20; y < 24; y++) for (let x = 2; x < 12; x++) ids[at(x, y, 6)] = IN
 const PASS = ['opaque', 'cutout', 'blend', 'kit', 'kitNear', 'kitBlend', 'kitLod', 'kitBeam'], mesh = (have) => { self.onmessage({ data: { type: 'mesh', key: '0,0', cx: 0, cz: 0, pad: PAD, ids: ids.slice(), meta: meta.slice(), tiles: {}, bio: new Uint8Array(W * W).fill(4), signs: null, bare: null, version: 1, have } }); return got; }, text = (d) => JSON.stringify(Object.keys(d).sort().map((k) => (d[k] && d[k].buffer ? Array.from(d[k]) : d[k])));
 const a = mesh(null); out.error = a.error || null;
 if (!a.error) {
+  out.reach = PASS.filter((k) => a[k]).every((k) => { const r = a[k].reach, p = a[k].pos, u = p instanceof Int16Array ? 1 / 16 : 1; for (let i = 0; i < p.length; i += 3) for (let q = 0; q < 3; q++) if (p[i + q] * u < r[q] + 0.4 || p[i + q] * u > r[q + 3] - 0.4) return false; return r[4] - r[1] < 40; });
   const first = PASS.filter((k) => a[k]), again = mesh(a.sum); out.first = first; out.nothing = [PASS.filter((k) => again[k]), Object.keys(again.same || {})];
   meta[at(5, 20, 6)] = 4; meta[at(5, 21, 6)] = 12; const part = mesh(a.sum), whole = mesh(null); out.sent = PASS.filter((k) => part[k]); out.kept = Object.keys(part.same || {});
   out.right = out.sent.every((k) => text(part[k]) === text(whole[k])) && out.kept.every((k) => a.sum[k] === whole.sum[k] && part.same[k] === whole[k].idx.length) && out.sent.length + out.kept.length === PASS.filter((k) => whole[k]).length;
@@ -337,16 +341,99 @@ def page():
             return
         check(o["matrices"]["worst"] < 1e-9, "every joint is where three.js has it (%d joints, off by %.1e at most)" % (o["matrices"]["nodes"], o["matrices"]["worst"]))
         check(o["idle"] == [0, 0, 1, 1, 7, 107, 107], "a body nobody sees is left alone, and right again when somebody does; one that is settled is, until it stands somewhere else (%s)" % o["idle"])
+        check(o["stage"] == [1, 1, 1, 1111, 111], "a machine out of sight is left alone, and right again as soon as it is seen (%s)" % o["stage"])
         check(o["error"] is None, "a chunk is meshed (%s)" % (o["error"] or "")[:300])
         if o["error"] is None:
+            check(o["reach"], "how far each part of it reaches: all of it is within, and not much else (cull.js)")
             check(len(o["first"]) >= 2 and not o["nothing"][0] and sorted(o["nothing"][1]) == sorted(o["first"]), "meshed again as it was: nothing is sent (%s)" % ", ".join(o["first"]))
             check(o["sent"] and o["kept"] and o["right"], "a door opened: only what it is part of is sent (%s; as they were: %s), and all of it is right" % (", ".join(o["sent"]), ", ".join(o["kept"])))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def _rank():
+    """(in a worker process) how it stands to the others: how nice it is, and whether it is of a session of its own"""
+    import os
+    return os.getpid(), (os.getpriority(os.PRIO_PROCESS, 0), os.getsid(0) == os.getpid()) if os.name != "nt" else None
+
+
+def workers():
+    """What is worked out in processes of its own while somebody plays (the land ahead, far-off towns) takes what time is left over."""
+    import concurrent.futures as cf
+    import multiprocessing
+    import os
+    from sentient.core import pools
+    with cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"), initializer=pools.watch_parent) as ex:
+        pid, how = ex.submit(_rank).result(60)
+    mine = os.getpriority(os.PRIO_PROCESS, 0) if os.name != "nt" else 0
+    check(pid != os.getpid() and (how is None or how[0] == min(19, mine + 5) and (how[1] or not sys.platform.startswith("linux"))),
+          "what works in the background stands a little behind the game and the browser (%s)" % ("nice %d, the game %d" % (how[0], mine) if how else "Windows"))
+
+
+def shore():
+    """Whoever swims looks for the nearest bank: the same one as by looking every column over, every time; and the answer is asked for anew when something changes."""
+    import math
+    import random
+    from types import SimpleNamespace as NS
+    from sentient.sim import wildlife as W
+    from sentient.world import blocks as B
+    from sentient.world.chunk import Chunk, H
+    rng = random.Random(3)
+    ids = {n: B.bid(n) for n in ("water", "stone", "grass", "campfire")}
+    chunks = {}
+    for cx in range(4):
+        for cz in range(4):
+            ch = chunks[(cx, cz)] = Chunk(cx, cz)
+            for x in range(16):
+                for z in range(16):
+                    # (a lake with a shore here and there, of every height, some of it afire)
+                    top = 60 + rng.choice((0, 1, 1, 2, 3)) if rng.random() < (0.02 if (cx + cz) % 3 else 0.0005) else 50
+                    for y in range(48, top + 1):
+                        ch.set(x, y, z, ids["campfire"] if y == top and rng.random() < 0.1 else ids["stone"])
+                    for y in range(top + 1, 61):
+                        ch.set(x, y, z, ids["water"])
+
+    def get(x, y, z):
+        c = chunks.get((x >> 4, z >> 4))
+        return 0 if y < 0 or y >= H else None if c is None else c.ids[(((x & 15) << 4) | (z & 15)) * H + y]
+    m = W.WildMind.__new__(W.WildMind)
+    m.s = NS(world=NS(chunks=chunks, get=get))
+
+    def plain(c, bad):
+        bx, by, bz = (int(math.floor(v)) for v in c.pos)
+        for up, far in ((1, 8), (1, 14), (2, 8)):
+            for r in range(1, far + 1):
+                for k in range(-r, r + 1):
+                    for x, z in ((bx + k, bz - r), (bx + k, bz + r), (bx - r, bz + k), (bx + r, bz + k)):
+                        if (x, z) not in bad:
+                            f = m._floor_near(x, by + 1, z, up, 2)
+                            if f is not None and get(x, f[1], z) not in W.WATERY:
+                                return [x + 0.5, float(f[1]), z + 0.5]
+        return None
+    n = same = none = 0
+    for _ in range(160):
+        c, bad = NS(pos=[rng.uniform(2, 62), rng.uniform(58, 62), rng.uniform(2, 62)]), []
+        for _again in range(3):
+            c.shore_bad = bad
+            a, b1, b2, b3 = plain(c, set(bad)), m._nearest_land(c, bad), m._land_from(c), m._land_from(c)
+            n += 1
+            same += a == b1 == b2 == b3
+            none += a is None
+            if a is None:
+                break
+            bad = bad + [(int(math.floor(a[0])), int(math.floor(a[2])))]
+    check(same == n and 5 < none < n - 50, "the nearest bank is the one that looking every column over finds (%d of %d; in %d there is none)" % (same, n, none))
+    c = next(c for c in (NS(pos=[rng.uniform(16, 48), 59.6, rng.uniform(16, 48)], shore_bad=None) for _ in range(4000)) if m._land_from(c) is None)
+    x, z = int(c.pos[0]) + 3, int(c.pos[2])
+    chunks[(x >> 4, z >> 4)].set(x & 15, 60, z & 15, ids["stone"])
+    got = m._land_from(c)
+    check(got is not None and got == plain(c, ()), "a stone laid beside one that has found none is found at the next step")
+
+
 def main():
     t0 = time.time()
+    workers()
+    shore()
     ways()
     senses()
     plans()

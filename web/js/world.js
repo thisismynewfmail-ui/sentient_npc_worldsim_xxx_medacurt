@@ -2,6 +2,7 @@
 // the chunk shader (day/night, seasons, biome colours, snow cover, wetness, cloud shadows, haze and fog) and voxel
 // raycasting.
 import * as THREE from 'three';
+import { setReach } from './cull.js';
 import { fetchChunk } from './net.js';
 import { T, collisionBoxes, visualBoxes, WORLD_H, sinkInto } from './shapes.js';
 import { hexToRgb } from './util.js';
@@ -838,7 +839,8 @@ export class World {
     const [ccx, ccz] = this.center;
     const R = this.viewDist + 1;
     // queue loads in a spiral order (nearest first)
-    if (this.loading.size < this.maxConcurrent) {
+    // (all of it here and nothing come or gone since it was looked through: nothing to look for)
+    const all = this.whole; if (this.loading.size < this.maxConcurrent && !(all && all[0] === ccx && all[1] === ccz && all[2] === R && all[3] === this.comings)) {
       const want = [];
       for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
         if (dx * dx + dz * dz > (R + 0.5) * (R + 0.5)) continue;
@@ -846,6 +848,7 @@ export class World {
         if (this.chunks.has(k) || this.loading.has(k)) continue;
         want.push([dx * dx + dz * dz, ccx + dx, ccz + dz]);
       }
+      this.whole = want.length || this.loading.size ? null : [ccx, ccz, R, this.comings];
       want.sort((a, b) => a[0] - b[0]);
       for (const [, cx, cz] of want) {
         if (this.loading.size >= this.maxConcurrent) break;
@@ -892,7 +895,7 @@ export class World {
     const off = 20;
     const k = this.key(rcx, rcz);
     let c = this.chunks.get(k);
-    if (!c) { c = new ClientChunk(rcx, rcz); this.chunks.set(k, c); }
+    if (!c) { c = new ClientChunk(rcx, rcz); this.chunks.set(k, c); this.comings = (this.comings || 0) + 1; }
     c.ids = new Uint16Array(buf.slice(off, off + VOL * 2));
     c.meta = new Uint8Array(buf.slice(off + VOL * 2, off + VOL * 3));
     try {
@@ -929,7 +932,7 @@ export class World {
     c.meshes = [];
     if (this.signs) this.signs.release(c);
     c.emit = null;
-    this.chunks.delete(k);
+    this.chunks.delete(k); this.comings = (this.comings || 0) + 1;
     this.emitVersion++;
     if (c.shown) { c.shown = false; this.shownVersion++; }
   }
@@ -1054,6 +1057,7 @@ export class World {
     c.emit = m.emit || null;
     this.emitVersion++;
     if (!c.shown) { c.shown = true; this.shownVersion++; }
+    else if (Math.abs(c.cx - this.center[0]) <= 1 && Math.abs(c.cz - this.center[1]) <= 1) this.reshaped = (this.reshaped || 0) + 1;      // (a door opened close by: entities.js)
     for (const mesh of c.meshes) if (!keep.has(mesh.userData.pass)) { this.group.remove(mesh); mesh.geometry.dispose(); }
     c.meshes = [];
     let faces = 0;
@@ -1072,9 +1076,7 @@ export class World {
       g.setAttribute('aTint', new THREE.BufferAttribute(d.tint, 4));
       g.setAttribute('aLight', new THREE.BufferAttribute(d.light, 4));
       g.setIndex(new THREE.BufferAttribute(d.idx, 1));
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(8 * u, (H / 2) * u, 8 * u), (H / 2 + 5) * u);
-      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, 0, 0), new THREE.Vector3(16 * u, H * u, 16 * u));
-      const mesh = new THREE.Mesh(g, this.materials[pass]);
+      const mesh = new THREE.Mesh(g, this.materials[pass]); setReach(mesh, d.reach, c.cx * 16, c.cz * 16, u);
       mesh.position.set(c.cx * 16, 0, c.cz * 16);
       mesh.scale.setScalar(1 / u);
       mesh.matrixAutoUpdate = false;

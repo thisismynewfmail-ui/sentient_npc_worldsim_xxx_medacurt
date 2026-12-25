@@ -40,7 +40,7 @@ export class FarLand {
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true;
     const sky = (env && env.skyU) || {}, u = {};
     for (const k of ['uDaylight', 'uMinLight', 'uFlash', 'uWet', 'uTime', 'uHaze', 'uFogNear', 'uFogFar', 'uFarEnd', 'uAltSnowY', 'uGroundFx', 'uTintOn', 'uWindowLit', 'uSunDir', 'uSunColor', 'uAmbColor', 'uFogColor', 'uFogSun', 'uHazeDir', 'uGrass',
-      'uLeaf', 'uSnowField', 'uSnowWin', 'uCloudOff', 'uCloudCell', 'uCloudCover', 'uCloudScale', 'uCloudEvo', 'uCloudBase', 'uCloudShadow']) u[k] = sh[k];
+      'uLeaf', 'uSnowField', 'uSnowWin', 'uCloudOff', 'uCloudCell', 'uCloudCover', 'uCloudScale', 'uCloudEvo', 'uCloudBase', 'uCloudShadow', 'uCloudMap', 'uCloudWin']) u[k] = sh[k];
     for (const k of ['uTop', 'uHorizon', 'uBottom', 'uSunGlow', 'uDuskCol', 'uDusk', 'uOvercast']) if (sky[k]) u[k] = sky[k];
     if (sky.uSunDir) u.uSkySun = sky.uSunDir;
     u.uMask = { value: t };
@@ -49,10 +49,10 @@ export class FarLand {
       land: [0, 1, 2].map((l) => mk(LAND_VERT, LAND_FRAG, l)), water: [0, 1].map((l) => mk(WATER_VERT, WATER_FRAG, l, { polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })),
       box: [0, 1].map((l) => mk(BOX_VERT, BOX_FRAG, l)), town: mk(BOX_VERT, BOX_FRAG, -1), sea: mk(WATER_VERT, WATER_FRAG, -1, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 8 }),
     };
-    // a box without its floor
-    const g = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), P = [], Nn = [], p = g.attributes.position, q = g.attributes.normal;
-    for (let i = 0; i < p.count; i++) if (q.getY(i) > -0.5) { P.push(p.getX(i) + 0.5, p.getY(i) + 0.5, p.getZ(i) + 0.5); Nn.push(q.getX(i), q.getY(i), q.getZ(i)); }
-    this.boxPos = new THREE.Float32BufferAttribute(P, 3); this.boxNor = new THREE.Float32BufferAttribute(Nn, 3); g.dispose();
+    // a box: its top, and of its four sides the two that can be turned this way.  Each corner of a side is there twice, on the one and on the one across from it, and
+    // the shader takes the side the eye is on (a hundred thousand boxes, and nobody ever sees the back of one).  (BoxGeometry's sides, four corners each: +x, -x, +y, -y, +z, -z)
+    const g = new THREE.BoxGeometry(1, 1, 1), p = g.attributes.position, q = g.attributes.normal, take = (a, sides, d) => new THREE.Float32BufferAttribute(sides.flatMap((s) => [0, 1, 2, 3].flatMap((c) => [a.getX(s * 4 + c) + d, a.getY(s * 4 + c) + d, a.getZ(s * 4 + c) + d])), 3);
+    this.boxPos = take(p, [0, 2, 4], 0.5); this.boxNor = take(q, [0, 2, 4], 0); this.boxBack = take(p, [1, 2, 5], 0.5); this.boxIdx = new THREE.Uint16BufferAttribute([0, 4, 8].flatMap((o) => [...g.index.array.slice(0, 6)].map((i) => i + o)), 1); g.dispose();
     scene.add(this.group);
     if (this.game.link) this.offs = [this.game.link.on('map_dirty', () => { this.checked = -1e9; })];
     this.load();
@@ -102,7 +102,7 @@ export class FarLand {
   }
   _boxes(q, mat, x, z, bioAt) {
     const b = boxes(q, this.pal, bioAt), geo = new THREE.InstancedBufferGeometry(); if (!b.n) return null;
-    geo.setAttribute('position', this.boxPos); geo.setAttribute('normal', this.boxNor);
+    geo.setAttribute('position', this.boxPos); geo.setAttribute('normal', this.boxNor); geo.setAttribute('aBack', this.boxBack); geo.setIndex(this.boxIdx);
     geo.setAttribute('iPos', new THREE.InstancedBufferAttribute(b.pos, 3)); geo.setAttribute('iDim', new THREE.InstancedBufferAttribute(b.dim, 3));
     geo.setAttribute('iTop', new THREE.InstancedBufferAttribute(b.top, 4, true)); geo.setAttribute('iSide', new THREE.InstancedBufferAttribute(b.side, 4, true)); geo.instanceCount = b.n;
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < b.n; i++) { x0 = Math.min(x0, b.pos[i * 3]); x1 = Math.max(x1, b.pos[i * 3] + b.dim[i * 3]); z0 = Math.min(z0, b.pos[i * 3 + 2]); z1 = Math.max(z1, b.pos[i * 3 + 2] + b.dim[i * 3 + 2]); }
