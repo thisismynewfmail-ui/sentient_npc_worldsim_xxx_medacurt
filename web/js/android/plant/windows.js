@@ -11,6 +11,7 @@ import { later, partLater } from '../icons.js';
 import { figure } from '../works.js';
 import { pips, Q_NAME, Q_COL, SLOT_NAME } from '../panel.js';
 import { uiConfirm } from '../../dialog.js';
+import { itemIcon } from '../../sprites.js';
 
 const pic = (app, w = 104, t = 150) => later(w, t, () => figure(app, w, t));
 const part = (look, cls = '', dark = false) => (look ? partLater(look, null, 96, !dark, 'wk-ic' + (cls ? ' ' + cls : '')) : h('div', { class: 'wk-ic ' + cls }));
@@ -147,16 +148,21 @@ export class IntakeWindow {
 
 // ================================================================================================ the shop
 export class StoreWindow {
-  constructor(game, m) { this.game = game; this.kind = 'plant_store'; this.m = m; this.tab = 'units'; this.fs = ''; this.el = panel(m.name + ' \u00b7 The Shop', { cls: 'plant-win store works-win', style: { width: '1080px' }, icon: 'shop' }); this.head = h('div', { class: 'wk-head' }); this.tabs = h('div', { class: 'tabs' }); this.box = h('div', { class: 'wk-box' }); this.el.body.append(this.head, this.tabs, this.box); this.render(); }
+  constructor(game, m) { this.game = game; this.kind = 'plant_store'; this.m = m; this.tab = m.wares ? 'wares' : 'units'; this.fs = ''; this.el = panel(m.name + ' \u00b7 The Shop', { cls: 'plant-win store works-win', style: { width: '1080px' }, icon: 'shop' }); this.head = h('div', { class: 'wk-head' }); this.tabs = h('div', { class: 'tabs' }); this.box = h('div', { class: 'wk-box' }); this.el.body.append(this.head, this.tabs, this.box); this.render(); }
   dispose() { if (!this.gone) this.game.link.send({ t: 'plant_close' }); }
   refresh(m) { this.m = m; this.render(); }
   buy(what, o) { this.game.link.send(Object.assign({ t: 'store_buy', what }, o)); if (this.game.audio) this.game.audio.click(); }
   can(v) { return this.game.creative || (this.m.wallet || 0) >= v; }
   btn(v, f, t = '') { return h('button', { class: 'btn small primary', disabled: !this.can(v), onclick: (e) => { e.stopPropagation(); f(); } }, icon('coin'), (t ? t + ' \u00b7 ' : '') + fmtMoney(v)); }
   render() {
-    const m = this.m, n = (k) => (m[k] || []).length, T = [['units', 'Second-hand', 'figure', n('units')], ['heads', 'Heads', 'warn', n('heads') + n('racked')], ['parts', 'Limbs and bodies', 'gear', n('parts')], ['cubes', 'Cubes', 'crate', n('cubes')], ['metal', 'Metal', 'crate', n('metal')], ['lost', 'Out of pockets', 'hand', n('lost')]];
+    const m = this.m, n = (k) => (m[k] || []).length, T = [...(m.wares ? [['wares', 'Made here', 'gear', m.wares.reduce((a, r) => a + r.n, 0)]] : []), ['units', 'Second-hand', 'figure', n('units')], ...(m.wares && !n('heads') && !n('racked') ? [] : [['heads', 'Heads', 'warn', n('heads') + n('racked')]]), ['parts', 'Limbs and bodies', 'gear', n('parts')], ...(m.wares ? [] : [['cubes', 'Cubes', 'crate', n('cubes')]]), ['metal', 'Metal', 'crate', n('metal')], ['lost', 'Out of pockets', 'hand', n('lost')]];
     clear(this.head).append(h('span', { class: 'muted' }, 'Everything here was somebody\u2019s, or somebody. No returns.'), h('span', { class: 'right wk-purse' }, icon('coin'), fmtMoney(m.wallet || 0))); clear(this.tabs).append(...T.map(([k, l, i, c]) => h('div', { class: 'tab' + (this.tab === k ? ' active' : ''), onclick: () => { this.tab = k; this.render(); } }, icon(i), l, h('em', { class: 'pl-n' }, String(c)))));
     const top = this.list ? this.list.scrollTop : 0; this.list = null; clear(this.box); this['_' + this.tab](); if (this.list) this.list.scrollTop = top;
+  }
+  // what a great works makes of people, other than cubes and metal (stations2.py WARES): one shelf for each sort
+  _wares() {
+    const L = this.m.wares || []; this.list = h('div', { class: 'wk-cards pl-wares scroll' }, L.map((r) => h('div', { class: 'wk-card' + (r.n ? '' : ' dead') }, h('div', { class: 'pl-ware', style: { backgroundImage: `url(${itemIcon({ k: r.it, n: 1, col: r.key === 'face' ? '#d8a884' : '#a8b0b6', col2: '#3a1a1a', q: 1 })})` } }), h('b', {}, r.name + (r.lot > 1 ? ` \u00d7${r.lot}` : '')), h('p', { class: 'wk-story' }, r.words), h('span', { class: 'pl-hist' }, r.n ? (r.who ? `The next one is ${r.who}.` : 'The next one is nobody they have written down.') : 'None left. There is somebody on the line for it.'), h('span', { class: 'muted' }, `${r.n} on the shelf \u00b7 ${r.made} made so far`), r.n ? this.btn(r.price, () => this.buy('ware', { k: r.key })) : null)));
+    this.box.append(h('p', { class: 'muted' }, 'Everything on these shelves came in through the door on the left.'), this.list);
   }
   none(t) { this.box.appendChild(h('div', { class: 'muted wk-none' }, t)); }
   _units() {

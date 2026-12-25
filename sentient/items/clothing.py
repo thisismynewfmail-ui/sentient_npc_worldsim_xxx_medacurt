@@ -997,6 +997,16 @@ ANDROID_CLOTHES = {
 }
 CLOTHES.update(ANDROID_CLOTHES)
 
+# What the great works of a metropolis make of people to be worn (sentient/sim/made.py says what each does).  Nobody is dressed in them by chance
+PALETTES["skins"] = ["#e6c8ae", "#d8a884", "#b98760", "#8a5c3e", "#5e3c2a", "#e8dccc"]
+PALETTES["shells"] = ["#c9beb0", "#a8b0b6", "#8a5a4a", "#5a6a72", "#d8c8a8", "#6a4a5a"]
+MADE_CLOTHES = {
+    "second_face": G("Second Face", "face", "u", ["secretive", "menacing"], cover=("face",), warmth=0.25, formality=0.6, shape={"kind": "face2"}, pal="skins", ctx="made"),
+    "carapace": G("Carapace", "jacket", "u", ["martial", "menacing"], cover=("chest", "abdomen", "back"), warmth=0.15, formality=0.4, shape={"kind": "carapace"}, pal="shells", icon="armor", ctx="made"),
+}
+CLOTHES.update(MADE_CLOTHES)
+MADE_CLOTHES["second_face"]["worth"], MADE_CLOTHES["carapace"]["worth"] = 120.0, 165.0
+
 # occupations to profession names used by stations/jobs
 OCC_ALIAS = {"barkeep": ["barkeep"], "cook": ["cook", "baker"], "laborer": ["miner", "builder", "mason", "lumberjack"]}
 
@@ -1046,6 +1056,7 @@ def value_of(inst):
     base = 3.0 + 6.0 * (lo + hi) / 2.0 + t["formal"] * 12.0
     if t["slot"] in ("jacket",):
         base *= 1.6
+    base = t.get("worth") or base
     return round(base * {1: 1.0, 2: 0.75, 3: 0.5, 4: 0.3, 5: 0.12}[int(inst.get("q", 1))], 2)
 
 

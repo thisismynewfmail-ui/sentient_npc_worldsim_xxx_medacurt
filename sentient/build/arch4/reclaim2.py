@@ -395,7 +395,7 @@ class Descent(Reclaim):
                 self.put(x, q, z, self.beam if (x + z) % 3 == 0 else self.plate)
         for q in range(y + 9, y + 13):
             self.put(CX, q, CZ, self.beam)
-        self.put(CX, y + 13, CZ, b("brazier") if False else KID["aerial"], K.meta(0, 0))
+        self.put(CX, y + 13, CZ, KID["aerial"], K.meta(0, 0))
         for x, z, f in ((x0 + 1, z0 + 1, N_), (x1 - 1, z0 + 1, N_), (x0 + 1, z1 - 1, S_), (x1 - 1, z1 - 1, S_)):
             self.put(x, y + 7, z, KID["vent_unit"], K.meta(f, 0))
         # inside: a desk for the whole house (its own cells are the plan's), and what is on the walls
@@ -470,10 +470,9 @@ class Descent(Reclaim):
             for x, z in ((s - 4, 7), (s - 4, 5), (s + 3, 5), (s + 3, 7)):
                 if not self.at(x, 1, z):
                     self.put(x, 1, z, KID["rope_post"], K.meta(0, va))
-        self.stuff([(2, 6, "limb_bin", E_), (2, 8, "limb_heap", E_), (43, 5, "android_rack", W_), (43, 8, "android_rack", W_), (20, 11, "limb_bin", N_), (32, 11, "limb_heap", N_)])
+        self.stuff([(2, 6, "limb_bin", E_), (2, 8, "limb_heap", E_), (43, 5, "body_stand", W_), (43, 8, "limb_heap", W_), (20, 11, "limb_bin", N_), (32, 11, "limb_heap", N_)])      # (no racks: nobody's head is kept here)
         self.kit(16, 7, 12, "tally_board", N_, v=0)
         self.kit(28, 7, 12, "tally_board", N_, v=0)
-        self.kit(40, 5, 12, "wall_clock", N_, v=va) if False else None
         self.sign(20, 3, 12, N_, "Bought by weight. Empty their pockets or we will.") if not self.at(20, 3, 12) else None
         self.sign(31, 7, 12, N_, "Do not wave to them.")
         # the lobby: chairs, numbers, a plant somebody waters
@@ -496,18 +495,25 @@ class Descent(Reclaim):
         bp.anchor("counter", 75, 1, 10, face=N_, stand=(75, 1, 11), customer=(75, 1, 9), block=ct)
         bp.room("android_store", 60, 3, 98, 12, 1, "public")
         self.stuff([(62, 3, "android_pod", S_), (65, 3, "android_pod", S_), (68, 3, "android_pod", S_), (84, 3, "android_pod", S_), (87, 3, "android_pod", S_), (60, 7, "limb_bin", E_), (60, 9, "limb_bin", E_), (64, 11, "limb_heap", N_), (66, 11, "limb_bin", N_),
-                    (80, 11, "limb_bin", N_), (82, 11, "limb_bin", N_), (84, 11, "limb_heap", N_), (64, 7, "body_stand", N_), (66, 7, "body_stand", N_), (82, 7, "body_stand", N_), (84, 7, "body_stand", N_), (98, 4, "android_rack", W_), (98, 6, "android_rack", W_),
-                    (98, 8, "android_rack", W_), (72, 5, "limb_bin", N_), (74, 5, "limb_bin", N_), (90, 6, "limb_bin", N_), (92, 6, "limb_bin", N_)])
+                    (80, 11, "limb_bin", N_), (82, 11, "limb_bin", N_), (84, 11, "limb_heap", N_), (64, 7, "body_stand", N_), (66, 7, "body_stand", N_), (82, 7, "body_stand", N_), (84, 7, "body_stand", N_), (98, 4, "limb_bin", W_), (98, 6, "limb_heap", W_),
+                    (72, 5, "limb_bin", N_), (74, 5, "limb_bin", N_), (90, 6, "limb_bin", N_), (92, 6, "limb_bin", N_)])
         for x, v in ((70, 0), (76, 2), (94, 1)):
             self.put(x, 1, 6, KID["hand_crate"], K.meta(N_, v))
         for x in (62, 79, 86, 94):
             self.kit(x, 3, 12, "limb_rail", N_, v=0)
-        self.kit(72, 4, 12, "price_board", N_, v=va)
-        self.kit(75, 4, 12, "price_board", N_, v=va)
+        self.kit(72, 4, 12, "tally_board", N_, v=0)
+        self.kit(75, 4, 12, "tally_board", N_, v=0)
         self.sign(92, 3, 12, N_, "As found. No questions. No returns. No crying on the merchandise.")
-        for x, z, k in ((88, 9, "relief"), (90, 9, "relief"), (92, 9, "gait_engine"), (95, 9, "throat_organ"), (87, 11, "quorum")):       # (what is made here, one of each set out to be looked at)
-            if k in KID and not self.at(x, 1, z):
+        # what is made here, one of each set out to be looked at.  (They work, all of them.  Nobody has said so.)
+        for x, z, k in ((92, 9, "gait_engine"), (95, 9, "throat_organ"), (88, 9, "quorum"), (84, 9, "grasp_rail"), (85, 9, "grasp_rail"), (86, 9, "grasp_rail")):
+            if not self.at(x, 1, z):
                 self.put(x, 1, z, KID[k], K.meta(N_, 0))
+        for i, x in enumerate((83, 89, 97)):
+            self.kit(x, 2, 12, "relief", N_, v=(1, 5, 9)[i])
+        if all(not self.at(97, q, 10) for q in range(1, 12)):
+            for q in range(2, 12):
+                self.put(97, q, 10, KID["sinew_hoist"], K.meta(0, 0))
+            self.sign(98, 2, 11, W_, "SINEW HOIST. Demonstration length. Let go BEFORE the ceiling.")
         lamp = KID["ceiling_light"]
         for x in (6, 14, 24, 30, 40, 50, 55, 64, 72, 80, 88, 95):
             for z in (5, 10):
@@ -623,8 +629,8 @@ class Descent(Reclaim):
     # ------------------------------------------------------------------ light: brown, and not enough of it
     def lights(self):
         for h, hi in ((F, -1), (G, 11), (MID, 23), (TOP, 35)):
-            for x in range(5, self.w - 3, 8):
-                for z in range(17, 72, 7):
+            for x in (*range(5, self.w - 3, 8), self.w - 4):
+                for z in (*range(17, 68, 7), 71):
                     if h == F and (x, z) not in self.pit or (x, z) in self.podc and h == MID:
                         continue
                     for q in (h + 4, h + 9):
@@ -636,6 +642,25 @@ class Descent(Reclaim):
                 x, z, q = int(math.floor(s["x"] + dx)), int(math.floor(s["z"] + dz)), int(s["h"]) + 3
                 if self.at(x, q + 1, z) == 0 and (x, q, z) not in self.solid:
                     self.put(x, q + 1, z, B.PLANT_LIGHT)
+        # the front is another matter: it is where the public comes.  Lamps on chains, low enough to read the back of a form by
+        va, chain = K.variant(self.E.cult, 2), b("chain")
+        for floor, step, zs in ((G, 6, (4, 8, 11)), (MID, 7, (5, 10)), (TOP, 7, (6, 10))):
+            for i, x in enumerate(range(4, self.w - 2, step)):
+                z = zs[i % len(zs)]
+                if (x, z) not in self.fl.get(floor, ()):
+                    continue
+                y = floor + 6
+                top = next((q for q in range(y, y + 9) if self.at(x, q, z)), None)
+                if top is None or top - y < 1 or not B.OPAQUE[self.at(x, top, z)]:
+                    continue
+                self.put(x, y, z, KID["pendant"], K.meta(0, va))
+                for q in range(y + 1, top):
+                    self.put(x, q, z, chain)
+        for floor in (G, MID, TOP):
+            for x in range(8, self.w - 4, 9):
+                for z, f in ((12, N_), (3, S_)):
+                    if (x, z) in self.fl.get(floor, ()) and self.solid_wall(x, floor + 4, z + (1 if f == N_ else -1)) and not any(self.at(x, floor + q, z) for q in (3, 4, 5)):
+                        self.kit(x, floor + 4, z, "sconce", f, v=va)
 
     # ------------------------------------------------------------------ what stands about
     def about(self):
@@ -768,8 +793,6 @@ class Descent(Reclaim):
             for x in range(70, 83):
                 self.put(x, 9 + (x - 69) // 5 - 1, z, self.beam)
         bp.phase = PH_FURNISH
-        for x in (72, 80):
-            self.put(x, 7, 78, KID["pendant"], K.meta(0, 0)) if False else None
         for x in range(73, 81):
             self.put(x, 1, 87, KID["rail_track"], K.meta(E_, 0)) if "rail_track" in KID and x not in (70, 82) else None
         # two gasometers, a row of stacks with fire on two of them, and heaps
@@ -810,6 +833,16 @@ class Descent(Reclaim):
         for x, z, k in ((66, 77, "part_heap"), (67, 78, "part_heap"), (66, 80, "hand_crate"), (85, 76, "crate"), (86, 76, "crate"), (86, 78, "part_heap"), (35, 77, "ore_tub"), (46, 76, "part_heap"), (47, 77, "part_heap"), (33, 85, "part_heap")):
             if not self.at(x, 1, z):
                 self.put(x, 1, z, KID[k], K.meta(0, 0))
+        got = []                                                                                    # a lamp wherever there is a corner somebody could be in, by night
+        for x in range(2, w - 1):
+            for z in range(75, d - 1):
+                if all(math.hypot(x - a, z - c) > 9.5 for a, c in got) and all(not self.at(x + a, q, z + c) for a in (-1, 0, 1) for c in (-1, 0, 1) for q in range(1, 7)):
+                    self.put(x, 1, z, KID["street_light"], K.meta(0, 0))
+                    got.append((x, z))
+        for x in (72, 80):                                                                          # (and under the roof of the shed)
+            y = next((q for q in range(6, 14) if self.at(x, q, 81)), None)
+            if y and all(not self.at(x, q, 81) for q in range(1, y)):
+                self.put(x, y - 1, 81, KID["ceiling_light"], K.meta(0, 0))
 
 
 assert E_ and W_ and TOP

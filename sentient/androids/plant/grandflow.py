@@ -12,6 +12,7 @@ Whoever came in as a stranger, and ended as one, is not kept in the books either
 import os
 
 from ...core import errors
+from ...items import clothing as CL
 from ...items import items as I
 from ...persist import writer
 from .. import LIMBS
@@ -270,10 +271,12 @@ class Grand(F.Plant):
             self.end(c, "sent out on a wagon, one of a stack, to be built into something")
             c.pop("aid", None)
         elif k == "crate" and c.get("it") in S2.WARES:
-            key = c["it"]
+            key, d = c["it"], {"of": (c.get("of") or [])[:3], "who": c.get("who"), "says": c.get("says"), "pin": c.get("pin")}
+            if self.wares.get(key, 0) >= 3 * S2.WARES[key][1] and self.m.plants.trade.deliver(self, key, d):
+                return                                                      # (the front has some: this one goes to a shop in the town)
             self.wares[key] = min(24, self.wares.get(key, 0) + int(c.get("n") or 1))
             L = self.names.setdefault(key, [])
-            L.append({"of": (c.get("of") or [])[:3], "who": c.get("who"), "says": c.get("says"), "pin": c.get("pin")})
+            L.append(d)
             del L[:-24]
         elif k == "ingot":
             self.stocked(c["item"], 1)
@@ -283,17 +286,29 @@ class Grand(F.Plant):
             if e is not None:
                 self.m.works.stash(e, P.item(c["part"]))
 
-    def made_item(self, key, n=None):
-        """What one gets for it over the counter: the item, and whose it was."""
+    def made_item(self, key, n=None, d=None):
+        """What one gets for it over the counter: the item, and whose it was (d: who that was, if it is not the next off the shelf)."""
         item, k, name = S2.WARES[key]
         L = self.names.get(key) or []
-        d = L.pop(0) if L else {}
-        kw = {q: d[q] for q in ("who", "says") if d.get(q)}
+        d = d if d is not None else L.pop(0) if L else {}
+        kw = {}
+        if d.get("who"):
+            kw["who"] = S2.names_of(d["who"])
+        if d.get("says"):
+            kw["says"] = d["says"] if isinstance(d["says"], str) else d["says"][0]
         if d.get("of"):
             kw["look"] = d["of"][0]
         if d.get("pin") is not None:
             kw["pin"] = d["pin"]
+        if item.startswith("cloth:"):
+            # (a face is the colour it was; so is a chest)
+            col = {"n": "#e6c8ae", "f": "#d8a884", "b": "#a8b0b6", "l": "#8a5a4a", "t": "#5a6a72", "o": "#5e3c2a"}.get(str(kw.get("look") or "")[:1])
+            it = CL.garment(item[6:], self.rng, 1, color=col if col and self.rng.random() < 0.6 else None)
+            it.update(kw)
+            return it
         it = I.make(item, n or k, **kw)
+        if key == "relief":
+            it["v"] = self.rng.randrange(12)                               # (how it was laid, and what it was glazed with: kit.py "pose")
         return it
 
     def patched(self):
@@ -480,11 +495,17 @@ class Grand(F.Plant):
         self.st["well"]["bath"] = rng.uniform(170.0, 210.0)
         for s in self.kin["boiler"]:
             s["fuel"] = rng.uniform(50.0, 90.0)
+        for s in self.kin["tank"]:
+            s["lv"] = rng.uniform(45.0, 85.0)
         for s in self.kin["choir"]:
             s["pipes"] = []
         self.stock = {"scrap_metal": rng.randint(60, 160), "wire": rng.randint(30, 80), "gear": rng.randint(20, 50), "servo_core": rng.randint(6, 16), "power_cell": rng.randint(6, 16), "coolant": rng.randint(8, 20), "iron_ingot": rng.randint(16, 40),
                       "steel_ingot": rng.randint(12, 30), "lens": rng.randint(4, 12), "persona_lattice": rng.randint(0, 2)}
         self.wares = {k: rng.randint(1, 3) * v[1] for k, v in S2.WARES.items()}
+        from .. import maker as MK
+        call = lambda: rng.choice(MK.NAMES[rng.choice(("nandroid", "basic", "fembot", "labor"))])                                        # noqa: E731
+        self.names = {k: [{"who": [call() for _ in range(8 if k == "quorum" else 7 if k == "organ" else rng.randint(1, 4) if k != "face" else 1)], "of": [rng.choice(("n1", "b2", "f0", "l1"))]}
+                          for _ in range(self.wares[k] // S2.WARES[k][1])] for k in S2.WARES}
         self.said = []
 
     # ------------------------------------------------------------------ books
@@ -502,6 +523,8 @@ class Grand(F.Plant):
             out["asks"] = 1
         elif k == "boiler":
             out["fuel"] = round(s.get("fuel", 60.0))
+        elif k == "tank":
+            out["lv"] = round(s.get("lv", 70.0))
         elif k in ("row", "facering", "rosette"):
             out["ck"] = round(s.get("ck", 0.0), 2)
         return out

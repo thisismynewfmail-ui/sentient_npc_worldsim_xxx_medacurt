@@ -456,6 +456,11 @@ class KitUse:
         elif base in ("reclaimer", "stamping_press", "work_arm") and on:
             self.say(c, self.pick(c, ("It wakes with its arms already moving.", "Somewhere under the floor a belt takes up the slack.", "It waits a moment, for something to be put in it."), base))
 
+    def v_made(self, c):
+        """Something that was somebody (sim/made.py)."""
+        self.s.made.use(self, c)
+    v_organ = v_quorum = v_rail = v_gait = v_relief = v_made
+
     def v_draw(self, c):
         """A curtain: drawn, or opened, the whole width and height of the window."""
         pair = c.d["pair"]

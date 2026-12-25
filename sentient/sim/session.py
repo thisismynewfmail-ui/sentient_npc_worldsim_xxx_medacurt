@@ -234,6 +234,10 @@ class Session:
         from ..androids.manager import AndroidManager
         self.androids = AndroidManager(self)
         self.subsystems.append(self.androids)
+        # what the great works make of people, wherever it has ended up: organs, fences with hands, a jar that knows where you are (see sim/made.py)
+        from .made import Made
+        self.made = Made(self)
+        self.subsystems.append(self.made)
         # work for hire, notices on the boards, bargains (see econ/hire.py)
         from ..econ.hire import Hire
         self.hire = Hire(self)
@@ -1094,6 +1098,8 @@ class Session:
             tile = self.breeders.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/breeder.py)
         if B.FURNITURE[bid] == "amount" and getattr(self, "androids", None) is not None:
             tile = self.androids.new_tile(bid, actor, meta)  # a machine a head goes in, a dock, a bin of parts (androids/manager.py)
+        if B.BLOCKS[bid].get("kit") in KIT.MADE and getattr(self, "made", None) is not None:
+            tile = self.made.new_tile(bid, actor, inst)      # whose it is, and who it was (sim/made.py)
         if B.SHAPE[bid] == "crop":
             meta = 0
         self._knock_out(x, y, z, cur, bid)
@@ -1772,7 +1778,10 @@ def block_drops(bid, meta, tile, tool, rng):
     if name == "scrap_heap":
         return [I.make("scrap_metal", 2 + rng.randint(0, 3))] + ([I.make("gear")] if rng.random() < 0.2 else [])
     if B.BLOCKS[bid].get("kit"):
-        return [I.piece(bid, (meta or 0) >> 2)]
+        it = I.piece(bid, (meta or 0) >> 2)
+        if tile and tile.get("type") == "made":
+            it.update({k: tile[k] for k in ("who", "says", "look", "pin") if tile.get(k)})        # (whoever it was goes with it: sim/made.py)
+        return [it]
     key = "b:" + name
     if I.get(key):
         return [I.make(key)]

@@ -61,6 +61,7 @@ from . import struck as STRUCK               # what a blow does to what someone 
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
 from ..hollow import route as HROUTE         # (where a hive and its pad lie: no one under 18 there, no one born there)
 from ..hollow import ADULT                   # (its minors' rules: audit C1)
+from . import made as MADE                       # (whoever goes about in somebody else's face)
 from ..androids import hooks as ANDROIDS      # the androids (sentient/androids/): made people, their heads, their parts
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
 from . import background as BG
@@ -2075,6 +2076,7 @@ class NPCManager:
         seen_by = []
         by_guard = False
         co = self.active.get(culprit) if culprit else None
+        hid = MADE.face_on(self.s.player) if culprit == self.s.player.id else None      # (in somebody else's face: it is the face they have seen)
         cloak = HOLLOW.cloak_of(co) if co is not None and co.d.get("species") == "hollow" else 0.0   # (a Stalker's cloak)
         for n in self.active.values():
             if n.id in (culprit, victim) or not n.alive or n.sleeping or n.body.unconscious:
@@ -2091,6 +2093,12 @@ class NPCManager:
             v *= 1.0 - cloak
             if v < 0.2 and not (math.dist(n.pos, pos) < 3.5 and P.raycast_visibility(self.s.world, eye, (pos[0], pos[1] + 1.2, pos[2])) > 0.2):
                 continue                           # behind them, round a corner or in the dark - unless it was right beside them                           # behind them, round a corner or in the dark: they didn't see it
+            if hid is not None and not MADE.knows(n, culprit):
+                n.mind.feel("fear", 0.35, None, "I saw a %s, and the face did not move" % crime, None, now)
+                n.mind.remember(now, "witness", "I saw somebody with %s face %s" % ("%s's" % hid["who"] if hid.get("who") else "a dead", SOCIETY.deed(self, crime, victim, n.id)), None, [round(v) for v in pos], -0.6, 0.75, tags=["crime", crime], about=victim)
+                if n.profession in ("guard", "soldier") and n.id in self.brains and not LAW.answer(self, n, culprit, crime, now):
+                    self.brains[n.id].switch(A.Fight(target=culprit), self)                  # (whoever it is, it is here now)
+                continue
             n.mind.feel("fear" if n.stats.get("courage", 0.5) < 0.5 else "anger", 0.3, culprit, "I saw a %s" % crime, None, now)
             n.mind.adjust(culprit, like=-0.2, trust=-0.3)
             SOCIETY.witnessed(self, n, crime, culprit, victim, pos, now)
@@ -2678,6 +2686,10 @@ class NPCManager:
         for x in list(guard.mind.intents.of("pursue")):
             if x.get("target") == tid:
                 guard.mind.intents.drop(x)             # (however many people told them of it, it is said once)
+        if tid == self.s.player.id and MADE.face_on(self.s.player) and not MADE.knows(guard, tid):
+            self.say(guard, "You there! ...No. I had you for somebody.")
+            guard.mind.feel("discomfort", 0.2, None, "the face looked at me, and it was the wrong face", None, self.now())
+            return
         if tid == self.s.player.id:
             p = self.s.player
             owed = round(getattr(p, "bounty", 0.0), 1)

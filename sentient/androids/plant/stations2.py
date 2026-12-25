@@ -21,15 +21,42 @@ from .stations import KIND, WORK, Work, _pick
 
 # what is made here, besides cubes and bars: key -> (the item it is, how many, what it is called on the crate)
 WARES = {
-    "face": ("second_face", 1, "Second Face"),
-    "carapace": ("carapace", 1, "Carapace"),
-    "organ": ("k_throat_organ", 1, "Throat Organ"),
-    "quorum": ("k_quorum", 1, "Quorum"),
-    "rail": ("k_grasp_rail", 4, "Grasping Rail"),
-    "sinew": ("k_sinew_hoist", 6, "Sinew Hoist"),
-    "gait": ("k_gait_engine", 1, "Gait Engine"),
-    "relief": ("k_relief", 4, "Relief"),
+    "face": ("cloth:second_face", 1, "Second Face"),
+    "carapace": ("cloth:carapace", 1, "Carapace"),
+    "organ": ("b:k_throat_organ", 1, "Throat Organ"),
+    "quorum": ("b:k_quorum", 1, "Quorum"),
+    "rail": ("b:k_grasp_rail", 4, "Grasping Rail"),
+    "sinew": ("b:k_sinew_hoist", 6, "Sinew Hoist"),
+    "gait": ("b:k_gait_engine", 1, "Gait Engine"),
+    "relief": ("b:k_relief", 1, "Relief"),
 }
+
+
+def names_of(W, most=3):
+    """["Ada", "Sable 94", ...] as one says it: "Ada", "Ada and Sable 94", "Ada, Sable 94 and five more"."""
+    W = [W] if isinstance(W, str) else [q for q in W or () if q]
+    if len(W) <= 1:
+        return W[0] if W else ""
+    if len(W) <= most:
+        return "%s and %s" % (", ".join(W[:-1]), W[-1])
+    k = len(W) - most + 1
+    return "%s and %s more" % (", ".join(W[:most - 1]), {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven"}.get(k, str(k)))
+
+
+# what it says on the card in the shop, and which of a town's own shops takes them off the wagon (fancy.py; what each does out there: sim/made.py)
+WARE_WORDS = {
+    "face": "Boiled, dried, painted and strapped. Worn over one's own: whoever sees you do something has seen them do it.",
+    "carapace": "The front of a chest, beaten to fit. It turns a blade as well as it ever did, which is a sore point.",
+    "organ": "Seven throats on one bellows. It plays when it is asked, and by itself when the hour turns.",
+    "quorum": "Eight minds in one jar. They know where everybody is, and take it in turns to say.",
+    "rail": "A length of fence, with hands. It learns yours. It does not let go of other people's.",
+    "sinew": "Rope, of a sort. It pulls. Take hold, and it will have you up the side of a house before you have thought better of it.",
+    "gait": "Four legs on one shaft, walking into a coil. Androids near it do not run down.",
+    "relief": "Somebody, under glaze. The eyes go after you. It says what it said last.",
+}
+SOLD = {"face": ("boutique", "clothier", "pawnshop", "barbershop"), "carapace": ("armory", "gunsmith", "smithy", "clothier"), "organ": ("music_hall", "carpentry", "museum", "market_hall"),
+        "quorum": ("museum", "exchange", "library", "apothecary"), "rail": ("builders_guild", "masonry", "smithy", "general_store"), "sinew": ("general_store", "builders_guild", "explorers_lodge", "machine_shop"),
+        "gait": ("machine_shop", "android_factory", "android_recycler", "factory"), "relief": ("jeweler", "glassworks", "boutique", "museum", "market_hall")}
 
 KIND2 = {
     "wheel": dict(label="The Roundabout", words="a wheel under the roof with hooks on it, that swings whoever arrives round to one of the lines", feel="It is quite like the fair. You were at a fair once, holding the coats."),
@@ -872,7 +899,14 @@ class Dynamo(Work):
 
 
 class Tank(Work):
+    """The Bleeders fill it; it is drawn off by the wagonload.  What stands in it is what they had in them, today."""
     voice = 0
+
+    def idle(self, p, s, dt):
+        lv = s["lv"] = max(6.0, s.get("lv", 70.0) * (1.0 - 0.0016 * dt))
+        if abs(lv - s.get("lv0", -9.0)) >= 3.0:
+            s["lv0"] = lv
+            p.tell("st", s["id"], p.view_st(s))
 
 
 class Packer(Work):

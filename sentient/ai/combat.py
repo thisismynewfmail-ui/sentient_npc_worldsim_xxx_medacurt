@@ -25,6 +25,8 @@ ARMOR = {
     # garment template -> {region: protection 0..1}
     "chainmail": {"chest": 0.55, "abdomen": 0.5, "back": 0.5, "upper_arms": 0.45},
     "helmet": {"head": 0.6},
+    "carapace": {"chest": 0.62, "abdomen": 0.5, "back": 0.4, "upper_arms": 0.22, "neck": 0.15},      # (androids/plant: it was somebody's, and it held for them too)
+    "second_face": {"head": 0.1},
     "leather_jacket": {"chest": 0.15, "abdomen": 0.12, "back": 0.15, "upper_arms": 0.12, "forearms": 0.12},
     "leather_vest": {"chest": 0.12, "back": 0.12, "abdomen": 0.1},
     "guard_tabard": {"chest": 0.08, "abdomen": 0.08},

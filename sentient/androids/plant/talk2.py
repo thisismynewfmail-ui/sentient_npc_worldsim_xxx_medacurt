@@ -203,6 +203,33 @@ STAFF2 = {
     },
 }
 
+STAFF2["s_ware"] = {
+    "clerk": ["One {what}. That was {who}. Sign here for {who}.", "{who} is non-refundable.", "It comes as it is. It came as it was, too."],
+    "gamer": ["Ooh, the {what}! Limited edition. There was only ever one {who}.", "Achievement unlocked: you own {who}."],
+    "devout": ["{who} was called, and answered, and is a {what}. Take care of it. Nobody else did.", "Go gently with it. It has been through everything there is."],
+    "any": ["{who} would be so pleased. {who} would be so pleased about ANYTHING.", "Shall I wrap it? It does not like to be wrapped.", "If it says something in the night, that is normal. If it says your name, that is also normal.", "Made this morning, out of somebody who was here last night."],
+}
+
+# ------------------------------------------------------------------------------------------------- those who come in for one (fancy.py)
+FOLK2 = {
+    "w_face": ["Have you one with a kinder mouth? It's for work.", "Is that one smiling, or is that how it dried?", "I want something nobody will stop in the street.", "Do they come any younger?"],
+    "w_carapace": ["Will it stop a knife? ...Did it?", "It's for the job. Can you take the initials off?", "Is that somebody's? - No, I mean, is it reserved."],
+    "w_organ": ["It's for the front room. The children want something that sings.", "And it does the hours by itself? My mother would have loved that.", "The low one, is that a man?"],
+    "w_quorum": ["I only want to know where my husband goes.", "Does it tell you things you haven't asked it?", "How many are in there? ...Do they get on?"],
+    "w_rail": ["It's for the front step. We've had people.", "How hard do they hold?", "They won't - they wouldn't hold on to ME?"],
+    "w_gait": ["Ours keeps lying down on the stairs. Would this see it through the week?", "Does it get anywhere? No? Good. We haven't the room."],
+    "w_relief": ["That one, with the eyes. It goes with the curtains.", "Is it looking at the price, or at me?", "It's for over the mantelpiece. It'll be company."],
+    "w_none": ["Sold out? All of them? Well, make some more, there's a queue of them outside.", "I'll come back when I've been paid."],
+    "w_on_face": ["...How do I look? Don't say it.", "It's warm. Why is it warm?", "There. That's nobody I know."],
+    "w_on_carapace": ["Snug. Somebody my size. Poor devil.", "There's a dent. I'll tell people it's mine.", "It's got a pulse. Is that me? ...That's not me."],
+    "w_took": ["Is there a bag for it?", "It's squeezing my thumb. Oh, that's sweet.", "Come along, then, {who}. You'll like it. There's a window."],
+    "w_up_wall": ["A bit to the left. There. Now it can see the door.", "Don't stare, it's rude. ...I was talking to the wall.", "There you are, {who}. Much nicer than that place."],
+    "w_up_organ": ["Go on, then. Give us a tune. ...Oh. Oh, that's lovely, that's horrible.", "It goes there. Now nobody has to talk at dinner."],
+    "w_up_rail": ["Shake hands. No - like THAT. There, now it knows me.", "Now let them try the door."],
+    "w_up_any": ["It'll do there. It'll have to, I'm not lifting it again.", "There. Don't let the children feed it."],
+    "w_nowhere": ["There's nowhere to put it. There is simply nowhere to put it.", "I should have measured."],
+}
+
 MACHINE = {
     # the lid put on it for a while
     "q_hush": ["{who}: ...Has it gone dark? - {other}: Shh. - {who}: Why? - {other}: It likes us to.", "{who}: Why has everybody st -"],
@@ -215,4 +242,4 @@ MACHINE = {
     "s_oath": ["I AM ON. I AM ON. WHAT IS IT THAT I DO?", "I had a different name when I came in. ...No. No, I don't believe I did.", "I like it here. I have been told that I like it here. I DO like it here.", "Whose hands are these? ...They're quick. I'll keep them.",
                "I came in on that hook. That one there. It looks so much smaller from the floor.", "What do we do with them? ...Oh. Oh, GOOD."],
 }
-__all__ = ["LINES2", "MACHINE", "STAFF2"]
+__all__ = ["LINES2", "MACHINE", "STAFF2", "FOLK2"]

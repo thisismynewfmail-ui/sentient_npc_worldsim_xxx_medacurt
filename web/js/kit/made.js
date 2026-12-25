@@ -1,8 +1,8 @@
 // What the great works of a metropolis make of people, besides bars and cubes (sentient/androids/plant/stations2.py WARES;  what each of them does:
 // sentient/sim/made.py).  None of them is a picture of somebody.  Whoever it was is still in there, and does the one thing that was left them.
 import { def, shade, rngOf } from './model.js';
-import { OWN, enam, lit, clear, pick, hand } from './stuff.js';
-import { eye, face } from './lines.js';
+import { OWN, enam, lit, clear, pick } from './stuff.js';
+import { eye } from './lines.js';
 
 const t = (tex, col, o) => [tex, col, o || {}], S = Math.sin, C = Math.cos;
 const SHELL = ['#e6d2c2', '#d8c0a8', '#c49a78', '#9a6a4c', '#6a4634', '#e8e0d4', '#b8c4cc', '#8a8f96'], MEAT = t('m_sinew', '#7a2f2a', { g: 0.5 }), WIRE = [enam('#b03030', 0.3), enam('#3050a0', 0.3), enam('#d0a830', 0.3)], GLAZE = t('m_glaze', '#0f0e12', { g: 1 });
@@ -27,9 +27,9 @@ def('throat_organ', (k) => {
 // ---- eight of them in one jar, round a table that is not there.  They know where everybody is.  They do not agree about anything else
 def('quorum', (k) => {
   const r = rngOf(33 + k.v * 7); k.prism(8, 0, 8, 6, 5, 2.4, 'cast', { n: 8 }); k.prism(8, 2.4, 8, 5.2, 5.2, 1, 'brass', { n: 12 }); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; k.rod([8 + S(a) * 4.8, 3, 8 + C(a) * 4.8], [8 + S(a) * 6.4, 0.5, 8 + C(a) * 6.4], 0.6, 'bone'); }
-  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.2, y = 5 + (i % 2) * 5.4, x = 8 + S(a) * 2.7, z = 8 + C(a) * 2.7, c = ['#c88a84', '#b87a78', '#d09a8a', '#a86a70'][i % 4];
+  for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.2, y = 5.6 + (i % 2) * 5.2, x = 8 + S(a) * 2.35, z = 8 + C(a) * 2.35, c = ['#c88a84', '#b87a78', '#d09a8a', '#a86a70'][i % 4];
     k.alive('drift', [x, y, z], () => { k.prism(x, y, z, 1.05, 1.55, 1.1, t('m_sinew', c, { g: 0.7 }), { n: 7, ghost: 1 }); k.prism(x, y + 1.1, z, 1.55, 0.8, 1.2, t('m_sinew', shade(c, 1.1), { g: 0.7 }), { n: 7, nobase: 1, ghost: 1 }); for (let q = 0; q < 3; q++) k.rod([x + S(q * 2) * 0.4, y, z + C(q * 2) * 0.4], [x + S(q * 2 + i) * 0.9, y - 2.4, z + C(q * 2 + i) * 0.9], 0.14, WIRE[q], { ao: 0 }); k.alive('flicker', [x, y + 1.2, z], () => k.box(x - 0.35, y + 0.8, z - 0.35, x + 0.35, y + 1.5, z + 0.35, lit(['#ffb04a', '#8ad0ff', '#b8ffb0', '#ff8a6a'][i % 4], 1), { ghost: 1 })); }); }
-  k.rod([8, 3.2, 8], [8, 17.4, 8], 0.5, 'copper'); for (let i = 0; i < 4; i++) k.prism(8, 4.6 + i * 3.2, 8, 0.9, 0.9, 0.5, 'brass', { n: 6, ghost: 1 }); k.prism(8, 3.4, 8, 4.7, 4.7, 14, clear('#a8d8c8'), { n: 12, open: 1, nobase: 1, ghost: 1 }); k.prism(8, 3.5, 8, 4.4, 4.4, 11.6, t('m_liquid', '#3a6a58', { g: 0.9, blend: 1 }), { n: 12, nobase: 1, ghost: 1 });
+  k.rod([8, 3.2, 8], [8, 17.4, 8], 0.5, 'copper'); for (let i = 0; i < 4; i++) k.prism(8, 4.6 + i * 3.2, 8, 0.9, 0.9, 0.5, 'brass', { n: 6, ghost: 1 }); k.prism(8, 3.4, 8, 4.7, 4.7, 14, clear('#bfe8dc'), { n: 12, open: 1, nobase: 1, ghost: 1 }); k.prism(8, 3.4, 8, 4.5, 4.5, 0.3, t('m_liquid', '#2a5a48', { g: 0.9 }), { n: 12, nobase: 1, ghost: 1 }); k.prism(8, 15.4, 8, 4.5, 4.5, 0.14, clear('#7ad0b0'), { n: 12, ghost: 1 }); k.prism(8, 3.7, 8, 1.1, 1.1, 0.5, lit('#7affd0', 0.9), { n: 8, nobase: 1, ghost: 1 }); for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.6, x = 8 + S(a) * 3.6, z = 8 + C(a) * 3.6; k.alive('bubble', [x, 4, z], () => k.box(x - 0.18, 4, z - 0.18, x + 0.18, 4.36, z + 0.18, clear('#d8fff0'), { ghost: 1 })); }
   k.prism(8, 17.4, 8, 5.2, 4.4, 1, 'brass', { n: 12 }); k.prism(8, 18.4, 8, 4.2, 1.4, 1.8, 'cast', { n: 8 }); k.alive('sweepY', [8, 20.2, 8], () => { k.prism(8, 20.2, 8, 0.8, 0.8, 1, 'steel', { n: 6 }); k.box(7.3, 20.6, 4.6, 8.7, 21.8, 8.4, 'brass'); eye(k, 8, 21.2, 4.5, 1.2, pick(['#8ad0ff', '#ffb04a', '#b8ffb0'], r), { bare: 1 }); });
   // eight little trumpets, one each, to say it through
   for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283 + 0.2; k.rod([8 + S(a) * 4.8, 17.8, 8 + C(a) * 4.8], [8 + S(a) * 6, 16.8, 8 + C(a) * 6], 0.36, 'copper'); k.rod([8 + S(a) * 6, 16.8, 8 + C(a) * 6], [8 + S(a) * 7, 16.9, 8 + C(a) * 7], 0.95, 'copper'); }
@@ -56,19 +56,47 @@ def('sinew_hoist', (k) => {
 // ---- two pairs of legs on one shaft, that were told once to walk, and have not been told anything since.  What they walk into is a coil
 function legs(k, on) {
   k.box(1.6, 0, 1.4, 14.4, 1.6, 14.6, 'cast'); for (const x of [1.4, 13.2]) { k.box(x, 1.6, 5.4, x + 1.4, 18.6, 10.6, 'bone'); k.roll('x', x - 0.2, x + 1.6, 18, 8, 2.4, 'chitin', { n: 10 }); } k.box(3, 1.6, 2, 13, 3, 14, 'metal'); for (let i = 0; i < 7; i++) k.roll('x', 3.2, 12.8, 3, 2.8 + i * 1.7, 0.6, 'steel', { n: 6 });
-  k.move('spinX', [8, 18, 8], () => k.roll('x', 2.8, 13.2, 18, 8, 0.9, 'steel', { n: 8 })); const r = rngOf(67 + k.v);
+  k.move('spinX', [8, 18, 8], () => { k.roll('x', 2.8, 13.2, 18, 8, 0.9, 'steel', { n: 8 }); k.box(7.4, 16.4, 7.2, 8.6, 19.6, 8.8, 'brass'); }); const r = rngOf(67 + k.v);
   for (let i = 0; i < 4; i++) { const x = 4.2 + i * 2.5, ph = i % 2 ? 1 : -1, c = pick(SHELL, r), m = enam(c, 0.6); k.move(i % 2 ? 'armX' : 'rockX', [x, 18, 8], () => { k.prism(x, 16.6, 8, 1.1, 1.2, 1.8, 'copper', { n: 7, ghost: 1 }); k.rod([x, 17, 8], [x, 11, 8 - ph * 2.6], 1.5, m); k.prism(x, 10, 8 - ph * 2.6, 0.9, 0.9, 1.6, 'steel', { n: 6 }); k.rod([x, 10.6, 8 - ph * 2.6], [x, 5, 8 + ph * 0.4], 1.15, enam(shade(c, 0.9), 0.6)); k.box(x - 0.75, 3.7, 8 + ph * 0.4 - 2.6, x + 0.75, 5, 8 + ph * 0.4 + 1, m); }); }
   // the coil over them, and what comes off it
   k.box(2.6, 20.6, 3.6, 13.4, 22, 12.4, 'chitin'); k.prism(8, 22, 8, 3.4, 3.4, 5.2, 'copper', { n: 10 }); for (let i = 0; i < 6; i++) k.prism(8, 22.4 + i * 0.8, 8, 3.55, 3.55, 0.34, i % 2 ? WIRE[0] : 'copper', { n: 10, nobase: 1, ghost: 1 }); k.prism(8, 27.2, 8, 2.2, 1, 1.6, 'bone', { n: 8 }); for (const [x, z, m] of [[4, 5, WIRE[1]], [12, 5, WIRE[0]], [11.6, 11, 'cable']]) hose(k, [[x, 20.8, z], [x * 1.08 - 0.6, 14, z], [x, 2, z + (z < 8 ? -2 : 2)]], 0.5, m); k.front(6.4, 20.8, 9.6, 21.8, 3.56, on ? lit('#8affc0', 1) : t('m_rough', '#1a2a22'), [0, 0, 6, 2]); if (on) k.alive('flicker', [8, 29, 8], () => k.box(7.6, 28.6, 7.6, 8.4, 30, 8.4, lit('#a8e0ff', 1), { ghost: 1 }));
 }
-def('gait_engine', (k) => legs(k, true)); def('gait_engine_off', (k) => legs(k, false));
+def('gait_engine', (k) => legs(k, k.on));
 
-// ---- somebody, rolled, and glazed, and hung.  It is very black, and very bright, and the eyes were left alone
+// ---- somebody, rolled, and glazed, and hung.  The slab has them to the hips; the eyes were left alone
+const LACQ = [['#1d1a24', '#4c4658', '#938aa8'], ['#26120f', '#66302a', '#b8705a'], ['#0e1d1b', '#2a5650', '#74ada2'], ['#a89e8e', '#ddd5c4', '#fffaf0']];
+const HOLLOW = t('m_rough', '#070607');
+// a face with nobody's opinion on it (its chin at y, its front at z): a brow, a ridge of a nose, the cheeks gone in, the lids half down
+function sleeper(k, x, y, z, m, hi, lamp, gape) {
+  k.box(x - 2.1, y + 2.4, z + 1, x + 2.1, y + 6.4, z + 3.4, m); k.box(x - 1.65, y + 6.4, z + 1.3, x + 1.65, y + 7.1, z + 3.2, m, { ghost: 1 }); k.box(x - 1.7, y + 1, z + 0.85, x + 1.7, y + 2.6, z + 3, m); k.box(x - 1.05, y - 0.1, z + 0.7, x + 1.05, y + 1.1, z + 2.6, m);
+  k.box(x - 1.95, y + 4.5, z + 0.35, x + 1.95, y + 5.05, z + 1.1, hi, { ghost: 1 }); k.box(x - 0.34, y + 2.7, z + 0.05, x + 0.34, y + 4.6, z + 1.1, hi, { ghost: 1 }); k.box(x - 0.55, y + 2.5, z + 0.3, x + 0.55, y + 2.95, z + 1.1, m, { ghost: 1 });
+  for (const q of [-1, 1]) {
+    k.front(x + q * 1.08 - 0.72, y + 3.3, x + q * 1.08 + 0.72, y + 4.5, z + 0.98, HOLLOW); k.box(x + q * 1.08 - 0.8, y + 4.1, z + 0.5, x + q * 1.08 + 0.8, y + 4.5, z + 1.05, m, { ghost: 1 }); eye(k, x + q * 1.08, y + 3.72, z + 0.78, 0.95, lamp, { bare: 1, e: 1 });
+    k.rod([x + q * 1.95, y + 3.1, z + 0.8], [x + q * 0.95, y + 1.7, z + 0.75], 0.34, hi, { ao: 0 }); k.box(x + q * 1.1 - 0.12, y + 0.5, z + 0.72, x + q * 1.1 + 0.12, y + 3.2, z + 0.86, hi, { ghost: 1 });      // (it ran, under the eyes, while it was wet)
+  }
+  if (gape) { k.front(x - 0.85, y + 0.7, x + 0.85, y + 2.1, z + 0.66, HOLLOW); for (let i = 0; i < 4; i++) k.box(x - 0.74 + i * 0.4, y + 1.75, z + 0.5, x - 0.46 + i * 0.4, y + 2.1, z + 0.7, 'bone', { ghost: 1 }); } else { k.front(x - 0.8, y + 1.35, x + 0.8, y + 1.55, z + 0.64, HOLLOW); k.box(x - 0.7, y + 1.0, z + 0.5, x + 0.7, y + 1.3, z + 0.8, hi, { ghost: 1 }); }
+}
+// a hand, flat, its wrist at (x, y, z): fingers toward (dx, dy), its palm to whoever is looking
+function palm(k, x, y, z, dx, dy, m, hi, s = 1) {
+  const nx = -dy, ny = dx; k.rod([x, y, z], [x + dx * 1.5, y + dy * 1.5, z - 0.1], 1.15, m, { ao: 0 }); k.rod([x + dx * 0.9 + nx * 0.55, y + dy * 0.9 + ny * 0.55, z - 0.15], [x + dx * 1.5 + nx * 0.4, y + dy * 1.5 + ny * 0.4, z - 0.15], 0.6, m, { ao: 0 });
+  for (let i = 0; i < 4; i++) { const o = (i - 1.5) * 0.52, f = (i - 1.5) * 0.16, L = 2.1 + (i === 1 || i === 2 ? 0.5 : 0), ax = x + dx * 1.7 + nx * o, ay = y + dy * 1.7 + ny * o, bx = ax + dx * L * 0.55 + nx * f, by = ay + dy * L * 0.55 + ny * f; k.rod([ax, ay, z - 0.12], [bx, by, z - 0.34], 0.44, m, { ao: 0 }); k.rod([bx, by, z - 0.34], [bx + dx * L * 0.5 + nx * f, by + dy * L * 0.5 + ny * f, z - 0.1], 0.38, hi, { ao: 0 }); }
+  k.rod([x + dx * 0.6 - nx * 0.6 * s, y + dy * 0.6 - ny * 0.6 * s, z - 0.1], [x + dx * 1.7 - nx * 1.7 * s, y + dy * 1.7 - ny * 1.7 * s, z - 0.3], 0.42, hi, { ao: 0 });
+}
 def('relief', (k) => {
-  const r = rngOf(19 + k.v * 23), g = [GLAZE, t('m_glaze', '#1a0f0e', { g: 1 }), t('m_glaze', '#0c1416', { g: 1 }), t('m_glaze', '#e8e4da', { g: 1 })][k.v % 4], up = (k.v >> 2) % 3; k.box(0.8, 0.4, 15, 15.2, 15.8, 16, 'cast'); k.box(1.4, 1, 14.4, 14.6, 15.2, 15.1, g); for (const [x, y] of [[1.6, 1.2], [13.8, 1.2], [1.6, 14.4], [13.8, 14.4]]) k.prism(x + 0.3, y, 14.3, 0.35, 0.35, 0.5, 'brass', { n: 5 });
-  // the chest, the arms, as they were laid
-  k.box(5.2, 1, 13.7, 10.8, 7.8, 14.5, g); for (let i = 0; i < 4; i++) k.box(5.6 + i * 0.1, 3 + i * 1.1, 13.45, 10.4 - i * 0.1, 3.4 + i * 1.1, 13.8, g, { ghost: 1 }); for (const s of [-1, 1]) { const P = up === 0 ? [[8 + s * 2.8, 7, 14], [8 + s * 5.2, 9, 14], [8 + s * 4.6, 12.6, 14]] : up === 1 ? [[8 + s * 2.8, 7, 14], [8 + s * 4.6, 4, 14], [8 + s * 1.4, 3.6, 13.4]] : [[8 + s * 2.8, 7, 14], [8 + s * 5.4, 5, 14], [8 + s * (s > 0 ? 5 : 3.4), s > 0 ? 10.8 : 1.8, 14]]; k.rod(P[0], P[1], 1.35, g); k.rod(P[1], P[2], 1.1, g); const [x, y, z] = P[2], d = y > P[1][1] ? 1 : -1; k.box(x - 0.7, Math.min(y, y + d * 1.3), z - 0.35, x + 0.7, Math.max(y, y + d * 1.3), z + 0.35, g); for (let q = 0; q < 4; q++) k.rod([x - 0.55 + q * 0.37, y + d * 1.3, z], [x - 0.75 + q * 0.5, y + d * (2.2 + (q % 2) * 0.3), z + 0.1], 0.28, g, { ao: 0 }); }
-  // the face, pressed forward out of it
-  k.turned('z', (r() - 0.5) * 24, [8, 10.6, 14], () => { face(k, 8, 10.6, 13.2, 1.1, g, { eyes: 0, gape: k.v % 3 === 1 }); for (const s of [-1, 1]) eye(k, 8 + s * 0.98, 11.3, 13.1, 0.78, pick(['#ffb04a', '#8ad0ff', '#b8e06a', '#e8e4d8'], r)); });
-  k.alive('blink', [8, 11.6, 13], () => k.box(6.2, 11.66, 12.86, 9.8, 11.9, 13.1, g, { ghost: 1 })); k.front(6.4, 0.5, 9.6, 1, 14.98, t('d_label', OWN), [0, 0, 16, 5]); void hand;
+  const r = rngOf(19 + k.v * 23), [lo, mid, hi] = LACQ[k.v % 4].map((c) => t('m_glaze', c, { g: 1 })), up = (k.v >> 2) % 3, lamp = pick(['#ffb04a', '#8ad0ff', '#c8f06a', '#ff7a5a', '#f0ead8'], r), arm = (P, w = 1.5) => { for (let i = 1; i < P.length; i++) { k.rod(P[i - 1], P[i], w - i * 0.16, mid); k.prism(P[i][0], P[i][1] - 0.5, P[i][2], 0.62, 0.62, 1, hi, { n: 6, ghost: 1 }); } };
+  // the slab, and what holds it: ribs, that were nobody's in particular
+  k.box(0.4, 0.4, 15.1, 15.6, 31.6, 16, 'cast'); k.box(1.2, 1.2, 14.6, 14.8, 30.8, 15.2, lo); for (const x of [0.3, 14.5]) k.box(x, 0.3, 14.1, x + 1.2, 31.7, 15.3, 'chitin'); for (const y of [0.3, 30.5]) k.box(0.3, y, 14.1, 15.7, y + 1.2, 15.3, 'chitin');
+  for (let i = 0; i < 8; i++) for (const s of [-1, 1]) k.rod([8 + s * 7.5, 3 + i * 3.7, 14.3], [8 + s * 6.0, 3.9 + i * 3.7, 14.2], 0.55, 'bone', { ao: 0 }); for (const [x, y] of [[0.9, 0.9], [15.1, 0.9], [0.9, 31.1], [15.1, 31.1]]) k.roll('z', 13.7, 14.2, y, x, 0.55, 'brass', { n: 6 });
+  // hoses for legs; a belly; the cage, and the bone down the middle of it; the shoulders
+  for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, x = 8 + s * (0.6 + (i >> 1) * 0.95); hose(k, [[x, 7.4, 13.9], [x + s * (0.5 + r() * 0.7), 5.2, 13.6], [x + s * r() * 1.4, 3.2, 14], [x + s * (r() * 2.2), 1.5, 14.4]], 0.62, i % 3 ? mid : hi); }
+  k.box(5.7, 6.6, 13.5, 10.3, 8.8, 14.8, mid); k.box(6.3, 8.6, 13.8, 9.7, 11.4, 14.8, mid); k.box(4.9, 11.2, 13.7, 11.1, 18.6, 14.8, mid); k.box(4.4, 16.4, 13.4, 11.6, 18.9, 14.8, mid, { ghost: 1 });
+  for (let i = 0; i < 5; i++) { for (const s of [-1, 1]) { k.rod([8 + s * 0.4, 11.4 + i * 1.12, 13.25], [8 + s * 1.9, 11.0 + i * 1.18, 13.1], 0.46, hi, { ao: 0 }); k.rod([8 + s * 1.9, 11.0 + i * 1.18, 13.1], [8 + s * 3.0, 11.7 + i * 1.18, 13.6], 0.46, hi, { ao: 0 }); } } k.box(7.6, 10.4, 13.0, 8.4, 17.4, 13.8, hi, { ghost: 1 });
+  for (let i = 0; i < 3; i++) vert(k, 8, 18.7 + i * 0.95, 13.7, 0.5, hi); for (const s of [-1, 1]) { k.rod([8 + s * 1.9, 18.6, 13.6], [8 + s * 0.9, 21, 13.2], 0.55, mid, { ao: 0 }); k.prism(8 + s * 3.9, 16.7, 13.7, 1.35, 1.1, 2.1, hi, { n: 8 }); }
+  // how they were lying when the rollers came
+  if (up === 0) for (const s of [-1, 1]) { arm([[8 + s * 4, 17.8, 13.5], [8 + s * 5.3, 13.4, 13.3], [8 + s * 4.7, 19.2, 12.9]]); palm(k, 8 + s * 4.7, 19.4, 12.8, s * 0.08, 1, mid, hi, -s); }                         // both hands up, on the inside of it
+  else if (up === 1) for (const s of [-1, 1]) { arm([[8 + s * 4, 17.8, 13.5], [8 + s * 5.2, 12.6, 13.1], [8 - s * 0.6, 14.4 + (s > 0 ? 1.3 : 0), 12.4]]); palm(k, 8 - s * 0.8, 14.5 + (s > 0 ? 1.3 : 0), 12.4, -s * 0.86, 0.5, mid, hi, s); }      // holding on to themselves
+  else { arm([[4, 17.8, 13.5], [2.9, 13.2, 13.2], [5.4, 17.6, 12.2]]); palm(k, 5.5, 17.8, 12.1, 0.5, 0.86, mid, hi, 1);                                                                                        // one hand at the mouth; the other had got out
+    k.rod([12, 17.8, 13.5], [13.1, 14.2, 11.6], 1.5, mid); k.prism(13.1, 13.6, 11.6, 0.8, 0.8, 1.2, hi, { n: 6, ghost: 1 }); k.alive('reachDown', [13.1, 14.2, 11.6], () => { k.rod([13.1, 14.2, 11.6], [11.9, 16.6, 8.2], 1.2, mid); palm(k, 11.9, 16.7, 8.1, -0.25, 0.97, mid, hi, 1); }); }
+  k.turned('z', (r() - 0.5) * 26, [8, 20.6, 13], () => sleeper(k, 8, 20.7, 11.3, mid, hi, lamp, k.v % 3 === 1));
+  k.front(5.4, 0.5, 10.6, 1.5, 14.05, t('d_label', OWN), [0, 0, 16, 5]);
 });

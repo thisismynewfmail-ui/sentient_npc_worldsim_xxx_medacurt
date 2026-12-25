@@ -71,6 +71,7 @@ export class Androids {
   machineAt(x, y, z) { const reg = (this.game.reg.androids || {}).plant || {}; for (const p of this.plants.values()) { const s = p.far < 1 ? p.label(x, y, z) : null; if (s && reg[s.k]) return reg[s.k].label; } return null; }
 
   // the room over the Well (plant/desk.js): somebody has sat down at the desk
+  noise(name, v, d) { noise(this.game.audio, name, v, d); }
   onDesk(m) {
     const ui = this.game.ui, w = ui.find('desk'); if (m.a === 'close') { if (w) { w.obj.ended = true; ui.close(w); } return; } if (w && w.obj.key === m.key) { w.obj.refresh(m); return; }
     if (m.a !== 'open' || !this.plants.get(m.key)) return; if (w) { w.obj.ended = true; ui.close(w); } this.game.openWin(new DeskWindow(this.game, m), { dim: false, sticky: true });
@@ -174,6 +175,11 @@ export class Androids {
       case 'tap': for (let i = 0; i < 3; i++) { au._tone(1250, 0.07, 0.16 * v, 'sine', 0.9, i * 0.16); au._burst(2600, 0.02, 0.16 * v, 5, 'bandpass', i * 0.16); } break;
       case 'pick': au._burst(1500, 0.05, 0.2 * v, 2); au._tone(660, 0.1, 0.06 * v, 'triangle', 1.4, 0.05); break;
       case 'work': this._worksound(m.k, au, v); break;
+      // what people are made into, out in the world (sentient/sim/made.py)
+      case 'organ': { const r = seeded((m.seed || 1) + 3), n0 = m.n || 0; if (m.count) for (let i = 0; i < m.count; i++) setTimeout(() => { if (this.game) { noise(au, 'voice', 0.9 * v, i % 2 ? 2 : 0); noise(au, 'breathe', 0.4 * v); } }, i * 1350); else { let t = 0; for (let i = 0; i < 6; i++) { const q = (n0 + [0, 3, 5, 2, 7, 0][i] + (r() < 0.3 ? 1 : 0)) % 8; setTimeout(() => { if (this.game) { noise(au, 'voice', 0.85 * v, q); if (i % 2 === 0) noise(au, 'chord', 0.8 * v, q); } }, t); t += 620 + r() * 560; } } break; }
+      case 'grip': noise(au, 'clamp', 0.9 * v); noise(au, 'servo', 0.8 * v); setTimeout(() => { if (this.game) noise(au, 'creak', 0.5 * v); }, 500); if (m.who === (this.game.playerId || 'player') && this.game.player) { this.game.player.gripT = m.secs || 2.5; this.game.player.camKick = (this.game.player.camKick || 0) + 0.06; } break;
+      case 'quorum': for (let i = 0; i < 5; i++) setTimeout(() => { if (this.game) this._mutter(au, { text: 'x'.repeat(14 + ((i * 7) % 20)) }, d); }, i * 260); noise(au, 'bubble', 0.6 * v); break;
+      case 'shake': noise(au, 'servo', 0.6 * v); noise(au, 'creak', 0.2 * v); break;
       // (the shears, the mastiff, the kapellmeister's pipes: a works' own noises)
       case 'pipes': noise(au, 'chord', 1.2 * v * (m.k || 0.7), m.n || 0); noise(au, 'voice', 0.7 * v, m.n || 0); break;
       case 'snip': case 'whet': case 'bark': case 'growl': case 'horn': noise(au, m.a, 1.3 * v * (m.k || 0.7)); break;

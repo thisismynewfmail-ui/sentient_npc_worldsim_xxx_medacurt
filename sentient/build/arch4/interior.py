@@ -37,6 +37,8 @@ def furnish(eng):
     _finish(eng, rooms)
     for (k, y, plan, name, cells) in rooms:
         _dress_room(eng, rng, k, y, plan, name, cells)
+    if eng.spec.get("made"):
+        _made(eng, rooms)
 
 
 # ================================================================================================ which room a cell belongs to
@@ -432,6 +434,40 @@ def _dress_room(eng, rng, k, y, plan, name, cells):
             r.hang("picture", 2, v=rng.randrange(25 if not modern else 31), n=1 + (t >= 3) + (r.area > 30))
         if t >= 2 and rng.random() < 0.3:
             r.hang("wall_clock", 2)
+
+
+# ---- in a metropolis with a great works, what is made there of people has got about (androids/plant/stations2.py WARES; sim/made.py):
+# room -> (piece, how likely, how many at most, from what class of house up)
+MADE_IN = {
+    "lobby": (("relief", .5, 2, 1), ("throat_organ", .18, 1, 2), ("quorum", .16, 1, 2)), "waiting": (("relief", .5, 1, 1), ("quorum", .2, 1, 2)), "atrium": (("throat_organ", .5, 1, 2), ("relief", .7, 3, 1)),
+    "gallery": (("relief", .8, 3, 1), ("quorum", .3, 1, 2), ("throat_organ", .25, 1, 2)), "banking": (("quorum", .4, 1, 2), ("relief", .4, 2, 1)), "trading": (("quorum", .4, 1, 1),),
+    "boardroom": (("relief", .5, 2, 1), ("quorum", .25, 1, 3)), "office": (("relief", .16, 1, 2), ("quorum", .05, 1, 3)), "study": (("relief", .2, 1, 2),),
+    "living": (("relief", .1, 1, 2), ("throat_organ", .05, 1, 3)), "lounge": (("relief", .16, 1, 2), ("throat_organ", .08, 1, 3)), "suite": (("relief", .12, 1, 3),), "bedroom": (("relief", .04, 1, 2),),
+    "hall": (("relief", .1, 1, 2),), "taproom": (("throat_organ", .2, 1, 1), ("relief", .15, 1, 1)), "restaurant": (("relief", .25, 2, 2), ("throat_organ", .15, 1, 2)), "arcade": (("throat_organ", .3, 1, 1),),
+    "nave": (("throat_organ", .3, 1, 2),), "chapel": (("throat_organ", .25, 1, 2),), "ballroom": (("throat_organ", .5, 1, 2), ("relief", .5, 2, 2)), "throne": (("relief", .7, 3, 2),),
+    "guardroom": (("grasp_rail", .5, 2, 0),), "cells": (("grasp_rail", .7, 2, 0),), "vault": (("grasp_rail", .7, 2, 1),), "briefing": (("quorum", .3, 1, 1),),
+    "machine_hall": (("gait_engine", .35, 1, 0),), "android_works": (("gait_engine", .5, 1, 0),), "workshop": (("gait_engine", .12, 1, 1),), "server": (("quorum", .3, 1, 1), ("gait_engine", .3, 1, 1)),
+    "control": (("quorum", .3, 1, 1),), "android_showroom": (("gait_engine", .6, 1, 0), ("relief", .4, 1, 0)), "showroom": (("relief", .15, 1, 2),), "ward": (("quorum", .06, 1, 2),),
+}
+
+
+def _made(eng, rooms):
+    """(with dice of its own: whatever else stands in the house is what stood there without)"""
+    rng = random.Random((int(eng.spec.get("seed", 1)) * 6151) ^ 0x3ADE)
+    left = {"relief": 6, "throat_organ": 1, "quorum": 1, "grasp_rail": 4, "gait_engine": 1}
+    for (k, y, plan, name, cells) in rooms:
+        for kind, p, n, least in MADE_IN.get(name, ()):
+            if left[kind] <= 0 or eng.tier < least or rng.random() >= p:
+                continue
+            r = Room(eng, rng, k, y, plan, name, cells)
+            if r.area < 6:
+                continue
+            n = min(left[kind], rng.randint(1, n))
+            if kind == "relief":
+                got = sum(r.hang("relief", 2, v=rng.randrange(12)) for _ in range(n))
+            else:
+                got = r.stand(kind, n, v=0)
+            left[kind] -= got
 
 
 def _curtains(r, home, t, st):

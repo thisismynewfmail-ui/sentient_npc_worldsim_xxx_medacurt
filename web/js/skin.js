@@ -988,6 +988,20 @@ function jacket(ctx, inst) {
     skirtPiece(ctx, inst, { len: 0.75, fit: 'tight', from: 'hips', tabard: true, trim: tr });
     return;
   }
+  if (kind === 'carapace') {
+    // the front of somebody's chest (sim/made.py), beaten out to fit, on four straps: ribs of it round the sides, and in the middle where the light was
+    const G = cp.base, B1 = [206, 192, 158], S1 = [84, 54, 36];
+    band(body, 'over', 0, 11, (c) => {
+      const { fx, sy } = c, m = Math.min(fx, c.fw - 1 - fx);
+      if (c.face === 'front') {
+        if (sy < 2 && m > 4 || sy > 20 && m < 3) return; let q = shade(G, 0.86 + noise(fx, sy, 11) * 0.2); if (m === 7 && sy > 3) q = shade(G, 0.55); if (sy === 9 && m > 0 && m < 7) q = shade(G, 0.62); if (sy === 8 && m > 1 && m < 7) q = lighten(G, 0.22); if (sy === 3 && m > 1 && m < 6) q = lighten(G, 0.28);
+        if (sy > 11 && sy < 20 && sy % 3 === 0 && m > 1 && m < 7) q = shade(B1, 0.86); if (sy >= 11 && sy <= 13 && m >= 6) q = m === 7 && sy === 12 ? [255, 170, 74] : [40, 30, 26]; if ((sy === 2 || sy === 19) && m === 1) q = [214, 186, 120]; if (m === 0 || sy === 0) q = shade(G, 0.6); P.set(c.x, c.y, q);
+      } else if (c.face === 'back') { if (m === 3 || m === 4 || sy === 9 || sy === 10) P.set(c.x, c.y, shade(S1, (m === 3 || sy === 9 ? 1.15 : 0.85))); if ((sy === 9 || sy === 10) && m > 5) P.set(c.x, c.y, [186, 160, 96]); }
+      else if (sy > 3 && sy < 19) P.set(c.x, c.y, sy % 4 < 2 ? shade(B1, sy % 4 ? 0.8 : 1) : shade(S1, 0.8));
+    });
+    faceIter(body, 'over', 'top', (c) => { if (c.fx === 3 || c.fx === 4 || c.fx === 11 || c.fx === 12) P.set(c.x, c.y, S1); });
+    return;
+  }
   if (kind === 'cloak') {
     capePiece(ctx, inst, s);
     if (s.hood) hoodDown(ctx, inst, kind, 0.9);
@@ -1119,6 +1133,27 @@ function faceWear(ctx, inst) {
     for (const side of ['right', 'left']) {
       faceIter(L.head, 'over', side, (c) => { if (c.fy === 11 && (side === 'right' ? c.fx >= c.fw - 7 : c.fx <= 6)) P.set(c.x, c.y, shade(col, 0.82)); });
     }
+    return;
+  }
+  if (s.kind === 'face2') {
+    // somebody else's face, over one's own (sim/made.py): sewn along its edge, the lids held open on whoever looks out of it, and a smile that was there before
+    const { P, L } = ctx, col = hexToRgb(inst.col || '#d8a884'), brow = lum(col) < 0.42 ? [38, 26, 20] : [96, 62, 40], sd = inst.seed || 1, up = sd % 3;
+    ctx.masked = true;
+    faceIter(L.head, 'over', 'front', (c) => {
+      const { fx, fy } = c, m = Math.min(fx, 15 - fx); if (fy < 2 || (fy < 3 && m < 1) || (fy > 14 && m < 3)) return;
+      if ((fy === 8 || fy === 9) && m >= 2 && m <= 5) return;                                                        // (what looks out)
+      let q = shade(col, 0.96 + noise(fx, fy, sd % 50) * 0.08);
+      if ((fy === 7 || fy === 10) && m >= 2 && m <= 5) q = shade(col, 0.52); else if ((fy === 8 || fy === 9) && (m === 1 || m === 6)) q = shade(col, 0.6);
+      if (fy === 5 && m >= 2 && m <= 5) q = shade(brow, 0.9 + noise(fx, fy, 7) * 0.2);
+      if (m >= 7) { if (fy >= 7 && fy < 11) q = lighten(col, fy === 10 ? 0.02 : 0.1); if (fy === 11) q = shade(col, 0.72); }
+      if (m >= 2 && m <= 4 && fy >= 11 && fy <= 12) q = [q[0], q[1] * 0.88, q[2] * 0.86];                              // rouge, that somebody put on them
+      if (fy === 13 && m >= 5 || fy === 12 && m === 4 && up) q = [150, 52, 50]; if (fy === 14 && m >= 6) q = shade([170, 70, 64], 0.92);
+      if (fy === 2 || m === 0 || fy === 15 || (fy === 14 && m === 2)) q = (fx + fy) % 2 ? [44, 26, 20] : shade(col, 0.7);   // thread
+      if (up === 1 && fx === 12 && fy > 10 && fy < 14) q = shade(col, 0.5);
+      P.set(c.x, c.y, q);
+    });
+    for (const side of ['right', 'left']) faceIter(L.head, 'over', side, (c) => { const e = side === 'right' ? c.fw - 1 - c.fx : c.fx; if (e < 2 && c.fy > 2 && c.fy < 15) P.set(c.x, c.y, e === 1 && c.fy % 2 ? [44, 26, 20] : shade(col, 0.82)); else if (c.fy === 8 || c.fy === 9) P.set(c.x, c.y, c.fy === 8 ? [92, 58, 38] : [66, 40, 26]); });
+    faceIter(L.head, 'over', 'back', (c) => { if (c.fy === 8 || c.fy === 9) P.set(c.x, c.y, c.fx > 5 && c.fx < 10 ? [186, 160, 96] : c.fy === 8 ? [92, 58, 38] : [66, 40, 26]); });
     return;
   }
   if (s.kind === 'scarf') {
