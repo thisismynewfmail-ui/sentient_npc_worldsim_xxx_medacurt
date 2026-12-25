@@ -1,53 +1,40 @@
-> FROM YOUR COORDINATOR, 12:15: your KindSpec row lacks verbs/effects: end of runs/d3-lavage/coordinator_notes.md.
+# WP-D3.5 lavage (after repair 2, merged with factory-next 3076f61c)
 
-> FROM YOUR COORDINATOR, 12:05: another binding section at the end of runs/d3-lavage/coordinator_notes.md (merge ecde7dd; blocks are no longer drawn).
-
-> FROM YOUR COORDINATOR, 11:45: new binding section at the end of runs/d3-lavage/coordinator_notes.md: read it before you go on.
-
-# WP-D3.5 lavage (after the repair)
-
-All 23 findings of the two verdicts were confirmed. 22 are fixed in this package's files, one of them (women scraping the arches) only as far as the hall's 1.0 m pillar gap allows; the 23rd (panel load HEAVY/BAD) lies in panel_math and is handed over. factory-next is merged twice and the per-kind runner is green on the final code. Five suites are red on this branch and green on factory-next, or redder than there: minds2, chores, registry, factory_client, shaders; controls_fuzz has 2 reds more. I read these as assumptions in shared suites and tools, listed in needs.md.
+All four findings of the second verdict were real and are fixed on fp/d3-lavage (36a3f0ef). The fixes were committed by the stopped agent; I reviewed them, merged the newest factory-next (3076f61c, no conflict) and tested again on that tree, with no further code change needed. The kind's own gates are green, including the real-session mode. Four shared suites are red: three with the same checks on factory-next itself, and the fuzz because its twin world offers this kind no verbs. The repository's device gallery draws an empty stage for every kind since the world became 192 blocks high (needs.md 11).
 
 ## Acceptance
-- **test_hollow_kind.py --kind lavage (runner in factory-next, from the branch)**: PASS on 5 seeds of the final code (1796125760, 21-24): 144 ok, 0 failed, 2 skipped: U-C (WP-23 absent) and G4 (a pregnant woman refused: hollow.takeable absent). Neither is proven. --world is NOT RUN: this runner lists it in its help but its parser refuses it
-- **check_mind.py --kind lavage**: PASS, 0 failures, 0 notes
-- **devkit client gate**: PASS: 12 draws / 29,840 triangles near (13 / 29,908 jammed), 4 draws far
-- **devkit panel gate**: PASS on the timed lane; one timing red under load before (0.36 ms against 0.3)
-- **devkit pose gate**: PASS, 0 failures; run before the last commits, pose file unchanged since that run
-- **words, lines, holds, standins, captive_mind --no-world, devices, econz, panel_client, panel, saves**: PASS
-- **castes2, floor2 --kind lavage**: PASS, on scratch merges with fp/wp23 and fp/wp28: neither suite is in factory-next
-- **test_hollow_controls_fuzz.py --kinds lavage**: RED, 3, all S4: ECO._fail is missing (also red on factory-next, 1) and the twin world holds no lavage, so I-CARE judged 0 verbs: unproven for this kind
-- **test_hollow_minds2.py**: RED, 1, green on factory-next: the suite expects no factory kind to be live
-- **test_hollow_chores.py**: RED, 1, green on factory-next: its fallback check assumes no kind has service rows
-- **test_hollow_registry.py**: RED, 1, green on factory-next: dump_kindspec.py output differs from dump(); cause as the verifier read it (device modules not imported), needs.md 8
-- **test_hollow_factory_client.py**: RED, 1, green on factory-next: every holding kind's pose is in HOLD_KINDS and is the server's hold.k (['lavage: lavage']) (needs.md 3)
-- **test_hollow_shaders.py**: RED, 1, green on factory-next: drover, consoler and lexicon cover too few pixels. Reading: the 18 m lane stands before them in a scene spaced 4 m; not proved by a changed test
-- **test_hollow_framework2.py**: RED, 1, the same on factory-next
-- **test_hollow_background.py**: RED, 11-12: the non-timing reds are the same checks as on factory-next; the rest are timings (next line)
-- **test_hollow_economy.py, test_hollow_cantor2.py**: RED on timings only (run time over 3 s, a decision over 3.0 ms). Three alternating timed runs against factory-next: both trees go over the limits, neither consistently slower; machine load was about 11, so a small added cost is not excluded
-- **check_fit at the lane places**: Waiting and aside places clean on both lanes at 1.50, 1.67 and 1.92 m. At the pillars: 1.50 m clean; 1.67 m broad brushes a sleeve up to 3.0 cm; 1.92 m broad 7-8 cm (see deviations)
-- **mutations**: 15 guards broken one at a time in a scratch copy: 14 went red at once; the 15th (the note kept after she leaves) stayed green, so the check was strengthened (1393259e) and now goes red
-- **devices gallery, people gallery**: rc 0, no browser errors. Device sheet and the lavage pose rows read; the other kinds' rows and the stand-ins sheet not read this time. In "close look - day" and "working state" a walking woman stands right before the camera and hides part of the view
-- **owncheck, signatures**: CLEAN, 7 files; all commits signed; worktree clean
+- **test_hollow_kind.py --kind lavage**: PASS: 164 ok, 0 failed, 2 skipped (U-C: chores.py not in the game; U-S at her stop: judged a good done to her). G4, a pregnant woman refused, runs and passes
+- **test_hollow_kind.py --world --kind lavage**: PASS, nothing failed; but the hive's beat there is still v1's and it has no ledger (WP-30), so lines, chores and growth stood still: unproven in a live hive
+- **test_hollow_panel_kind.py --kind lavage**: PASS; I-CARE: 6 verbs against their twins, nobody worse
+- **check_mind.py --kind lavage**: PASS, 0 failures; its 1 note is about murmur
+- **devkit client gate**: PASS on a private copy of the tool (the original lacks web/js/kit and has the old world height): 12 draws / 29,864 triangles near, 13 / 29,932 jammed, 4 / 5,324 far
+- **check_fit, 64 places on both lanes at 1.50, 1.67, 1.92 m**: No part of the machine touches a body on the way on, waiting or stepping aside. The tool still says FAIL at some mid-stride places: a skirt hem brushes the scales' edge or the lip (19 cm2 at most), and soles are 5-9 cm over the deck while she straddles or leaves the edge. The pillars were not measured again
+- **mutations**: 7 of 7 red (run on the be88ae38 merge; the seven files have not changed since): last steps, pass past the last arch, short lane aside, height on, height aside, both levers
+- **words, lines, holds, standins, captive_mind --no-world, devices, econz, panel_client, panel, saves, registry, kept, minds2, minds2 --kind lavage, factory_client, framework2, safety, logistics, creative, seams, nopreg, economy, background, shaders**: PASS on the merged tree
+- **test_hollow_chores.py**: RED, 2 (ganglion's reach, the Hush Cradle's skirt); the same 2 on factory-next
+- **test_hollow_people.py --no-browser**: RED, 40 (crowd figures against live ones, every kind); the same 40 lines on factory-next
+- **test_hollow_cantor2.py**: RED, 1 (F2, names ganglion, murmur, yoke); the same on factory-next
+- **test_hollow_controls_fuzz.py --kinds lavage**: RED, 2: its twin world offers this kind no verbs, so its I-CARE judged 0. On factory-next --kinds carousel fails with the same count, --kinds drover passes. The panel gate's I-CARE covers the lane
+- **devices gallery**: As it stands: rc 0 but an empty stage. On a scratch copy with line 248 set to 192: no errors; device sheet and the hold panel read. The machine looks as before the merge; all clothed, dry. Other panel, fx and together sheets not opened
+- **owncheck, signatures**: CLEAN, 7 files; every commit of the branch signed with both attribution lines; worktree clean
 
-## Commits of the repair
-- 4e73316b merge factory-next (a2bab73)
-- 700fc985 the floor, the pass and the exit hold in every case
-- a52d6db2 a lane she fits through, and a machine whose state shows
-- 3553d322 the jam's hinge makes no numbers, and the budget holds jammed
-- 4eb1aff9 merge factory-next (46b0af4b)
-- 7ac39364 the will flag read where it is named, a chore's own gesture
-- 1393259e a check that the hive's note goes when she does
-- 0d5a7119 checks that hx's names stay hers and the Looks stay green
+## Commits of repair 2
+- e4951a83 Merge factory-next (ecde7dd)
+- e7fea200 the row names every verb and effect its panel has
+- 36a3f0ef a clear way onto the floor, soles on the ground, and the last steps count
+- 8ac01459 Merge factory-next (90af7d5a)
+- dc7ce5db the page says where they step aside; down all session, nothing is done to her
+- 53b21c4b each arch thickens its vapour for the woman under it; no number made a frame
+- dadee441 Merge factory-next (be88ae38), block 568
+- cf8e4771 Merge factory-next (3076f61c)
 
 ## Deviations
-Broad women of 1.92 m (shoulders about 1.10 m) still brush 7-8 cm at the pillars: the hall leaves 1.0 m between its own pillars, so the machine cannot give more; 1.67 m broad brushes a sleeve up to 3 cm. st gains o and vw, st.d step 2.0; cap_h 2.0 instead of 0.5 (four on the long lane, on foot or with one digging in). Extra mode count; events still, out, unwashed, phrase. Vent keeps the floor running although its effect is 'stop', and the settle books no torque for it. A pass walked out of the world is owed in proc.owe until the background queue writes it into her record. 13 draws while jammed, near triangles 29.8k of 30k.
+Broad women of 1.92 m still brush the plates at the hall's pillars (7-8 cm; measured in repair 1): the hall leaves 1.0 m there. On the short lane all four now step aside to the left in single file. The coordinator's wish for a finished bundle (cloth, tag) leaving at the far end is not built: the lane handles no cloth and makes nothing; what leaves is the clean woman. The arches do work one after another as she passes (53b21c4b).
 
 ## Blocked
-Nothing in the seven files. For a fully green tree others must change: the suites that expect no live kinds or service rows, the shaders scene, dump_kindspec.py, the fuzz's S4 (all in needs.md). G4 waits for hollow.takeable; cantor's NOTE_KEYS should take `washed` (without it a note taken while she stands aside drops the key until the lane's next turn); panel_math._l_lavage still calls an ordinary walk HEAVY/BAD.
+Nothing in the seven files. For others: tools/hollow_devices_gallery.mjs line 248 (H = 128, must be 192), which leaves every kind's pictures empty; the devkit's client and look tools (same height, web/js/kit not copied); panel_math._l_lavage still reads Heavy (0.60) at the hive's ordinary pace; cantor NOTE_KEYS lacks `washed`.
 
 ## Findings
-SERVER. 1 staggered joins: real; join times are kept in proc.in and the floor runs to each; 24 random staggered joins, one step against 1 s steps. 2 owed pass lost after 72 gh: real; written by background.io or given to the live body, no time limit; tested at 4 days. 3 'washed' exit far: real; now hive note notes.washed, near and far. 4 vented words: real; body text, events, memory follow what she breathed (`unwashed`). 5 body text on a standing floor: real, fixed. 6 'eight arches' on the short lane: real, worded without a number. 7 vapour warmth dial: real; felt and drawn (st.vw). 8 slow floor ends sessions early: real; session_s from the slowest pace. 9 page promises: real, reworded; the rule itself is needs.md 6. 10 junk proc: real; heals, 15 kinds of junk tested. 11 unseen restart needs a wright: real; any caste of the chore's row.
-CLIENT. 1 snap's u/sp overriding the pose: real; snap dropped, a check keeps the names apart. 2 aside inside the last ribs and 3 short lane waiting in ribs: real, moved, check_fit clean. 4 plates and bones in the lane: real, moved out to the pillar faces; remainder under deviations. 5 Looks hue/arch dead: real, live now. 6 first slider turns it orange: real; own default dropped, checked. 7 jam not visible: real; a scale lifts, wave and glow run down with the floor. 8 core ends through the plates: real, seated. 9 flat flank: real, lames and claws. 10 30 m model: real, thicker ribs, webs, throats. 11 vapour hardly visible: real, 14 columns within uI 0.12. 12 HEAVY/BAD: real, but panel_math is not this package's file: needs.md 5.
-FOUND BESIDES: the anchor block showed through the floor; women floated 6 cm when waiting or aside; the machine ran on without power; the jam hinge allocated each frame; the will flag was not read where the mind gate looks (R-5).
-PROOF: most server fixes and the lane, waiting, aside, Looks and haze fixes have a mutation that turns a check red. No mutation was made for junk entries other than d, the restart by caste, the snap names, the jam scale, or for findings 8-10 of the client, which rest on pictures and the gates.
+FINDING 1 (she walks through the entry's lever): real. The lever now grows out of the bank before the first arch, on the short lane out of the first rib's root; service points moved with it; BODY_JS checks p = -0.9, -0.6, -0.3 too. FINDING 2 (height does not follow the ground): real. Height comes from the place she is at, in both languages; checked every 2 cm of the way. FINDING 3 (last steps lost between two beats): real. on_free runs the floor up to that moment; checked at 9 s and 20 s. FINDING 4 (short lane aside onto the Lull Censer's console): real. All four step to the left; a check builds small, medium and large hives (seed 77) and finds all 32 places open and nobody else's. ROW: every entry of rows_missing.txt for lavage is in the row. ROUTED: needs.md 11-13 are new; 2, 3, 7 and 8 no longer show. Private tools: out/d3-lavage/client and out/d3-lavage/rep2/look; pictures: out/d3-lavage/r9.
+
+Repair 1's own findings: repair_report.json.

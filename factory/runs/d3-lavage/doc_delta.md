@@ -10,7 +10,7 @@ Lavage, for the shared documents (after the repair)
 - `proc.owe`: {id: share of a pass} of women let off out of the world: written into the record by background.io, or given to the live body;
   kept until one of the two is done. `proc.in`: {place: when she came}, until the floor has met her.
 - The moving floor's upper side is 0.085 m over the deck; waiting and aside they stand on the deck itself.
-- Budget: 12 draws (13 jammed), 29,840 triangles near (29,908 jammed); 4 draws, 5,444 far. Haze at most 0.12.
+- Budget: 12 draws (13 jammed), 29,864 triangles near (29,932 jammed); 4 draws, 5,324 far. Haze at most 0.12.
 For everyone
 - put_record never calls a kind's work first: a floor everybody shares must keep the moment each came, or one long beat makes all of them
   come at its end (dev_lavage: session_s stamps proc["in"], advance runs to it).

@@ -17,3 +17,4 @@
 - [x] report.md, doc_delta.md, builder_report.json, needs.md; owncheck
 - [x] repair: every finding of both verdicts confirmed or answered, fixed at the root, checked, mutated (report.md)
 - [x] factory-next merged twice (a2bab73, 46b0af4b); the runner and the mind gate green; the coordinator's note of 11:05 followed
+- [x] repair 2: four findings fixed (36a3f0ef), proved again on factory-next 3076f61c; reports written
