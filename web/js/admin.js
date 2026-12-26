@@ -13,9 +13,9 @@
 // npc_inspect answer keeps up to date (d.ufo = {ok, why, hive}: disabled, with the reason in words, when it can't be done).
 import { chooseSkin } from './skinfile.js';
 import * as THREE from 'three';
-import { h, clear, panel, clamp, titleCase } from './util.js';
+import { h, clear, panel, clamp, titleCase, fmtMoney } from './util.js';
 import { slotContent } from './ui.js';
-import { icon } from './icons.js';
+import { icon, needIcon, emotionIcon, slotIcon } from './icons.js';
 import { keyName } from './input.js';
 import { uiConfirm } from './dialog.js';
 import { WORLD_H } from './shapes.js';
@@ -310,12 +310,13 @@ export class Admin {
     p.closeBtn.addEventListener('click', () => {
       p.classList.add('adm-leaving');
       setTimeout(() => p.remove(), 420);
-      if (this.els) this.els.panel = null;
+      if (this.els) { this.els.panel = null; this.els.bar.classList.remove('beside'); }
       this.selected = null;
       clearInterval(this._poll);
     });
     document.getElementById('ui').appendChild(p);
     this.els.panel = p;
+    this.els.bar.classList.add('beside');              // (the bar centres itself in the room that is left)
     this._buildPanel(p, data);
   }
 
@@ -334,14 +335,14 @@ export class Admin {
     // only the food and water meters: they never get hungry or thirsty (everything else runs as normal)
     const nofood = h('input', { type: 'checkbox', checked: !!d.no_food });
     nofood.addEventListener('change', () => send('no_food', { on: nofood.checked }));
-    b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap' } }, h('label', {}, 'Age'), age, h('button', { class: 'btn small primary', onclick: () => send('set_age', { age: +age.value }) }, icon('check'), 'Apply'),
-      h('label', { style: { marginLeft: '10px' } }, god, ' God mode'),
-      h('label', { style: { marginLeft: '10px' }, title: 'Freeze hunger, thirst, tiredness and other needs where they are (they can still get better). Not God mode.' }, pause, ' Pause meters'),
-      h('label', { style: { marginLeft: '10px' }, title: 'Switch off only their food and water meters: they never get hungry or thirsty. Everything else runs as normal.' }, nofood, ' No hunger/thirst')));
+    b.appendChild(h('div', { class: 'row adm-checks' }, h('label', {}, 'Age'), age, h('button', { class: 'btn small primary', onclick: () => send('set_age', { age: +age.value }) }, icon('check'), 'Apply'),
+      h('label', {}, god, ' God mode'),
+      h('label', { title: 'Freeze hunger, thirst, tiredness and other needs where they are (they can still get better). Not God mode.' }, pause, ' Pause meters'),
+      h('label', { title: 'Switch off only their food and water meters: they never get hungry or thirsty. Everything else runs as normal.' }, nofood, ' No hunger/thirst')));
     // a skin file to look like: its outfit and layers are worn, its arms' width is in their genes from then on (web/js/folk/suit.js)
     if (!d.android && !(d.appearance && d.appearance.al)) b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '6px', alignItems: 'center' } }, h('label', {}, 'Look'),
       h('button', { class: 'btn small', title: 'A 64 × 64 (or 64 × 32) PNG in the usual layout, with broad or narrow arms', onclick: () => chooseSkin((q) => send('skinfile', { file: q.id, slim: q.slim }), (e) => g.ui.notify('info', e)) }, icon('mirror'), 'Skin file…'),
-      d.appearance && d.appearance.skinfile ? h('button', { class: 'btn small', onclick: () => send('skinfile', { file: null }) }, 'Their own look') : h('span', { class: 'muted' }, 'their own')));
+      d.appearance && d.appearance.skinfile ? h('button', { class: 'btn small', onclick: () => send('skinfile', { file: null }) }, icon('reset'), 'Their own look') : h('span', { class: 'muted' }, 'their own')));
     if (d.sex === 'f' && !d.android && (d.age ?? 0) >= 18 && d.alive !== false) {
       // pregnancy (adult women): on/off and how far along; the belly, gait and the birth at term all follow
       const month = (f) => (f === null || f === undefined ? '' : 'month ' + Math.min(9, Math.floor(f * 9) + 1) + ' of 9');
@@ -365,7 +366,7 @@ export class Admin {
         bits.push(`frantic ${Math.round((cap.frantic || 0) * 100)}%`, `hope ${Math.round((cap.hope ?? 1) * 100)}%`);
         if (cap.tries) bits.push(`${Math.round(cap.tries)} tries to get out`);
       }
-      b.appendChild(h('div', { class: 'row muted', style: { flexWrap: 'wrap', marginTop: '6px', color: '#ffb48a' } }, icon('lock'), bits.join(' · ')));
+      b.appendChild(h('div', { class: 'strip warn', style: { marginTop: '6px', marginBottom: '0' } }, icon('lock'), h('span', {}, bits.join(' · '))));
     }
     // the Hollow's abduction: one button, built once, kept up to date by every npc_inspect (_refreshPanel) - disabled with the
     // reason in words (a disabled button's tooltip is easily missed), and a question before the ship is sent
@@ -399,7 +400,7 @@ export class Admin {
     const send = (op, extra) => g.link.send(Object.assign({ t: 'npc_admin', id: d.id, op }, extra || {}));
     this._refreshUfo(d);
     const b = clear(this.live);
-    b.appendChild(h('div', { class: 'muted' }, `${titleCase(d.profession || '')} • ${d.town || ''} • ${d.activity || ''}`));
+    b.appendChild(h('div', { class: 'fieldbox', style: { marginTop: '6px' } }, [titleCase(d.profession || ''), d.town, d.activity].filter(Boolean).join(' • ')));
     const minor = (d.age ?? 30) < 18;
     if (d.android && g.androids) {
       // an android: its sockets (android/panel.js LimbBoard) - from here any part comes off or goes on, whoever and wherever it is
@@ -408,13 +409,14 @@ export class Admin {
       b.appendChild(h('div', { class: 'muted' }, `${A.model} · ${A.label} · ${A.maker}, ${A.made} · No. ${A.serial}` + (A.keeps ? ` · keeps ${A.keeps.name}` : '')));
       b.appendChild(g.androids.board(A, { f6: true }));
       b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '6px' } }, h('button', { class: 'btn small', onclick: () => op('power') }, icon('power'), A.off ? 'Switch on' : 'Switch off'),
-        h('button', { class: 'btn small', onclick: () => op('mend') }, icon('heal'), 'Mend everything'), h('button', { class: 'btn small', onclick: () => op('charge') }, icon('spark'), 'Fill the cell'),
+        h('button', { class: 'btn small', onclick: () => op('mend') }, icon('heal'), 'Mend everything'), h('button', { class: 'btn small', onclick: () => op('charge') }, icon('energy'), 'Fill the cell'),
         h('button', { class: 'btn small', onclick: () => op('window') }, icon('chat'), 'Talk / open its window')));
       if ((A.pulls || []).length) b.appendChild(h('div', { class: 'muted', style: { marginTop: '4px' } }, 'What pulls at it: ' + A.pulls.map(([l, v, w]) => `${l} ${Math.round(v * 100)} (${w.join(', ')})`).join(' · ')));
     }
     b.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
       h('button', { class: 'btn small', title: 'Everything they carry and everything they wear, straight into your pack', onclick: () => send('take_everything') }, icon('hand'), 'Take everything')));
-    b.appendChild(h('h3', {}, minor ? 'Clothing (children\'s clothing can\'t be changed)' : 'Clothing (drag to or from your own; double-click to take off / put on; the hat slot shows or hides the hair under it)'));
+    b.appendChild(h('h3', {}, 'Clothing'));
+    b.appendChild(h('div', { class: 'note-s adm-note' }, minor ? 'Children\'s clothing can\'t be changed.' : 'Drag to or from your own; double-click takes a piece off or puts it on; the hat slot shows or hides the hair under it.'));
     const of = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(5, 46px)' } });
     for (const s of SLOTS) {
       const it = (d.outfit || {})[s];
@@ -424,40 +426,44 @@ export class Admin {
         of.appendChild(el);
         continue;
       }
-      of.appendChild(g.ui.slot('p:' + d.id + ':' + s, it, { hint: s.replace('_', ' '), ondbl: () => send('toggle_slot', { slot: s }) }));
+      of.appendChild(g.ui.slot('p:' + d.id + ':' + s, it, { hint: titleCase(s), sil: slotIcon(s), ondbl: () => send('toggle_slot', { slot: s }) }));
     }
+    of.appendChild(h('div', { class: 'slot locked' }));
     b.appendChild(of);
-    b.appendChild(h('h3', {}, 'Inventory (drag to or from your own)'));
+    b.appendChild(h('h3', {}, 'Inventory'));
+    b.appendChild(h('div', { class: 'note-s adm-note' }, 'Drag to or from your own.'));
     const inv = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(7, 46px)' } });
     ((d.inv && d.inv.slots) || []).forEach((it, i) => {
       inv.appendChild(g.ui.slot('n:' + d.id + ':' + i, it));
     });
+    while (inv.children.length % 7) inv.appendChild(h('div', { class: 'slot locked' }));
     b.appendChild(inv);
     b.appendChild(this._playerInv());
-    const giveIn = h('input', { type: 'text', placeholder: 'give item id', list: 'itemlist', style: { width: '170px' } });
+    const giveIn = h('input', { type: 'text', placeholder: 'give item id', list: 'itemlist', style: { flex: '1', minWidth: '0' } });
     giveIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { send('give_item', { item: giveIn.value.trim(), n: 1 }); giveIn.value = ''; } });
     const money = h('input', { type: 'number', value: Math.round(d.wallet || 0), style: { width: '90px' } });
     money.addEventListener('keydown', (e) => e.stopPropagation());
-    b.appendChild(h('div', { class: 'row', style: { marginTop: '6px' } }, giveIn, h('button', { class: 'btn small', onclick: () => { send('give_item', { item: giveIn.value.trim(), n: 1 }); giveIn.value = ''; } }, icon('gift'), 'Give'),
-      money, h('button', { class: 'btn small', onclick: () => send('set_money', { value: +money.value }) }, icon('coin'), 'Set ¤')));
+    b.appendChild(h('div', { class: 'row', style: { marginTop: '6px' } }, giveIn, h('button', { class: 'btn small', onclick: () => { send('give_item', { item: giveIn.value.trim(), n: 1 }); giveIn.value = ''; } }, icon('gift'), 'Give')));
+    b.appendChild(h('div', { class: 'row', style: { marginTop: '6px' } }, icon('purse'), h('span', { class: 'muted', style: { flex: '1' } }, 'Their purse'), money, h('button', { class: 'btn small', onclick: () => send('set_money', { value: +money.value }) }, icon('coin'), 'Set ¤')));
     b.appendChild(h('h3', {}, 'Needs'));
     const needs = Object.assign({}, d.needs || {}, { hunger: d.vitals?.hunger, thirst: d.vitals?.thirst, energy: d.vitals?.energy });
     for (const [k, v] of Object.entries(needs)) {
       if (v === undefined) continue;
-      const r = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: v, style: { width: '160px' } });
+      const r = h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: v, style: { flex: '1', minWidth: '0' } });
       r.addEventListener('change', () => send('set_need', { need: k, value: +r.value }));
-      b.appendChild(h('div', { class: 'meter' }, h('span', { class: 'ml' }, k), r, h('span', { class: 'mv' }, Math.round(v * 100))));
+      b.appendChild(h('div', { class: 'meter' }, icon(needIcon(k)), h('span', { class: 'ml' }, titleCase(k)), r, h('span', { class: 'mv' }, Math.round(v * 100))));
     }
     b.appendChild(h('h3', {}, 'Emotions'));
-    b.appendChild(h('div', {}, Object.entries(d.emotions || {}).filter(([, v]) => v > 0.03).sort((a, c) => c[1] - a[1]).map(([k, v]) => h('span', { class: 'tag' }, `${k} ${Math.round(v * 100)}`))));
-    const em = h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '4px' } }, ['joy', 'sadness', 'anger', 'fear', 'surprise', 'affection', 'shame', 'curiosity'].map((k) =>
-      h('button', { class: 'btn small', onclick: () => send('set_emotion', { emotion: k, value: 0.7 }) }, icon('plus'), k)));
+    b.appendChild(h('div', {}, Object.entries(d.emotions || {}).filter(([, v]) => v > 0.03).sort((a, c) => c[1] - a[1]).map(([k, v]) => h('span', { class: 'tag' }, icon(emotionIcon(k)), `${titleCase(k)} ${Math.round(v * 100)}`))));
+    const em = h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '5px', gap: '4px' } }, ['joy', 'sadness', 'anger', 'fear', 'surprise', 'affection', 'shame', 'curiosity'].map((k) =>
+      h('button', { class: 'btn small', title: 'Make them feel it', onclick: () => send('set_emotion', { emotion: k, value: 0.7 }) }, icon(emotionIcon(k)), k)));
     b.appendChild(em);
-    b.appendChild(h('h3', {}, 'Awareness — what they think right now'));
-    for (const t of (d.thoughts || []).slice(-6).reverse()) b.appendChild(h('div', { class: 'muted' }, '“' + t[1] + '”'));
+    b.appendChild(h('h3', {}, 'What they think right now'));
+    const th = (d.thoughts || []).slice(-6).reverse();
+    b.appendChild(th.length ? h('div', { class: 'fieldbox lines' }, th.map((t) => h('div', {}, '“' + t[1] + '”'))) : h('div', { class: 'empty' }, 'Nothing in particular.'));
     b.appendChild(h('h3', {}, 'Vitals'));
     const v = d.vitals || {};
-    b.appendChild(h('div', { class: 'kv mono' }, 'HR', v.hr, 'BP', v.bp, 'SpO₂', v.spo2, 'Temp', v.temp, 'Blood', `${v.blood}/${v.blood_max}`, 'Pain', v.pain, 'Conscious', v.conscious));
+    b.appendChild(h('div', { class: 'kv four' }, ['HR', v.hr, 'BP', v.bp, 'SpO₂', v.spo2, 'Temp', v.temp, 'Blood', `${v.blood}/${v.blood_max}`, 'Pain', v.pain, 'Conscious', v.conscious].map((x) => h('span', {}, String(x ?? '-')))));
   }
 
   // the abduction button from the server's word (d.ufo): shown for adults the server says something about (a server without
@@ -502,16 +508,17 @@ export class Admin {
   _renderPlayerInv() {
     const g = this.game, inv = g.inv;
     const b = clear(this._piv);
-    b.appendChild(h('h3', {}, 'Your inventory (drag between yours and theirs)'));
+    b.appendChild(h('h3', {}, 'Your inventory'));
     const of = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(5, 46px)' } });
-    for (const s of SLOTS) of.appendChild(g.ui.slot('o:' + s, (inv.outfit || {})[s], { hint: s.replace('_', ' ') }));
+    for (const s of SLOTS) of.appendChild(g.ui.slot('o:' + s, (inv.outfit || {})[s], { hint: titleCase(s), sil: slotIcon(s) }));
+    of.appendChild(h('div', { class: 'slot locked' }));
     b.appendChild(of);
     const grid = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(6, 46px)', marginTop: '6px' } });
     for (let i = 0; i < 36; i++) grid.appendChild(g.ui.slot('i:' + i, (inv.slots || [])[i], { cls: i < 9 ? 'hot' : '' }));
     b.appendChild(grid);
-    b.appendChild(h('div', { class: 'row', style: { marginTop: '6px' } }, h('span', { class: 'muted' }, 'Purse: ' + Math.round(inv.wallet || 0)),
+    b.appendChild(h('div', { class: 'row', style: { marginTop: '6px' } }, icon('purse'), h('span', { class: 'price' }, 'Purse ' + fmtMoney(inv.wallet || 0)),
       h('button', { class: 'btn small', style: { marginLeft: 'auto' }, onclick: () => g.link.send({ t: 'inv', op: 'sort' }) }, icon('sort'), 'Sort')));
-    b.appendChild(h('div', { class: 'muted', style: { fontSize: '11px', marginTop: '4px' } },
+    b.appendChild(h('div', { class: 'note-s', style: { marginTop: '5px' } },
       'Drag items and garments between your pack and theirs • Shift-click: quick move • Drop outside: throw'));
   }
 

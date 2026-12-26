@@ -11,7 +11,7 @@ import * as BP from './breeder_pose.js';
 
 const SEND_MS = 160;          // at most one settings message this often while a control is dragged
 const CLOSE_R = 10;           // the panel closes when you are farther than this from the machine
-const BAND_COL = ['#79ffa0', '#ffe066', '#ffa94d', '#ff5d5d', '#c2185b'];
+const BAND_COL = ['#01febd', '#cfe86a', '#ffb84a', '#ff4a62', '#c01c60'];
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const PHASE_WORD = { idle: 'Idle', impregnate: 'Inseminating', pregnant: 'Pregnant', birth: 'Giving birth', pause: 'Resting' };
 
@@ -34,7 +34,7 @@ class BreederMenu {
     this.closed = false;
     this.male = null; this.female = null; this.maleName = null; this.femaleName = null;
     this.phase = 'idle'; this.cycles = 0; this.preg = 0; this.pain = 0; this.comfort = null;
-    this.el = panel('Breeder', { id: 'breeder-panel', icon: 'birth' });
+    this.el = panel('Breeder', { id: 'breeder-panel', cls: 'docked', icon: 'birth' });
     this._build();
     this.refresh(m);
   }

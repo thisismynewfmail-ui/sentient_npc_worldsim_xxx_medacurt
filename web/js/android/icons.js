@@ -30,7 +30,12 @@ export function warm() {
 const jobs = []; let going = false;
 function pump() {
   const t = performance.now();
-  while (jobs.length && performance.now() - t < 14) { const j = jobs.shift(); if (!j.c.isConnected && ++j.miss < 40) { jobs.push(j); break; } if (!j.c.isConnected) continue; try { const s = j.make(); if (s) j.c.getContext('2d').drawImage(s, 0, 0, j.c.width, j.c.height); } catch (e) { console.error('picture:', e); } j.c.classList.remove('wait'); }
+  // (what is on the page comes first; what never got on to it, or has gone from it with its window, is dropped after a while)
+  for (let i = jobs.length - 1; i >= 0; i--) if (!jobs[i].c.isConnected && ++jobs[i].miss >= 40) jobs.splice(i, 1);
+  while (performance.now() - t < 14) {
+    const i = jobs.findIndex((q) => q.c.isConnected); if (i < 0) break; const [j] = jobs.splice(i, 1);
+    try { const s = j.make(); if (s) j.c.getContext('2d').drawImage(s, 0, 0, j.c.width, j.c.height); } catch (e) { console.error('picture:', e); } j.c.classList.remove('wait');
+  }
   if (jobs.length) requestAnimationFrame(pump); else going = false;
 }
 export function later(w, h, make, cls = '') { const c = document.createElement('canvas'); c.width = w; c.height = h; c.className = (cls ? cls + ' ' : '') + 'wait'; jobs.push({ c, make, miss: 0 }); if (!going) { going = true; requestAnimationFrame(pump); } return c; }

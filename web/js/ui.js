@@ -315,9 +315,9 @@ export class UI {
   layout() {
     if (!this.hud) return;
     const vw = window.innerWidth, vh = window.innerHeight;
-    const fit = (w) => Math.min(1.6, vw / w, vh / 900);
-    let s = fit(1392), compact = false;
-    if (s < 0.72) { s = fit(1012); compact = true; }
+    const fit = (w, gap) => Math.min(1.6, (vw - gap) / w, vh / 900);
+    let s = fit(2 * VITALS.w + RAIL.w, 24), compact = false;              // (the rail is in the middle: the monitor has to fit beside its half)
+    if (s < 0.72) { s = fit(VITALS.w + RAIL.w, 20); compact = true; }     // (... and there the rail stands at the right, where the kit was)
     s = Math.max(0.6, s);
     this.hud.style.setProperty('--hs', s.toFixed(3));
     this.root.style.setProperty('--hud-b', Math.round(VITALS.h * s + 6) + 'px');      // (windows keep clear of the bars along the lower edge)
@@ -338,13 +338,18 @@ export class UI {
   // ------------------------------------------------------------------ windows
   isOpen() { return this.windows.length > 0 || !this.chatIn.classList.contains('hidden'); }
 
-  // the HUD makes room for a window: over a dimmed picture only the bars along the lower edge stay (and can be pressed);
-  // beside a window docked at the right, all but what stands there
+  // the HUD makes room for a window: with one in the middle only the bars along the lower edge stay (and can be pressed);
+  // beside one docked at the right, all but what stands there. The notices then come up over it, at the top in the
+  // middle: what the game has to say about what is done in a window is said where one is looking
   _stage() {
     if (!this.hud) return;
-    this.hud.classList.toggle('windowed', this.windows.some((w) => !!w.dim));
+    const is = (w, q) => !!w.el && !!w.el.matches && w.el.matches(q);
+    const mid = this.windows.some((w) => !!w.dim || is(w, ':not(.docked)')), docked = this.windows.some((w) => !w.dim && is(w, '.docked'));
+    this.hud.classList.toggle('windowed', mid);
     this.hud.classList.toggle('talking', this.windows.some((w) => w.veil === 'talk'));       // (a conversation lies where the bars are)
-    this.hud.classList.toggle('docked', this.windows.some((w) => !w.dim && !!w.el && !!w.el.matches && w.el.matches('.docked')));
+    this.hud.classList.toggle('docked', docked);
+    const home = mid || docked ? this.root : this.rightCol;
+    if (this.notes && this.notes.parentNode !== home) home.appendChild(this.notes);
   }
 
   open(el, opts = {}) {

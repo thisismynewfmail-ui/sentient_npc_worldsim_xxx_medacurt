@@ -201,6 +201,7 @@ label { color: var(--muted); }
 .tab.active::before { content: ""; position: absolute; left: 3px; right: 3px; top: -5px; height: 7px; background: var(--lamp-h); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; padding: 9px 12px; background: var(--field); color: var(--mint); }
 .kv > :nth-child(odd) { color: #43bf9e; }
+.kv.four { grid-template-columns: auto 1fr auto 1fr; }
 .tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px 1px 6px; margin: 1px 2px 1px 0; font: 500 12.5px/1.45 var(--font); color: #6df5cf; background: #002a20; box-shadow: inset 0 0 0 1px #0c5d47; }
 .tag .ri { width: 15px; height: 15px; }
 .tag.bad { color: #ff9fae; background: #2c040d; box-shadow: inset 0 0 0 1px #8a0a28; }
@@ -344,6 +345,12 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 @keyframes hollow-note { 0%, 100% { box-shadow: inset 0 0 10px rgba(93, 255, 138, .1); } 50% { box-shadow: inset 0 0 16px rgba(93, 255, 138, .24); } }
 #notify .note .count { margin-left: 2px; padding: 0 6px; background: var(--nc); color: #00140e; font: 400 11px/16px var(--head); }
 @keyframes notein { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* (with a window open they stand over it, at the top in the middle: ui.js _stage) */
+[id="ui"] > #notify { position: fixed; left: 50%; top: 5px; translate: -50% 0; z-index: 60; width: min(560px, calc(100vw - 24px)); align-items: center; pointer-events: none; }
+[id="ui"] > #notify .note { max-width: 100%; box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0, 0, 0, .8); animation-name: notedrop; }
+[id="ui"] > #notify .note.hollow { animation-name: notedrop, hollow-note; }
+[id="ui"] > #notify .note:not(:nth-last-child(-n + 4)) { display: none; }
+@keyframes notedrop { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 /* -- what is said: a terminal at the top left; subtitles; the held item's name */
 #chat { position: absolute; left: 10px; top: 44px; width: min(440px, calc(50vw - 360px * var(--hs))); min-width: 250px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font: 400 14px/1.32 var(--mono); color: #b9f4ec; }
@@ -475,6 +482,7 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 #hud.compact .tray { width: 366px; }
 #hud.compact .tray .pbody { grid-template-columns: minmax(0, 1fr); }
 #hud.compact .conds { width: 360px; }
+#hud.compact #hotbar { left: auto; right: 5px; margin-left: 0; transform-origin: right bottom; }
 /* F4: in creative mode the vitals panel goes down behind the monitor and the bars draw back: they are held full */
 #hud.creative .tray { transform: translateY(76px) scaleY(.2); opacity: 0; }
 #hud.creative .tray * { pointer-events: none !important; }
@@ -839,7 +847,8 @@ body.admin .dimmer { z-index: 3; }
 #admintools .tool.active { background: linear-gradient(180deg, #17a889, #076a52); border-color: #a8ffe8 var(--mint) var(--key-md); box-shadow: 0 0 0 1px #000, 0 0 12px rgba(1, 254, 189, .5); }
 #admintools .tool.active .ri { filter: brightness(1.35) drop-shadow(0 0 1px #00251b); }
 #admintools .sep { height: 2px; margin: 3px 2px; background: #17181c; box-shadow: 0 1px 0 #6b6e7d; }
-#adminbar { position: fixed; left: 50%; top: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 7px; align-items: center; translate: -50% 0; padding: 7px 16px 9px; max-width: calc(100vw - 470px); background: linear-gradient(180deg, #3b3d45, #2b2d33 60%, #1f2024); box-shadow: 0 0 0 1px #000, inset 0 -1.5px 0 #6b6e7d, 0 6px 16px rgba(0, 0, 0, .6); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px)); font: 400 12.5px/1.2 var(--head); animation: adm-top .35s cubic-bezier(.3, .9, .4, 1); }
+#adminbar { position: fixed; left: 50%; top: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 5px 7px; align-items: center; translate: -50% 0; padding: 7px 16px 9px; width: max-content; max-width: calc(100vw - 470px); transition: left .25s; background: linear-gradient(180deg, #3b3d45, #2b2d33 60%, #1f2024); box-shadow: 0 0 0 1px #000, inset 0 -1.5px 0 #6b6e7d, 0 6px 16px rgba(0, 0, 0, .6); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 11px), calc(100% - 11px) 100%, 11px 100%, 0 calc(100% - 11px)); font: 400 12.5px/1.2 var(--head); animation: adm-top .35s cubic-bezier(.3, .9, .4, 1); }
+#adminbar.beside { left: calc(50% - 220px); }
 #adminbar .grp { display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 6px; background: #000; box-shadow: inset 0 0 0 1px #35373e; }
 #adminbar .gl { display: flex; align-items: center; gap: 5px; font: 400 11px/1 var(--head); color: #58d0ae; text-transform: uppercase; }
 #adminbar .gl .ri { width: 18px; height: 18px; }
@@ -863,6 +872,10 @@ body.admin #subtitle { bottom: 64px; }
 body.admin #chat { left: 84px; opacity: .85; }
 #adminpanel { position: fixed; right: 8px; top: 8px; bottom: 8px; width: 432px; animation: adm-right .35s cubic-bezier(.3, .9, .4, 1); filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .6)); }
 #adminpanel .pbody { overflow-y: auto; }
+#adminpanel .adm-checks { flex-wrap: wrap; gap: 6px 12px; margin-top: 7px; padding: 7px 10px 8px; background: var(--field-lo); font: 400 12.5px/1.2 var(--head); color: #6df0cc; }
+#adminpanel .adm-checks label { display: inline-flex; align-items: center; gap: 6px; }
+.adm-note { margin: -1px 0 6px; }
+#adminpanel .meter .mv { width: 28px; }
 /* the Alien abduction (UFO) button and its reason (admin.js _refreshUfo) */
 #adminpanel .adm-ufo { margin-top: 8px; padding: 7px 9px 8px; background: linear-gradient(180deg, #08200f, #030c07); box-shadow: inset 0 0 0 1px rgba(93, 255, 138, .36); }
 #adminpanel .adm-ufo-why { display: flex; align-items: flex-start; gap: 6px; margin-top: 5px; font-size: 12.5px; line-height: 1.35; color: #9dffb8; }

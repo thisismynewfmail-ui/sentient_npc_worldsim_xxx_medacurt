@@ -120,7 +120,7 @@ function pageKeys(body) {
   // the largest part of the body with more in it than it shows
   const pick = () => {
     let best = null, size = 0;
-    for (const el of [body, ...body.querySelectorAll('.scroll')]) {
+    for (const el of [body, ...body.querySelectorAll('.scroll, .hv-scroll')]) {
       if (el.scrollHeight - el.clientHeight < 6 || el.clientHeight < 90) continue;
       const s = el.clientWidth * el.clientHeight;
       if (s > size && getComputedStyle(el).overflowY !== 'visible') { size = s; best = el; }
