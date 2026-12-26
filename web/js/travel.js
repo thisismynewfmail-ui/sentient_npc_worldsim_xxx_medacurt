@@ -2,38 +2,34 @@
 // (sentient/sim/travel.py) - the world waits while the hours pass - and tells us how it goes: 'depart' (where to, how
 // long, the route), 'road' (how far, the clock, what you are doing) and 'arrive' (where you stand now, and how the
 // journey went). The screen stays until the chunks around the new place are loaded, so you never see the void.
-import { h, clamp } from './util.js';
+import { h, clamp, panel } from './util.js';
 import { icon } from './icons.js';
 import { drawStar } from './beacon.js';
-import { drawRoute, drawLabel, drawGrid } from './mapicons.js';
+import { drawRoute, drawPlate, drawGrid } from './mapicons.js';
+import { landPlan, drawPlan } from './mapplan.js';
 
 const STYLE = `
-#travelfx, #travelfx.win { position: fixed; inset: 0; left: 0; top: 0; transform: none; max-height: none; z-index: 900; display: flex;
-  flex-direction: row; align-items: center; justify-content: center; animation: none;
-  background: radial-gradient(ellipse at 50% 42%, rgba(40,35,26,.94) 0%, rgba(8,7,5,.985) 72%); transition: opacity .6s ease;
-  font: 13px var(--font); color: var(--text); }
+#travelfx, #travelfx.win { position: fixed; inset: 0; left: 0; top: 0; transform: none; max-width: none; max-height: none; z-index: 900; display: flex; align-items: center; justify-content: center; animation: none; filter: none;
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,.3) 0 1px, transparent 1px 3px), radial-gradient(ellipse at 50% 42%, rgba(4,26,21,.95) 0%, rgba(0,3,4,.99) 72%); transition: opacity .6s ease; }
 #travelfx.gone { opacity: 0; pointer-events: none; }
-#travelfx .card { width: min(640px, 92vw); padding: 22px 28px 22px; position: relative; border-radius: 26px; border: 3px solid transparent;
-  background: linear-gradient(180deg, rgba(43,39,30,.95), rgba(18,16,12,.96)) padding-box, var(--frame) border-box;
-  box-shadow: 0 0 0 1px var(--ink), 0 22px 64px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,240,200,.1); animation: travel-in .6s cubic-bezier(.25,1.3,.5,1); }
-@keyframes travel-in { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
-#travelfx .kick { display: flex; align-items: center; gap: 8px; font: 800 11px var(--font); letter-spacing: 4px; text-transform: uppercase; color: var(--verd2); }
-#travelfx .kick .ri { width: 24px; height: 24px; animation: travel-turn 6s ease-in-out infinite; }
-@keyframes travel-turn { 0%, 100% { transform: rotate(-12deg); } 50% { transform: rotate(12deg); } }
-#travelfx .ttl { font: 600 28px/1.15 var(--head); color: var(--brass2); margin: 6px 0 2px; text-shadow: 0 2px 0 #000, 0 0 16px rgba(255,179,71,.18); }
-#travelfx .sub { color: #d6ccb6; }
-#travelfx canvas { display: block; width: 100%; height: 240px; margin: 14px 0 12px; border-radius: 16px; background: #0b0e10;
-  box-shadow: 0 0 0 1px var(--ink), inset 0 0 0 2px rgba(201,161,96,.5), 0 6px 18px rgba(0,0,0,.5); image-rendering: auto; }
-#travelfx .bar { width: auto; height: 12px; }
-#travelfx .bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--bloom3), var(--bloom) 60%, var(--bloom2));
-  box-shadow: 0 0 10px rgba(143,224,122,.5); transition: width .3s; }
-#travelfx .clock { display: flex; align-items: center; gap: 8px; font: 600 16px var(--head); color: var(--brass2); margin-top: 12px; }
+#travelfx .card { width: min(820px, 94vw); max-height: 96vh; animation: win-in2 .3s cubic-bezier(.2,.8,.3,1); }
+#travelfx .card > .pbody { overflow-y: auto; }
+#travelfx .kick { display: flex; align-items: center; gap: 9px; font: 400 13px/1 var(--ext); text-transform: uppercase; color: var(--amber); }
+#travelfx .kick .ri { width: 22px; height: 22px; }
+#travelfx .jhead { background: var(--field); padding: 11px 15px 12px; }
+#travelfx .jttl { font: 400 24px/1.2 var(--ext); color: var(--mint); margin: 9px 0 5px; }
+#travelfx .sub { font: 400 14px/1.4 var(--head); color: #5fd9b8; }
+#travelfx canvas { display: block; width: 100%; height: 270px; margin: 6px 0; background: #000; box-shadow: inset 0 0 0 1.5px #0b6f5c; image-rendering: auto; }
+#travelfx .bar { height: 18px; border-color: var(--key-md); }
+#travelfx .bar i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, transparent 0 9px, #000 9px 11px), linear-gradient(180deg, #ffe9ad, #ffb43c 45%, #a4560d); box-shadow: 0 0 12px rgba(255,170,60,.45); transition: width .3s; }
+#travelfx .clock { display: flex; align-items: center; gap: 9px; font: 400 16px/1.2 var(--ext); color: var(--mint2); margin-top: 11px; }
 #travelfx .clock .ri { width: 22px; height: 22px; }
-#travelfx .doing { font: italic 14px var(--head); color: #c9c0aa; margin-top: 3px; min-height: 18px; }
-#travelfx .with { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; margin-top: 8px; }
+#travelfx .doing { font: 400 15px/1.4 var(--head); color: #7dfbd8; margin-top: 5px; min-height: 21px; }
+#travelfx .with { display: flex; align-items: center; gap: 8px; color: var(--mint3); font: 500 14px/1.3 var(--font); margin-top: 7px; }
 #travelfx .with:empty { display: none; }
-#travelfx .with .ri { width: 18px; height: 18px; }
-#travelfx .summary { margin-top: 10px; color: #ece2cc; line-height: 1.5; }
+#travelfx .with .ri { width: 20px; height: 20px; }
+#travelfx .summary { margin-top: 9px; padding: 9px 14px; color: #7dfbd8; background: var(--field); font: 500 14.5px/1.5 var(--font); }
+#travelfx .summary:empty { display: none; }
 `;
 
 function ensureStyle() {
@@ -75,7 +71,7 @@ export class TravelOverlay {
     this.p = 0;
     this.pos = m.start ? [m.start[0], m.start[1]] : null;
     this.arrived = null;
-    if (!this.img) { this.img = new Image(); this.img.src = '/api/worldmap.png?' + Date.now(); this.img.onload = () => this._draw(); }
+    if (!this.img) { this.img = new Image(); this.img.src = '/api/worldmap.png?' + Date.now(); this.img.onload = () => { try { this.land = landPlan(this.img); } catch (e) { this.land = null; } this._draw(); }; }
     this._build(m);
     this.active = true;
     this._open();
@@ -89,7 +85,7 @@ export class TravelOverlay {
     this.clockTxt = h('span', {}, (g.env && g.env.clock && g.env.clock.label) || '');
     this.clockEl = h('div', { class: 'clock' }, icon('hourglass'), this.clockTxt);
     this.doingEl = h('div', { class: 'doing' }, 'Setting off');
-    this.titleEl = h('div', { class: 'ttl' }, (m.from ? m.from + '  →  ' : '') + m.to);
+    this.titleEl = h('div', { class: 'jttl' }, (m.from ? m.from + '  →  ' : '') + m.to);
     const bits = [m.label, m.pace, m.nights ? (m.nights === 1 ? 'one night camping' : m.nights + ' nights camping') : null].filter(Boolean);
     this.subEl = h('div', { class: 'sub' }, m.instant ? 'At once (creative mode): no time passes on the way'
       : bits.join('  ·  ') + '  —  you arrive ' + (m.arrive || ''));
@@ -100,10 +96,10 @@ export class TravelOverlay {
     this.withEl = h('div', { class: 'with' }, lines.length ? icon('party') : null, lines.join('  ·  '));
     this.sumEl = h('div', { class: 'summary' });
     this.kickTxt = h('span', {}, 'On the road');
-    this.kickEl = h('div', { class: 'kick' }, icon('compass'), this.kickTxt);
-    this.el = h('div', { id: 'travelfx' },
-      h('div', { class: 'card' }, this.kickEl, this.titleEl, this.subEl, this.canvas, h('div', { class: 'bar' }, this.bar),
-        this.clockEl, this.doingEl, this.withEl, this.sumEl));
+    this.kickEl = h('div', { class: 'kick' }, icon('road'), this.kickTxt);
+    const card = panel('Journey', { cls: 'card', noclose: true, icon: 'compass' });
+    for (const el of [h('div', { class: 'jhead' }, this.kickEl, this.titleEl, this.subEl), this.canvas, h('div', { class: 'bar' }, this.bar), this.clockEl, this.doingEl, this.withEl, this.sumEl]) card.body.appendChild(el);
+    this.el = h('div', { id: 'travelfx' }, card);
   }
 
   _open() {
@@ -196,7 +192,7 @@ export class TravelOverlay {
     const g = c.getContext('2d');
     g.setTransform(pr, 0, 0, pr, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.fillStyle = '#0b0e10'; g.fillRect(0, 0, w, hh);
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, hh);
     const pts = (m.route && m.route.length ? m.route : [m.start, m.goal]).filter(Boolean);
     if (!pts.length) return;
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
@@ -207,35 +203,31 @@ export class TravelOverlay {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const toX = (x) => w / 2 + (x - cx) * sc, toY = (z) => hh / 2 + (z - cz) * sc;
     const size = m.size || 4096;
-    if (this.img && this.img.complete && this.img.naturalWidth) {
-      g.globalAlpha = 0.92;
-      g.drawImage(this.img, toX(0), toY(0), size * sc, size * sc);
-      g.globalAlpha = 1;
-    }
+    if (this.land) drawPlan(g, this.land, { w, h: hh, toX, toY, scale: sc, size });
+    else if (this.img && this.img.complete && this.img.naturalWidth) g.drawImage(this.img, toX(0), toY(0), size * sc, size * sc);
     g.imageSmoothingEnabled = true;
-    g.fillStyle = 'rgba(8,7,5,0.22)'; g.fillRect(0, 0, w, hh);
     drawGrid(g, w, hh, cx, cz, sc, size);
     // the route: your journey, its dashes marching on while you travel
     drawRoute(g, pts, toX, toY, true, performance.now() / 1000);
     // where you set out, where you are going
     if (m.start) {
       const sx = toX(m.start[0]), sy = toY(m.start[1]);
-      g.fillStyle = '#f0e6d0'; g.strokeStyle = '#120d08'; g.lineWidth = 2;
-      g.beginPath(); g.arc(sx, sy, 5, 0, Math.PI * 2); g.stroke(); g.fill();
-      if (m.from) drawLabel(g, m.from, sx, sy + 19, { font: '12px Georgia, serif', color: '#d8d0bc' });
+      g.fillStyle = '#a8fff0'; g.strokeStyle = '#00100c'; g.lineWidth = 3;
+      g.beginPath(); g.rect(sx - 4, sy - 4, 8, 8); g.stroke(); g.fill();
+      if (m.from) drawPlate(g, m.from, sx, sy + 28, { size: 12 });
     }
     if (m.goal) {
       const gx = toX(m.goal[0]), gy = toY(m.goal[1]);
       drawStar(g, gx, gy, 11);
-      drawLabel(g, m.to, gx, gy - 16, { font: 'bold 13px Georgia, serif', color: '#ffe2a8' });
+      drawPlate(g, m.to, gx, gy - 14, { tone: 'amber', size: 13 });
     }
     // the travellers
     if (this.pos) {
       const px = toX(this.pos[0]), py = toY(this.pos[1]);
       const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 260);
-      g.fillStyle = 'rgba(143,224,122,' + (0.2 + 0.22 * pulse) + ')';
+      g.fillStyle = 'rgba(255,60,90,' + (0.2 + 0.22 * pulse) + ')';
       g.beginPath(); g.arc(px, py, 10 + pulse * 3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#f4ffe6'; g.strokeStyle = '#1e5a24'; g.lineWidth = 2.4;
+      g.fillStyle = '#ff2f4e'; g.strokeStyle = '#ffd9d0'; g.lineWidth = 2.4;
       g.beginPath(); g.arc(px, py, 5, 0, Math.PI * 2); g.stroke(); g.fill();
     }
   }

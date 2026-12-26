@@ -964,22 +964,61 @@ export class Game extends Emitter {
     if (gone) { this._npcGoneT = (this._npcGoneT || 0) + 1; if (this._npcGoneT > 20) { this._npcGoneT = 0; this.ui.close(w); } } else this._npcGoneT = 0;
   }
 
+  // what you are looking at: its name on the message line, the corner marks round it (ui.js setTarget, setBrackets)
   _targetText() {
-    const p = this.player;
+    const p = this.player, ui = this.ui;
     const e = p.targetEnt;
     if (e && e.last) {
       const s = e.last;
-      if (s.type === 'npc') this.ui.setTarget(s.name, (s.act || '') + (s.dead ? ' (dead)' : s.uncon ? ' (unconscious)' : ''), 'npc');
-      else if (s.type === 'creature') this.ui.setTarget(s.name || titleCase(s.sp), s.dead ? 'dead' : s.hostile ? 'hostile' : '', s.hostile ? 'hostile' : 'npc');
-      else this.ui.setTarget('', '', '');
+      if (s.type === 'npc') ui.setTarget(s.name, (s.act || '') + (s.dead ? ' (dead)' : s.uncon ? ' (unconscious)' : ''), 'npc');
+      else if (s.type === 'creature') ui.setTarget(s.name || titleCase(s.sp), s.dead ? 'dead' : s.hostile ? 'hostile' : '', s.hostile ? 'hostile' : 'npc');
+      else ui.setTarget('', '', '');
+      ui.setBrackets(s.type === 'npc' || s.type === 'creature' ? this._entBox(e) : null, s.hostile ? 'hostile' : 'npc');
       return;
     }
     // blocks and things on the ground are not labelled under the crosshair - but for the furnishings one can use: what they are for
     const t = p.target, b = t && t.id && this.reg.blocks[t.id], w = b && b.use && USE_WORDS[b.use];
     const works = b && String(b.name).startsWith('plant_') && this.androids ? this.androids.pointed(b, t) : null;
-    if (works) this.ui.setTarget(works[0], works[1], '');
-    else if (w) this.ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
-    else this.ui.setTarget('', '', '');
+    if (works) ui.setTarget(works[0], works[1], '');
+    else if (w) ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
+    else ui.setTarget('', '', '');
+    ui.setBrackets(works || w ? this._blockBox(t) : null, '');
+  }
+
+  // where somebody is on the screen: a box round them as they stand - or lie
+  _entBox(e) {
+    const s = e.last, o = e.obj && e.obj.position;
+    if (!o || !e.obj.visible) return null;
+    const app = this.entities.apps.get(e.id) || {};
+    const tall = s.type === 'npc' ? (app.h || 1.7) : Math.max(0.25, (s.h || 0.9) * (s.size || 1)), wide = s.type === 'npc' ? 0.34 : Math.max(0.2, (s.w || 0.7) * (s.size || 1) * 0.6);
+    const low = s.dead || s.uncon || s.sleep || (s.pose && /lie|lying|sleep|down/.test(String(s.pose)));
+    const r = low ? Math.max(wide, tall * 0.42) : wide, up = low ? Math.max(0.35, wide) : tall + 0.06;
+    return this._boxOn(o.x - r, o.y, o.z - r, o.x + r, o.y + up, o.z + r);
+  }
+
+  // ... and a block, as large as it is
+  _blockBox(t) {
+    let b = null;
+    try { const L = this.world.shapeBoxes(t.x, t.y, t.z, t.id, t.meta || 0); for (const q of L) b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.min(b[2], q[2]), Math.max(b[3], q[3]), Math.max(b[4], q[4]), Math.max(b[5], q[5])] : q.slice(); } catch (err) { b = null; }
+    if (!b) b = [0, 0, 0, 1, 1, 1];
+    return this._boxOn(t.x + b[0], t.y + b[1], t.z + b[2], t.x + b[3], t.y + b[4], t.z + b[5]);
+  }
+
+  // a box in the world as a rectangle on the screen, or null where it is behind you; never smaller than its marks, and
+  // kept within the picture
+  _boxOn(x0, y0, z0, x1, y1, z1) {
+    const cam = this.camera, W = window.innerWidth, H = window.innerHeight, v = this._bv || (this._bv = new THREE.Vector3());
+    let l = Infinity, t = Infinity, r = -Infinity, b = -Infinity;
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? x1 : x0, i & 2 ? y1 : y0, i & 4 ? z1 : z0).applyMatrix4(cam.matrixWorldInverse);
+      if (v.z > -0.08) v.z = -0.08;                      // (a corner beside or behind the eye: at its edge)
+      v.applyMatrix4(cam.projectionMatrix);
+      const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H;
+      l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y);
+    }
+    if (!isFinite(l + r + t + b) || r < 0 || b < 0 || l > W || t > H) return null;
+    const cx = (l + r) / 2, cy = (t + b) / 2, hw = Math.max(20, (r - l) / 2 + 5), hh = Math.max(20, (b - t) / 2 + 5);
+    return [Math.max(6, cx - hw), Math.max(6, cy - hh), Math.min(W - 6, cx + hw), Math.min(H - 6, cy + hh)];
   }
 }
 

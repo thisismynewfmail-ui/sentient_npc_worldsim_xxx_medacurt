@@ -16,12 +16,12 @@ export function signEditor(game, m) {
   const tile = w.getTile(m.x, m.y, m.z) || {};
   const style = signStyle(tile, name, m.x, m.y, m.z);
   const maxLines = name === 'menu_board' ? 8 : 4;
-  const p = panel(m.text ? 'Sign' : 'Write on the sign', { style: { width: '450px' }, icon: 'sign' });
+  const p = panel(m.text ? 'Sign' : 'Write on the sign', { style: { width: '470px' }, tab: true, icon: 'sign' });
   const cv = h('canvas', { width: SIGN_W, height: SIGN_H, class: 'sign-preview',
-    style: { width: '384px', height: '240px', display: 'block', margin: '2px auto 10px', boxShadow: '0 3px 14px rgba(0,0,0,.65)' } });
+    style: { width: '384px', height: '240px', display: 'block', margin: '0 auto 10px', boxShadow: '0 0 0 1px #000, 0 0 0 3px #35373e' } });
   const ta = h('textarea', { rows: maxLines, autofocus: true, spellcheck: false, maxlength: maxLines * (LINE_CHARS + 1),
     placeholder: 'The first line is the name; the lines under it are smaller.',
-    style: { width: '100%', resize: 'none', font: '15px/1.35 Georgia, serif', textAlign: 'center' } });
+    style: { width: '100%', resize: 'none', fontSize: '15px', textAlign: 'center' } });
   ta.value = m.text || '';
   const left = h('span', { class: 'muted' });
   const tidy = () => {
@@ -51,9 +51,9 @@ export function signEditor(game, m) {
   p.body.appendChild(cv);
   p.body.appendChild(ta);
   p.body.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } }, left,
-    h('span', { class: 'muted right', style: { fontSize: '11px' } }, 'Ctrl+Enter'),
-    h('button', { class: 'btn', onclick: () => game.ui.closeAll() }, icon('close'), 'Cancel'),
-    h('button', { class: 'btn primary', onclick: done }, icon('seal'), 'Done')));
+    h('span', { class: 'muted right', style: { fontSize: '12px' } }, 'Ctrl+Enter'),
+    h('button', { class: 'btn', onclick: () => game.ui.closeAll() }, icon('x'), 'Cancel'),
+    h('button', { class: 'btn primary', onclick: done }, icon('check'), 'Done')));
   tidy();
   return win;
 }

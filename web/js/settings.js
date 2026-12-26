@@ -19,8 +19,6 @@ export class SettingsWindow {
     this.s = JSON.parse(JSON.stringify(boot.settings));
     this.tab = 'controls';
     this.el = panel('Settings', { id: 'settings', icon: 'settings' });
-    this.el.style.display = 'flex';
-    this.el.style.flexDirection = 'column';
     this.render();
   }
   refresh() { this.render(); }
@@ -39,7 +37,7 @@ export class SettingsWindow {
 
   range(path, min, max, step, fmt) {
     const v = this._get(path);
-    const out = h('span', { class: 'mono', style: { width: '56px' } }, fmt ? fmt(v) : v);
+    const out = h('span', { class: 'set-v' }, fmt ? fmt(v) : v);
     const r = h('input', { type: 'range', min, max, step, value: v, style: { width: '260px' } });
     r.addEventListener('input', () => { out.textContent = fmt ? fmt(+r.value) : r.value; });
     r.addEventListener('change', () => this.save(this._patch(path, +r.value)));
@@ -82,16 +80,16 @@ export class SettingsWindow {
 
   render() {
     const b = clear(this.el.body);
-    b.style.display = 'flex'; b.style.flexDirection = 'column'; b.style.overflow = 'hidden';
-    const tabs = h('div', { class: 'tabs' }, [['controls', 'Controls', 'mouse'], ['keys', 'Key bindings', 'key'], ['graphics', 'Graphics', 'monitor'], ['gameplay', 'Gameplay & seasons', 'dice'],
+    b.style.overflow = 'hidden';
+    const tabs = h('div', { class: 'tabs' }, [['controls', 'Controls', 'mouse'], ['keys', 'Key bindings', 'controls'], ['graphics', 'Graphics', 'monitor'], ['gameplay', 'Gameplay & seasons', 'dice'],
       ['appearance', 'Your look', 'mirror'], ['audio', 'Audio', 'speaker'], ['llm', 'AI / LLM', 'chip']].map(([k, l, ic]) =>
       h('div', { class: 'tab' + (this.tab === k ? ' active' : ''), onclick: () => { this.tab = k; this.render(); } }, icon(ic), l)));
-    const body = h('div', { class: 'scroll', style: { flex: '1', padding: '8px 4px' } });
+    const body = h('div', { class: 'scroll set-body' });
     b.appendChild(tabs);
     b.appendChild(body);
     this[this.tab](body);
     const back = this.opts.back ? h('button', { class: 'btn menu-back', title: 'Back to the main menu (Esc)', onclick: () => this.opts.back() }, icon('back'), 'Back') : null;
-    b.appendChild(h('div', { class: 'row set-foot', style: { paddingTop: '10px' } }, back, icon('seal'), h('span', { class: 'muted' }, 'Changes are saved immediately.'),
+    b.appendChild(h('div', { class: 'row set-foot page-foot' }, back, icon('save'), h('span', { class: 'muted' }, 'Changes are saved immediately.'),
       h('button', { class: 'btn danger right', onclick: async () => { if (!(await uiConfirm('Every setting back to its default - your keys, graphics, gameplay, look, sound and the LLM?', { title: 'Reset settings', ok: 'Reset', okIcon: 'reset', danger: true, icon: 'settings' }))) return; const r = await apiPost('settings/reset', {}); this.boot.applySettings(r); this.s = JSON.parse(JSON.stringify(r)); this.render(); } }, icon('reset'), 'Reset to defaults')));
   }
 
@@ -106,7 +104,7 @@ export class SettingsWindow {
   }
 
   keys(el) {
-    el.appendChild(h('div', { class: 'muted', style: { marginBottom: '8px' } }, 'Every action has two bindings. Click a key to rebind it (Esc cancels, Backspace clears). Mouse buttons work too.'));
+    el.appendChild(h('div', { class: 'fieldbox set-note' }, 'Every action has two bindings. Click a key to rebind it (Esc cancels, Backspace clears). Mouse buttons work too.'));
     const keys = this.s.controls.keys;
     for (const a of Object.keys(ACTION_LABELS)) {
       if (!keys[a]) continue;
@@ -169,12 +167,12 @@ export class SettingsWindow {
   }
 
   appearance(el) {
-    el.appendChild(h('div', { class: 'muted', style: { marginBottom: '8px' } }, 'How your character looks on the inventory paper doll.'));
+    el.appendChild(h('div', { class: 'fieldbox set-note' }, 'How your character looks on the inventory paper doll.'));
     el.appendChild(this.row('Body', this.select('gameplay.appearance.sex', [['m', 'Masculine'], ['f', 'Feminine']])));
     el.appendChild(this.row('Body form', this.select('gameplay.appearance.form', [[null, 'By body (classic or slim)'], ['classic', 'Classic (4 px arms)'], ['slim', 'Slim (3 px arms)'], ['thin_skin', 'Thin skin (3 px arms, small waist, full hips)'], ['skinny', 'Skinny'], ['sturdy', 'Sturdy']])));
     // a skin file worn on a body of ours, and what of it is shown (web/js/folk/suit.js)
     const A = () => (this.s.gameplay.appearance = this.s.gameplay.appearance || {}), put = (k, v) => { A()[k] = v; this.save(this._patch('gameplay.appearance.' + k, v)); }, cur = h('span', { class: 'muted' }, A().skinfile ? 'in use' : 'none'), L = [['hat', 'Hat / hair layer'], ['hair', 'Hair'], ['jacket', 'Jacket layer'], ['sleeves', 'Sleeve layer'], ['legs', 'Trouser layer'], ['top', 'Top'], ['bottom', 'Bottom'], ['shoes', 'Shoes']];
-    el.appendChild(this.row('Skin file', h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('button', { class: 'btn small', onclick: () => chooseSkin((q) => { put('skinfile', q.id); if (q.slim) put('form', 'thin_skin'); else if (A().form === 'thin_skin') put('form', 'classic'); cur.textContent = 'in use'; }, (e) => { cur.textContent = e; }) }, 'Choose…'), h('button', { class: 'btn small', onclick: () => { put('skinfile', null); cur.textContent = 'none'; } }, 'None'), cur), 'A 64 × 64 (or 64 × 32) PNG in the usual layout, with broad or narrow arms. What it wears comes off in layers; the body under it is made for it'));
+    el.appendChild(this.row('Skin file', h('div', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, h('button', { class: 'btn small', onclick: () => chooseSkin((q) => { put('skinfile', q.id); if (q.slim) put('form', 'thin_skin'); else if (A().form === 'thin_skin') put('form', 'classic'); cur.textContent = 'in use'; }, (e) => { cur.textContent = e; }) }, icon('folder'), 'Choose…'), h('button', { class: 'btn small', onclick: () => { put('skinfile', null); cur.textContent = 'none'; } }, icon('x'), 'None'), cur), 'A 64 × 64 (or 64 × 32) PNG in the usual layout, with broad or narrow arms. What it wears comes off in layers; the body under it is made for it'));
     el.appendChild(this.row('Shown', h('div', { class: 'row', style: { flexWrap: 'wrap', gap: '4px 12px' } }, L.map(([k, l]) => { const c = h('input', { type: 'checkbox', checked: (A().layers || {})[k] !== false }); c.addEventListener('change', () => put('layers', Object.assign({}, A().layers, { [k]: c.checked }))); return h('label', {}, c, ' ' + l); }))));
     el.appendChild(this.row('Skin tone', this.select('gameplay.appearance.skin', [['#f8e0cc', 'Fair'], ['#f2d2b6', 'Light'], ['#e6bc98', 'Light-medium'], ['#d8aa82', 'Medium'], ['#c99a72', 'Tan']])));
     el.appendChild(this.row('Hair colour', this.select('gameplay.appearance.hair', [['#16120f', 'Black'], ['#3a2a1a', 'Dark brown'], ['#7a5a38', 'Brown'], ['#d6b26e', 'Blonde'], ['#a44e28', 'Red'], ['#c4c4c4', 'Grey']])));
@@ -188,7 +186,7 @@ export class SettingsWindow {
   }
 
   llm(el) {
-    el.appendChild(h('div', { class: 'muted', style: { marginBottom: '8px' } }, 'NPCs think, talk and write with any OpenAI-compatible endpoint (llama.cpp server, text-generation-webui, LM Studio, vLLM...). Without one they use their built-in behaviour and phrasebook.'));
+    el.appendChild(h('div', { class: 'fieldbox set-note' }, 'NPCs think, talk and write with any OpenAI-compatible endpoint (llama.cpp server, text-generation-webui, LM Studio, vLLM...). Without one they use their built-in behaviour and phrasebook.'));
     el.appendChild(this.row('Use the LLM', this.check('llm.enabled')));
     el.appendChild(this.row('True LLM Mode', this.check('llm.true_mode'), 'The model becomes the mind of the people near you: what they say, plan, buy, sell, hire, promise and remember is their own decision, made with tools that really happen. What they decide and keep stays with them when this is off again. Needs an endpoint that answers quickly; without an answer they live as before'));
     el.appendChild(this.row('Thoughts per minute', this.text('llm.true_rate', { num: true, width: '120px', placeholder: '20' }), 'True LLM Mode: how often the model may be asked, all people together. Your own conversations always come first'));
@@ -218,7 +216,7 @@ export class SettingsWindow {
     try {
       const r = await apiGet('llm/probe' + (force ? '?force=1' : ''));
       clear(out);
-      out.appendChild(h('div', { style: { color: r.ok ? '#79ffa0' : '#ff7a6a', marginBottom: '6px' } }, r.ok ? `Connected to ${r.server || 'an OpenAI-compatible server'} at ${r.endpoint}` : `Not reachable: ${r.error || 'no answer'} (${r.endpoint})`));
+      out.appendChild(h('div', { class: 'set-probe ' + (r.ok ? 'up' : 'down') }, icon(r.ok ? 'check' : 'warn'), r.ok ? `Connected to ${r.server || 'an OpenAI-compatible server'} at ${r.endpoint}` : `Not reachable: ${r.error || 'no answer'} (${r.endpoint})`));
       if (r.models && r.models.length) out.appendChild(this.row('Models', h('span', { class: 'mono' }, r.models.join(', '))));
       out.appendChild(this.row('Context (server)', h('span', { class: 'mono' }, r.n_ctx || 'unknown')));
       out.appendChild(h('h3', {}, 'Current endpoint sampling'));
@@ -229,7 +227,7 @@ export class SettingsWindow {
       out.appendChild(h('pre', { class: 'tpl' }, r.template_preview || '(the endpoint did not provide a template)'));
       if (r.stats) out.appendChild(h('div', { class: 'muted' }, `Requests ${r.stats.requests || 0}, failures ${r.stats.failures || 0}, avg ${Math.round(r.stats.avg_ms || 0)} ms`));
     } catch (e) {
-      clear(out).appendChild(h('div', { style: { color: '#ff7a6a' } }, String(e.message)));
+      clear(out).appendChild(h('div', { class: 'set-probe down' }, icon('warn'), String(e.message)));
     }
   }
 }

@@ -1,16 +1,17 @@
-// Main menu: Continue, New World, Load World, Settings, Quit on the left - and your favourite NPC standing on the right,
+// Main menu: Continue, New World, Load World, Settings, Quit - lines on a terminal hung at a slant among the cables, a great
+// steel disc with a bloom for an eye watching from the left (menuart.js) - and your favourite NPC standing on the right,
 // alive, watching the mouse and talking with you.
-// A button opens its page alone in the middle of the screen (go()): Create a new world, Saved worlds, Settings - and a
-// world being made or loaded. The buttons are swept off to the left (the one pressed flares and follows the page in), a
-// ring of brass light and a puff of pollen burst from it, the great emblem rolls out of its corner to stand behind the
-// page, and the page swings up into place, its rivets driven home and a gleam running round its brass. Back - beside
-// the page's own buttons - or Esc sends the page away and brings the buttons home again, one by one.
+// A line opens its page alone in the middle of the screen (go()): Create a new world, Saved worlds, Settings - and a
+// world being made or loaded. The lines go out one after another (the one pressed burns a moment longer), its light runs
+// across the room, the disc rolls out of its corner to stand behind the page, and the page comes up like a screen
+// switched on. Back - beside the page's own buttons - or Esc sends the page away and the lines are written again.
 import { h, clear, panel, titleCase, timeAgo } from './util.js';
 import { apiGet, apiPost, Link } from './net.js';
 import { Portrait } from './portrait.js';
 import { SettingsWindow } from './settings.js';
 import { matureAck, showMatureNotice } from './mature.js';
 import { icon } from './icons.js';
+import { cablesSvg, discSvg } from './menuart.js';
 import { uiConfirm, uiAlert, dialogOpen } from './dialog.js';
 
 const ANIM_EXPR = { wave: ['happy', 0.7], laugh: ['happy', 1], shrug: ['curious', 0.4], nod: ['content', 0.5], think: ['curious', 0.6], blush: ['blushing', 0.8], hug: ['smitten', 0.8] };
@@ -42,7 +43,8 @@ export class Menu {
     this.page = null;
     this._homeDirty = false;
     // (arriving: the buttons come in one by one, as they do coming back from a page)
-    const el = this.el = h('div', { id: 'menu', class: 'screen' + (calm() ? '' : ' arrive') }, icon('emblem', 'menu-watermark'));
+    const el = this.el = h('div', { id: 'menu', class: 'screen' + (calm() ? '' : ' arrive') },
+      h('div', { class: 'menu-cables', html: cablesSvg() }), h('div', { class: 'menu-watermark', html: discSvg() }));
     root.appendChild(el);
     this.boot.input.uiMode = true;
     this.boot.input.unlock();
@@ -158,7 +160,7 @@ export class Menu {
     window.addEventListener('keydown', this._onKey, true);      // (capture: before a text field on the page keeps it)
   }
 
-  // the flourish of a page opening: a ring of brass light and a puff of pollen from the button pressed
+  // the flourish of a page opening: the light of the line pressed runs out across the room, and sparks of it
   _burst(from) {
     if (!this.el || calm()) return;
     const r = this.el.getBoundingClientRect();
@@ -186,30 +188,26 @@ export class Menu {
 
   renderLeft() {
     const b = clear(this.left);
-    b.appendChild(h('div', { class: 'logo' }, icon('emblem', 'logo-emblem'),
-      h('div', {}, h('div', { class: 'logo-txt' }, 'RUST', h('span', { class: 'amp' }, ' & '), h('br'), 'BLOOM'), h('small', {}, 'Sentient World'))));
+    b.appendChild(h('div', { class: 'logo term' }, h('div', { class: 'logo-txt' }, '> RUST & BLOOM'), h('small', {}, 'Sentient World v' + this.boot.version)));
     const last = this.profile && this.profile.last_world && this.saves.find((s) => s.dir === this.profile.last_world);
-    let n = 0;      // (each button's place in the line: they leave and come home one after another)
-    const btn = (label, ic, fn, cls = '') => h('button', { class: 'btn ' + cls, style: `--i:${n++}`, onclick: fn }, icon(ic), label);
-    b.appendChild(h('div', { class: 'menu-btns' },
-      last ? btn('Continue — ' + last.name, 'play', (e) => this.load(last.dir, e.currentTarget), 'primary') : null,
-      btn('New world', 'newworld', (e) => this.go('new', { from: e.currentTarget }), last ? '' : 'primary'),
-      btn('Load world (' + this.saves.length + ')', 'folder', (e) => this.go('load', { from: e.currentTarget })),
-      btn('Settings', 'settings', (e) => this.go('settings', { from: e.currentTarget })),
-      btn('Quit', 'power', () => this.quit(), 'danger')));
-    b.appendChild(h('div', { class: 'muted menu-blurb' },
-      'A living world that keeps turning while you are away. Every person has a body, a mind, a family and a past. ',
-      'Click the game window to capture the mouse; Esc releases it.'));
+    let n = 0;      // (each line's place: they go out and are written again one after another)
+    const btn = (label, to, ic, fn, cls = '') => h('button', { class: 'btn ' + cls, style: `--i:${n++}`, title: `${label}: ${to}`, onclick: fn },
+      icon(ic), h('span', {}, `[${label}]`), h('span', { class: 'dots', 'aria-hidden': 'true' }), h('span', { class: 'to' }, `<${to}>`));
+    const N = this.saves.length;
+    b.appendChild(h('div', { class: 'menu-term term' }, h('h2', {}, '>MAIN MENU'), h('div', { class: 'menu-btns' },
+      last ? btn('Continue', last.name, 'play', (e) => this.load(last.dir, e.currentTarget), 'primary') : null,
+      btn('New world', 'Write its history', 'newworld', (e) => this.go('new', { from: e.currentTarget }), last ? '' : 'primary'),
+      btn('Load world', N === 1 ? '1 saved' : N + ' saved', 'folder', (e) => this.go('load', { from: e.currentTarget })),
+      btn('Settings', 'Configure', 'settings', (e) => this.go('settings', { from: e.currentTarget })),
+      btn('Quit', 'Save & shut down', 'power', () => this.quit(), 'danger'))));
   }
 
-  // the middle of the home screen: a little welcome (the pages open over it, in the stage)
+  // under the lines: a little welcome (the pages open over it, in the stage)
   renderMid() {
     const b = clear(this.mid);
-    b.appendChild(h('div', { class: 'panel welcome' },
-      h('h3', {}, 'Welcome'),
-      h('p', { class: 'muted' }, 'Generate a world with centuries of history, hundreds of towns and thousands of people, or return to one you know. '
-        + 'Pick a favourite person in your world (talk to them and choose ', h('span', { class: 'inline-btn' }, icon('star'), 'Favourite'), ') and they will wait for you here.'),
-      this.saves.length ? h('div', { class: 'muted' }, `${this.saves.length} saved world${this.saves.length > 1 ? 's' : ''}.`) : null));
+    b.appendChild(h('div', { class: 'welcome term' }, h('h2', {}, '>WELCOME'),
+      h('p', {}, 'A living world that keeps turning while you are away: centuries of history, hundreds of towns, thousands of people - and every one of them has a body, a mind, a family and a past.'),
+      h('p', { class: 'muted' }, 'Pick a favourite person in your world (talk to them and choose ', h('span', { class: 'inline-btn' }, icon('star'), 'Favourite'), ') and they will wait for you here. Click the game window to capture the mouse; Esc releases it.')));
   }
 
   // ------------------------------------------------------------------ the New World screen
@@ -386,10 +384,10 @@ export class Menu {
     clear(el);
     if (r && r.ok) {
       const model = (r.models || []).filter(Boolean)[0];
-      el.appendChild(h('span', { style: { color: '#79ffa0' } }, icon('check'), ` The language model answered${model ? ' (' + model + ')' : ''}: it will write the lore.`));
+      el.appendChild(h('span', { class: 'up' }, icon('check'), ` The language model answered${model ? ' (' + model + ')' : ''}: it will write the lore.`));
     } else {
       const why = r && r.error ? String(r.error).replace(/^models:\s*/, '').slice(0, 90) : '';
-      el.appendChild(h('span', { style: { color: '#ffb347' } }, icon('warn'),
+      el.appendChild(h('span', { style: { color: 'var(--amber)' } }, icon('warn'),
         ` No answer from ${(r && r.endpoint) || 'the LLM endpoint'}${why ? ' (' + why + ')' : ''}: the built-in lore will be used. The endpoint is set in Settings.`));
     }
   }
@@ -524,7 +522,7 @@ export class Menu {
     // server has not answered for a while (the page keeps waiting: if the world comes, the game still starts)
     let lost = 0, down = 0;
     const fail = (text) => {
-      msg.textContent = text; msg.style.color = '#ff7a6a';
+      msg.textContent = text; msg.style.color = 'var(--red)';
       this._progFailed = true; foot.classList.remove('hidden'); box.classList.add('failed');
     };
     box.body.appendChild(h('div', { class: 'bar', style: { width: '100%' } }, bar));
@@ -597,7 +595,7 @@ export class Menu {
     const b = clear(this.fav);
     const fav = this.profile && this.profile.favorite;
     if (!fav || !fav.app) {
-      b.appendChild(h('div', { class: 'muted', style: { marginTop: '30vh', textAlign: 'center' } }, 'Your favourite person will wait for you here.'));
+      b.appendChild(h('div', { class: 'fav-none term' }, 'Your favourite person will wait for you here.'));
       return;
     }
     const canvas = h('canvas');
@@ -608,8 +606,8 @@ export class Menu {
     this.portrait.setState({ anim: 'idle', expr: ['content', 0.4] });
     const line = h('div', { class: 'fav-line' }, '');
     const inp = h('input', { type: 'text', placeholder: 'Say something to ' + (fav.name || '').split(' ')[0] + '...', style: { width: '100%', marginTop: '6px' } });
-    const card = h('div', { class: 'panel fav-card' }, h('div', { class: 'fav-name' }, icon('star'), fav.name + (fav.profession ? ' — ' + titleCase(fav.profession) : '')),
-      h('div', { class: 'muted' }, `${Math.floor(fav.age || 0)} • from "${fav.world}"`), line, inp);
+    const card = panel(fav.name || 'Your favourite', { tab: true, noclose: true, icon: 'star', cls: 'fav-card' });
+    for (const el of [h('div', { class: 'muted' }, [fav.profession ? titleCase(fav.profession) : null, `${Math.floor(fav.age || 0)} years old`, `from "${fav.world}"`].filter(Boolean).join(' • ')), line, inp]) card.body.appendChild(el);
     b.appendChild(card);
     const say = (r) => {
       if (!r || !r.say) return;

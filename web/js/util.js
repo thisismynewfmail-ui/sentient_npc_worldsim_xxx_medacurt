@@ -89,18 +89,59 @@ export function clear(el) { while (el.firstChild) el.removeChild(el.firstChild);
 export function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 export const $ = (sel, root = document) => root.querySelector(sel);
 
-// a window: a rounded panel of dark enamel bound in brass, bolted at the corners, its title (with an icon: opts.icon, one
-// of icons.js) on a band across the top and a round close button
+// a window: a black screen in a gunmetal chassis (style.css .panel). Up its right side runs the spine: the key that folds the
+// window away, its icon, its name stamped upwards; under the spine the keys that turn the page - up, up a page, down a page,
+// down - lit while there is more of it to read, for the body or whatever large part of it scrolls. opts.tab: the small kind
+// instead (a notice, a letter, a small form), a thin rim with its name on a tab over its corner. Also: icon (one of
+// icons.js), id, cls, style, scroll (the whole body scrolls), extra (an element beside the name), noclose
 export function panel(title, opts = {}) {
   const x = h('span', { class: 'x', title: 'Close (Esc)' }, h('i', { class: 'ri ri-close' }));
   const body = h('div', { class: 'pbody' + (opts.scroll ? ' scroll' : '') });
-  const el = h('div', { class: 'panel brass ' + (opts.cls || ''), id: opts.id || null, style: opts.style || null },
-    h('div', { class: 'rivet tl' }), h('div', { class: 'rivet tr' }), h('div', { class: 'rivet bl' }), h('div', { class: 'rivet br' }),
-    h('div', { class: 'ptitle' }, opts.icon ? h('i', { class: 'ri ti ri-' + opts.icon }) : null, h('span', { class: 'ttl' }, title), opts.extra || null, opts.noclose ? null : x), body);
+  const head = h('div', { class: 'ptitle' }, opts.noclose || opts.tab ? null : x, opts.icon ? h('i', { class: 'ri ti ri-' + opts.icon }) : null, h('span', { class: 'ttl', title: opts.tab ? null : title }, title), opts.extra || null);
+  const el = h('div', { class: 'panel' + (opts.tab ? ' tabbed' : '') + (opts.noclose ? ' noclose' : '') + (opts.cls ? ' ' + opts.cls : ''), id: opts.id || null, style: opts.style || null },
+    head, opts.tab && !opts.noclose ? x : null, body, opts.tab ? null : pageKeys(body));
   el.body = body;
   el.closeBtn = x;
-  el.setTitle = (t) => { el.querySelector('.ttl').textContent = t; };
+  el.setTitle = (t) => { const q = el.querySelector('.ttl'); q.textContent = t; if (!opts.tab) q.title = t; };
   return el;
+}
+
+// the keys that turn the page: they work whatever in the body scrolls the most just now (the body itself, a list in it)
+function pageKeys(body) {
+  const keys = [['up', -1, 'Up'], ['pgup', -8, 'A page up'], ['pgdn', 8, 'A page down'], ['dn', 1, 'Down']].map(([c, n, t]) => {
+    const k = h('i', { class: c + (Math.abs(n) > 1 ? ' pg' : ''), title: t });
+    let iv = 0;
+    const go = () => { const el = pick(); if (el) el.scrollBy({ top: Math.abs(n) > 1 ? Math.sign(n) * el.clientHeight * 0.86 : n * 54, behavior: 'smooth' }); };
+    const off = () => { clearInterval(iv); window.removeEventListener('mouseup', off); };
+    k.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); if (e.button) return; go(); clearInterval(iv); iv = setInterval(go, 240); window.addEventListener('mouseup', off); });
+    return k;
+  });
+  const rack = h('div', { class: 'prack' }, keys);
+  // the largest part of the body with more in it than it shows
+  const pick = () => {
+    let best = null, size = 0;
+    for (const el of [body, ...body.querySelectorAll('.scroll')]) {
+      if (el.scrollHeight - el.clientHeight < 6 || el.clientHeight < 90) continue;
+      const s = el.clientWidth * el.clientHeight;
+      if (s > size && getComputedStyle(el).overflowY !== 'visible') { size = s; best = el; }
+    }
+    return best;
+  };
+  const look = () => {
+    const pan = rack.parentNode, el = pan && pan.isConnected ? pick() : null;
+    if (!pan) return;
+    pan.classList.toggle('more', !!el);
+    if (!el) return;
+    const top = el.scrollTop < 3, end = el.scrollTop + el.clientHeight > el.scrollHeight - 3;
+    keys.forEach((k, i) => k.classList.toggle('end', i < 2 ? top : end));
+  };
+  body.addEventListener('scroll', look, true);
+  // (what is in the body changes as the window is used: looked at again whenever it does, and when its size does)
+  let due = 0;
+  const later = () => { if (!due) due = requestAnimationFrame(() => { due = 0; look(); }); };
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(later).observe(body, { childList: true, subtree: true });
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(later).observe(body);
+  return rack;
 }
 
 export function fmtMoney(v) { return (v < 0 ? '-' : '') + '¤' + Math.abs(v).toFixed(2); }
