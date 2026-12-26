@@ -11,7 +11,8 @@ Files in `web/js/`. three.js r170 is loaded from `web/lib` through an import map
 | `entities.js` | NPCs, creatures and items from snapshots: interpolation, models, labels, speech bubbles |
 | `sight.js` | lines of sight through the blocks (what hides a face, what does not), for name tags and speech bubbles |
 | `person.js`, `skin.js`, `face.js` | people: the jointed blocky body, its painted skin and clothes, the animated face |
-| `models.js`, `itemmesh.js` | creatures and held items |
+| `models.js`, `itemmesh.js` | creatures; things as small meshes for the hand, the ground and a tray |
+| `blockmodel.js` | an ordinary block by itself: the boxes and faces the mesher gives it, as one small model |
 | `sprites.js`, `itemart.js` | the picture of a thing: for the interface a photograph of its own model, a cube of a block's faces or a drawing (`itemart.js`: every other item and every garment, as vectors); for the world the small pixel picture stood up in blocks |
 | `ui.js` | the HUD (the bio monitor with its keys and mode buttons, the vitals panel, conditions, compass, day wheel and weather, the message line and the marks round what you look at, status, notices, hotbar, the kit, canister), the window manager, item slots, tooltips |
 | `chassis.js` | the metal the HUD's instruments are set in: gunmetal plates as SVG, their edges lit by the way they face, and where everything sits on them (`VITALS`, `RAIL`, `KIT`, `TOP`) |
@@ -63,8 +64,17 @@ stands for several things (`bun`: a sweet roll, a croissant, a muffin); `garment
 its template (sleeves, neck, length, trim, belt, apron, what is sewn on it...), prints its pattern on it and wears it (1 new
 ... 5 torn). Both return an SVG document, `artUrl` the address for `url(...)`. To add a shape: a function into `I` on a
 64 x 64 grid (light from the upper left; `P` a shape with its black line, `rod` a straight piece, `mat` / `met` / `orb` /
-`post` / `glow` what it is painted with). `tests/test_hud.py` draws every item and every garment the game has. What lies on
-the ground or is held in the hand is still the 16 x 16 pixel picture (`itemCanvas`, `drawSprite`), stood up in blocks.
+`post` / `glow` what it is painted with). `tests/test_hud.py` draws every item and every garment the game has.
+
+**Things in the hand, on the ground, on a tray** (`itemmesh.js makeItemMesh`). A thing that has a model is that model, small:
+ammunition, furnishings (`kit/picture.js kitMesh`), the androids' machines and parts - and every ordinary block. A block's
+(`blockmodel.js blockModel`) is what the mesher builds of it in the world: the same boxes (`shapes.js`), the same texture on the
+same side, the same way up (`FACE_CORNERS`, `uvFor`, shared with `mesher_worker.js`), its front to the north, put down in the form
+the kit's models have so that `kitMesh` makes a mesh of either - on one sheet of the textures it uses, all to one measure (a slab
+is half a cube). What is less than a whole cube has its picture in the pack from it as well (`kitPicture`): stairs are stairs. It
+is held upright in the view, the arm's own turn taken out again (`Player._inHand`), and upright in other people's hands
+(`setHeld`). What is flat by nature - a plant, a ladder, a torch - and everything else is its small pixel picture (`itemCanvas`,
+`drawSprite`), stood up in blocks. `tests/test_held_blocks.py` looks at every side of every block one can carry.
 
 **The HUD** (`UI.init`, sized by `UI.layout`). Its metal is SVG (`chassis.js`), its readouts are laid on it by the places the
 chassis names. Bottom left, the vitals cluster (`#meters`):

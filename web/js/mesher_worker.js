@@ -4,7 +4,7 @@
 // Vertices also carry the biome look of their spot (grass, foliage and water tints blended across biome borders,
 // how strongly the seasons shift them, how snow lies there) and whether the sky reaches them (no snow, wetness or
 // rain look under a roof); and each chunk reports what in it gives off ambient particles or glows (emitters).
-import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H, sinkInto } from './shapes.js';
+import { T, setup, collisionBoxes, visualBoxes, DIRS, signParts, WORLD_H, sinkInto, FACE_CORNERS, uvFor } from './shapes.js';
 import { packBiomes, BIOME_STRIDE } from './biomes.js';
 import { EK, emitWord, kindOf } from './emitters.js';
 import { modelOf, connOf, setTables, modelled } from './kit/index.js';
@@ -564,17 +564,6 @@ function meshChunk(m) {
     return uvs;
   }
 
-  function uvFor(f, px, py, pz) {
-    switch (f) {
-      case 0: return [px * 16, (1 - pz) * 16];
-      case 1: return [px * 16, pz * 16];
-      case 2: return [(1 - px) * 16, (1 - py) * 16];
-      case 3: return [px * 16, (1 - py) * 16];
-      case 4: return [pz * 16, (1 - py) * 16];
-      default: return [(1 - pz) * 16, (1 - py) * 16];
-    }
-  }
-
   // generic boxes (partial blocks). bx: [x0,y0,z0,x1,y1,z1] in block units (y can exceed 1 for fences)
   function boxes(id, mt, x, y, z, lx, lz, list) {
     const b = pick(id);
@@ -862,17 +851,6 @@ function seasonFor(tab, o, flag, id) {
 function snowByte(tab, o) {
   return Math.min(31, Math.round(tab[o + 11] * 16)) | (Math.round(Math.min(1, tab[o + 12]) * 3) << 5) | (tab[o + 13] >= 0.5 ? 128 : 0);
 }
-
-// corners per face: [x, y, z, su, sv] with su/sv = sign along the face's u/v axis for AO sampling
-// order is counter-clockwise when looking at the face from outside
-const FACE_CORNERS = [
-  [[0, 0, 1, -1, 1], [0, 0, 0, -1, -1], [1, 0, 0, 1, -1], [1, 0, 1, 1, 1]],          // bottom (-y)
-  [[0, 1, 0, -1, -1], [0, 1, 1, -1, 1], [1, 1, 1, 1, 1], [1, 1, 0, 1, -1]],          // top (+y)
-  [[1, 0, 0, 1, -1], [0, 0, 0, -1, -1], [0, 1, 0, -1, 1], [1, 1, 0, 1, 1]],          // north (-z)
-  [[0, 0, 1, -1, -1], [1, 0, 1, 1, -1], [1, 1, 1, 1, 1], [0, 1, 1, -1, 1]],          // south (+z)
-  [[0, 0, 0, -1, -1], [0, 0, 1, 1, -1], [0, 1, 1, 1, 1], [0, 1, 0, -1, 1]],          // west (-x)
-  [[1, 0, 1, 1, -1], [1, 0, 0, -1, -1], [1, 1, 0, -1, 1], [1, 1, 1, 1, 1]],          // east (+x)
-];
 
 function hash(x, y, z) {
   let h = (x * 374761393 + y * 668265263 + z * 2147483647) | 0;

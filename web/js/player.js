@@ -12,6 +12,7 @@ const CROUCH_H = 1.5;
 const EYE = 1.62, EYE_CROUCH = 1.27, EYE_CRAWL = 0.5;
 const FACE_OFF = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
 const PLACE_REPEAT = 0.22;   // s between blocks while the use button is held
+const ARM_TURN = [0.15, 0.25, 0];          // the way your arm points while it is still (viewmodel)
 const PLACE_WAIT = 0.5;      // s a block waits for you to get out of its cell (a jump clears it in 0.17 s)
 // blocks the server lets you place where you stand (sentient/sim/session.py place_block)
 const NO_BODY_CHECK = new Set(['carpet', 'layer', 'torch', 'sign', 'painting', 'banner', 'door']);
@@ -74,7 +75,7 @@ export class Player {
     this.sleeveMesh.position.set(0, 0, 0.26);
     this.arm.add(this.armMesh, this.sleeveMesh);
     this.arm.position.set(0.32, -0.32, -0.42);
-    this.arm.rotation.set(0.15, 0.25, 0);
+    this.arm.rotation.set(...ARM_TURN);
     this.vmRoot.add(this.arm);
     this.heldRoot = new THREE.Group();
     this.heldRoot.position.set(0.0, 0.06, -0.24);
@@ -833,11 +834,7 @@ export class Player {
       if (own) { this.heldOwn = own; this.heldRoot.add(own.group); }
       else if (held) {
         const m = makeItemMesh(held, 0.22);
-        const d = this.game.reg.items[held.k];
-        if (m.userData.light) { m.scale.setScalar(1.5); m.rotation.set(0.2, Math.PI + 0.62, 0); m.position.set(0.02, 0.1, -0.08); }      // (a machine somebody is put into)
-        else if (d && d.block && d.sprite && d.sprite.t === 'block' && m.userData.free) { m.scale.setScalar(0.95); m.rotation.set(0.22, Math.PI + 0.6, 0); m.position.set(0, 0.05, -0.05); }      // (a furnishing: its front to you)
-        else if (d && d.block && d.sprite && d.sprite.t === 'block') { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
-        else { m.rotation.set(-0.1, -1.35, -0.55); m.position.set(0.0, 0.07, -0.06); }
+        this._inHand(m, held);
         this.heldRoot.add(m);
       }
     }
@@ -847,7 +844,7 @@ export class Player {
     const by = moving ? Math.abs(Math.cos(this.bobPhase)) * 0.02 : Math.sin(t * 1.7) * 0.004;
     const sw = this.swing;
     this.arm.position.set(0.3 + bx, -0.32 - by - (this.sprint ? 0.05 : 0), -0.42 + sw * 0.1);
-    this.arm.rotation.set(0.15 - Math.sin(sw * Math.PI) * 0.9, 0.25 + Math.sin(sw * Math.PI) * 0.3, Math.sin(sw * Math.PI) * 0.2);
+    this.arm.rotation.set(ARM_TURN[0] - Math.sin(sw * Math.PI) * 0.9, ARM_TURN[1] + Math.sin(sw * Math.PI) * 0.3, Math.sin(sw * Math.PI) * 0.2);
     // (the F6 view: the arm drops away as the camera flies out of your eyes, and comes back up as it flies in)
     const adm = this.game.admin;
     const drop = adm && adm.armDrop ? adm.armDrop() : (adm && adm.active ? 1 : 0);
@@ -859,6 +856,22 @@ export class Player {
     if (this.heldOwn && !arsenal) this.heldOwn.step(dt, lf); const thing = this.heldRoot.children[0]; if (thing && thing.userData.light) thing.userData.light(lf, lf > Math.pow(L[0] / 15, 1.6) * (0.15 + day) + 0.02 ? 0.7 : 0.1);
     this.vmScene.children[0].intensity = 0.25 + lf * 0.6;
     this.vmScene.children[1].intensity = lf * 0.6;
+  }
+
+  // how a thing is held: turned so that one sees what it is
+  _inHand(m, held) {
+    const d = this.game.reg.items[held.k], block = d && d.block && d.sprite && d.sprite.t === 'block';
+    if (m.userData.light) { m.scale.setScalar(1.5); m.rotation.set(0.2, Math.PI + 0.62, 0); m.position.set(0.02, 0.1, -0.08); }      // (a machine somebody is put into)
+    else if (m.userData.block) {
+      // (a block: straight up and down in the view, whatever way the arm points - the arm's own turn taken out again -, its front
+      // and a side toward you, and as it is held below your eyes one sees its top)
+      m.scale.setScalar(0.9);
+      m.quaternion.setFromEuler(new THREE.Euler(...ARM_TURN)).invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI + 0.72, 0)));
+      m.position.set(0, 0.035, -0.04);
+    }
+    else if (block && m.userData.free) { m.scale.setScalar(0.95); m.rotation.set(0.22, Math.PI + 0.6, 0); m.position.set(0, 0.05, -0.05); }      // (a furnishing: its front toward you)
+    else if (block) { m.scale.setScalar(0.75); m.rotation.set(0.3, 0.7, 0); m.position.set(0, 0.02, -0.04); }
+    else { m.rotation.set(-0.1, -1.35, -0.55); m.position.set(0.0, 0.07, -0.06); }
   }
 
   renderViewmodel(renderer) {

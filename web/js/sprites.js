@@ -1,7 +1,7 @@
 // Pictures of things. For the interface (itemIcon, clothIcon): the photograph of a thing's own model where it has one - weapons,
 // ammunition, furnishings, androids and their parts, machines -, a cube of a block's own faces, and for all the rest the drawings
-// of itemart.js, sharp at any size. For the world (itemCanvas: what lies on the ground or is held in the hand): the 16 x 16
-// pixel pictures below, which itemmesh.js stands up in blocks.
+// of itemart.js, sharp at any size. For the world (itemCanvas: what lies on the ground or is held in the hand and has no model of
+// its own - blocks do, blockmodel.js): the 16 x 16 pixel pictures below, which itemmesh.js stands up in blocks.
 import { rng, hexToRgb, shade, mix, clamp } from './util.js';
 import { textureCanvas } from './textures.js';
 import { itemArt, garmentArt, artUrl } from './itemart.js';

@@ -938,7 +938,8 @@ export class HumanModel {
     if (!k) return;
     const m = makeItemMesh({ k, n: 1 }, this.dims.H * 0.26);
     m.scale.setScalar(1 / this.s);
-    m.rotation.set(-Math.PI / 2 + 0.3, 0, 0);
+    if (m.userData.block) m.rotation.set(0, Math.PI, 0);          // (a block hangs upright from the hand, its front outward; a tool points away from it)
+    else m.rotation.set(-Math.PI / 2 + 0.3, 0, 0);
     this.j.gripR.add(m);
     this.heldMesh = m; if (m.userData.light) m.userData.light(this.lightF ?? 1, this.torchF || 0);
   }

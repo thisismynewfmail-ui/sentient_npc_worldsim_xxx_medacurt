@@ -1,16 +1,21 @@
 // A piece of the kit by itself: its picture for the pack, and its model for the hand and the ground.  Both are the very model that
-// stands in the world (model.js), so an armchair in the pack is the armchair one sat in.
+// stands in the world (model.js), so an armchair in the pack is the armchair one sat in.  And an ordinary block the same way
+// (../blockmodel.js): its own faces on its own boxes.
 import * as THREE from 'three';
 import { T } from '../shapes.js';
 import { modelOf, modelled } from './index.js';
+import { blockModel, hasBlockModel } from '../blockmodel.js';
 
 let TEX = null;
 export function setPictureTextures(tex) { TEX = tex; PICS.clear(); }
-export function hasPicture(id) { return !!TEX && !!T.shape && (T.shape[id] === 'kit' || modelled(id)); }
+const isKit = (id) => T.shape[id] === 'kit' || modelled(id);
+export function hasModel(id) { return !!TEX && !!T.shape && (isKit(id) || hasBlockModel(id)); }
+// (a whole cube's picture is the cube drawn by sprites.js; what is less than one is photographed as it is)
+export function hasPicture(id) { return !!TEX && !!T.shape && (isKit(id) || (T.shape[id] !== 'cube' && T.shape[id] !== 'station' && hasBlockModel(id))); }
 
 const layer = (name) => (TEX.index.has(name) ? TEX.index.get(name) : -1);
 // the model as it is set down by hand, front to the viewer; the other half of what comes in two cells is left out
-const model = (id, v) => modelOf(id, (v & 63) << 2, 0, 0);
+const model = (id, v) => (isKit(id) ? modelOf(id, (v & 63) << 2, 0, 0) : blockModel(id));
 
 // ---- the picture: the model seen from its front, a little from the left and from above, drawn face by face into a small buffer
 const PICS = new Map();
@@ -41,7 +46,7 @@ export function kitPixels(id, v, size, tex = TEX) {
         const w1 = ((x + 0.5 - ax) * (cy - ay) - (cx - ax) * (y + 0.5 - ay)) / D, w2 = ((bx - ax) * (y + 0.5 - ay) - (x + 0.5 - ax) * (by - ay)) / D, w0 = 1 - w1 - w2; if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue;
         const d = q[A + 2] * w0 + q[B + 2] * w1 + q[C + 2] * w2, o = y * W + x; if (d <= z[o] + 1e-4) continue;
         const tu = ((Math.floor((ua * w0 + ub * w1 + uc * w2) / 16 * S) % S) + S) % S, tv = ((Math.floor((va * w0 + vb * w1 + vc * w2) / 16 * S) % S) + S) % S, t = off + (tv * S + tu) * 4;
-        const r = l < 0 ? 200 : tex.data[t], g = l < 0 ? 200 : tex.data[t + 1], bl = l < 0 ? 200 : tex.data[t + 2], al = l < 0 ? 1 : tex.data[t + 3] / 255; if (al < (clear ? 0.05 : 0.5)) continue;
+        const r = l < 0 ? 200 : tex.data[t], g = l < 0 ? 200 : tex.data[t + 1], bl = l < 0 ? 200 : tex.data[t + 2], al = l < 0 || m.full ? 1 : tex.data[t + 3] / 255; if (al < (clear ? 0.05 : 0.5)) continue;
         const takes = clear || al < 0.5 ? 1 : Math.max(0, Math.min(1, (al - 0.53) * 2.2)), sh = light * (0.55 + 0.45 * (oa * w0 + ob * w1 + oc * w2) / 255), f = (v0, c0) => { const u = v0 * (1 + (c0 - 1) * takes); return u * sh + (Math.min(255, u * 1.12) - u * sh) * e; };
         const R = f(r, col[0]), G = f(g, col[1]), BB = f(bl, col[2]), k4 = o * 4;
         if (clear) { const p = Math.max(0.18, al * 0.8), was = rgb[k4 + 3]; rgb[k4] = rgb[k4] * (1 - p) + R * p; rgb[k4 + 1] = rgb[k4 + 1] * (1 - p) + G * p; rgb[k4 + 2] = rgb[k4 + 2] * (1 - p) + BB * p; if (!was) { rgb[k4] = R; rgb[k4 + 1] = G; rgb[k4 + 2] = BB; } rgb[k4 + 3] = Math.max(was, was + (1 - was) * p); continue; }
@@ -72,7 +77,7 @@ export function kitMesh(id, v = 0, size = 0.4) {
     list.forEach((i, c) => {
       const l = layer(m.tex[i]), off = l * S * S * 4, X = (c % cols) * S, Y = Math.floor(c / cols) * S, tint = [0, 1, 2].map((k) => m.col[i * 3 + k] / 255 * 1.275);
       for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-        const o = ((Y + y) * cols * S + X + x) * 4, t = off + (y * S + x) * 4, al = l < 0 ? 1 : TEX.data[t + 3] / 255, takes = m.blend[i] || al < 0.5 ? 1 : Math.max(0, Math.min(1, (al - 0.53) * 2.2));
+        const o = ((Y + y) * cols * S + X + x) * 4, t = off + (y * S + x) * 4, al = l < 0 || m.full ? 1 : TEX.data[t + 3] / 255, takes = m.blend[i] || al < 0.5 ? 1 : Math.max(0, Math.min(1, (al - 0.53) * 2.2));
         for (let k = 0; k < 3; k++) d[o + k] = Math.min(255, (l < 0 ? 200 : TEX.data[t + k]) * (1 + (tint[k] - 1) * takes));
         d[o + 3] = m.blend[i] ? Math.max(70, al * 220) : al < 0.5 ? 0 : 255;
       }
@@ -89,14 +94,14 @@ export function kitMesh(id, v = 0, size = 0.4) {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.isShared = true; return g;
     };
-    q = { tex, big, solid: parts.solid.length ? geo(parts.solid) : null, clear: parts.clear.length ? geo(parts.clear) : null, glow: parts.glow.length ? geo(parts.glow) : null }; SHEETS.set(key, q);
+    q = { tex, big, block: !!m.block, solid: parts.solid.length ? geo(parts.solid) : null, clear: parts.clear.length ? geo(parts.clear) : null, glow: parts.glow.length ? geo(parts.glow) : null }; SHEETS.set(key, q);
     if (SHEETS.size > 200) SHEETS.delete(SHEETS.keys().next().value);
   }
-  const grp = new THREE.Group(), s = size * Math.min(1.25, 0.62 + 0.3 * q.big);
+  const grp = new THREE.Group(), s = size * (q.block ? Math.min(0.9, Math.max(0.5, 0.6 * q.big)) : Math.min(1.25, 0.62 + 0.3 * q.big));     // (a block: all to one measure, so a slab is half a cube)
   if (q.solid) grp.add(new THREE.Mesh(q.solid, new THREE.MeshLambertMaterial({ map: q.tex, alphaTest: 0.5 })));
   if (q.glow) grp.add(new THREE.Mesh(q.glow, new THREE.MeshBasicMaterial({ map: q.tex, alphaTest: 0.5 })));
   if (q.clear) grp.add(new THREE.Mesh(q.clear, new THREE.MeshLambertMaterial({ map: q.tex, transparent: true, depthWrite: false })));
-  grp.scale.setScalar(s); const out = new THREE.Group(); out.add(grp);
+  grp.scale.setScalar(s); const out = new THREE.Group(); out.add(grp); if (q.block) out.userData.block = true;
   out.userData.free = () => out.traverse((o) => { if (o.material) o.material.dispose(); });      // (its geometry and its sheet are kept for the next)
   return out;
 }

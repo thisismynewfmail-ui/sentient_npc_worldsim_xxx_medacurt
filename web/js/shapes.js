@@ -279,3 +279,28 @@ export function visualBoxes(id, meta, nb) {
     }
   }
 }
+
+// ---- the six faces of a box, as the mesher builds them and as a block by itself shows them (blockmodel.js):
+// 0 bottom, 1 top, 2 north (-z), 3 south (+z), 4 west (-x), 5 east (+x)
+export const NORMALS = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
+// corners per face: [x, y, z, su, sv] with su/sv = sign along the face's u/v axis for AO sampling
+// order is counter-clockwise when looking at the face from outside
+export const FACE_CORNERS = [
+  [[0, 0, 1, -1, 1], [0, 0, 0, -1, -1], [1, 0, 0, 1, -1], [1, 0, 1, 1, 1]],          // bottom (-y)
+  [[0, 1, 0, -1, -1], [0, 1, 1, -1, 1], [1, 1, 1, 1, 1], [1, 1, 0, 1, -1]],          // top (+y)
+  [[1, 0, 0, 1, -1], [0, 0, 0, -1, -1], [0, 1, 0, -1, 1], [1, 1, 0, 1, 1]],          // north (-z)
+  [[0, 0, 1, -1, -1], [1, 0, 1, 1, -1], [1, 1, 1, 1, 1], [0, 1, 1, -1, 1]],          // south (+z)
+  [[0, 0, 0, -1, -1], [0, 0, 1, 1, -1], [0, 1, 1, 1, 1], [0, 1, 0, -1, 1]],          // west (-x)
+  [[1, 0, 1, 1, -1], [1, 0, 0, -1, -1], [1, 1, 0, -1, 1], [1, 1, 1, 1, 1]],          // east (+x)
+];
+// where in a texture (0..16, v downwards) a corner of a face lies: every side the right way up, u to the reader's right
+export function uvFor(f, px, py, pz) {
+  switch (f) {
+    case 0: return [px * 16, (1 - pz) * 16];
+    case 1: return [px * 16, pz * 16];
+    case 2: return [(1 - px) * 16, (1 - py) * 16];
+    case 3: return [px * 16, (1 - py) * 16];
+    case 4: return [pz * 16, (1 - py) * 16];
+    default: return [(1 - pz) * 16, (1 - py) * 16];
+  }
+}
