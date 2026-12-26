@@ -51,6 +51,9 @@ class World:
     def __init__(self, save_dir, seed, wm, towns, workers=None, use_processes=True):
         self.nav_cache = {}          # (cx, cz) -> {(x, y, z): node_ok result}
         self.nav_moves = {}          # (cx, cz) -> {(x, y, z): (height, how, the ways out of that cell)} (ai/nav.moves_from)
+        # ... and of cells beside a chunk that is not there: true until any chunk comes or goes, and then all of them are forgotten - by putting an empty
+        # one in its place, as chunks come in on threads of their own: whoever is adding to the old one meanwhile adds to nothing
+        self.nav_rim = {}
         self.save_dir = save_dir
         self.chunk_dir = os.path.join(save_dir, "chunks")
         os.makedirs(self.chunk_dir, exist_ok=True)
@@ -235,16 +238,17 @@ class World:
                     for yy in range(y - 3, y + 2):
                         d.pop((xx, yy, zz), None)
         # ... and the ways out of a cell: a step farther every way (a neighbour's floor, the room over it, a fence beside it)
-        mv = getattr(self, "nav_moves", None)
-        if mv:
-            for xx in range(x - 2, x + 3):
-                for zz in range(z - 2, z + 3):
-                    d = mv.get((xx >> 4, zz >> 4))
-                    if d:
-                        for yy in range(y - 6, y + 6):
-                            d.pop((xx, yy, zz), None)
+        for mv in (getattr(self, "nav_moves", None), getattr(self, "nav_rim", None)):
+            if mv and ((x - 2 >> 4, z - 2 >> 4) in mv or (x + 2 >> 4, z - 2 >> 4) in mv or (x - 2 >> 4, z + 2 >> 4) in mv or (x + 2 >> 4, z + 2 >> 4) in mv):
+                for xx in range(x - 2, x + 3):
+                    for zz in range(z - 2, z + 3):
+                        d = mv.get((xx >> 4, zz >> 4))
+                        if d:
+                            for yy in range(y - 6, y + 6):
+                                d.pop((xx, yy, zz), None)
 
     def nav_invalidate_chunk(self, cx, cz):
+        self.nav_rim = {}
         mv = getattr(self, "nav_moves", None)
         for dx in (-1, 0, 1):
             for dz in (-1, 0, 1):
@@ -466,6 +470,8 @@ class World:
         return self._put_away([key for key in some if not any(abs(key[0] - cx) <= radius_chunks and abs(key[1] - cz) <= radius_chunks for (cx, cz) in centers)])
 
     def _put_away(self, drop):
+        if drop:
+            self.nav_rim = {}
         mv = getattr(self, "nav_moves", None)
         for key in drop:
             self.nav_cache.pop(key, None)

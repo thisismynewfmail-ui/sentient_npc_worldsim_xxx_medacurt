@@ -171,8 +171,10 @@ def trees_about(sess, x, z, r=TREE_SEEN):
     from ..world import wild4 as W4
     lms = landmarks(sess)
     have, lst, idx = lms["trees"], lms["list"], lms["idx"]
+    ahead = getattr(getattr(sess, "explorers", None), "trees", None)
+    known = wm.__dict__.get("_titans4", ()) if getattr(sess, "running", False) and ahead is not None and ahead.at != "off" else None
     for g in W4.titan_cells(x, z, r):
-        if g in have:
+        if g in have or known is not None and g not in known:       # (somebody is looking for those: TreesAhead.  They are seen the next time)
             continue
         have.add(g)
         s = W4.titan_site(wm, sess.seed, sess.towns, *g)

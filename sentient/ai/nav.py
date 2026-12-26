@@ -17,6 +17,7 @@ hazards and other people's private rooms.
 """
 import heapq
 import math
+import time
 
 from ..core import turns as TURNS
 from ..world import blocks as B
@@ -651,6 +652,37 @@ def _settled(world, x, z):
     return (x0, z0) in chunks and ((x1 == x0 and z1 == z0) or ((x1, z0) in chunks and (x0, z1) in chunks and (x1, z1) in chunks))
 
 
+def walk_ahead(world, queue, seen, at, r, until):
+    """The ways out of the cells one can walk to from those in the queue, worked out before anybody does (kept as PathSearch.step keeps them): the first who
+    walks a street pays for every step of it, several times what a search costs that knows the ground.  No farther than r from at (x, z), on foot, until so late
+    (time.perf_counter).  True: it has been everywhere."""
+    kept, clock, k = world.nav_moves, time.perf_counter, 0
+    ax, az = at
+    while queue:
+        k += 1
+        if not k & 7 and clock() > until:
+            return False
+        cur = queue.popleft()
+        x, y, z = cur
+        ck = (x >> 4, z >> 4)
+        d = kept.get(ck)
+        e = d.get(cur) if d is not None else None
+        if e is None:
+            ok = node_ok(world, x, y, z)
+            if not ok or not _settled(world, x, z):
+                continue
+            e = (ok[0], 0, moves_from(world, x, y, z, ok[0], 0, 0))
+            if d is None:
+                d = kept.setdefault(ck, {})
+            d[cur] = e
+        for ways, _knees, _holds, _base in e[2][0]:
+            for nk, _cost, _inf, _door in ways:
+                if nk not in seen and -r <= nk[0] - ax <= r and -r <= nk[2] - az <= r:
+                    seen.add(nk)
+                    queue.append(nk)
+    return True
+
+
 class PathSearch:
     """A* from feet cell start to goal that can run a little at a time (step(budget) expands up to `budget`
     nodes), so path planning is spread over game ticks instead of stalling them.  near > 0 accepts any node within
@@ -736,6 +768,7 @@ class PathSearch:
         near, cost_fn, crawl, keys, opens, swim = self.near, self.cost_fn, self.crawl, self.keys, self.can_open_doors, self.allow_swim
         pop, push, sqrt, MISS, get_meta = heapq.heappop, heapq.heappush, math.sqrt, _MISS, world.get_meta
         gcost_get, kept_get = gcost.get, kept.get
+        rim = getattr(world, "nav_rim", None)              # (the same for cells beside land that is not there: until some comes, or goes)
         best0 = self.best[0]
         worth = {}                               # what each cell is worth to this walker: asked for once a tick (nothing moves meanwhile)
         worth_get = worth.get
@@ -763,6 +796,10 @@ class PathSearch:
             ck = (x >> 4, z >> 4)
             d = kept_get(ck)
             e = d.get(cur) if d is not None else None
+            if e is None and rim:
+                q = rim.get(ck)
+                if q is not None:
+                    e = q.get(cur)
             if e is not None and e[0] == s_cur and e[1] == kind:
                 dirs, ladders, swims = e[2]
             else:
@@ -773,6 +810,11 @@ class PathSearch:
                     if d is None:
                         d = kept.setdefault(ck, {})
                     d[cur] = (s_cur, kind, m)
+                elif rim is not None:
+                    q = rim.get(ck)
+                    if q is None:
+                        q = rim[ck] = {}
+                    q[cur] = (s_cur, kind, m)
                 dirs, ladders, swims = m
             for ways, knees, holds, base in dirs:
                 for nk, cost, inf, door in ways:

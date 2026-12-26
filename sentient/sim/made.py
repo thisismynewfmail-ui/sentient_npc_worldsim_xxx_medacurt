@@ -67,8 +67,18 @@ class Made:
         self.rest = {}                       # rail cell -> till when its fingers rest
         self.freed = {}                      # who has just been let go -> till when they are left alone
         self.said = {}                       # relief cell / person id -> when it last said something
+        session.world.listeners.append(self.changed)
 
     # ------------------------------------------------------------------ where they are
+    def changed(self, x, y, z, bid, meta, cause):
+        """A block changed (World listener).  What neither puts one of the pieces down nor takes one away - snow falling, a door, a house going up - is no
+        reason to read a chunk again (look): when it snowed all of them were, every second."""
+        old = self.seen.get((x >> 4, z >> 4))
+        if old is not None:
+            c = self.s.world.chunks.get((x >> 4, z >> 4))
+            if c is not None and old[0] == (id(c), c.version - 1) and bid not in KIND and not any(q == (x, y, z) for _, q in old[1]):
+                self.seen[(x >> 4, z >> 4)] = ((id(c), c.version), old[1])
+
     def look(self):
         """The pieces in the chunks about the player; a chunk is only read again when something in it has changed."""
         w, p = self.s.world, self.s.player.pos

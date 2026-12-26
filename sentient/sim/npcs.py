@@ -6784,6 +6784,22 @@ class NPCManager:
     # ================================================================== background simulation
     BG_SPAN = 2400.0          # game seconds one background job covers at most (background.simulate_town's limit)
 
+    AHEAD_R = 52.0            # blocks round the player in which the ground is walked over before anybody walks there (walk_ahead)
+
+    def walk_ahead(self, until):
+        """In the time left over between two steps (Session._loop): the streets and rooms round the player, from wherever somebody is, so that the first of them to
+        go somewhere finds them known (nav.walk_ahead).  Round again every few seconds: what has been built, or snowed on, is forgotten."""
+        a, p = self.ahead, self.s.player.pos
+        if a is None or not a[0]:
+            if a is not None and time.time() - a[2] < 4.0 and abs(p[0] - a[3][0]) + abs(p[2] - a[3][1]) < 10.0:
+                return
+            cells = [(int(math.floor(q[0])), int(math.floor(q[1] + 0.05)), int(math.floor(q[2]))) for q in [p] + [n.pos for n in self.active.values() if n.alive]
+                                      if abs(q[0] - p[0]) < self.AHEAD_R and abs(q[2] - p[2]) < self.AHEAD_R]
+            a = self.ahead = [collections.deque(cells), set(cells), time.time(), (p[0], p[2])]
+        nav.walk_ahead(self.s.world, a[0], a[1], a[3], self.AHEAD_R, until)
+
+    ahead = None                 # [cells still to look at, those seen, since when, round where] (walk_ahead)
+
     def _background(self, dt):
         self.bg_timer += dt
         self.bg_collect()

@@ -1,7 +1,8 @@
 """The quick ways of doing things against the plain ones: the same answers, to the last digit.
 
   * the search for a way that remembers the steps out of a cell (ai/nav.py moves_from) finds the very way - node for node, cost for cost -
-    of the one that works every step out afresh, while blocks come and go, doors are locked and water is let in;
+    of the one that works every step out afresh, while blocks come and go, doors are locked, water is let in, chunks leave and return, and
+    somebody walks over the ground ahead of them (walk_ahead);
   * lines of sight, light and the boxes in a body's way, read straight from the chunks, are what they are block by block; a line that is
     remembered (perception._clear) is forgotten when a block changes on it;
   * a town's plan is kept (city_engine.kept_plan): the plan plan_town makes, made once - and afresh when the town is no longer the same;
@@ -20,6 +21,7 @@
 
     python tests/test_speed.py
 """
+import collections
 import json
 import math
 import os
@@ -28,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -48,7 +51,7 @@ def ground(rng):
     from sentient.world.chunk import Chunk
     from sentient.world import blocks as B
     w = World.__new__(World)
-    w.nav_cache, w.nav_moves, w.chunks, w.listeners = {}, {}, {}, []
+    w.nav_cache, w.nav_moves, w.nav_rim, w.chunks, w.listeners = {}, {}, {}, {}, []
     b = B.bid
     for cx in range(3):
         for cz in range(3):
@@ -88,8 +91,9 @@ def ways():
     from sentient.ai import nav
     rng = random.Random(8)
     w, B, door = ground(rng)
-    same = found = 0
-    kinds = set()
+    w.lock, w.payload_cache, w._keep = threading.Lock(), {}, lambda key, c: 0
+    same = found = rims = trodden = 0
+    kinds, away = set(), {}
 
     def spot():
         while True:
@@ -112,7 +116,12 @@ def ways():
             while not p.done:
                 (p.step if quick else p._step_plain)(r.randint(5, 200))
             return p
+        if i % 6 == 2:                               # (somebody has walked about there already, in the time between two steps)
+            c = spot()
+            nav.walk_ahead(w, collections.deque([c]), {c}, (c[0], c[2]), 30.0, time.perf_counter() + 0.02)
+            trodden += sum(map(len, w.nav_moves.values()))
         p, q, q2 = search(False), search(True), search(True)
+        rims += sum(map(len, w.nav_rim.values()))
         ok = all(p.failed == o.failed and p.result == o.result and (p.failed or (p.expanded == o.expanded and p.gcost == o.gcost and p.came == o.came
                  and p.info == o.info and p.openh == o.openh and p.best == o.best)) for o in (q, q2))
         same += ok
@@ -126,6 +135,15 @@ def ways():
             for hx, hz in ((6, 6), (6, 24), (20, 14)):
                 if w.get(hx + 3, 21, hz) == door:
                     w.set(hx + 3, 21, hz, door, w.get_meta(hx + 3, 21, hz) ^ rng.choice([4, B.DOOR_LOCKED]))
+        if i % 5 == 1:                               # (land one has left goes, and comes back)
+            for key in list(away):
+                w.chunks[key] = away.pop(key)
+                w.nav_invalidate_chunk(*key)
+            if i % 10 == 1:
+                key = rng.choice([k for k in w.chunks if k != (1, 1)])
+                away[key] = w.chunks[key]
+                w._put_away([key])
+    check(rims > 2000 and trodden > 2000, "(%d ways beside land that is not there remembered, and %d cells walked over ahead of time)" % (rims, trodden))
     check(same == N, "the way that remembers its steps is the way worked out afresh, node for node (%d of %d; %d of them led somewhere)" % (same, N, found))
     check({"door", "ladder", "crawl", "jump"} <= kinds, "... through doors, up ladders, over ledges, on hands and knees (%s)" % ", ".join(sorted(kinds)))
 

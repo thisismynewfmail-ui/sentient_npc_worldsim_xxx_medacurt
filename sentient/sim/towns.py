@@ -80,6 +80,24 @@ def _anchor_world(a, ox, oy, oz, rot, w, d):
     return out
 
 
+def _nearest_cell(cells, cx, cz, good, far=48):
+    """min((c for c in cells if good(c)), key=how far it is from (cx, cz)), the first of them that are as near as each other included - looked for from the
+    middle outward, as there is one near it, and a metropolis has thirty thousand cells of street."""
+    x0, z0, near = int(math.floor(cx)), int(math.floor(cz)), {}
+    for r in range(far):
+        if near and min(near.values()) < (r - 1) ** 2:                # (no cell of this ring is as near as that)
+            break
+        for x in range(x0 - r, x0 + r + 1):
+            for z in range(z0 - r, z0 + r + 1) if abs(x - x0) == r else (z0 - r, z0 + r):
+                if (x, z) in cells and good((x, z)):
+                    near[x, z] = (x - cx) ** 2 + (z - cz) ** 2
+    if not near:
+        return min((c for c in cells if good(c)), key=lambda c: (c[0] - cx) ** 2 + (c[1] - cz) ** 2, default=None)
+    d = min(near.values())
+    near = [c for c, v in near.items() if v == d]
+    return near[0] if len(near) == 1 else next(c for c in cells if c in near)
+
+
 def town_directory(town, seed, aest_json=None):
     """Worker-safe: plan a town and describe all its buildings in world coordinates."""
     aest = Aesthetics.from_json(aest_json) if aest_json else None
@@ -450,8 +468,7 @@ class TownRegistry:
         if "sy" in plan:
             # generation 4: the nearest whole step of a street or the square with room round it
             sy, st = plan["sy"], plan["streets"]
-            c = min((c for c in st if sy.get(c, 1) & 1 == 0 and all((c[0] + dx, c[1] + dz) in st for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))),
-                    key=lambda c: (c[0] - cx) ** 2 + (c[1] - cz) ** 2, default=None)
+            c = _nearest_cell(st, cx, cz, lambda c: sy.get(c, 1) & 1 == 0 and all((c[0] + dx, c[1] + dz) in st for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))))
             if c is not None:
                 return c[0], (sy[c] >> 1) + 1, c[1]
         plaza = [p for p in plan["plots"] if p.get("kind") == "plaza"]

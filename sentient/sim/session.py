@@ -33,6 +33,7 @@ from .player import Player
 from .entities import EntityManager
 
 TICK = 0.05
+SPARE = 0.007                    # seconds between two steps in which what the next ones will ask for is looked up ahead of time (Session._spare_time)
 GC_SOON, GC_LATE = 3000, 60000   # objects made since the last collection: seen to between ticks from here on; at once, in the middle of one (Session._gc_spare)
 GC_EVERY = 900.0                 # seconds between two settlings, at a moment when nobody sees it: a word with somebody, asleep, nobody there (Session._settle_now)
 GC_LONG = 7200.0                 # ... and between two if there never is one (what is found is next to nothing: a few hundred things a minute)
@@ -541,21 +542,37 @@ class Session:
             gc.collect(0)
             gc.freeze()
 
+    def _spare_time(self, until):
+        """Between two steps the game has nothing to do: what the next ones will want to know, before they ask."""
+        if not self.app.clients or not TURNS.SPREAD or not self.lock.acquire(blocking=False):
+            return
+        try:
+            self.npcs.walk_ahead(until)
+        except Exception:
+            errors.report("the ground looked at ahead of time")
+        finally:
+            self.lock.release()
+
     def _loop(self):
         try:
             self._gc_settle()
         except Exception:
             errors.report("settling the garbage collector")
-        nxt = time.perf_counter()
+        nxt, spare = time.perf_counter(), 0
         while self.running:
             now = time.perf_counter()
             if now < nxt:
                 if nxt - now > 0.004:
                     self._gc_spare()
                     now = time.perf_counter()
+                    spare += 1
+                    if spare == 2 and nxt - now > 0.012:            # (once between two steps, and not at once: whoever sends off what the last one made goes first)
+                        self._spare_time(min(nxt - 0.006, now + SPARE))
+                        now = time.perf_counter()
                 if now < nxt:
                     time.sleep(min(0.01, nxt - now))
                 continue
+            spare = 0
             nxt += TICK
             if now - nxt > 0.5:
                 nxt = now + TICK  # we fell far behind: drop ticks instead of spiralling
