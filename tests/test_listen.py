@@ -76,6 +76,9 @@ class Server:
                 return
             except Exception:
                 time.sleep(0.25)
+        self.p.kill()                                                         # (nothing is left running behind a test that fails)
+        self.p.wait()
+        self.f.close()
         raise RuntimeError("the server does not start: " + self.says())
 
     def says(self):
