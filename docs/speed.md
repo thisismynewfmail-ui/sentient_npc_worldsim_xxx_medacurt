@@ -78,6 +78,11 @@ against the plain one.
   of each other have to agree: the finished picture's own depth (an occlusion query round each of them) and lines through the blocks, asked
   afresh every frame. Whoever may be seen again is there in the same picture. `tests/test_behind.py` holds every picture of a walk through a
   town against the one with everybody in it.
+- **Looking round costs no more than standing still** (`behind.js there`). What can be seen from a place does not depend on which way one looks: whoever was found to be
+  out of sight - from here, in that much room, and from five angles at least - is so when one looks back at them, for as long as they and one's eye stay where they are
+  (whoever waves an arm is not somebody new: `entities.js _box`). Every turn of the head used to bring everybody behind every wall back to be drawn, for a quarter of a second
+  each: whoever is new in the picture is asked about in every one now, not in every fourth.
+- **A block is asked for by its chunk** (`world.js _in`): the last chunk is remembered, and the small map (`minimap.js _read`) reads a chunk at a time - it is read again at every step one takes.
 - **An android's face is painted when it is looked at** (`android/face.js seen`): until something of whoever wears it is really drawn it is only
   marked as out of date.
 - **What lies on the belts of a works is made a piece at a time** (`android/plant/view.js _cargo`), so many milliseconds a frame, as one comes nearer; whoever

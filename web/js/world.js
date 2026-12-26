@@ -19,6 +19,13 @@ const PAD = 8;
 const W = CS + 2 * PAD;
 const NEAR_KIT = 4;          // chunks away beyond which furniture and small things are not drawn (kit meshes, mesher_worker.js)
 
+// the chunks there are, by their names 'cx,cz'.   rev: another one whenever one has come or gone
+class Chunks extends Map {
+  set(k, v) { this.rev = (this.rev || 0) + 1; return super.set(k, v); }
+  delete(k) { this.rev = (this.rev || 0) + 1; return super.delete(k); }
+  clear() { this.rev = (this.rev || 0) + 1; super.clear(); }
+}
+
 export class ClientChunk {
   constructor(cx, cz) {
     this.cx = cx; this.cz = cz;
@@ -675,7 +682,7 @@ export function makeAtlas(tex, maxAniso = 4) {
 export class World {
   constructor(game) {
     this.game = game;
-    this.chunks = new Map();
+    this.chunks = new Chunks();
     this.loading = new Map();
     this.pendingEdits = new Map();     // chunk key -> block edits that arrived while the chunk was loading
     this.viewDist = 7;
@@ -741,37 +748,45 @@ export class World {
   chunk(cx, cz) { return this.chunks.get(cx + ',' + cz); }
 
   // -------------------------------------------------------------- block access
+  // (it is the same chunk many times over: a column, a line of sight, a step.  So its name is not put together every time)
+  _in(cx, cz) {
+    const m = this.chunks;
+    if (cx === this._inX && cz === this._inZ && m.rev === this._inRev) return this._inC;
+    const c = m.get(cx + ',' + cz);
+    if (m.rev !== undefined) { this._inX = cx; this._inZ = cz; this._inRev = m.rev; this._inC = c; }
+    return c;
+  }
   get(x, y, z) {
     if (y < 0) return 1;
     if (y >= H) return 0;
-    const c = this.chunks.get((x >> 4) + ',' + (z >> 4));
+    const c = this._in(x >> 4, z >> 4);
     if (!c || !c.ids) return -1;
     return c.ids[((((x & 15) << 4) | (z & 15)) * H) + y];
   }
   getMeta(x, y, z) {
     if (y < 0 || y >= H) return 0;
-    const c = this.chunks.get((x >> 4) + ',' + (z >> 4));
+    const c = this._in(x >> 4, z >> 4);
     if (!c || !c.ids) return 0;
     return c.meta[((((x & 15) << 4) | (z & 15)) * H) + y];
   }
   getTile(x, y, z) {
-    const c = this.chunks.get((x >> 4) + ',' + (z >> 4));
+    const c = this._in(x >> 4, z >> 4);
     if (!c) return null;
     return c.tiles[String(((((x & 15) << 4) | (z & 15)) * H) + y)] || null;
   }
-  loadedAt(x, z) { const c = this.chunks.get((x >> 4) + ',' + (z >> 4)); return !!(c && c.ids); }
+  loadedAt(x, z) { const c = this._in(x >> 4, z >> 4); return !!(c && c.ids); }
   lightAt(x, y, z) {
     // returns [sky 0..15, block 0..15]
     x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
     if (y >= H) return [15, 0];
     if (y < 0) return [0, 0];
-    const c = this.chunks.get((x >> 4) + ',' + (z >> 4));
+    const c = this._in(x >> 4, z >> 4);
     if (!c || !c.light) return [15, 0];
     const v = c.light[((((x & 15) << 4) | (z & 15)) * H) + y];
     return [v >> 4, v & 15];
   }
   rainHeight(x, z) {
-    const c = this.chunks.get((x >> 4) + ',' + (z >> 4));
+    const c = this._in(x >> 4, z >> 4);
     if (!c || !c.ids) return 0;
     return c.height[((z & 15) << 4) | (x & 15)];
   }

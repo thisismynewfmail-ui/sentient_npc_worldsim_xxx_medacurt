@@ -10,7 +10,7 @@
 // The blocks are read anew when you step into another cell, change level, or every second or so (somebody may have built);
 // between that only the finished picture moves. The map window's MINIMAP key takes it away or brings it back (kept in this
 // browser); it is not drawn while a window, the overseer's view or anything else hides it.
-import { T } from './shapes.js';
+import { T, WORLD_H as H } from './shapes.js';
 
 const PX = 4;                      // px a block, at the HUD's own scale
 export const MINI = { w: 188, h: 142 };
@@ -150,10 +150,11 @@ export class MiniMap {
     return (dx * fx + dz * fz) / d > 0.5;
   }
 
-  _kindAt(x, y, z) {
-    const w = this.game.world, a = w.get(x, y + 1, z);
+  // at(height): the block there, in the column of the cell in question (1 under the world, 0 above it, -1 where nothing is loaded)
+  _kind(at, y) {
+    const a = at(y + 1);
     if (a < 0) return NONE;
-    const b = w.get(x, y, z), sa = T.shape[a], sb = T.shape[b];
+    const b = at(y), sa = T.shape[a], sb = T.shape[b];
     if (sa === 'door' || sb === 'door' || sb === 'gate') return DOOR;
     if (a > 0 && T.solid[a] && !T.leaves[a]) {
       if (T.pane[a] || sa === 'pane') return GLASS;
@@ -161,17 +162,25 @@ export class MiniMap {
     }
     if (T.liquid[b]) return WATER;
     if (b > 0 && T.solid[b] && !T.leaves[b]) return T.pane[b] || sb === 'pane' ? GLASS : LOW;
-    const c = w.get(x, y - 1, z);
+    const c = at(y - 1);
     if (T.liquid[c]) return WATER;
     if (c > 0 && T.solid[c]) return OPEN;
-    for (let k = 2; k < 5; k++) { const q = w.get(x, y - k, z); if (T.liquid[q]) return WATER; if (q !== 0 && T.solid[q]) return k > 3 ? DROP : OPEN; }
+    for (let k = 2; k < 5; k++) { const q = at(y - k); if (T.liquid[q]) return WATER; if (q !== 0 && T.solid[q]) return k > 3 ? DROP : OPEN; }
     return DROP;
   }
 
   // the blocks round x, y, z made into the plan's picture
   _read(x, y, z) {
     const { nx, nz, cell: S, kind: K, lg: g } = this, W = 2 * nx + 3;
-    for (let j = 0; j < 2 * nz + 3; j++) for (let i = 0; i < W; i++) K[j * W + i] = this._kindAt(x + i - nx - 1, y, z + j - nz - 1);
+    // (a chunk at a time: this is done at every step one takes)
+    const X0 = x - nx - 1, Z0 = z - nz - 1, NZ = 2 * nz + 3, C = this.game.world.chunks;
+    let ids = null, o = 0;
+    const at = (q) => (q < 0 ? 1 : q >= H ? 0 : ids === null ? -1 : ids[o + q]);
+    for (let cx = X0 >> 4; cx <= (X0 + W - 1) >> 4; cx++) for (let cz = Z0 >> 4; cz <= (Z0 + NZ - 1) >> 4; cz++) {
+      const c = C.get(cx + ',' + cz), x1 = Math.min(X0 + W, (cx + 1) << 4), z1 = Math.min(Z0 + NZ, (cz + 1) << 4);
+      ids = (c && c.ids) || null;
+      for (let zz = Math.max(Z0, cz << 4); zz < z1; zz++) for (let xx = Math.max(X0, cx << 4); xx < x1; xx++) { o = (((xx & 15) << 4) | (zz & 15)) * H; K[(zz - Z0) * W + xx - X0] = this._kind(at, y); }
+    }
     const LW = this.layer.width, LH = this.layer.height;
     if (!this.pat) this.pat = g.createPattern(circuitTile(96, Math.max(1, Math.round(this.k)), 5), 'repeat');
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -185,9 +194,10 @@ export class MiniMap {
     g.fillRect(-ox - this.pat96(), -oz - this.pat96(), LW + 2 * this.pat96(), LH + 2 * this.pat96());
     g.restore();
     const FILL = { [OPEN]: '#03110d', [LOW]: '#041e17', [DOOR]: '#2a1704', [WATER]: '#031d2b', [GLASS]: '#0b2a33', [DROP]: '#010605' };
-    for (let j = 1; j < 2 * nz + 2; j++) for (let i = 1; i < W - 1; i++) {
-      const f = FILL[K[j * W + i]];
-      if (f) { g.fillStyle = f; g.fillRect((i - 1) * S, (j - 1) * S, S, S); }
+    for (let j = 1; j < 2 * nz + 2; j++) for (let i = 1; i < W - 1;) {      // (as long a stretch as is alike in one go)
+      const c = K[j * W + i], i0 = i; do i++; while (i < W - 1 && K[j * W + i] === c);
+      const f = FILL[c];
+      if (f) { g.fillStyle = f; g.fillRect((i0 - 1) * S, (j - 1) * S, (i - i0) * S, S); }
     }
     // water ruled in blue, a drop dotted
     g.fillStyle = '#0d4f6b';

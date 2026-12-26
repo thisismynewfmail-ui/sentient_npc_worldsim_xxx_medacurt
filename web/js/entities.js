@@ -925,7 +925,7 @@ export class Entities {
     const own = s.type === 'npc' && !hold && !mach && !(s.disp || s.breed || s.collar || s.leash || s.hook || s.tether || s.lead || s.beam || s.crown || s.fi || s.dn || s.al || s.ad && (s.ad.m || s.ad.car || s.ad.pl)) && e.obj.children.length < 2;       // (and no kite over them: android/worn.js)
     const was = e.obj.done; e.obj.idle = false; e.obj.done = false; e.own = own;
     // (behind a wall: neither drawn nor posed more often than somebody out of view)
-    if (own && !unseen && dist > 5 && this.game.behind && this.game.behind.hid(e.occ) && !(this.game.settings.graphics && this.game.settings.graphics.sun_shadows)) {
+    if (own && !unseen && dist > 5 && this.game.behind && this._hid(e) && !(this.game.settings.graphics && this.game.settings.graphics.sun_shadows)) {
       e.veiled = true; const k = far ? 6 : 4; if (frame % k !== e.turn % k) { e.obj.done = was; e.obj.idle = true; return dist < BUBBLE_DIST ? st : null; }
     } else e.veiled = false;
     if (far && frame % 3 !== e.turn % 3 && !fresh) { e.obj.done = was && own; return null; }                       // (as they were: nothing to work out if they have not moved either)
@@ -963,10 +963,16 @@ export class Entities {
 
   // somebody before the camera: is it known whether a wall is before them?  A box round all their joints, and as much again as clothes, hair and
   // what they have in their hands may stick out of that (behind.js)
-  _behind(e) {
-    const B = this.game.behind, r = e.occ || (e.occ = {}); if (!B || !B.due(r)) return; const p = e.obj.position, J = e.model.j, s = e.last; let x0 = p.x - 0.3, y0 = p.y, z0 = p.z - 0.3, x1 = p.x + 0.3, y1 = p.y + 0.5, z1 = p.z + 0.3;
+  _behind(e) { const B = this.game.behind, r = e.occ || (e.occ = {}); if (B && B.due(r)) { this._box(e, r); B.asked.push(r); } }
+  // (one who comes back into the picture: is what is known of them still so, as they are now?)
+  _hid(e) { const B = this.game.behind, r = e.occ; if (r === undefined || r.hid !== true) return false; if (r.last !== B.n) this._box(e, r); return B.hid(r); }
+  _box(e, r) {
+    const b = r.b, p = e.obj.position, J = e.model.j, s = e.last; let x0 = p.x - 0.3, y0 = p.y, z0 = p.z - 0.3, x1 = p.x + 0.3, y1 = p.y + 0.5, z1 = p.z + 0.3;
     for (const k in J) { const m = J[k].matrixWorld.elements, x = m[12], y = m[13], z = m[14]; if (x < x0) x0 = x; else if (x > x1) x1 = x; if (y < y0) y0 = y; else if (y > y1) y1 = y; if (z < z0) z0 = z; else if (z > z1) z1 = z; }
-    const A = e.model.arms, o = A && (A.w || A.prop || A.hol && A.hol.size) || s.rg || s.held ? 1.6 : 0.6; B.ask(r, x0 - o, y0 - 0.4, z0 - o, x1 + o, y1 + Math.max(o, 0.95), z1 + o);
+    const A = e.model.arms, o = A && (A.w || A.prop || A.hol && A.hol.size) || s.rg || s.held ? 1.6 : 0.6; b[0] = x0 - o; b[1] = y0 - 0.4; b[2] = z0 - o; b[3] = x1 + o; b[4] = y1 + Math.max(o, 0.95); b[5] = z1 + o;
+    // (for as long as they stand where they stand: all the room they have taken up there so far - whoever waves an arm is not somebody new)
+    const h = r.room || (r.room = new Float32Array(9).fill(1e9)), all = Math.abs(p.x - h[6]) < 0.04 && Math.abs(p.y - h[7]) < 0.04 && Math.abs(p.z - h[8]) < 0.04; if (!all) { h[6] = p.x; h[7] = p.y; h[8] = p.z; }
+    for (let i = 0; i < 6; i++) { if (all) b[i] = i < 3 ? Math.max(Math.min(b[i], h[i]), b[i] - 0.8) : Math.min(Math.max(b[i], h[i]), b[i] + 0.8); h[i] = b[i]; }
   }
 
   // For the one drawing of the scene (game.js): whoever is well out of the picture is set aside with everything that hangs on them, and put

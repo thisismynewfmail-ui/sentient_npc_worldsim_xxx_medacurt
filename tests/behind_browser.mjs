@@ -39,6 +39,11 @@ const out = await p.evaluate(async ([D, N]) => {
     res[name] = [bad, px, worst]; ok(bad === 0, `${name}: ${n} pictures, ${bad} with anything of anybody missing (${px} pixels in all); in the picture ${(near / n).toFixed(1)}, of them behind a wall and left out ${(hid / n).toFixed(1)}`); all[0] += hid; all[1] += near;
   }
   ok(all[0] / all[1] > 0.4, `... and those left out are a good part of all (${(100 * all[0] / all[1]).toFixed(0)}%)`);
+  // ---------------------------------------------------------------- standing somewhere and looking round: whoever was out of sight is so when one looks back
+  const spots = [{ ...begun }, { x: 2.5 + P, z: 2.5 + P }, { x: 2.5 + 2 * P, z: 2.5 + P }]; for (const [name, w, late] of [['looking round (2 rad/s), the answers a picture late', 2, 1], ['looking about quickly (6 rad/s), three pictures late', 6, 3]]) {
+    B.wait_ = late; let bad = 0, px = 0, hid = 0, near = 0, all_ = 0; const n = Math.round(N / 6); for (const q of spots) { c.x = q.x; c.z = q.z; c.l = 0; await frame(null, false); for (let i = 0; i < n + 25; i++) { c.l += (Math.floor(i / 90) % 2 ? -1 : 1) * w / 60; const x = await frame(null, true); all_++; if (x) { bad++; px += x; } if (i >= 25) for (const e of E.map.values()) if (E._frustum.intersectsSphere(new THREE.Sphere(e.obj.position, 1))) { near++; if (e.veiled) hid++; } } }
+    ok(bad === 0, `${name}: ${all_} pictures, ${bad} with anything of anybody missing (${px} pixels in all); in the picture ${(near / n / 3).toFixed(1)}, of them left out ${(hid / n / 3).toFixed(1)}`); ok(hid / near > 0.35, `... and one who looks round has no more to draw for it (${(100 * hid / near).toFixed(0)}% left out)`);
+  }
   // ---------------------------------------------------------------- a house falls down before one's eyes: whoever was in it is there in the same picture
   B.wait_ = 3; Object.assign(c, begun); const out = () => [...E.map.values()].filter((e) => e.veiled).length, look = async (l) => { c.l = l; for (let i = 0; i < 40; i++) await frame(null, false); return out(); };
   let best = [0, 0]; for (let k = 0; k < 12; k++) { const l = k * Math.PI / 6, n = await look(l); if (n > best[0]) best = [n, l]; }          // (back where the walk began, in among the houses, and looking to where most of them are out of sight)
