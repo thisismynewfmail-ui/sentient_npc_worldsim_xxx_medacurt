@@ -39,20 +39,28 @@ export class Hall {
   scan(n) {
     const W = this.v.game.world; if (!W) return false; const N = this.cn * this.n;
     for (; n-- > 0; this.i++) {
-      if (this.i >= N) { this.i = 0; let whole = !this.hole; if (this.many && this.hole && (!this.ready || this.part)) { let far = 0, all = 0; for (let q = 0; q < this.cn; q++) if (this.in[q]) { all++; if (this.next[q + (this.n - 1) * this.cn] < 0) far++; } whole = far < all * 0.45; } if (whole && this.ready && this.part && !this.hole) this.again = true; this.partly = this.hole; this.hole = false; let d = 0; for (let q = 0; q < N; q++) if (Math.abs(Math.max(0, this.next[q]) - this.top[q]) > 0.01) d++; if (whole && d) { for (let q = 0; q < N; q++) { const t = Math.max(0, this.next[q]); if (t !== this.top[q]) { this.top[q] = t; if (this.on) this._built(q); } } this.dirty = true; this.tops++; } if (whole && this.many) this.windows(); return whole; }
-      const c = this.i % this.cn, f = Math.floor(this.i / this.cn); if (!this.in[c]) { this.next[this.i] = 0; if (this.many) { const id = W.get(this.x0 + c % this.w, this.y0 + f * this.lh - 1, this.z0 + Math.floor(c / this.w)); this.slab[this.i] = id > 0 && this.stops(id) ? 0 : 1; } continue; }
-      const base = this.many ? this.y0 + f * this.lh - 1 : this.y0, hi = this.many ? base + this.lh - 1 : this.y0 + DEEP + 13, x = this.x0 + c % this.w, z = this.z0 + Math.floor(c / this.w); let y = hi, id = W.get(x, y, z); if (id < 0) { this.hole = true; if (this.many) { this.next[this.i] = -1; this.slab[this.i] = 0; } continue; }
-      while (y > base && !(id > 0 && this.stops(id))) id = W.get(x, --y, z); this.next[this.i] = this.many ? y - base : y + 1 - this.y0; if (this.many) { if (y > base) id = W.get(x, base, z); this.slab[this.i] = id > 0 && this.stops(id) ? 0 : 1; if (f < this.n - 1) continue; }
+      if (this.i >= N) { this.i = 0; let whole = !this.hole; if (this.many && this.hole && (!this.ready || this.part)) { let far = 0, all = 0; for (let q = 0; q < this.cn; q++) if (this.in[q]) { all++; if (this.next[q + (this.n - 1) * this.cn] < 0) far++; } whole = far < all * 0.45; } if (whole && this.ready && this.part && !this.hole) this.again = true; this.partly = this.hole; this.hole = false; let d = 0; for (let q = 0; q < N; q++) if (Math.abs(Math.max(0, this.next[q]) - this.top[q]) > 0.01) d++; if (whole && d) { for (let q = 0; q < N; q++) { const t = Math.max(0, this.next[q]); if (t !== this.top[q]) { this.top[q] = t; if (this.on) this._built(q, this.lamps); if (this.anew) this._built(q, this.anew.lamps); } } this.dirty = true; this.tops++; } if (whole && this.many && (this.floors_ || !this.thru)) { this.floors_ = false; this.windows(); } return whole; }
+      const c = this.i % this.cn, f = Math.floor(this.i / this.cn); if (!this.in[c]) { this.next[this.i] = 0; if (this.many) { const id = W.get(this.x0 + c % this.w, this.y0 + f * this.lh - 1, this.z0 + Math.floor(c / this.w)); this._floor(id > 0 && this.stops(id) ? 0 : 1); } continue; }
+      const base = this.many ? this.y0 + f * this.lh - 1 : this.y0, hi = this.many ? base + this.lh - 1 : this.y0 + DEEP + 13, x = this.x0 + c % this.w, z = this.z0 + Math.floor(c / this.w); let y = hi, id = W.get(x, y, z); if (id < 0) { this.hole = true; if (this.many) { this.next[this.i] = -1; this._floor(0); } continue; }
+      while (y > base && !(id > 0 && this.stops(id))) id = W.get(x, --y, z); this.next[this.i] = this.many ? y - base : y + 1 - this.y0; if (this.many) { if (y > base) id = W.get(x, base, z); this._floor(id > 0 && this.stops(id) ? 0 : 1); if (f < this.n - 1) continue; }
       if (!this.ready || this.part) for (let q = hi + 4; q < hi + 11; q++) { const g = W.get(x, q, z); if (g > 0) { const b = this.v.game.reg.blocks[g]; if (b && /glass/.test(b.name)) { this.glass.set(x + ',' + z, [x, q, z]); break; } } }
     }
     return false;
   }
+  _floor(v) { if (this.slab[this.i] !== v) { this.slab[this.i] = v; this.floors_ = true; } }                // (can one see through the floor there: windows)
   roof(x, y, z) { const W = this.v.game.world; for (let i = 1; i < 27; i++) { const id = W.get(Math.floor(x), Math.floor(y + i), Math.floor(z)); if (id > 0 && this.v.solid(id)) return Math.floor(y + i); } return null; }
 
   // ---- hung, once the building is there
-  hang() {
-    if (this.R) { this.R.dispose(); for (const q of [this.beam, this.glare, this.sun]) if (q) { if (q.parent) q.parent.remove(q); q.free(); } this.R = this.sun = null; this.lamps.length = 0; this.k.fill(0); this.drawn.fill(-1); this.on = 0; }
-    this.ready = true; this.part = this.hole; const v = this.v, O = v.mid, L = this.lamps, cr = v.sta.get('ladle');
+  // (a piece at a time, by update: a hundred lamps are a tenth of a second.  Those that are being hung are put together on the side - `anew`: this hall, but for what is
+  // new in it - and those that hang there burn on until they are)
+  hang() { this._drop(this.anew); this.anew = null; this.ready = true; this.part = this.hole; const N = this.anew = Object.create(this); N.lamps = []; N.k = new Float32Array(this.most); N.drawn = new Float32Array(this.most).fill(-1); N.R = N.beam = N.glare = N.sun = null; N.on = 0; this.job = N._hang(); }
+  _drop(h) { if (!h) return; if (h.R) h.R.dispose(); for (const q of [h.beam, h.glare, h.sun]) if (q) { if (q.parent) q.parent.remove(q); q.free(); } }
+  // (so many milliseconds of it; true: they hang)
+  _hung(ms = 1e9) {
+    const t0 = performance.now(); do { if (!this.job.next().done) continue; this.job = null; const N = this.anew, on = this.on; this.anew = null; this._drop(this); for (const k of ['lamps', 'k', 'drawn', 'R', 'beam', 'glare', 'sun', 'on']) if (Object.hasOwn(N, k)) this[k] = N[k]; this.on = this.R ? on || this.on : 0; this.dirty = this.dirty || !!this.on; this.laid = -1; return true; } while (performance.now() - t0 < ms); return false;
+  }
+  *_hang() {
+    const v = this.v, O = v.mid, L = this.lamps, cr = v.sta.get('ladle');
     const many = this.many, pots = [...v.sta.values()].filter((s) => s.k === 'ladle' || s.k === 'crucible' || s.k === 'well');
     for (const s of v.sta.values()) {
       const over = (many ? OVER2 : OVER)[s.k], under = many ? undefined : UNDER[s.k]; if (!over && !under || L.length >= this.most - 1) continue; const f = s.dir([0, 0, -1]).clone(), y = s.p[1]; let x = 0, z = 0, c = null;
@@ -63,10 +71,10 @@ export class Hall {
     // (and in the passages, where nobody is worked on, a small one here and there, for those who carry)
     for (const [i, [x, y, z]] of (v.lay.lamps || []).entries()) { if (L.length >= this.most - 1) break; const c = this.roof(x, y - 0.4, z); if (c === null || c - y < 5) continue; L.push({ hi: 1, small: 1, x, y: Math.min(c - 1.2, y + 6.2), z, c, f: y, r: 3.4, st: [1, 2, 1, 0][i % 4], s: { id: 'way' + i, k: 'way', p: [x, y, z], dir: () => V.set(0, 0, 1) } }); }
     if (!L.length) return;      // (no roof to hang one from: then it is as light in there as the world says)
-    const m = v.sta.get('mains'), M0 = m ? m.p : [O.x, 0, O.z]; L.forEach((l, i) => { l.i = i; l.k = 0; l.far = Math.hypot(l.x - M0[0], l.z - M0[2]); l.sw = [0, 0, 0, 0]; }); [...L].sort((a, b) => a.far - b.far).forEach((l, i) => { l.turn = i; }); this.rig(O); this.shafts(); this.on = 1; this.dirty = true;
+    const m = v.sta.get('mains'), M0 = m ? m.p : [O.x, 0, O.z]; L.forEach((l, i) => { l.i = i; l.k = 0; l.far = Math.hypot(l.x - M0[0], l.z - M0[2]); l.sw = [0, 0, 0, 0]; }); [...L].sort((a, b) => a.far - b.far).forEach((l, i) => { l.turn = i; }); yield; for (const [i, l] of L.entries()) { l.fall = this.falls(l); if (i % 5 === 4) yield; } yield* this.rig(O); this.shafts(); this.on = 1;
   }
-  rig(O) {
-    const R = this.R = new Rig({ wear: 0.62, seed: 23 }), enam = fin('#3c4a40', { gloss: 0.3 }), brass = M.brass, rib = withPat(M.iron, [PAT.rib, 1.4, 0.5, 0]);
+  *rig(O) {
+    const R = this.R = new Rig({ wear: 0.62, seed: 23 }), enam = fin('#3c4a40', { gloss: 0.3 }), brass = M.brass, rib = withPat(M.iron, [PAT.rib, 1.4, 0.5, 0]); R.later = [];
     for (const l of this.lamps) {
       const n = 'h' + l.i, H = (l.c - l.y) / U, at = [(l.x - O.x) / U, (l.c - O.y) / U, (l.z - O.z) / U]; l.skull = l.hi && !l.small && l.st === 1 && l.i % (this.many ? 4 : 2) === 0;
       if (l.hi) {
@@ -83,6 +91,7 @@ export class Hall {
         R.lamp('b' + l.i, n, [0, -6, 0], (J) => { J.ball(0, -0.5, 0, [3, 3.4, 3], M.glow('#ffd894')); }, { k: 0 });
       }
     }
+    yield; for (const f of R.later) { f(); yield; } R.later = null;
     const v = this.v; v.group.add(R.root); R.place(O.x, O.y, O.z, 0); if (this.lamps.length) R.bake(v.group); R.setLight(0.42, 1);
     const hi = this.lamps.filter((l) => l.hi), at = (l) => [l.x, l.y - (l.skull ? 0.5 : -0.1), l.z]; this.beam = FX.beams(this.lamps.map((l) => ({ p: at(l), h: l.hi ? l.y - l.f - 0.2 : Math.max(1.4, l.y - l.f - 0.6), r0: l.hi ? 0.5 : 0.2, r1: l.r * (l.hi ? 0.98 : 0.7), k: l.hi ? 1 : 0.55 })), this.k, this.col); this.glare = FX.glares(this.lamps.map((l) => ({ p: at(l), r: l.hi ? 1.9 : 0.9 })), this.k, this.col); v.group.add(this.beam); v.group.add(this.glare); void hi;
   }
@@ -115,7 +124,7 @@ export class Hall {
     return { a: Int32Array.from(a), p: Float64Array.from(p), b: Int32Array.from(b), q: Float64Array.from(e), at: [fl, i0 >> 1, i1 >> 1, j0 >> 1, j1 >> 1] };
   }
   // (something stands there now, or is gone: it falls otherwise from whatever lamp is over it)
-  _built(q) { const c = q % this.cn, f = (q - c) / this.cn, x = c % this.w, z = (c - x) / this.w; for (const l of this.lamps) { const o = l.fall && l.fall.at; if (o && o[0] === f && x >= o[1] && x <= o[2] && z >= o[3] && z <= o[4]) l.fall = null; } }
+  _built(q, L) { const c = q % this.cn, f = (q - c) / this.cn, x = c % this.w, z = (c - x) / this.w; for (const l of L) { const o = l.fall && l.fall.at; if (o && o[0] === f && x >= o[1] && x <= o[2] && z >= o[3] && z <= o[4]) l.fall = null; } }
   at(x, y, z) { const i = Math.floor((x - this.x0) * RES), j = Math.floor((z - this.z0) * RES); if (i < 0 || j < 0 || i >= this.w * RES || j >= this.d * RES || !this.on) return 0; const f = this.floor(y), n = (f * this.d * RES + j) * this.w * RES + i, t = this.top[f * this.cn + (j >> 1) * this.w + (i >> 1)]; return y - this.y0 - f * this.lh > t - 0.6 ? this.up[n] : this.lo[n]; }
   floor(y) { return this.n === 1 ? 0 : clamp(Math.floor((y - this.y0) / this.lh), 0, this.n - 1); }
   has(x, z) { const i = Math.floor(x) - this.x0, j = Math.floor(z) - this.z0; return this.on && i >= 0 && j >= 0 && i < this.w && j < this.d && this.in[j * this.w + i] === 1; }
@@ -132,7 +141,7 @@ export class Hall {
 
   update(dt, near) {
     this.t += dt; const v = this.v, g = v.game, S = g.world && g.world.materials && g.world.materials.shared; if (!near) { if (this.lit) { this.lit.uHallK.value.x = 0; this.lit = null; } return; }
-    if (this.scan(this.many ? (this.ready ? 60 : 900) : this.ready ? 24 : 260) && !this.ready) { this.hole = this.partly; this.hang(); this.hole = false; } if (this.again) { this.again = false; const o = this.on; this.hang(); this.on = o || this.on; } if (!this.on || !S || !S.uHallK) return;
+    if (this.scan(this.many ? (this.ready ? 60 : 900) : this.ready ? 24 : 260) && !this.ready) { this.hole = this.partly; this.hang(); this.hole = false; } if (this.again) { this.again = false; this.hang(); } if (this.job) this._hung(v.far > 6 ? 3 : 5); if (!this.on || !S || !S.uHallK) return;
     // stopped, and started again
     const run = v.run ? 1 : 0; if (run !== this.was) { this.was = run; this.off = 0; } else this.off += dt; const red = !run && this.off > 0.6 + this.lamps.length * 0.13; const C = red ? RED : WARM; this.col.setRGB(...C); { const e = 1 - Math.exp(-dt * 4), u = HOT.uLampC.value, w = red ? [1.25, 0.34, 0.24] : [1, 1, 1]; u.setRGB(u.r + (w[0] - u.r) * e, u.g + (w[1] - u.g) * e, u.b + (w[2] - u.b) * e); } const a = g.audio, cam = v.cam;
     for (const l of this.lamps) {
@@ -155,5 +164,5 @@ export class Hall {
     }
     R.step(dt); R.sync();
   }
-  dispose() { if (this.lit) this.lit.uHallK.value.x = 0; this.lit = null; if (this.R) this.R.dispose(); for (const q of [this.beam, this.glare, this.sun]) if (q) { if (q.parent) q.parent.remove(q); q.free(); } this.tex.dispose(); }
+  dispose() { this._drop(this.anew); this.anew = this.job = null; if (this.lit) this.lit.uHallK.value.x = 0; this.lit = null; if (this.R) this.R.dispose(); for (const q of [this.beam, this.glare, this.sun]) if (q) { if (q.parent) q.parent.remove(q); q.free(); } this.tex.dispose(); }
 }

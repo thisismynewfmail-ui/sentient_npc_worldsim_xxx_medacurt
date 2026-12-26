@@ -148,7 +148,12 @@ export class Rig {
   material() { const m = androidMaterial(); this.mats.push(m); m.userData.uLight.value = this.light; m.userData.uTorch.value = this.torch; return m; }
   mesh(K, mat = this.mat) { const g = K.isBufferGeometry ? K : K.build(); if (!g) return null; if (!g.userData.shared) this.own.push(g); const m = new THREE.Mesh(g, mat); return m; }
   // a shape: made - or, when one like this has been made already, only its place among the others
-  shape(fn, o, mat = this.mat) { if (this.like) return this.rec[this.ri++] ? new THREE.Mesh(NIL, mat) : null; const K = this.kit(o); fn(K); const m = this.mesh(K, mat); this.rec.push(m ? 1 : 0); return m; }
+  // (.later, a list: put off.  Its place is there, and what it looks like comes when it is its turn - view.js building: a whole machine at once was a tenth of a second)
+  shape(fn, o, mat = this.mat) { if (this.like) return this.rec[this.ri++] ? new THREE.Mesh(NIL, mat) : null; if (this.later) return this._later(fn, o, mat); const K = this.kit(o); fn(K); const m = this.mesh(K, mat); this.rec.push(m ? 1 : 0); return m; }
+  _later(fn, o, mat) {
+    const m = new THREE.Mesh(NIL, mat), i = this.rec.push(1) - 1;
+    this.later.push(() => { const K = this.kit(o); fn(K); const g = K.build(); if (g) { if (!g.userData.shared) this.own.push(g); m.geometry = g; return; } this.rec[i] = 0; const p = m.parent; if (p) { p.remove(m); if (p.userData.mesh === m) delete p.userData.mesh; } }); return m;
+  }
   node(name, on, at, fn, o = {}) {
     if (this.baked) this.root.visible = true; const q = new THREE.Object3D(); q.name = name || ''; q.position.set(...at); if (o.r) q.rotation.set(...o.r); if (o.order) q.rotation.order = o.order; (typeof on === 'string' ? this.n[on] || this.in : on || this.in).add(q);
     if (fn) { const m = fn.isBufferGeometry ? this.mesh(fn, o.mat) : this.shape(fn, o, o.mat || this.mat); if (m) { q.add(m); q.userData.mesh = m; } } if (name) this.n[name] = q; return q;
