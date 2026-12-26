@@ -174,6 +174,11 @@ def main():
         e = at(A, 0.6)
         check(e and abs(e[-1]["p"][0] - here[0]) < 0.01 and e[-1]["yaw"] == 1.25 and e[-1]["h"] == 3 and all(abs(q["yaw"] + 2.0) > 0.01 for q in e),
               "who looks on sees where the other one goes and what they hold, and neither drags them back nor changes it (%s)" % (e[-1] if e else "nothing"))
+        B.send({"t": "creative", "on": True})
+        B.send({"t": "creative_give", "k": "b:cobblestone", "n": 5})
+        B.send({"t": "creative", "on": False})
+        has = lambda m: m.get("t") == "inv" and any(it and it["k"] == "b:cobblestone" for it in m["inv"]["slots"])
+        check(B.wait(has, 15) and A.wait(has, 15), "what comes into the pack there is on the bar here too")
         A.send({"t": "join"})
         a, b = A.wait(lambda m: m.get("t") == "wheel"), B.wait(lambda m: m.get("t") == "wheel")
         check(a["on"] is True and b["on"] is False and abs(a["p"][0] - here[0]) < 0.01, "to come in again is to take over, from where you stand (%s)" % a["p"])

@@ -1376,6 +1376,9 @@ class Session:
                "ammo": p.ammo_loaded}
         if conn:
             self.send(conn, msg)
+            for c in self.onlookers:                         # (what is in your hand and on the bar, for those who look on)
+                if c is not conn:
+                    self.send(c, msg)
         else:
             self.app.broadcast(msg)
 
