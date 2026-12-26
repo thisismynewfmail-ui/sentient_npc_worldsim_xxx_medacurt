@@ -607,7 +607,7 @@ export class Menu {
     const line = h('div', { class: 'fav-line' }, '');
     const inp = h('input', { type: 'text', placeholder: 'Say something to ' + (fav.name || '').split(' ')[0] + '...', style: { width: '100%', marginTop: '6px' } });
     const card = panel(fav.name || 'Your favourite', { tab: true, noclose: true, icon: 'star', cls: 'fav-card' });
-    for (const el of [h('div', { class: 'muted' }, [fav.profession ? titleCase(fav.profession) : null, `${Math.floor(fav.age || 0)} years old`, `from "${fav.world}"`].filter(Boolean).join(' • ')), line, inp]) card.body.appendChild(el);
+    for (const el of [h('div', { class: 'muted' }, [fav.profession ? titleCase(fav.profession) : null, `${Math.floor(fav.age || 0)} ${Math.floor(fav.age || 0) === 1 ? 'year' : 'years'} old`, `from "${fav.world}"`].filter(Boolean).join(' • ')), line, inp]) card.body.appendChild(el);
     b.appendChild(card);
     const say = (r) => {
       if (!r || !r.say) return;

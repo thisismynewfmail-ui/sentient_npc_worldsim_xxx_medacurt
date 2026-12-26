@@ -545,7 +545,7 @@ export class PartyWindow {
     b.appendChild(h('h3', {}, 'Companions'));
     if (!m.members.length) b.appendChild(h('div', { class: 'empty' }, 'Nobody travels with you. Ask someone to follow you.'));
     for (const p of m.members) b.appendChild(h('div', { class: 'li' }, icon('live'),
-      h('span', { class: 'grow' }, h('b', {}, p.name), h('div', { class: 'muted' }, [titleCase(p.prof || ''), p.age ? Math.floor(p.age) + ' years old' : '', p.act || ''].filter(Boolean).join(' • '))),
+      h('span', { class: 'grow' }, h('b', {}, p.name), h('div', { class: 'muted' }, [titleCase(p.prof || ''), p.age ? Math.floor(p.age) + (Math.floor(p.age) === 1 ? ' year old' : ' years old') : '', p.act || ''].filter(Boolean).join(' • '))),
       p.rel ? h('span', { class: 'rels' }, h('span', { title: 'Liking' }, icon('hearts'), Math.round(p.rel.like * 100)), h('span', { title: 'Trust' }, icon('wellbeing'), Math.round(p.rel.trust * 100))) : null,
       p.hp !== null ? h('div', { class: 'progress hp', title: 'Health ' + Math.round(p.hp * 100) + '%', style: { width: '110px' } }, h('div', { style: { width: Math.round(p.hp * 100) + '%' } })) : null,
       h('button', { class: 'btn small', onclick: () => g.link.send({ t: 'party_cmd', id: p.id, cmd: p.wait ? 'follow' : 'wait' }) }, icon(p.wait ? 'follow' : 'pause'), p.wait ? 'Follow me' : 'Wait here'),
