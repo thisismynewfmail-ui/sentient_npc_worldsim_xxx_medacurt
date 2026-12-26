@@ -347,6 +347,31 @@ def works():
     check(bad == 0 and n > 40000, "what stands where in a works, whichever way it is turned (%d cells of eight of them, %d wrong)" % (n, bad))
 
 
+def fixtures():
+    """What androids are fixed to is kept by the chunk too: the same things in the same order as if all of them were gone through."""
+    from sentient.androids.fixtures import Fixtures
+    rng, F, D, bad = random.Random(8), Fixtures(), {}, 0
+    cell = lambda: (rng.randrange(-90, 90), rng.randrange(40, 60), rng.randrange(-90, 90))
+    for i in range(6000):
+        c, r = (rng.choice(list(D)) if D and rng.random() < 0.4 else cell()), rng.random()
+        if r < 0.45:
+            F[c] = D[c] = {"n": i}
+        elif r < 0.6:
+            v = {"n": i}
+            bad += F.setdefault(c, v) is not D.setdefault(c, v)
+        elif r < 0.8:
+            bad += F.pop(c, None) is not D.pop(c, None)
+        elif r < 0.9:
+            cx, cz = c[0] >> 4, c[2] >> 4
+            bad += F.chunk(cx, cz) != [(k, v) for k, v in D.items() if k[0] >> 4 == cx and k[2] >> 4 == cz]
+        else:
+            x, z, d = c[0] + rng.random(), c[2] + rng.random(), rng.choice((7.0, 24.0, 40.0))
+            near = lambda L: [(k, v) for k, v in L if math.dist((k[0] + 0.5, k[2] + 0.5), (x, z)) <= d]
+            bad += near(F.near(x, z, d)) != near(D.items())
+    G = Fixtures((k, v) for k, v in D.items())
+    check(not bad and list(F.items()) == list(D.items()) == list(G.items()) and len(D) > 500, "what androids are fixed to is found by where it is: the same ones in the same order (%d of them, %d wrong)" % (len(D), bad))
+
+
 def turns():
     """Inner life by turns (core/turns.py inside): no time of it lost, and nobody's put off who is not at peace."""
     from sentient.core import turns as TURNS
@@ -663,6 +688,7 @@ def main():
     plans()
     houses()
     works()
+    fixtures()
     turns()
     writing()
     town_life()

@@ -38,7 +38,8 @@ against the plain one.
   out there altogether (`Explorers.want_road`). The same ways come of it, to the last digit.
 - **What grows with the world.** Anything that goes over the whole land, all its towns or everybody there is wants a second look: the largest world has 1240
   towns and sixty-four times the land of a middling one. The giant trees are looked for where somebody is, and ahead of them (`ai/landscape.py
-  trees_about`, `TreesAhead`); what is asked every second of a thousand towns is asked of those near enough first.
+  trees_about`, `TreesAhead`); what is asked every second of a thousand towns is asked of those near enough first. What androids are fixed to all over the world is kept
+  by the chunk too (`androids/fixtures.py`): whoever looks round for something to do, and every chunk that comes in, went through all of it.
 - **Blocks in a box** (`World.where`): a column at a time, as most columns have none of them. The lamps and curtains of a palace, looked for block by
   block when somebody first came by, were a tenth of a second. What stands in which cell of a works is known once for all of its kind (`plant/layout.py
   where`), and the nearest place in the open (`nav.nearest_ground`) does not dig on under a roof.

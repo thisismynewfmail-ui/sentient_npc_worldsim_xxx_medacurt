@@ -37,6 +37,7 @@ from . import pronoun as PN
 from . import rounds as RD
 from . import bond as BD
 from . import lives as LV
+from .fixtures import Fixtures
 from .still import StillBrain
 from ..ai.brain import Brain
 
@@ -57,7 +58,7 @@ class AndroidManager:
         self.s = session
         self.rng = random.Random(hash64(session.seed, "androids"))
         self.ids = set()                      # every android there is, alive (index flag "andr")
-        self.fix = {}                         # (x, y, z) -> {"k", "f", "aid", "own", "plant": put up by its town, "posts"}
+        self.fix = Fixtures()                 # (x, y, z) -> {"k", "f", "aid", "own", "plant": put up by its town, "posts"}
         self.by_chunk = {}                    # (cx, cz) -> [plants waiting for their ground: {"x", "z", "k", "f", "aid", "own", "posts"}]
         self.towns = {}                       # town id -> {"n": how many, "t": when}
         self.open = None                      # the android window open at the player: {"id", "t"}
@@ -243,7 +244,7 @@ class AndroidManager:
                 d = json.load(f)
         except (OSError, ValueError):
             d = {}
-        self.fix = {tuple(int(c) for c in k): v for k, v in d.get("fix", [])}
+        self.fix = Fixtures((tuple(int(c) for c in k), v) for k, v in d.get("fix", []))
         self.by_chunk = {}
         for pl in d.get("plants", []):
             self._plant(pl)
@@ -411,9 +412,7 @@ class AndroidManager:
     def on_chunk(self, ch):
         """A chunk came in: the machines its town put up there go up again, and whoever is in one shows in its tile."""
         self._lay_plants(ch)
-        for c, f in list(self.fix.items()):
-            if c[0] >> 4 != ch.cx or c[2] >> 4 != ch.cz:
-                continue
+        for c, f in self.fix.chunk(ch.cx, ch.cz):
             bid = MC.BLOCK.get(f["k"])
             here = self.s.world.get(*c)
             if here != bid:

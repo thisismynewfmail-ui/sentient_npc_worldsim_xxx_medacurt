@@ -880,8 +880,15 @@ class Devices(Dark):
         dt, self.t = self.t, 0.0
         self.carry_pain(dt, now)
         self.wear_nerves(dt, now)
-        self.ears = {c: f for c, f in self.m.fix.items() if f.get("k") == "head_ear" and f.get("aid") in self.mgr.active}
-        self.watch = {c: f for c, f in self.m.fix.items() if f.get("k") == "head_overseer" and f.get("aid") in self.mgr.active}
+        ears, watch, active = {}, {}, self.mgr.active          # (gone through once: there are thousands of them)
+        for c, f in self.m.fix.items():
+            k = f.get("k")
+            if k == "head_ear":
+                if f.get("aid") in active:
+                    ears[c] = f
+            elif k == "head_overseer" and f.get("aid") in active:
+                watch[c] = f
+        self.ears, self.watch = ears, watch
         for c in [c for c in self.calls if now >= c[0]]:
             self.calls.remove(c)
             n = self.m.person(c[2])

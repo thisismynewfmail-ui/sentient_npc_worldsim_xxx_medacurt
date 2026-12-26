@@ -589,7 +589,7 @@ def machine_near(ctx, n, now, far=22.0, least=0.12):
     if len(seen) > 20:
         for k in sorted(seen, key=seen.get)[:10]:
             seen.pop(k, None)
-    for c, f in m.fix.items():
+    for c, f in m.fix.near(n.pos[0], n.pos[2], far):
         k = f.get("k")
         if k not in PUBLIC or not f.get("aid"):
             continue
