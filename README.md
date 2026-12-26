@@ -26,12 +26,13 @@ Options: `--port 8765`, `--no-browser`, `--data <folder>`, `--host 127.0.0.1`, `
 
 **On your network:** nobody but this machine reaches the game - unless you start it with `--listen` (`python main.py --listen`,
 or `SentientWorldSim.exe --listen`). Then it is shared with the local network on the same port: the console and the start menu
-say at which address (`http://192.168.x.y:8765/`), and any device on the network - a laptop, a tablet - opens it in its browser.
-Let Python (or the exe) through the firewall for private networks when Windows asks. There is one player in a world, so one
-browser plays at a time, the last one to come in; the others look on through your eyes and take over with one key. There is no
-password: whoever is on your network can open it and do there what you can do here - play, change the settings, make and delete
-worlds -, so share it with networks you trust. Only the language model's key stays on this machine (once one is set, it is not
-shown on other devices, and neither it nor the endpoint can be changed from there), and *Quit* there only leaves, saving the world.
+say at which address (`http://192.168.x.y:8765/`), and any device on the network opens it in its browser (to play there takes a
+keyboard and a mouse, as here). Let Python (or the exe) through the firewall for private networks when Windows asks. There is one
+player in a world, so one browser plays at a time, the last one to come in; the others look on through your eyes and take over with
+one key. There is no password: whoever is on your network can open it and do there what you can do here - play, change the settings,
+make and delete worlds -, so share it with networks you trust. Only the language model's key stays on this machine (once one is set,
+it is not shown on other devices, and neither it nor the endpoint can be changed from there), and *Quit* there only leaves, saving
+the world.
 
 **For adults (18+).** The people in the world live, feel and remember, and it contains violence, injury and death;
 captivity and restraint; and psychological distress. It is for adults, and adult content - including sexual content - is part of it.
