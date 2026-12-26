@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { KIND, PAT, Kit, fin, withPat, clamp, lerp, smooth, seeded, TAU } from '../kit.js';
 import { androidMaterial } from '../mat.js';
+import { renew } from '../../matrices.js';
 
 export const U = 1 / 16;
 export { KIND, PAT, Kit, fin, withPat, clamp, lerp, smooth, seeded, TAU };
@@ -196,7 +197,7 @@ export class Rig {
   _hush() { let own = false; this.root.traverse((o) => { if (o !== this.root && (o.isMesh || o.isPoints || o.isLine || o.isSprite || o.isLight) && o.layers.mask) own = true; }); this.root.visible = own; }
   // (every frame it is seen: where its joints are now;  low: what has been put away under this height is not there)
   sync() {
-    const B = this.baked; if (!B) return; THREE.Object3D.prototype.updateMatrixWorld.call(this.root, true); const W = this.in.matrixWorld;
+    const B = this.baked; if (!B) return; renew(this.root); const W = this.in.matrixWorld;
     this.parts.forEach((p, i) => { let q = p.o; while (q && q !== this.root && q.visible) q = q.parent; if (q !== this.root || this.low !== undefined && !p.hose && p.o.matrixWorld.elements[13] < this.low) return B.none(i); if (p.hose) { const h = p.hose; B.curve(i, Va.copy(h.A).applyMatrix4(W), Vb.copy(h.p1).applyMatrix4(W), Vc.copy(h.p2).applyMatrix4(W), Vd.copy(h.B).applyMatrix4(W), h.r * W.getMaxScaleOnAxis()); } else B.put(i, p.o.matrixWorld, p.lamp ? p.lamp.k : 1, 0, p.cut.y > 0.5 ? p.cut.w : 1e9); });
   }
   setLight(l, t) { this.light = l; this.torch = t; if (this.baked) return this.baked.setLight(l, t); for (const m of this.mats) { m.userData.uLight.value = l; m.userData.uTorch.value = t; } }

@@ -100,6 +100,9 @@ export class Backstage extends THREE.Group {
     if (this.matrixAutoUpdate) this.updateMatrix();
     if (this.matrixWorldNeedsUpdate || force) { if (this.parent === null) this.matrixWorld.copy(this.matrix); else this.matrixWorld.multiplyMatrices(this.parent.matrixWorld, this.matrix); this.matrixWorldNeedsUpdate = false; }
     const at = this.was || (this.was = new THREE.Matrix4()), moved = force === true || !same(at.elements, this.matrixWorld.elements), L = this.children; if (moved) at.copy(this.matrixWorld);
-    for (let i = 0; i < L.length; i++) { const c = L[i]; if (c.visible) c.updateMatrixWorld(moved); else c.matrixWorldNeedsUpdate = true; }
+    for (let i = 0; i < L.length; i++) {
+      const c = L[i]; if (!c.visible) { c.matrixWorldNeedsUpdate = true; continue; }
+      if (c.updateMatrixWorld === PLAIN && (moved || c.matrixAutoUpdate || c.matrixWorldNeedsUpdate)) renew(c); else c.updateMatrixWorld(moved);         // (its own matrix made anew: three.js would do the same to all that is under it)
+    }
   }
 }

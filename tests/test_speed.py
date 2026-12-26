@@ -511,6 +511,11 @@ out.matrices = { worst, nodes };
   j.position.x = 2; b.done = false; settled(j); look();                                                  // (has settled itself: taken at its word)
   b.position.x = 5; look();                                                                              // stands somewhere else: worked out again
   c.position.x = 100; look(); look(); out.idle = at; void renew; void settle; }
+{ // (whatever hangs in it, worked out as three.js does: turned and stretched, some of it looking after its own matrix, a body's skin)
+  const s = new THREE.Scene(), w = new Backstage(), t = new THREE.Group(); s.add(w); s.add(t); w.position.set(5, -3, 700.5); w.rotation.y = 0.7; t.position.copy(w.position); t.rotation.copy(w.rotation); const a = [], b = []; let bad = 0, n = 0;
+  for (let k = 0; k < 12; k++) { const q = new THREE.Group(); q.position.set(V(30), V(3), V(30)); grow(q, 3); q.traverse((o) => { if (R() < 0.15 && o !== q) { o.matrixAutoUpdate = false; o.matrix.makeRotationY(V(3)).setPosition(V(4), 1, V(4)); } }); const c = q.clone(true); w.add(q); t.add(c); a.push(q); b.push(c); }
+  for (let f = 0; f < 6; f++) { a.forEach((q, k) => { const L = [], M = []; q.traverse((o) => L.push(o)); b[k].traverse((o) => M.push(o)); L.forEach((o, i) => { if (R() < 0.4) { o.rotation.x += 0.2; M[i].rotation.copy(o.rotation); } }); }); if (f === 3) { w.position.x += 9; t.position.x += 9; } s.updateMatrixWorld(); a.forEach((q, k) => { const L = [], M = []; q.traverse((o) => L.push(o)); b[k].traverse((o) => M.push(o)); L.forEach((o, i) => { n++; for (let e = 0; e < 16; e++) if (o.matrixWorld.elements[e] !== M[i].matrixWorld.elements[e]) { bad++; break; } }); }); }
+  out.shop = [n, bad]; }
 { // (machines behind a wall: left alone, and right again in the frame they are seen in - whatever moved meanwhile, in them or under them)
   const s = new THREE.Scene(), w = new Backstage(), m = new THREE.Group(), a = new THREE.Group(), b = new THREE.Object3D(); b.position.x = 1; b.updateMatrix(); b.matrixAutoUpdate = false; a.add(b); m.add(a); w.add(m); s.add(w); const at = [], look = () => { s.updateMatrixWorld(); at.push(b.matrixWorld.elements[12]); };
   look(); m.visible = false; a.position.x = 10; m.position.x = 100; look(); w.position.x = 1000; look(); m.visible = true; look(); w.position.x = 0; look(); out.stage = at; }
@@ -559,6 +564,7 @@ def page():
             return
         check(o["matrices"]["worst"] < 1e-9, "every joint is where three.js has it (%d joints, off by %.1e at most)" % (o["matrices"]["nodes"], o["matrices"]["worst"]))
         check(o["idle"] == [0, 0, 1, 1, 7, 107, 107], "a body nobody sees is left alone, and right again when somebody does; one that is settled is, until it stands somewhere else (%s)" % o["idle"])
+        check(o["shop"][0] > 1000 and o["shop"][1] == 0, "whatever hangs in a group of machines is where three.js has it, to the last digit (%d joints, %d not)" % tuple(o["shop"]))
         check(o["stage"] == [1, 1, 1, 1111, 111], "a machine out of sight is left alone, and right again as soon as it is seen (%s)" % o["stage"])
         check(o["error"] is None, "a chunk is meshed (%s)" % (o["error"] or "")[:300])
         if o["error"] is None:
