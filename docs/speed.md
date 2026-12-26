@@ -22,8 +22,13 @@ against the plain one.
 - **Kept answers.** A town's plan is drawn once, in a worker process (`build/city_engine.py kept_plan`, `sim/towns.py planned`), and nobody waits
   for one: whoever would have to be put on a street that is still being looked up comes into the world a moment later (`NPCManager.patient`), and
   the plans of the towns round the player are never the ones thrown out. The steps
-  out of a cell are remembered until a block changes near them (`ai/nav.py moves_from`, `World.nav_moves`), and so are lines of sight
-  (`ai/perception.py _clear`). Whoever changes blocks goes through `World.set`, which is what forgets them.
+  out of a cell are remembered until a block changes near them (`ai/nav.py moves_from`, `World.nav_moves`; beside land that is not loaded `World.nav_rim`,
+  until a chunk comes or goes), and so are lines of sight (`ai/perception.py _clear`). Whoever changes blocks goes through `World.set`, which is what
+  forgets them.
+- **The time between two steps** (`Session._spare_time`). For two thirds of the time the game's thread has nothing to do. Seven milliseconds of each pause go
+  into the ground round the player, from wherever somebody is (`NPCManager.walk_ahead`): the first who walks a street would pay for every step of it, five
+  times what a search costs that knows it. Anything else that is only a matter of knowing it beforehand belongs here too - never anything that changes the
+  world, and not at once after a step: whoever sends off what it made goes first.
 - **Long ways** (`ai/routes.py`). Whoever sets out for somewhere far looks through thousands of cells of the land, and over country nobody had looked
   at yet that was a second in one step, with everybody in the world standing still for it. What a step from any cell to the next costs is
   surveyed ahead of time by the processes that make the land, a square of it at a time (`Survey`, `LandMap.survey`): the country round the player, and what lies

@@ -504,7 +504,7 @@ def dock_near(ctx, n):
             for yy in (y, y + 1, y - 1):
                 if ctx.world.get(x, yy, z) == B.CHARGE_DOCK:
                     ds.append((x, yy, z))
-    ds = [d for d in ds if not any(o is not n and is_android(o) and math.dist(o.pos, (d[0] + .5, d[1], d[2] + .5)) < 0.9 for o in ctx.active.values())]
+    ds = [d for d in ds if not any(math.dist(o.pos, (d[0] + .5, d[1], d[2] + .5)) < 0.9 and o is not n and is_android(o) for o in ctx.active.values())]
     return min(ds, key=lambda d: math.dist(d, n.pos)) if ds else None
 
 

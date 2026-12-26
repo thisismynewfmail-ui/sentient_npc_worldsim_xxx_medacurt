@@ -382,10 +382,14 @@ def tip(n, ctx):
 def in_the_way(n, ctx):
     """Whoever is standing right in front of it."""
     fx, fz = -math.sin(n.yaw), -math.cos(n.yaw)
-    p = ctx.s.player
-    for o, pos in [(p, p.pos)] + [(q, q.pos) for q in ctx.active.values() if q is not n and q.alive]:
-        dx, dz = pos[0] - n.pos[0], pos[2] - n.pos[2]
+    p, (x, y, z) = ctx.s.player, n.pos
+    for o in (p, *ctx.active.values()):
+        pos = o.pos
+        dx = pos[0] - x
+        if not -1.35 < dx < 1.35:                          # (a hundred people about, and one of them near, if any)
+            continue
+        dz = pos[2] - z
         d = math.hypot(dx, dz)
-        if d < 1.35 and abs(pos[1] - n.pos[1]) < 1.2 and d > 0.05 and (dx * fx + dz * fz) / d > 0.55:
+        if d < 1.35 and abs(pos[1] - y) < 1.2 and d > 0.05 and (dx * fx + dz * fz) / d > 0.55 and o is not n and (o is p or o.alive):
             return o
     return None
