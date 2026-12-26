@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { Backstage } from '../../matrices.js';
 import { Rig, Baked, Cue, G, M, Kit, KIND, PAT, fin, withPat, clamp, lerp, smooth, seeded, TAU, U, hash1 } from './rig.js';
-import { Cargo } from './cargo.js';
+import { Cargo, partsOf } from './cargo.js';
 import { ik, joint, nape } from './act.js';
 import { HOT, HEAT, litBy } from '../mat.js';
 import * as FX from './fx.js';
@@ -302,7 +302,10 @@ export class PlantView {
         if (!want || !e && !(this.sta.get(at[1]) || {}).ready || made > 1 || (T.raw ? spent > BIT : made > 0 && performance.now() % 1 > 0.5 || spent > BIT)) continue;
         // (one that has been lying there as one comes nearer is made a piece at a time, so many milliseconds a frame; what has just come out of a machine in front of somebody is there at once)
         const t1 = performance.now(); let there = false;
-        try { const R = T.raw || (T.raw = new Cargo(T.d, T.age > 1 || T.dist > 20)); while (!(there = R.more()) && spent + performance.now() - t1 < BIT); if (there) { T.obj = R; T.raw = null; } } catch (err) { this.fail('cargo ' + T.d.k, err); T.raw = T.obj = null; T.at = ['x']; continue; }
+        try {
+          // (and what it is made of before that, part by part: a whole body at once was the longest there was to wait for)
+          if (!T.raw && (T.age > 1 || T.dist > 20)) { if (!T.pre || T.pre.d !== T.d) T.pre = { d: T.d, g: partsOf(T.d) }; let all; while (!(all = T.pre.g.next().done) && spent + performance.now() - t1 < BIT); if (!all || spent + performance.now() - t1 >= BIT) { spent += performance.now() - t1; continue; } }
+          const R = T.raw || (T.raw = new Cargo(T.d, T.age > 1 || T.dist > 20)); T.pre = null; while (!(there = R.more()) && spent + performance.now() - t1 < BIT); if (there) { T.obj = R; T.raw = null; } } catch (err) { this.fail('cargo ' + T.d.k, err); T.raw = T.obj = null; T.at = ['x']; continue; }
         spent += performance.now() - t1; if (!there) continue; made++; T.obj.g.visible = false; this.group.add(T.obj.g); T.L = null; T.lt = 0; } else if (!want && T.dist > 60) { T.obj.free(); T.obj = null; continue; }
       const C = T.obj, g = C.g; if (at[0] === 'h' || at[0] === 'x') { g.visible = false; continue; } C.now = this.t;
       if ((T.lt = (T.lt || 0) - dt) <= 0) { T.lt = 0.5 + Math.random() * 0.3; const w = this.game.world; if (w) { const p = g.visible && T.L ? g.position : T.pos; const L = w.lightAt(p.x, p.y + C.h * 0.6, p.z); let s = L[0], b = L[1]; if (s + b < 3) { const L2 = w.lightAt(p.x, p.y + 1.6, p.z); s = Math.max(s, L2[0]); b = Math.max(b, L2[1], 5); } const h = this.hall; T.want = this.lit(s, b, p.x, p.z, h ? h.at(p.x, p.y + (T.ring ? 1.2 : 0.4), p.z) : 0); T.lt *= 0.4; if (!T.L) { T.L = [...T.want]; C.setLight(...T.L); } } } if (T.want && T.L && (Math.abs(T.want[0] - T.L[0]) > 0.004 || Math.abs(T.want[1] - T.L[1]) > 0.004)) { const e = 1 - Math.exp(-dt * 5); T.L[0] += (T.want[0] - T.L[0]) * e; T.L[1] += (T.want[1] - T.L[1]) * e; C.setLight(...T.L); }
