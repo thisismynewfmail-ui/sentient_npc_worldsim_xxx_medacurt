@@ -35,7 +35,8 @@ the tick tens of milliseconds and never waits for the disk.
 An autosave (`_autosave`, a part of it a step while the game goes on: speed.md) comes when it is due (Settings > Gameplay >
 Autosave), whenever a fast travel is over (`Session.arrived`, from sim/travel.py; not where autosave is off), and when it is asked
 for: *Save world* in the pause menu shuts the menu and posts `{"soft": true}` to `/api/save` (`save_soon`), which takes a larger
-share of each step (`ASKED_BUDGET`) - a second or so - and says when it is done. One asked for while another is under way follows it.
+share of each step (`ASKED_BUDGET`) - a second or so - and says when it is done. One asked for while another is under way follows it,
+and the rest of that one goes as fast.
 Without `soft`, `/api/save` saves in one go before it answers.
 
 Rules:

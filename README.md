@@ -28,9 +28,10 @@ Options: `--port 8765`, `--no-browser`, `--data <folder>`, `--host 127.0.0.1`, `
 or `SentientWorldSim.exe --listen`). Then it is shared with the local network on the same port: the console and the start menu
 say at which address (`http://192.168.x.y:8765/`), and any device on the network - a laptop, a tablet - opens it in its browser.
 Let Python (or the exe) through the firewall for private networks when Windows asks. There is one player in a world, so one
-browser plays at a time, the last one to come in; the others look on through your eyes and take over with one key. Whoever is on
-your network can open it, so share it with networks you trust: from another device everything can be played and set but the
-language model's endpoint and key once a key is set (they stay on this machine), and *Quit* there only leaves, saving the world.
+browser plays at a time, the last one to come in; the others look on through your eyes and take over with one key. There is no
+password: whoever is on your network can open it and do there what you can do here - play, change the settings, make and delete
+worlds -, so share it with networks you trust. Only the language model's key stays on this machine (once one is set, it is not
+shown on other devices, and neither it nor the endpoint can be changed from there), and *Quit* there only leaves, saving the world.
 
 **For adults (18+).** The people in the world live, feel and remember, and it contains violence, injury and death;
 captivity and restraint; and psychological distress. It is for adults, and adult content - including sexual content - is part of it.
@@ -76,11 +77,11 @@ hygiene, bladder - with its name and figure, a bar under them and arrows while i
 strips for whatever you are going through (pain, bleeding, out of breath, drunk, soaked, a drawn weapon...). In the middle
 the hotbar; bottom right the **kit**: your journal, the people with you, your pack, and what is in your hand - how many, how
 sound, the rounds left and a RELOAD key. At the top the compass with your heading, the day wheel with the time and date,
-and the weather; under them a line says what you are looking at, while four corner marks stand round it - round people and whatever you
-can use; a plain block has a thin black outline instead. Top right **a plan of
-the ground about you** (its walls at the height you stand at; people only once you have seen them), your town and your
-standing, and what people call you. Top left the **notices** of what happens in the world; what is said near you runs up over
-your vitals. In **creative mode** the needs fold away into the monitor;
+and the weather; under them a line says what you are looking at, while four corner marks stand round it - round people and
+whatever you can use; a plain block has a thin black outline instead. Top right **a plan of the ground about you** (its walls
+at the height you stand at; people only once you have seen them), your town and your standing, and what people call you. Top
+left the **notices** of what happens in the world; what is said near you runs up over your vitals. In **creative mode** the
+needs fold away into the monitor;
 **F6** flies the camera out of your eyes up to the overseer's view (the roofs peeling away beneath it) and back into
 them. Every window, button, tab, notice and thing you can carry has its picture. The **world map** is your map: it shows the towns you have
 been to or seen, the sites of the lost age that have been found, and the explorers out on the land (in creative mode,

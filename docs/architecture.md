@@ -12,9 +12,9 @@ open.
 
 There is one player, however many browsers. The last one to join has the controls (`Session._wheel`, `conn["watch"]` for the rest);
 where the others say you are counts for nothing (`_m_input`) - or you would be dragged to and fro between them - and they are sent
-where you are, which way you look and what you have in the hand with every step of the one that plays (`_eyes`). When that one goes, the last of the others has
-the controls (`_m_wheel_left`). Everything else a browser is told goes to all of them as before (`App.broadcast`). The page's side:
-client.md, "More than one browser".
+where you are, which way you look and what you have in the hand with every step of the one that plays (`_eyes`). When that one
+goes, the last of the others has the controls (`_m_wheel_left`). Everything else a browser is told goes to all of them as before
+(`App.broadcast`). The page's side: client.md, "More than one browser".
 
 | Thread / process | Code | Job |
 |---|---|---|
