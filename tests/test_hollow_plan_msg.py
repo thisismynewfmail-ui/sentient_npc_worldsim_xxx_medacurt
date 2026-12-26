@@ -655,6 +655,7 @@ def sec_api(X):
     check(len(H.jobs) == nj and refused, "hollow_admin from a socket that never joined is refused (%s)" % [x.get("text") for x in refused])
     app.disconnect(conn_x)
     n_h = len(H.hives)
+    s._handle(X.conn, {"t": "join", "mature": True})             # (it takes the controls again: other browsers have come in since - session.py _wheel)
     s._handle(X.conn, {"t": "hollow_admin", "op": "hive_found", "pos": [t["x"], 64, t["z"]], "size": "small", "doctrine": "choir"})
     job = H.jobs[-1] if len(H.jobs) > nj else None
     check(job is not None and job.size == "small" and job.doctrine == "choir",

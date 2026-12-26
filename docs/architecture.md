@@ -10,11 +10,12 @@ other, but the language model's key is neither shown to it nor, once there is on
 (`App.guest_sees`, `guest_post`), and its *Quit* saves the world and leaves the server running - and the world open, if others have it
 open.
 
-There is one player, however many browsers. The last one to join has the controls (`Session._wheel`, `conn["watch"]` for the rest);
-where the others say you are counts for nothing (`_m_input`) - or you would be dragged to and fro between them - and they are sent
-where you are, which way you look and what you have in the hand with every step of the one that plays (`_eyes`). When that one
-goes, the last of the others has the controls (`_m_wheel_left`). Everything else a browser is told goes to all of them as before
-(`App.broadcast`). The page's side: client.md, "More than one browser".
+There is one player, however many browsers. The last one to join has the controls (`Session._wheel`, `conn["watch"]` for the rest).
+What the others send counts for nothing (`_handle`) - where they think you are least of all, or you would be dragged to and fro
+between them - but for what `WATCH_OK` names: the controls, what they draw people and weapons with, and to shut what they had open.
+They are sent where you are, which way you look and what you have in the hand with every step of the one that plays (`_eyes`). When
+that one goes, the last of the others has the controls (`_m_wheel_left`). Everything else a browser is told goes to all of them as
+before (`App.broadcast`). The page's side: client.md, "More than one browser".
 
 | Thread / process | Code | Job |
 |---|---|---|

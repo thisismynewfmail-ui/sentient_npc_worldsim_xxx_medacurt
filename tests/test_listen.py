@@ -169,10 +169,11 @@ def main():
             B.send({"t": "hotbar", "i": 3})
             B.send({"t": "input", "p": here, "yaw": 1.25, "pitch": -0.2, "ground": True})
             A.send({"t": "input", "p": p, "yaw": -2.0, "pitch": 0.0, "ground": True})
+            A.send({"t": "hotbar", "i": 6})
             time.sleep(0.06)
         e = at(A, 0.6)
         check(e and abs(e[-1]["p"][0] - here[0]) < 0.01 and e[-1]["yaw"] == 1.25 and e[-1]["h"] == 3 and all(abs(q["yaw"] + 2.0) > 0.01 for q in e),
-              "who looks on sees where the other one goes, and does not drag them back (%s)" % (e[-1] if e else "nothing"))
+              "who looks on sees where the other one goes and what they hold, and neither drags them back nor changes it (%s)" % (e[-1] if e else "nothing"))
         A.send({"t": "join"})
         a, b = A.wait(lambda m: m.get("t") == "wheel"), B.wait(lambda m: m.get("t") == "wheel")
         check(a["on"] is True and b["on"] is False and abs(a["p"][0] - here[0]) < 0.01, "to come in again is to take over, from where you stand (%s)" % a["p"])
@@ -186,6 +187,12 @@ def main():
         A.sock.close()
         b = B2.wait(lambda m: m.get("t") == "wheel" and m["on"], 15)
         check(b.get("left") is True, "the one at the controls goes: they are with the one that is left")
+        B2.sock.close()
+        time.sleep(0.5)
+        B2 = WSClient("127.0.0.1", port, source=guest)
+        B2.send({"t": "join", "watch": True})
+        b = B2.wait(lambda m: m.get("t") == "wheel", 15)
+        check(b["on"] is True, "whoever looked on and comes back to find nobody at the controls has them, and is told")
         # ---- saved while it goes on
         path = os.path.join(data, "saves", os.listdir(os.path.join(data, "saves"))[0], "player.json")
         was = os.path.getmtime(path) if os.path.exists(path) else 0

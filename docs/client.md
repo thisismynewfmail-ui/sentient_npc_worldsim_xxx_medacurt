@@ -350,13 +350,15 @@ tells the client whose chain is in hand.
 
 There is one player, however many browsers have the world open - two tabs, or the devices of a network when it is shared
 (`main.py --listen`). The last one to come in plays. The server tells the others (`{t: 'wheel', on: false}`): they look on
-(`Game.watching`, `Game._wheel`) - no controls, a plate over the hotbar that says so (`UI.watchBar`) - while your eyes go where
-they go in the browser that plays (`{t: 'eyes'}`, `Player.follow`). *Take over* is to join again, which brings the pack and
-everything else up to date with it; whoever is left when the one that plays is gone gets the controls (`left`). A line that drops
-while looking on comes back looking on (`join` with `watch`). When the world is closed, or another one opened, from one browser, the
-others go back to the menu and say why (`{t: 'unloaded'}`). *Leave* there leaves the world as it is. On another machine
-(`/api/state`: `guest`) *Quit* leaves the game running where it runs - and the world open while others have it open -, and the
-settings do not show the language model's key (architecture.md). `tests/test_hud_play.py`, `tests/test_listen.py`.
+(`Game.watching`, `Game._wheel`) - no controls, the HUD's keys out of reach (`#hud.watching`), no window opened by what comes in
+(`OPENS`), a plate over the hotbar that says so (`UI.watchBar`) - while your eyes go where they go in the browser that plays
+(`{t: 'eyes'}`, `Player.follow`). *Take over* is to join again, which brings the pack and everything else up to date with it (and
+the way back into life, if you died meanwhile); whoever is left when the one that plays is gone gets the controls (`left`). A line
+that drops while looking on comes back looking on (`join` with `watch`) - or with the controls, if nobody has them by then. When the
+world is closed, or another one opened, from one browser, the others go back to the menu and say why (`{t: 'unloaded'}`). *Leave*
+there leaves the world as it is. On another machine (`/api/state`: `guest`) *Quit* leaves the game running where it runs - and the
+world open while others have it open -, and the settings do not show the language model's key (architecture.md).
+`tests/test_hud_play.py`, `tests/test_listen.py`.
 
 ## Creative mode and capsules
 

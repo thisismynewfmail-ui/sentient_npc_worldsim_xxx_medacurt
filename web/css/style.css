@@ -535,7 +535,8 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 #hud.windowed #topbar, #hud.windowed #rightcol, #hud.windowed .tray, #hud.windowed .conds, #hud.windowed #chat, #hud.windowed #crosshair, #hud.windowed #brackets, #hud.windowed #helditem, #hud.windowed #subtitle, #hud.windowed #canister, #hud.windowed #breakbar, #hud.windowed .ctp { visibility: hidden; }
 #hud.docked #rightcol, #hud.docked #kit, #hud.docked #canister { visibility: hidden; }
 
-/* -- the world is played in another browser: a plate over the hotbar (ui.js watchBar) */
+/* -- the world is played in another browser: a plate over the hotbar (ui.js watchBar), and the keys of the HUD out of reach */
+#hud.watching, #hud.watching * { pointer-events: none !important; }
 #watchbar { position: fixed; left: 50%; bottom: calc(108px * var(--hs, 1)); translate: -50% 0; z-index: 40; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 24px); padding: 10px 12px 11px 14px; color: var(--mint);
   background: linear-gradient(180deg, rgba(0, 72, 53, .97), rgba(0, 34, 26, .96)); border: 2px solid; border-color: var(--key-hi) var(--key-md) var(--key-lo); box-shadow: 0 0 0 1px #000, 0 6px 22px rgba(0, 0, 0, .7); animation: pop-in .2s ease-out; }
 #watchbar > .ri { flex: none; width: 34px; height: 34px; }

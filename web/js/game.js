@@ -52,6 +52,10 @@ function kitName(reg, b, meta) {
   return n[0].toUpperCase() + n.slice(1);
 }
 
+// the messages that open a window, or belong to one that is open: all answers to something asked for on this page
+const OPENS = new Set(['board', 'phone', 'npc_menu', 'npc_inspect', 'parley', 'shop', 'market', 'container', 'station', 'read', 'write_open', 'travel_open', 'sign_edit',
+  'display_open', 'breeder_open', 'hdev_open', 'android_menu', 'plant_panel', 'plant_intake', 'plant_store', 'plant_sure', 'plant_desk', 'andw', 'realty']);
+
 export class Game extends Emitter {
   constructor(boot) {
     super();
@@ -187,7 +191,8 @@ export class Game extends Emitter {
   // ------------------------------------------------------------------ messages
   _bindMessages() {
     const L = this.link;
-    const on = (t, fn) => { this._offs = this._offs || []; this._offs.push(L.on(t, fn)); };
+    // (while one only looks on - _wheel - nothing opens a window here: an answer that came late, a word that went to every browser)
+    const on = (t, fn) => { this._offs = this._offs || []; this._offs.push(L.on(t, OPENS.has(t) ? (m) => { if (!this.watching) fn(m); } : fn)); };
     on('welcome', (m) => {
       this.worldName = m.world;
       this.playerName = m.player.name || null;
@@ -256,7 +261,7 @@ export class Game extends Emitter {
       this.env.setWeather(m.weather);
       this.ui.updateHud(m.hud, m.clock, m.weather);
       if (prev && m.hud.health < prev.health - 0.02) { this.ui.damageFlash(clamp((prev.health - m.hud.health) * 4, 0.25, 0.9)); this.audio.hurt(); }
-      if (!m.hud.alive && !this.player.dead) { this.player.dead = true; this.openWin(P.deathWindow(this, ''), { sticky: true }); }
+      if (!m.hud.alive && !this.player.dead) { this.player.dead = true; if (!this.watching) this.openWin(P.deathWindow(this, ''), { sticky: true }); }
       if (m.hud.alive && this.player.dead) this.player.dead = false;
       this._townCheck();
     });
@@ -613,6 +618,7 @@ export class Game extends Emitter {
 
   onUIClosed() {
     if (this.parley) { this.parley = null; this.link.send({ t: 'npc_bye' }); }
+    if (this.watching) return;                    // (another browser plays: the mouse stays free here)
     this.input.uiMode = false;
     // (after Escape, the pointer comes back once the key is up: input.js lockSoon)
     if (this.running && !this.admin.active && !this.player.dead) this.input.lockSoon();
@@ -634,13 +640,15 @@ export class Game extends Emitter {
     if (this.watching && !was) {
       if (this.admin.active) this.admin.disable(true);
       this.ui.closeAll();
+      this.ui.clickToPlay(false);
       this.input.unlock();
       this.input.uiMode = true;
     } else if (was && !this.watching) {
       if (m.p) { this.player.setPos(m.p); this.player.yaw = m.yaw; this.player.pitch = m.pitch; }
       if (m.left) this.takeOver();
       this.onUIClosed();
-      if (!this._lockedOnce) this.ui.clickToPlay(true);
+      if (this.player.dead) this.openWin(P.deathWindow(this, ''), { sticky: true });
+      else if (!this._lockedOnce) this.ui.clickToPlay(true);
     }
     this.player.follow(this.watching ? m : null);
     this.ui.watchBar(this.watching);

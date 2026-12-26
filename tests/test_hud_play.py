@@ -127,6 +127,13 @@ try {
     let ws = await come(); r.told = await until(() => g.watching); const bar = document.getElementById('watchbar'), box = bar && bar.getBoundingClientRect();
     r.bar = !!bar && box.width > 200 && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight && [...bar.querySelectorAll('.btn')].map((b) => b.textContent).join('|'); r.free = g.ui.isOpen() && await until(() => !g.input.locked, 3000);
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM', bubbles: true })); await wait(300); r.keys = g.ui.windows.length; window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyM' }));
+    // the keys on the HUD out of reach; a word that went to every browser opens nothing; a journey's screen comes and goes and the mouse stays free
+    const under = (sel) => { const q = document.querySelector(sel).getBoundingClientRect(), e = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2); return !!(e && e.closest('#hud')); };
+    r.reach = ['#hud .hk.help', '#hud .hk.map', '#hotbar'].filter(under); g.link.emit('sign_edit', { x: 0, y: 0, z: 0, block: 'sign_oak', text: '' }); r.opened = g.ui.windows.length;
+    const jw = g.ui.open(document.createElement('div'), { kind: 'travel', sticky: true }); await wait(100); g.ui.close(jw); await wait(500); r.mouse = !g.input.locked && g.input.uiMode && getComputedStyle(g.ui.watchEl).pointerEvents !== 'none';
+    // dead meanwhile: no way back into life from here, but as soon as one has the controls
+    const at = { p: g.player.pos.slice(), yaw: g.player.yaw, pitch: g.player.pitch }; g.link.emit('hud', { hud: { ...g.hud, alive: false }, clock: g.env.clock, weather: g.env.weather }); r.dead = [g.player.dead, !!g.ui.find('death')];
+    g._wheel({ ...at, on: true }); r.dead.push(!!g.ui.find('death')); g._wheel({ ...at, on: false }); r.dead.push(!!g.ui.find('death')); g.player.dead = false; await wait(200);
     const send = g.link.send, mine = []; g.link.send = (m) => { mine.push(m.t); return send.call(g.link, m); };
     const p0 = g.player.pos.slice(), to = [p0[0] + 1.2, p0[1], p0[2]]; for (let i = 1; i <= 8; i++) { ws.send(JSON.stringify({ t: 'input', p: [p0[0] + 0.15 * i, p0[1], p0[2]], yaw: 0.8, pitch: -0.3, ground: true })); await wait(60); }
     r.eyes = await until(() => Math.abs(g.player.pos[0] - to[0]) < 0.05 && Math.abs(g.player.yaw - 0.8) < 0.03 && Math.abs(g.player.pitch + 0.3) < 0.03); r.at = [g.player.pos.map((v) => +v.toFixed(2)), to.map((v) => +v.toFixed(2))]; r.silent = !mine.includes('input'); g.link.send = send;
@@ -198,6 +205,9 @@ def main():
     check(s.get("open") == 1 and s.get("after") == 0 and s.get("ui") is False and s.get("note") and s["note"] < 8000, "Save world shuts the pause menu at once, and says when it is saved (%s)" % s)
     lk = o.get("look") or {}
     check(lk.get("told") and lk.get("bar") == "Take over|Leave" and lk.get("free") and lk.get("keys") == 0, "another browser comes in: this one says so, its keys do nothing (%s)" % {k: lk.get(k) for k in ("told", "bar", "free", "keys")})
+    check(lk.get("reach") == [] and lk.get("opened") == 0, "... nor can the keys on the HUD be pressed, and no window opens here (%s)" % {k: lk.get(k) for k in ("reach", "opened")})
+    check(lk.get("mouse"), "a journey's screen comes and goes there: the mouse stays free")
+    check(lk.get("dead") == [True, False, True, False], "dead meanwhile: the way back into life is with whoever has the controls (%s)" % lk.get("dead"))
     check(lk.get("eyes") and lk.get("silent"), "one looks on through your eyes, and says nothing of where one is (%s)" % lk.get("at"))
     check(lk.get("taken") and lk.get("again") and lk.get("back") and lk.get("play"), "one key takes over; and when the other one leaves the controls are here again (%s)" % {k: lk.get(k) for k in ("taken", "again", "back", "play")})
     cl = o.get("closed") or {}

@@ -343,6 +343,7 @@ export class UI {
   // the world is played in another browser just now (game.js _wheel): a plate that says so, with the key that takes the controls
   watchBar(on) {
     if (this.watchEl) { this.watchEl.remove(); this.watchEl = null; }
+    this.hud.classList.toggle('watching', !!on);           // (its keys are not to be pressed meanwhile)
     if (!on) return;
     const g = this.game;
     this.watchEl = h('div', { id: 'watchbar' }, icon('overseer'), h('div', { class: 'wb-t' }, h('b', {}, 'Looking on'), h('span', {}, 'This world is being played in another browser.')),

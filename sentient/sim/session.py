@@ -34,6 +34,8 @@ from .entities import EntityManager
 
 TICK = 0.05
 ASKED_BUDGET = 0.02      # s of each step for a save you asked for (_save_on)
+# what a browser that only looks on (_wheel) may ask for: the controls, what it draws people and weapons with - and to shut what it had open
+WATCH_OK = ("join", "ping", "npc_app", "wspec", "npc_bye", "close")
 SPARE = 0.007                    # seconds between two steps in which what the next ones will ask for is looked up ahead of time (Session._spare_time)
 GC_SOON, GC_LATE = 3000, 60000   # objects made since the last collection: seen to between ticks from here on; at once, in the middle of one (Session._gc_spare)
 GC_EVERY = 900.0                 # seconds between two settlings, at a moment when nobody sees it: a word with somebody, asleep, nobody there (Session._settle_now)
@@ -728,8 +730,8 @@ class Session:
             self.inbox.put((None, {"t": "wheel_left"}))
 
     # ---- several browsers, one of you (main.py --listen; two tabs).  There is one player, however many browsers look at the world: the one
-    # that came in last has the controls (to take them over is to come in again).  The others are told so and see what you see (eyes); where
-    # they think you are counts for nothing (_m_input), or you would be dragged to and fro between them.
+    # that came in last has the controls (to take them over is to come in again).  The others are told so and see what you see (eyes); what
+    # they send counts for nothing (_handle) - where they think you are least of all, or you would be dragged to and fro between them.
     def browsers(self):
         """Those that have this world open."""
         with self.app.lock:
@@ -748,7 +750,7 @@ class Session:
                 if not c.get("watch"):
                     c["watch"] = True
                     self.send(c, {"t": "wheel", "on": False})
-        if conn["watch"] or was or others:
+        if conn["watch"] or was or watching or others:       # (watching: back to find nobody at the controls - it has them now, and must hear so)
             self.send(conn, dict(self._stands(), t="wheel", on=not conn["watch"], left=left))
         self.onlookers = [c for c in here if c.get("watch")]
 
@@ -792,6 +794,8 @@ class Session:
 
     def _handle(self, conn, msg):
         t = msg.get("t")
+        if conn is not None and conn.get("watch") and not (t in WATCH_OK or str(t).endswith("_close")):
+            return None                        # it looks on while another browser plays (_wheel)
         tr = getattr(self, "travel", None)
         if tr is not None and tr.job is not None and not tr.allowed(t):
             return None                        # on the road: nothing happens where you were (sim/travel.py)
@@ -944,7 +948,7 @@ class Session:
     def _m_input(self, conn, msg):
         p = self.player
         pos = msg.get("p")
-        if not pos or len(pos) != 3 or (conn and conn.get("watch")):
+        if not pos or len(pos) != 3:
             return
         if p.sleeping or p.sitting:
             p.yaw = float(msg.get("yaw", p.yaw))
