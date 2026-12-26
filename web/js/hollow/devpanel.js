@@ -4,7 +4,7 @@
 //
 // devicePanel(game, m) renders what the server sends:
 //  * a panel v2 spec (hdev_open with pv 2: CONTROLS' protocol, verbatim - no adapter) through DevicePanel: the hive's
-//    instrument in black chitin and bone - a header (the device's name in the Hollow's glyphs with its translation, its
+//    instrument, a black screen in the interface's own chassis - a header (the device's name in the Hollow's glyphs with its translation, its
 //    state and the deck's power, its own gauge, who is held, for how long and doing what), the tabs Held, Machine, Hive,
 //    Tamper, Looks and Find, a result line and the foot. It is built once per spec signature and updated in place: the
 //    live values (hdev_live, twice a second) set each widget (widgets.js), a refresh with the same sig changes values
@@ -75,9 +75,9 @@ const KIND_WORDS = {
 // the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows] (the frame's is the
 // deficit itself - vit.deficit, dev_frame.vitals - and it warns from the Cantor's rotation at 0.55; vit.plasma is what is left)
 const OWN = {
-  frame: ['deficit', 'Plasma deficit', '#ffb347', 'dangerous', (v) => v >= 0.55], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
-  cradle: ['hush', 'Hush', '#b388ff', 'deep', (v) => v > 0.75], loom: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
-  dynamo: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
+  frame: ['deficit', 'Plasma deficit', '#ffb84a', 'dangerous', (v) => v >= 0.55], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
+  cradle: ['hush', 'Hush', '#a98cff', 'deep', (v) => v > 0.75], loom: ['energy', 'Energy', '#04d4a0', 'exhausted', (v) => v < 0.25],
+  dynamo: ['energy', 'Energy', '#04d4a0', 'exhausted', (v) => v < 0.25],
 };
 const IMG_WORDS = { town: 'her town', face: 'a face', road: 'a road', map: 'a map', home: 'her home', kin: 'her kin', river: 'a river' };
 // an occupant's failing vital (the server's vital floor has eased the device: docs/hollow.md "The safety layer")
@@ -112,7 +112,7 @@ class LegacyPanel {
     this.tickT = 0;
     this.closed = false;
     this.arm = null;               // the free action asking for its second click: {btn, txt, label, t}
-    this.el = panel(m.label || 'Device', { id: 'hdev-panel', icon: 'station' });
+    this.el = panel(m.label || 'Device', { id: 'hdev-panel', cls: 'docked', icon: 'hive' });
     this.el.body.classList.add('hdp-body');
     this.descEl = h('div', { class: 'hdp-desc' });
     this.stateEl = h('div', { class: 'hdp-state' });
@@ -184,7 +184,7 @@ class LegacyPanel {
   _state() {
     const rows = [];
     const p = this.pw;
-    rows.push(this._meter('Hive power', p, p < 0.3 ? '#ff5a48' : '#79e07a', pct(p) + (p < 0.3 ? ' · failing' : ''),
+    rows.push(this._meter('Hive power', p, p < 0.3 ? '#ff4a62' : '#04d4a0', pct(p) + (p < 0.3 ? ' · failing' : ''),
       'The hive\'s power: as it fails its devices falter, its pods open and its belts stop'));
     const st = this.st || {}, on = st.on !== false && st.on !== 0;
     const line = (k, v) => rows.push(h('div', { class: 'hdp-kv' }, h('span', { class: 'hdp-k' }, k), h('span', { class: 'hdp-v' }, v)));
@@ -237,10 +237,10 @@ class LegacyPanel {
         h('div', { class: 'hdp-name' }, String(o.name || this._nameOf(o.id) || 'Someone')), doing);
       const meters = [];
       const hp = num(vit.hp);
-      if (hp !== null) meters.push(this._meter('Health', c01(hp > 1 ? hp / 100 : hp), '#ff8a65', pct(c01(hp > 1 ? hp / 100 : hp))));
-      if (num(vit.blood) !== null) meters.push(this._meter('Blood', c01(vit.blood), '#e0303c', pct(c01(vit.blood)), 'How much of her blood she still has'));
-      if (num(vit.fear) !== null) meters.push(this._meter('Fear', c01(vit.fear), '#ffb347', fearWord(c01(vit.fear))));
-      if (num(vit.conscious) !== null) meters.push(this._meter('Conscious', c01(vit.conscious), '#62d3e6', wakeWord(c01(vit.conscious))));
+      if (hp !== null) meters.push(this._meter('Health', c01(hp > 1 ? hp / 100 : hp), '#04d4a0', pct(c01(hp > 1 ? hp / 100 : hp))));
+      if (num(vit.blood) !== null) meters.push(this._meter('Blood', c01(vit.blood), '#e0234c', pct(c01(vit.blood)), 'How much of her blood she still has'));
+      if (num(vit.fear) !== null) meters.push(this._meter('Fear', c01(vit.fear), '#ffb84a', fearWord(c01(vit.fear))));
+      if (num(vit.conscious) !== null) meters.push(this._meter('Conscious', c01(vit.conscious), '#2fc4ff', wakeWord(c01(vit.conscious))));
       const ow = own(OWN, this.dev);
       if (ow && num(vit[ow[0]]) !== null) {
         const v = c01(vit[ow[0]]);
@@ -447,39 +447,36 @@ function ensureStyle() {
   const st = document.createElement('style');
   st.id = STYLE_ID;
   st.textContent = `
-#hdev-panel.win { position: fixed; left: auto; right: 16px; top: 72px; transform: none; width: 368px; max-height: calc(100vh - 110px); animation: adm-right .45s cubic-bezier(.25, 1.35, .5, 1); }
-#hdev-panel .pbody { overflow-y: auto; padding: 10px 16px 14px; }
-.hdp-desc { color: var(--muted); font-size: 12px; line-height: 1.38; margin-bottom: 8px; }
-.hdp-state { padding: 7px 10px 8px; border-radius: 14px; background: rgba(0, 0, 0, .25); }
-.hdp-kv { display: grid; grid-template-columns: 86px 1fr; gap: 8px; font-size: 12px; min-height: 19px; align-items: center; }
-.hdp-k { color: var(--muted); font: 700 10px var(--font); text-transform: uppercase; letter-spacing: 1px; }
-.hdp-v { color: var(--amber); font: 11.5px var(--mono); }
-.hdp-occ { padding: 8px 10px 9px; border-radius: 14px; background: rgba(0, 0, 0, .25); margin-top: 8px; }
-.hdp-name { font: 600 15px var(--head); color: var(--brass2); letter-spacing: .5px; }
-.hdp-doing { font-size: 12px; min-height: 16px; color: var(--text); }
-.hdp-meter { display: grid; grid-template-columns: 86px 1fr 92px; gap: 8px; align-items: center; margin-top: 5px; }
-.hdp-bar { height: 10px; border-radius: 999px; position: relative; overflow: hidden; border: 1.5px solid transparent;
-  background: linear-gradient(#070605, #15130f) padding-box, linear-gradient(180deg, #a88450, #4e3618) border-box; box-shadow: 0 0 0 1px var(--ink), inset 0 2px 3px #000; }
-.hdp-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px; transition: width .2s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); }
-.hdp-ml { color: var(--muted); font: 700 10px var(--font); text-transform: uppercase; letter-spacing: 1px; }
-.hdp-mv { font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-.hdp-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+#hdev-panel.win { position: fixed; left: auto; right: 8px; top: 8px; transform: none; width: 430px; max-height: calc(100vh - 16px); animation: adm-right .3s cubic-bezier(.3, .9, .4, 1); }
+#hdev-panel .pbody { overflow-y: auto; }
+.hdp-desc { color: #7dfbd8; font: 500 13.5px/1.42 var(--font); margin-bottom: 7px; padding: 8px 11px 9px; background: var(--field); }
+.hdp-state, .hdp-occ { padding: 7px 11px 9px; background: var(--field-lo); }
+.hdp-occ { margin-top: 6px; }
+.hdp-kv { display: grid; grid-template-columns: 96px 1fr; gap: 9px; min-height: 21px; align-items: center; }
+.hdp-k, .hdp-ml { color: #58d0ae; font: 400 12px/1.2 var(--head); }
+.hdp-v { color: var(--amber); font: 400 13px/1.2 var(--head); }
+.hdp-name { font: 400 16px/1.25 var(--head); color: var(--mint); }
+.hdp-doing { font: 500 13px/1.35 var(--font); min-height: 17px; color: #9ff0da; }
+.hdp-meter { display: grid; grid-template-columns: 96px 1fr 98px; gap: 9px; align-items: center; margin-top: 6px; }
+.hdp-bar { height: 12px; position: relative; overflow: hidden; background: #001a13; box-shadow: 0 0 0 1px #000, 0 0 0 2px #26282e; }
+.hdp-fill { position: absolute; left: 0; top: 0; bottom: 0; transition: width .2s; }
+.hdp-mv { font: 400 12px/1.2 var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mint2); }
+.hdp-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .hdp-acts.in { margin-top: 8px; }
 .hdp-acts.in:empty { display: none; }
-.hdp-act { display: flex; flex-direction: column; gap: 2px; max-width: 100%; }
-.hdp-why { color: var(--muted); font-size: 10px; max-width: 300px; }
-.hdp-fail { color: #ffb347; font-size: 11px; margin-top: 6px; }
-.hdp-section { margin-top: 12px; }
-.hdp-st { display: flex; align-items: center; gap: 6px; font: 600 11.5px var(--head); color: var(--brass2); letter-spacing: 1.6px; text-transform: uppercase;
-  border-bottom: 1px solid var(--line2); padding-bottom: 3px; margin-bottom: 5px; }
-.hdp-st .ri { width: 17px; height: 17px; }
-.hdp-row { display: grid; grid-template-columns: 110px 1fr 56px; gap: 6px; align-items: center; min-height: 26px; }
-.hdp-row .hdp-l { color: var(--text); font-size: 12px; line-height: 1.15; }
+.hdp-act { display: flex; flex-direction: column; gap: 3px; max-width: 100%; }
+.hdp-why { color: #4fa38c; font: 500 12px/1.3 var(--font); max-width: 330px; }
+.hdp-fail { color: var(--amber); font: 500 12.5px/1.35 var(--font); margin-top: 6px; }
+.hdp-section { margin-top: 11px; }
+.hdp-st { display: flex; align-items: center; gap: 7px; font: 400 12.5px/1.2 var(--ext); color: var(--mint); text-transform: uppercase; border-bottom: 1.5px solid var(--key-md); padding-bottom: 4px; margin-bottom: 5px; }
+.hdp-st .ri { width: 19px; height: 19px; }
+.hdp-row { display: grid; grid-template-columns: 120px 1fr 60px; gap: 7px; align-items: center; min-height: 28px; }
+.hdp-row .hdp-l { color: #6df0cc; font: 400 12.5px/1.15 var(--head); }
 .hdp-row .hdp-v { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hdp-row > input[type=range] { width: 100%; min-width: 0; }
-.hdp-ctl { display: flex; align-items: center; gap: 6px; min-width: 0; }
-#hdev-panel input[type=color] { width: 38px; height: 24px; border: 1.5px solid #4a4030; background: none; padding: 0; cursor: pointer; }
-.hdp-foot { display: flex; gap: 6px; align-items: center; margin-top: 12px; padding-top: 9px; border-top: 1px solid var(--line2); }
+.hdp-ctl { display: flex; align-items: center; gap: 7px; min-width: 0; }
+#hdev-panel input[type=color] { width: 40px; height: 25px; border: 1.5px solid; border-color: #26282e #4a4c55 #8c90a1; background: none; padding: 0; cursor: pointer; }
+.hdp-foot { display: flex; gap: 6px; align-items: center; margin-top: 12px; padding-top: 9px; border-top: 1.5px solid var(--key-md); }
 .hdp-foot .grow { flex: 1; }
 `;
   document.head.appendChild(st);
@@ -619,7 +616,7 @@ class DevicePanel {
         else if (typeof mm.addListener === 'function') mm.addListener(this._onMq);
       }
     } catch (e) { this.calm = false; }
-    this.el = panel(sstr(m.label, 40) || 'Device', { id: 'hdev-panel', icon: 'station' });
+    this.el = panel(sstr(m.label, 40) || 'Device', { id: 'hdev-panel', cls: 'docked', icon: 'hive' });
     this.el.classList.add('hv2');
     this.el.setAttribute('tabindex', '-1');
     this.titleG = h('span', { class: 'hv-titleg' });
@@ -646,7 +643,7 @@ class DevicePanel {
     this.el.body.append(this.headEl, this.tabsEl, h('div', { class: 'hv-tabbar-rule' }), this.scrollEl, this.resultEl,
       h('div', { class: 'hv-foot' }, this.compactBtn, h('div', { class: 'grow' }),
         h('button', { class: 'hv-footbtn', type: 'button', onclick: () => this._close() }, 'Close')));
-    // the grip on the left edge: the width, 360-720 px, kept per kind; two columns from 600 px
+    // the grip on the left edge: the width, 400-760 px, kept per kind; two columns from 660 px
     this.grip = h('div', { class: 'hv-grip', title: 'Drag to widen' });
     this.el.appendChild(this.grip);
     this._wireGrip();
@@ -1389,13 +1386,13 @@ class DevicePanel {
     for (const id in this.widgets) if (this.widgets[id].refit) this.widgets[id].refit();
   }
   _width(w) {
-    const px = Math.max(360, Math.min(720, Math.round(w)));
+    const px = Math.max(400, Math.min(760, Math.round(w)));
     this.el.style.width = px + 'px';
     this.widePx = px;
     this._wideLayout();
   }
   _wideLayout() {
-    const wide = (this.widePx || 420) >= 600;
+    const wide = (this.widePx || 480) >= 660;
     for (const id in this.panes || {}) this.panes[id].classList.toggle('hv-wide', wide);
   }
   _wireGrip() {
@@ -1404,7 +1401,7 @@ class DevicePanel {
     const up = () => {
       if (!on) return;
       on = false;
-      this.store.set('width', this.widePx || 420);
+      this.store.set('width', this.widePx || 480);
       if (typeof window !== 'undefined') { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); }
     };
     this.grip.addEventListener('pointerdown', (e) => {
@@ -1412,7 +1409,7 @@ class DevicePanel {
       x0 = e.clientX;
       let r = null;
       try { r = this.el.getBoundingClientRect(); } catch (err) { r = null; }
-      w0 = r && r.width ? r.width : this.widePx || 420;
+      w0 = r && r.width ? r.width : this.widePx || 480;
       if (typeof window !== 'undefined') { window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); }
     });
   }

@@ -1947,7 +1947,7 @@ def main():
     fo = section("forms", "err17")
     if fo:
         check(fo["rows"] == [False, True], "a tray row in CONTROLS 2.4's form (no en) can be taken; one that says en false cannot (%s)" % fo["rows"])
-        check(fo["pic"] == "url(data:image/png;base64,", "the tray's rows have their item's sprite as soon as the panel opens (%s)" % fo["pic"])
+        check(fo["pic"].startswith("url(data:image/svg+xml,"), "the tray's rows have their item's sprite as soon as the panel opens (%s)" % fo["pic"])
         check(fo["knuckles1"] == 2 and fo["knuckles2"] == 1 and fo["madeAgain"] == 0 and fo["markTitle"] == "the hive 0.80",
               "a gauge draws its live marks {v, m}, moved in place (%s)" % {k: fo[k] for k in ("knuckles1", "knuckles2", "madeOnce", "madeAgain", "markTitle")})
         check(len(fo["meterRoles"]) >= 3 and all(r == "meter:true" for r in fo["meterRoles"]), "meters are meters to assistive tech, with their value (%s)" % fo["meterRoles"])
@@ -1974,7 +1974,7 @@ def main():
         svg = co["icon"]
         bands = [d.count("M") for d in re.findall(r'<path d="([^"]+)" fill="none" stroke="#ffc766"', svg)]
         claws = [d.count("M") for d in re.findall(r'<path d="([^"]+)" fill="#ffc766"', svg)]
-        check("url(#am)" in svg and not re.search(r"<(?:ellipse|circle)\b", svg) and bands == [2] and claws == [2],
+        check("url(#ar)" in svg and not re.search(r"<(?:ellipse|circle)\b", svg) and bands == [2] and claws == [2],
               "its icon: the amber back-shell with its four bands, two across and a claw for each upper arm - no pod, no opening for a face (%s across, "
               "%s claws)" % (bands, claws))
         sg = co["sigil"]

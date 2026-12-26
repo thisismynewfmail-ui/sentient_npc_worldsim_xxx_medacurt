@@ -1,5 +1,5 @@
-// A question or a message in Rust & Bloom's own style, in place of the browser's confirm() and alert(): a brass-bound
-// card over a dimmed screen, with an icon, the words and its buttons. uiConfirm(text, opts) resolves true (the first
+// A question or a message in Rust & Bloom's own style, in place of the browser's confirm() and alert(): a small panel, its
+// name on a tab, over a dimmed screen, with an icon, the words and its buttons. uiConfirm(text, opts) resolves true (the first
 // button, or Enter) or false (the second, Escape, or a click beside the card); uiAlert(text, opts) resolves once it is
 // read. While it is up, every key goes to it alone - Escape never also closes a window or leaves the overseer's view
 // behind it, nothing walks, nothing fires.
@@ -11,9 +11,9 @@ export const dialogOpen = () => open > 0;
 
 function show(text, opts, withCancel) {
   return new Promise((resolve) => {
-    const ok = h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary') }, icon(opts.okIcon || (opts.danger ? 'warn' : 'play')), opts.ok || 'OK');
-    const cancel = withCancel ? h('button', { class: 'btn' }, icon('close'), opts.cancel || 'Cancel') : null;
-    const card = panel(opts.title || (withCancel ? 'Are you sure?' : 'Rust & Bloom'), { icon: opts.icon || (opts.danger ? 'warn' : 'info'), noclose: true, cls: 'rb-dialog-card' });
+    const ok = h('button', { class: 'btn ' + (opts.danger ? 'danger' : 'primary') }, icon(opts.okIcon || (opts.danger ? 'warn' : 'check')), opts.ok || 'OK');
+    const cancel = withCancel ? h('button', { class: 'btn' }, icon('x'), opts.cancel || 'Cancel') : null;
+    const card = panel(opts.title || (withCancel ? 'Are you sure?' : 'Rust & Bloom'), { icon: opts.icon || (opts.danger ? 'warn' : 'info'), noclose: true, tab: true, cls: 'rb-dialog-card' });
     card.body.appendChild(h('div', { class: 'rb-dialog-text' }, text));
     card.body.appendChild(h('div', { class: 'row rb-dialog-btns' }, cancel, ok));
     const veil = h('div', { class: 'rb-dialog' }, card);

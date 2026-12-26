@@ -15,7 +15,7 @@ const CLOSE_R = 9;            // the panel closes when you are farther than this
 const SWATCHES = [['#63e6ff', 'cyan'], ['#7cff9a', 'green'], ['#ffd166', 'amber'], ['#ff5d5d', 'red'], ['#b388ff', 'violet'],
   ['#ff7ad9', 'magenta'], ['#ffffff', 'white'], ['#4d7cff', 'blue']];
 const PCT = new Set(['bob', 'arm', 'leg', 'slack', 'volt', 'glow', 'veil', 'sparks', 'hum', 'light']);   // 0..1, shown as %
-const BAND_COL = ['#79ffa0', '#ffe066', '#ffa94d', '#ff5d5d', '#c2185b'];
+const BAND_COL = ['#01febd', '#cfe86a', '#ffb84a', '#ff4a62', '#c01c60'];
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 
 const pct = (v) => Math.round(v * 100) + '%';
@@ -37,7 +37,7 @@ class DisplayMenu {
     this.tickT = 0;
     this.closed = false;
     this.presets = [];
-    this.el = panel('NPC Display Stand', { id: 'display-panel', icon: 'stand' });
+    this.el = panel('NPC Display Stand', { id: 'display-panel', cls: 'docked', icon: 'stand' });
     this._build();
     this.refresh(m);
   }
@@ -171,7 +171,7 @@ class DisplayMenu {
     s.appendChild(h('div', { class: 'dp-prow' }, this.presetSel, this.loadBtn, this.delBtn));
     this.nameIn = h('input', { type: 'text', maxlength: DP.PRESET_NAME_MAX, placeholder: 'Name these settings...', class: 'dp-pname' });
     this.nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') this._savePreset(); });
-    this.saveBtn = h('button', { class: 'btn small primary', onclick: () => this._savePreset() }, icon('seal'), 'Save');
+    this.saveBtn = h('button', { class: 'btn small primary', onclick: () => this._savePreset() }, icon('save'), 'Save');
     s.appendChild(h('div', { class: 'dp-prow' }, this.nameIn, this.saveBtn));
     // the footer
     this.relTxt = h('span', {}, 'Release');                  // (its words change: "Release Mara?" while it asks)

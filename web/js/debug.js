@@ -412,7 +412,7 @@ export class Debug {
           it.label.appendChild(h('div', {}, '> ' + (s.act || 'idle') + (top ? `  [${top[1]} ${top[0]}]` : '')));
           // AWARE: how watched this person feels - by anyone looking at them, other people as much as you
           it.label.appendChild(h('div', {}, 'AWARE ' + Math.round(aw * 100) + '%' + (wb ? '  seen by ' + wb : '')));
-          it.label.appendChild(h('div', { class: 'bar' }, h('div', { style: { width: Math.round(aw * 100) + '%', background: aw > 0.6 ? '#ff5a4a' : '#6f9' } })));
+          it.label.appendChild(h('div', { class: 'bar' }, h('div', { style: { width: Math.round(aw * 100) + '%', background: aw > 0.6 ? '#ff4a62' : '#6bf0f9' } })));
           if ((d.sp || 0) > 0.05) it.label.appendChild(h('div', {}, 'SEES YOU ' + Math.round(d.sp * 100) + '%'));
           if (em) it.label.appendChild(h('div', {}, 'EMO ' + em));
           if (lowNeed) it.label.appendChild(h('div', {}, 'NEED ' + lowNeed));
@@ -476,11 +476,11 @@ function drawNet(c, net) {
     Wm.forEach((row, j) => row.forEach((w, i) => {
       const a = Math.abs(w) / mx;
       if (a < 0.08) return;
-      g.strokeStyle = w > 0 ? `rgba(90,255,138,${a * 0.6})` : `rgba(255,80,60,${a * 0.6})`;
+      g.strokeStyle = w > 0 ? `rgba(107,240,249,${a * 0.6})` : `rgba(255,74,98,${a * 0.6})`;
       g.lineWidth = 0.5 + a * 1.3;
       g.beginPath(); g.moveTo(xs[l], ys[l][i]); g.lineTo(xs[l + 1], ys[l + 1][j]); g.stroke();
     }));
   });
-  sizes.forEach((n, l) => ys[l].forEach((y) => { g.fillStyle = '#b8ffcf'; g.beginPath(); g.arc(xs[l], y, 2.2, 0, 7); g.fill(); }));
-  if (net.out) { g.fillStyle = '#8dffb0'; g.font = '8px Consolas'; g.textAlign = 'right'; net.out.forEach((lab, j) => { if (ys[sizes.length - 1][j] !== undefined) g.fillText(lab, xs[sizes.length - 1] - 4, ys[sizes.length - 1][j] + 3); }); }
+  sizes.forEach((n, l) => ys[l].forEach((y) => { g.fillStyle = '#d8fdff'; g.beginPath(); g.arc(xs[l], y, 2.2, 0, 7); g.fill(); }));
+  if (net.out) { g.fillStyle = '#6bf0f9'; g.font = '9px "Share Tech Mono", monospace'; g.textAlign = 'right'; net.out.forEach((lab, j) => { if (ys[sizes.length - 1][j] !== undefined) g.fillText(lab, xs[sizes.length - 1] - 4, ys[sizes.length - 1][j] + 3); }); }
 }

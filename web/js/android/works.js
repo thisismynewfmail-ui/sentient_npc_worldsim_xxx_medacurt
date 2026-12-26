@@ -34,7 +34,7 @@ const part = (look, cls = '', dark = false) => partLater(look, null, 96, !dark, 
 export class WorksWindow {
   constructor(game, m) {
     this.game = game; this.kind = 'works'; this.m = m; this.tab = m.tab || (m.kind === 'factory' ? 'buy' : 'racks'); this.sel = null; this.cls = 'nandroid'; this.mdl = 0; this.slot = 'r_arm'; this.fs = ''; this.names = {};
-    this.el = panel(m.name || (m.kind === 'factory' ? 'Android Factory' : 'Recycling Centre'), { cls: 'works-win', style: { width: '1080px' }, icon: m.kind === 'factory' ? 'gears' : 'trash' });
+    this.el = panel(m.name || (m.kind === 'factory' ? 'Android Factory' : 'Recycling Centre'), { cls: 'works-win', style: { width: '1160px' }, icon: m.kind === 'factory' ? 'factory' : 'recycle' });
     this.head = h('div', { class: 'wk-head' }); this.tabs = h('div', { class: 'tabs' }); this.box = h('div', { class: 'wk-box' });
     this.el.body.append(this.head, this.tabs, this.box);
     this.stage = h('canvas', { width: 250, height: 340, class: 'npc-live wk-live' }); this.live = null;
@@ -47,7 +47,7 @@ export class WorksWindow {
   render() {
     const m = this.m, fac = m.kind === 'factory', own = m.own;
     clear(this.head).append(h('span', { class: 'muted' }, own ? 'Your own ' + (fac ? 'cradle: it works for scrap metal.' : 'press.') : fac ? 'Units, bodies and limbs, made and mended' + (m.town ? ' · ' + m.town : '') + '.' : 'Heads and parts by weight' + (m.town ? ' · ' + m.town : '') + '.'), h('span', { class: 'right wk-purse' }, icon('coin'), fmtMoney(m.wallet || 0)));
-    const T = fac ? [['buy', 'For sale', 'figure'], ['order', 'Made to order', 'craft'], ['parts', 'Parts', 'gear'], ['repair', 'Repair bench', 'heal']].filter(([k]) => !own || k === 'repair') : [['racks', 'The racks', 'warn'], ['yard', 'The yard', 'crate'], ['sell', 'Sell or scrap', 'scales']].filter(([k]) => !own || k === 'sell');
+    const T = fac ? [['buy', 'For sale', 'android'], ['order', 'Made to order', 'craft'], ['parts', 'Parts', 'limb'], ['repair', 'Repair bench', 'gears']].filter(([k]) => !own || k === 'repair') : [['racks', 'The racks', 'android'], ['yard', 'The yard', 'limb'], ['sell', 'Sell or scrap', 'scales']].filter(([k]) => !own || k === 'sell');
     if (!T.some(([k]) => k === this.tab)) this.tab = T[0][0];
     clear(this.tabs).append(...T.map(([k, l, i]) => h('div', { class: 'tab' + (this.tab === k ? ' active' : ''), onclick: () => { this.tab = k; this.sel = null; this.render(); } }, icon(i), l)));
     const top = this.list ? this.list.scrollTop : 0; this.list = null; clear(this.box); this[{ buy: '_buy', order: '_order', parts: '_parts', repair: '_repair', racks: '_racks', yard: '_yard', sell: '_sell' }[this.tab]]();

@@ -1,25 +1,30 @@
-// The HUD - Rust & Bloom's instruments - and the window manager, item slots with drag & drop, and tooltips.
+// The HUD - a ship's instruments in gunmetal, along the edges of the picture - and the window manager, item slots with drag
+// & drop, and tooltips.
 //
-// Bottom left, the vitals cluster: a round brass dial whose three rings are your health, blood and stamina (the number
-// in its heart is your health), the mode buttons on its rim (Live, Overseer = the F6 view, Creative = F4: lit for the
-// one you are in, and clickable whenever the mouse is free), your purse under it; beside it the tray - no box of its own,
-// each part an instrument: your portrait in a brass cameo, live (selfview.js: breathing, blinking, glancing the way you
-// turn, its face and body showing how you are and what just happened to you, a thought bubble with what troubles you
-// most) and glowing with your mood, the wellbeing gauge (a mood word and
-// how well it is going on the whole) and six gauges for your needs - a brass medallion with the need's icon, a nameplate
-// with its name and value in clear figures, a glass tube filling red to green, arrows while it rises or falls - and
-// above the tray the conditions you are in (pain, bleeding, drink, out of breath, a drawn weapon...).
-// In creative mode the tray folds away into the dial, the rings draw back and the dial turns its bloom face to you.
-// Top: the compass with your heading, the day wheel and the date on its left, the weather on its right. Top right:
-// where you are and what people call you, then the notices. Bottom: subtitles, the held item, the hotbar.
+// Bottom left, the bio monitor (chassis.js draws its metal): three bars - health in mint, blood in red, stamina in amber -
+// each with its figure in a black well; the test tube (folds the vitals panel away, or out again), ? (how to play) and MAP;
+// your purse under the amber light; and the three modes, Live, Overseer (the F6 view) and Creative (F4), the one you are in
+// lit. Over it the vitals panel: your portrait, live (selfview.js: breathing, blinking, glancing the way you turn, its face
+// and body showing how you are and what just happened to you, a thought beside it with what troubles you most), your
+// wellbeing as a figure and a word, and a key for each of your six needs - its icon, its name, its value in clear figures,
+// a bar from red to mint, arrows while it rises or falls; and over that the conditions you are in (pain, bleeding, drink...).
+// The middle of the lower edge: the hotbar, nine black cells in a rail. Bottom right, the kit: the log, the people with you,
+// your pack - and what is in your hand, with the rounds in it. In creative mode the vitals fold away and the bars draw back.
+// Top: the compass with the time on its left and the weather on its right, and under it the message line: what you are
+// looking at - while four corner marks frame it in the world. Top right: the deck plan of what is round you (minimap.js),
+// the town and what people call you. Top left: the notices, what the world has to say; what is said near you runs up over
+// your conditions.
+// The keys drawn on the HUD can be pressed whenever the mouse is free: the HUD lies over the dimmed picture, under a window.
 import { h, clear, clamp, fmtMoney, titleCase } from './util.js';
 import { itemIcon } from './sprites.js';
 import { keyName } from './input.js';
 import { Portrait } from './portrait.js';
 import { SelfView } from './selfview.js';
-import { icon, iconUrl, kindIcon, weatherIcon, SEASON_ICON } from './icons.js';
+import { icon, kindIcon, weatherIcon, SEASON_ICON } from './icons.js';
+import { VITALS, KIT, RAIL, TOP, vitalsChassis, kitChassis, railChassis, topChassis } from './chassis.js';
+import { MiniMap } from './minimap.js';
 
-// your needs, as the tray shows them: [key, label, icon, how well it is going (1: all is well)]
+// your needs, as the panel shows them: [key, label, icon, how well it is going (1: all is well)]
 const NEEDS = [
   ['hunger', 'Food', 'food', (u) => u.hunger ?? 1],
   ['thirst', 'Water', 'water', (u) => u.thirst ?? 1],
@@ -28,15 +33,18 @@ const NEEDS = [
   ['hygiene', 'Hygiene', 'hygiene', (u) => u.hygiene ?? 1],
   ['bladder', 'Bladder', 'bladder', (u) => 1 - (u.bladder || 0)],
 ];
+// the bio monitor's bars: [key, icon (in black on the lit bar), what it is]
+const BARS = [['hp', 'mark_cross', 'Health'], ['bl', 'mark_drop', 'Blood'], ['st', 'mark_bolt', 'Stamina']];
 const BAD_TAGS = ['thief', 'murderer', 'thug', 'enemy', 'traitor', 'kidnapper', 'captor'];
 const GOOD_TAGS = ['hero', 'friend', 'benefactor', 'healer'];
 const TREND_S = 6;                                // the needs' arrows: their slope over this many seconds
-const COMPASS_W = 320, DEG_PX = 2;                // the compass strip: 2 px a degree (beacon.js places the marker likewise)
+const COMPASS_W = TOP.compass[2], DEG_PX = 2;     // the compass strip: 2 px a degree (beacon.js places the marker likewise)
 const CARD = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+const FOLD_STORE = 'rb_vitals_folded';
 
-// red (0) - amber - green (1): the colour itself, and a glass tube's fill of it (lit from above)
+// red (0) - amber - mint (1): the colour itself, and a bar's fill of it (lit from above)
 function goodRgb(v) {
-  const stops = [[0, [232, 72, 60]], [0.45, [240, 178, 74]], [1, [127, 214, 106]]];
+  const stops = [[0, [226, 20, 58]], [0.3, [244, 124, 40]], [0.52, [240, 196, 74]], [0.74, [42, 214, 156]], [1, [4, 222, 168]]];
   v = clamp(v);
   let i = 0;
   while (i < stops.length - 2 && v > stops[i + 1][0]) i++;
@@ -46,95 +54,32 @@ function goodRgb(v) {
 }
 function goodColour(v) {
   const c = goodRgb(v);
-  const hi = c.map((x) => Math.min(255, Math.round(x + (255 - x) * 0.45)));
-  const lo = c.map((x) => Math.round(x * 0.72));
-  return `linear-gradient(180deg, rgb(${hi}) 0%, rgb(${c}) 45%, rgb(${lo}) 100%)`;
+  const hi = c.map((x) => Math.min(255, Math.round(x + (255 - x) * 0.35)));
+  const lo = c.map((x) => Math.round(x * 0.62));
+  return `linear-gradient(180deg, rgb(${hi}) 0%, rgb(${c}) 40%, rgb(${lo}) 100%)`;
 }
-// how it is going on the whole, in a word (the wellbeing gauge)
+// how it is going on the whole, in a word (the wellbeing readout)
 const MOODS = [[0.85, 'Thriving'], [0.68, 'Content'], [0.5, 'Getting by'], [0.32, 'Uneasy'], [0.16, 'Struggling'], [-1, 'Miserable']];
 const moodWord = (v) => MOODS.find(([t]) => v >= t)[1];
 
-// an arc of the dial's rings: from angle a0 to a1 (degrees, clockwise, 0 = east) about (100, 100)
-function arc(r, a0 = 135, a1 = 405) {
-  const p = (a) => [(100 + r * Math.cos(a * Math.PI / 180)).toFixed(2), (100 + r * Math.sin(a * Math.PI / 180)).toFixed(2)];
-  const [x0, y0] = p(a0), [x1, y1] = p(a1);
-  return `M${x0} ${y0}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`;
-}
-const at = (r, a) => [100 + r * Math.cos(a * Math.PI / 180), 100 + r * Math.sin(a * Math.PI / 180)];
-
-// the dial: a brass bezel with bolts and patina, a dark glass face, three rings (health, blood, stamina) with their
-// icons at the start, the bloom ring of creative mode, and the medallion at its heart
-function dialSvg() {
-  const bolts = [];
-  for (let k = 0; k < 12; k++) {
-    const [x, y] = at(91, k * 30 + 15);
-    bolts.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="url(#rbBolt)" stroke="#120d08" stroke-width="1"/>`);
-  }
-  const ticks = [];
-  for (let k = 0; k <= 30; k++) {
-    const a = 135 + k * 9, [x0, y0] = at(k % 5 ? 81 : 79.5, a), [x1, y1] = at(84, a);
-    ticks.push(`<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}" stroke="${k % 5 ? 'rgba(241,211,142,.45)' : 'rgba(255,236,190,.85)'}" stroke-width="${k % 5 ? 1 : 1.6}"/>`);
-  }
-  const ring = (cls, r, w, grad) => `<path d="${arc(r)}" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="${w + 3}" stroke-linecap="round"/>`
-    + `<path d="${arc(r)}" fill="none" stroke="rgba(255,240,200,.06)" stroke-width="${w}" stroke-linecap="round"/>`
-    + `<path class="arc-v ${cls}" d="${arc(r)}" fill="none" stroke="url(#${grad})" stroke-width="${w}" stroke-linecap="round" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="0"/>`;
-  const cap = (name, r, a, s) => { const [x, y] = at(r, a); return `<image href="${iconUrl(name)}" x="${(x - s / 2).toFixed(1)}" y="${(y - s / 2).toFixed(1)}" width="${s}" height="${s}"/>`; };
-  return `<svg viewBox="0 0 200 200" aria-hidden="true">
-  <defs>
-    <linearGradient id="rbRim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c4"/><stop offset=".22" stop-color="#d8ad62"/><stop offset=".55" stop-color="#8a6a36"/><stop offset=".8" stop-color="#b99050"/><stop offset="1" stop-color="#4e3618"/></linearGradient>
-    <radialGradient id="rbRust" cx=".78" cy=".82" r=".55"><stop offset="0" stop-color="#9a3c16" stop-opacity=".75"/><stop offset=".6" stop-color="#7a2c10" stop-opacity=".35"/><stop offset="1" stop-color="#7a2c10" stop-opacity="0"/></radialGradient>
-    <radialGradient id="rbFace" cx=".42" cy=".36" r=".72"><stop offset="0" stop-color="#3a3529"/><stop offset=".7" stop-color="#16140f"/><stop offset="1" stop-color="#0a0907"/></radialGradient>
-    <radialGradient id="rbCore" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#3b3427"/><stop offset="1" stop-color="#0e0c09"/></radialGradient>
-    <radialGradient id="rbBolt" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff4d0"/><stop offset=".45" stop-color="#c9a160"/><stop offset="1" stop-color="#4e3618"/></radialGradient>
-    <linearGradient id="rbHp" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff5a4a"/><stop offset="1" stop-color="#ffb4a4"/></linearGradient>
-    <linearGradient id="rbBlood" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7a0c18"/><stop offset="1" stop-color="#e2333c"/></linearGradient>
-    <linearGradient id="rbSta" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d0701a"/><stop offset="1" stop-color="#ffe8a0"/></linearGradient>
-    <linearGradient id="rbBloom" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc4dc"/><stop offset=".5" stop-color="#f283ae"/><stop offset="1" stop-color="#8ddc72"/></linearGradient>
-  </defs>
-  <circle cx="100" cy="100" r="99" fill="#120d08"/>
-  <circle cx="100" cy="100" r="97" fill="url(#rbRim)"/>
-  <circle cx="100" cy="100" r="97" fill="url(#rbRust)"/>
-  <circle cx="148" cy="160" r="7" fill="#4fb894" opacity=".28"/><circle cx="160" cy="146" r="4" fill="#4fb894" opacity=".3"/><circle cx="34" cy="58" r="3.5" fill="#4fb894" opacity=".22"/>
-  <circle cx="100" cy="100" r="92" fill="none" stroke="rgba(255,240,200,.35)" stroke-width="1"/>
-  ${bolts.join('')}
-  <circle cx="100" cy="100" r="86.5" fill="#120d08"/>
-  <circle cx="100" cy="100" r="85" fill="url(#rbFace)"/>
-  <circle cx="100" cy="100" r="85" fill="none" stroke="rgba(0,0,0,.6)" stroke-width="4"/>
-  ${ticks.join('')}
-  ${ring('hp', 71, 9, 'rbHp')}${ring('bl', 59, 7, 'rbBlood')}${ring('st', 49, 6, 'rbSta')}
-  <g class="bloomring"><circle cx="100" cy="100" r="69" fill="none" stroke="url(#rbBloom)" stroke-width="3.5" stroke-dasharray="7 9" stroke-linecap="round"/>
-    <circle cx="100" cy="100" r="56" fill="none" stroke="url(#rbBloom)" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round" opacity=".8"/></g>
-  ${cap('health', 71, 121, 15)}${cap('blood', 59, 111, 13)}${cap('stamina', 49, 99, 12)}
-  <circle cx="100" cy="100" r="42" fill="#120d08"/>
-  <circle cx="100" cy="100" r="40.5" fill="url(#rbRim)"/>
-  <circle cx="100" cy="100" r="36" fill="url(#rbCore)"/>
-  <circle cx="100" cy="100" r="36" fill="none" stroke="rgba(0,0,0,.5)" stroke-width="3"/>
-</svg>`;
-}
-
-// the day wheel: the sky turning behind a little hill - the sun up by day, the moon and stars by night
+// the day wheel: a dial that turns behind the horizon - the sun up by day, the moon and stars by night
 function dayWheelSvg() {
-  const stars = [[12, 30], [27, 33], [20, 36], [8, 25], [32, 26]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r=".8" fill="#fff6d8"/>`).join('');
+  const stars = [[12, 30], [27, 33], [20, 36], [8, 25], [32, 26]].map(([x, y]) => `<rect x="${x - 0.6}" y="${y - 0.6}" width="1.2" height="1.2" fill="#bfeaff"/>`).join('');
+  const ticks = Array.from({ length: 24 }, (_, k) => { const a = k * Math.PI / 12, r = k % 6 ? 17.6 : 16; return `M${(20 + Math.cos(a) * r).toFixed(1)} ${(20 + Math.sin(a) * r).toFixed(1)}L${(20 + Math.cos(a) * 19.4).toFixed(1)} ${(20 + Math.sin(a) * 19.4).toFixed(1)}`; }).join('');
   return `<svg viewBox="0 0 40 40" aria-hidden="true">
-  <defs>
-    <linearGradient id="rbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb4ea"/><stop offset=".9" stop-color="#ffe2a0"/></linearGradient>
-    <linearGradient id="rbNight" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#070b1c"/><stop offset="1" stop-color="#1c2c58"/></linearGradient>
-    <radialGradient id="rbSun" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff6c8"/><stop offset=".6" stop-color="#ffb64c"/><stop offset="1" stop-color="#d0601a"/></radialGradient>
-  </defs>
-  <g class="disc">
-    <circle cx="20" cy="20" r="20" fill="url(#rbNight)"/>
-    <path d="M0 20A20 20 0 0 1 40 20z" fill="url(#rbSky)"/>
-    <circle cx="20" cy="7.6" r="4.4" fill="url(#rbSun)" stroke="#8a3c12" stroke-width=".8"/>
-    <path d="M19 27.8a5 5 0 1 0 4.6 7.4 4 4 0 0 1-4.6-7.4z" fill="#f6efd0"/>${stars}
-  </g>
-  <path d="M0 23c5-3 9-3.4 13-1.6 3-2.6 7.6-3.4 12-1.2 4-1.6 9-1.2 15 1.4V40H0z" fill="#21341d"/>
-  <path d="M0 23c5-3 9-3.4 13-1.6 3-2.6 7.6-3.4 12-1.2 4-1.6 9-1.2 15 1.4" fill="none" stroke="#5fae4e" stroke-width="1.1"/>
-  <path d="M20 .8l-2.6 3.6h5.2z" fill="#f1d38e" stroke="#120d08" stroke-width=".8"/>
+  <defs><linearGradient id="rbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a7a5f"/><stop offset="1" stop-color="#2fd8a6"/></linearGradient>
+    <radialGradient id="rbSun"><stop offset="0" stop-color="#fffbe6"/><stop offset=".55" stop-color="#ffc766"/><stop offset="1" stop-color="#cf771b"/></radialGradient></defs>
+  <g class="disc"><circle cx="20" cy="20" r="20" fill="#02120e"/><path d="M0 20A20 20 0 0 1 40 20z" fill="url(#rbSky)" opacity=".55"/>
+    <path d="${ticks}" stroke="#01febd" stroke-width=".9" opacity=".55"/>
+    <circle cx="20" cy="8.6" r="4.6" fill="url(#rbSun)"/><path d="M19.4 27.2a4.8 4.8 0 1 0 4.4 7 3.9 3.9 0 0 1-4.4-7z" fill="#d6f4ff"/>${stars}</g>
+  <path d="M0 22.5h12l2.4-2.6h4.4l1.8 2.6H40V40H0z" fill="#000"/><path d="M0 22.5h12l2.4-2.6h4.4l1.8 2.6H40" fill="none" stroke="#01febd" stroke-width="1.3"/>
 </svg>`;
 }
 
 // the icon for each thing that can be hurt inside
 const INSIDE = { artery: 'bleeding', inside: 'bleeding', heart: 'health', throat: 'air', lung: 'air', head: 'spark', legs: 'pain', jaw: 'pain', eyes: 'eye' };
+// a place in a chassis, as a style
+const at = (r) => ({ left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 'px', height: r[3] + 'px' });
 
 export class UI {
   constructor(game) {
@@ -142,7 +87,7 @@ export class UI {
     this.root = document.getElementById('ui');
     this.windows = [];
     this.drag = null;
-    this.trend = {};             // need -> [[time, value]...]: how fast each need is moving (the tray's arrows)
+    this.trend = {};             // need -> [[time, value]...]: how fast each need is moving (the arrows)
     this.condEls = new Map();    // condition key -> its chip
   }
 
@@ -151,36 +96,46 @@ export class UI {
     this.hud = h('div', { id: 'hud', class: 'hidden' },
       h('div', { id: 'vignette' }), h('div', { id: 'underwater' }), h('div', { id: 'damageflash' }), h('div', { id: 'hurt-flash' }), h('div', { id: 'blackout' }),
       this.crosshair = h('div', { id: 'crosshair' }, h('i', { class: 'ch-t' }), h('i', { class: 'ch-r' }), h('i', { class: 'ch-b' }), h('i', { class: 'ch-l' }), h('i', { class: 'ch-d' })),
-      this.targetEl = h('div', { id: 'target' }),
+      // the four corner marks round what you are looking at (game.js says where it is on the screen)
+      this.brackets = h('div', { id: 'brackets', class: 'hidden' }, h('i'), h('i'), h('i'), h('i')),
       this.breakbar = h('div', { id: 'breakbar', class: 'hidden' }, h('div')),
-      this.topbar = h('div', { id: 'topbar' },
-        h('div', { class: 'pod pod-clock' }, this.dayWheel = h('div', { class: 'daywheel', html: dayWheelSvg() }),
+      this.topbar = h('div', { id: 'topbar' }, h('div', { class: 'ch', html: topChassis() }),
+        h('div', { class: 'pod pod-clock', style: at(TOP.clock) }, this.dayWheel = h('div', { class: 'daywheel', html: dayWheelSvg() }),
           h('div', { class: 'pod-txt' }, this.clockEl = h('div', { class: 'pod-main' }, '--:--'), this.dateEl = h('div', { class: 'pod-sub' }))),
-        h('div', { class: 'compass-wrap' },
-          this.compass = h('div', { id: 'compass' }, this.strip = h('div', { class: 'strip' }), h('div', { class: 'needle' })),
-          this.headingEl = h('div', { class: 'heading' }, 'N 0°')),
-        h('div', { class: 'pod pod-weather' }, this.wxIcon = icon('sun'),
-          h('div', { class: 'pod-txt' }, this.weatherEl = h('div', { class: 'pod-main' }, ''), this.tempEl = h('div', { class: 'pod-sub' })))),
-      this.modestyEl = h('div', { id: 'modesty' }),
+        this.compass = h('div', { id: 'compass', style: at(TOP.compass) }, this.strip = h('div', { class: 'strip' }), h('div', { class: 'needle' })),
+        this.headingEl = h('div', { class: 'heading' }, 'N 0°'),
+        h('div', { class: 'pod pod-weather', style: at(TOP.wx) }, this.wxIcon = icon('sun'),
+          h('div', { class: 'pod-txt' }, this.weatherEl = h('div', { class: 'pod-main' }, ''), this.tempEl = h('div', { class: 'pod-sub' }))),
+        // the message line under it: what you are looking at
+        this.targetEl = h('div', { id: 'target' }),
+        this.modestyEl = h('div', { id: 'modesty' })),
       this.rightCol = h('div', { id: 'rightcol' },
+        this.miniEl = h('div', { id: 'minimap' }, this.miniCv = h('canvas')),
         this.status = h('div', { id: 'status' }),
         this.creativeEl = h('div', { id: 'creativebadge', class: 'hidden' }, icon('creative'), h('span', { class: 'cb-t' }, 'CREATIVE'),
-          h('span', { class: 'fly' }, icon('fly'), this.flyTxt = h('span'))),
-        this.notes = h('div', { id: 'notify' })),
-      this.chatEl = h('div', { id: 'chat' }),
+          h('span', { class: 'fly' }, icon('fly'), this.flyTxt = h('span')))),
+      this.notes = h('div', { id: 'notify' }),
       this.subtitle = h('div', { id: 'subtitle' }),
       this.heldName = h('div', { id: 'helditem' }),
       this.meters = h('div', { id: 'meters' }),
-      this.hotbar = h('div', { id: 'hotbar' }),
-      this.sleepEl = h('div', { id: 'sleepfx' }, icon('sleep'), h('div', {}, 'SLEEPING'), h('div', { class: 'zz' }, 'z  z  z')),
+      this.hotbar = h('div', { id: 'hotbar' }, h('div', { class: 'ch', html: railChassis() })),
+      this.kitEl = h('div', { id: 'kit' }, h('div', { class: 'ch', html: kitChassis() })),
+      this.sleepEl = h('div', { id: 'sleepfx' }, icon('sleep'), h('div', { class: 'stamp' }, 'Sleeping'), h('div', { class: 'zz' }, 'z  z  z')),
       this.canister = h('div', { id: 'canister', class: 'hidden' },
-        h('div', { class: 'can-title' }, icon('capsule'), 'CAPSULES'), this.canSlots = h('div', { class: 'can-slots' }), this.canHint = h('div', { class: 'can-hint' })),
+        h('div', { class: 'can-title' }, icon('capsule'), 'Capsules'), this.canSlots = h('div', { class: 'can-slots' }), this.canHint = h('div', { class: 'can-hint' })),
       this.viewEl = h('div', { id: 'viewshift' }, h('div', { class: 'vs-ring' }), h('div', { class: 'vs-blades' })),
       this.modeCardEl = h('div', { id: 'modecard' }));
     this.root.appendChild(this.hud);
     this._buildCompass();
     this._buildCluster();
-    for (let i = 0; i < 9; i++) this.hotbar.appendChild(h('div', { class: 'hslot' }, h('span', { class: 'key' }, i + 1)));
+    this._buildKit();
+    this.hslots = [];
+    for (let i = 0; i < 9; i++) {
+      const el = h('div', { class: 'hslot', style: at([RAIL.x + i * (RAIL.cell + 2), RAIL.y, RAIL.cell, RAIL.cell]) }, h('span', { class: 'key' }, i + 1));
+      this.hslots.push(el);
+      this.hotbar.appendChild(el);
+    }
+    try { this.minimap = new MiniMap(g, this.miniEl, this.miniCv); } catch (e) { console.error('minimap:', e); this.minimap = null; }
     // chat input
     this.chatIn = h('input', { id: 'chatin', type: 'text', class: 'hidden', maxlength: 300, placeholder: 'Say something (or /command)...' });
     this.chatIn.addEventListener('keydown', (e) => {
@@ -192,7 +147,7 @@ export class UI {
       } else if (e.key === 'Escape') { this.closeChat(); e.preventDefault(); }
       e.stopPropagation();
     });
-    this.hud.appendChild(this.chatIn);
+    this.meters.insertBefore(this.chatIn, this.conds);
     // drag icon and tooltip
     this.dragIcon = h('div', { id: 'dragicon', class: 'hidden' }, h('div', { class: 'icon' }), h('span', { class: 'cnt' }));
     this.tooltip = h('div', { id: 'tooltip', class: 'hidden' });
@@ -200,7 +155,7 @@ export class UI {
     document.body.appendChild(this.tooltip);
     window.addEventListener('mousemove', (e) => {
       if (this.drag) { this.dragIcon.style.left = (e.clientX - 20) + 'px'; this.dragIcon.style.top = (e.clientY - 20) + 'px'; }
-      if (!this.tooltip.classList.contains('hidden')) { this.tooltip.style.left = Math.min(window.innerWidth - 310, e.clientX + 16) + 'px'; this.tooltip.style.top = Math.min(window.innerHeight - 160, e.clientY + 12) + 'px'; }
+      if (!this.tooltip.classList.contains('hidden')) this._placeTip(e.clientX, e.clientY);
     });
     window.addEventListener('mouseup', (e) => {
       if (!this.drag) return;
@@ -232,61 +187,71 @@ export class UI {
     for (const el of frag) this.strip.appendChild(el);
   }
 
-  // the vitals cluster: the dial, its mode buttons, the purse, the tray of needs and the conditions above it
+  // a key of the HUD's own metal: pressed with the mouse whenever it is free (its keyboard key is in its hint)
+  _hudKey(cls, rect, hint, fn, ...kids) {
+    const b = h('div', { class: cls + ' hud-click', title: hint, style: rect ? at(rect) : null }, ...kids);
+    b.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); if (e.button) return; try { fn(); } catch (err) { console.error(err); } });
+    return b;
+  }
+
+  // what is bound to an action now, for a hint: "MAP (M)"
+  _bound(action, d) { const k = ((this.game.settings.controls.keys || {})[action] || [])[0]; return keyName(k || d); }
+
+  // the bio monitor and the vitals panel over it
   _buildCluster() {
-    const g = this.game;
-    this.dial = h('div', { class: 'dial', html: dialSvg() });
-    const svg = this.dial.firstElementChild;
-    this.arcs = { hp: svg.querySelector('.arc-v.hp'), bl: svg.querySelector('.arc-v.bl'), st: svg.querySelector('.arc-v.st') };
-    this.hpIcon = icon('health');
-    this.hpNum = h('div', { class: 'hp' }, '100');
-    this.hpSub = h('div', { class: 'sub' }, 'Health');
-    this.dial.appendChild(h('div', { class: 'dial-core' },
-      h('div', { class: 'face f-vit' }, this.hpIcon, this.hpNum, this.hpSub),
-      h('div', { class: 'face f-cre' }, icon('creative'), h('div', { class: 'sub' }, 'Creative'))));
-    // the mode buttons on the dial's rim (their place: round the dial's centre, 96 px out)
-    const keys = (a, d) => { const k = ((g.settings.controls.keys || {})[a] || [])[0]; return keyName(k || d); };
-    const mode = (kind, ic, angle, hint, fn) => {
-      const x = 4 + 90 + Math.cos(angle * Math.PI / 180) * 98 - 23, y = 26 + 90 + Math.sin(angle * Math.PI / 180) * 98 - 23;
-      const b = h('div', { class: 'mode-btn hud-click', title: hint, style: { left: x.toFixed(1) + 'px', bottom: y.toFixed(1) + 'px' } }, icon(ic), h('span', { class: 'k' }));
-      b.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); try { fn(); } catch (err) { console.error(err); } });
-      b.dataset.kind = kind;
-      return b;
-    };
+    const g = this.game, act = (a) => () => g.input.emit('action', a, null);
+    this.vitals = h('div', { id: 'vitals' }, h('div', { class: 'ch', html: vitalsChassis() }));
+    // the bars: the lit length, and where it was a moment ago fading after it
+    this.bars = {};
+    BARS.forEach(([k, ic, label], i) => {
+      const fill = h('div', { class: 'vfill' }), ghost = h('div', { class: 'vghost' });
+      const el = h('div', { class: 'vbar ' + k, title: label, style: at(VITALS.bars[i]) }, ghost, fill, h('i', { class: 'vline' }), icon(ic, 'vmark'), h('i', { class: 'vnotch' }));
+      const num = h('div', { class: 'vnum ' + k, title: label, style: at(VITALS.nums[i]) }, '100');
+      this.bars[k] = { el, fill, ghost, num };
+      this.vitals.appendChild(el);
+      this.vitals.appendChild(num);
+    });
+    this.vitals.appendChild(h('div', { class: 'vheld' }, 'Creative'));
+    // the keys: the test tube (the vitals panel), how to play, the map
+    this.bioKey = this._hudKey('hk bio', VITALS.bio, 'Vitals panel: fold it away, or out again', () => this.foldVitals(!this._folded), icon('tube'));
+    this.helpKey = this._hudKey('hk help', VITALS.help, 'How to play', () => g.openJournal('help'), h('span', { class: 'stamp' }, '?'));
+    this.mapKey = this._hudKey('hk map', VITALS.map, 'Map', act('map'), h('span', { class: 'stamp' }, 'Map'));
+    this.walletEl = h('div', { class: 'wallet', title: 'Your purse', style: at(VITALS.purse) }, icon('purse'), this.walletAmt = h('span', { class: 'amt' }, fmtMoney(0)));
+    // the modes
+    const mode = (kind, ic, i, hint, fn) => { const b = this._hudKey('mode-btn', VITALS.modes[i], hint, fn, icon(ic), h('span', { class: 'k' })); b.dataset.kind = kind; return b; };
     this.modeBtns = {
-      live: mode('live', 'live', 140, 'Live: first person', () => { if (g.admin && g.admin.active) g.admin.toggle(); }),
-      overseer: mode('overseer', 'overseer', 100, 'Overseer view', () => { if (g.admin && !g.admin.active) g.admin.toggle(); }),
-      creative: mode('creative', 'creative', 60, 'Creative mode', () => g.link.send({ t: 'creative', on: !g.creative })),
+      live: mode('live', 'live', 0, 'Live: first person', () => { if (g.admin && g.admin.active) g.admin.toggle(); }),
+      overseer: mode('overseer', 'overseer', 1, 'Overseer view', () => { if (g.admin && !g.admin.active) g.admin.toggle(); }),
+      creative: mode('creative', 'creative', 2, 'Creative mode', () => g.link.send({ t: 'creative', on: !g.creative })),
     };
-    // (the keys under the buttons follow the bindings, rebound in Settings)
+    // (the keys on the buttons follow the bindings, rebound in Settings)
     this.modeKeys = () => {
-      for (const [b, t] of [[this.modeBtns.live, 'LIVE'], [this.modeBtns.overseer, keys('admin', 'F6')], [this.modeBtns.creative, keys('creative', 'F4')]]) {
+      for (const [b, t] of [[this.modeBtns.live, 'LIVE'], [this.modeBtns.overseer, this._bound('admin', 'F6')], [this.modeBtns.creative, this._bound('creative', 'F4')]]) {
         if (b.lastChild.textContent !== t) b.lastChild.textContent = t;
       }
+      const hint = 'Map (' + this._bound('map', 'KeyM') + ')';
+      if (this.mapKey.title !== hint) this.mapKey.title = hint;
     };
     this.modeKeys();
     this.modeBtns.live.classList.add('on');
-    this.walletEl = h('div', { class: 'wallet' }, icon('coin'), this.walletAmt = h('span', { class: 'amt' }, fmtMoney(0)));
-    // the tray: your portrait in its cameo, the wellbeing gauge, a gauge for each need - each its own instrument, a
-    // medallion and a nameplate (no box round them all)
-    this.portraitCv = h('canvas', { width: 140, height: 160 });
+    for (const el of [this.bioKey, this.helpKey, this.mapKey, this.walletEl, ...Object.values(this.modeBtns)]) this.vitals.appendChild(el);
+    // the vitals panel: your portrait, your wellbeing, a key for each need
+    this.portraitCv = h('canvas', { width: 160, height: 208 });
     this.portraitName = h('div', { class: 'pname' }, '');
-    // (the cameo: your live portrait, a layer for its looks - frost, a flush, a flash - and a thought bubble beside it)
-    this.thought = h('div', { class: 'thought hidden' }, h('span', { class: 'tb tb1' }), h('span', { class: 'tb tb2' }), this.thoughtIc = h('i', { class: 'ri ri-sun' }));
+    // (your live portrait, a layer for its looks - frost, a flush, a flash - and beside it a thought)
+    this.thought = h('div', { class: 'thought hidden' }, this.thoughtIc = h('i', { class: 'ri ri-sun' }));
     this.portraitEl = h('div', { class: 'portrait hud-look' }, h('div', { class: 'pframe' }, this.portraitCv, h('div', { class: 'pfx' })), this.portraitName, this.thought);
-    const gauge = (cls, ic, label, extra) => {
+    const gauge = (cls, ic, label) => {
       const fill = h('div', { class: 'fill' }), num = h('span', { class: 'val' }), tr = h('span', { class: 'tr' });
-      const el = h('div', { class: cls }, h('div', { class: 'medal' }, icon(ic)),
-        h('div', { class: 'plate' }, h('div', { class: 'top' }, h('span', { class: 'lab' }, label), extra || null, tr, num), h('div', { class: 'tube' }, fill)));
-      return { el, fill, num, tr };
+      return { fill, num, tr, el: h('div', { class: cls }, icon(ic), h('span', { class: 'lab' }, label), tr, num, h('div', { class: 'tube' }, fill)) };
     };
     this.wellWord = h('span', { class: 'word' }, '');
-    const wb = gauge('wb', 'wellbeing', 'Wellbeing', this.wellWord);
-    wb.el.style.setProperty('--i', '0');
-    wb.el.title = 'Wellbeing: every need, your health, your blood, pain and sickness, weighed together';
-    this.wellEl = wb.el; this.wellFill = wb.fill; this.wellNum = wb.num;
+    this.wellNum = h('span', { class: 'val' });
+    this.wellFill = h('div', { class: 'fill' });
+    this.wellEl = h('div', { class: 'wb', title: 'Wellbeing: every need, your health, your blood, pain and sickness, weighed together' }, this.wellNum, this.wellWord, h('div', { class: 'tube' }, this.wellFill));
+    this.wellEl.style.setProperty('--i', '0');
     this.needEls = {};
-    const gauges = h('div', { class: 'gauges' }, wb.el);
+    const gauges = h('div', { class: 'gauges' }, this.wellEl);
     NEEDS.forEach(([k, label, ic], i) => {
       const n = gauge('need', ic, label);
       n.el.dataset.k = k;
@@ -294,25 +259,71 @@ export class UI {
       this.needEls[k] = { row: n.el, fill: n.fill, num: n.num, tr: n.tr };
       gauges.appendChild(n.el);
     });
-    this.tray = h('div', { class: 'tray' },
-      this.portraitEl,
-      gauges);
+    this.tray = h('div', { class: 'tray panel' },
+      h('div', { class: 'ptitle' }, this._hudKey('x', null, 'Fold the vitals panel away (the test tube brings it back)', () => this.foldVitals(true), icon('close')), h('span', { class: 'ttl' }, 'Vitals')),
+      h('div', { class: 'pbody' }, this.portraitEl, gauges));
     this.conds = h('div', { class: 'conds' });
-    for (const el of [this.tray, this.conds, this.dial, ...Object.values(this.modeBtns), this.walletEl]) this.meters.appendChild(el);
+    for (const el of [this.chatEl = h('div', { id: 'chat' }), this.conds, this.tray, this.vitals]) this.meters.appendChild(el);
+    let folded = false;
+    try { folded = localStorage.getItem(FOLD_STORE) === '1'; } catch (e) { /* private mode */ }
+    this.foldVitals(folded, true);
   }
 
-  // sizes: the whole HUD scales with the window (and on a narrow one the tray leaves your portrait out, so the needs
-  // keep their names and figures as large as can be), so the cluster on the left and the hotbar in the middle never meet
+  // the vitals panel folded away behind the bio monitor, or out again (kept in this browser)
+  foldVitals(on, first) {
+    this._folded = !!on;
+    if (this.hud) this.hud.classList.toggle('folded', this._folded);
+    if (this.bioKey) this.bioKey.classList.toggle('on', !this._folded);
+    if (first) return;
+    try { localStorage.setItem(FOLD_STORE, this._folded ? '1' : '0'); } catch (e) { /* private mode */ }
+  }
+
+  // the kit at the bottom right: the log, the people with you, your pack; and what is in your hand on its screen
+  _buildKit() {
+    const g = this.game, act = (a) => () => g.input.emit('action', a, null);
+    const dev = (cls, r, ic, hint, fn) => this._hudKey('kdev ' + cls, r, hint, fn, icon(ic));
+    this.kitEl.appendChild(dev('log', KIT.wells[0], 'pda', 'Journal', () => { const w = this.find('journal'); if (w) this.close(w); else g.openJournal(); }));
+    this.kitEl.appendChild(dev('kin', KIT.wells[1], 'comm', 'Party & reputation', act('party')));
+    this.kitEl.appendChild(dev('pack', KIT.wells[2], 'suit', 'Inventory', act('inventory')));
+    this.kitScreen = h('div', { class: 'kscreen', style: at(KIT.screen) });
+    this.kitEl.appendChild(this.kitScreen);
+  }
+
+  // what is in your hand: its picture, its name, and the figure that matters of it - the rounds in it, how many, how worn
+  _kit(inv) {
+    const g = this.game, it = (inv.slots || [])[inv.hotbar] || null, st = it && it.w && it.w.st;
+    const have = st && st.ammo ? (inv.slots || []).reduce((c, s) => c + (s && s.k === st.ammo ? s.n : 0), 0) : 0;
+    const drawn = !!(g.hud && g.hud.drawn);
+    const key = it ? [it.k, it.n, it.ld, it.d, it.v, it.col, it.name, have, drawn].join('|') : '';
+    if (key === this._kitKey) return;
+    this._kitKey = key;
+    const s = clear(this.kitScreen);
+    if (!it) { s.appendChild(h('div', { class: 'k-none' }, 'Empty hand')); return; }
+    const d = g.reg.items[it.k], dur = d && d.tool ? d.tool.dur : st ? st.dur : null;
+    const worn = it.d !== undefined && dur ? clamp(it.d / dur) : null;
+    let big = null, sub = null, low = false;
+    if (st && st.mag && st.ammo) { big = String(it.ld || 0); sub = '/' + st.mag + '  +' + have; low = !(it.ld > 0); } else if (it.n > 1) { big = String(it.n); sub = 'held'; } else if (worn !== null) { big = Math.round(worn * 100); sub = '% sound'; low = worn < 0.2; }
+    s.appendChild(h('div', { class: 'k-ic' }, h('div', { class: 'icon', style: { backgroundImage: `url(${itemIcon(it)})` } })));
+    s.appendChild(h('div', { class: 'k-fig' }, big !== null ? h('div', { class: 'k-big' + (low ? ' low' : '') }, big) : null, sub ? h('div', { class: 'k-sub' }, sub) : null));
+    s.appendChild(h('div', { class: 'k-nm' }, itemName(g, it)));
+    if (st && st.mag && st.ammo) s.appendChild(this._hudKey('k-key', null, 'Reload (' + this._bound('thoughts', 'KeyR') + ')', () => g.link.send({ t: 'reload' }), 'Reload'));
+    if (st) s.appendChild(h('div', { class: 'k-state' + (drawn ? ' on' : '') }, drawn ? 'Drawn' : 'Holstered'));
+  }
+
+  // sizes: the whole HUD scales with the window (and on a narrow one leaves your portrait and the kit out, so the rest is
+  // as large as can be), so the monitor on the left, the hotbar in the middle and the kit on the right never meet
   layout() {
     if (!this.hud) return;
     const vw = window.innerWidth, vh = window.innerHeight;
-    const fit = (w) => Math.min(1.12, (vw / 2 - 28) / (w + 300), vh / 880);
-    let s = fit(620), compact = false;
-    if (s < 0.8) { s = fit(532); compact = true; }
+    const fit = (w, gap) => Math.min(1.6, (vw - gap) / w, vh / 900);
+    let s = fit(2 * VITALS.w + RAIL.w, 24), compact = false;              // (the rail is in the middle: the monitor has to fit beside its half)
+    if (s < 0.72) { s = fit(VITALS.w + RAIL.w, 20); compact = true; }     // (... and there the rail stands at the right, where the kit was)
     s = Math.max(0.6, s);
-    this.hud.style.setProperty('--hs', s.toFixed(3));
+    this.root.style.setProperty('--hs', s.toFixed(3));        // (on the page's own root: the notices stand there while a window is open)
+    this.root.style.setProperty('--hud-b', Math.round(VITALS.h * s + 6) + 'px');      // (windows keep clear of the bars along the lower edge)
     this.hud.classList.toggle('compact', compact);
     this._cHalf = 0;                                   // (the compass's window, measured again on the next frame)
+    if (this.minimap) this.minimap.resize(s);
   }
 
   show(on) {
@@ -321,11 +332,25 @@ export class UI {
       window.addEventListener('resize', this._layout);
       this.layout();
       this.updatePortrait(true);
-    } else window.removeEventListener('resize', this._layout);
+    } else { window.removeEventListener('resize', this._layout); this.root.style.removeProperty('--hud-b'); this.root.style.removeProperty('--hs'); }
   }
 
   // ------------------------------------------------------------------ windows
   isOpen() { return this.windows.length > 0 || !this.chatIn.classList.contains('hidden'); }
+
+  // the HUD makes room for a window: with one in the middle only the bars along the lower edge stay (and can be pressed);
+  // beside one docked at the right, all but what stands there. The notices keep their place at the top left and come up
+  // over the window: what the game has to say about what is done in it can be read while it is open
+  _stage() {
+    if (!this.hud) return;
+    const is = (w, q) => !!w.el && !!w.el.matches && w.el.matches(q);
+    const mid = this.windows.some((w) => !!w.dim || is(w, ':not(.docked)')), docked = this.windows.some((w) => !w.dim && is(w, '.docked'));
+    this.hud.classList.toggle('windowed', mid);
+    this.hud.classList.toggle('talking', this.windows.some((w) => w.veil === 'talk'));       // (a conversation lies where the bars are)
+    this.hud.classList.toggle('docked', docked);
+    const home = mid ? this.root : this.hud;
+    if (this.notes && this.notes.parentNode !== home) home.appendChild(this.notes);
+  }
 
   open(el, opts = {}) {
     // one modal at a time unless stacked explicitly (swapping one window for another never hands the mouse back to
@@ -333,12 +358,16 @@ export class UI {
     this.game.input.uiMode = true;
     if (!opts.stack) { this._swapping = true; try { this.closeAll(true); } finally { this._swapping = false; } }
     const dim = opts.dim === false ? null : h('div', { class: 'dimmer' + (opts.veil ? ' ' + opts.veil : ''), onmousedown: () => { if (!opts.sticky) this.close(win); } });
-    const win = { el, dim, onclose: opts.onclose, kind: opts.kind };
+    const win = { el, dim, onclose: opts.onclose, kind: opts.kind, veil: opts.veil || '' };
     el.classList.add('win');
+    // (the HUD lies between the dimmed picture, 1, and the window, 3 - style.css; one stacked on another dims that one too)
+    const n = this.windows.length;
+    if (n && el.style) { el.style.zIndex = String(4 + 2 * n); if (dim) dim.style.zIndex = String(3 + 2 * n); }
     if (dim) this.root.appendChild(dim);
     this.root.appendChild(el);
     if (el.closeBtn) el.closeBtn.addEventListener('click', () => this.close(win));
     this.windows.push(win);
+    this._stage();
     this.game.input.uiMode = true;
     this.game.input.unlock();
     const af = el.querySelector('[autofocus]');
@@ -353,6 +382,7 @@ export class UI {
     win.el.remove();
     if (win.dim) win.dim.remove();
     this.hideTip();
+    this._stage();
     if (win.onclose) win.onclose();
     if (!this.windows.length && !this._swapping) this.game.onUIClosed();
   }
@@ -366,6 +396,7 @@ export class UI {
         if (i >= 0) this.windows.splice(i, 1);
         if (w.el) w.el.remove();
         if (w.dim) w.dim.remove();
+        this._stage();
       }
     }
     this.hideTip();
@@ -379,6 +410,7 @@ export class UI {
   tick() {
     if (!this.tooltip.classList.contains('hidden') && (!this._tipSrc || !this._tipSrc.isConnected)) this.hideTip();
     if (this.drag && this.drag.root && !this.drag.root.isConnected) this.cancelDrag();
+    if (this.minimap) this.minimap.tick();
   }
 
   cancelDrag() {
@@ -391,6 +423,7 @@ export class UI {
 
   openChat(prefix = '') {
     this.chatIn.classList.remove('hidden');
+    this._chatFit();
     this.chatIn.value = prefix;
     this.game.input.uiMode = true;
     this.game.input.unlock();
@@ -429,6 +462,9 @@ export class UI {
     const n = h('div', { class: 'note ' + (kind || '') }, icon(kindIcon(kind), 'note-ic'), text, badge);
     this.notes.appendChild(n);
     while (this.notes.children.length > 7) this.notes.firstChild.remove();
+    // (they have the upper quarter of the left side and what is said the rest - style.css #notify, #chat: the oldest makes room)
+    const tall = () => (this.notes.getBoundingClientRect ? this.notes.getBoundingClientRect().height : 0);
+    while (this.notes.children.length > 1 && tall() > window.innerHeight * 0.26 - 10) this.notes.firstChild.remove();
     const entry = { kind, text, t: Date.now() };
     const rec = { el: n, badge, n: 1, entry, timers: [] };
     this._noteLive.set(key, rec);
@@ -450,9 +486,13 @@ export class UI {
     const line = h('div', { class: 'line ' + cls }, h('span', { class: 'who' }, who + ': '), text);
     this.chatEl.appendChild(line);
     while (this.chatEl.children.length > 9) this.chatEl.firstChild.remove();
+    this._chatFit();
     setTimeout(() => { line.style.opacity = '0'; }, 15000);
     setTimeout(() => line.remove(), 16500);
   }
+
+  // (what there is no room for whole goes: a line is never cut in half)
+  _chatFit() { while (this.chatEl.children.length > 1 && this.chatEl.firstChild.offsetTop < 0) this.chatEl.firstChild.remove(); }
 
   say(name, text) {
     if (this.game.settings.gameplay.subtitles === false) return;
@@ -470,7 +510,7 @@ export class UI {
   updateHotbar(inv) {
     const slots = inv.slots || [];
     for (let i = 0; i < 9; i++) {
-      const el = this.hotbar.children[i];
+      const el = this.hslots[i];
       el.classList.toggle('sel', i === inv.hotbar);
       const it = slots[i];
       const key = it ? it.k + ':' + it.n + ':' + (it.d ?? '') + ':' + (it.col || '') : '';
@@ -490,6 +530,7 @@ export class UI {
       clearTimeout(this._heldT);
       this._heldT = setTimeout(() => { this.heldName.style.opacity = '0'; }, 2200);
     }
+    this._kit(inv);
     if (inv.outfit) this.updatePortrait(false);
   }
 
@@ -535,7 +576,7 @@ export class UI {
         : kn('capsule', 'KeyJ') + ': look at someone to catch them');
   }
 
-  // F4: creative mode on or off - the needs fold away into the dial (or unfold out of it), the dial turns its face
+  // F4: creative mode on or off - the vitals panel folds away behind the monitor (or comes out of it), the bars draw back
   setCreative(on) {
     on = !!on;
     if (this._creative === on) return;
@@ -551,7 +592,7 @@ export class UI {
       void this.tray.offsetWidth;
       this.tray.classList.add('unfold');
       clearTimeout(this._unfoldT);
-      this._unfoldT = setTimeout(() => this.tray && this.tray.classList.remove('unfold'), 1500);
+      this._unfoldT = setTimeout(() => this.tray && this.tray.classList.remove('unfold'), 1200);
     }
     this.modeCard(on ? 'creative' : 'live', on ? 'Creative mode' : 'Survival', on ? 'Your needs are held full - build, fly, catch' : 'Your needs are your own again');
   }
@@ -614,29 +655,24 @@ export class UI {
     if (this.modeKeys) this.modeKeys();
   }
 
-  // the dial: health, blood and stamina rings, the health number in its heart
+  // the bio monitor: health, blood and stamina, each a lit length and a figure
   _vitals(u) {
-    const set = (el, v, warn) => {
-      if (!el) return;
-      v = clamp(v);
-      el.style.strokeDashoffset = String((100 - v * 100).toFixed(2));
-      el.style.opacity = v < 0.004 ? '0' : '1';
-      el.classList.toggle('warn', !!warn);
+    const set = (k, v, warn, title) => {
+      const b = this.bars[k], n = Math.round(clamp(v) * 100), w = (clamp(v) * 100).toFixed(1) + '%';
+      if (b.w !== w) { b.w = w; b.fill.style.width = w; b.ghost.style.width = w; }
+      const txt = String(n);
+      if (b.num.textContent !== txt) b.num.textContent = txt;
+      b.el.classList.toggle('warn', !!warn);
+      b.num.classList.toggle('low', !!warn);
+      if (b.title !== title) { b.title = title; b.el.title = title; b.num.title = title; }
     };
-    set(this.arcs.hp, u.health ?? 1, (u.health ?? 1) < 0.3);
-    set(this.arcs.bl, u.blood ?? 1, (u.bleed || 0) > 0.05);
-    set(this.arcs.st, u.stamina ?? 1, (u.stamina ?? 1) < 0.15);
-    const hp = Math.round((u.health ?? 1) * 100);
-    if (this.hpNum.textContent !== String(hp)) this.hpNum.textContent = String(hp);
-    this.hpNum.classList.toggle('low', hp < 30);
-    this.hpIcon.classList.toggle('beat', hp < 30 || (u.bleed || 0) > 0.3);
-    const blood = u.blood ?? 1;
-    const sub = blood < 0.98 ? 'Blood ' + Math.round(blood * 100) + '%' : (u.stamina ?? 1) < 0.25 ? 'Winded' : 'Health';
-    if (this.hpSub.textContent !== sub) this.hpSub.textContent = sub;
-    this.hpSub.classList.toggle('alarm', blood < 0.8 || (u.stamina ?? 1) < 0.25);
+    const hp = u.health ?? 1, bl = u.blood ?? 1, st = u.stamina ?? 1;
+    set('hp', hp, hp < 0.3, 'Health ' + Math.round(hp * 100) + '%');
+    set('bl', bl, (u.bleed || 0) > 0.05 || bl < 0.7, 'Blood ' + Math.round(bl * 100) + '%' + ((u.bleed || 0) > 0.05 ? ' - bleeding' : ''));
+    set('st', st, st < 0.15, 'Stamina ' + Math.round(st * 100) + '%' + (st < 0.25 ? ' - winded' : ''));
   }
 
-  // the tray: six needs with their trend, and the wellbeing gauge over them all
+  // the vitals panel: six needs with their trend, and your wellbeing over them all
   _needs(u) {
     const now = performance.now() / 1000;
     for (const [k, label, , val] of NEEDS) {
@@ -677,12 +713,12 @@ export class UI {
     const pct = String(Math.round(wb * 100)), word = moodWord(wb);
     if (this.wellNum.dataset.v !== pct) { this.wellNum.dataset.v = pct; clear(this.wellNum).appendChild(document.createTextNode(pct)); this.wellNum.appendChild(h('small', {}, '%')); }
     if (this.wellWord.textContent !== word) this.wellWord.textContent = word;
-    // the mood's colour: the word, and the glow round your portrait
+    // the mood's colour: the figure and its word
     const c = goodRgb(wb).join(',');
     if (this._moodC !== c) { this._moodC = c; this.tray.style.setProperty('--mood', `rgb(${c})`); this.tray.style.setProperty('--mood-glow', `rgba(${c},.42)`); }
   }
 
-  // a gauge's tube: filled to v, coloured red to green, glowing its own colour
+  // a bar: filled to v, coloured red to mint, glowing its own colour
   _gauge(el, v) {
     el.fill.style.width = (v * 100).toFixed(1) + '%';
     const col = goodColour(v);
@@ -693,27 +729,27 @@ export class UI {
     }
   }
 
-  // what you are going through just now, as chips over the tray: [key, icon, words, colour, urgent]
+  // what you are going through just now, as chips over the vitals: [key, icon, words, colour, urgent]
   _conditions(u) {
     const pct = (v) => Math.round(clamp(v) * 100) + '%';
     const list = [];
-    if ((u.pain || 0) > 0.02) list.push(['pain', 'pain', 'Pain ' + pct(u.pain), '#ff8a4a', u.pain > 0.6]);
-    if ((u.bleed || 0) > 0.05) list.push(['bleed', 'bleeding', u.bleed > 0.6 ? 'Bleeding badly' : 'Bleeding', '#ff5a48', u.bleed > 0.6]);
+    if ((u.pain || 0) > 0.02) list.push(['pain', 'pain', 'Pain ' + pct(u.pain), '#ff9a3c', u.pain > 0.6]);
+    if ((u.bleed || 0) > 0.05) list.push(['bleed', 'bleeding', u.bleed > 0.6 ? 'Bleeding badly' : 'Bleeding', '#ff3a5a', u.bleed > 0.6]);
     // what is hurt inside (life/anatomy.py signs)
-    for (const [k, words, bad] of u.inside || []) list.push(['in:' + k, INSIDE[k] || 'pulse', words, bad ? '#ff5a48' : '#ffb27a', !!bad]);
-    if ((u.breath ?? 1) < 0.995) list.push(['air', 'air', 'Air ' + pct(u.breath ?? 1), '#7fd0ee', (u.breath ?? 1) < 0.3]);
-    if ((u.shock || 0) > 0) list.push(['shock', 'pulse', 'Shock ' + ['', 'I', 'II', 'III'][Math.min(3, u.shock)], '#ff7a64', u.shock >= 2]);
-    if ((u.conscious ?? 1) < 0.8) list.push(['daze', 'spark', 'Dazed', '#ffd36a', (u.conscious ?? 1) < 0.4]);
-    if ((u.bac || 0) > 0.005) list.push(['bac', 'alcohol', (u.bac < 0.05 ? 'Tipsy' : u.bac < 0.15 ? 'Drunk' : 'Very drunk') + ' ' + u.bac.toFixed(2), '#b98ae8', u.bac > 0.25]);
-    if ((u.nausea || 0) > 0.15) list.push(['nausea', 'nausea', 'Nauseous', '#86e08c', u.nausea > 0.6]);
-    if ((u.temp ?? 37) < 35) list.push(['cold', 'cold', 'Freezing', '#7fd0ee', u.temp < 33.5]);
-    else if ((u.temp ?? 37) > 38.8) list.push(['hot', 'hot', 'Overheating', '#ff8a4a', u.temp > 40]);
-    if ((u.wet || 0) > 0.3) list.push(['wet', 'wet', u.wet > 0.7 ? 'Soaked' : 'Wet', '#7fd0ee', false]);
-    if (u.drawn) list.push(['drawn', 'weapon', 'Weapon drawn', '#c9a160', false]);
-    if (u.sitting) list.push(['sit', 'sitting', 'Seated', '#c9a160', false]);
-    if (u.sleeping) list.push(['sleep', 'sleep', 'Asleep', '#9fb4e6', false]);
-    if (u.god && !u.creative) list.push(['god', 'god', 'God mode', '#ffd84a', false]);
-    for (const e of u.effects || []) list.push(['fx:' + e, 'effect', titleCase(e), '#b98ae8', false]);
+    for (const [k, words, bad] of u.inside || []) list.push(['in:' + k, INSIDE[k] || 'pulse', words, bad ? '#ff3a5a' : '#ffb84a', !!bad]);
+    if ((u.breath ?? 1) < 0.995) list.push(['air', 'air', 'Air ' + pct(u.breath ?? 1), '#6bf0f9', (u.breath ?? 1) < 0.3]);
+    if ((u.shock || 0) > 0) list.push(['shock', 'pulse', 'Shock ' + ['', 'I', 'II', 'III'][Math.min(3, u.shock)], '#ff4a62', u.shock >= 2]);
+    if ((u.conscious ?? 1) < 0.8) list.push(['daze', 'spark', 'Dazed', '#ffd984', (u.conscious ?? 1) < 0.4]);
+    if ((u.bac || 0) > 0.005) list.push(['bac', 'alcohol', (u.bac < 0.05 ? 'Tipsy' : u.bac < 0.15 ? 'Drunk' : 'Very drunk') + ' ' + u.bac.toFixed(2), '#c08cff', u.bac > 0.25]);
+    if ((u.nausea || 0) > 0.15) list.push(['nausea', 'nausea', 'Nauseous', '#9be36a', u.nausea > 0.6]);
+    if ((u.temp ?? 37) < 35) list.push(['cold', 'cold', 'Freezing', '#8fd8ff', u.temp < 33.5]);
+    else if ((u.temp ?? 37) > 38.8) list.push(['hot', 'hot', 'Overheating', '#ff7a2c', u.temp > 40]);
+    if ((u.wet || 0) > 0.3) list.push(['wet', 'wet', u.wet > 0.7 ? 'Soaked' : 'Wet', '#5ab8f0', false]);
+    if (u.drawn) list.push(['drawn', 'weapon', 'Weapon drawn', '#ffb84a', false]);
+    if (u.sitting) list.push(['sit', 'sitting', 'Seated', '#36d3a6', false]);
+    if (u.sleeping) list.push(['sleep', 'sleep', 'Asleep', '#9fc4ff', false]);
+    if (u.god && !u.creative) list.push(['god', 'god', 'God mode', '#fde9a6', false]);
+    for (const e of u.effects || []) list.push(['fx:' + e, 'effect', titleCase(e), '#c08cff', false]);
     const keep = new Set(list.map((c) => c[0]));
     for (const [k, el] of this.condEls) if (!keep.has(k)) { el.remove(); this.condEls.delete(k); }
     for (const [k, ic, text, col, urgent] of list) {
@@ -735,6 +771,7 @@ export class UI {
     const up = this._walletV !== undefined && v > this._walletV, down = this._walletV !== undefined && v < this._walletV;
     this._walletV = v;
     this.walletAmt.textContent = txt;
+    this.walletEl.classList.toggle('long', txt.length > 8);
     if (up || down) {
       this.walletEl.classList.remove('up', 'down');
       void this.walletEl.offsetWidth;
@@ -800,7 +837,7 @@ export class UI {
     const standing = String(g.standing || '');
     const sdCls = /hero|ally|friend|honou?red|beloved|trusted|liked|welcome/.test(standing) ? 'good' : /hated|enemy|outlaw|wanted|despised|hostile|disliked/.test(standing) ? 'bad' : 'neutral';
     st.appendChild(h('div', { class: 'st-plate' },
-      g.townName ? h('div', { class: 'st-town' }, icon('crest'), h('span', { class: 'tn' }, g.townName), standing ? h('span', { class: 'sd ' + sdCls }, titleCase(standing)) : null) : null,
+      g.townName ? h('div', { class: 'st-town' }, icon('town'), h('span', { class: 'tn' }, g.townName), standing ? h('span', { class: 'sd ' + sdCls }, titleCase(standing)) : null) : null,
       tags.length ? h('div', { class: 'st-tags' }, tags.map(([k]) => {
         const bad = BAD_TAGS.includes(k), good = GOOD_TAGS.includes(k);
         return h('span', { class: 'tag' + (bad ? ' bad' : good ? ' good' : '') }, icon(bad ? 'brand' : good ? 'laurel' : 'scroll'), titleCase(k));
@@ -838,7 +875,9 @@ export class UI {
   dispose() {
     if (this.selfView) { try { this.selfView.dispose(); } catch (e) { /* gone */ } this.selfView = null; }
     window.removeEventListener('resize', this._layout);
-    for (const el of [this.hud, this.tooltip, this.dragIcon]) if (el && el.parentNode) el.remove();
+    if (this.minimap) { this.minimap.dispose(); this.minimap = null; }
+    if (this.root && this.root.style) for (const k of ['--hud-b', '--hs']) this.root.style.removeProperty(k);
+    for (const el of [this.hud, this.notes, this.tooltip, this.dragIcon]) if (el && el.parentNode) el.remove();       // (the notices stand on the page itself while a window is open)
   }
 
   updateCompass(yaw) {
@@ -856,17 +895,30 @@ export class UI {
     }
   }
 
+  // the message line under the compass: what you are looking at (and the crosshair's colour for it)
   setTarget(text, sub, cls) {
     const key = (text || '') + '|' + (sub || '') + '|' + (cls || '');
     if (key !== this._targetKey) {
       this._targetKey = key;
-      this.targetEl.innerHTML = '';
+      clear(this.targetEl);
+      this.targetEl.className = text ? 'on ' + (cls || '') : '';
       if (text) {
         this.targetEl.appendChild(h('div', {}, text));
         if (sub) this.targetEl.appendChild(h('div', { class: 'sub' }, sub));
       }
     }
     if (this.crosshair.className !== (cls || '')) this.crosshair.className = cls || '';
+  }
+
+  // the corner marks round it: r is [left, top, right, bottom] on the screen, in pixels - or null for none
+  setBrackets(r, cls) {
+    const b = this.brackets;
+    if (!r) { if (!this._brOff) { this._brOff = true; b.className = 'hidden'; } return; }
+    const c = 'on ' + (cls || '');
+    if (this._brOff !== false || this._brCls !== c) { this._brOff = false; this._brCls = c; b.className = c; }
+    const S = b.style;
+    S.transform = `translate(${Math.round(r[0])}px, ${Math.round(r[1])}px)`;
+    S.width = Math.round(r[2] - r[0]) + 'px'; S.height = Math.round(r[3] - r[1]) + 'px';
   }
 
   sleepOverlay(on) { this.sleepEl.style.opacity = on ? '0.95' : '0'; }
@@ -881,8 +933,8 @@ export class UI {
 
   // ------------------------------------------------------------------ slots
   slot(addr, item, opts = {}) {
-    const el = h('div', { class: 'slot' + (opts.cls ? ' ' + opts.cls : '') + (item ? '' : ' empty-slot'), 'data-addr': addr, 'data-hint': opts.hint || '' });
-    if (item) for (const c of slotContent(this.game, item)) el.appendChild(c);
+    const el = h('div', { class: 'slot' + (opts.cls ? ' ' + opts.cls : '') + (item ? '' : ' empty-slot'), 'data-addr': addr, 'data-hint': opts.sil ? '' : opts.hint || '', title: !item && opts.sil && opts.hint ? opts.hint : null });
+    if (item) for (const c of slotContent(this.game, item)) el.appendChild(c); else if (opts.sil) el.appendChild(icon(opts.sil, 'sil'));
     el.addEventListener('mousedown', (e) => {
       if (!item) return;
       e.preventDefault();
@@ -897,9 +949,18 @@ export class UI {
       this.hideTip();
     });
     el.addEventListener('dblclick', () => { if (opts.ondbl && item) opts.ondbl(item); });
-    el.addEventListener('mouseenter', () => { if (item && !this.drag) this.showTip(item, undefined, el); });
-    el.addEventListener('mouseleave', () => this.hideTip());
+    el.addEventListener('mouseenter', () => { if (item && !this.drag) { this.showTip(item, undefined, el); this.sayIn(el, itemName(this.game, item) + (item.n > 1 ? ' ×' + item.n : '')); } });
+    el.addEventListener('mouseleave', () => { this.hideTip(); this.sayIn(el, null); });
     return el;
+  }
+
+  // the message line in the head of a window's deck (deck()): what the mouse is on - or, with nothing to say, how things
+  // are done here
+  sayIn(el, text) {
+    const w = el.closest && (el.closest('.win') || el.closest('.panel')), m = w && w.querySelector('.msgline');
+    if (!m) return;
+    m.firstChild.textContent = text || m.dataset.idle || '';
+    m.classList.toggle('idle', !text);
   }
 
   showTip(item, extra, src) {
@@ -907,7 +968,21 @@ export class UI {
     this.tooltip.classList.remove('hidden');
     this._tipSrc = src || (this.windows.length ? this.windows[this.windows.length - 1].el : null);
   }
+  // beside the mouse, and always whole on the screen
+  _placeTip(x, y) {
+    const t = this.tooltip, w = t.offsetWidth || 300, hh = t.offsetHeight || 160;
+    t.style.left = Math.max(4, x + 18 + w > window.innerWidth - 4 ? x - w - 12 : x + 18) + 'px';
+    t.style.top = Math.max(4, Math.min(window.innerHeight - hh - 6, y + 14)) + 'px';
+  }
   hideTip() { this.tooltip.classList.add('hidden'); this._tipSrc = null; }
+}
+
+// a deck: cells sunk in a piece of metal, its name stamped in the head of it - and, with opts.msg, a line beside the name that
+// says what the mouse is on (opts.msg itself while it is on nothing); opts.extra: what else stands in the head
+export function deck(title, opts, ...kids) {
+  return h('div', { class: 'deck' + (opts.cls ? ' ' + opts.cls : '') },
+    h('div', { class: 'dh' }, h('span', { class: 'stamp' }, title), opts.msg ? h('div', { class: 'msgline idle', 'data-idle': opts.msg }, h('span', {}, opts.msg)) : null, opts.extra || null),
+    ...kids);
 }
 
 // what a piece of the kit is called in one of its looks (sentient/world/kit.py label_of), and how many looks it has
@@ -936,20 +1011,21 @@ export function slotContent(game, it) {
   const dur = d && d.tool ? d.tool.dur : it.w && it.w.st ? it.w.st.dur : null;
   if (it.w && it.w.st) {
     // the arsenal: a rarity tint behind the icon, rounds in the magazine (or charges in the battery)
-    out[0].style.boxShadow = `inset 0 0 0 1px ${RARITY_COL[it.w.r] || '#888'}55, inset 0 -10px 14px -8px ${RARITY_COL[it.w.r] || '#888'}66`;
-    if (it.w.st.mag && it.w.st.ammo) out.push(h('span', { class: 'cnt', style: { color: (it.ld || 0) > 0 ? '#e8e0c8' : '#e86a5a' } }, String(it.ld || 0)));
+    out[0].style.setProperty('--rar', RARITY_COL[it.w.r] || '#8c90a1');
+    out[0].classList.add('rar');
+    if (it.w.st.mag && it.w.st.ammo) out.push(h('span', { class: 'cnt' + ((it.ld || 0) > 0 ? '' : ' none') }, String(it.ld || 0)));
   }
   if (it.d !== undefined && dur) {
     const f = clamp(it.d / dur);
-    if (f < 0.999) out.push(h('div', { class: 'dur' }, h('div', { style: { width: (f * 100) + '%', background: f > 0.5 ? '#7fd66a' : f > 0.2 ? '#f0c040' : '#e84a3a' } })));
+    if (f < 0.999) out.push(h('div', { class: 'dur' }, h('div', { style: { width: (f * 100) + '%', background: f > 0.5 ? '#04d4a0' : f > 0.2 ? '#ffb84a' : '#e2143a' } })));
   }
-  if (it.k.startsWith('cloth:') && it.q > 1) out.push(h('span', { class: 'qual', style: { color: ['', '#9f9', '#dd8', '#e95', '#f66', '#f44'][it.q] } }, 'Q' + it.q));
+  if (it.k.startsWith('cloth:') && it.q > 1) out.push(h('span', { class: 'qual', style: { color: ['', '#01febd', '#a8e08c', '#ffb84a', '#ff7a4a', '#ff3a5a'][it.q] } }, 'Q' + it.q));
   return out;
 }
 
 const QUAL = ['', 'New', 'Good', 'Worn', 'Shabby', 'Filthy & torn'];
 
-const RARITY_COL = ['#d8d8d8', '#5ad060', '#4a90ff', '#b05cff', '#ff9a20'];
+const RARITY_COL = ['#b9cfc9', '#1fe08c', '#4fb4ff', '#b98cff', '#ffae3c'];
 const RARITY_NAME = ['Common', 'Uncommon', 'Rare', 'Epic', 'Legendary'];
 const DT_NAME = { bullet_lo: 'ballistic', bullet_hi: 'high-velocity', pellet: 'buckshot', kinetic: 'kinetic', plasma: 'plasma', shock: 'electric shock',
   whip: 'lash', cut: 'slashing', chop: 'hacking', pierce: 'piercing', blunt: 'blunt', burn: 'fire', cryo: 'cryo', toxin: 'corrosive', neural: 'neural' };
@@ -959,11 +1035,11 @@ const AMMO_NAME = { ammo_pistol: 'Pistol Rounds', ammo_rifle: 'Rifle Rounds', am
 // the arsenal's card: rarity, maker, the numbers that matter for its kind, its traits, its element, its flavour
 function weaponCard(game, it, box) {
   const w = it.w, st = w.st || {};
-  const col = RARITY_COL[w.r] || '#ddd';
+  const col = RARITY_COL[w.r] || '#b9cfc9';
   box.firstChild.style.color = col;
   box.appendChild(h('div', { class: 'tt-cat', style: { color: col } }, `${RARITY_NAME[w.r] || ''} ${titleCase((w.a || '').replace('shockstick', 'shock stick'))}`));
   box.appendChild(h('div', { class: 'tt-line muted' }, w.mf || ''));
-  const row = (a, b, c) => h('div', { class: 'tt-line' }, h('span', { style: { color: '#b8ae98' } }, a + ' '), b + (c ? ' ' : ''), c ? h('span', { class: 'muted' }, c) : '');
+  const row = (a, b, c) => h('div', { class: 'tt-line tt-row' }, h('span', { class: 'tt-k' }, a + ' '), b + (c ? ' ' : ''), c ? h('span', { class: 'muted' }, c) : '');
   const melee = !st.rng;
   box.appendChild(row('Damage', String(Math.round(st.dmg * 10) / 10) + (st.pel > 1 ? ' ×' + st.pel : ''), DT_NAME[st.dt] || st.dt));
   if (melee) {
@@ -980,11 +1056,11 @@ function weaponCard(game, it, box) {
     const each = w.a === 'shockstick' ? ', each a full charge' : st.per > 1 ? `, ${st.per} shots each` : '';
     box.appendChild(row('Ammo', AMMO_NAME[st.ammo] || st.ammo, `(${n} carried${each})`));
   }
-  if (w.el) box.appendChild(h('div', { class: 'tt-line', style: { color: w.pc || '#9df' } }, titleCase(w.el) + ' element'));
-  for (const t of (w.tr || [])) box.appendChild(h('div', { class: 'tt-line', style: { color: '#9fd99a' } }, '+ ' + titleCase(t)));
-  if (w.fl) box.appendChild(h('div', { class: 'tt-line', style: { fontStyle: 'italic', color: '#e0b070' } }, '"' + w.fl + '"'));
+  if (w.el) box.appendChild(h('div', { class: 'tt-line', style: { color: w.pc || '#6bf0f9' } }, titleCase(w.el) + ' element'));
+  for (const t of (w.tr || [])) box.appendChild(h('div', { class: 'tt-line tt-good' }, '+ ' + titleCase(t)));
+  if (w.fl) box.appendChild(h('div', { class: 'tt-line tt-say' }, '"' + w.fl + '"'));
   box.appendChild(h('div', { class: 'tt-line muted' }, `Weight ${st.wt} kg` + (it.d !== undefined ? ` — condition ${Math.round(100 * it.d / (st.dur || 1))}%` : '')));
-  box.appendChild(h('div', { class: 'tt-line', style: { color: '#f1d38e' } }, 'Value ' + fmtMoney(it.value || 0)));
+  box.appendChild(h('div', { class: 'tt-line tt-val' }, icon('purse'), 'Value ' + fmtMoney(it.value || 0)));
 }
 
 export function tooltipContent(game, it, extra) {
@@ -1016,11 +1092,11 @@ export function tooltipContent(game, it, extra) {
     if (d.potion) box.appendChild(h('div', { class: 'tt-line' }, 'Effects: ' + (d.potion.effects || []).map((e) => e[0].replace(/_/g, ' ')).join(', ')));
     if (d.seed) box.appendChild(h('div', { class: 'tt-line' }, 'Plant on ' + (d.seed.plant === 'crop' ? 'tilled farmland' : 'soil') + ' (right click).'));
     if (d.tags && d.tags.length) box.appendChild(h('div', { class: 'tt-line muted' }, d.tags.slice(0, 6).join(', ')));
-    box.appendChild(h('div', { class: 'tt-line', style: { color: '#f1d38e' } }, 'Value ' + fmtMoney(d.value * (it.n || 1))));
+    box.appendChild(h('div', { class: 'tt-line tt-val' }, icon('purse'), 'Value ' + fmtMoney(d.value * (it.n || 1))));
   }
-  if (it.g) box.appendChild(h('div', { class: 'tt-line', style: { color: '#9fd' } }, 'Carries a genome — breedable'));
+  if (it.g) box.appendChild(h('div', { class: 'tt-line tt-gene' }, icon('dna'), 'Carries a genome — breedable'));
   if (it.author) box.appendChild(h('div', { class: 'tt-line muted' }, 'by ' + it.author));
-  if (it.text) box.appendChild(h('div', { class: 'tt-line', style: { fontStyle: 'italic' } }, it.text.slice(0, 140) + (it.text.length > 140 ? '…' : '')));
+  if (it.text) box.appendChild(h('div', { class: 'tt-line tt-say' }, it.text.slice(0, 140) + (it.text.length > 140 ? '…' : '')));
   if (it.fav) box.appendChild(h('div', { class: 'tt-line tt-fav' }, icon('star'), 'A treasured possession'));
   if (extra) box.appendChild(extra);
   return box;

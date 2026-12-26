@@ -10,9 +10,11 @@
 // takes it away. The map keeps its view (zoom and centre) - in memory while you play and with the player on the server
 // across saves (map_view).
 //
-// Every picture on it comes from mapicons.js - settlements as enamel medallions in their realm's colours, the sites of
-// the lost age as brass plaques, roads drawn by what they are made of, rivers by their width - and the Map Key at the
-// bottom left (tabs: towns, places, routes, life, realms) draws its entries with the very same functions. Each entry is
+// The land is drawn as a deck plan (mapplan.js: black water, dark teal country with a bright coast, marks for woods and
+// mountains) - or, at a key's press, in its natural colours as the server paints it (kept in this browser). Every picture on
+// it comes from mapicons.js - settlements as dark plates in their realm's colours, names on plates of ice blue (amber where
+// you have been), the sites of the lost age as violet diamonds, roads drawn by what they are made of, rivers by their
+// width - and the Map Key at the bottom left (tabs: towns, places, routes, life, realms) draws its entries with the very same functions. Each entry is
 // a switch with a count beside it (how many are on your map): a click shows only that kind of thing (more clicks add
 // more kinds, a double-click shows it alone, "Show all" brings everything back - the filter is kept while you play),
 // hovering it makes every such place glow on the map; "you", "your marker", "a house or lot" and "chosen" centre the
@@ -20,9 +22,9 @@
 // place's name in its travel panel - a town, a site, your marker kept as a spot), newest first, each with its own picture,
 // its name and a line about it (what it is, its realm, how far, whether you can travel there); a click there is a click
 // on the place on the map (centred, its travel panel open), hovering makes it glow, x takes it out. The book is kept with
-// you on the server (map_bookmark, bookmarks); bookmarked places wear a pink ribbon on the map, and a kept spot a brass
-// stud. Round buttons at the bottom right zoom, centre on you and on your marker; a compass rose and a scale frame the
-// view.
+// you on the server (map_bookmark, bookmarks); bookmarked places wear a mint ribbon on the map, and a kept spot an amber
+// stud. Keys at the bottom right zoom, centre on you and on your marker, change the land's colours, and take the plan in
+// the corner of the HUD away or bring it back (MINIMAP); a compass rose and a scale frame the view.
 //
 // The Hollow (docs/hollow.md): every alien hive is on your map, in survival and creative alike (places of kind 'hive' -
 // and game.hives, which the hub keeps from the server's {t: 'hollow', kind: 'hives'}), never hidden by the key's filter,
@@ -42,11 +44,12 @@ import { deckLayer, deckAtY, markerY, DECK_NAMES } from './hollow/decks.js';
 import { apiGet } from './net.js';
 import { WORLD_H } from './shapes.js';
 import { icon } from './icons.js';
+import { landPlan, drawPlan, planColour } from './mapplan.js';
 import {
   TOWN_KINDS, SITE_KINDS, ROAD_KINDS, LIFE_KINDS, EXP_KINDS, EXP_STATES, EXP_COL, townRadius, drawTown, drawWaystone, drawSelection,
   drawSite, drawRoads, drawRivers, strokeRoads, drawRoute, drawPlayer, drawPin, drawMarkerPin, drawDot, drawExplorer, drawLabel,
   drawCompassRose, drawGrid, drawScaleBar, keyCanvas, keySegment, drawHalo, drawLineGlow, lineLength, drawBookmarkTab, drawSpot,
-  drawHive, drawUfo, drawHiveHalo, HIVE_R,
+  drawHive, drawUfo, drawHiveHalo, HIVE_R, drawPlate, mapFont,
 } from './mapicons.js';
 
 const POLL_MS = 1500;
@@ -61,6 +64,7 @@ const heading = (d) => POINTS[Math.round(((Math.atan2(d[0], -d[1]) * 180 / Math.
 const KEY_TABS = [['towns', 'settlements', 'Towns'], ['places', 'ruin', 'Places'], ['routes', 'road', 'Routes'], ['life', 'people', 'Life'], ['realms', 'realm', 'Realms']];
 const KEY_STORE = 'rb_mapkey';
 const BOOK_STORE = 'rb_mapbook';
+const LAND_STORE = 'rb_mapland';
 // the key's switches - each kind of thing it can show alone - and the tab each lives on
 const FILTERS = { town: 'towns', mark: 'towns', site: 'places', hive: 'places', line: 'routes', life: 'life', exp: 'life', state: 'life', ufo: 'life', realm: 'realms' };
 const MARKS = [['visited', 'Visited'], ['hidden', "Hidden people's town"], ['ruined', 'Ruined']];
@@ -72,57 +76,54 @@ const fmtLen = (m) => (m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(m < 
 const STYLE = `
 #mapwin .mapwrap { position: relative; flex: 1; min-height: 0; display: flex; }
 #mapwin canvas.fx { position: absolute; left: 0; top: 0; pointer-events: none; background: transparent; cursor: default; }
-#mapwin .tpanel { position: absolute; top: 12px; right: 12px; z-index: 5; width: 330px; max-height: calc(100% - 24px); overflow-y: auto; padding: 14px 16px 16px;
-  border-radius: 20px; border: 2.5px solid transparent; background: linear-gradient(180deg, rgba(40,36,28,.97), rgba(18,16,12,.97)) padding-box, var(--frame) border-box;
-  box-shadow: 0 0 0 1px var(--ink), 0 12px 34px rgba(0,0,0,.7); font-size: 12px; animation: tpanel-in .35s cubic-bezier(.25,1.35,.5,1); }
-@keyframes tpanel-in { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: none; } }
-#mapwin .tpanel .tname { display: flex; align-items: center; gap: 8px; font: 600 20px/1.15 var(--head); color: var(--brass2); padding-right: 30px; text-shadow: 0 1px 0 #000; }
+#mapwin .tpanel { position: absolute; top: 10px; right: 10px; z-index: 5; width: 330px; max-height: calc(100% - 20px); overflow-y: auto; padding: 2px 2px 14px;
+  background: rgba(0,16,14,.96); border: 1.5px solid #35bdb2; box-shadow: 0 0 0 1px #000, 0 8px 24px rgba(0,0,0,.65); font: 500 13.5px/1.4 var(--font); color: #8df5e2; animation: tpanel-in .2s ease-out; }
+@keyframes tpanel-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+#mapwin .tpanel > * { margin-left: 13px; margin-right: 13px; }
+#mapwin .tpanel .tname { display: flex; align-items: center; gap: 9px; margin: 0; padding: 7px 40px 7px 9px; font: 400 19px/1.12 var(--head); color: #001c18; background: linear-gradient(180deg, #7ff3e4, #35bdb2 45%, #259a92); }
 #mapwin .tpanel .tname canvas { flex: none; }
-#mapwin .tpanel .tkind { color: var(--verd2); font: 700 10px var(--font); text-transform: uppercase; letter-spacing: 1.2px; margin: 4px 0 10px; }
-#mapwin .tpanel .tx { position: absolute; right: 10px; top: 10px; cursor: pointer; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-  border: 1.5px solid transparent; background: linear-gradient(180deg, #4a3d2a, #221b12) padding-box, var(--frame) border-box; box-shadow: 0 0 0 1px var(--ink); transition: transform .15s; }
-#mapwin .tpanel .tx .ri { width: 15px; height: 15px; }
-#mapwin .tpanel .tx:hover { transform: rotate(90deg); }
-#mapwin .tpanel table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
-#mapwin .tpanel td { padding: 4px 0; vertical-align: top; border-top: 1px solid rgba(74,66,52,.55); }
-#mapwin .tpanel td.k { color: var(--muted); width: 88px; padding-right: 8px; font: 700 10px var(--font); text-transform: uppercase; letter-spacing: .6px; padding-top: 6px; }
-#mapwin .tpanel .why { display: flex; gap: 6px; align-items: flex-start; color: #ffb0a0; margin: 4px 0 10px; line-height: 1.4; }
-#mapwin .tpanel .why .ri { width: 18px; height: 18px; }
-#mapwin .tpanel .note { color: var(--muted); line-height: 1.45; }
-#mapwin .tpanel .btn.go { width: 100%; padding: 10px; font-size: 12.5px; letter-spacing: .8px; white-space: normal; line-height: 1.3; }
-#mapwin .tpanel .crt { display: flex; align-items: center; gap: 5px; color: var(--bloom2); font: 700 10px var(--font); letter-spacing: .8px; margin: -4px 0 10px; }
-#mapwin .tpanel .crt .ri { width: 16px; height: 16px; }
-#mapwin .tpanel .lore { color: #cfc6b2; font-style: italic; line-height: 1.4; margin: 4px 0 8px; }
-#mapwin .tpanel label.now { display: flex; gap: 8px; align-items: center; margin: 2px 0 10px; color: var(--text); cursor: pointer; }
-#mapwin .tpanel label.now small { color: var(--muted); }
-#mapwin .etip { position: absolute; z-index: 6; pointer-events: none; max-width: 300px; padding: 9px 12px; border-radius: 14px; border: 2px solid transparent;
-  background: linear-gradient(180deg, rgba(36,33,26,.97), rgba(16,15,12,.97)) padding-box, var(--frame) border-box; box-shadow: 0 0 0 1px var(--ink), 0 8px 20px rgba(0,0,0,.6);
-  font-size: 12px; line-height: 1.38; }
-#mapwin .etip .en { display: flex; align-items: center; gap: 6px; font: 600 14px var(--head); color: var(--brass2); }
-#mapwin .etip .en .ri { width: 18px; height: 18px; }
-#mapwin .etip .em { color: var(--muted); font-size: 11px; }
-#mapwin .legend .crt { color: var(--bloom2); }
+#mapwin .tpanel .tkind { color: #4fd0c0; font: 400 12.5px/1.3 var(--head); margin-top: 9px; margin-bottom: 10px; }
+#mapwin .tpanel .tx { position: absolute; right: 7px; top: 9px; margin: 0; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border: 2px solid; border-color: #b0b4c2 #6b6e7d #4a4c55 #8c90a1; background: linear-gradient(160deg, #8a8da0, #676a78); }
+#mapwin .tpanel .tx .ri { width: 20px; height: 20px; }
+#mapwin .tpanel .tx:hover { background: linear-gradient(160deg, #6fb3c4, #3d7f90); border-color: #c9f3ff #539bac #2c5a66 #7dd6f3; }
+#mapwin .tpanel table { width: calc(100% - 26px); border-collapse: separate; border-spacing: 0 2px; margin-top: 5px; margin-bottom: 11px; }
+#mapwin .tpanel td { padding: 5px 9px; vertical-align: top; background: #00211c; }
+#mapwin .tpanel td.k { color: #35bdb2; width: 92px; font: 400 12px/1.5 var(--head); }
+#mapwin .tpanel .why { display: flex; gap: 8px; align-items: flex-start; color: #ffb3c0; background: #3a0612; padding: 7px 9px; margin-top: 4px; margin-bottom: 10px; line-height: 1.4; }
+#mapwin .tpanel .why .ri { width: 19px; height: 19px; }
+#mapwin .tpanel .note { color: #5fc4b6; line-height: 1.45; }
+#mapwin .tpanel .btn.go { width: calc(100% - 26px); padding: 12px 10px; font: 400 13.5px/1.25 var(--ext); white-space: normal; }
+#mapwin .tpanel .btn.go .ri { width: 22px; height: 22px; }
+#mapwin .tpanel .crt { display: flex; align-items: center; gap: 6px; color: var(--cyan); font: 400 12.5px/1.3 var(--head); margin-top: -3px; margin-bottom: 10px; }
+#mapwin .tpanel .crt .ri { width: 18px; height: 18px; }
+#mapwin .tpanel .lore { color: #7fd6c8; line-height: 1.42; margin-top: 4px; margin-bottom: 9px; }
+#mapwin .tpanel label.now { display: flex; gap: 8px; align-items: center; margin-top: 2px; margin-bottom: 10px; color: var(--mint); cursor: pointer; }
+#mapwin .tpanel label.now small { color: #4fb3a6; }
+#mapwin .etip { position: absolute; z-index: 6; pointer-events: none; max-width: 320px; padding: 9px 13px; background: rgba(0,16,14,.96); border: 1.5px solid #35bdb2; box-shadow: 0 0 0 1px #000, 0 6px 16px rgba(0,0,0,.6);
+  font: 500 13px/1.38 var(--font); color: #8df5e2; }
+#mapwin .etip .en { display: flex; align-items: center; gap: 7px; font: 400 15px/1.2 var(--head); color: #c9fff7; }
+#mapwin .etip .en .ri { width: 19px; height: 19px; }
+#mapwin .etip .em { color: #5fc4b6; font-size: 12.5px; }
+#mapwin .legend .crt { color: var(--cyan); }
 /* an alien hive's panel and a harrow-ship's tooltip: the Hollow's green, the glow breathing slowly */
-#mapwin .tpanel.hive { background: linear-gradient(180deg, rgba(10,26,17,.97), rgba(3,9,6,.97)) padding-box,
-  linear-gradient(160deg, #e4ffec 0%, #5dff8a 22%, #12452a 55%, #3fd17a 78%, #05170d 100%) border-box;
-  animation: tpanel-in .35s cubic-bezier(.25,1.35,.5,1), hive-breathe 3.2s ease-in-out .35s infinite; }
-@keyframes hive-breathe { 0%, 100% { box-shadow: 0 0 0 1px var(--ink), 0 0 16px rgba(93,255,138,.26), 0 12px 34px rgba(0,0,0,.7); }
-  50% { box-shadow: 0 0 0 1px var(--ink), 0 0 22px rgba(93,255,138,.33), 0 12px 34px rgba(0,0,0,.7); } }
-#mapwin .tpanel.hive .tname { color: #c4ffd6; text-shadow: 0 0 10px rgba(93,255,138,.55), 0 1px 0 #000; }
+#mapwin .tpanel.hive { background: linear-gradient(180deg, rgba(8,26,15,.97), rgba(2,9,5,.97)); border-color: #3fd17a; color: #b9f0cb;
+  animation: tpanel-in .2s ease-out, hive-breathe 3.2s ease-in-out .2s infinite; }
+@keyframes hive-breathe { 0%, 100% { box-shadow: 0 0 0 1px #000, 0 0 16px rgba(93,255,138,.26), 0 8px 24px rgba(0,0,0,.65); }
+  50% { box-shadow: 0 0 0 1px #000, 0 0 22px rgba(93,255,138,.33), 0 8px 24px rgba(0,0,0,.65); } }
+#mapwin .tpanel.hive .tname { color: #03200f; background: linear-gradient(180deg, #b4ffcc, #4fc07e 45%, #2f9a5a); }
 #mapwin .tpanel.hive .tkind { color: #7dffa6; }
 #mapwin .tpanel.hive .lore { color: #b9d9c5; }
-#mapwin .tpanel.hive td { border-top-color: rgba(60,120,80,.45); }
-#mapwin .tpanel.hive .tx { background: linear-gradient(180deg, #1e3a2a, #0a1610) padding-box, linear-gradient(160deg, #e4ffec, #5dff8a 40%, #12452a) border-box; }
-#mapwin .etip.ufo { background: linear-gradient(180deg, rgba(12,30,20,.97), rgba(4,12,8,.97)) padding-box, linear-gradient(160deg, #e4ffec, #5dff8a 30%, #12452a 70%, #3fd17a) border-box; }
+#mapwin .tpanel.hive td { background: #0a2415; } #mapwin .tpanel.hive td.k { color: #5fd68c; }
+#mapwin .etip.ufo { background: linear-gradient(180deg, rgba(10,30,18,.97), rgba(3,12,7,.97)); border-color: #3fd17a; }
 #mapwin .etip.ufo .en { color: #c4ffd6; }
 /* the decks of a v2 hive: a column of buttons at the right, the Hollow's green, the deck shown lit */
-#mapwin .mapdecks { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; gap: 5px; }
+#mapwin .mapdecks { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; gap: 4px; }
 #mapwin .mapdecks.hidden { display: none; }
-#mapwin .mapdecks .dk { min-width: 92px; padding: 5px 9px; border-radius: 12px; cursor: pointer; text-align: left; font: 700 10px var(--font); letter-spacing: .6px;
-  text-transform: uppercase; color: #7dffa6; border: 1.5px solid transparent; box-shadow: 0 0 0 1px var(--ink);
-  background: linear-gradient(180deg, rgba(14,34,22,.94), rgba(4,12,8,.94)) padding-box, linear-gradient(160deg, #5dff8a, #12452a 60%, #3fd17a) border-box; }
-#mapwin .mapdecks .dk small { display: block; font: 400 9.5px var(--font); letter-spacing: 0; text-transform: none; color: #9fcfb0; }
-#mapwin .mapdecks .dk.on { color: #e4ffec; box-shadow: 0 0 0 1px var(--ink), 0 0 12px rgba(93,255,138,.45); }
+#mapwin .mapdecks .dk { min-width: 124px; padding: 6px 11px 7px; cursor: pointer; text-align: left; font: 400 12.5px/1.2 var(--head); color: #7dffa6; background: #0a2415; border: 2px solid; border-color: #3fd17a #1c7a42 #0e4a27; box-shadow: 0 0 0 1px #000; }
+#mapwin .mapdecks .dk small { display: block; font: 500 11.5px/1.2 var(--font); color: #9fcfb0; }
+#mapwin .mapdecks .dk:hover { background: #14532e; }
+#mapwin .mapdecks .dk.on { color: #03200f; background: linear-gradient(180deg, #b4ffcc, #4fc07e 45%, #2f9a5a); border-color: #e4ffec #3fd17a #1c7a42; box-shadow: 0 0 0 1px #000, 0 0 12px rgba(93,255,138,.45); }
+#mapwin .mapdecks .dk.on small { color: #0a3a1e; }
 `;
 
 function ensureStyle() {
@@ -162,7 +163,7 @@ export class MapWindow {
     this.shown = null;     // what was drawn last: {towns, sites, exps, hives, ufos, of} (the info line)
     this.disposed = false;
     this.legend = h('span', { class: 'legend' });
-    this.el = panel('World Map', { id: 'mapwin', icon: 'map', extra: this.legend });
+    this.el = panel('World Map', { id: 'mapwin', icon: 'map' });
     this.canvas = h('canvas');
     this.fx = h('canvas', { class: 'fx' });
     this.tip = h('div', { class: 'etip hidden' });
@@ -171,14 +172,12 @@ export class MapWindow {
     this.leftCol = h('div', { class: 'mapside' }, this._buildBook(), this._buildKey());
     this.deckSel = null;   // the deck of a v2 hive shown (0 the surface .. 3), or null: the deck you stand on
     this.wrap = h('div', { class: 'mapwrap' }, this.canvas, this.fx, this.tip, this.side, this.leftCol, this._buildZoom(), this._buildDecks());
-    this.info = h('div', { class: 'info legend' });
-    this.el.body.style.display = 'flex';
-    this.el.body.style.flexDirection = 'column';
-    this.el.body.style.flex = '1';
+    // under the map: what the mouse is on, what is on it; and how it is used
+    this.info = h('span', { class: 'bits' });
     this.el.body.appendChild(this.wrap);
-    this.el.body.appendChild(this.info);
+    this.el.body.appendChild(h('div', { class: 'info' }, this.info, this.legend));
     this.img = new Image();
-    this.img.onload = () => this.draw();
+    this.img.onload = () => { try { this.land = landPlan(this.img); } catch (e) { console.warn('map plan:', e); this.land = null; } this.draw(); };
     this.img.src = '/api/worldmap.png?' + Date.now();
     const p = game.player.pos;
     this.cx = p[0]; this.cz = p[2];
@@ -233,6 +232,7 @@ export class MapWindow {
       this.legend.appendChild(document.createTextNode(bits[0] + ' • '));
       this.legend.appendChild(h('span', { class: 'crt' }, 'creative: click any place on the map to travel there'));
     } else this.legend.appendChild(document.createTextNode(bits[0] + ' • click a town you have visited to travel'));
+    this.legend.title = this.legend.textContent;
     if (this.markBtn) this.markBtn.classList.toggle('hidden', !this.game.marker);
   }
 
@@ -402,7 +402,7 @@ export class MapWindow {
     if (!chips.length) return;
     bar.appendChild(h('span', { class: 'mk-fl' }, icon('eye'), 'Showing only'));
     for (const [cat, v] of chips) {
-      const x = h('span', { class: 'mk-chip', title: 'Show the rest too' }, h('span', {}, this._filterLabel(cat, v)), icon('close'));
+      const x = h('span', { class: 'mk-chip', title: 'Show the rest too' }, h('span', {}, this._filterLabel(cat, v)), icon('x'));
       x.addEventListener('click', () => this._toggle(cat, v));
       bar.appendChild(x);
     }
@@ -603,7 +603,7 @@ export class MapWindow {
       const q = this._bookPlace(b);
       const sub = h('div', { class: 'mb-sub' }, this._bookLine(b, q));
       const go = h('i', { class: 'ri ri-compass mb-go' + (this._bookCanGo(b, q) ? '' : ' no'), title: 'You can travel there' });
-      const x = h('span', { class: 'mb-x', title: 'Take it out of your address book' }, icon('close'));
+      const x = h('span', { class: 'mb-x', title: 'Take it out of your address book' }, icon('x'));
       const row = h('div', { class: 'mb-row' + (this._bookOnMap(b) ? '' : ' away'), 'data-id': b.id, title: b.name + ' - click for it on the map' },
         this._placeIcon(q), h('div', { class: 'mb-txt' }, h('div', { class: 'mb-name' }, b.name), sub), go, x);
       row.addEventListener('click', () => this._openBook(b));
@@ -685,6 +685,23 @@ export class MapWindow {
     this.markBtn = b('marker', 'Centre on your marker', () => { const mk = this.game.marker; if (mk) { this.cx = mk.x; this.cz = mk.z; this.draw(); } });
     this.markBtn.classList.toggle('hidden', !this.game.marker);
     z.appendChild(this.markBtn);
+    // the land as a plan, or in its own colours
+    this.natural = false;
+    try { this.natural = localStorage.getItem(LAND_STORE) === '1'; } catch (e) { /* private mode */ }
+    const land = b('globe', 'The land in its natural colours, or as a plan', () => {
+      this.natural = !this.natural;
+      land.classList.toggle('on', this.natural);
+      try { localStorage.setItem(LAND_STORE, this.natural ? '1' : '0'); } catch (e) { /* private mode */ }
+      this.draw();
+    });
+    land.classList.add('landkey');
+    land.classList.toggle('on', this.natural);
+    z.appendChild(land);
+    // the plan in the corner of the HUD (minimap.js), on or off
+    const mini = () => this.game.ui && this.game.ui.minimap;
+    const mk = h('button', { class: 'btn minikey' + (mini() && mini().on ? ' on' : ''), title: 'The plan of what is round you, in the corner of the HUD: on or off' }, 'Minimap');
+    mk.addEventListener('click', (e) => { e.stopPropagation(); const m = mini(); if (!m) return; m.set(!m.on); mk.classList.toggle('on', m.on); });
+    z.appendChild(mk);
     return z;
   }
 
@@ -790,14 +807,14 @@ export class MapWindow {
       if (sc < 0.9) continue;
       // (up first, then down: the lines stacked upward from just over the stair, the lowest line nearest it)
       const lines = T.to.slice().sort((a, b) => a - b).map((to) => (to < deck ? 'up to ' : 'down to ') + (to === 0 ? 'the surface' : DECK_NAMES[to]));
-      g.font = 'italic 10px Georgia, serif';
+      g.font = mapFont(11);
       const cx = x + ww / 2, y0 = y - 6 - (lines.length - 1) * 12;
       let tw = 0;
       for (const s of lines) { const mt = g.measureText ? g.measureText(s) : null; tw = Math.max(tw, (mt && mt.width) || s.length * 5.5); }
       const box = [cx - tw / 2 - 3, y0 - 10, cx + tw / 2 + 3, y - 3];
       if (clash(box)) continue;
       taken.push(box);
-      lines.forEach((s, i) => drawLabel(g, s, cx, y0 + i * 12, { font: 'italic 10px Georgia, serif', color: '#ffd68c' }));
+      lines.forEach((s, i) => drawLabel(g, s, cx, y0 + i * 12, { font: mapFont(11), color: '#ffd68c' }));
     }
     // the wells and shafts: the Vital Column a glowing ring, the others a crossed square
     for (const wl of L.wells) {
@@ -821,7 +838,7 @@ export class MapWindow {
     }
     // the halls' names, close up (the big ones first; none that would run off its hall)
     if (sc >= 1.1) {
-      g.font = '11px Georgia, serif';                     // (taken: the labels drawn so far - none drawn over another)
+      g.font = mapFont(11.5);                     // (taken: the labels drawn so far - none drawn over another)
       for (const e of L.halls) {
         const [x, y, ww, hh2] = R(e.r);
         if (e.kind === 'throat' || ww < 48 || hh2 < 14) continue;
@@ -831,10 +848,10 @@ export class MapWindow {
         const box = [cx - tw / 2 - 3, cy - 11, cx + tw / 2 + 3, cy + 3];
         if (clash(box)) continue;
         taken.push(box);
-        drawLabel(g, name, cx, cy, { font: e.kind === 'mezzanine' ? 'italic 10px Georgia, serif' : '11px Georgia, serif', color: '#b9f5cc' });
+        drawLabel(g, name, cx, cy, { font: mapFont(e.kind === 'mezzanine' ? 10.5 : 11.5), color: '#b9f5cc' });
       }
     }
-    drawLabel(g, DECK_NAMES[deck] + ' - deck ' + deck, (x0 + x1) / 2, z0 - 8, { font: 'bold 12px Georgia, serif', color: '#c4ffd6' });
+    drawPlate(g, DECK_NAMES[deck] + ' - deck ' + deck, (x0 + x1) / 2, z0 - 5, { tone: 'green', size: 12 });
     g.restore();
   }
 
@@ -1159,10 +1176,10 @@ export class MapWindow {
       h('div', { class: 'en' }, icon('compass'), who),
       h('div', { class: 'em' }, 'from ' + (d.town || 'a town') + ' · ' + d.size + (d.size === 1 ? ' person' : ' people') + ' · ' + out +
         (d.active ? ' · near you' : '')),
-      h('div', { style: { marginTop: '4px', color: EXP_COL[d.state] || '#ddd' } }, doing),
+      h('div', { style: { marginTop: '4px', color: EXP_COL[d.state] || '#a9adbc' } }, doing),
       d.members && d.members.length > 1 ? h('div', { class: 'em', style: { marginTop: '3px' } }, d.members.join(', ')) : null,
       d.found ? h('div', { class: 'em', style: { marginTop: '3px' } }, d.found + (d.found === 1 ? ' find' : ' finds') + ' so far') : null,
-      this.creative ? h('div', { class: 'em', style: { marginTop: '3px', color: '#d2ffb4' } }, 'click to travel to them') : null));
+      this.creative ? h('div', { class: 'em', style: { marginTop: '3px', color: 'var(--cyan)' } }, 'click to travel to them') : null));
     this.tip.classList.remove('hidden');
   }
 
@@ -1196,7 +1213,7 @@ export class MapWindow {
     const n = this.exps.size;
     bits.push(['compass', n ? `${n} part${n === 1 ? 'y' : 'ies'} of explorers away from home` : 'no explorers out just now']);
     const nv = towns.filter((t) => this.visited.has(t.id)).length;
-    bits.push(['crest', this.creative ? `${towns.length} towns, ${nv} visited` : `${towns.length} town${towns.length === 1 ? '' : 's'} on your map, ${nv} visited`]);
+    bits.push(['town', this.creative ? `${towns.length} towns, ${nv} visited` : `${towns.length} town${towns.length === 1 ? '' : 's'} on your map, ${nv} visited`]);
     const nh = this._hives().length, nu = this.ufos.size;
     if (nh) bits.push(['hive', `${nh} alien hive${nh === 1 ? '' : 's'} on your map`]);
     if (nu) bits.push(['ufo', `${nu} harrow-ship${nu === 1 ? '' : 's'} in the sky`]);
@@ -1383,14 +1400,16 @@ export class MapWindow {
     if (!w || !hh) return;
     const g = this._fit(c, w, hh);
     g.imageSmoothingEnabled = false;
-    g.fillStyle = '#0b0d0c'; g.fillRect(0, 0, w, hh);
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, hh);
     const mi = this.game.mapInfo;
     const size = mi ? mi.size : 4096;
     const toX = (x) => w / 2 + (x - this.cx) * this.scale, toY = (z) => hh / 2 + (z - this.cz) * this.scale;
-    if (this.img.complete && this.img.naturalWidth) g.drawImage(this.img, toX(0), toY(0), size * this.scale, size * this.scale);
+    const plan = !this.natural && this.land;
+    if (plan) { drawPlan(g, plan, { w, h: hh, toX, toY, scale: this.scale, size }); g.imageSmoothingEnabled = false; }
+    else if (this.img.complete && this.img.naturalWidth) g.drawImage(this.img, toX(0), toY(0), size * this.scale, size * this.scale);
     // loaded chunks drawn at block resolution when zoomed in
     if (this.scale >= 1.5) {
-      const world = this.game.world, reg = this.game.reg, avg = this.game.tex.avg, idx = this.game.tex.index;
+      const world = this.game.world, reg = this.game.reg, avg = this.game.tex.avg, idx = this.game.tex.index, cols = new Map();
       for (const ch of world.chunks.values()) {
         if (!ch.ids) continue;
         for (let lx = 0; lx < 16; lx++) for (let lz = 0; lz < 16; lz++) {
@@ -1401,7 +1420,7 @@ export class MapWindow {
           const tn = b.tex.top || b.tex.all || b.tex.side;
           const col = avg[idx.get(tn) || 0];
           const shade = 0.75 + (y % 8) * 0.03;
-          g.fillStyle = `rgb(${col[0] * shade | 0},${col[1] * shade | 0},${col[2] * shade | 0})`;
+          if (plan) { const q = id * 8 + (y % 8); let v = cols.get(q); if (v === undefined) cols.set(q, (v = planColour(col, shade * 0.92))); g.fillStyle = v; } else g.fillStyle = `rgb(${col[0] * shade | 0},${col[1] * shade | 0},${col[2] * shade | 0})`;
           g.fillRect(toX(ch.cx * 16 + lx), toY(ch.cz * 16 + lz), Math.ceil(this.scale), Math.ceil(this.scale));
         }
       }
@@ -1430,7 +1449,7 @@ export class MapWindow {
       for (const t of towns) {
         const x = toX(t.x), y = toY(t.z), R = t.r * this.scale;
         if (R < 10 || x < -R || y < -R || x > w + R || y > hh + R) continue;
-        g.globalAlpha = 0.13; g.fillStyle = t.destroyed ? '#777' : t.hidden ? '#56d6e8' : (civ[t.civ] && civ[t.civ].color) || '#e0c07a';
+        g.globalAlpha = 0.13; g.fillStyle = t.destroyed ? '#777' : t.hidden ? '#6bf0f9' : (civ[t.civ] && civ[t.civ].color) || '#35bdb2';
         g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fill();
         g.globalAlpha = 0.45; g.strokeStyle = g.fillStyle; g.lineWidth = 1; g.setLineDash([5, 4]); g.stroke(); g.setLineDash([]);
         g.globalAlpha = 1;
@@ -1441,23 +1460,23 @@ export class MapWindow {
         const R = townRadius(t.type) * k;
         const tab = () => { if (marked.has(t.id)) drawBookmarkTab(g, x + R * 0.8, y - R * 0.9, Math.max(0.75, k)); };
         if (t.hidden) {
-          // creative mode: a hidden people's town nobody has found - teal, the name in italics
+          // creative mode: a hidden people's town nobody has found - ice blue, and it says so
           drawTown(g, t.type, x, y, { k, state: 'hidden' });
           tab();
-          drawLabel(g, t.name, x, y - R - 8, { font: 'italic 12px Georgia, serif', color: '#a8eef7' });
-          drawLabel(g, 'hidden', x, y + R + 15, { font: '10px Consolas, monospace', color: '#7fd8e4' });
+          drawPlate(g, t.name, x, y - R - 7, { tone: 'dark' });
+          drawLabel(g, 'hidden', x, y + R + 16, { font: mapFont(11), color: '#6bf0f9' });
           continue;
         }
         const vis = this.visited.has(t.id);
         if (vis) drawWaystone(g, x, y, R);
-        drawTown(g, t.type, x, y, { k, ring: (civ[t.civ] && civ[t.civ].color) || '#e0c07a', state: t.destroyed ? 'ruined' : null });
+        drawTown(g, t.type, x, y, { k, ring: (civ[t.civ] && civ[t.civ].color) || '#35bdb2', state: t.destroyed ? 'ruined' : null });
         tab();
         if (this.scale > 0.22 || ['city', 'metropolis'].includes(t.type) || vis) {
-          drawLabel(g, t.name, x, y - R - (vis ? 9 : 6), { font: (vis ? 'bold ' : '') + '12px Georgia, serif', color: t.destroyed ? '#b9b2a4' : vis ? '#ffe2a8' : '#f4ead4' });
+          drawPlate(g, t.name, x, y - R - (vis ? 9 : 5) - (this.sel && this.sel.id === t.id ? 10 : 0), { tone: t.destroyed ? 'dark' : vis ? 'amber' : 'ice' });
         }
-        if (t.id === this.here) drawLabel(g, 'you are here', x, y + R + 15, { font: 'bold 10px Consolas, monospace', color: '#d2ffb4' });
+        if (t.id === this.here) drawLabel(g, 'You are here', x, y + R + 19, { font: mapFont(12), color: '#ff8a9c' });
       }
-      // the sites of the lost age on your map - every one of them in creative mode - as brass plaques
+      // the sites of the lost age on your map - every one of them in creative mode
       const sites = this._sites();
       shown.of += sites.length;
       for (const q of sites) {
@@ -1468,16 +1487,16 @@ export class MapWindow {
         const on = !!(this.sel && this.sel.id === q.id);
         drawSite(g, q.site, x, y, on);
         if (marked.has(q.id)) drawBookmarkTab(g, x + 8.5, y - 9.5);
-        if (this.scale > 0.3 || on) drawLabel(g, q.name, x, y - 15, { font: 'italic 11px Georgia, serif', color: on ? '#fff2d6' : '#e8d3a2' });
+        if (this.scale > 0.3 || on) drawPlate(g, q.name, x, y - (on ? 21 : 13), { tone: on ? 'ice' : 'violet', size: 10.5 });
       }
     }
-    // the spots kept in your address book: a brass stud, its ribbon, its name close up
+    // the spots kept in your address book: an amber stud, its ribbon, its name close up
     for (const b of this.game.bookmarks || []) {
       if (b.kind !== 'spot') continue;
       const x = toX(b.x), y = toY(b.z);
       if (x < -30 || y < -30 || x > w + 30 || y > hh + 30) continue;
       drawSpot(g, x, y);
-      if (this.scale > 0.3) drawLabel(g, b.name, x, y + 16, { font: 'italic 11px Georgia, serif', color: '#ffd0e0' });
+      if (this.scale > 0.3) drawLabel(g, b.name, x, y + 18, { font: mapFont(11.5), color: '#ffd984' });
     }
     for (const x of this.exps.values()) { shown.of++; if (this._passExp(x.d, eng)) shown.exps++; }
     const hives = this._hives();                                    // (drawn on the live layer, where they breathe)
@@ -1486,19 +1505,19 @@ export class MapWindow {
     this.shown = shown;
     // a house or a lot shown from its window ("Map"), and the people and animals near you, and you
     const pin = this.game.mapPin;
-    if (pin) { drawPin(g, toX(pin.x), toY(pin.z)); if (pin.label) drawLabel(g, pin.label, toX(pin.x), toY(pin.z) - 24, { font: 'bold 11px Georgia, serif', color: '#ffd0c8' }); }
+    if (pin) { drawPin(g, toX(pin.x), toY(pin.z)); if (pin.label) drawPlate(g, pin.label, toX(pin.x), toY(pin.z) - 23, { tone: 'red' }); }
     for (const e of this.game.entities.map.values()) {
       const kind = lifeKind(e);
       if (kind && this._passLife(kind, eng)) drawDot(g, kind, toX(e.pos[0]), toY(e.pos[2]));
     }
     const p = this.game.player;
     drawPlayer(g, toX(p.pos[0]), toY(p.pos[2]), p.yaw, ((this.game.settings.controls.fov || 90) * Math.PI) / 180);
-    drawCompassRose(g, 44, 46, 22);
+    drawCompassRose(g, 46, 50, 22);
     drawScaleBar(g, w / 2, hh - 16, this.scale);
     this._keepView(false);
   }
 
-  // your marker on the map: a brass compass-star on a pin, an ember ring breathing round the spot
+  // your marker on the map: a compass-star of amber on a pin, a ring breathing round the spot
   _drawMarker(g, toX, toY, now) {
     const mk = this.game.marker;
     if (!mk) return;
@@ -1511,7 +1530,7 @@ export class MapWindow {
     const dk = this._markerDeck(mk), shown = this._deckP && dk.P === this._deckP ? this._deckOf(this._deckP) : null;
     if (dk.deck >= 1 && shown !== null && shown !== dk.deck) g.globalAlpha = 0.45;
     drawMarkerPin(g, x, y, pulse);
-    if (this.scale > 0.15 || (this.sel && this.sel.kind === 'marker')) drawLabel(g, dk.deck >= 1 ? 'Marker - ' + DECK_NAMES[dk.deck] : 'Marker', x, y - 27, { font: '11px Georgia, serif', color: '#ffe2a8' });
+    if (this.scale > 0.15 || (this.sel && this.sel.kind === 'marker')) drawLabel(g, dk.deck >= 1 ? 'Marker - ' + DECK_NAMES[dk.deck] : 'Marker', x, y - 29, { font: mapFont(12), color: '#ffd984' });
     g.globalAlpha = 1;
   }
   // the deck a marker is on: {P, deck} - a deck 1-3 of a v2 hive whose extent holds it, its height below that hive's surface
@@ -1570,7 +1589,7 @@ export class MapWindow {
       if (x < -60 || y < -60 || x > w + 60 || y > hh + 60) continue;
       const hot = this.hoverHive === q.id || !!(s && s.id === q.id);
       drawHive(g, x, y, { k, pulse: hp, visited: !!q.visited, sel: hot, dead: q.alive === false });
-      drawLabel(g, q.name, x, y - HIVE_R * k - 9, { font: 'bold 12px Georgia, serif', color: q.alive === false ? '#b9c2bc' : hot ? '#eafff0' : '#9dffb8' });
+      drawPlate(g, q.name, x, y - HIVE_R * k - 7, { tone: q.alive === false ? 'dark' : 'green', size: hot ? 12 : 11 });
     }
   }
 
@@ -1586,7 +1605,7 @@ export class MapWindow {
       if (px < -40 || py < -40 || px > w + 40 || py > hh + 40) continue;
       const hot = !!(this.hoverUfo && this.hoverUfo.d.id === d.id);
       drawUfo(g, px, py, { k: 1.25, pulse, t, beam: +d.beam > 0.05, alt: d.alt ?? 1, hot, dir: d.dir });
-      if (hot) drawLabel(g, 'Harrow-ship', px, py - 15, { font: '11px Consolas, monospace', color: '#c4ffd6', halo: 3 });
+      if (hot) drawLabel(g, 'Harrow-ship', px, py - 15, { font: mapFont(12), color: '#c4ffd6', halo: 3 });
     }
   }
 
@@ -1654,7 +1673,7 @@ export class MapWindow {
       drawExplorer(g, d.kind, d.state, px, py, { pulse, hot, dir: d.dir });
       if (this.scale > 0.3 || hot) {
         const label = (d.leader || '?').split(' ')[0] + (d.size > 1 ? ' +' + (d.size - 1) : '');
-        drawLabel(g, label, px + 11, py + 4, { font: '11px Consolas, monospace', align: 'left', color: hot ? '#ffffff' : '#e8dcc0', halo: 3 });
+        drawLabel(g, label, px + 11, py + 4, { font: mapFont(11.5), align: 'left', color: hot ? '#ffffff' : '#bfeef5', halo: 3 });
       }
     }
   }

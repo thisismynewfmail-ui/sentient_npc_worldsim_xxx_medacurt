@@ -12,70 +12,117 @@ Files in `web/js/`. three.js r170 is loaded from `web/lib` through an import map
 | `sight.js` | lines of sight through the blocks (what hides a face, what does not), for name tags and speech bubbles |
 | `person.js`, `skin.js`, `face.js` | people: the jointed blocky body, its painted skin and clothes, the animated face |
 | `models.js`, `itemmesh.js` | creatures and held items |
-| `ui.js` | the HUD (the vitals dial and its mode buttons, the needs tray, conditions, compass, day wheel and weather, status, notices, hotbar, canister), the window manager, item slots, tooltips |
-| `icons.js` | every interface icon (about 160 pictures under some 230 names - `trade` is `scales`, `money` is `coin`... - each a 24 x 24 vector picture served as a CSS class `ri ri-<name>`), and which icon goes with a notice kind, a weather, a season |
+| `sprites.js`, `itemart.js` | the picture of a thing: for the interface a photograph of its own model, a cube of a block's faces or a drawing (`itemart.js`: every other item and every garment, as vectors); for the world the small pixel picture stood up in blocks |
+| `ui.js` | the HUD (the bio monitor with its keys and mode buttons, the vitals panel, conditions, compass, day wheel and weather, the message line and the marks round what you look at, status, notices, hotbar, the kit, canister), the window manager, item slots, tooltips |
+| `chassis.js` | the metal the HUD's instruments are set in: gunmetal plates as SVG, their edges lit by the way they face, and where everything sits on them (`VITALS`, `RAIL`, `KIT`, `TOP`) |
+| `minimap.js`, `mapplan.js` | the plan of the ground about you in the corner of the HUD (a slice through the blocks at the height you stand at); the land under the world map as a deck plan |
+| `icons.js` | every interface icon (some 250 pictures under 310 names - `trade` is `scales`, `money` is `coin`... - each a 24 x 24 vector picture served as a CSS class `ri ri-<name>`), and which icon goes with a notice kind, a weather, a season |
 | `panels.js`, `settings.js`, `admin.js`, `debug.js` | windows, settings, the overseer's view (F6) and its camera flight, diagnostics (F7) and Full NPC Debug (F10) |
-| `map.js`, `mapicons.js`, `travel.js` | the world map (your map: the towns and sites you have found, the Hollow's hives; the travel panel, explorers away from home and harrow-ships, live, the marker, the map key and its filter), its pictures (settlement medallions, site plaques, roads by material, rivers, hives, ships...), and the screen while on the road |
+| `map.js`, `mapicons.js`, `travel.js` | the world map (your map: the towns and sites you have found, the Hollow's hives; the travel panel, explorers away from home and harrow-ships, live, the marker, the map key and its filter), its pictures (settlement plates, site plaques, roads by material, rivers, hives, ships...), and the screen while on the road |
 | `signs.js`, `signtext.js`, `signedit.js` | the lettering on signs (an atlas layer per sign, drawn in its people's style), its layout, the sign editor |
 | `beacon.js` | the map marker in the world: a beacon over the spot, and its compass-star on the compass strip - and the hives you know on the strip too |
 | `display.js`, `display_pose.js`, `displaymenu.js` | the NPC Display Stand: the field, its cuffs and light; the pose maths shared with the server; the settings panel |
+| `menu.js`, `menuart.js` | the start menu and its pages; the cables and the steel disc behind it |
 | `mature.js` | the 18+ notice on the start menu |
 | `dialog.js` | questions and messages in the game's own style (`uiConfirm`, `uiAlert`), in place of the browser's `confirm()` and `alert()` |
 | `portrait.js`, `selfview.js`, `selfstate.js` | portraits (one shared WebGL renderer, studio-lit): the inventory doll, a conversation's face, the menu's favourite, the canister's faces - and your own live portrait in the HUD: how you are (`selfState`, pure), what just happened to you, its thought bubble |
 
 ## The interface (`ui.js`, `icons.js`, `style.css`)
 
-Rust & Bloom's interface is rounded panels of dark enamel bound in brass, round instruments, glossy pill buttons and an
-icon for everything, in the game's own materials: brass, copper and rust, verdigris, living green and petal pink, ember
-readouts. The colours, frames and controls are CSS variables and classes in `web/css/style.css` (`--frame`, `--panel-bg`,
-`.panel`, `.btn`, `.tab`...); `util.js` `panel(title, {icon})` makes a window with its title band, icon, bolts and round
-close button.
+The interface is a ship's instruments: black screens in gunmetal chassis, chamfered and notched, their edges lit from
+above; deep teal fields and bevelled keys written on in mint; an amber light burning on whatever is live; blood red for
+what hurts, ice blue for what is chosen; an icon for everything. The colours, frames and controls are CSS variables and
+classes in `web/css/style.css` (`--field`, `--mint`, `--key-hi`, `--sel`, `--amber`, `--m1`...`--m8` for the metal; `.panel`,
+`.btn`, `.tab`, `.slot`, `.li`, `.fieldbox`, `.strip`...). Four typefaces (`web/fonts`, all under the Open Font License):
+Michroma for what is stamped in metal and for headings (`--ext`), Electrolize for keys, figures and names (`--head`), Saira
+Semi Condensed for running text (`--font`), Share Tech Mono for what a machine prints (`--mono`).
 
-**Icons** (`icons.js`). Every icon is a 24 x 24 SVG built from a few drawing words (a shape with the ink outline, a flat
-fill, an outlined line, a bubble...) and gradients by material (`GRAD`: brass, copper, rust, verdigris, bloom, petal,
-ember, steel, glass, blood...). `installIcons()` (once, at boot: `main.js`) turns them into CSS classes, one data URL each,
-so an icon is just an element - `icon('food')` makes `<i class="ri ri-food">` - crisp at any size, nothing to load.
-`iconUrl(name)` is the same picture for an SVG `<image>` (the dial uses it) or a canvas. `KIND_ICON` / `kindIcon(kind)` give
-a notice its icon, `weatherIcon(label, night)` the weather's (the moon on a clear night), `SEASON_ICON` the seasons'. A name
-that is not an icon draws the plain `info` disc and logs an error once, so a mistyped name never goes unnoticed. To add
+`util.js` `panel(title, {icon})` makes a window: a chassis (two clipped layers in CSS, so it stretches with what is in it), a
+black screen (`.pbody`), and down its right side a spine with the key that shuts it, its icon and its name stamped up it.
+While the body has more in it than it shows, the keys that turn the page light up under the spine (`pageKeys`). `{tab: true}`
+is the small kind - a thin rim, the name on a tab over its corner - for a letter, a question, the phone, a sign. `ui.js`
+`deck(title)` is a plate inside a window (the inventory's EQUIP, CRAFT and PACK), `ui.slot(address, item, {hint, sil})` a
+slot, with the outline of what goes in it while it is empty.
+
+**Icons** (`icons.js`). Every icon is a 24 x 24 SVG built from a few drawing words (a shape with its line of black, a flat
+fill, an outlined line...) and gradients by what a thing is made of (`GRAD`: the screens' mint, the amber light, blood red,
+ice blue, bare metal, dark metal, bone, rust...). `installIcons()` (once, at boot: `main.js`) turns them into CSS classes,
+one data URL each, so an icon is just an element - `icon('food')` makes `<i class="ri ri-food">` - crisp at any size,
+nothing to load. `iconUrl(name)` is the same picture for an SVG `<image>` or a canvas. `KIND_ICON` / `kindIcon(kind)` give
+a notice its icon, `weatherIcon(label, night)` the weather's (the moon on a clear night), `SEASON_ICON` the seasons',
+`skillIcon`, `emotionIcon`, `needIcon` and `slotIcon` (the outline in an empty clothes slot) what their names say. A name
+that is not an icon draws the plain `info` plate and logs an error once, so a mistyped name never goes unnoticed. To add
 one: write its body into `I` (and, if it needs a new material, a gradient into `GRAD`); `tests/test_hud.py` checks that it
 parses and that every icon the code names exists.
 
-**The HUD** (`UI.init`, sized by `UI.layout`). Bottom left, the vitals cluster (`#meters`):
+**Pictures of things** (`sprites.js` `itemIcon`, `itemart.js`). In a slot, in a list, under the mouse a thing is shown by
+the photograph of its own model where it has one (weapons and ammunition `weapons/wicon.js`, furnishings `kit/picture.js`,
+android parts and machines `android/icons.js`), by a cube of a block's own faces, and otherwise by a drawing: `itemArt(shape,
+colours, key)` draws the shape the registry gives an item (`sprite.t`) in its colours - and by its key where one shape
+stands for several things (`bun`: a sweet roll, a croissant, a muffin); `garmentArt(instance, template)` cuts a garment from
+its template (sleeves, neck, length, trim, belt, apron, what is sewn on it...), prints its pattern on it and wears it (1 new
+... 5 torn). Both return an SVG document, `artUrl` the address for `url(...)`. To add a shape: a function into `I` on a
+64 x 64 grid (light from the upper left; `P` a shape with its black line, `rod` a straight piece, `mat` / `met` / `orb` /
+`post` / `glow` what it is painted with). `tests/test_hud.py` draws every item and every garment the game has. What lies on
+the ground or is held in the hand is still the 16 x 16 pixel picture (`itemCanvas`, `drawSprite`), stood up in blocks.
 
-* *the dial*: an inline SVG (`dialSvg`) - a brass bezel with bolts and patina round a dark glass face, and three rings over
-  270 degrees, health (outer, coral), blood (middle, crimson) and stamina (inner, ember), each a path with `pathLength="100"`
-  whose `stroke-dashoffset` is `100 - value` (eased by CSS); their icons mark where they start. A ring pulses when it is
-  low (health under 30%, bleeding, stamina under 15%). In its heart (`.dial-core`) your health in figures - "Blood 87%" or
-  "Winded" under it when that matters - and a heart that beats when you are in danger;
-* *the mode buttons* on its rim: Live, Overseer (F6) and Creative (F4), lit for the mode you are in, their keys under them;
-  with the mouse free (the overseer's view, before the first click) they are buttons (`.hud-click`): Live flies you back
-  into your eyes, Overseer out of them, Creative switches creative mode;
-* *your purse* under the dial (the amount glows green when it grows, red when it shrinks);
-* *the tray* beside it (`.tray`) - no box round it, each part an instrument of its own: your portrait in a brass cameo,
-  live and glowing with your mood (below: *your live portrait*); the wellbeing gauge across the top (every need, your health, blood, pain and sickness, weighed,
-  drawn from the real numbers - with the mood in a word: Thriving, Content, Getting by, Uneasy, Struggling, Miserable, in
-  its own colour, which tints the portrait's glow: `--mood`); and a gauge for each of your six needs - food, water,
-  energy, warmth (37 °C is full; colder or hotter empties it), hygiene, bladder. A gauge (`gauge` in `_buildCluster`) is a
-  brass medallion with the need's icon and a dark enamel nameplate: the name and the figure on top (a percentage; the
-  warmth in degrees) - in clear type, on the plate and never over the coloured fill - and a glass tube under them,
-  notched at each quarter, filling red to green and glowing its own colour (`_gauge`); up to three arrows beside the
-  figure while it rises or falls (`TREND_S`: the slope over the last six seconds, so the server's rounding is no trend; a
-  jump starts the reckoning afresh); a need under a fifth: the medallion glows red, the plate's rim and figure turn coral;
-* *the conditions* over the tray (`_conditions`): a chip with an icon for each thing you are going through - pain,
+**The HUD** (`UI.init`, sized by `UI.layout`). Its metal is SVG (`chassis.js`), its readouts are laid on it by the places the
+chassis names. Bottom left, the vitals cluster (`#meters`):
+
+* *the bio monitor* (`#vitals`): three bars - health, blood, stamina - each with its mark at the root, a line down its
+  middle and its figure in a black window beside it. A bar's length is eased by CSS, and what was lost fades after it (the
+  ghost); a bar pulses when it is low (health under 30%, bleeding, stamina under 15%). Beside them the keys: the **test tube** folds the
+  vitals panel away and brings it back (`foldVitals`, kept in `localStorage` `rb_vitals_folded`), **?** opens how to play, **MAP**
+  the map; then *your purse* (the amount glows green when it grows, red when it shrinks) and
+* *the mode buttons*: Live, Overseer (F6) and Creative (F4), lit for the mode you are in, their keys on them. With the mouse
+  free (the overseer's view, before the first click) all of these are buttons (`.hud-click`): Live flies you back into your
+  eyes, Overseer out of them, Creative switches creative mode;
+* *the vitals panel* over it (`.tray`), a window of its own: your portrait, live, as on a screen (below: *your live
+  portrait*); your wellbeing across the top (every need, your health, blood, pain and sickness, weighed, drawn from the real
+  numbers - with the mood in a word: Thriving, Content, Getting by, Uneasy, Struggling, Miserable, in its own colour:
+  `--mood`); and a key for each of your six needs - food, water, energy, warmth (37 °C is full; colder or hotter empties it),
+  hygiene, bladder: its icon, its name, its figure (a percentage; the warmth in degrees) on the plate and never over the
+  coloured fill, and a bar under them (`_gauge`); up to three arrows beside the figure while it rises or falls (`TREND_S`:
+  the slope over the last six seconds, so the server's rounding is no trend; a jump starts the reckoning afresh); a need
+  under a fifth turns its key blood red;
+* *the conditions* over the tray (`_conditions`): a strip with an icon for each thing you are going through - pain,
   bleeding, out of breath, shock, dazed, drink, nausea, freezing or overheating, wet, a drawn weapon, seated, asleep,
   God mode, potion effects - the dangerous ones pulsing.
 
-Top: the compass (2 px a degree, its strip moved by a transform; `beacon.js` puts the marker's compass-star on it the same
-way) with your heading under the needle, the day wheel (a sky disc that turns with the time of day behind a hill - the sun
+In the middle of the lower edge the hotbar in its rail; bottom right **the kit** (`_kit`): keys for the journal, the people
+with you and your pack, and a screen with what is in your hand - rounds in the magazine and in the pack for a gun (with a
+RELOAD key), how many, how sound a tool is.
+
+Top: the compass (2 px a degree, its strip moved by a transform; `beacon.js` puts the marker's star on it the same
+way) with your heading under it, the day wheel (a sky disc that turns with the time of day behind a hill - the sun
 up by day, the moon and stars by night) with the time, date, season and the world's speed if it is not x1, and the
-weather pod (its icon by day or night, the temperature, wind). Top right: the town, your standing there, what people call
-you and a bounty; the creative badge ("CREATIVE · FLYING" in flight); the notices (an icon for each kind). Bottom: the
-subtitles, the held item and the hotbar; the capsule canister on the right in creative mode.
+weather (its icon by day or night, the temperature, wind). Under it the **message line** (`setTarget`: what you are looking
+at and what a hand does there), while four **corner marks** stand round the thing itself (`setBrackets`, from
+`Game._entBox` / `_blockBox`: ice blue round a person, red round something hostile, not there for what is all round you).
+Top right: **the plan of the ground about you** (`minimap.js`), the town and your standing there on a lit plate, what people
+call you and a bounty; the creative badge ("CREATIVE · FLYING" in flight). The capsule canister stands on the right in
+creative mode.
+
+Top left: **the notices** (`#notify`, `notify(kind, text)`), small strips with an icon for each kind: what the world has to
+say - a hound's bite, a find, a gift, news from another town. The same one again is one strip with a count. They have the
+upper quarter of that side and as many as fit in it (the oldest makes room; the journal keeps them all), what is said near
+you the rest: it runs up a terminal over your conditions (`#chat`, whole lines only, the line you type under it), so the two
+never meet (`tests/test_hud.py` fills both at seven sizes).
+
+*The plan* (`MiniMap`) is a slice through the loaded blocks at the height you stand at, north up, you in the middle: open
+floor dark, walls as bright lines round it, lower things dimmer, doors amber, glass ice blue, water ruled in blue. Your party and your
+animals are always on it; anybody else only when you have seen them, their dot fading out where they were last in sight -
+it never tells you who is behind a wall. The MINIMAP key on the world map puts it away (`rb_minimap`).
+
+*With a window open* (`UI._stage`) the HUD makes room: one in the middle leaves only the bars along the lower edge
+(`#hud.windowed`; `--hud-b` is their height, which windows keep clear of), a conversation not even those (`talking`), one
+docked at the right (`.docked`: the display stand's, a device's, a machine's) all but what stands there (`docked`). The
+notices keep their place at the top left and come up over the window (they are moved from the HUD to the page itself while it
+is open); in the overseer's view they stand under its bar (`--adm-b`), beside its tools.
 
 *Your live portrait* (`selfview.js`, made by `UI.updatePortrait`, its figure built anew when your clothes or your look
-change). The shared portrait renderer (`portrait.js`) draws your character in the cameo frame after frame - at most 30 a
-second (`fps`), none while it can't be seen (`active()`: the HUD hidden, the tray folded away in creative mode, left out
+change). The shared portrait renderer (`portrait.js`) draws your character on the screen frame after frame - at most 30 a
+second (`fps`), none while it can't be seen (`active()`: the HUD hidden, the panel folded away, creative mode, left out
 of a narrow window), its pixels matching its size on the screen at any HUD scale (`screen`), a three-quarter bust
 (`turn`) whose camera follows the head (`track`: seated, a child, someone tall all framed alike, the posture followed
 gently so the breathing and the small movements still show), lit as in a studio whatever the world's light. It breathes,
@@ -90,31 +137,30 @@ blinks, shifts its weight and fidgets as anyone at rest does, and it shows how y
   (`em`: slumped in sadness, tense in fear...), shivering and arms in when cold, hunched in pain; the eyelids (`lids`:
   heavy when tired or drunk, shut asleep or out cold - upright, the head bowed a little, the face still in the frame);
   the breath (`breath`: panting - with the mouth working - when winded, slow and deep asleep); a hand to the forehead
-  and a sway when dazed; what troubles you, most first (`why`: each an icon and a word) and the cameo's looks (`fx`);
-* what happens shows for a moment (`SelfView.react`): a blow (a flinch - `flinch` on the figure - a pained face, the cameo
+  and a sway when dazed; what troubles you, most first (`why`: each an icon and a word) and the screen's looks (`fx`);
+* what happens shows for a moment (`SelfView.react`): a blow (a flinch - `flinch` on the figure - a pained face, the screen
   flashing red), healing (relief, a green glow), eating (`bite`: the food from your hotbar to the mouth, chewing) and
   drinking (`sip`), money coming in (a smile), what you say in the chat (the mouth moves: `speak`), and the notices -
   a gift, a birth or a tamed animal (happy), a death (sad), the law or a warning (worried), a discovery (surprise, then
   curiosity), a skill (proud), a fight (angry), creative mode (playful); a stronger moment is never cut short by a weaker;
 * it glances the way you turn (your view's turns carry its eyes and head a little that way, then back to you) and looks
-  up or down as you do; drunk, its head sways; with the mouse free it looks at the mouse over it (`.hud-look`), and the
-  cameo's tooltip says how you are ("You — Content, but hungry, cold");
-* a thought bubble beside it shows what troubles you most (that need's or condition's icon), a sleeper's Zz or, when all
-  is well, now and then a little sun; the cameo frosts over in the cold, flushes in the heat, turns sickly when you are
+  up or down as you do; drunk, its head sways; with the mouse free it looks at the mouse over it (`.hud-look`), and its
+  tooltip says how you are ("You — Content, but hungry, cold");
+* a sign in its corner shows what troubles you most (that need's or condition's icon), a sleeper's Zz or, when all
+  is well, now and then a little sun; the screen frosts over in the cold, flushes in the heat, turns sickly when you are
   sick, glistens when soaked, dims asleep, goes grey in death and pulses red when your life is in danger.
 
 `UI.dispose()` (the last step of `Game.stop`) stops it and takes the HUD, the tooltip and the drag icon off the page (each
 game makes its own).
 
-`UI.layout` (on every resize) scales the whole HUD (`--hs`, used with the CSS `scale` property) so the cluster and the
-hotbar never meet; where the full cluster would be under 0.8 of its size, the tray leaves your portrait out
-(`#hud.compact`) so the needs keep their names and figures as large as can be - 11 px figures and 8.5 px names on a
-1280 x 720 screen - and the portrait is drawn as soon as there is room for it again.
+`UI.layout` (on every resize) scales the whole HUD (`--hs`, used with the CSS `scale` property) so that the monitor, the
+hotbar and the kit never meet, whatever the shape of the window; where that would be under 0.72 of its size, the kit and
+your portrait are left out and the hotbar stands at the right (`#hud.compact`), so the needs keep their names and figures as
+large as can be - and the portrait is drawn as soon as there is room for it again (`tests/test_hud.py` tries seven sizes).
 
-**F4: creative mode** (`UI.setCreative`). The HUD takes the class `creative`: the tray folds away into the dial (a CSS
-transition of its transform and opacity, the needs going one after another), the rings draw back (`stroke-dashoffset`
-100), the dial's face turns over (a 3D flip) to its bloom with a ring of petals turning round it, the Creative button
-lights and a card says so (`modeCard`). Back in survival the tray unfolds and the needs come back one by one
+**F4: creative mode** (`UI.setCreative`). The HUD takes the class `creative`: the vitals panel folds away into the monitor (a
+CSS transition of its transform and opacity), the monitor's bars empty, "Creative" is written over them, the Creative
+button lights and a card says so (`modeCard`). Back in survival the tray unfolds and the needs come back one by one
 (`.tray.unfold`). The trends start afresh either way.
 
 **F6: the overseer's view** (`admin.js`). `Admin.active` is whether you are in the view; `Admin.camOn` whether its camera is
@@ -127,7 +173,7 @@ and the arm in your hand drops out of sight (`armDrop()`, read by `player.js`). 
 your eyes wherever they are now - you can already look about - and lands exactly there. F6 in mid-flight turns the flight
 round from wherever the camera is. The HUD goes with it: the first-person parts (crosshair, compass, hotbar...) tuck
 themselves away, the tool palette, the time bar (with the Sims-like speed buttons: pause, x1, x5, x20, x60) and the
-banner slide in, the iris of the view turns once (`#viewshift`, a brass aperture) and a card names the view
+banner slide in, the iris of the view turns once (`#viewshift`, blades of steel) and a card names the view
 (`UI.setOverseer`). The bar's **Aliens** group (the Hollow, docs/hollow.md): *Hive here* founds a hive at the middle of the
 view after a question (`{t: 'hollow_admin', op: 'hive_found', pos: [x, y, z], here: true}`, y the ground there as far
 as the browser knows - the server finds its own; without `here` the server would found it beside the town nearest pos;
@@ -148,8 +194,8 @@ pack in one go - what doesn't fit stays with them, and they notice either way. T
 woman the Hollow holds, stay on, by every one of these ways (`npcs._clothes_stay`). The panel's own part refreshes on every
 `npc_inspect`; your part refreshes whenever the server pushes the inventory (`game.js` calls `admin.refreshPlayerInv`).
 
-**Windows.** Every window opens with a small spring (`.win`), its title icon and its tabs' icons; buttons carry the icon
-of what they do. The 18+ notice, the menu (the Rust & Bloom emblem and buttons), the New World screen, the pause menu,
+**Windows.** Every window has its icon on its spine and an icon on every tab; buttons carry the icon
+of what they do. The 18+ notice, the menu, the New World screen, the pause menu,
 the death screen, the travel screen, the Display Stand's panel and the F7 diagnostics are all in the same style. A
 question (delete a world, quit, reset the settings, kill someone from the overseer's view) or a message (a world that
 would not start) is a card of its own over a dimmed screen (`dialog.js`: `await uiConfirm(text, {title, ok, danger,
@@ -290,7 +336,7 @@ tells the client whose chain is in hand.
 ## Creative mode and capsules
 
 F4 toggles creative mode (`{t: 'creative'}`): the server holds the player's needs, stamina and health full
-(`Player.hold_full`), the HUD folds the needs away into the dial (see "The interface"), shows a CREATIVE badge, and the
+(`Player.hold_full`), the HUD folds the needs away into the monitor (see "The interface"), shows a CREATIVE badge, and the
 capsule canister appears on the right
 (`UI.updateCanister`: up to six glass capsules, each with a still portrait drawn once by the shared portrait
 renderer; the chosen one is highlighted). Page Up / Page Down (`capsule_prev` / `capsule_next`, rebindable)
@@ -414,8 +460,8 @@ as `{t: 'travel', phase: 'refused', reason}` (shown in the panel) and a notifica
 
 Explorers away from home: the map polls `GET /api/explorers/away` every 1.5 s (`POLL_MS`) while it is open and draws
 each party between its last two positions (interpolated over the poll interval, so the icons glide): a compass diamond
-for an expedition, a square for a work party, a ring for an outing, coloured by what they are doing (travelling brass,
-returning green, camping orange with a little fire, resting grey, exploring violet, working copper), an arrow toward
+for an expedition, a square for a work party, a ring for an outing, coloured by what they are doing (travelling ice blue,
+returning mint, camping orange with a little fire, resting grey, exploring violet, working amber), an arrow toward
 their next waypoint and the leader's name with the party size. Hovering one shows a tooltip (leader, home town, people,
 days out, what they are doing and where they are headed) and a dashed line to their goal (unless it is a hidden town no
 one has found). `dispose()` (the window closing) stops the polling and the animation and removes the window listeners.
@@ -427,30 +473,37 @@ so the map opens where you left it - after closing, after a reload, after Save &
 
 **The marker**: a right-click on the map sets it there (`{t: 'map_marker', x, z}`); a right-click again, anywhere, takes it
 away (`{t: 'map_marker', clear: true}`) - the legend line says which. The server answers every client with `marker`. On
-the map it is a brass compass-star on a pin with an ember ring breathing round it (`_drawMarker`, in the live layer).
+the map it is an amber compass-star on a pin with a ring breathing round it (`_drawMarker`, in the live layer).
 In the world `MarkerBeacon` (`beacon.js`, updated every frame from `Game._frame`) draws a pillar of ember light from the
 ground with sparks drifting up it (soft camera-facing quads occluded by the land: an amber haze that reads against a
 bright sky, an additive core that glows at night), a brass compass ring turning slowly on the ground (near enough to make
 out), and a floating brass compass-star drawn through everything with the distance under it (an HTML label on a small
-dark plate edged in brass: metres, then km). The star keeps a readable size at any distance:
+dark plate: metres, then km). The star keeps a readable size at any distance:
 `clamp(64 - 9.5 * log10(d), 34, 60)` pixels, turned into a world size from the camera's field of view; the beam widens
 with distance, and from afar is never thinner than 9 pixels on screen or shorter than 300 (and a little stronger), so
 the pillar still stands out against a bright sky; beyond `FAR` (900 m) it is all drawn that far along the line of sight,
 scaled to match, inside the camera's far plane. It stands on the ground once the chunk there is loaded (the top solid block, looking down through
 leaves and logs; `_groundY`), before that at the height the world map gives (`marker.y`), easing between the two; it
-fades as you come within a few metres; and its brass compass-star (the `marker` icon) shows its bearing on the compass
+fades as you come within a few metres; and its star (the `marker` icon) shows its bearing on the compass
 strip (at the strip's end, an arrow pointing, when it is behind you). The waypoint block's marker (O) stays blue: the two never look alike.
 
 **Creative mode** (F4): every town is on the map, and `GET /api/travel` adds to `places` every site of the lost age and
 the hidden peoples' towns (a dashed teal ring, the name in italics) - and every place on the map is clickable for the
-travel panel: a town (visited or not), a site (a brass plaque by kind: `mapicons.js drawSite`), a party of explorers
+travel panel: a town (visited or not), a site (a plaque by kind: `mapicons.js drawSite`), a party of explorers
 (their icon), your marker. The legend says so in
 green, the panel shows a CREATIVE line and an "Arrive at once" checkbox (off by default; the plan is asked for with
 `instant=1` and the journey sent with `instant: true`). Survival shows the sites someone has found (`places`), clickable for
 what they are, but travel goes only to visited towns.
 
+**The land under it** is a deck plan (`mapplan.js`): `landPlan(img)` reads the server's picture of the world (one point for
+every 16 or 32 blocks) back into land and water, kinds of country and relief once, and `drawPlan` lays it under the map -
+black water ruled in blue, dark teal land with its coast a bright chamfered line, thin lines between one kind of country and
+the next, marks for woods, mountains, dunes and waste; coast and borders are paths, so they stay sharp however near you
+zoom, and the blocks round you are shown in the plan's own colours (`planColour`). The globe among the buttons shows the land
+in its natural colours instead (kept in `localStorage`, `rb_mapland`).
+
 **Its pictures and the key** (`mapicons.js`). Everything on the map is drawn by `mapicons.js`: each kind of settlement as
-an enamel medallion with its own pictogram (`TOWN_KINDS`: metropolis, city, town, village, hamlet, fortress, monastery,
+an octagonal plate with its own pictogram (`TOWN_KINDS`: metropolis, city, town, village, hamlet, fortress, monastery,
 mining, fishing, farm and industrial towns, camps and ruins) ringed in its realm's colour, grey and cracked when ruined,
 teal and dashed when hidden, with a waystone ring of gold round the towns you have visited; the land a town holds as a
 soft disc of its colour; the sites of the lost age as diamond plaques (`SITE_KINDS`); roads by what they are made of
@@ -489,8 +542,8 @@ the key (kept in `localStorage`). The **Bookmark** toggle is in the travel panel
 (`_bmToggle`): "Bookmark" - in the address book - "Bookmarked"; a town, a site, your marker (kept as a spot named after
 the nearest town on your map: "Spot near Kettenwerk") - a party of explorers moves on and has none. The server's answer
 (`bookmarks`) lists the book again and redraws the panel (`onBookmarks`). On the map a bookmarked town or site wears a
-pink ribbon (`drawBookmarkTab`) and a kept spot is a brass stud with its ribbon and name (`drawSpot`). Round buttons at the bottom right zoom and
-centre on you or your marker; when the travel panel reaches down to them (a long journey on a small screen) they step
+pink ribbon (`drawBookmarkTab`) and a kept spot is a stud with its ribbon and name (`drawSpot`). The keys at the bottom right zoom,
+centre on you or your marker, show the land in its natural colours, and put the HUD's plan away or bring it back (MINIMAP); when the travel panel reaches down to them (a long journey on a small screen) they step
 aside to its left (`_fitZoom`, run by a `ResizeObserver` on the panel, the map and the buttons). Both canvases are drawn
 at the screen's pixel ratio. To add a kind: its pictogram in
 `TOWN_GLYPH` / `SITE_GLYPH` and its line in the kinds' list (`tests/test_hud.py` checks every kind the world can make).
@@ -550,13 +603,13 @@ The alien faction's own parts of the browser are in `web/js/hollow/` (docs/hollo
   memory chair, the dynamo's axle and the skin vat are drawn as what they are; the cradle and the vine hang on cords in
   columns 15-16 (the chain's box), the rest of their side texture a picture of the device for its item icon.
   `tools/atlas_preview.mjs` (filter `hollow` or `hdev`) and `tools/hollow_ui_shots.mjs` show them.
-* **Item sprites** (`sprites.js`): `crown` (a spiked chitin crown, green at its tips and along its band: the Thrall
+* **Its things** (`itemart.js` in the interface, `sprites.js` in the hand): `crown` (a spiked chitin crown, green at its tips and along its band: the Thrall
   Crown); a second colour far brighter than the first is drawn as a glow (`glows`), so the tow tether (`collar` in chitin
   and green) shows a lit seam and the neural lash (`rope`) a live tip; a `rope`'s second colour marks its end (a
   tourniquet's red tag).
-* **Icons** (`icons.js`; gradients `ch` chitin, `ag` lumen green, `lv` lavender, `am` amber - lowercase letters only):
+* **Icons** (`icons.js`; gradients `ch` chitin, `ag` lumen green, `lv` lavender, `ar` amber resin - lowercase letters only):
   `hive`, `ufo`, `crown`, `tether`, `pod`, `gland`, `cocoon`, `organ`, `wheel`, `maw`, `bell`, `cradle`, `memory`, `vine`,
-  `sigil`, `gem`, `unlock`. `KIND_ICON.hollow` is `hive`: `{t: 'notify', kind: 'hollow'}` is an eerie green pill
+  `sigil`, `gem`, `unlock`. `KIND_ICON.hollow` is `hive`: `{t: 'notify', kind: 'hollow'}` is an eerie green strip
   (`#notify .note.hollow`, its glow breathing over 3.4 s).
 * **A held captive's menu** (`panels.js` `NPCMenu`): the server may name entries itself (`m.labels`, e.g. `{"free": "Open
   the pod", "device": "Device"}`); they are shown in the Hollow's green with their icons (`unlock`, `hive`), and send
@@ -1003,18 +1056,18 @@ debug views down completely (`Debug.shutdown`: the F10 overlay, its labels and s
 
 ## The start menu's pages (`menu.js` `go`)
 
-The home screen is the buttons on the left (Continue, New world, Load world, Settings, Quit), a welcome in the middle and
-your favourite person on the right. A button opens its page **alone, centred** in the menu's stage (`#menu .menu-stage`,
+The home screen is a terminal hung at a slant among cables (`menuart.js`), its lines the buttons (Continue, New world, Load
+world, Settings, Quit), another with a welcome in the middle and your favourite person on a screen at the right; a great disc of steel
+stands half out of the picture behind them, the game's bloom set in it as an eye. A button opens its page **alone, centred** in the menu's stage (`#menu .menu-stage`,
 a one-cell grid over the whole screen): Create a new world, Saved worlds, Settings, and the progress of a world being made
 or loaded (Continue, Play, Create world). Each page is sized to the screen it is on (at most the stage, less a margin; the
 New World form and the save list scroll inside it, the sketch of the land shrinks on a short screen, and below 980 px the
 New World side column folds under the form), so no page runs off the edge whatever the window.
 
 `Menu.go(mode)` plays the change in the game's own style: the buttons are swept off to the left one after another (the
-one pressed flares green and follows the page in), a ring of brass light, a bloom of green and a puff of pollen and petals
-burst from it (`_burst`), the room darkens round the middle, the great emblem rolls out of its corner, turning as it goes,
-to stand larger behind the page, and the page swings up into place, its rivets driven home one by one and a gleam running
-round its brass frame (`.menu-page.entering`). **Back** - beside Defaults above Create world on the New World page, in the
+one pressed flares and follows the page in), a line of light across the screen and a scatter of sparks
+burst from it (`_burst`), the room darkens round the middle, the great disc rolls out of its corner, turning as it goes,
+to stand larger behind the page, and the page comes up on its screen (`.menu-page.entering`). **Back** - beside Defaults above Create world on the New World page, in the
 footer of Saved worlds and of Settings (its close button too), and on the progress page once its job has failed or is
 gone (the server restarted), or while the server has not answered for ten seconds (it keeps waiting: a world that
 comes still starts the game) - or

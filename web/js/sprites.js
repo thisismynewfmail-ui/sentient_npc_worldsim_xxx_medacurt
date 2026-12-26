@@ -1,6 +1,10 @@
-// Procedural item icons (16x16 pixel art scaled up), isometric block icons and clothing icons.
+// Pictures of things. For the interface (itemIcon, clothIcon): the photograph of a thing's own model where it has one - weapons,
+// ammunition, furnishings, androids and their parts, machines -, a cube of a block's own faces, and for all the rest the drawings
+// of itemart.js, sharp at any size. For the world (itemCanvas: what lies on the ground or is held in the hand): the 16 x 16
+// pixel pictures below, which itemmesh.js stands up in blocks.
 import { rng, hexToRgb, shade, mix, clamp } from './util.js';
 import { textureCanvas } from './textures.js';
+import { itemArt, garmentArt, artUrl } from './itemart.js';
 
 // pictures of the arsenal are drawn from its 3D models: whoever has those hands them in here (itemmesh.js). A page without the
 // 3D library - the panels on their own - shows the plain sprites
@@ -429,17 +433,14 @@ export function itemIcon(inst) {
   if (KIT && d && d.sprite && d.sprite.t === 'block' && !own(d.sprite.b) && KIT.has(d.sprite.b)) { try { return kitUrl(d.sprite.b, inst.v | 0); } catch (e) { console.warn('picture of', k, e.message); } }
   const key = 'i:' + k + ':' + (inst.col || '') + ':' + (inst.hue ?? '');
   if (cache.has(key)) return cache.get(key);
-  let canvas;
-  if (!d) canvas = drawSprite({ t: 'lump', c: ['#ff00ff'] });
-  else if (d.sprite && d.sprite.t === 'block') canvas = blockIcon(d.sprite.b);
+  let url;
+  if (d && d.sprite && d.sprite.t === 'block') url = blockIcon(d.sprite.b).toDataURL();
   else {
-    const sp = d.sprite || { t: 'lump', c: ['#888888'] };
-    if (k === 'flower_item' && (inst.col || inst.hue !== undefined)) {
-      const c = inst.col || hsvHex((inst.hue % 64) / 64);
-      canvas = drawSprite({ t: 'flower', c: [c] });
-    } else canvas = drawSprite(sp);
+    let sp = d ? d.sprite || { t: 'lump', c: ['#888888'] } : { t: 'lump', c: ['#ff00ff'] };
+    if (k === 'flower_item' && (inst.col || inst.hue !== undefined)) sp = { t: 'flower', c: [inst.col || hsvHex((inst.hue % 64) / 64)] };
+    const art = itemArt(sp.t, sp.c, k);
+    url = art ? artUrl(art) : drawSprite(sp).toDataURL();
   }
-  const url = canvas.toDataURL();
   cache.set(key, url);
   return url;
 }
@@ -503,8 +504,15 @@ export function blockIcon(bid) {
 }
 
 // --------------------------------------------------------------------------- clothing
+const clothKey = (inst) => inst.k + ':' + inst.col + ':' + inst.col2 + ':' + inst.q + ':' + inst.pat;
 export function clothIcon(inst) {
-  const key = 'c:' + inst.k + ':' + inst.col + ':' + inst.col2 + ':' + inst.q + ':' + inst.pat;
+  const key = 'c:' + clothKey(inst) + ':' + (inst.q > 1 ? inst.seed : '');
+  if (!cache.has(key)) cache.set(key, artUrl(garmentArt(inst, REG && REG.clothes[inst.k.split(':')[1]])));
+  return cache.get(key);
+}
+// ... and as it lies on the ground: the small picture
+function clothSprite(inst) {
+  const key = 'cs:' + clothKey(inst);
   if (cache.has(key)) return cache.get(key);
   const tmpl = REG && REG.clothes[inst.k.split(':')[1]];
   const icon = tmpl ? tmpl.icon : 'shirt';
@@ -608,7 +616,7 @@ export function itemCanvas(inst) {
   const w = inst.w && inst.w.st ? inst.w : (k.startsWith('wpn_') && DEMO.get(k)) || ammoSpec(k);
   if (w) { try { const c = weaponIconCanvas(w); if (c) return c; } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
-  if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
+  if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothSprite(inst); return img; }
   if (d && d.sprite && d.sprite.t === 'block') { if (KIT && !own(d.sprite.b) && KIT.has(d.sprite.b)) { try { return KIT.picture(d.sprite.b, inst.v | 0); } catch (e) { /* the cube below */ } } return blockIcon(d.sprite.b); }
   return drawSprite(k === 'flower_item' && (inst.col || inst.hue !== undefined) ? { t: 'flower', c: [inst.col || hsvHex((inst.hue % 64) / 64)] } : (d ? d.sprite : { t: 'lump', c: ['#888'] }));
 }

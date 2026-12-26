@@ -7,12 +7,12 @@
 //   AndroidWindow   all of it.  The server sends its state again whenever something in it changes: only what changed is drawn anew,
 //                   so a word half typed stays, and a part half dragged
 import { h, clear, clamp, panel, titleCase, fmtMoney } from '../util.js';
-import { icon } from '../icons.js';
+import { icon, slotIcon } from '../icons.js';
 import { itemIcon } from '../sprites.js';
 import { Portrait } from '../portrait.js';
 
 export const Q_NAME = ['Broken', 'Wrecked', 'Failing', 'Worn', 'Good', 'Pristine'];
-export const Q_COL = ['#8c8478', '#ff5a48', '#ff8f3e', '#ffd257', '#a9e27c', '#7ff2d2'];
+export const Q_COL = ['#7d8092', '#ff4a62', '#ff9a3c', '#ffd257', '#7fe86a', '#01febd'];
 export const SLOT_NAME = { head: 'head', torso: 'torso', l_arm: 'left arm', r_arm: 'right arm', l_leg: 'left leg', r_leg: 'right leg' };
 const LIMBS = ['l_arm', 'r_arm', 'l_leg', 'r_leg'];
 const WEAR = ['hat', 'face', 'jacket', 'inner_top', 'outer_top', 'inner_bottom', 'outer_bottom', 'feet_inner', 'feet_outer'];
@@ -22,7 +22,7 @@ const pct = (v) => Math.round(clamp(v || 0) * 100);
 export // she, or it: every nandroid and every fembot is a she (st.she: sentient/androids/pronoun.py, where the words in brackets are explained)
 const HERS = { it: 'she', im: 'her', its: 'her', self: 'herself', "it's": "she's", "it'll": "she'll", they: 'she', them: 'her', their: 'her', "they're": "she's", have: 'has', are: 'is' }, ITS = { im: 'it', self: 'itself' };
 export const she = (st, t) => t.replace(/\[([A-Za-z]+(?:'[a-z]+)?)\]/g, (m, w) => { const k = w.toLowerCase(); if (!(k in HERS)) return m; const r = st && st.she ? HERS[k] : ITS[k] || k; return w[0] === w[0].toUpperCase() ? r[0].toUpperCase() + r.slice(1) : r; });
-const FEEL_COL = (v) => (v < -0.45 ? '#ff5a48' : v < -0.2 ? '#ff8f3e' : v < -0.06 ? '#e8c65a' : v < 0.1 ? '#8c8478' : v < 0.35 ? '#a9e27c' : '#7ff2d2');
+const FEEL_COL = (v) => (v < -0.45 ? '#ff4a62' : v < -0.2 ? '#ff9a3c' : v < -0.06 ? '#ffd257' : v < 0.1 ? '#7d9a92' : v < 0.35 ? '#7fe86a' : '#01febd');
 const feelDot = (v, word, why) => h('i', { class: 'fdot', title: titleCase(word || '') + (why ? ': ' + why : ''), style: { background: FEEL_COL(v), boxShadow: '0 0 6px ' + FEEL_COL(v) + '99' } });
 
 export const pips = (q) => h('span', { class: 'aq', title: Q_NAME[q] + ' (' + q + ' of 5)' }, [1, 2, 3, 4, 5].map((i) => h('i', { style: i <= q ? { background: Q_COL[q], boxShadow: '0 0 5px ' + Q_COL[q] + '88' } : null })));
@@ -118,7 +118,7 @@ export function partCard(it, box) {
   if (p && p.why) box.appendChild(h('div', { class: 'tt-line', style: { fontStyle: 'italic' } }, '“' + p.why.charAt(0).toUpperCase() + p.why.slice(1) + '.”'));
   if (it.k === 'android_head' && !p) box.appendChild(h('div', { class: 'tt-line' }, it.dark ? 'The eyes are dark.' : (/^[nf]\./.test(it.look || '') ? 'She' : 'It') + ' is looking at you.'));
   if (a.s && a.s !== 'head') box.appendChild(h('div', { class: 'tt-line muted' }, q <= 0 ? 'Broken: an Android Factory has to mend it before it holds.' : 'Loses a quality every time it comes off somebody.'));
-  if (it.value !== undefined) box.appendChild(h('div', { class: 'tt-line', style: { color: '#f1d38e' } }, 'Value ' + fmtMoney(it.value)));
+  if (it.value !== undefined) box.appendChild(h('div', { class: 'tt-line tt-val' }, 'Value ' + fmtMoney(it.value)));
 }
 
 // ======================================================================================= the window
@@ -128,9 +128,9 @@ const ic = (k) => icon(k);
 export class AndroidWindow {
   constructor(game, st) {
     this.game = game; this.kind = 'android'; this.id = st.id; this.st = st; this.sig = {}; this.pending = []; this.tab = (st.jobs || []).length ? 'work' : 'things'; this.asking = null;
-    this.el = panel(st.name, { cls: 'and-win', style: { width: '1080px' }, icon: 'chat' });
+    this.el = panel(st.name, { cls: 'and-win', style: { width: '1160px' }, icon: 'android' });
     // ---- who it is, live
-    this.canvas = h('canvas', { width: 210, height: 300, class: 'npc-live and-live' });
+    this.canvas = h('canvas', { width: 214, height: 300, class: 'npc-live and-live' });
     this.portrait = new Portrait(this.canvas, { mode: 'full', fov: 26 });
     this.bars = h('div', { class: 'and-bars' }); this.chip = h('div', { class: 'and-chip' }); this.who = h('div', { class: 'and-who' }); this.keeps = h('div', { class: 'and-keeps' });
     // ---- the body
@@ -218,10 +218,10 @@ export class AndroidWindow {
 
   _bars(st) {
     const b = clear(this.bars), bar = (l, v, c, t) => b.appendChild(h('div', { class: 'meter', title: t || '' }, h('span', { class: 'ml' }, l), h('div', { class: 'mb' }, h('div', { style: { left: 0, width: pct(v) + '%', background: c } })), h('span', { class: 'mv' }, pct(v))));
-    bar('Charge', st.charge, st.charge < 0.2 ? '#ff5a48' : '#ffc64a', st.wired ? 'On a line' : she(st, 'What is left in [its] cell')); bar('Coolant', st.coolant, '#62d3e6', st.leak ? she(st, '[It] is leaking') : ''); bar('Shell', st.health, '#a9e27c', she(st, 'The state of all of [im]'));
-    if (st.heat > 0.15) bar('Heat', st.heat, '#ff7a3c', 'Too much and the lattice shuts itself down'); if (st.glitch > 0.04) bar('Misfire', st.glitch, '#d58bff', 'Current in the lattice: joints that jump, words that repeat');
-    bar('Governor', st.gov, '#c9a160', she(st, 'How hard it is for [im] to refuse whoever owns [im]'));
-    if (st.left) { bar(she(st, '[Self]'), st.left[0], '#9a86d8', titleCase(st.left[1]) + she(st, '. How much of [im] there still is. Some machines run on that. Out of them, in company, with [its] own memories poured back, it returns - slower than it went.')); b.appendChild(h('div', { class: 'and-left' }, titleCase(st.left[1]))); }
+    bar('Charge', st.charge, st.charge < 0.2 ? '#ff4a62' : '#ffb84a', st.wired ? 'On a line' : she(st, 'What is left in [its] cell')); bar('Coolant', st.coolant, '#2fc4ff', st.leak ? she(st, '[It] is leaking') : ''); bar('Shell', st.health, '#04d4a0', she(st, 'The state of all of [im]'));
+    if (st.heat > 0.15) bar('Heat', st.heat, '#ff6a2a', 'Too much and the lattice shuts itself down'); if (st.glitch > 0.04) bar('Misfire', st.glitch, '#d58bff', 'Current in the lattice: joints that jump, words that repeat');
+    bar('Governor', st.gov, '#7d92b8', she(st, 'How hard it is for [im] to refuse whoever owns [im]'));
+    if (st.left) { bar(she(st, '[Self]'), st.left[0], '#a98cff', titleCase(st.left[1]) + she(st, '. How much of [im] there still is. Some machines run on that. Out of them, in company, with [its] own memories poured back, it returns - slower than it went.')); b.appendChild(h('div', { class: 'and-left' }, titleCase(st.left[1]))); }
   }
 
   // what a machine is worked by besides buttons: six screws, each with a left and a right; eight keys
@@ -253,7 +253,7 @@ export class AndroidWindow {
   _mood(st) {
     const r = st.rel || {}, tag = (l, v, c) => h('span', { class: 'tag ' + c }, l + ' ' + Math.round(v * 100));
     clear(this.mood).append(...(st.emotions || []).filter((e) => e[1] > 0.06).slice(0, 4).map(([k, v]) => tag(k, v, ['fear', 'anger', 'sadness', 'shame', 'anxiety', 'disgust', 'grief'].includes(k) ? 'bad' : ['joy', 'contentment', 'affection', 'gratitude', 'pride', 'hope'].includes(k) ? 'good' : '')),
-      h('span', { class: 'and-rel' }, 'likes you ', h('b', { style: { color: (r.like || 0) >= 0 ? '#8fe07a' : '#ff8a74' } }, Math.round((r.like || 0) * 100)), ' · trusts you ', h('b', {}, Math.round((r.trust || 0) * 100)), (r.fear || 0) > 0.05 ? [' · fears you ', h('b', { style: { color: '#ff8a74' } }, Math.round(r.fear * 100))] : null));
+      h('span', { class: 'and-rel' }, 'likes you ', h('b', { style: { color: (r.like || 0) >= 0 ? '#6dffb0' : '#ff8090' } }, Math.round((r.like || 0) * 100)), ' · trusts you ', h('b', {}, Math.round((r.trust || 0) * 100)), (r.fear || 0) > 0.05 ? [' · fears you ', h('b', { style: { color: '#ff8090' } }, Math.round(r.fear * 100))] : null));
     if (st.thought && !st.dark && this.game.settings.gameplay.show_thoughts !== false) this.mood.appendChild(h('div', { class: 'and-th' }, '“' + st.thought + '”'));
   }
 
@@ -289,7 +289,7 @@ export class AndroidWindow {
     for (const a of by.main) b.appendChild(btn(a, a[0] === 'pickup' || a[0] === 'putdown' ? 'primary' : ''));
     for (const [k, w] of by.take) b.appendChild(btn([k, sure ? she(st, 'Take [im] anyway') : w], 'danger' + (sure ? ' armed' : '')));
     for (const a of by.use) b.appendChild(btn(a, 'on small', 'gear'));
-    for (const a of by.tend) b.appendChild(btn(a, 'small', { 'tend:power_cell': 'power', 'tend:coolant': 'water', 'tend:shell_polish': 'star', 'tend:governor_shunt': 'unlock' }[a[0]] || 'heal'));
+    for (const a of by.tend) b.appendChild(btn(a, 'small', { 'tend:power_cell': 'cell', 'tend:coolant': 'water', 'tend:shell_polish': 'star', 'tend:governor_shunt': 'unlock' }[a[0]] || 'heal'));
     for (const a of by.plain) b.appendChild(btn(a, 'small' + (a[0] === 'power' ? ' danger' : '')));
     for (const [k, w] of st.gp || []) b.appendChild(h('button', { class: 'btn small danger', onclick: () => this.game.link.send({ t: 'npc_action', id: this.id, a: k }) }, ic('weapon'), w));
     if (!st.thing && !st.carried) b.appendChild(h('button', { class: 'btn small', onclick: () => this.game.link.send({ t: 'npc_inspect', id: this.id }) }, ic('inspect'), 'Inspect'));
@@ -315,7 +315,7 @@ export class AndroidWindow {
     if (B) {
       const how = { stolen: 'Taken from ' + B.from, found: 'Found in ' + B.from, bought: 'Bought', made: 'Made to order', won: 'Talked into leaving ' + B.from }[B.how] || 'Yours';
       b.appendChild(h('div', { class: 'and-bond' }, h('h3', {}, 'Yours'), h('div', {}, how + ', ' + (B.days < 1 ? 'today' : B.days + ' day' + (B.days === 1 ? '' : 's') + ' ago') + '.'),
-        h('div', { class: 'meter', title: she(st, 'How raw being taken still is. A charge, a polish, a repair, a word of thanks and work [it] can be proud of all help. Time does, a little.') }, h('span', { class: 'ml' }, titleCase(B.word)), h('div', { class: 'mb' }, h('div', { style: { left: 0, width: pct(B.sore) + '%', background: '#d0604a' } })), h('span', { class: 'mv' }, pct(B.sore))),
+        h('div', { class: 'meter', title: she(st, 'How raw being taken still is. A charge, a polish, a repair, a word of thanks and work [it] can be proud of all help. Time does, a little.') }, h('span', { class: 'ml' }, titleCase(B.word)), h('div', { class: 'mb' }, h('div', { style: { left: 0, width: pct(B.sore) + '%', background: '#e0234c' } })), h('span', { class: 'mv' }, pct(B.sore))),
         h('div', { class: 'muted' }, she(st, '[It] will not run from you, whether [it] likes it or not.'))));
     }
   }
@@ -323,24 +323,25 @@ export class AndroidWindow {
   // what is in it, what is on it, what you have
   _things(st, inv) {
     const g = this.game, ui = g.ui, b = clear(this.low);
-    const its = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(6, 46px)' } }), L = (st.inv && st.inv.slots) || [];
-    for (let i = 0; i < Math.min(st.room || 0, L.length || 24); i++) its.appendChild(ui.slot('n:' + st.id + ':' + i, L[i] || null));
-    const wear = WEAR.filter((s) => st.wears || s === 'hat' || s === 'face').map((s) => ui.slot('p:' + st.id + ':' + s, (st.outfit || {})[s] || null, { hint: WEAR_HINT[s] }));
+    const L = (st.inv && st.inv.slots) || [], room = Math.min(st.room || 0, L.length || 24), across = clamp(room, 1, 6), its = h('div', { class: 'slots', style: { gridTemplateColumns: `repeat(${across}, 46px)` } });
+    for (let i = 0; i < room; i++) its.appendChild(ui.slot('n:' + st.id + ':' + i, L[i] || null));
+    while (its.children.length % across || !its.children.length) its.appendChild(h('div', { class: 'slot locked empty-slot' }));
+    const wear = WEAR.filter((s) => st.wears || s === 'hat' || s === 'face').map((s) => ui.slot('p:' + st.id + ':' + s, (st.outfit || {})[s] || null, { hint: WEAR_HINT[s], sil: slotIcon(s) }));
     const mine = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)' } });
     for (let i = 9; i < 36; i++) mine.appendChild(ui.slot('i:' + i, (inv.slots || [])[i] || null));
     const hot = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)', marginTop: '6px' } });
     for (let i = 0; i < 9; i++) hot.appendChild(ui.slot('i:' + i, (inv.slots || [])[i] || null, { cls: 'hot' }));
     b.append(h('div', {}, h('h3', {}, st.room > 2 ? she(st, 'What [it] carries') : 'Behind the jaw'), its), h('div', {}, h('h3', {}, she(st, st.wears ? 'What [it] wears' : 'On [its] head')), h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(3, 46px)' } }, wear)),
-      h('div', {}, h('h3', {}, 'Your pack'), mine, hot, h('div', { class: 'muted', style: { fontSize: '11px', marginTop: '4px' } }, she(st, 'Shift-click dresses [im], fits a part, or gives [im] something to carry.'))));
+      h('div', {}, h('h3', {}, 'Your pack'), mine, hot, h('div', { class: 'note-s', style: { marginTop: '5px' } }, she(st, 'Shift-click dresses [im], fits a part, or gives [im] something to carry.'))));
   }
 
   _story(st) {
     const b = clear(this.low);
-    b.append(h('div', { class: 'and-story' }, h('h3', {}, 'What is known'), h('p', {}, st.story || st.blurb), h('p', { class: 'muted' }, 'The brochure: “' + st.blurb + '”'),
+    b.append(...[h('div', { class: 'and-story' }, h('h3', {}, 'What is known'), h('p', {}, st.story || st.blurb), h('p', { class: 'muted' }, 'The brochure: “' + st.blurb + '”'),
       (st.traits || []).length ? h('div', {}, h('span', { class: 'muted' }, she(st, '[It] came out of the mould unlike the others: ')), st.traits.map((t) => h('span', { class: 'tag' }, t))) : null,
       h('div', { class: 'muted' }, 'Worth ' + fmtMoney(st.value || 0) + she(st, ' as [it] stands.'))),
     // (the others: whom it knows, how that is, and how they were when it saw them last - kin.py)
     (st.kin || []).length ? h('div', { class: 'and-kin' }, h('h3', {}, she(st, 'Others [it] knows')), st.kin.map(([nm, id, how, what, days, due]) => h('div', { class: 'li2' }, h('b', {}, nm), h('span', { class: 'tag' + (/friend|dear/.test(how) ? ' good' : /abide|wary/.test(how) ? ' bad' : '') }, how), h('span', { class: 'muted' }, `${what}, ${days < 1 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'}${due ? ' – ' + due : ''}`)))) : null,
-    h('div', { class: 'and-hist' }, h('h3', {}, she(st, 'What has been done to [im]')), (st.hist || []).length ? st.hist.slice().reverse().map((t) => h('div', { class: 'li2' }, t.charAt(0).toUpperCase() + t.slice(1) + '.')) : h('div', { class: 'muted' }, 'Nothing yet.')));
+    h('div', { class: 'and-hist' }, h('h3', {}, she(st, 'What has been done to [im]')), (st.hist || []).length ? st.hist.slice().reverse().map((t) => h('div', { class: 'li2' }, t.charAt(0).toUpperCase() + t.slice(1) + '.')) : h('div', { class: 'muted' }, 'Nothing yet.'))].filter(Boolean));
   }
 }
