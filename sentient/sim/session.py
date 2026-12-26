@@ -437,6 +437,7 @@ class Session:
         """An autosave from now on: a journey is over (arrived), or you asked for it ("Save world" in the pause menu)."""
         if self.saving is not None:
             self.save_next = bool(asked or self.save_next)       # (what is being written down was so a moment ago: once more, then)
+            self.save_asked = bool(asked or self.save_asked)     # (... and the rest of it no slower than that)
             return
         self.last_save = time.time()
         self.save_asked = bool(asked)
