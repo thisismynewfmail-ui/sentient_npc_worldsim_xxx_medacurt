@@ -900,12 +900,12 @@ export class UI {
     const key = (text || '') + '|' + (sub || '') + '|' + (cls || '');
     if (key !== this._targetKey) {
       this._targetKey = key;
-      clear(this.targetEl);
-      this.targetEl.className = text ? 'on ' + (cls || '') : '';
       if (text) {
+        clear(this.targetEl);
+        this.targetEl.className = 'on ' + (cls || '');
         this.targetEl.appendChild(h('div', {}, text));
         if (sub) this.targetEl.appendChild(h('div', { class: 'sub' }, sub));
-      }
+      } else this.targetEl.classList.remove('on');       // (its words fade out with it)
     }
     if (this.crosshair.className !== (cls || '')) this.crosshair.className = cls || '';
   }
