@@ -163,7 +163,7 @@ export class SettingsWindow {
     el.appendChild(this.row('Strong language (18+)', this.check('gameplay.strong_language'),
       'Once the 18+ notice is accepted: rougher words and rawer distress from people in a Display Stand\'s field and those who see them (sexual content included)'));
     el.appendChild(this.row('Difficulty', this.select('gameplay.difficulty', [['easy', 'Easy'], ['normal', 'Normal'], ['hard', 'Hard']])));
-    el.appendChild(this.row('Autosave', this.select('gameplay.autosave_minutes', [[0, 'Off'], [2, 'Every 2 min'], [5, 'Every 5 min'], [10, 'Every 10 min']])));
+    el.appendChild(this.row('Autosave', this.select('gameplay.autosave_minutes', [[0, 'Off'], [2, 'Every 2 min'], [5, 'Every 5 min'], [10, 'Every 10 min']]), 'And whenever a fast travel is over'));
   }
 
   appearance(el) {
@@ -192,8 +192,12 @@ export class SettingsWindow {
     el.appendChild(this.row('Thoughts per minute', this.text('llm.true_rate', { num: true, width: '120px', placeholder: '20' }), 'True LLM Mode: how often the model may be asked, all people together. Your own conversations always come first'));
     el.appendChild(this.row('People who think', this.text('llm.true_people', { num: true, width: '120px', placeholder: '10' }), 'True LLM Mode: how many of those nearest to you think with the model; the rest live by the ordinary brain'));
     el.appendChild(this.row('Weigh decisions', this.check('llm.weigh'), 'In every mode: when two things pull at somebody about equally hard, the model says what each is worth to them'));
-    el.appendChild(this.row('Endpoint', this.text('llm.endpoint', { placeholder: 'http://10.0.0.125:5080/v1' }), 'Default http://10.0.0.125:5080/v1'));
-    el.appendChild(this.row('API key', this.text('llm.api_key', { type: 'password', placeholder: '(none)' })));
+    if (this._get('llm.api_key') === '(kept on the host)') {      // (played from another machine: app.py KEY_KEPT)
+      el.appendChild(this.row('Endpoint and key', h('span', { class: 'muted' }, this._get('llm.endpoint')), 'The key is kept on the machine that runs the game; both are changed there'));
+    } else {
+      el.appendChild(this.row('Endpoint', this.text('llm.endpoint', { placeholder: 'http://10.0.0.125:5080/v1' }), 'Default http://10.0.0.125:5080/v1'));
+      el.appendChild(this.row('API key', this.text('llm.api_key', { type: 'password', placeholder: '(none)' })));
+    }
     el.appendChild(this.row('Model', this.text('llm.model', { placeholder: '(server default)' })));
     el.appendChild(this.row('Context size', this.text('llm.context', { num: true, width: '120px' }), 'Tokens the conversation may use'));
     el.appendChild(this.row('Max reply tokens', this.text('llm.max_tokens', { num: true, width: '120px' })));

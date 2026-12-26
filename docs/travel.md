@@ -104,6 +104,7 @@ second `travel` is refused; positions sent by the browser are ignored). `transit
    away from is taken (`_walk_away`: the flood fill of the shut-in check - no pits in front of a door, no closed yards,
    no roofs). The party, the person on the chain and the pets are set down beside the player (`_place_companions`), and
    the browser gets `correct`, `travel` (`arrive`, with the summary), `hud` (the new clock, sky and season) and `inv`.
+   Then the world is saved, while the game goes on (`Session.arrived`; not where autosave is switched off).
    (Whatever sets the player down elsewhere at one stroke calls `Session.jumped`: positions the browser sent before it heard of the
    jump are dropped when they arrive, for up to four seconds.)
 

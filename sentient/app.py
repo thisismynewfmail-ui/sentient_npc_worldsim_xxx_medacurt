@@ -81,6 +81,7 @@ class App:
         from .ai.llm import LLMClient
         self.llm = LLMClient(self)
         self.menu_npc = None
+        self.lan = []            # the addresses other devices on the network open the game by (main.py --listen)
         self.shutdown_event = threading.Event()
         self.unload_lock = threading.Lock()
 
@@ -211,6 +212,7 @@ class App:
                 return
             errors.flush()                    # how often a repeating error happened since its last line
             self.session = None               # nothing new reaches the old world from here on
+            self.broadcast({"t": "unloaded"})             # (whoever else has it open goes back to the menu)
             t0 = time.time()
             try:
                 s.stop()
@@ -243,6 +245,36 @@ class App:
             return True
         return False
 
+    # ------------------------------------------------------------------ guests: browsers on other machines (main.py --listen)
+    # They play and set things as anyone does, but for two: the language model's key stays on this machine - they neither read it nor,
+    # while there is one, send it somewhere else -, and leaving from there does not end the game here, nor for whoever else has it open.
+    KEY_KEPT = "(kept on the host)"
+
+    def guest_sees(self, path, obj):
+        """What a guest is answered."""
+        if path == "state":
+            return dict(obj, guest=True)
+        if path.startswith("settings") and isinstance(obj, dict) and (obj.get("llm") or {}).get("api_key"):
+            return dict(obj, llm=dict(obj["llm"], api_key=self.KEY_KEPT))
+        return obj
+
+    def guest_post(self, path, body):
+        """What a guest asks for, less what is not theirs to change or to end."""
+        sess = self.session
+        if path == "shutdown" or (path == "quit" and sess is not None and len(sess.browsers()) > 1):
+            if sess is not None:                                      # (saved; who else has it open goes on - session.py _m_wheel_left)
+                sess.save()
+            return 200, {"ok": True, "left": True}, "json"
+        kept = {k: self.settings["llm"].get(k) for k in ("api_key", "endpoint")} if self.settings["llm"].get("api_key") else None
+        if kept and path == "settings" and isinstance(body, dict) and isinstance(body.get("llm"), dict):
+            body = dict(body, llm=dict(body["llm"], **kept))
+        code, obj, ctype = self.http_post(path, body)
+        if kept and path == "settings/reset":
+            self.settings["llm"].update(kept)
+            self.save_settings()
+            obj = self.settings
+        return code, self.guest_sees(path, obj), ctype
+
     # ------------------------------------------------------------------ http
     def http_get(self, path, q):
         if path == "state":
@@ -251,7 +283,7 @@ class App:
             sess = self.session
             return 200, {"title": GAME_TITLE, "version": VERSION, "session": sess is not None,
                          "world": sess.meta["name"] if sess else None, "job": job,
-                         "last_world": self.profile.get("last_world")}, "json"
+                         "last_world": self.profile.get("last_world"), "lan": self.lan}, "json"
         if path == "saves":
             return 200, {"saves": self.list_saves()}, "json"
         if path == "settings":
@@ -320,6 +352,9 @@ class App:
         if path == "save":
             if not self.session:
                 return 404, {"error": "no world"}, "json"
+            if body.get("soft"):                          # (while the game goes on, a part of it a step: the word that it is done comes as a notice)
+                self.session.inbox.put((None, {"t": "save_soon"}))
+                return 200, {"ok": True, "soft": True}, "json"
             n = self.session.save()
             return 200, {"ok": True, "chunks": n}, "json"
         if path == "quit":

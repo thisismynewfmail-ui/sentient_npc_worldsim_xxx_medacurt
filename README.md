@@ -22,7 +22,15 @@ buildhere/SentientWorldSim.exe` packs the current game into the existing exe's l
 python main.py
 ```
 
-Options: `--port 8765`, `--no-browser`, `--data <folder>`, `--host 127.0.0.1`.
+Options: `--port 8765`, `--no-browser`, `--data <folder>`, `--host 127.0.0.1`, `--listen`.
+
+**On your network:** nobody but this machine reaches the game - unless you start it with `--listen` (`python main.py --listen`,
+or `SentientWorldSim.exe --listen`). Then it is shared with the local network on the same port: the console and the start menu
+say at which address (`http://192.168.x.y:8765/`), and any device on the network - a laptop, a tablet - opens it in its browser.
+Let Python (or the exe) through the firewall for private networks when Windows asks. There is one player in a world, so one
+browser plays at a time, the last one to come in; the others look on through your eyes and take over with one key. Whoever is on
+your network can open it, so share it with networks you trust: from another device everything can be played and set but the
+language model's endpoint and key once a key is set (they stay on this machine), and *Quit* there only leaves, saving the world.
 
 **For adults (18+).** The people in the world live, feel and remember, and it contains violence, injury and death;
 captivity and restraint; and psychological distress. It is for adults, and adult content - including sexual content - is part of it.
@@ -68,7 +76,8 @@ hygiene, bladder - with its name and figure, a bar under them and arrows while i
 strips for whatever you are going through (pain, bleeding, out of breath, drunk, soaked, a drawn weapon...). In the middle
 the hotbar; bottom right the **kit**: your journal, the people with you, your pack, and what is in your hand - how many, how
 sound, the rounds left and a RELOAD key. At the top the compass with your heading, the day wheel with the time and date,
-and the weather; under them a line says what you are looking at, while four corner marks stand round it. Top right **a plan of
+and the weather; under them a line says what you are looking at, while four corner marks stand round it - round people and whatever you
+can use; a plain block has a thin black outline instead. Top right **a plan of
 the ground about you** (its walls at the height you stand at; people only once you have seen them), your town and your
 standing, and what people call you. Top left the **notices** of what happens in the world; what is said near you runs up over
 your vitals. In **creative mode** the needs fold away into the monitor;
@@ -160,7 +169,7 @@ weather and the seasons turn, the explorers walk on, crops grow; you get hungry,
 from your pack. Your party comes with you (anyone told to wait stays), and so does someone on your collar chain. You
 can't set off with something dangerous close by, a guard after you, while swimming, falling, bleeding or shut in. While
 the map is open, every party of explorers away from home moves on it, live - hover one to see who they are and where
-they are going.
+they are going. When you have arrived the world is saved.
 
 In **creative mode** the map shows everything - every town (the hidden peoples' too) and every site of the lost age -
 and every place on it is a destination: click any town, visited or not, any site, any party of explorers (you arrive

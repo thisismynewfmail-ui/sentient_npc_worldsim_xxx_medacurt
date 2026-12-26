@@ -338,7 +338,18 @@ export class UI {
   }
 
   // ------------------------------------------------------------------ windows
-  isOpen() { return this.windows.length > 0 || !this.chatIn.classList.contains('hidden'); }
+  isOpen() { return this.windows.length > 0 || !!this.game.watching || !this.chatIn.classList.contains('hidden'); }
+
+  // the world is played in another browser just now (game.js _wheel): a plate that says so, with the key that takes the controls
+  watchBar(on) {
+    if (this.watchEl) { this.watchEl.remove(); this.watchEl = null; }
+    if (!on) return;
+    const g = this.game;
+    this.watchEl = h('div', { id: 'watchbar' }, icon('overseer'), h('div', { class: 'wb-t' }, h('b', {}, 'Looking on'), h('span', {}, 'This world is being played in another browser.')),
+      h('button', { class: 'btn primary', title: 'Play here; the other browser looks on', onclick: () => g.takeOver() }, icon('hand'), 'Take over'),
+      h('button', { class: 'btn', title: 'Back to the menu; the world goes on', onclick: () => g.quitToMenu() }, icon('door'), 'Leave'));
+    this.root.appendChild(this.watchEl);
+  }
 
   // the HUD makes room for a window: with one in the middle only the bars along the lower edge stay (and can be pressed);
   // beside one docked at the right, all but what stands there. The notices keep their place at the top left and come up
@@ -536,14 +547,14 @@ export class UI {
     if (inv.outfit) this.updatePortrait(false);
   }
 
-  // the capsule canister (creative mode): people caught with J, the last one caught set down first
+  // the capsule canister: people caught with J, the last one caught set down first. Creative mode's own: out of it the rack is put
+  // away, whoever is in it (they are there again with the next F4)
   updateCanister(list, creative, sel) {
     list = list || [];
     sel = sel === undefined || sel === null ? list.length - 1 : sel;
     this.setCreative(creative);
     this.creativeEl.classList.toggle('hidden', !creative);
-    this.canister.classList.toggle('hidden', !creative && !list.length);
-    this.canister.classList.toggle('dim', !creative);
+    this.canister.classList.toggle('hidden', !creative);
     const key = list.map((c) => c.id).join(',') + '|' + (creative ? 1 : 0) + '|' + sel;
     if (this._canKey && this._canKey.split('|')[0] === key.split('|')[0] && this._canKey.split('|')[1] === key.split('|')[1]) {
       // only the selection moved: re-highlight without redrawing the portraits
@@ -573,9 +584,8 @@ export class UI {
     for (let i = list.length; i < 6; i++) this.canSlots.appendChild(h('div', { class: 'can-slot empty' }, h('div', { class: 'can-glass' })));
     const keys = (this.game.settings.controls.keys || {});
     const kn = (a, d) => keyName(((keys[a] || [])[0]) || d);
-    this.canHint.textContent = !creative ? kn('creative', 'F4') + ' for creative mode to use them'
-      : (list.length ? kn('capsule_prev', 'PageUp') + ' / ' + kn('capsule_next', 'PageDown') + ': choose. ' + kn('capsule', 'KeyJ') + ': set the chosen one down where you look, put them in a Display Stand\'s field, or catch someone'
-        : kn('capsule', 'KeyJ') + ': look at someone to catch them');
+    this.canHint.textContent = list.length ? kn('capsule_prev', 'PageUp') + ' / ' + kn('capsule_next', 'PageDown') + ': choose. ' + kn('capsule', 'KeyJ') + ': set the chosen one down where you look, put them in a Display Stand\'s field, or catch someone'
+        : kn('capsule', 'KeyJ') + ': look at someone to catch them';
   }
 
   // F4: creative mode on or off - the vitals panel folds away behind the monitor (or comes out of it), the bars draw back
@@ -879,7 +889,7 @@ export class UI {
     window.removeEventListener('resize', this._layout);
     if (this.minimap) { this.minimap.dispose(); this.minimap = null; }
     if (this.root && this.root.style) for (const k of ['--hud-b', '--hs']) this.root.style.removeProperty(k);
-    for (const el of [this.hud, this.notes, this.tooltip, this.dragIcon]) if (el && el.parentNode) el.remove();       // (the notices stand on the page itself while a window is open)
+    for (const el of [this.hud, this.notes, this.tooltip, this.dragIcon, this.watchEl]) if (el && el.parentNode) el.remove();       // (the notices stand on the page itself while a window is open)
   }
 
   updateCompass(yaw) {

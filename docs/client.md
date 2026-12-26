@@ -109,10 +109,12 @@ way) with your heading under it, the day wheel (a sky disc that turns with the t
 up by day, the moon and stars by night) with the time, date, season and the world's speed if it is not x1, and the
 weather (its icon by day or night, the temperature, wind). Under it the **message line** (`setTarget`: what you are looking
 at and what a hand does there), while four **corner marks** stand round the thing itself (`setBrackets`, from
-`Game._entBox` / `_blockBox`: ice blue round a person, red round something hostile, not there for what is all round you).
+`Game._entBox` / `_blockBox`: ice blue round a person, red round something hostile, mint round whatever one can use - a door and a
+bed whole, both their cells). A plain block has its thin black outline in the world instead (`Player.outline`): one or the other,
+never both, by one question, `Player._interactive`.
 Top right: **the plan of the ground about you** (`minimap.js`), the town and your standing there on a lit plate, what people
 call you and a bounty; the creative badge ("CREATIVE · FLYING" in flight). The capsule canister stands on the right in
-creative mode.
+creative mode, and only then.
 
 Top left: **the notices** (`#notify`, `notify(kind, text)`), small strips with an icon for each kind: what the world has to
 say - a hound's bite, a find, a gift, news from another town. The same one again is one strip with a count. They have the
@@ -344,13 +346,26 @@ snapshot's `leash` value - the slower you go, and 1.3 m past it you stop); `{t: 
 on or takes it off, `{t: 'collar_tug'}` yanks it (`Chain.tug` sends a wave down the links), and `{t: 'leash'}`
 tells the client whose chain is in hand.
 
+## More than one browser
+
+There is one player, however many browsers have the world open - two tabs, or the devices of a network when it is shared
+(`main.py --listen`). The last one to come in plays. The server tells the others (`{t: 'wheel', on: false}`): they look on
+(`Game.watching`, `Game._wheel`) - no controls, a plate over the hotbar that says so (`UI.watchBar`) - while your eyes go where
+they go in the browser that plays (`{t: 'eyes'}`, `Player.follow`). *Take over* is to join again, which brings the pack and
+everything else up to date with it; whoever is left when the one that plays is gone gets the controls (`left`). A line that drops
+while looking on comes back looking on (`join` with `watch`). When the world is closed, or another one opened, from one browser, the
+others go back to the menu and say why (`{t: 'unloaded'}`). *Leave* there leaves the world as it is. On another machine
+(`/api/state`: `guest`) *Quit* leaves the game running where it runs - and the world open while others have it open -, and the
+settings do not show the language model's key (architecture.md). `tests/test_hud_play.py`, `tests/test_listen.py`.
+
 ## Creative mode and capsules
 
 F4 toggles creative mode (`{t: 'creative'}`): the server holds the player's needs, stamina and health full
 (`Player.hold_full`), the HUD folds the needs away into the monitor (see "The interface"), shows a CREATIVE badge, and the
 capsule canister appears on the right
 (`UI.updateCanister`: up to six glass capsules, each with a still portrait drawn once by the shared portrait
-renderer; the chosen one is highlighted). Page Up / Page Down (`capsule_prev` / `capsule_next`, rebindable)
+renderer; the chosen one is highlighted). Out of creative mode it is put away, whoever is in it - they are there again with the
+next F4. Page Up / Page Down (`capsule_prev` / `capsule_next`, rebindable)
 move the choice (`Game.capSel`); J (shared with the journal; in creative mode it is the capsule key) catches the
 person under the crosshair (`{t: 'capsule', op: 'capture', id}`) or, if nobody is targeted, sets the chosen one
 down at the block face you look at (`op: 'release'` with their `id`, like placing a block). J at an NPC Display Stand

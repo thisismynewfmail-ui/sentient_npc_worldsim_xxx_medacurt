@@ -3,10 +3,13 @@
 Starts the local simulation server (HTTP + WebSocket on 127.0.0.1) and opens
 the game in your browser.  Everything runs on this machine; the only outbound
 connection the game ever makes is to the LLM endpoint configured in Settings.
+Nobody else can reach it - unless it is started with --listen, which shares it
+with the local network, on the same port.
 
     python main.py                 # start and open the browser
     python main.py --port 8765     # choose the port (the next free one is used if taken)
     python main.py --no-browser    # just run the server
+    python main.py --listen        # share it on the local network: other devices open the address it prints
     python main.py --data DIR      # where saves/settings live (default: ./userdata next to the program)
 """
 import argparse
@@ -38,14 +41,41 @@ def default_data_dir(root):
     return os.path.join(root, "userdata")
 
 
+def lan_addresses():
+    """This machine's own addresses on the local network, the one it would use first."""
+    import socket
+    found = []
+    # (a datagram socket "connected" to a far address sends nothing: it only tells which of our own it would go out by)
+    for far in ("192.168.255.254", "10.255.255.254", "172.31.255.254", "198.51.100.1"):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            try:
+                s.connect((far, 9))
+                found.append(s.getsockname()[0])
+            except OSError:
+                pass
+    try:
+        found += socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        pass
+    out = []
+    for ip in found:
+        if ip not in out and not ip.startswith(("127.", "0.")):
+            out.append(ip)
+    # (169.254: what a machine calls itself when no network answers - of use only where there is nothing better)
+    return [ip for ip in out if not ip.startswith("169.254.")] or out
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Sentient World: Rust & Bloom")
     ap.add_argument("--port", type=int, default=8765)
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", default="127.0.0.1", help="the address to serve on (default: this machine only)")
+    ap.add_argument("--listen", nargs="?", const="0.0.0.0", default=None, metavar="ADDRESS",
+                    help="share the game on the local network, on the same port (every address of this machine, or the one given)")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--data", default=None)
     ap.add_argument("--verbose", action="store_true")
     args = ap.parse_args(argv)
+    host = args.listen or args.host
     root = app_root()
     sys.path.insert(0, root)
     from sentient import GAME_TITLE, VERSION
@@ -54,11 +84,22 @@ def main(argv=None):
     data = args.data or default_data_dir(root)
     os.makedirs(data, exist_ok=True)
     app = App(root, data)
-    srv, th, port = serve(app, os.path.join(root, "web"), args.host, args.port, args.verbose)
-    url = "http://%s:%d/" % ("127.0.0.1" if args.host in ("0.0.0.0", "") else args.host, port)
+    srv, th, port = serve(app, os.path.join(root, "web"), host, args.port, args.verbose)
+    everywhere = host in ("0.0.0.0", "")
+    url = "http://%s:%d/" % ("127.0.0.1" if everywhere else host, port)
+    if everywhere:
+        app.lan = ["http://%s:%d/" % (ip, port) for ip in lan_addresses()]
+    elif not host.startswith("127.") and host != "localhost":
+        app.lan = [url]
     print("=" * 64)
     print(" %s  v%s" % (GAME_TITLE, VERSION))
     print(" Running at %s" % url)
+    if app.lan:
+        print(" On your network: %s" % "  or  ".join(app.lan))
+        print("   (open it on any device on the same network; one browser plays at a time, the others watch -")
+        print("   if it can't be reached, let Python through this machine's firewall for private networks)")
+    elif everywhere:
+        print(" On your network: no network found - connect this machine to one and start again")
     print(" Saves and settings: %s" % data)
     print(" Close this window (or press Ctrl+C) to quit. The world is saved automatically.")
     print("=" * 64)

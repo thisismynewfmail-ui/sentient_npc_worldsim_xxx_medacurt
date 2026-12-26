@@ -17,7 +17,7 @@ const PLACE_WAIT = 0.5;      // s a block waits for you to get out of its cell (
 // blocks the server lets you place where you stand (sentient/sim/session.py place_block)
 const NO_BODY_CHECK = new Set(['carpet', 'layer', 'torch', 'sign', 'painting', 'banner', 'door']);
 const INTERACTIVE_SHAPES = new Set(['door', 'gate', 'floodgate', 'bed', 'chest', 'chair', 'pew', 'sofa', 'stool', 'bench', 'toilet', 'bathtub', 'sign', 'gravestone', 'painting']);
-const HANDS_ON = new Set(['hollow_device', 'android', 'plant']);
+const HANDS_ON = new Set(['hollow_device', 'android']);
 const INTERACTIVE_FURN = new Set(['seat', 'storage', 'wardrobe', 'bed', 'bookshelf', 'lectern', 'water_source', 'sink', 'toilet', 'bath', 'keg', 'terminal', 'vendor', 'register', 'training', 'grave', 'art', 'altar']);
 // what in the hand leads someone on a chain: the NPC Collar, and the Hollow's tow tether - which works exactly like it
 // (the server's COLLAR_KEYS)
@@ -116,6 +116,23 @@ export class Player {
 
   setPos(p) { this.pos = [p[0], p[1], p[2]]; this.vel = [0, 0, 0]; this.fallStart = null; }
 
+  // another browser has the controls (game.js _wheel): one looks on through your eyes, which go where they go there
+  follow(m) { this.eyes = m && m.p ? m : null; }
+  _follow(dt) {
+    const m = this.eyes, k = 1 - Math.exp(-dt * 14);
+    if (m && this.ready) {
+      if (Math.hypot(m.p[0] - this.pos[0], m.p[1] - this.pos[1], m.p[2] - this.pos[2]) > 6) this.setPos(m.p);           // (a journey, the waypoint: there at once)
+      else for (let i = 0; i < 3; i++) { const v = (m.p[i] - this.pos[i]) * k; this.pos[i] += v; this.vel[i] = dt > 0 ? v / dt : 0; }
+      let turn = (m.yaw - this.yaw) % (Math.PI * 2);
+      if (turn > Math.PI) turn -= Math.PI * 2; else if (turn < -Math.PI) turn += Math.PI * 2;
+      this.yaw += turn * k; this.pitch += (m.pitch - this.pitch) * k;
+      this.crouch = !!m.crouch;
+    }
+    this.eye = lerp(this.eye, this.crouch ? EYE_CROUCH : EYE, k);
+    this._camera(dt);
+    this._target(false);
+  }
+
   // ------------------------------------------------------------------ per frame
   update(dt) {
     const g = this.game, input = g.input, world = g.world, set = g.settings.controls;
@@ -123,6 +140,7 @@ export class Player {
     // look
     const [mx, my] = input.consumeMouse();
     this._lastLook = [mx, my];
+    if (g.watching) { this._follow(dt); return; }
     if (input.locked && !uiOpen && !g.admin.active) {
       const sens = 0.0022 * (set.sensitivity || 1) * (this.zoomed ? 0.35 : 1);
       this.yaw -= mx * sens;
@@ -349,8 +367,9 @@ export class Player {
     this.targetEnt = ent && (!hit || ent.t < hit.t) ? ent.e : null;
     this.target = this.targetEnt ? null : hit;
     this.ray = { origin, dir };
-    // outline the targeted block
-    if (this.target && playing) {
+    // outline the targeted block - but not what one can use: that has the HUD's corner marks round it (game.js _targetText)
+    this.marked = !!this.target && playing && this._interactive(this.target);
+    if (this.target && playing && !this.marked) {
       const t = this.target;
       const boxes = g.world.shapeBoxes(t.x, t.y, t.z, t.id, t.meta);
       const pts = [];
@@ -718,7 +737,9 @@ export class Player {
     if (b.name === 'statue' || b.name === 'well' || b.name === 'fountain') return true;
     if (b.name === 'display_stand') return true;        // the NPC Display Stand: its settings panel (displaymenu.js)
     if (b.name === 'breeder') return true;              // the Breeder machine: its control panel (breedermenu.js)
-    // a device of the Hollow: its panel (hollow/devpanel.js);  whatever androids are put into, whatever shape it has;  a works' own machines, belts and red buttons (android/plant)
+    // a works' own machines, belts and red buttons (android/plant) - by name: their tag, "plant", is that of whatever grows as well
+    if (String(b.name).startsWith('plant_')) return true;
+    // a device of the Hollow: its panel (hollow/devpanel.js);  whatever androids are put into, whatever shape it has
     return !!b.tags && b.tags.some((k) => HANDS_ON.has(k));
   }
 

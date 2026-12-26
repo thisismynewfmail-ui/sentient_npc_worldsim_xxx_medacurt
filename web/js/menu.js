@@ -56,6 +56,7 @@ export class Menu {
     el.appendChild(this.mid);
     el.appendChild(this.fav);
     el.appendChild(h('div', { class: 'version' }, `${this.boot.title} v${this.boot.version}`));
+    if (this.boot.lan && this.boot.lan.length && !this.boot.guest) el.appendChild(h('div', { class: 'lan', title: 'Open this address in a browser on any device on the same network' }, 'On your network: ', h('b', {}, this.boot.lan.join('   '))));
     el.appendChild(this.stage);
     this._keys(true);
     // (the New World screen's options, fetched now so the page opens at once)
@@ -199,7 +200,7 @@ export class Menu {
       btn('New world', 'Write its history', 'newworld', (e) => this.go('new', { from: e.currentTarget }), last ? '' : 'primary'),
       btn('Load world', N === 1 ? '1 saved' : N + ' saved', 'folder', (e) => this.go('load', { from: e.currentTarget })),
       btn('Settings', 'Configure', 'settings', (e) => this.go('settings', { from: e.currentTarget })),
-      btn('Quit', 'Save & shut down', 'power', () => this.quit(), 'danger'))));
+      btn('Quit', this.boot.guest ? 'Leave' : 'Save & shut down', 'power', () => this.quit(), 'danger'))));
   }
 
   // under the lines: a little welcome (the pages open over it, in the stage)
@@ -583,7 +584,9 @@ export class Menu {
   openSettings() { this.go('settings'); }
 
   async quit() {
-    if (!(await uiConfirm('Save the world and quit the game?', { title: 'Quit', ok: 'Save & quit', okIcon: 'power', danger: true, icon: 'power' }))) return;
+    const away = this.boot.guest;             // (the game runs on another machine: it goes on there)
+    if (!(await uiConfirm(away ? 'Leave the game? The world is saved, and stays open on the machine that runs it.' : 'Save the world and quit the game?',
+      { title: 'Quit', ok: away ? 'Leave' : 'Save & quit', okIcon: 'power', danger: true, icon: 'power' }))) return;
     try { await apiPost('shutdown', {}); } catch (e) { /* the server is going away */ }
     document.body.innerHTML = '<div class="screen center quit-screen"><i class="ri ri-emblem"></i><div class="boot-title">RUST<span class="amp">&amp;</span>BLOOM</div>'
       + '<div class="boot-sub">The world is saved. You can close this window.</div></div>';

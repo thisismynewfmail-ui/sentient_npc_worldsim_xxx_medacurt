@@ -1,4 +1,4 @@
-"""HTTP + WebSocket front end (stdlib ThreadingHTTPServer, bound to localhost)."""
+"""HTTP + WebSocket front end (stdlib ThreadingHTTPServer): on this machine alone, or - main.py --listen - on the local network."""
 import gzip
 import json
 import mimetypes
@@ -67,6 +67,11 @@ class Handler(BaseHTTPRequestHandler):
         except ValueError:
             return {}
 
+    def _guest(self):
+        """Is this browser on another machine (main.py --listen)?  (Not one here that uses this machine's address on the network.)"""
+        ip = self.client_address[0]
+        return not (ip.startswith("127.") or ip in ("::1", "::ffff:127.0.0.1") or ip == self.connection.getsockname()[0])
+
     # -- routing -----------------------------------------------------------
     def do_HEAD(self):
         self.do_GET()
@@ -83,6 +88,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._chunk(q)
             if path.startswith("/api/"):
                 code, obj, ctype = app.http_get(path[5:], q)
+                if self._guest():
+                    obj = app.guest_sees(path[5:], obj)
                 if ctype == "json":
                     return self._json(obj, code)
                 return self._send(code, obj, ctype, gz=ctype.startswith("text") or ctype.startswith("application/json"))
@@ -102,7 +109,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path.startswith("/api/"):
                 body = self._body_json()
-                code, obj, ctype = app.http_post(url.path[5:], body)
+                if self._guest():
+                    code, obj, ctype = app.guest_post(url.path[5:], body)
+                else:
+                    code, obj, ctype = app.http_post(url.path[5:], body)
                 if ctype == "json":
                     return self._json(obj, code)
                 return self._send(code, obj, ctype)

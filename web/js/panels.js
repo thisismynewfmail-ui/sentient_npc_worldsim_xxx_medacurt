@@ -1013,7 +1013,10 @@ export function pauseWindow(game) {
     b('Resume', 'play', () => game.ui.closeAll(), 'primary'),
     b('Settings', 'settings', () => game.openSettings()),
     b('Journal & help', 'journal', () => game.openJournal('help')),
-    b('Save world', 'save', async () => { await apiPost('save', {}); game.ui.notify('system', 'World saved'); }),
+    b('Save world', 'save', () => {          // (as Resume does: back to the game at once; it is saved while that goes on, and a notice says when it is)
+      game.ui.closeAll();
+      apiPost('save', { soft: true }).catch((e) => { console.error(e); game.ui.notify('warn', 'The world could not be saved: ' + e.message); });
+    }),
     b('Save & quit to menu', 'door', () => game.quitToMenu(), 'danger')));
   return { kind: 'pause', el: p };
 }

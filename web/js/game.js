@@ -24,6 +24,8 @@ import { displayMenu } from './displaymenu.js';
 import { BreederMachines } from './breeder.js';
 import { breederMenu } from './breedermenu.js';
 import { matureAck } from './mature.js';
+import { DIRS } from './shapes.js';
+import { uiAlert } from './dialog.js';
 import { Hollow } from './hollow/index.js';
 import { Androids } from './android/index.js';
 import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
@@ -106,6 +108,7 @@ export class Game extends Emitter {
     this._bindActions();
     this._bindMessages();
     await this.link.connect();
+    this.watching = false;                        // another browser has the controls (_wheel)
     this.link.send({ t: 'join', mature: matureAck() });      // (the 18+ notice accepted in this browser: mature.js)
     // after a dropped connection the link reconnects by itself: join the world again
     let first = true;
@@ -113,7 +116,7 @@ export class Game extends Emitter {
     this._offs.push(this.link.on('open', () => {
       if (first) { first = false; return; }
       if (this.running) {
-        this.link.send({ t: 'join', mature: matureAck() });
+        this.link.send({ t: 'join', mature: matureAck(), watch: this.watching || undefined });
         if (this.hollow && this.hollow.rejoin) this.hollow.rejoin();      // (an open device panel asks for itself again)
         this.ui.notify('system', 'Reconnected to the world.');
       }
@@ -262,6 +265,9 @@ export class Game extends Emitter {
     on('npc_app', (m) => this.entities.onApps(m.apps));
     on('npc_look', (m) => this.entities.onLook(m));
     on('player_look', (m) => { this.inv.outfit = m.outfit; });
+    on('wheel', (m) => this._wheel(m));
+    on('eyes', (m) => { this.player.follow(m); if (this.watching && m.h !== undefined && m.h !== this.inv.hotbar) { this.inv.hotbar = m.h; this.ui.updateHotbar(this.inv); } });
+    on('unloaded', () => this._closedElsewhere());
     on('correct', (m) => {
       this.player.setPos(m.pos);
       if (m.respawn) { this.player.dead = false; this.player.setFlying(false); const w = this.ui.find('death'); if (w) this.ui.close(w); }
@@ -619,9 +625,45 @@ export class Game extends Emitter {
     this.link.send({ t: 'hotbar', i });
   }
 
+  // There is one of you, however many browsers have the world open (main.py --listen shares it on the network; two tabs do the same):
+  // the last one to come in plays, the others look on through your eyes (player.js follow) until one of them takes over - which is
+  // to come in again - or the one that plays is gone (session.py _wheel).
+  _wheel(m) {
+    const was = this.watching;
+    this.watching = !m.on;
+    if (this.watching && !was) {
+      if (this.admin.active) this.admin.disable(true);
+      this.ui.closeAll();
+      this.input.unlock();
+      this.input.uiMode = true;
+    } else if (was && !this.watching) {
+      if (m.p) { this.player.setPos(m.p); this.player.yaw = m.yaw; this.player.pitch = m.pitch; }
+      if (m.left) this.takeOver();
+      this.onUIClosed();
+      if (!this._lockedOnce) this.ui.clickToPlay(true);
+    }
+    this.player.follow(this.watching ? m : null);
+    this.ui.watchBar(this.watching);
+  }
+  takeOver() { this.link.send({ t: 'join', mature: matureAck() }); }
+
+  // the world was closed, or another one opened, from another browser
+  async _closedElsewhere() {
+    if (!this.running || this._quitting) return;
+    this._quitting = true;
+    this.stop();
+    try { await this.boot.showMenu(); } catch (e) { console.error(e); }
+    uiAlert('This world was closed from another browser, or with the server. It is saved.', { title: 'World closed', icon: 'save' });
+  }
+
   async quitToMenu() {
     if (this._quitting) return;              // a second click while saving does nothing
     this._quitting = true;
+    if (this.watching) {                     // (somebody else plays: the world goes on without this browser)
+      this.stop();
+      try { await this.boot.showMenu(); } catch (e) { console.error(e); }
+      return;
+    }
     try { this.ui.closeAll(); } catch (e) { console.error(e); }
     const note = h('div', { class: 'saving-note' }, h('i', { class: 'ri ri-seal' }), 'Saving the world...');
     document.body.appendChild(note);
@@ -641,6 +683,7 @@ export class Game extends Emitter {
     const off = this.input.on('action', (a, e) => {
       if (!this.running || this.input.listening) return;
       if (this.travel && this.travel.active && a !== 'screenshot') return;      // on the road (travel.js)
+      if (this.watching && a !== 'screenshot') return;                          // another browser plays
       const open = this.ui.isOpen();
       const top = this.ui.top();
       const toggle = (kind, fn) => { const w = this.ui.find(kind); if (w) { this.ui.close(w); return; } if (!open || (top && top.kind !== 'death')) fn(); };
@@ -720,7 +763,7 @@ export class Game extends Emitter {
     const offEsc = this.input.on('escape', () => {
       if (this.input.escUsed) return;               // (Escape in a text field: it closes that window and nothing else)
       this.input.escUsed = true;
-      if (this.ui.isOpen()) { const w = this.ui.top(); if (w) this.ui.close(w); else this.ui.closeChat(); }
+      if (this.ui.isOpen()) { const w = this.ui.top(); if (w) this.ui.close(w); else if (!this.watching) this.ui.closeChat(); }
     });
     this._offs = [off, offLock, offErr, offEsc];
   }
@@ -976,13 +1019,14 @@ export class Game extends Emitter {
       ui.setBrackets(s.type === 'npc' || s.type === 'creature' ? this._entBox(e) : null, s.hostile ? 'hostile' : 'npc');
       return;
     }
-    // blocks and things on the ground are not labelled under the crosshair - but for the furnishings one can use: what they are for
+    // blocks and things on the ground are not labelled under the crosshair - but for the furnishings one can use: what they are for.
+    // Whatever one can use has the marks round it (player.js marked); a plain block has its thin black outline, never both
     const t = p.target, b = t && t.id && this.reg.blocks[t.id], w = b && b.use && USE_WORDS[b.use];
     const works = b && String(b.name).startsWith('plant_') && this.androids ? this.androids.pointed(b, t) : null;
     if (works) ui.setTarget(works[0], works[1], '');
     else if (w) ui.setTarget(kitName(this.reg, b, t.meta), p.crouch && w[1] ? w[1] : w[0], '');
     else ui.setTarget('', '', '');
-    ui.setBrackets(works || w ? this._blockBox(t) : null, '');
+    ui.setBrackets(t && p.marked ? this._blockBox(t) : null, '');
   }
 
   // where somebody is on the screen: a box round them as they stand - or lie
@@ -996,10 +1040,15 @@ export class Game extends Emitter {
     return this._boxOn(o.x - r, o.y, o.z - r, o.x + r, o.y + up, o.z + r);
   }
 
-  // ... and a block, as large as it is
+  // ... and a block, as large as it is - all of it, where it is one thing in two cells
   _blockBox(t) {
     let b = null;
-    try { const L = this.world.shapeBoxes(t.x, t.y, t.z, t.id, t.meta || 0); for (const q of L) b = b ? [Math.min(b[0], q[0]), Math.min(b[1], q[1]), Math.min(b[2], q[2]), Math.max(b[3], q[3]), Math.max(b[4], q[4]), Math.max(b[5], q[5])] : q.slice(); } catch (err) { b = null; }
+    const add = (dx, dy, dz, id, meta) => { for (const q of this.world.shapeBoxes(t.x + dx, t.y + dy, t.z + dz, id, meta)) { const r = [q[0] + dx, q[1] + dy, q[2] + dz, q[3] + dx, q[4] + dy, q[5] + dz]; b = b ? [0, 1, 2, 3, 4, 5].map((i) => (i < 3 ? Math.min(b[i], r[i]) : Math.max(b[i], r[i]))) : r; } };
+    try {
+      const m = t.meta || 0, D = this.reg.blocks[t.id], d = D.shape === 'door' ? [0, m & 16 ? -1 : 1, 0] : D.shape === 'bed' ? [DIRS[m & 3][0] * (m & 4 ? -1 : 1), 0, DIRS[m & 3][1] * (m & 4 ? -1 : 1)] : null;
+      add(0, 0, 0, t.id, m);
+      if (d) { const id = this.world.get(t.x + d[0], t.y + d[1], t.z + d[2]); if (id === t.id) add(d[0], d[1], d[2], id, this.world.getMeta(t.x + d[0], t.y + d[1], t.z + d[2])); }
+    } catch (err) { b = b || null; }
     if (!b) b = [0, 0, 0, 1, 1, 1];
     return this._boxOn(t.x + b[0], t.y + b[1], t.z + b[2], t.x + b[3], t.y + b[4], t.z + b[5]);
   }

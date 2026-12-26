@@ -35,6 +35,8 @@ class Boot {
       this.reg = reg;
       this.title = state.title || 'Sentient World';
       this.version = state.version || '';
+      this.guest = !!state.guest;             // (the game runs on another machine, which shares it: main.py --listen)
+      this.lan = state.lan || [];             // ... or this one does: the addresses it is opened by elsewhere
       document.title = this.title;
       step(0.35, 'Shaping ' + reg.blocks.length + ' kinds of block');
       setupShapes(reg.blocks);

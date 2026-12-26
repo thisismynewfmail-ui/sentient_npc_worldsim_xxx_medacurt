@@ -33,6 +33,7 @@ from .player import Player
 from .entities import EntityManager
 
 TICK = 0.05
+ASKED_BUDGET = 0.02      # s of each step for a save you asked for (_save_on)
 SPARE = 0.007                    # seconds between two steps in which what the next ones will ask for is looked up ahead of time (Session._spare_time)
 GC_SOON, GC_LATE = 3000, 60000   # objects made since the last collection: seen to between ticks from here on; at once, in the middle of one (Session._gc_spare)
 GC_EVERY = 900.0                 # seconds between two settlings, at a moment when nobody sees it: a word with somebody, asleep, nobody there (Session._settle_now)
@@ -181,12 +182,15 @@ class Session:
         self.last_save = time.time()
         self._gc_t = time.time()      # when everything was last collected (_gc_settle)
         self.saving = None            # an autosave going on (_autosave)
+        self.save_next = None         # another one wanted when that is done, and whether you asked for it (save_soon)
+        self.save_asked = False       # you asked for the one that is going on
         self.subsystems = []          # objects with step(dt) / to_json / etc. registered by later modules
         self.chunk_hooks = []         # callables(chunk) run in the game thread when chunks arrive
         self._chunk_q = queue.Queue()
         self.chat_log = []
         self.lore = None              # the world's lore (world/lore.py; lore.json): set by create_session / load_session
         self.mature_ack = False       # the joining browser acknowledged the 18+ notice (join message; never saved: ai/rating.py)
+        self.onlookers = []           # browsers that look on while another one plays (_wheel)
         self.apply_settings(app.settings)
         self._init_subsystems(fresh)
 
@@ -390,6 +394,7 @@ class Session:
         if self.saving is not None:            # (an autosave half done: this is the whole of it, and later)
             self.saving.close()
             self.saving = None
+        self.save_next, self.save_asked = None, False
         if tr is not None and tr.job is not None:
             tr.finish_now()                    # a save on the road: arrive first, so nothing is saved half-way there
         self._save_head()
@@ -428,18 +433,42 @@ class Session:
             writer.let_go()
         self.last_save = time.time()
 
+    def save_soon(self, asked=False):
+        """An autosave from now on: a journey is over (arrived), or you asked for it ("Save world" in the pause menu)."""
+        if self.saving is not None:
+            self.save_next = bool(asked or self.save_next)       # (what is being written down was so a moment ago: once more, then)
+            return
+        self.last_save = time.time()
+        self.save_asked = bool(asked)
+        self.saving = self._autosave()
+
+    def _m_save_soon(self, conn, msg):
+        self.save_soon(True)
+
+    def arrived(self):
+        """A journey is over (sim/travel.py): the hours it took and the place it led to are kept at once - unless saving by itself is off."""
+        if self.app.settings.get("gameplay", {}).get("autosave_minutes", 5):
+            self.save_soon()
+
     def _save_on(self, all_of_it=False):
-        """The next part of the autosave that is going on."""
+        """The next part of the autosave that is going on - or, where you wait for it, as much of it as fits into a step beside the rest."""
+        until = time.perf_counter() + (ASKED_BUDGET if self.save_asked else 0.0)
         while self.saving is not None:
             try:
                 next(self.saving)
             except StopIteration:
                 self.saving = None
-                self.notify("system", "World saved")
+                if self.save_next is None:
+                    self.notify("system", "World saved")
             except Exception:
                 self.saving = None
                 errors.report("the autosave")
-            if not all_of_it:
+                if self.save_asked:
+                    self.notify("warn", "The world could not be saved (errors.log in the game's folder says why).")
+            if self.saving is None and self.save_next is not None:
+                asked, self.save_next = self.save_next, None
+                self.save_soon(asked)
+            if not all_of_it and time.perf_counter() >= until:
                 break
 
     def _save_history(self):
@@ -672,8 +701,7 @@ class Session:
             self._maintain_chunks(on=True)
         autosave = self.app.settings.get("gameplay", {}).get("autosave_minutes", 5)
         if autosave and self.saving is None and time.time() - self.last_save > autosave * 60:
-            self.last_save = time.time()
-            self.saving = self._autosave()
+            self.save_soon()
             if not TURNS.few(dt):
                 self._save_on(True)
         elif time.time() - self._gc_t > (GC_EVERY if p.sleeping or not self.app.clients else GC_LONG):
@@ -695,6 +723,53 @@ class Session:
     def on_disconnect(self, conn):
         if self.parley.on and self.parley.conn is conn:
             self.inbox.put((None, {"t": "npc_bye"}))        # (the window went with the browser: the world is not left holding its breath)
+        if conn.get("player") is not None:
+            self.inbox.put((None, {"t": "wheel_left"}))
+
+    # ---- several browsers, one of you (main.py --listen; two tabs).  There is one player, however many browsers look at the world: the one
+    # that came in last has the controls (to take them over is to come in again).  The others are told so and see what you see (eyes); where
+    # they think you are counts for nothing (_m_input), or you would be dragged to and fro between them.
+    def browsers(self):
+        """Those that have this world open."""
+        with self.app.lock:
+            return [c for c in self.app.clients if c.get("player") is not None]
+
+    def _wheel(self, conn, watching=False, left=False):
+        """This browser has come in (watching: it was looking on before its line dropped), or is next in line (left)."""
+        here = self.browsers()
+        if not any(c is conn for c in here):
+            return
+        others = [c for c in here if c is not conn]
+        was = conn.get("watch")
+        conn["watch"] = bool(watching) and any(not c.get("watch") for c in others)
+        if not conn["watch"]:
+            for c in others:
+                if not c.get("watch"):
+                    c["watch"] = True
+                    self.send(c, {"t": "wheel", "on": False})
+        if conn["watch"] or was or others:
+            self.send(conn, dict(self._stands(), t="wheel", on=not conn["watch"], left=left))
+        self.onlookers = [c for c in here if c.get("watch")]
+
+    def _stands(self):
+        p = self.player
+        return {"p": [round(v, 3) for v in p.pos], "yaw": round(p.yaw, 3), "pitch": round(p.pitch, 3), "crouch": bool(getattr(p, "crouch", False)), "h": p.hotbar}
+
+    def _eyes(self):
+        """Where you are, which way you look and which of your things you have in the hand, for those who look on."""
+        if self.onlookers:
+            m = dict(self._stands(), t="eyes")
+            for c in self.onlookers:
+                self.send(c, m)
+
+    def _m_wheel_left(self, conn, msg):
+        """A browser has gone: if it was the one at the controls, they are now with the last of those who looked on."""
+        if conn is not None:
+            return
+        here = self.browsers()
+        if here and all(c.get("watch") for c in here):
+            self._wheel(max(here, key=lambda c: c.get("joined", 0)), left=True)
+        self.onlookers = [c for c in self.browsers() if c.get("watch")]
 
     def _m_npc_bye(self, conn, msg):
         """The conversation is over: every window is shut."""
@@ -745,6 +820,7 @@ class Session:
         if self.player.leash:
             self.send(conn, {"t": "leash", "id": self.player.leash, "len": self.npcs.COLLAR_LEN})
         self.send_waypoint(conn)
+        self._wheel(conn, bool(msg.get("watch")))
 
     # ------------------------------------------------------------------ the NPC Collar
     def _m_collar(self, conn, msg):
@@ -867,11 +943,12 @@ class Session:
     def _m_input(self, conn, msg):
         p = self.player
         pos = msg.get("p")
-        if not pos or len(pos) != 3:
+        if not pos or len(pos) != 3 or (conn and conn.get("watch")):
             return
         if p.sleeping or p.sitting:
             p.yaw = float(msg.get("yaw", p.yaw))
             p.pitch = float(msg.get("pitch", p.pitch))
+            self._eyes()
             return
         x, y, z = float(pos[0]), float(pos[1]), float(pos[2])
         if not all(math.isfinite(v) for v in (x, y, z)):
@@ -899,6 +976,7 @@ class Session:
             self._fall_damage(float(msg["fall"]))
         if msg.get("submerged") is not None:
             p.body.wet = max(p.body.wet, 1.0 if msg.get("submerged") else p.body.wet)
+        self._eyes()
 
     def _fall_damage(self, h):
         p = self.player

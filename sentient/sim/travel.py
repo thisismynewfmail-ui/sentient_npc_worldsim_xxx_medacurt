@@ -127,7 +127,7 @@ GROUND_SHAPES = ("cube", "slab", "farmland", "stairs")      # what a person can 
 OFF_STREET = 10.0              # (arrival) standing on the land over a buried street scores this much worse than the street
 COVERED = 5.0                  # (arrival) something built overhead (eaves, an arch, a balcony): this much worse than open sky
 WALK_CHECKS = 8                # (arrival) best candidates checked for a way out on foot
-TRANSIT_OK = ("join", "close", "party_view", "travel", "ping", "map_view", "map_marker", "map_bookmark")
+TRANSIT_OK = ("join", "close", "party_view", "travel", "ping", "map_view", "map_marker", "map_bookmark", "wheel_left")
 NEAR = {"site": 32.0, "exp": 40.0, "marker": 10.0, "hive": 30.0}   # (creative) this close to a place already: you are there
 SIGHT_TOWN = 80.0              # blocks beyond a town's edge from which you see it: it goes on your map (visited or not)
 SIGHT_SITE = 48.0              # blocks from a site of the lost age at which you have come upon it: on your map too
@@ -1241,6 +1241,7 @@ class Travel:
                     break                              # waiting on the workers (chunks, the background): next tick
         except StopIteration:
             self.job = None
+            self.s.arrived()                           # (there: the world is saved)
         except Exception:
             errors.report("fast travel")
             self._abort(job)

@@ -1,7 +1,7 @@
 import socket, base64, os, json, struct, threading, queue, time
 class WSClient:
-    def __init__(self, host, port, path='/ws'):
-        self.sock = socket.create_connection((host, port), timeout=10)
+    def __init__(self, host, port, path='/ws', source=None):
+        self.sock = socket.create_connection((host, port), timeout=10, source_address=(source, 0) if source else None)
         key = base64.b64encode(os.urandom(16)).decode()
         req = ('GET %s HTTP/1.1\r\nHost: %s:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n' % (path, host, port, key))
         self.sock.sendall(req.encode())

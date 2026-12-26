@@ -461,7 +461,9 @@ def restart(data):
         b.send({"t": "hotbar", "i": at})
         pos = api(port, "debug/probe")["player"]
         cell = None
-        for dx, dz in sorted(((x, z) for x in range(-3, 4) for z in range(-3, 4) if abs(x) + abs(z) > 1), key=lambda q: abs(q[0]) + abs(q[1])):
+        # (beside you and not where you stand: a chest is opened from right next to it - interact.py _beside)
+        off = lambda q: max(abs(int(pos[0] // 1) + q[0] + 0.5 - pos[0]) - 0.5, 0.0) ** 2 + max(abs(int(pos[2] // 1) + q[1] + 0.5 - pos[2]) - 0.5, 0.0) ** 2
+        for dx, dz in sorted(((x, z) for x in range(-2, 3) for z in range(-2, 3) if 0.35 ** 2 < off((x, z)) < 1.4 ** 2), key=off):
             for dy in (0, 1, -1):
                 c = [int(pos[0] // 1) + dx, int(pos[1] // 1) + dy, int(pos[2] // 1) + dz]
                 got = api(port, "debug/probe?cells=%d,%d,%d;%d,%d,%d" % (c[0], c[1], c[2], c[0], c[1] - 1, c[2]))["blocks"]

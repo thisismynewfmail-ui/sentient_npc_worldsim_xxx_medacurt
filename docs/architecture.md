@@ -3,7 +3,18 @@
 ## Processes and threads
 
 `main.py` starts `sentient.app.App` and an HTTP + WebSocket server (`sentient/net/server.py`,
-`sentient/net/websocket.py`) on one port; the browser loads `web/index.html` from it.
+`sentient/net/websocket.py`) on one port; the browser loads `web/index.html` from it. It answers this machine alone (127.0.0.1),
+or with `--listen` the local network as well, on the same port: `lan_addresses()` finds the address the others open, the console and
+the start menu show it (`App.lan`). A browser on another machine is a *guest* (`Handler._guest`): it plays and sets things like any
+other, but the language model's key is neither shown to it nor, once there is one, sent to an endpoint it names or wiped out
+(`App.guest_sees`, `guest_post`), and its *Quit* saves the world and leaves the server running - and the world open, if others have it
+open.
+
+There is one player, however many browsers. The last one to join has the controls (`Session._wheel`, `conn["watch"]` for the rest);
+where the others say you are counts for nothing (`_m_input`) - or you would be dragged to and fro between them - and they are sent
+where you are, which way you look and what you have in the hand with every step of the one that plays (`_eyes`). When that one goes, the last of the others has
+the controls (`_m_wheel_left`). Everything else a browser is told goes to all of them as before (`App.broadcast`). The page's side:
+client.md, "More than one browser".
 
 | Thread / process | Code | Job |
 |---|---|---|

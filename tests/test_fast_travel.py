@@ -17,7 +17,7 @@
     restock, the weather and the season move on, the wild animals fold away and every region's populations move on,
     an expedition far away walks on, crops and saplings grow, items on the ground age (and go), the player gets hungry,
     thirsty and tired - and eats from the pack - and so do the party;
-  * a save on the road finishes the journey first;
+  * a save on the road finishes the journey first; and when a journey is over the world is saved by itself (not where that is switched off);
   * the explorers' endpoint lists every party away from home - in the world and far away - and they move.
 
     python tests/test_fast_travel.py [seed]
@@ -287,6 +287,15 @@ def main():
         c0 = s.clock.t
         i0 = len(ws.out)
         n = journey(s, conn, near["id"])
+        # (there, the world is saved by itself: a part of it a step while the game goes on - here all of it now, so that nothing below waits for it)
+        began, i_save = s.saving is not None, len(ws.out)
+        s._save_on(True)
+        from sentient.persist import writer
+        writer.flush()
+        with open(os.path.join(s.dir, "player.json"), encoding="utf-8") as f:
+            kept = json.load(f)["pos"]
+        check(began and s.saving is None and math.dist(kept, p.pos) < 0.01 and any("World saved" in m.get("text", "") for m in after(ws, i_save, "notify")),
+              "the journey over, the world is saved by itself, you where you have arrived (%s)" % [round(v, 1) for v in kept])
         dt = s.clock.t - c0
         check(not s.travel.busy() and 0 < n < 8000 and s.travel.last, "the journey to %s is made (%d ticks)" % (near["name"], n))
         if not s.travel.last:
@@ -363,7 +372,10 @@ def main():
             journey(s, conn, near["id"])
             plan = s.travel.plan(home["id"])
             check(plan["arrival_kind"] == "bed" and "bed" in plan["arrival"], "with your bed in %s, the journey ends there: %r" % (home["name"], plan["arrival"]))
+            app.settings["gameplay"]["autosave_minutes"] = 0
             journey(s, conn, home["id"])
+            check(s.saving is None, "... and not where saving by itself is switched off")
+            app.settings["gameplay"]["autosave_minutes"] = 5
             ok, why = standing_ok(s, p.pos)
             bx, bz = bed["p"][0] + 0.5, bed["p"][2] + 0.5
             ft = bed.get("ft") or bed["p"]
