@@ -95,6 +95,7 @@ class LandMap:
         self._rows = {}
         self._squares = {}
         self._cross = {}
+        self._shores = {}            # (cell, reach) -> the nearest land to a cell in the water, where somebody has looked for it ahead of time (survey)
         self._n8 = tuple((k, dx, dz, dz * self.N + dx, dx != 0 and dz != 0) for k, (dx, dz, _) in enumerate(N8))
         self._k = {(dx, dz): k for k, (dx, dz, _) in enumerate(N8)}
         self._samples = {}
@@ -211,6 +212,8 @@ class LandMap:
         """The nearest land cell (ring by ring), for starts and goals that fall in water."""
         if self.passable(ci):
             return ci
+        if (ci, reach) in self._shores:
+            return self._shores[ci, reach]
         cx, cz = ci % self.N, ci // self.N
         best = None
         for r in range(1, reach + 1):
@@ -369,9 +372,11 @@ class LandMap:
         return min(n, max(0, int(x) // s)), min(n, max(0, int(z) // s))
 
     def survey(self, squares, bridges=False):
+        """squares: (x, z) - or (cell, reach, "shore"): where the nearest land to that cell is."""
         N, out, cross = self.N, {}, {}
         found = self.bridges()
-        for sx, sz in squares:
+        shores = {q[:2]: self.nearest_land(*q[:2]) for q in squares if len(q) == 3}
+        for sx, sz in (q for q in squares if len(q) == 2):
             rows = array("d")
             for cz in range(sz * SQUARE, (sz + 1) * SQUARE):
                 for cx in range(sx * SQUARE, (sx + 1) * SQUARE):
@@ -386,7 +391,7 @@ class LandMap:
                         if e:
                             cross[i] = e
             out[(sx, sz)] = rows.tobytes()
-        return out, cross, found if bridges else None
+        return out, cross, found if bridges else None, shores
 
     def look_over(self, way):
         """What the points of the land are like that one asks about in making a route of a way (RouteSearch.way): {place: what column() says of it}, for learn()."""
@@ -403,7 +408,8 @@ class LandMap:
         self._samples.update(points)
 
     def adopt(self, found):
-        squares, cross, bridges = found
+        squares, cross, bridges, shores = found
+        self._shores.update(shores)
         if self._bridges is None and bridges is not None:
             self._by_river(bridges)
         self._cross.update(cross)                  # (first what is crossed, then that it is known)
@@ -807,13 +813,18 @@ class Survey:
         return tuple((x, z) for x in range(ax, bx + 1) for z in range(az, bz + 1)
                      if _pt_seg((x + 0.5) * s, (z + 0.5) * s, start[0], start[1], goal[0], goal[1]) <= reach)
 
+    def shores(self, start, goal):
+        """Where a way from start to goal begins and ends, as RouteSearch looks for it - for somebody else to look for: over a lake it asks a hundred places."""
+        lm = self._land()
+        return () if lm is None else ((lm.cell_of(*start), 4, "shore"), (lm.cell_of(*goal), 6, "shore"))
+
     def known(self, squares):
         """Have these been looked at?  If not they are next.  (True where there is nobody to look at them.)"""
         if self.off or self.lm is None:
             return True
         have, ok = self.lm._squares, True
         for q in squares:
-            if q not in have:
+            if q not in have if len(q) == 2 else q[:2] not in self.lm._shores:
                 ok = False
                 if q not in self.asked:
                     self.wanted[q] = True

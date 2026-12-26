@@ -82,20 +82,20 @@ def worker_far(what, *args):
 
 
 def worker_survey(squares, bridges):
-    """What the steps between the cells of some squares of the land cost whoever plans a long way (ai/routes.py LandMap.survey)."""
+    """What the steps between the cells of some squares of the land cost whoever plans a long way, and the like (ai/routes.py LandMap.survey)."""
     from ..ai import routes
     from ..core.pools import unhurried
     with unhurried():
         return routes.landmap(_CTX.wm).survey(squares, bridges)
 
 
-def worker_route(start, goal, max_nodes, blocked):
-    """A long way over the land (ai/routes.py plan_elsewhere)."""
+def worker_route(start, goal, max_nodes, blocked, near=0.0):
+    """A long way over the land (ai/routes.py plan_elsewhere), or where a road might go (sim/explorers.py want_road)."""
     from ..ai import routes
     lm = routes.landmap(_CTX.wm)
     lm.blocked = blocked
     try:
-        return routes.plan_route(lm, start, goal, max_nodes=max_nodes)
+        return routes.plan_route(lm, start, goal, max_nodes=max_nodes, near=near)
     finally:
         lm.blocked = {}
         lm.routes.clear()
