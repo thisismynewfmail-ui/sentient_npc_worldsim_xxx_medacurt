@@ -31,6 +31,7 @@ KIND = {"blunt": (0.9, 0.0), "fist": (0.5, 0.0), "fall": (1.0, 0.0), "cut": (0.4
         "pellet": (1.0, 0.7), "kinetic": (1.7, 1.4), "plasma": (1.2, 0.6), "burn": (0.6, 0.1), "shock": (0.12, 0.0), "cryo": (0.5, 0.2),
         "toxin": (0.7, 0.3), "neural": (0.05, 0.0)}
 HARD = ("blunt", "fall", "fist", "chop", "kinetic")       # what breaks porcelain
+_WEIGHT = tuple((s, {"head": 0.35, "torso": 0.3}.get(s, 0.0875)) for s in SLOTS)       # what each part counts for in health()
 
 
 class AndroidBody(Body):
@@ -48,11 +49,14 @@ class AndroidBody(Body):
 
     # ------------------------------------------------------------------ parts
     def part(self, slot):
-        ps = self.ad.get("parts") or {}
-        if slot in ("head", "torso"):
+        ps = self.ad.get("parts")
+        if not ps:
+            return None
+        if slot == "head" or slot == "torso":
             return ps.get(slot)
         t = ps.get("torso")
-        return (t.get("on") or {}).get(slot) if t else None
+        on = t.get("on") if t else None
+        return on.get(slot) if on else None
 
     def _mirror(self):
         """The nineteen places a blow can land on, as full as the part each belongs to (nothing there: 0)."""
@@ -68,11 +72,13 @@ class AndroidBody(Body):
         if not self.alive:
             return 0.0
         tot = w = 0.0
-        for s in SLOTS:
-            p = self.part(s)
-            k = {"head": 0.35, "torso": 0.3}.get(s, 0.0875)
+        ps = self.ad.get("parts") or {}
+        torso = ps.get("torso")
+        on = (torso.get("on") or {}) if torso else {}
+        for s, k in _WEIGHT:
+            p = on.get(s) if k == 0.0875 else ps.get(s)
             if p is None:
-                if s in LIMBS and self.part("torso") is not None and P.takes(self.part("torso"), s):
+                if k == 0.0875 and torso is not None and P.takes(torso, s):
                     w += k                                         # (a limb that should be there and isn't)
                 continue
             w += k
@@ -121,12 +127,15 @@ class AndroidBody(Body):
             return None
         if not P.has_legs(t):
             return "track" if t["q"] > 0 else None
-        n = sum(1 for s in ("l_leg", "r_leg") if (self.part(s) or {}).get("q", 0) > 0)
-        if n == 2:
+        on = t.get("on") or {}
+        l, r = on.get("l_leg"), on.get("r_leg")
+        l, r = bool(l) and l.get("q", 0) > 0, bool(r) and r.get("q", 0) > 0
+        if l and r:
             return "walk"
-        if n == 1:
+        if l or r:
             return "hop"
-        return "crawl" if any((self.part(s) or {}).get("q", 0) > 0 for s in ("l_arm", "r_arm")) else None
+        l, r = on.get("l_arm"), on.get("r_arm")
+        return "crawl" if (l and l.get("q", 0) > 0) or (r and r.get("q", 0) > 0) else None
 
     def dexterity(self):
         d = max([P.dex(self.part(s)) for s in ("l_arm", "r_arm") if self.part(s)] or [0.0])
@@ -273,16 +282,22 @@ class AndroidBody(Body):
         self.heat += (want - self.heat) * min(1.0, gh * 1.5 + dt * 0.002)
         self.temp = 37.0 + self.heat * 45.0
         wet = float(env.get("wet", 0.0) or 0.0)
-        t = self.part("torso")
+        ps = self.ad.get("parts") or {}
+        t, head = ps.get("torso"), ps.get("head")
         if wet > 0.4 and t is not None and t["q"] <= 2:
             self.glitch = clamp(self.glitch + 0.02 * gh * wet * (3 - t["q"]) * 10.0 * 0.1)   # rain through the seams
-        self.glitch = max(0.08 if (self.part("head") or {}).get("q", 5) <= 1 else 0.0, self.glitch - dt * 0.03)
+        self.glitch = max(0.08 if head and head.get("q", 5) <= 1 else 0.0, self.glitch - dt * 0.03)
         self.pain = max(0.0, self.pain - dt * 0.03)
         floor = 0.0
-        for s in SLOTS:
-            p = self.part(s)
-            if p is not None and p["q"] <= 1 and s != "head":
+        if t is not None:
+            if t["q"] <= 1:
                 floor += 0.06                                      # (what is left of a wrecked limb still reports in)
+            on = t.get("on")
+            if on:
+                for s in LIMBS:
+                    p = on.get(s)
+                    if p is not None and p["q"] <= 1:
+                        floor += 0.06
         self.pain = max(self.pain, min(0.3, floor))
         self.hygiene = max(0.0, self.hygiene - 0.004 * gh * (1.0 + ex))
         if self.effects:
@@ -290,7 +305,7 @@ class AndroidBody(Body):
         # awake?
         if self.reboot > 0:
             self.reboot = max(0.0, self.reboot - dt)
-        broken = (self.part("head") or {}).get("q", 0) <= 0          # (nobody home until it is mended - but not nobody)
+        broken = not head or head.get("q", 0) <= 0                    # (nobody home until it is mended - but not nobody)
         dark = off or broken or self.charge <= 0.004 or self.reboot > 0 or self.heat > 0.97
         if self.immortal:
             dark, self.charge = off or broken, max(self.charge, 0.3)

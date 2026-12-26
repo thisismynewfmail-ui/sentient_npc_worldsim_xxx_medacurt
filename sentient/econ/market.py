@@ -873,8 +873,15 @@ class Economy:
             vol = math.sqrt(sum((r - m) ** 2 for r in rs) / len(rs))
         return [ret(1) * 10, ret(3) * 5, ret(6) * 3, ret(12) * 2, vol * 10, c.get("vol", 0.0), c.get("sent", 0.0), self.sentiment]
 
+    trading = None                 # a trading session that is going on (_session)
+
     def market_step(self):
         """One trading session: traders act, prices move, the predictor learns."""
+        for _ in self._session():
+            pass
+
+    def _session(self):
+        """... a company at a time (yield): every trader there is has a view of every one of them."""
         rng = self.rng
         prosperity = {}
         for tid, st in self.s.townreg.state.items():
@@ -916,6 +923,7 @@ class Economy:
             c["earn"] = round(max(0.01, c["earn"] * (1 + (prosperity.get(c["town"], 0.5) - 0.5) * 0.01 + rng.gauss(0, 0.005))), 4)
             # learn: features before the move -> realised return
             self.predictor.learn(feats, [r * 10])
+            yield
         self.sentiment *= 0.95
 
     def dividends(self):
@@ -982,9 +990,16 @@ class Economy:
     def step(self, dt):
         self.timer += dt
         self.market_timer += dt
+        if self.trading is not None and next(self.trading, self) is self:
+            self.trading = None
         if self.market_timer >= 15.0:
             self.market_timer = 0.0
-            self.market_step()
+            if TURNS.few(dt):
+                for _ in self.trading or ():
+                    pass
+                self.trading = self._session()
+            else:
+                self.market_step()
             if self.s.clock.time_of_day < 0.01:
                 self.dividends()
         if self.timer >= 30.0:

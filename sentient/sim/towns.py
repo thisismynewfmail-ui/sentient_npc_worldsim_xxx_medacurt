@@ -733,11 +733,35 @@ class TownRegistry:
             for t in self._round_the_player(250.0):
                 self.planned(t)                    # (the towns one is coming to: their plans are ready before anybody there needs them)
         self.timer += dt
+        few = TURNS.few(dt)
         if self.timer < 5.0:
+            if self.due:                               # (in a large world there are hundreds of them awake: so many a step, not all of them in one)
+                some, self.due = self.due[:self.due_n], self.due[self.due_n:]
+                self._grow(some, self.due_gdt, few)
             return
+        if self.due:
+            self._grow(self.due, self.due_gdt, few)
+            self.due = []
         gdt = self.timer * self.s.clock.scale
         self.timer = 0.0
-        for t in self.s.towns:
+        if few and len(self.s.towns) > 40:
+            self.due, self.due_gdt, self.due_n = list(self.s.towns), gdt, 1 + len(self.s.towns) // 60
+        else:
+            self._grow(self.s.towns, gdt, few)
+        for tid, st in self.state.items():
+            if st.get("clearing"):
+                self._clearings(tid, st)
+        if getattr(self.s.app, "clients", None):              # (where somebody is playing they learn before anybody asks them for a house)
+            p = self.s.player.pos
+            here = self.town_at(p[0], p[2])
+            if here is not None and here["id"] not in self.dormant and not here["destroyed"]:
+                self.schooled(here)
+
+    due, due_gdt, due_n = (), 0.0, 1           # the towns whose turn is still to come, how much time has gone by for them, how many a step
+
+    def _grow(self, towns, gdt, few):
+        """What so much time does for these towns: they get on, learn, and begin to build."""
+        for t in towns:
             if t["destroyed"] or t["id"] in self.dormant:
                 continue
             st = self.state.get(t["id"])
@@ -749,17 +773,9 @@ class TownRegistry:
             if self._gen3(t):
                 self._tech_step(t, st, gdt, pop)
             if not st["projects"] and st["dev"] >= 60 + 25 * st["level"] and self.schooled(t) and self.planned(t):
-                self._maybe_start_project(t, st, not TURNS.few(dt))
+                self._maybe_start_project(t, st, not few)
             for proj in st.get("projects", []):
                 self._unstick_front(proj)
-        for tid, st in self.state.items():
-            if st.get("clearing"):
-                self._clearings(tid, st)
-        if getattr(self.s.app, "clients", None):              # (where somebody is playing they learn before anybody asks them for a house)
-            p = self.s.player.pos
-            here = self.town_at(p[0], p[2])
-            if here is not None and here["id"] not in self.dormant and not here["destroyed"]:
-                self.schooled(here)
 
     # ------------------------------------------------------------------ dormant towns (the largest worlds)
     def is_dormant(self, tid):
@@ -841,12 +857,13 @@ class TownRegistry:
         trickle = getattr(self, "trickle_t", 0.0) + self.wake_t
         self.wake_t = 0.0
         p = self.s.player.pos
-        near = []
+        near, get, px = [], self.s.town_by_id.get, p[0]
+        nearest = trickle >= WAKE_TRICKLE and not self.waking        # (only then are those farther off than WAKE_RADIUS of any interest)
         for tid in self.dormant:
-            t = self.s.town_by_id.get(tid)
-            if t is None:
+            t = get(tid)
+            if t is None or not nearest and not -WAKE_RADIUS < t["x"] - px < WAKE_RADIUS:
                 continue
-            d = math.hypot(t["x"] - p[0], t["z"] - p[2])
+            d = math.hypot(t["x"] - px, t["z"] - p[2])
             near.append((d, tid))
         near.sort()
         for d, tid in near:

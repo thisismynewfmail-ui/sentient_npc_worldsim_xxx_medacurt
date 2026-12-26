@@ -236,7 +236,10 @@ class NPCManager:
         if not q:
             return
         t0 = time.perf_counter()
-        while q and time.perf_counter() - t0 < 0.006:
+        t, p = self.s.town_by_id.get(q[0]), self.s.player
+        # (quickly where the player is standing in its streets, at leisure where it is a place on the map)
+        share = 0.006 if t is None or p is None or math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]) < t.get("r", 40) * 1.3 + 160.0 else 0.0015
+        while q and time.perf_counter() - t0 < share:
             gen = getattr(self, "_pop_gen", None)
             if gen is None:
                 t = self.s.town_by_id.get(q[0])
@@ -359,6 +362,7 @@ class NPCManager:
                 d["loc"] = {"kind": "home", "key": e["key"] if e else None}
                 ids.append((nid, role, d))
                 created.append(d)
+                yield                                   # (somebody at a time: see _populate_step)
             # family ties
             parents = [x for x in ids if x[1] == "parent"]
             kids = [x for x in ids if x[1] == "child"]
@@ -384,13 +388,17 @@ class NPCManager:
                                                                                       "familiarity": 1.0, "fear": 0.0, "respect": 0.5, "kin": kin,
                                                                                       "tags": ["family"], "last": 0.0, "n": 40}
                 kd["family"]["siblings"] = [x[0] for x in kids if x[0] != k_id]
-            yield                                       # (a household at a time: see _populate_step)
+            yield
         # explorers v2: a few of the town's people take up the explorer's calling (see sim/explorers.py)
         if getattr(self.s, "explorers", None) is not None:
             self.s.explorers.enlist_town(t, created)
-        for d in created:
-            self._register(d)
+        yield
+        for k, d in enumerate(created, 1):
             self._write(d)
+            if k % 4 == 0:
+                yield
+        for d in created:                               # (and then all of them are there)
+            self._register(d)
 
     def _scenario_npcs(self, hist):
         """Pre-generated characters with backstories: nobles of the barony, a scheming villain and a traitor, a bank CEO."""
@@ -1241,6 +1249,9 @@ class NPCManager:
         # order rotates so nobody waits behind the same people every tick
         self.path_left = PATH_BUDGET
         self.situ_left = SITU_BUDGET
+        # ... and so are looking about and making up one's mind: a few more a step than fall due on average.  Whoever comes after those has their
+        # turn in the next step, a twentieth of a second later - and keeps it from then on, so they spread out by themselves
+        self.looks, self.thoughts = (4 + len(self.active) // 10, 2 + len(self.active) // 40) if TURNS.few(dt) else (1 << 30, 1 << 30)
         try:
             GP.tick(self, dt, now)              # who has a weapon out, and on whom (ai/gunpoint.py)
         except Exception:
@@ -1356,6 +1367,14 @@ class NPCManager:
         second.  Their second look is this much of a third of a second later, once, and from then on each has a turn of their own."""
         return (hash64(n.id, "moment") % 100) * 0.05 if TURNS.SPREAD else 0.0
 
+    @staticmethod
+    def _at_peace(n):
+        """Nothing goes on in them, or about them, that a fifth of a second makes any difference to: well, sober, warm, and nobody after them."""
+        b = n.body
+        return not (n.combat or b.effects or b.inner or b.unconscious or b.collapsed or b.pain > 0.02 or b.adrenaline > 0.02 or b.nausea > 0.4 or b.toxin > 0
+                    or b.breath < 1.0 or b.blood < b.blood_max or b.consciousness < 1.0 or not 36.0 < b.temp < 38.5 or b.energy < 0.04 or b.dehyd > 0.25 or b.starve > 0.4
+                    or n.d.get("fire") or n.d.get("kd") is not None or n.d.get("paused"))
+
     def _update_npc_inner(self, n, dt, gh, now):
         if not n.alive:
             if n.state != "dead":
@@ -1372,13 +1391,15 @@ class NPCManager:
             return self.s.hollow.devices.update_held(n, dt, gh, now)    # held in a Hollow device (hollow/devices.py)
         if (n.d.get("beam") or (n.d.get("tether") or {}).get("sling")) and getattr(self.s, "hollow", None) is not None:
             return self.s.hollow.carried(n, dt, gh, now)    # lifted in a ship's beam, or slung limp behind a Reaper
-        env = self.s.weather.env_at(n.pos)
-        env["warmth"] = C.outfit_warmth(n.outfit)
-        if getattr(n, "near_fire", False):
-            env["near_fire"] = True
-        if getattr(n, "blanket", False) or n.sleeping:
-            env["blanket"] = True
-        env["exertion"] = 0.75 if n.anim == "run" else (0.3 if n.anim in ("work", "hammer", "chop", "mine", "build", "farm") else 0.08)
+        dt_in = TURNS.inside(n, dt, self.s.tick_n, self._at_peace(n))
+        if dt_in:
+            env = self.s.weather.env_at(n.pos)
+            env["warmth"] = C.outfit_warmth(n.outfit)
+            if getattr(n, "near_fire", False):
+                env["near_fire"] = True
+            if getattr(n, "blanket", False) or n.sleeping:
+                env["blanket"] = True
+            env["exertion"] = 0.75 if n.anim == "run" else (0.3 if n.anim in ("work", "hammer", "chop", "mine", "build", "farm") else 0.08)
         if n.is_god():
             n.body.hunger = n.body.thirst = 0.0
             n.body.energy = max(n.body.energy, 0.5)
@@ -1391,7 +1412,7 @@ class NPCManager:
             # admin: food and water switched off for them - never hungry or thirsty, nothing else touched
             n.body.hunger = n.body.thirst = 0.0
             n.body.dehyd = n.body.starve = 0.0
-        evs = n.body.tick(dt * self.s.clock.scale, env, gh)
+        evs = n.body.tick(dt_in * self.s.clock.scale, env, gh if dt_in == dt else gh * (dt_in / dt)) if dt_in else ()
         if n.d.get("no_food"):
             n.body.hunger = n.body.thirst = 0.0         # held at nothing after the body's tick too
         for e in evs:
@@ -1408,7 +1429,8 @@ class NPCManager:
                 self.s.app.broadcast({"t": "fx", "kind": "vomit", "id": n.id})
             if e == "cough":
                 STRUCK.cough(self, n)
-        n.mind.decay(dt)
+        if dt_in:
+            n.mind.decay(dt_in)
         # ageing (toggle: with ageing off people still grow up to 25, then stop)
         if (self.s.aging or n.age < 25.0) and not n.d.get("android"):
             n.age += dt * self.s.clock.scale / YEAR
@@ -1469,7 +1491,7 @@ class NPCManager:
         if rl is not None and now >= rl:
             self._finish_reload(n)
         # senses
-        if now >= n.next_perceive:
+        if now >= n.next_perceive and (self.looks > 0 or now - n.next_perceive > 0.2):
             n.next_perceive = now + SIT.perceive_mod(n)[2]          # quicker looks while frantic
             if n.moment is None:
                 n.moment = self._moment(n)
@@ -1515,7 +1537,8 @@ class NPCManager:
             if n.anim in ("walk", "run"):
                 n.anim = "idle"
         else:
-            if now >= n.next_think or br.interrupt:
+            if br.interrupt or now >= n.next_think and (self.thoughts > 0 or now - n.next_think > 0.25):
+                self.thoughts -= 1
                 n.next_think = now + self.rng.uniform(1.2, 2.5)
                 br.decide(self, force=bool(br.interrupt))
                 br.interrupt = None
@@ -1532,13 +1555,21 @@ class NPCManager:
             elif not n.sitting and not n.sleeping:
                 n.vel[0] *= 0.5
                 n.vel[2] *= 0.5
-                p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt, h=nav.height_of(n))
-                if og and n.fall_start is not None:
-                    self._landed(n)
-                if not og and nav.is_ladder(self.s.world, int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2]))):
-                    v[1] = max(v[1], -0.9)        # on a ladder or scaffolding people climb down; they don't fall
-                    n.fall_start = None
-                n.pos, n.vel, n.on_ground = p, v, og
+                h = nav.height_of(n)
+                if self._stands_still(n, h, dt):
+                    if n.fall_start is not None:
+                        self._landed(n)
+                    n.pos, n.vel, n.on_ground = list(n.pos), [n.vel[0], 0.0, n.vel[2]], True
+                else:
+                    was, wv = n.pos, n.vel
+                    p, v, og, _ = nav.move_entity(self.s.world, was, wv, dt, h=h)
+                    n.still = self._stood(was, wv, p, v, h) if og else None
+                    if og and n.fall_start is not None:
+                        self._landed(n)
+                    if not og and nav.is_ladder(self.s.world, int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2]))):
+                        v[1] = max(v[1], -0.9)        # on a ladder or scaffolding people climb down; they don't fall
+                        n.fall_start = None
+                    n.pos, n.vel, n.on_ground = p, v, og
         self._track_fall(n)
         n.expression = n.mind.expression()
         face = {"cry": ("crying", 1.0), "despair": ("crying", 1.0), "cheer": ("happy", 1.0), "giddy": ("happy", 0.8),
@@ -1551,7 +1582,13 @@ class NPCManager:
         # ducking when the ceiling is low
         c = (int(math.floor(n.pos[0])), int(math.floor(n.pos[1] + 0.05)), int(math.floor(n.pos[2])))
         s_ = n.pos[1]
-        hr = nav.headroom(self.s.world, c[0], c[1], c[2], s_)
+        ch = self.s.world.chunks.get((c[0] >> 4, c[2] >> 4))
+        over = getattr(n, "over", None)                 # (as it was a step ago, where they have not moved and nothing has changed)
+        if over is not None and ch is not None and over[0] is ch and over[1] == ch.version and over[2] == c and over[3] == s_:
+            hr = over[4]
+        else:
+            hr = nav.headroom(self.s.world, c[0], c[1], c[2], s_)
+            n.over = (ch, ch.version, c, s_, hr) if ch is not None else None
         # (and on hands and knees where there is no room for that either: for as long as they are in there)
         moving = br.current is not None and br.current.mover is not None
         if hr < nav.DUCK_H and hr >= nav.CRAWL_H - 0.05 and not n.sitting and not n.sleeping:
@@ -1571,6 +1608,34 @@ class NPCManager:
                 n.crouch = False
         if n.speech and now - n.speech_t > 6:
             n.speech = None
+
+    # Half of a town stands where it stood a step ago, and nav.move_entity found the same floor under their feet every time, and nothing in their
+    # way.  What it found is good until they move, or a block changes in the chunks it looked at.
+    def _stood(self, was, wv, p, v, h):
+        """... where, how tall, which of its two sideways looks it took, and the chunks as they were - or None: they did move."""
+        if p[0] != was[0] or p[1] != was[1] or p[2] != was[2] or v[0] != wv[0] or v[2] != wv[2] or v[1] != 0.0:
+            return None
+        chunks, w, out = self.s.world.chunks, nav.W_HALF + 1.0, []
+        x0, x1, z0, z1 = (int(math.floor(q)) >> 4 for q in (p[0] - w, p[0] + w, p[2] - w, p[2] + w))
+        for key in {(x0, z0), (x1, z0), (x0, z1), (x1, z1)}:
+            c = chunks.get(key)
+            if c is None:
+                return None
+            out.append((key, c, c.version))
+        return p[0], p[1], p[2], h, wv[0] != 0.0, wv[2] != 0.0, out
+
+    def _stands_still(self, n, h, dt):
+        q = getattr(n, "still", None)
+        if q is None:
+            return False
+        (x, y, z), (vx, vy, vz) = n.pos, n.vel
+        if x != q[0] or y != q[1] or z != q[2] or h != q[3] or vy != 0.0 or x + vx * dt != x or z + vz * dt != z or vx != 0.0 and not q[4] or vz != 0.0 and not q[5]:
+            return False
+        chunks = self.s.world.chunks
+        for key, c, version in q[6]:
+            if c.version != version or chunks.get(key) is not c:
+                return False
+        return True
 
     def _feel_all(self, n, now):
         if n.body.sensations:
@@ -1662,7 +1727,10 @@ class NPCManager:
                 "money_ok": clamp(n.wallet / 200.0)}
 
     # ================================================================== perception
+    looks = thoughts = 1 << 30       # how many may still look about, and think, in this step (step)
+
     def _perceive(self, n, now):
+        self.looks -= 1
         w = self.s.world
         eye = (n.pos[0], n.pos[1] + ANDROIDS.eye_of(n, n.crouch), n.pos[2])
         daylight = self.s.clock.daylight()
@@ -1676,16 +1744,26 @@ class NPCManager:
             HOLLOW.forget_player(self, n)               # (and lets go of whatever it still held about them: hollow/hooks.py)
         # the player
         # (a head on a shelf, in a lamp, on the ground is no figure in the street: it is noticed from close by, not from across it)
-        npos, dist_to = n.pos, math.dist
+        npos, dist_to, nid = n.pos, math.dist, n.id
         targets = [] if hide_p else [(p.id, p.pos, "player", dist_to(p.pos, npos))]
-        reach = SIGHT_NEAR + 6
+        eyes = []                      # whose eyes may be on them: (who, how sure of them, how far off) - _watched
         for o in self.active.values():
             if o is n:
                 continue
-            dd = dist_to(o.pos, npos)
-            if dd > reach or (o.d.get("android") and o.thing and (dd > 13.0 or ANDROIDS.stowed(o))):
+            tpos = o.pos
+            dd = dist_to(tpos, npos)
+            if dd > SIGHT_NEAR + 6:
                 continue
-            targets.append((o.id, o.pos, "npc", dd))
+            od = o.d
+            if dd <= 32:
+                a = od.get("aware")
+                if a:
+                    a = a.get(nid, 0.0)
+                    if not a < 0.15:
+                        eyes.append((o, a, dd))
+            if od.get("android") and (dd > 13.0 or ANDROIDS.stowed(o)) and o.thing:
+                continue
+            targets.append((o.id, tpos, "npc", dd))
         for c in self.s.creatures.near(npos, 64):
             targets.append((c.id, c.pos, "creature", dist_to(c.pos, npos)))
         old_aware = n.d.get("aware") or {}
@@ -1708,7 +1786,7 @@ class NPCManager:
         # what lies off to the side of where they look, or behind them, is told by the angle alone: no line of sight to walk for it (the
         # hair's breadth of slack leaves the very edge of the field to view_check)
         fx, fz, edge = -math.sin(view_yaw), -math.cos(view_yaw), math.cos(math.radians(fov / 2)) - 1e-9
-        ex, ez, fields = eye[0], eye[2], self.displayed
+        ex, ez, fields, lights, floor, hypot = eye[0], eye[2], self.displayed, self.light_cache, math.floor, math.hypot
         for tid, tpos, kind, dd in targets:
             if dd < 2.2 and kind != "creature":
                 sl[tid] = now                     # right beside them: felt and glimpsed, whichever way they face
@@ -1718,12 +1796,17 @@ class NPCManager:
             if dd > far + 6:
                 continue
             tx, tz = tpos[0] - ex, tpos[2] - ez
-            hd = math.hypot(tx, tz)
+            hd = hypot(tx, tz)
             if hd >= 1e-6 and (tx * fx + tz * fz) / hd < edge and not fields:
-                P.light_later(tpos, daylight, self.light_cache)
-                cur = max(0.0, old_aware.get(tid, 0.0) - 0.08)
-                if cur > 0.0:
-                    aware[tid] = round(cur, 3)
+                x, y, z = floor(tpos[0]), floor(tpos[1] + 1), floor(tpos[2])        # (perception.light_later)
+                key = (x >> 1, y >> 1, z >> 1)
+                if key not in lights:
+                    lights[key] = (x, y, z, daylight)
+                cur = old_aware.get(tid)
+                if cur is not None:
+                    cur -= 0.08
+                    if cur > 0.0:
+                        aware[tid] = round(cur, 3)
                 continue
             tl = P.light_at(w, tpos, daylight, self.light_cache)
             k_field = 1.0
@@ -1764,7 +1847,7 @@ class NPCManager:
                     n.look_t = now
             elif kind == "pos" and now - getattr(n, "look_t", now) > 4.0:
                 n.look = None
-        self._watched(n, aware, daylight)
+        self._watched(n, aware, daylight, eyes)
         # bodies and items
         for e in self.s.entities.near(n.pos, 14):
             seen.append({"kind": "item", "id": e.id, "pos": e.pos, "item": e.item, "owner": e.owner, "dist": round(math.dist(e.pos, n.pos), 2)})
@@ -1946,21 +2029,16 @@ class NPCManager:
             self.say(n, self.rng.choice(["What on earth...?", "Let them go!", "What are you doing to them?!", "Someone get the guard!"]
                                         if close or n.stats.get("courage", 0.5) > 0.55 else ["Oh my...", "Is that a chain?", "Dear me..."]))
 
-    def _watched(self, n, aware, daylight):
+    def _watched(self, n, aware, daylight, eyes):
         """How watched n feels (0..1): everyone whose eyes are on them - other people's awareness of n, built up by
         their own sight checks, and the player's view - weighted by distance and by whether n has noticed them
         (seen them, or they are close enough to feel).  Sets n.watched, n.watched_str (outsiders only: not family
-        or a partner) and n.watched_by [(id, weight)]."""
+        or a partner) and n.watched_by [(id, weight)].  eyes: (who, how sure of n they are: 0.15 and more, how far off: 32 at most), as _perceive found
+        them on its way round (most of a town has no eyes for them)."""
         rest = rest_str = 1.0
         by = []
-        nid = n.id
-        for o in self.active.values():
-            a = o.d.get("aware")
-            a = a.get(nid, 0.0) if a else 0.0             # (most of a town has no eyes for them: asked first)
-            if a < 0.15 or o is n or not o.alive or o.sleeping or o.body.unconscious:
-                continue
-            d = math.dist(o.pos, n.pos)
-            if d > 32:
+        for o, a, d in eyes:
+            if not o.alive or o.sleeping or o.body.unconscious:
                 continue
             notice = 1.0 if d < 3.0 else 0.3 + 0.7 * min(1.0, aware.get(o.id, 0.0) / 0.6)
             wt = min(0.95, a * notice * clamp(1.25 - d / 26.0))

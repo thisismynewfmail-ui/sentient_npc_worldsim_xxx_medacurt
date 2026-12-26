@@ -48,7 +48,8 @@ class AndroidNPC(NPC):
     def thing(self):
         """Is it, for the moment, something people step over and carry about?  (Then it has no brain of its own running: it cannot
         do anything about anything.  manager.py keeps it.)"""
-        return bool(self.ad.get("at") or self.ad.get("carried") or self.ad.get("pl")) or self.form() != "whole"
+        ad = self.d["android"]
+        return bool(ad.get("at") or ad.get("carried") or ad.get("pl")) or self.form() != "whole"
 
     def _body_kw(self):
         return {"mass": self.phen.get("weight", 60.0), "height": self.phen.get("height", 1.7), "sex": self.phen.get("sex", "f")}
@@ -73,12 +74,22 @@ class AndroidNPC(NPC):
     def form(self):
         """What there is of them: "head" (that, alone), "bust" (a torso and no way to move it), "whole" (anything that can) - or "cube":
         all of it, in a shape it did not choose (plant/flow.py)."""
-        if self.ad.get("cube"):
+        if self.d["android"].get("cube"):
             return "cube"
-        t = self.part("torso")
+        ps = self.body.ad.get("parts")
+        t = ps.get("torso") if ps else None
         if t is None:
             return "head"
-        return "whole" if self.body.gait() else "bust"
+        # (whole if body.gait() says anything at all - read off the parts themselves: everybody asks this of everybody, hundreds of times a step)
+        if t["c"] in P.NO_LEGS:
+            return "whole" if t["q"] > 0 else "bust"
+        on = t.get("on")
+        if on:
+            for s in LIMBS:
+                p = on.get(s)
+                if p and p.get("q", 0) > 0:
+                    return "whole"
+        return "bust"
 
     def carryable(self):
         """Can it be picked up and carried like a thing?  A head, or a head and torso with no limb left on it - and not

@@ -225,10 +225,16 @@ class AndroidManager:
         return os.path.join(self.s.dir, "androids.json")
 
     def save(self):
-        out = {"v": 1, "fix": [[list(k), v] for k, v in self.fix.items()], "plants": [v for l in self.by_chunk.values() for v in l],
+        writer.write_json(self._file(), self._books())
+
+    def save_steps(self):
+        """... a little at a time (Session._autosave)"""
+        yield from writer.write_json_steps(self._file(), self._books())
+
+    def _books(self):
+        return {"v": 1, "fix": [[list(k), v] for k, v in self.fix.items()], "plants": [v for l in self.by_chunk.values() for v in l],
                "towns": self.towns, "works": self.works.to_json(), "counts": self.counts, "places": self.places.to_json(), "errands": self.errands.to_json(),
                "reclaim": self.plants.to_json()}
-        writer.write_json(self._file(), out)
 
     def restore(self):
         writer.flush()
@@ -1262,14 +1268,16 @@ class AndroidManager:
     def _thing(self, n, dt, gh, now):
         mgr, b = self.mgr, n.body
         loose = not n.ad.get("at") and not n.ad.get("carried") and not n.ad.get("pl")
-        env = getattr(n, "_env", None)
-        if env is None or now >= getattr(n, "_env_t", 0.0):
-            env = n._env = dict(self.s.weather.env_at(n.pos))
-            n._env_t = now + 2.0
-            if n.ad.get("dark") or n.ad.get("carried") == "box":
-                env["wet"] = 0.0
-        env["exertion"] = 0.0
-        for e in b.tick(dt * self.s.clock.scale, env, gh):
+        dt_in = TURNS.inside(n, dt, self.s.tick_n, not (b.effects or b.pain > 0.02 or b.reboot > 0 or b.leak > 0 or b.glitch > 0.3 or b.heat > 0.8 or b.charge < 0.02))
+        if dt_in:
+            env = getattr(n, "_env", None)
+            if env is None or now >= getattr(n, "_env_t", 0.0):
+                env = n._env = dict(self.s.weather.env_at(n.pos))
+                n._env_t = now + 2.0
+                if n.ad.get("dark") or n.ad.get("carried") == "box":
+                    env["wet"] = 0.0
+            env["exertion"] = 0.0
+        for e in b.tick(dt_in * self.s.clock.scale, env, gh if dt_in == dt else gh * (dt_in / dt)) if dt_in else ():
             if e == "faint":
                 if b.charge <= 0.01:
                     AP.say(mgr, n, "dark", force=True)
@@ -1279,7 +1287,8 @@ class AndroidManager:
                 AP.say(mgr, n, "wake", force=True)
                 self.menu.came_back(n, now)
                 self._item_show(n)
-        n.mind.decay(dt)
+        if dt_in:
+            n.mind.decay(dt_in)
         if loose:
             self._roll(n, dt, now)
         n.anim = "head"
@@ -1298,7 +1307,7 @@ class AndroidManager:
                 AP.muse(mgr, n, self.rng, now)
             self._warn_low(n, now)
         blind = n.ad.get("dark") or n.ad.get("carried") == "box" or n.tilt[0] > 1.0 or bool(n.ad.get("blind"))
-        if now >= n.next_perceive:
+        if now >= n.next_perceive and (mgr.looks > 0 or now - n.next_perceive > 0.4):
             n.next_perceive = now + 1.0
             if n.moment is None:
                 n.moment = mgr._moment(n)

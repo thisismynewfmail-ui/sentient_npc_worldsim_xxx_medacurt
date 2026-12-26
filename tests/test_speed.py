@@ -237,7 +237,7 @@ def town_life():
     E = types.SimpleNamespace(s=types.SimpleNamespace(townreg=types.SimpleNamespace(state=towns), npcs=types.SimpleNamespace(trader_pool=lambda: folk)), sentiment=0.2, traders={}, rng=random.Random(4),
                               predictor=MLP([8, 10, 1], out="linear", seed=3, lr=0.005),
                               companies=[{"t": "C%d" % i, "town": "t%d" % (i % 4), "price": rng.uniform(0.5, 90), "earn": rng.uniform(0.01, 6), "shares": 1000, "sent": rng.uniform(-1, 1), "vol": 0.1, "hist": [rng.uniform(1, 90) for _ in range(20)]} for i in range(12)])
-    E._features = types.MethodType(MK.Economy._features, E)
+    E._features, E._session = types.MethodType(MK.Economy._features, E), types.MethodType(MK.Economy._session, E)
     F = copy.copy(E)
     F.companies, F.predictor, F.traders, F.rng = copy.deepcopy(E.companies), copy.deepcopy(E.predictor), {}, random.Random(4)
     F._features = types.MethodType(MK.Economy._features, F)

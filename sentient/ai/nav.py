@@ -18,6 +18,7 @@ hazards and other people's private rooms.
 import heapq
 import math
 
+from ..core import turns as TURNS
 from ..world import blocks as B
 from ..world.chunk import H
 
@@ -504,6 +505,7 @@ def is_water(world, x, y, z):
     return world.get(x, y, z) in B.WATERY
 
 
+FRESH = 5                # what working out the ways from a cell for the first time costs, in cells whose ways are known (PathSearch.step)
 _DIRS8 = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142), (-1, -1, 1.4142)]
 _FACE = {(0, -1): 0, (1, 0): 1, (0, 1): 2, (-1, 0): 3}
 LAVA = B.bid("lava")
@@ -738,6 +740,7 @@ class PathSearch:
         worth = {}                               # what each cell is worth to this walker: asked for once a tick (nothing moves meanwhile)
         worth_get = worth.get
         n, done_n, most = 0, self.expanded, self.max_nodes
+        fresh = FRESH - 1 if TURNS.SPREAD else 0           # (a cell nobody has walked yet counts for what it is: several of the others)
         while openh and done_n < most and n < budget:
             f, gc, cur = pop(openh)
             if gc > gcost_get(cur, 1e18) + 1e-9:
@@ -764,6 +767,7 @@ class PathSearch:
                 dirs, ladders, swims = e[2]
             else:
                 safe = _settled(world, x, z)
+                n += fresh
                 m = moves_from(world, x, y, z, s_cur, kind & 1, kind & 2)
                 if safe:
                     if d is None:
@@ -1198,13 +1202,17 @@ def nearest_ground(world, x, z, y_ref=None, radius=6, free=None, depth=40):
                 top = world.surface_y(qx, qz)
                 if top is None or top == 255:
                     continue
-                floor = False
+                floor, roof = False, None
                 for y in range(min(H - 3, top + 1), max(0, top - depth), -1):
                     if floor and (y_ref is None or y < y_ref - 4):
                         break                           # (below the ground there: a cave is no place to come out in)
                     f = world.get(qx, y, qz)
                     if f and B.IS_LIQUID[f]:
                         break                           # (a lake, a river: nothing under it is out in the open)
+                    if roof is not None and y <= roof - 2:
+                        break                           # (something built overhead: nor is anything under that - open_above)
+                    if roof is None and f and _BUILT[f]:
+                        roof = y
                     ok = node_ok(world, qx, y, qz)
                     if ok is None or ok[1] < STAND_H:
                         continue

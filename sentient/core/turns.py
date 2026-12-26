@@ -19,3 +19,21 @@ def start(t):
 def few(dt):
     """Is this one of the game's own small steps, among which work can be shared out?  (Not where hours pass in one go.)"""
     return SPREAD and dt < 0.2
+
+
+def inside(n, dt, tick, calm):
+    """How much time there is to make up for, in this step, of what goes on inside somebody - hunger, warmth, a feeling fading.  0.0: not now.
+    It goes on slowly, and by itself it was the fifth part of all the work there was.  So whoever is well and at peace has one step in four
+    for it, each their own, and the time of all four in it; anybody else (calm false) has every step, as ever."""
+    if not few(dt):
+        return dt
+    owed = getattr(n, "owed", 0.0) + dt
+    if calm:
+        turn = getattr(n, "turn", None)
+        if turn is None:
+            turn = n.turn = sum(map(ord, str(n.id))) & 3
+        if (tick + turn) & 3:
+            n.owed = owed
+            return 0.0
+    n.owed = 0.0
+    return owed
