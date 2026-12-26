@@ -84,7 +84,8 @@ against the plain one.
   hangs there is put together from parts made one by one beforehand (`cargo.js partsOf`).
 - **And so are its machines, its belts and the lamps in its hall** (`plant/view.js Station.part`, `Edge.part`, `Lines.more`; `plant/hall.js _hang`). Every shape of a machine is a
   function of its own: put off (`plant/rig.js _later`) and made when it is its turn. Nobody sees a machine before all of it is there. What a shape draws from chance is therefore
-  drawn before it, not in it. The lamps of a hall that are hung again are hung on the side, and those that are there burn until then. Machines and what lies on the belts take turns.
+  drawn before it, not in it. The lamps of a hall that are hung again are hung on the side, and those that are there burn until then. Machines and what lies on the belts take turns. It takes
+  as much of a picture as the rest of it leaves, and where pictures are slow to come a third of the time (in the hall itself: half): all of it is there as soon as ever.
 - **Hidden groups are left alone** (`matrices.js Backstage`): thousands of joints of machines nobody can see were worked out every frame. A machine is drawn in one
   piece, so no picture goes through its joints to look for something to draw either (`plant/rig.js _hush`). What does move in there settles its joints as a body does.
 - **The light in the hall of a works** (`plant/hall.js`): its lamps flicker, a dozen times a second. Where the light of each falls is found once (`falls`), and
