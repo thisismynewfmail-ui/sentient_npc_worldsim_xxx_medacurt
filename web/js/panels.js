@@ -619,7 +619,8 @@ export class JournalWindow {
       body.appendChild(h('div', { class: 'fieldbox', style: { marginTop: '6px' } }, 'Everyone in this world lives a full life whether you are near or not. Treat them well and towns open up to you; '
         + 'steal, fight or shame them and word spreads. Sell or donate resources to grow closer to a town. Buy land at a realtor and the town builds you a home.'));
       body.appendChild(h('div', { class: 'fieldbox', style: { marginTop: '4px' } }, 'The monitor at the lower left shows your health, blood and stamina. Its test tube folds the vitals panel away or brings it back, ? opens this page, Map the world map; '
-        + 'under your purse’s light are the three modes: live, the overseer’s view, creative. Every key of it can be pressed while the mouse is free.'));
+        + 'beside your purse are the three modes: live, the overseer’s view, creative. Every key of it can be pressed while the mouse is free. '
+        + 'What happens in the world comes up at the top left (your log in this journal keeps it); what is said near you runs up over the monitor.'));
     }
   }
 }
