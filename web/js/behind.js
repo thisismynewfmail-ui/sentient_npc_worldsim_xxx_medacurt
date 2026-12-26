@@ -125,9 +125,10 @@ export class Behind {
     if (!this.on || W.length > 400) { for (const r of L) { r.n = 0; r.hid = false; } L.length = 0; return; }
     // ---- what is asked of this one
     if (!L.length) return; const e = this.vp.multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse).elements, lead = (this.late + 2) * Math.min(0.2, Math.max(dt, 0.012)); let set = false, hid = 0, asked = 0;
+    // (m, how much more room than they take up: by tenths of a metre, or it would be another one after every picture that took a little longer)
     for (let i = 0; i < L.length; i++) {
       const r = L[i], b = r.b, same = r.age === this.age && this.there(r, x, y, z); if (r.age !== this.age || r.last < this.n - 1 && !same) { r.age = this.age; r.n = 0; r.hid = false; r.k = undefined; } r.last = this.n; if (r.hid) hid++;      // (not asked about for a while: nothing is known)
-      const d = Math.hypot((b[0] + b[3]) / 2 - x, (b[1] + b[4]) / 2 - y, (b[2] + b[5]) / 2 - z), m = 0.15 + lead * (Math.min(this.v, 9) * 0.9 + 1), x0 = b[0] - m, y0 = b[1] - m, z0 = b[2] - m, x1 = b[3] + m, y1 = b[4] + m, z1 = b[5] + m;
+      const d = Math.hypot((b[0] + b[3]) / 2 - x, (b[1] + b[4]) / 2 - y, (b[2] + b[5]) / 2 - z), m = Math.ceil(1.5 + lead * (Math.min(this.v, 9) * 9 + 10)) / 10, x0 = b[0] - m, y0 = b[1] - m, z0 = b[2] - m, x1 = b[3] + m, y1 = b[4] + m, z1 = b[5] + m;
       if (d < NEAR || x > x0 - 0.5 && x < x1 + 0.5 && y > y0 - 0.5 && y < y1 + 0.5 && z > z0 - 0.5 && z < z1 + 0.5) { r.n = 0; r.hid = false; continue; }
       // (only half in the picture: what is outside it nobody has looked at)
       let whole = true; for (let s = 0; s < 8 && whole; s++) { const px = s & 1 ? x1 : x0, py = s & 2 ? y1 : y0, pz = s & 4 ? z1 : z0, w = e[3] * px + e[7] * py + e[11] * pz + e[15], cx = e[0] * px + e[4] * py + e[8] * pz + e[12], cy = e[1] * px + e[5] * py + e[9] * pz + e[13]; if (!(w > 0.1 && cx > -w && cx < w && cy > -w && cy < w)) whole = false; }
