@@ -55,6 +55,50 @@ def dumps(obj):
     return json.dumps(obj, separators=(",", ":"), default=_fallback)
 
 
+def dumps_steps(obj, much=24000):
+    """dumps(obj) a little at a time (yield: here the rest may wait for the next step of the game): the same text, to the letter, some `much` characters of it
+    a step.  Tables and lists are gone through entry by entry, two deep - the chronicle of the largest world is four million characters, the weather
+    over it half a million.  The text is what the generator returns."""
+    since = 0
+    pieces = []
+
+    def entries(x):
+        return list(x.items()) if isinstance(x, dict) else x
+
+    def one(x, k, v):
+        return dumps({k: v})[1:-1] if isinstance(x, dict) else dumps(v)
+    if not isinstance(obj, (dict, list)) or not obj:
+        return dumps(obj)
+    for e in entries(obj):
+        k, v = e if isinstance(obj, dict) else (None, e)
+        if isinstance(v, (dict, list)) and len(v) > 8:
+            inner, name = [], dumps({k: 0})[1:-2] if isinstance(obj, dict) else ""
+            L = entries(v)
+            for i in range(0, len(L), 16):
+                some = L[i:i + 16]
+                text = dumps(dict(some) if isinstance(v, dict) else some)[1:-1]
+                if text:
+                    inner.append(text)
+                since += len(text)
+                if since > much:
+                    since = 0
+                    yield
+            pieces.append(name + ("{%s}" if isinstance(v, dict) else "[%s]") % ",".join(inner))
+        else:
+            text = one(obj, k, v)
+            pieces.append(text)
+            since += len(text)
+            if since > much:
+                since = 0
+                yield
+    return ("{%s}" if isinstance(obj, dict) else "[%s]") % ",".join(pieces)
+
+
+def write_json_steps(path, obj):
+    """write_json, a little at a time."""
+    write_bytes(path, (yield from dumps_steps(obj)))
+
+
 def write_bytes(path, data, sync=False):
     if isinstance(data, str):
         data = data.encode("utf-8")

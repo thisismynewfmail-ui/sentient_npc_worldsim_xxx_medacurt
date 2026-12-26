@@ -81,12 +81,30 @@ def worker_far(what, *args):
         return far(_CTX, what, *args)
 
 
-def worker_survey(z0, z1):
-    """What the steps between the cells of the land in rows z0 .. z1 cost whoever plans a long way (ai/routes.py LandMap.survey)."""
+def worker_survey(squares, bridges):
+    """What the steps between the cells of some squares of the land cost whoever plans a long way (ai/routes.py LandMap.survey)."""
     from ..ai import routes
     from ..core.pools import unhurried
     with unhurried():
-        return routes.landmap(_CTX.wm).survey(z0, z1)
+        return routes.landmap(_CTX.wm).survey(squares, bridges)
+
+
+def worker_route(start, goal, max_nodes, blocked):
+    """A long way over the land (ai/routes.py plan_elsewhere)."""
+    from ..ai import routes
+    lm = routes.landmap(_CTX.wm)
+    lm.blocked = blocked
+    try:
+        return routes.plan_route(lm, start, goal, max_nodes=max_nodes)
+    finally:
+        lm.blocked = {}
+        lm.routes.clear()
+
+
+def worker_trees(cells):
+    """Which giant tree stands in each of these wide cells of the land, if any (ai/landscape.py TreesAhead)."""
+    from . import wild4
+    return {g: wild4.titan_site(_CTX.wm, _CTX.seed, _CTX.towns, *g) for g in cells}
 
 
 def worker_look(way):

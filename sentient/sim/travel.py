@@ -429,7 +429,7 @@ class Travel:
         seen = set(p.discovered) | set(p.visited or [])
         new = []
         for t in s.towns:
-            if t["id"] in seen or not s.town_known(t):
+            if abs(t["x"] - x) >= t["r"] + SIGHT_TOWN or t["id"] in seen or not s.town_known(t):      # (the largest world has over a thousand: most of them out of the question)
                 continue
             if math.hypot(t["x"] - x, t["z"] - z) < t["r"] + SIGHT_TOWN:
                 p.discovered.append(t["id"])
@@ -439,6 +439,8 @@ class Travel:
                     s.notify("discovery", "You can see %s from here, %s: it is on your map now." % (t["name"], _a_town(t)))
         have = set(p.found_sites) | self._known_sites()
         for q in getattr(s.wm, "pois", None) or []:
+            if abs(q["x"] - x) >= SIGHT_SITE:
+                continue
             k = "site:" + str(q.get("id"))
             if k in have or math.hypot(q["x"] - x, q["z"] - z) >= SIGHT_SITE:
                 continue
@@ -821,6 +823,8 @@ class Travel:
         if int(getattr(self.s.wm, "version", 1) or 1) < 2:
             return lm, None                    # (the route planner reads generation-2 maps: an old world is walked as the crow flies)
         try:
+            if math.hypot(goal[0] - start[0], goal[1] - start[1]) > 600.0:
+                R.plan_elsewhere(self.s.world, lm, (start[0], start[1]), (goal[0], goal[1]), 60000)
             return lm, R.plan_route(lm, (start[0], start[1]), (goal[0], goal[1]), max_nodes=60000)
         except Exception:
             errors.report("fast travel")

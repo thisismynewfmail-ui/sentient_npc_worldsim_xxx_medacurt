@@ -146,6 +146,7 @@ class Explorers:
         self._mat_wait = {}          # expedition id -> real time before which it is not tried again (materialize found no ground)
         self._hooked = False
         self.survey = R.Survey(session)      # (the steps between the cells of the land, looked at before anybody plans a way over them)
+        self.trees = L.TreesAhead(session)
         self.ahead = {}              # ways being thought through before they are wanted (_known, _look_ahead)
         self.reading = set()         # parties that would be off already, but for their leader still being bent over the map
 
@@ -253,19 +254,26 @@ class Explorers:
 
     # ================================================================== persistence
     def save(self):
+        for _ in self.save_steps():
+            pass
+
+    def save_steps(self):
+        """... a little at a time (Session._autosave): there may be tens of thousands of trodden cells."""
         if not self.enabled:
             return
         if not self.ready:
             self._late_genesis()
         now = self.s.clock.t
         trail = []
-        for (cx, cz), (s, t) in self.trail.items():
+        for k, ((cx, cz), (s, t)) in enumerate(list(self.trail.items()), 1):
             v = s * 0.5 ** (max(0.0, now - t) / TRAIL_HALF)
             if v >= 0.02:
                 trail.append([cx, cz, round(v, 3), round(now, 1)])
+            if k % 2000 == 0:
+                yield
         d = {"version": 1, "ready": self.ready, "next_id": self.next_id, "guilds": self.guilds, "exps": self.exps,
              "trail": trail, "pending_clear": self.pending_clear, "raids": self.raids, "stats": self.stats}
-        writer.write_json(self.path, d)
+        yield from writer.write_json_steps(self.path, d)
 
     def restore(self):
         writer.flush()
@@ -398,6 +406,7 @@ class Explorers:
         if not self.enabled:
             return
         self.survey.step()
+        self.trees.step()
         if self.ahead:
             self._look_ahead()
         if not self._hooked:
@@ -989,13 +998,13 @@ class Explorers:
         w = self.s.world
         if not TURNS.SPREAD or getattr(w, "pool_kind", None) != "process" or w.pool is None or len(self.ahead) > 40:
             return True
-        self.ahead[key] = {"ask": (start, goal, near, mode), "rs": None, "look": None, "ready": False, "t": time.time()}
+        self.ahead[key] = {"ask": (start, goal, near, mode), "land": self.survey.between(start, goal), "rs": None, "look": None, "ready": False, "t": time.time()}
         return False
 
     def _look_ahead(self):
         """(every step) one of the ways being thought through, a little further"""
         for key, a in self.ahead.items():
-            if a["ready"] or self.survey.busy():
+            if a["ready"] or a["rs"] is None and not self.survey.known(a["land"]):
                 continue
             try:
                 rs = a["rs"]

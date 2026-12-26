@@ -34,7 +34,8 @@ BRIDGE_REACH = 22.0        # how far from where a straight line would cross a ri
 N8 = ((1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, SQ2), (1, -1, SQ2), (-1, 1, SQ2), (-1, -1, SQ2))
 
 LAND, WATERC, SEA = 0, 1, 2
-UNSEEN, NOWAY = -2.0, -1.0      # of a step between two cells: nobody has looked at it yet; it can't be walked
+NOWAY = -1.0               # of a step between two cells: it can't be walked
+SQUARE = 32                # cells to the side of a square of the land as it is looked at ahead of time (LandMap.survey): 512 blocks
 # how much longer a block of each kind of ground takes to cross than open grassland
 FACTOR = {"plains": 1.0, "meadow": 1.0, "savanna": 1.05, "beach": 1.1, "tropical_beach": 1.1, "desert": 1.25, "badlands": 1.3,
           "forest": 1.25, "birch_forest": 1.2, "autumn_forest": 1.25, "cherry_grove": 1.15, "highlands": 1.2, "taiga": 1.35,
@@ -88,9 +89,11 @@ class LandMap:
         self.grid_mode = bool(g) and gc == self.cell and self.g_N == self.N
         self.drawn = int(getattr(wm, "worldgen", 1) or 1) >= 4            # (generation 4: lakes with drawn shores)
         self._info = {}
-        # the step out of every cell to each of the eight round it (N8): what it costs, NOWAY or UNSEEN; and what is crossed on it, where
-        # something is.  Looked at when somebody asks, and ahead of time by the processes that make the land (survey, adopt)
-        self._cost = array("d", [UNSEEN]) * (self.N * self.N * 8)
+        # what each of the eight steps out of a cell costs (N8), NOWAY where there is none; and what is crossed on it, where something is
+        # (cell * 8 + k).  Looked at when somebody asks (steps), and ahead of time, a square of the land at a time, by the processes that make it
+        # (survey, adopt).  Only of the country somebody travels in: the largest world has four million cells
+        self._rows = {}
+        self._squares = {}
         self._cross = {}
         self._n8 = tuple((k, dx, dz, dz * self.N + dx, dx != 0 and dz != 0) for k, (dx, dz, _) in enumerate(N8))
         self._k = {(dx, dz): k for k, (dx, dz, _) in enumerate(N8)}
@@ -156,6 +159,8 @@ class LandMap:
         r = self._info.get(ci)
         if r is None:
             r = self._make_info(ci)
+            if len(self._info) > 300000:
+                self._info.clear()
             self._info[ci] = r
         return r
 
@@ -326,36 +331,62 @@ class LandMap:
     def edge(self, a, b, diag):
         """(cost, crossings) of the step from cell a to neighbouring cell b, or None if it can't be walked."""
         N = self.N
-        i = a * 8 + self._k[b % N - a % N, b // N - a // N]
-        c = self._cost[i]
-        if c == UNSEEN:
-            c = self._look(a, b, i, diag)
-        return None if c < 0.0 else (c, self._cross.get(i, ()))
+        k = self._k[b % N - a % N, b // N - a // N]
+        c = (self._rows.get(a) or self.steps(a))[k]
+        return None if c < 0.0 else (c, self._cross.get(a * 8 + k, ()))
 
-    def _look(self, a, b, i, diag):
-        """What the step from cell a to b costs (NOWAY: it can't be walked), written down as the i-th."""
-        r = self._make_edge(a, b, diag)
-        if r is None:
-            self._cost[i] = NOWAY
-            return NOWAY
-        if r[1]:
-            self._cross[i] = r[1]
-        self._cost[i] = r[0]
-        return r[0]
+    def steps(self, a):
+        """What the eight steps out of a cell cost: as the survey of its square found it, or looked at now."""
+        cx, cz = a % self.N, a // self.N
+        sq = self._squares.get((cx // SQUARE, cz // SQUARE))
+        if sq is not None:
+            i = ((cz % SQUARE) * SQUARE + cx % SQUARE) * 8
+            row = sq[i:i + 8]
+        else:
+            row = self._look(a, cx, cz)
+        if len(self._rows) > 90000:
+            self._rows.clear()
+        self._rows[a] = row
+        return row
 
-    # ---- the whole of it ahead of time: the first who planned a way over country nobody had looked at stood the world still for up to a
-    # second.  Rows z0 .. z1 of the cells, worked out in another process from the same map (survey), and taken over (adopt)
-    def survey(self, z0, z1):
-        N, cost = self.N, self._cost
-        self.bridges()
-        for cz in range(max(0, z0), min(N, z1)):
-            for cx in range(N):
-                a = cz * N + cx
-                for k, dx, dz, off, diag in self._n8:
-                    if 0 <= cx + dx < N and 0 <= cz + dz < N and cost[a * 8 + k] == UNSEEN:
-                        self._look(a, a + off, a * 8 + k, diag)
-        lo, hi = max(0, z0) * N * 8, min(N, z1) * N * 8
-        return lo, cost[lo:hi].tobytes(), {i: c for i, c in self._cross.items() if lo <= i < hi}, self._bridges
+    def _look(self, a, cx, cz):
+        N, row = self.N, []
+        for k, dx, dz, off, diag in self._n8:
+            r = self._make_edge(a, a + off, diag) if 0 <= cx + dx < N and 0 <= cz + dz < N else None
+            if r is None:
+                row.append(NOWAY)
+                continue
+            if r[1]:
+                self._cross[a * 8 + k] = r[1]
+            row.append(r[0])
+        return row
+
+    # ---- ahead of time: the first who planned a way over country nobody had looked at stood the world still for up to a second.  Squares of the
+    # land, worked out in another process from the same map (survey), and taken over (adopt)
+    def square_of(self, x, z):
+        s = SQUARE * self.cell
+        n = (self.N - 1) // SQUARE
+        return min(n, max(0, int(x) // s)), min(n, max(0, int(z) // s))
+
+    def survey(self, squares, bridges=False):
+        N, out, cross = self.N, {}, {}
+        found = self.bridges()
+        for sx, sz in squares:
+            rows = array("d")
+            for cz in range(sz * SQUARE, (sz + 1) * SQUARE):
+                for cx in range(sx * SQUARE, (sx + 1) * SQUARE):
+                    if cx >= N or cz >= N:
+                        rows.extend((NOWAY,) * 8)
+                        continue
+                    a = cz * N + cx
+                    row = self._look(a, cx, cz)
+                    rows.extend(row)
+                    for i in range(a * 8, a * 8 + 8):
+                        e = self._cross.get(i)
+                        if e:
+                            cross[i] = e
+            out[(sx, sz)] = rows.tobytes()
+        return out, cross, found if bridges else None
 
     def look_over(self, way):
         """What the points of the land are like that one asks about in making a route of a way (RouteSearch.way): {place: what column() says of it}, for learn()."""
@@ -372,11 +403,12 @@ class LandMap:
         self._samples.update(points)
 
     def adopt(self, found):
-        lo, cost, cross, bridges = found
-        if self._bridges is None:
+        squares, cross, bridges = found
+        if self._bridges is None and bridges is not None:
             self._by_river(bridges)
         self._cross.update(cross)                  # (first what is crossed, then that it is known)
-        self._cost[lo:lo + len(cost) // 8] = array("d", cost)
+        for sq, rows in squares.items():
+            self._squares[sq] = array("d", rows)
 
     def _make_edge(self, a, b, diag):
         self.stats["edges"] += 1
@@ -532,7 +564,7 @@ class RouteSearch:
         trail, now = self.trail, self.now
         follow = self.trail_mode == "follow"
         blocked = lm.blocked
-        cost, crossed, look, n8 = lm._cost, lm._cross, lm._look, lm._n8
+        rows, crossed, steps, n8 = lm._rows, lm._cross, lm.steps, lm._n8
         far, tread = self.far, self.tread              # (of a cell, for as long as this search runs: how far it still is from there; what the trail makes of a step on to it)
         cell, half = lm.cell, lm.cell // 2
         gx, gz = self.gx, self.gz
@@ -563,17 +595,10 @@ class RouteSearch:
                     self.result = self._route(cur)
                 self.done = True
                 return True
-            inside = 0 < cx < N - 1 and 0 < cz < N - 1
             i0 = cur * 8
-            for k, dx, dz, off, diag in n8:
-                if not inside and not (0 <= cx + dx < N and 0 <= cz + dz < N):
-                    continue
-                c = cost[i0 + k]
+            for (k, _dx, _dz, off, _d), c in zip(n8, rows.get(cur) or steps(cur)):
                 if c < 0.0:
-                    if c == UNSEEN:
-                        c = look(cur, cur + off, i0 + k, diag)
-                    if c < 0.0:
-                        continue
+                    continue
                 nb = cur + off
                 if blocked and nb in blocked and lm.blocked_at(nb, now):
                     c *= 4.0
@@ -746,45 +771,115 @@ def landmap(wm):
 
 
 class Survey:
-    """The whole land looked at ahead of time by the processes that make it, strip after strip while they have little else to do, the
-    country round the player first.  (Whoever plans a way over a strip nobody has looked at yet looks at it then, as ever.)"""
-    ROWS = 8
+    """The land looked at ahead of time by the processes that make it, square after square while they have little else to do: the country round
+    the player, and what lies between a party and where it means to go.  (Whoever plans a way over a square nobody has looked at yet looks at
+    it then, as ever.)"""
+    ROUND = 1000.0            # blocks round the player
+    BESIDE = 330.0            # ... and on either side of the straight way of somebody who means to travel
+    AT_ONCE = 2               # squares given to a process at a time
 
     def __init__(self, session):
         self.s = session
-        self.left = None
+        self.wanted = OrderedDict()           # squares to be looked at: those a way waits for first
+        self.asked = set()                    # ... that have been, or are being
         self.out = []
+        self.at = None
+        self.lm = None
+        self.off = False
+
+    def _land(self):
+        if self.lm is None and not self.off:
+            w = self.s.world
+            if getattr(w, "pool_kind", None) == "process" and w.pool is not None and int(getattr(self.s.wm, "version", 1) or 1) >= 2:
+                self.lm = landmap(self.s.wm)
+            else:
+                self.off = True
+        return self.lm if not self.off else None
+
+    def between(self, start, goal):
+        """The squares a way from start to goal (x, z) will lead over."""
+        lm = self._land()
+        if lm is None:
+            return ()
+        s = SQUARE * lm.cell
+        reach = self.BESIDE + s * 0.71
+        (ax, az), (bx, bz) = lm.square_of(min(start[0], goal[0]) - self.BESIDE, min(start[1], goal[1]) - self.BESIDE), lm.square_of(max(start[0], goal[0]) + self.BESIDE, max(start[1], goal[1]) + self.BESIDE)
+        return tuple((x, z) for x in range(ax, bx + 1) for z in range(az, bz + 1)
+                     if _pt_seg((x + 0.5) * s, (z + 0.5) * s, start[0], start[1], goal[0], goal[1]) <= reach)
+
+    def known(self, squares):
+        """Have these been looked at?  If not they are next.  (True where there is nobody to look at them.)"""
+        if self.off or self.lm is None:
+            return True
+        have, ok = self.lm._squares, True
+        for q in squares:
+            if q not in have:
+                ok = False
+                if q not in self.asked:
+                    self.wanted[q] = True
+                    self.wanted.move_to_end(q, last=False)
+        return ok
 
     def busy(self):
-        return self.left is None or bool(self.left or self.out)
+        return not self.off and (self.lm is None or bool(self.wanted or self.out))
 
     def step(self):
         """(in the game's own thread, every step)"""
-        if self.left is None:
-            w = self.s.world
-            lm = landmap(self.s.wm) if getattr(w, "pool_kind", None) == "process" and int(getattr(self.s.wm, "version", 1) or 1) >= 2 else None
-            z = int(self.s.player.pos[2]) // CELL if self.s.player is not None else 0
-            self.left = sorted(range(0, lm.N, self.ROWS), key=lambda r: -abs(r + self.ROWS // 2 - z)) if lm is not None else []
-        if not self.left and not self.out:
+        lm = self._land()
+        if lm is None:
             return
-        keep = []
-        for f in self.out:
-            if not f.done():
-                keep.append(f)
-                continue
-            try:
-                landmap(self.s.wm).adopt(f.result())
-            except Exception:                       # (the world is closing, or the pool has broken: then it is looked at when somebody asks)
-                self.left = []
-        self.out = keep
+        p = self.s.player
+        if p is not None:
+            at = lm.square_of(p.pos[0], p.pos[2])
+            if at != self.at:
+                self.at = at
+                s = SQUARE * lm.cell
+                (ax, az), (bx, bz) = lm.square_of(p.pos[0] - self.ROUND, p.pos[2] - self.ROUND), lm.square_of(p.pos[0] + self.ROUND, p.pos[2] + self.ROUND)
+                near = sorted((math.hypot((x + 0.5) * s - p.pos[0], (z + 0.5) * s - p.pos[2]), x, z) for x in range(ax, bx + 1) for z in range(az, bz + 1))
+                for d, x, z in near:
+                    if d <= self.ROUND and (x, z) not in self.asked:
+                        self.wanted.setdefault((x, z), True)
+        if self.out:
+            keep = []
+            for f in self.out:
+                if not f.done():
+                    keep.append(f)
+                    continue
+                try:
+                    lm.adopt(f.result())
+                except Exception:                      # (the world is closing, or the pool has broken: then it is looked at when somebody asks)
+                    self.off = True
+            self.out = keep
         w = self.s.world
-        if self.left and len(self.out) < 2 and len(w.pending) < 3 and w.pool is not None:
+        if self.wanted and not self.off and len(self.out) < 2 and len(w.pending) < 3 and w.pool is not None:
             from ..world import gen as G
-            z = self.left.pop()
-            try:
-                self.out.append(w.pool.submit(G.worker_survey, z, z + self.ROWS))
-            except Exception:
-                self.left = []
+            some = []
+            while self.wanted and len(some) < self.AT_ONCE:
+                q = self.wanted.popitem(last=False)[0]
+                if q not in self.asked:
+                    self.asked.add(q)
+                    some.append(q)
+            if some:
+                try:
+                    self.out.append(w.pool.submit(G.worker_survey, some, lm._bridges is None))
+                except Exception:
+                    self.off = True
+
+
+def plan_elsewhere(world, lm, start, goal, max_nodes):
+    """The way from (x, z) start to (x, z) goal worked out by one of the processes that make the land, while whoever asks waits for it: over half a
+    large world it takes seconds, and in the game's own process everything in it went at half its pace for as long.  It is among the ways that are
+    known afterwards (plan_route)."""
+    key = (lm.cell_of(*start), lm.cell_of(*goal), None, lm.version, 0)
+    if key in lm.routes or getattr(world, "pool_kind", None) != "process" or world.pool is None:
+        return
+    from ..world import gen as G
+    try:
+        r = world.pool.submit(G.worker_route, start, goal, max_nodes, dict(lm.blocked)).result(60)
+    except Exception:                                  # (the world is closing, or the pool has broken: it is worked out here then)
+        return
+    if r is not None:
+        lm.routes[key] = r
 
 
 def plan_route(lm, start, goal, max_nodes=9000, near=0.0, trail=None, trail_mode=None, now=0.0, allow_partial=True):

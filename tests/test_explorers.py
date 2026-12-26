@@ -371,10 +371,14 @@ def main():
             time.sleep(0.02)
         blank = R.LandMap(s.wm)
         blank.bridges()
-        rows = range(0, blank.N, max(1, blank.N // 6))
-        same = all(blank.edge(a_, b_, d_) == lm_.edge(a_, b_, d_) for cz_ in rows for cx_ in range(1, blank.N - 1) for k_, dx_, dz_, o_, d_ in blank._n8 if 0 <= cz_ + dz_ < blank.N
-                   for a_, b_ in ((cz_ * blank.N + cx_, cz_ * blank.N + cx_ + o_),))
-        check(same and R.UNSEEN not in lm_._cost[8 * blank.N + 8:16 * blank.N - 8], "the land was surveyed by the processes that make it, and is what one finds oneself")
+        n_ = R.SQUARE
+        some = sorted(lm_._squares)[::max(1, len(lm_._squares) // 6)]
+        same = all(blank.edge(a_, a_ + o_, d_) == lm_.edge(a_, a_ + o_, d_) for sx_, sz_ in some for q_ in range(0, n_ * n_, 7) for cx_, cz_ in ((sx_ * n_ + q_ % n_, sz_ * n_ + q_ // n_),)
+                   for k_, dx_, dz_, o_, d_ in blank._n8 if 0 <= cx_ + dx_ < blank.N and 0 <= cz_ + dz_ < blank.N and cx_ < blank.N and cz_ < blank.N for a_ in (cz_ * blank.N + cx_,))
+        wg_ = X._way_out(dict(ex))
+        between = X.survey.between(wg_[0], wg_[1])
+        check(same and len(some) >= 3 and between and all(q_ in lm_._squares for q_ in between),
+              "the land round the player and between the party and its goal was surveyed by the processes that make it (%d squares), and is what one finds oneself" % len(lm_._squares))
         a_, b_, near_, mode_ = X._way_out(dict(ex))
         at_once = R.plan_route(blank, a_, b_, max_nodes=12000, near=near_, trail=X.trail_at, trail_mode=mode_, now=s.clock.t)
         check(ex.get("route") is not None and ex["route"] == at_once, "the way thought through a little at a time is the one planned at once (%s m)" % (ex.get("route") or {}).get("len"))

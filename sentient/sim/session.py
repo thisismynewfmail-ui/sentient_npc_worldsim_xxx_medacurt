@@ -323,7 +323,8 @@ class Session:
         """What takes a second or two to work out and is wanted as soon as people look about them: now, while the world is being opened,
         and not in the middle of a game that would stand still for it."""
         from ..ai import landscape as LAND
-        for what, fn in (("the plans of the towns about", self.townreg.plan_here), ("the landmarks of the world", lambda: LAND.landmarks(self))):
+        for what, fn in (("the plans of the towns about", self.townreg.plan_here), ("the landmarks of the world", lambda: LAND.landmarks(self)),
+                         ("the giant trees about", lambda: LAND.trees_about(self, self.player.pos[0], self.player.pos[2], 700.0))):
             try:
                 fn()
             except Exception:
@@ -415,11 +416,12 @@ class Session:
                     errors.report("saving " + type(sub).__name__)
                 yield
             yield from self.world.save_steps()
+            yield from self._save_history()
             # (what went from hand to hand in the meantime - picked up, put into a chest, given to somebody - is not to be in two places, nor in none:
             # those near the player, the chunks something has changed in since, and with the head the player and what lies on the ground: all of one moment)
             self.npcs.save_near(self.player.pos)
             self.world.save()
-            self._save_head()
+            self._save_head(False)
         finally:
             writer.let_go()
         self.last_save = time.time()
@@ -438,7 +440,14 @@ class Session:
             if not all_of_it:
                 break
 
-    def _save_head(self):
+    def _save_history(self):
+        """The chronicle goes on being written: what has happened since, towns founded, rebuilt, grown (only when it has changed).  A little at a time (yield)."""
+        text = yield from writer.dumps_steps(self.hist.to_json())
+        if text != self.__dict__.get("_hist_saved"):
+            writer.write_bytes(os.path.join(self.dir, "history.json"), text)
+            self._hist_saved = text
+
+    def _save_head(self, history=True):
         self.meta["last_played"] = time.time()
         self.meta["clock"] = self.clock.to_json()
         self.meta["day"] = self.clock.day
@@ -448,11 +457,9 @@ class Session:
         _dump(os.path.join(self.dir, "world.json"), self.meta)
         _dump(os.path.join(self.dir, "player.json"), self.player.to_json())
         _dump(os.path.join(self.dir, "entities.json"), self.entities.to_json())
-        # the chronicle goes on being written: what has happened since, towns founded, rebuilt, grown (only when it has changed)
-        text = writer.dumps(self.hist.to_json())
-        if text != self.__dict__.get("_hist_saved"):
-            writer.write_bytes(os.path.join(self.dir, "history.json"), text)
-            self._hist_saved = text
+        if history:
+            for _ in self._save_history():
+                pass
 
     # ------------------------------------------------------------------ loop
     def start(self):
