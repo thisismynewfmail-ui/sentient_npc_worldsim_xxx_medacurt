@@ -320,7 +320,7 @@ class Founding:
                            "dist": int(math.hypot(x - mother["x"], z - mother["z"])), "opened": s.clock.year})
             mother.setdefault("trade", []).append(tid)
             t["trade"] = [mother["id"]]
-        X.plan_road(mother["id"], {"key": "town:" + tid, "kind": "town", "id": tid, "name": t["name"], "x": x, "z": z})
+        X.want_road(mother["id"], {"key": "town:" + tid, "kind": "town", "id": tid, "name": t["name"], "x": x, "z": z})
         s.roadworks.want_lots(t, st)
         self.stats["founded"] += 1
         for nid in ex["members"]:

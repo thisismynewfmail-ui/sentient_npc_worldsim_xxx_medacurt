@@ -238,6 +238,8 @@ class Weather:
         self.masses = []
         self.cyclones = []
         self.timer = TURNS.start(0.6)            # (core/turns.py: not in the step everybody else falls due in)
+        self.under_way = None                    # the weather of the next two seconds, being worked out (_steps), and how many rows of it a step:
+        self.SHARE = max(4, -(-3 * G // 16))     # all of it in sixteen
         self.lightning = []
         self.snow_timer = 0.0
         self.override = None          # admin forced weather {"kind": "clear"/"rain"/"storm"/"snow"/"blizzard"/"fog"/"overcast", "until": t}
@@ -313,15 +315,42 @@ class Weather:
     # ------------------------------------------------------------------
     def step(self, dt):
         self.timer += dt
+        if self.under_way is not None:
+            self._go_on(self.SHARE)
         if self.timer >= 2.0:
             gdt = self.timer * self.s.clock.scale
             self.timer = 0.0
-            self.update(gdt)
+            if TURNS.few(dt):
+                self._go_on()
+                self.under_way = self._steps(gdt)
+            else:
+                self.update(gdt)
         self._lay_snow()
         if self.lightning:
             self.lightning = [l for l in self.lightning if self.s.clock.t - l[3] < 2.0]
 
+    def _go_on(self, share=None):
+        """The next part of the weather that is being worked out (all that is left of it, without a share)."""
+        n = 0
+        while self.under_way is not None and (share is None or n < share):
+            n += 1
+            try:
+                next(self.under_way)
+            except StopIteration:
+                self.under_way = None
+            except Exception:
+                self.under_way = None
+                raise
+
     def update(self, gdt):
+        """The weather of the whole world, so many game seconds on: at once."""
+        self._go_on()
+        for _ in self._steps(gdt):
+            pass
+
+    def _steps(self, gdt):
+        """... a row of its grid at a time (yield).  Sixty-four rows of sixty-four cells, gone over three times, are a hundredth of a second and more:
+        every other second one step of the game took that much longer.  Nobody sees any of it before all of it is there."""
         G = self.G
         r = self.rng
         clock = self.s.clock
@@ -352,25 +381,36 @@ class Weather:
         if len(self.cyclones) < 3 and r.random() < 0.002 * gdt:
             self._spawn_cyclone()
         ov = self.override if (self.override and self.override.get("until", 1e18) > clock.t) else None
-        # cell fields
+        # cell fields: into rows of their own (what everybody reads stays as it is until all of it is there)
+        cell, size, base_t, base_h, elev, ocean, hypot = self.cell, self.size, self.base_t, self.base_h, self.elev, self.ocean, math.hypot
+        was = {k: getattr(self, k) for k in ("temp", "hum", "press", "wind", "front", "cloud", "precip", "snow", "wet", "frost")}
+        hum0, cloud0, precip0 = was["hum"], was["cloud"], was["precip"]
+        n = G * G
+        temp, hum, press, wind, front, cloud, precip = [0.0] * n, [0.0] * n, [0.0] * n, [None] * n, [0.0] * n, [0.0] * n, [0.0] * n
+        half = cell // 2
         for gz in range(G):
+            z = gz * cell + half
+            lat = z / size
+            warm = 1.25 - lat * 0.5
+            wu0, wv0 = self.prevailing(z)
+            masses = [m for m in self.masses if abs(z - m.z) < m.r]          # (the others do not reach this row)
+            cyclones = [c for c in self.cyclones if abs(z - c.z) < c.r]
+            i = gz * G
             for gx in range(G):
-                i = gz * G + gx
-                x, z = gx * self.cell + self.cell // 2, gz * self.cell + self.cell // 2
-                lat = z / self.size
-                t = self.base_t[i] + soff * (1.25 - lat * 0.5) + diurnal - self.elev[i] * 0.09
-                h = self.base_h[i]
-                for m in self.masses:
-                    d = math.hypot(x - m.x, z - m.z)
+                x = gx * cell + half
+                t = base_t[i] + soff * warm + diurnal - elev[i] * 0.09
+                h = base_h[i]
+                for m in masses:
+                    d = hypot(x - m.x, z - m.z)
                     if d < m.r:
                         w = 1.0 - d / m.r
                         w = w * w * (3 - 2 * w)
                         t += m.dt * w
                         h += m.dh * w
                 p = 1013.0
-                wu, wv = self.prevailing(z)
-                for c in self.cyclones:
-                    d = math.hypot(x - c.x, z - c.z)
+                wu, wv = wu0, wv0
+                for c in cyclones:
+                    d = hypot(x - c.x, z - c.z)
                     if d < c.r:
                         w = 1.0 - d / c.r
                         p -= 30.0 * c.strength * w
@@ -380,72 +420,91 @@ class Weather:
                         sp_ = 9.0 * c.strength * w * (d / c.r) * 2
                         wu += math.cos(ang) * sp_
                         wv += math.sin(ang) * sp_
-                if self.ocean[i]:
+                if ocean[i]:
                     h += 0.15
-                self.temp[i] = t
-                self.hum[i] = self.hum[i] * 0.7 + clamp(h) * 0.3
-                self.press[i] = p
-                self.wind[i] = (wu, wv)
+                temp[i] = t
+                hum[i] = hum0[i] * 0.7 + (0.0 if h < 0.0 else 1.0 if h > 1.0 else h) * 0.3
+                press[i] = p
+                wind[i] = (wu, wv)
+                i += 1
+            yield
         # fronts (temperature gradients), lift and precipitation
+        long_ = max(1.0, gdt / 10.0)
         for gz in range(G):
+            up, down = gz > 0, gz < G - 1
+            i = gz * G
             for gx in range(G):
-                i = gz * G + gx
                 grad = 0.0
-                for (ox, oz) in ((1, 0), (0, 1), (-1, 0), (0, -1)):
-                    jx, jz = gx + ox, gz + oz
-                    if 0 <= jx < G and 0 <= jz < G:
-                        grad = max(grad, abs(self.temp[i] - self.temp[jz * G + jx]))
-                self.front[i] = clamp((grad - 2.5) / 6.0)
-                lift = self.front[i] * 0.6 + max(0.0, (1013.0 - self.press[i]) / 30.0) * 0.7
+                ti = temp[i]
+                if gx < G - 1:
+                    grad = max(grad, abs(ti - temp[i + 1]))
+                if down:
+                    grad = max(grad, abs(ti - temp[i + G]))
+                if gx > 0:
+                    grad = max(grad, abs(ti - temp[i - 1]))
+                if up:
+                    grad = max(grad, abs(ti - temp[i - G]))
+                front[i] = clamp((grad - 2.5) / 6.0)
+                lift = front[i] * 0.6 + max(0.0, (1013.0 - press[i]) / 30.0) * 0.7
                 # orographic: wind blowing toward higher ground
-                wu, wv = self.wind[i]
-                ux, uz = (1 if wu > 0 else -1), (1 if wv > 0 else -1)
-                jx, jz = clamp(gx + ux, 0, G - 1), clamp(gz + uz, 0, G - 1)
-                rise = self.elev[int(jz) * G + int(jx)] - self.elev[i]
+                wu, wv = wind[i]
+                jx, jz = gx + (1 if wu > 0 else -1), gz + (1 if wv > 0 else -1)
+                jx, jz = 0 if jx < 0 else G - 1 if jx > G - 1 else jx, 0 if jz < 0 else G - 1 if jz > G - 1 else jz
+                rise = elev[jz * G + jx] - elev[i]
                 lift += clamp(rise / 30.0) * 0.4
                 # convection on warm humid afternoons
-                if self.temp[i] > 22:
-                    lift += (self.temp[i] - 22) / 20.0 * self.hum[i] * 0.6
+                hi = hum[i]
+                if ti > 22:
+                    lift += (ti - 22) / 20.0 * hi * 0.6
                 need = 0.55 - lift * 0.35
-                cloud = clamp((self.hum[i] - need + 0.15) * 2.2 + lift * 0.25)
-                self.cloud[i] = self.cloud[i] * 0.6 + cloud * 0.4
-                pr = clamp((self.hum[i] - need) * 2.5 * (0.5 + lift))
-                if self.cloud[i] < 0.55:
+                cl = clamp((hi - need + 0.15) * 2.2 + lift * 0.25)
+                cl = cloud[i] = cloud0[i] * 0.6 + cl * 0.4
+                pr = clamp((hi - need) * 2.5 * (0.5 + lift))
+                if cl < 0.55:
                     pr *= 0.2
-                self.precip[i] = self.precip[i] * 0.5 + pr * 0.5
+                pr = precip[i] = precip0[i] * 0.5 + pr * 0.5
                 # rain dries the air
-                self.hum[i] = clamp(self.hum[i] - self.precip[i] * 0.02 * max(1.0, gdt / 10.0))
+                hum[i] = clamp(hi - pr * 0.02 * long_)
+                i += 1
+            yield
         if ov:
             kind = ov["kind"]
-            for i in range(G * G):
+            for i in range(n):
                 if kind == "clear":
-                    self.cloud[i] *= 0.2
-                    self.precip[i] = 0.0
+                    cloud[i] *= 0.2
+                    precip[i] = 0.0
                 elif kind == "overcast":
-                    self.cloud[i] = max(self.cloud[i], 0.92)
-                    self.precip[i] = min(self.precip[i], 0.1)
+                    cloud[i] = max(cloud[i], 0.92)
+                    precip[i] = min(precip[i], 0.1)
                 elif kind == "fog":
-                    self.cloud[i] = min(max(self.cloud[i], 0.5), 0.7)
-                    self.precip[i] = 0.0
-                    self.hum[i] = max(self.hum[i], 0.97)
+                    cloud[i] = min(max(cloud[i], 0.5), 0.7)
+                    precip[i] = 0.0
+                    hum[i] = max(hum[i], 0.97)
                 elif kind in ("rain", "snow"):
-                    self.cloud[i] = max(self.cloud[i], 0.85)
-                    self.precip[i] = max(self.precip[i], 0.55)
+                    cloud[i] = max(cloud[i], 0.85)
+                    precip[i] = max(precip[i], 0.55)
                     if kind == "snow":
-                        self.temp[i] = min(self.temp[i], -3.0)
+                        temp[i] = min(temp[i], -3.0)
                     else:
-                        self.temp[i] = max(self.temp[i], 4.0)
+                        temp[i] = max(temp[i], 4.0)
                 elif kind in ("storm", "blizzard"):
-                    self.cloud[i] = 1.0
-                    self.precip[i] = 1.0
-                    wu, wv = self.wind[i]
-                    self.wind[i] = (wu * 2.5 + 8, wv * 2.5)
+                    cloud[i] = 1.0
+                    precip[i] = 1.0
+                    wu, wv = wind[i]
+                    wind[i] = (wu * 2.5 + 8, wv * 2.5)
                     if kind == "blizzard":
-                        self.temp[i] = min(self.temp[i], -9.0)
+                        temp[i] = min(temp[i], -9.0)
                     else:
-                        self.temp[i] = max(self.temp[i], 8.0)
+                        temp[i] = max(temp[i], 8.0)
+                if i % G == G - 1:
+                    yield
+        new = {"temp": temp, "hum": hum, "press": press, "wind": wind, "front": front, "cloud": cloud, "precip": precip}
         if gdt > 0:
-            self._ground(gdt)
+            new["snow"], new["wet"], new["frost"] = list(was["snow"]), list(was["wet"]), list(was["frost"])
+            yield from self._ground_steps(gdt, new)
+        for k, v in new.items():
+            if getattr(self, k) is was[k]:                     # (or somebody has laid snow, or made it rain, in the meantime: that stays)
+                setattr(self, k, v)
         # lightning in strong warm storms near the player
         px, py, pz = self.s.player.pos
         st = self.sample(px, pz)
@@ -458,18 +517,28 @@ class Weather:
                 self.s.npcs.hear_noise((lx, py + 30, lz), 1.0, "thunder", None)
 
     def _ground(self, gdt):
-        """Snow depth, wetness and frost of every cell over gdt game seconds (one game hour is 50 s)."""
+        """What so many game seconds of the weather there is do to the ground: at once."""
+        new = {k: getattr(self, k) for k in ("temp", "precip", "cloud", "wind")}
+        new.update((k, list(getattr(self, k))) for k in ("snow", "wet", "frost"))
+        for _ in self._ground_steps(gdt, new):
+            pass
+        self.snow, self.wet, self.frost = new["snow"], new["wet"], new["frost"]
+
+    def _ground_steps(self, gdt, new):
+        """Snow depth, wetness and frost of every cell over gdt game seconds (one game hour is 50 s), a row at a time."""
         gh = gdt / 50.0
         clock = self.s.clock
         sun = max(0.0, clock.sun()[0])
-        for i in range(self.G * self.G):
-            t, p = self.temp[i], self.precip[i]
+        G, hypot = self.G, math.hypot
+        temp, precip, cloud, wind, snow, wet, frost = (new[k] for k in ("temp", "precip", "cloud", "wind", "snow", "wet", "frost"))
+        for i in range(G * G):
+            t, p = temp[i], precip[i]
             falling = p > 0.18
             snowing = falling and t < 0.5
             sleet = falling and 0.5 <= t < 2.0
             raining = falling and t >= 2.0
-            sunny = sun * (1.0 - self.cloud[i])
-            d = self.snow[i]
+            sunny = sun * (1.0 - cloud[i])
+            d = snow[i]
             acc = 0.0
             if snowing:
                 acc = p * 1.8 * clamp((1.0 - t) / 2.0, 0.3, 1.0)       # dry cold snow piles up fastest
@@ -480,26 +549,28 @@ class Weather:
                 melt = (0.18 + 0.11 * (t - 0.3)) * (1.0 + 0.8 * sunny) * (1.0 + (1.5 * p if (raining or sleet) else 0.0))
             nd = clamp(d + (acc - melt) * gh, 0.0, 8.0)
             melted = max(0.0, d - nd) if melt > 0 else 0.0
-            self.snow[i] = nd
+            snow[i] = nd
             # wet ground: rain and melting snow wet it; sun, warmth and wind dry it (slowly when freezing)
-            w = self.wet[i]
+            w = wet[i]
             if raining:
                 w += p * 1.5 * gh
             elif sleet:
                 w += p * 0.8 * gh
             w += melted * 0.25
             if not (raining or sleet):
-                speed = math.hypot(*self.wind[i])
+                speed = hypot(*wind[i])
                 dry = (0.05 + 0.02 * max(0.0, t) + 0.25 * sunny + 0.01 * speed) * gh
                 w -= dry * (0.3 if t < 0 else 1.0)
-            self.wet[i] = clamp(w)
+            wet[i] = clamp(w)
             # frost: degree-hours below freezing, thawing above
-            f = self.frost[i]
+            f = frost[i]
             if t < -1.0:
                 f += (-1.0 - t) * 0.08 * gh
             elif t > 0.5:
                 f -= ((t - 0.5) * 0.15 + 0.02) * gh
-            self.frost[i] = clamp(f, 0.0, 3.0)
+            frost[i] = clamp(f, 0.0, 3.0)
+            if i % G == G - 1:
+                yield
 
     # ------------------------------------------------------------------
     def _field(self, arr, x, z):
@@ -1127,6 +1198,7 @@ class Weather:
     # ------------------------------------------------------------------
     def on_message(self, conn, msg):
         if msg.get("t") == "weather_set":
+            self._go_on()
             kind = msg.get("kind")
             if kind == "auto":
                 self.override = None
@@ -1226,6 +1298,9 @@ class Weather:
 
     def save(self):
         writer.write_json(os.path.join(self.s.dir, "weather.json"), self.to_json())
+
+    def save_steps(self):
+        yield from writer.write_json_steps(os.path.join(self.s.dir, "weather.json"), self.to_json())
 
     def restore(self):
         writer.flush()

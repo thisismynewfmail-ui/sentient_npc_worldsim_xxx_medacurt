@@ -17,7 +17,9 @@ hazards and other people's private rooms.
 """
 import heapq
 import math
+import time
 
+from ..core import turns as TURNS
 from ..world import blocks as B
 from ..world.chunk import H
 
@@ -504,6 +506,7 @@ def is_water(world, x, y, z):
     return world.get(x, y, z) in B.WATERY
 
 
+FRESH = 5                # what working out the ways from a cell for the first time costs, in cells whose ways are known (PathSearch.step)
 _DIRS8 = [(1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142), (-1, -1, 1.4142)]
 _FACE = {(0, -1): 0, (1, 0): 1, (0, 1): 2, (-1, 0): 3}
 LAVA = B.bid("lava")
@@ -649,6 +652,37 @@ def _settled(world, x, z):
     return (x0, z0) in chunks and ((x1 == x0 and z1 == z0) or ((x1, z0) in chunks and (x0, z1) in chunks and (x1, z1) in chunks))
 
 
+def walk_ahead(world, queue, seen, at, r, until):
+    """The ways out of the cells one can walk to from those in the queue, worked out before anybody does (kept as PathSearch.step keeps them): the first who
+    walks a street pays for every step of it, several times what a search costs that knows the ground.  No farther than r from at (x, z), on foot, until so late
+    (time.perf_counter).  True: it has been everywhere."""
+    kept, clock, k = world.nav_moves, time.perf_counter, 0
+    ax, az = at
+    while queue:
+        k += 1
+        if not k & 7 and clock() > until:
+            return False
+        cur = queue.popleft()
+        x, y, z = cur
+        ck = (x >> 4, z >> 4)
+        d = kept.get(ck)
+        e = d.get(cur) if d is not None else None
+        if e is None:
+            ok = node_ok(world, x, y, z)
+            if not ok or not _settled(world, x, z):
+                continue
+            e = (ok[0], 0, moves_from(world, x, y, z, ok[0], 0, 0))
+            if d is None:
+                d = kept.setdefault(ck, {})
+            d[cur] = e
+        for ways, _knees, _holds, _base in e[2][0]:
+            for nk, _cost, _inf, _door in ways:
+                if nk not in seen and -r <= nk[0] - ax <= r and -r <= nk[2] - az <= r:
+                    seen.add(nk)
+                    queue.append(nk)
+    return True
+
+
 class PathSearch:
     """A* from feet cell start to goal that can run a little at a time (step(budget) expands up to `budget`
     nodes), so path planning is spread over game ticks instead of stalling them.  near > 0 accepts any node within
@@ -734,10 +768,12 @@ class PathSearch:
         near, cost_fn, crawl, keys, opens, swim = self.near, self.cost_fn, self.crawl, self.keys, self.can_open_doors, self.allow_swim
         pop, push, sqrt, MISS, get_meta = heapq.heappop, heapq.heappush, math.sqrt, _MISS, world.get_meta
         gcost_get, kept_get = gcost.get, kept.get
+        rim = getattr(world, "nav_rim", None)              # (the same for cells beside land that is not there: until some comes, or goes)
         best0 = self.best[0]
         worth = {}                               # what each cell is worth to this walker: asked for once a tick (nothing moves meanwhile)
         worth_get = worth.get
         n, done_n, most = 0, self.expanded, self.max_nodes
+        fresh = FRESH - 1 if TURNS.SPREAD else 0           # (a cell nobody has walked yet counts for what it is: several of the others)
         while openh and done_n < most and n < budget:
             f, gc, cur = pop(openh)
             if gc > gcost_get(cur, 1e18) + 1e-9:
@@ -760,15 +796,25 @@ class PathSearch:
             ck = (x >> 4, z >> 4)
             d = kept_get(ck)
             e = d.get(cur) if d is not None else None
+            if e is None and rim:
+                q = rim.get(ck)
+                if q is not None:
+                    e = q.get(cur)
             if e is not None and e[0] == s_cur and e[1] == kind:
                 dirs, ladders, swims = e[2]
             else:
                 safe = _settled(world, x, z)
+                n += fresh
                 m = moves_from(world, x, y, z, s_cur, kind & 1, kind & 2)
                 if safe:
                     if d is None:
                         d = kept.setdefault(ck, {})
                     d[cur] = (s_cur, kind, m)
+                elif rim is not None:
+                    q = rim.get(ck)
+                    if q is None:
+                        q = rim[ck] = {}
+                    q[cur] = (s_cur, kind, m)
                 dirs, ladders, swims = m
             for ways, knees, holds, base in dirs:
                 for nk, cost, inf, door in ways:
@@ -1198,13 +1244,17 @@ def nearest_ground(world, x, z, y_ref=None, radius=6, free=None, depth=40):
                 top = world.surface_y(qx, qz)
                 if top is None or top == 255:
                     continue
-                floor = False
+                floor, roof = False, None
                 for y in range(min(H - 3, top + 1), max(0, top - depth), -1):
                     if floor and (y_ref is None or y < y_ref - 4):
                         break                           # (below the ground there: a cave is no place to come out in)
                     f = world.get(qx, y, qz)
                     if f and B.IS_LIQUID[f]:
                         break                           # (a lake, a river: nothing under it is out in the open)
+                    if roof is not None and y <= roof - 2:
+                        break                           # (something built overhead: nor is anything under that - open_above)
+                    if roof is None and f and _BUILT[f]:
+                        roof = y
                     ok = node_ok(world, qx, y, qz)
                     if ok is None or ok[1] < STAND_H:
                         continue

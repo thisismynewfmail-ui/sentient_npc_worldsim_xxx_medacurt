@@ -80,6 +80,24 @@ def _anchor_world(a, ox, oy, oz, rot, w, d):
     return out
 
 
+def _nearest_cell(cells, cx, cz, good, far=48):
+    """min((c for c in cells if good(c)), key=how far it is from (cx, cz)), the first of them that are as near as each other included - looked for from the
+    middle outward, as there is one near it, and a metropolis has thirty thousand cells of street."""
+    x0, z0, near = int(math.floor(cx)), int(math.floor(cz)), {}
+    for r in range(far):
+        if near and min(near.values()) < (r - 1) ** 2:                # (no cell of this ring is as near as that)
+            break
+        for x in range(x0 - r, x0 + r + 1):
+            for z in range(z0 - r, z0 + r + 1) if abs(x - x0) == r else (z0 - r, z0 + r):
+                if (x, z) in cells and good((x, z)):
+                    near[x, z] = (x - cx) ** 2 + (z - cz) ** 2
+    if not near:
+        return min((c for c in cells if good(c)), key=lambda c: (c[0] - cx) ** 2 + (c[1] - cz) ** 2, default=None)
+    d = min(near.values())
+    near = [c for c, v in near.items() if v == d]
+    return near[0] if len(near) == 1 else next(c for c in cells if c in near)
+
+
 def town_directory(town, seed, aest_json=None):
     """Worker-safe: plan a town and describe all its buildings in world coordinates."""
     aest = Aesthetics.from_json(aest_json) if aest_json else None
@@ -439,6 +457,10 @@ class TownRegistry:
             hit = cache[key] = self._spawn_point(town)
         return hit
 
+    def spawn_known(self, town):
+        """Can spawn_point say so at once?  If not the town's plan is being drawn up (planned), and it can in a moment."""
+        return (self.s.seed,) + tuple(repr(town.get(k)) for k in self._PLAN_KEYS) in self.__dict__.get("_spawn_cache", ()) or self.planned(town)
+
     def _spawn_point(self, town):
         plan = kept_plan(town, self.s.seed)
         y = plan["y"]
@@ -446,8 +468,7 @@ class TownRegistry:
         if "sy" in plan:
             # generation 4: the nearest whole step of a street or the square with room round it
             sy, st = plan["sy"], plan["streets"]
-            c = min((c for c in st if sy.get(c, 1) & 1 == 0 and all((c[0] + dx, c[1] + dz) in st for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)))),
-                    key=lambda c: (c[0] - cx) ** 2 + (c[1] - cz) ** 2, default=None)
+            c = _nearest_cell(st, cx, cz, lambda c: sy.get(c, 1) & 1 == 0 and all((c[0] + dx, c[1] + dz) in st for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))))
             if c is not None:
                 return c[0], (sy[c] >> 1) + 1, c[1]
         plaza = [p for p in plan["plots"] if p.get("kind") == "plaza"]
@@ -733,11 +754,35 @@ class TownRegistry:
             for t in self._round_the_player(250.0):
                 self.planned(t)                    # (the towns one is coming to: their plans are ready before anybody there needs them)
         self.timer += dt
+        few = TURNS.few(dt)
         if self.timer < 5.0:
+            if self.due:                               # (in a large world there are hundreds of them awake: so many a step, not all of them in one)
+                some, self.due = self.due[:self.due_n], self.due[self.due_n:]
+                self._grow(some, self.due_gdt, few)
             return
+        if self.due:
+            self._grow(self.due, self.due_gdt, few)
+            self.due = []
         gdt = self.timer * self.s.clock.scale
         self.timer = 0.0
-        for t in self.s.towns:
+        if few and len(self.s.towns) > 40:
+            self.due, self.due_gdt, self.due_n = list(self.s.towns), gdt, 1 + len(self.s.towns) // 60
+        else:
+            self._grow(self.s.towns, gdt, few)
+        for tid, st in self.state.items():
+            if st.get("clearing"):
+                self._clearings(tid, st)
+        if getattr(self.s.app, "clients", None):              # (where somebody is playing they learn before anybody asks them for a house)
+            p = self.s.player.pos
+            here = self.town_at(p[0], p[2])
+            if here is not None and here["id"] not in self.dormant and not here["destroyed"]:
+                self.schooled(here)
+
+    due, due_gdt, due_n = (), 0.0, 1           # the towns whose turn is still to come, how much time has gone by for them, how many a step
+
+    def _grow(self, towns, gdt, few):
+        """What so much time does for these towns: they get on, learn, and begin to build."""
+        for t in towns:
             if t["destroyed"] or t["id"] in self.dormant:
                 continue
             st = self.state.get(t["id"])
@@ -749,17 +794,9 @@ class TownRegistry:
             if self._gen3(t):
                 self._tech_step(t, st, gdt, pop)
             if not st["projects"] and st["dev"] >= 60 + 25 * st["level"] and self.schooled(t) and self.planned(t):
-                self._maybe_start_project(t, st, not TURNS.few(dt))
+                self._maybe_start_project(t, st, not few)
             for proj in st.get("projects", []):
                 self._unstick_front(proj)
-        for tid, st in self.state.items():
-            if st.get("clearing"):
-                self._clearings(tid, st)
-        if getattr(self.s.app, "clients", None):              # (where somebody is playing they learn before anybody asks them for a house)
-            p = self.s.player.pos
-            here = self.town_at(p[0], p[2])
-            if here is not None and here["id"] not in self.dormant and not here["destroyed"]:
-                self.schooled(here)
 
     # ------------------------------------------------------------------ dormant towns (the largest worlds)
     def is_dormant(self, tid):
@@ -841,12 +878,13 @@ class TownRegistry:
         trickle = getattr(self, "trickle_t", 0.0) + self.wake_t
         self.wake_t = 0.0
         p = self.s.player.pos
-        near = []
+        near, get, px = [], self.s.town_by_id.get, p[0]
+        nearest = trickle >= WAKE_TRICKLE and not self.waking        # (only then are those farther off than WAKE_RADIUS of any interest)
         for tid in self.dormant:
-            t = self.s.town_by_id.get(tid)
-            if t is None:
+            t = get(tid)
+            if t is None or not nearest and not -WAKE_RADIUS < t["x"] - px < WAKE_RADIUS:
                 continue
-            d = math.hypot(t["x"] - p[0], t["z"] - p[2])
+            d = math.hypot(t["x"] - px, t["z"] - p[2])
             near.append((d, tid))
         near.sort()
         for d, tid in near:

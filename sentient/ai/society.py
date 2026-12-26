@@ -110,6 +110,9 @@ def update_company(mgr, n, dt_clock):
 
 
 # ------------------------------------------------------------------ personal space
+ASIDE = max(TALKING, PERSONAL) ** 2 + 1e-6      # (the square of the farthest that separate() has to do with, and a hair)
+
+
 def separate(mgr, dt):
     """Push standing people apart so bodies never overlap (sitting and lying people are obstacles, not moved)."""
     from . import nav
@@ -139,10 +142,14 @@ def separate(mgr, dt):
             partner = (mgr.convos.get(n.id) or {}).get("with")
             # people on their way somewhere mostly keep going; people standing about step aside for them
             yield_ = 0.3 if abs(n.vel[0]) + abs(n.vel[2]) > 0.3 else 1.0
+            nx, ny, nz = n.pos
             for o in near:
-                if o is n or abs(o.pos[1] - n.pos[1]) > 1.3:
+                if o is n:
                     continue
-                ddx, ddz = n.pos[0] - o.pos[0], n.pos[2] - o.pos[2]
+                ox, oy, oz = o.pos
+                ddx, ddz = nx - ox, nz - oz
+                if ddx * ddx + ddz * ddz > ASIDE or abs(oy - ny) > 1.3:     # (out of arm's reach, nearly all of them)
+                    continue
                 d = math.hypot(ddx, ddz)
                 if d >= TALKING:
                     continue
@@ -159,8 +166,8 @@ def separate(mgr, dt):
                 px += ddx / d * f * w
                 pz += ddz / d * f * w
         # and the player's body (never for one of the Hollow in creative mode: nobody is there for it to step aside from)
-        if p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6:
-            ddx, ddz = n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]
+        ddx, ddz = n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]
+        if ddx * ddx + ddz * ddz <= ASIDE and p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6:
             d = math.hypot(ddx, ddz)
             if d >= TALKING:
                 want = 0.0                        # (out of arm's reach, whatever they are doing)

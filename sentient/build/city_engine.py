@@ -1486,8 +1486,13 @@ def keep_plan(key, plan):
 
 
 def has_plan(key):
+    """(And whoever asks wants it: it is not the next to go.  In a world of hundreds of towns, some of them always about to build something, the plan
+    of the town the player stood in was thrown out again and again, and made anew in the middle of everything by the first who wanted it.)"""
     with _PLANS_LOCK:
-        return key in _PLANS
+        if key not in _PLANS:
+            return False
+        _PLANS.move_to_end(key)
+        return True
 
 
 def plot_blueprint(plot):

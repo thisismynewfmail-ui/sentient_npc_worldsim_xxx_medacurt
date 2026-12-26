@@ -895,8 +895,14 @@ class Plant:
         return self.hand_in(aid=d["id"], by="town", at=at if at in self.e else self.way_in(form))
 
     # ------------------------------------------------------------------ as it is when the world is new
+    filling = False             # it is being stocked (manager.py found): until it is, nothing moves in it
+
     def stock_up(self):
-        """Not one day has it ever been empty."""
+        for _ in self.stocking():
+            pass
+
+    def stocking(self):
+        """Not one day has it ever been empty.  (One of them at a time - yield: here the rest may wait for the next step of the game.)"""
         rng, now = self.rng, self.now()
         v = self.st["vault"].setdefault("shelf", {}) if "vault" in self.st else None
         if v is not None:
@@ -909,6 +915,7 @@ class Plant:
                 if w and rng.random() < 0.28:
                     w.ad["off"] = True
                     w.save()
+                yield
         for eid, f in (("r1", 0.8), ("r2", 0.6), ("r3", 0.7), ("r5", 0.5), ("ru", 0.7)):
             if rng.random() < 0.9 and eid in self.e:
                 c = self.newcomer("whole")
@@ -918,12 +925,14 @@ class Plant:
                     self.strip(c, 99)
                     c["grade"] = C.grade(self.who(c))[0]
                 self.put_on(c, eid, self.lay.ed[eid]["len"] * f)
+                yield
         for eid in ("x", "x0"):                                                        # (under the roof, on the way to the Drop: bodies, and somebody now and then)
             s = self.lay.ed[eid]["len"] - rng.uniform(4.0, 7.0) if eid in self.e else 0.0
             while s > 2.0:
                 c = self.overflow_of(rng.random() < 0.5)
                 self.put_on(c, eid, s)
                 s -= rng.uniform(4.6, 9.0)
+                yield
         for eid in ("b1", "b2", "g", "tr", "h"):
             if eid not in self.e:
                 continue
@@ -942,6 +951,7 @@ class Plant:
                         self.put_on(c, eid, s)
                     else:
                         self.gone(c)
+                    yield
                 s -= rng.uniform(2.0, 4.5)
         if "stacker" in self.st:
             s = self.st["stacker"]
@@ -958,6 +968,7 @@ class Plant:
                 n = S.Stacker.free(self, s)
                 s["bays"][str(n)] = c["id"]
                 c["bay"], c["at"], c["day"] = n, ["b", "stacker", n], round(now + DAY * rng.uniform(0.3, 3.0), 1)
+                yield
         self.stock = {"scrap_metal": rng.randint(30, 90), "wire": rng.randint(12, 40), "gear": rng.randint(8, 24), "servo_core": rng.randint(3, 9), "power_cell": rng.randint(3, 8), "coolant": rng.randint(3, 9), "iron_ingot": rng.randint(6, 18),
                       "steel_ingot": rng.randint(4, 14), "lens": rng.randint(2, 8), "persona_lattice": rng.randint(0, 2)}
         self.st["crucible"]["bath"] = rng.uniform(40.0, 90.0) if "crucible" in self.st else 0

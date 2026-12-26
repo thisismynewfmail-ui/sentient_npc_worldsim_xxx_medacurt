@@ -340,14 +340,18 @@ def titan_site(wm, seed, towns, gx, gz):
     return out
 
 
+def titan_cells(x, z, r):
+    """The wide cells that have ground within r blocks of a place."""
+    return [(gx, gz) for gx in range(int(x - r) // TITAN_CELL, int(x + r) // TITAN_CELL + 1) for gz in range(int(z - r) // TITAN_CELL, int(z + r) // TITAN_CELL + 1)]
+
+
 def titans_near(wm, seed, towns, x, z, r):
     """The titans within r blocks: [(x, z, ground, kind)]."""
     out = []
-    for gx in range(int(x - r) // TITAN_CELL, int(x + r) // TITAN_CELL + 1):
-        for gz in range(int(z - r) // TITAN_CELL, int(z + r) // TITAN_CELL + 1):
-            s = titan_site(wm, seed, towns, gx, gz)
-            if s is not None and (s[0] - x) ** 2 + (s[1] - z) ** 2 <= r * r:
-                out.append(s)
+    for gx, gz in titan_cells(x, z, r):
+        s = titan_site(wm, seed, towns, gx, gz)
+        if s is not None and (s[0] - x) ** 2 + (s[1] - z) ** 2 <= r * r:
+            out.append(s)
     return out
 
 

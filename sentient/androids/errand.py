@@ -23,6 +23,7 @@ import math
 import random
 import re
 
+from ..core import turns as TURNS
 from ..ai import actions as A
 from ..ai import nav
 from ..core import errors
@@ -2155,8 +2156,12 @@ def _pave(c, tg):
         return c.say("e_nopave", 1.0)
     if _setts(n) < 2:
         return c.say("e_nostone", 1.0)
-    path = nav.find_path(w, tuple(a), b, 14000, near=1.0)
-    path = [tuple(q[:3]) for q in path] if path else None
+    path = nav.PathSearch(w, tuple(a), b, 14000, near=1.0)                 # (across a field that is a second's work: some of it a step, as everybody's)
+    while not path.step(ctx.path_budget(n, 400) if TURNS.few(c.dt) else 1 << 30):
+        n.vel[0] = n.vel[2] = 0.0
+        n.anim, n.pose = "look_around", None
+        yield
+    path = [tuple(q[:3]) for q in path.result] if path.result else None
     if not path:
         return c.say("e_nopave", 1.0)
     k = 0

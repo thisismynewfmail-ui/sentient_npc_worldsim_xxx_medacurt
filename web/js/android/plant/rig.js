@@ -149,7 +149,7 @@ export class Rig {
   // a shape: made - or, when one like this has been made already, only its place among the others
   shape(fn, o, mat = this.mat) { if (this.like) return this.rec[this.ri++] ? new THREE.Mesh(NIL, mat) : null; const K = this.kit(o); fn(K); const m = this.mesh(K, mat); this.rec.push(m ? 1 : 0); return m; }
   node(name, on, at, fn, o = {}) {
-    const q = new THREE.Object3D(); q.name = name || ''; q.position.set(...at); if (o.r) q.rotation.set(...o.r); if (o.order) q.rotation.order = o.order; (typeof on === 'string' ? this.n[on] || this.in : on || this.in).add(q);
+    if (this.baked) this.root.visible = true; const q = new THREE.Object3D(); q.name = name || ''; q.position.set(...at); if (o.r) q.rotation.set(...o.r); if (o.order) q.rotation.order = o.order; (typeof on === 'string' ? this.n[on] || this.in : on || this.in).add(q);
     if (fn) { const m = fn.isBufferGeometry ? this.mesh(fn, o.mat) : this.shape(fn, o, o.mat || this.mat); if (m) { q.add(m); q.userData.mesh = m; } } if (name) this.n[name] = q; return q;
   }
   // a shape with a light of its own: lit(name, 0..1)
@@ -167,13 +167,13 @@ export class Rig {
 
   // something stretched between two joints.  o: {kind: 'ram' | 'rod' | 'chain' | 'cable', r, len: how long its barrel is, f}
   link(a, pa, b, pb, o = {}) {
-    const r = o.r || 1.6, kind = o.kind || 'ram', L = { a, pa, b, pb, kind, r }, q = L.q = new THREE.Object3D(); this.in.add(q);
+    const r = o.r || 1.6, kind = o.kind || 'ram', L = { a, pa, b, pb, kind, r }, q = L.q = new THREE.Object3D(); this.in.add(q); if (this.baked) this.root.visible = true;
     if (kind === 'ram') { L.len = o.len || 20; q.add(this.shape((K) => { K.rod([0, 0, 0], [0, L.len, 0], r, o.f || M.old); K.rod([0, L.len - r * 1.2, 0], [0, L.len, 0], r * 1.25, M.iron); K.rod([0, 0, 0], [0, r * 1.2, 0], r * 1.25, M.iron); K.ball(0, 0, 0, r * 1.1, M.iron); }, o)); const s = L.s = new THREE.Object3D(); s.add(this.shape((J) => { J.rod([0, 0, 0], [0, -1, 0], r * 0.5, M.chrome); }, { wear: 0.1 })); q.add(s); }
     else if (kind === 'chain') { L.unit = r * 2.6; L.n = o.n || 40; L.mat = this.material(); q.add(this.shape((K) => { for (let i = 0; i < L.n; i++) { const y = -(i + 0.5) * L.unit; K.push(0, y, 0, 0, i % 2 ? Math.PI / 2 : 0, 0); K.ring(0, 0, 0, r * 0.62, r * 0.26, o.f || M.dull, { Rz: r * 1.5, r: [Math.PI / 2, 0, 0], seg: 4 }); K.pop(); } }, o, L.mat)); }
     else q.add(this.shape((K) => { K.rod([0, 0, 0], [0, 1, 0], r, o.f || (kind === 'cable' ? M.black : M.steel)); }, o));
     this.links.push(L); return L;
   }
-  hose(a, pa, b, pb, o = {}) { const H = new Hose(this, a, pa, b, pb, o); this.hoses.push(H); return H; }
+  hose(a, pa, b, pb, o = {}) { const H = new Hose(this, a, pa, b, pb, o); this.hoses.push(H); if (this.baked) this.root.visible = true; return H; }
 
   step(dt) {
     for (const k in this.lamps) { const l = this.lamps[k]; if (l.k !== l.want) { l.k += (l.want - l.k) * (1 - Math.exp(-dt * 9)); if (Math.abs(l.k - l.want) < 0.01) l.k = l.want; l.m.userData.uPower.value = l.k; } }
@@ -190,8 +190,10 @@ export class Rig {
   bake(group, keep = false) {
     const L = []; this.root.updateMatrixWorld(true); const lamp = new Map(Object.values(this.lamps).map((l) => [l.m, l])), of = new Map(this.hoses.map((h) => [h.mesh, h])); this.root.traverse((o) => { if (o.isMesh && this.mats.includes(o.material)) L.push(o); }); if (!L.length) return this;
     this.baked = new Baked(this.like ? null : L.map((o) => ({ geo: o.geometry, hose: of.get(o) || null })), { at: this.root.position.toArray(), geos: this.like ? this.like.geos : null, keep: this.like || keep }); if (!this.like && keep) this.made = { rec: this.rec, geos: this.baked.geos }; this.baked.add(group || this.root.parent || this.root); this.parts = L.map((o) => ({ o, lamp: lamp.get(o.material) || null, hose: of.get(o) || null, cut: o.material.userData.uCut.value }));
-    for (const o of L) { o.layers.mask = 0; o.geometry = NIL; } for (const g of this.own) g.dispose(); this.own = []; for (const h of this.hoses) { h.geo.dispose(); h.baked = 1; } this.root.updateMatrixWorld = () => {}; this.baked.setLight(this.light, this.torch); this.sync(); return this;
+    for (const o of L) { o.layers.mask = 0; o.geometry = NIL; } for (const g of this.own) g.dispose(); this.own = []; for (const h of this.hoses) { h.geo.dispose(); h.baked = 1; } this.root.updateMatrixWorld = () => {}; this.baked.setLight(this.light, this.torch); this.sync(); this._hush(); return this;
   }
+  // (its joints: thousands of them in a great works, and not one that is drawn.  No picture need go through them all to find that out - unless there is something in there after all)
+  _hush() { let own = false; this.root.traverse((o) => { if (o !== this.root && (o.isMesh || o.isPoints || o.isLine || o.isSprite || o.isLight) && o.layers.mask) own = true; }); this.root.visible = own; }
   // (every frame it is seen: where its joints are now;  low: what has been put away under this height is not there)
   sync() {
     const B = this.baked; if (!B) return; THREE.Object3D.prototype.updateMatrixWorld.call(this.root, true); const W = this.in.matrixWorld;

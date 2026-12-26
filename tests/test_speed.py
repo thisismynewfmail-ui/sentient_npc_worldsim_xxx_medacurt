@@ -1,7 +1,8 @@
 """The quick ways of doing things against the plain ones: the same answers, to the last digit.
 
   * the search for a way that remembers the steps out of a cell (ai/nav.py moves_from) finds the very way - node for node, cost for cost -
-    of the one that works every step out afresh, while blocks come and go, doors are locked and water is let in;
+    of the one that works every step out afresh, while blocks come and go, doors are locked, water is let in, chunks leave and return, and
+    somebody walks over the ground ahead of them (walk_ahead);
   * lines of sight, light and the boxes in a body's way, read straight from the chunks, are what they are block by block; a line that is
     remembered (perception._clear) is forgotten when a block changes on it;
   * a town's plan is kept (city_engine.kept_plan): the plan plan_town makes, made once - and afresh when the town is no longer the same;
@@ -9,12 +10,18 @@
     was measured for before;
   * what a newcomer knows of their town, learnt once for all who come in one step, is what each learns alone, and is their own; a round of
     the market ends in the same prices, the same holdings and the same dice;
-  * nobody's moment (npcs._moment) is outside the five seconds it is a part of, and they are spread over all of them;
+  * nobody's moment (npcs._moment) is outside the five seconds it is a part of, and they are spread over all of them; whoever is at peace has
+    their inner life one step in four, and no time of it is lost;
+  * the lamps, the curtains and whatever there is to see to in a house, found column by column, are what every block looked at finds; the nearest
+    place out in the open is the one that looking under every roof finds; what of a works is in a cell is the same for each of them, however
+    it is turned;
+  * a file written a little at a time (writer.dumps_steps) is the file written in one go, to the letter;
   * in the browser: a body's joints as matrices.js works them out are three.js's own, and of a chunk meshed again only the parts that
     changed are sent (mesher_worker.js) - all of them right.
 
     python tests/test_speed.py
 """
+import collections
 import json
 import math
 import os
@@ -23,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -43,7 +51,7 @@ def ground(rng):
     from sentient.world.chunk import Chunk
     from sentient.world import blocks as B
     w = World.__new__(World)
-    w.nav_cache, w.nav_moves, w.chunks, w.listeners = {}, {}, {}, []
+    w.nav_cache, w.nav_moves, w.nav_rim, w.chunks, w.listeners = {}, {}, {}, {}, []
     b = B.bid
     for cx in range(3):
         for cz in range(3):
@@ -83,8 +91,9 @@ def ways():
     from sentient.ai import nav
     rng = random.Random(8)
     w, B, door = ground(rng)
-    same = found = 0
-    kinds = set()
+    w.lock, w.payload_cache, w._keep = threading.Lock(), {}, lambda key, c: 0
+    same = found = rims = trodden = 0
+    kinds, away = set(), {}
 
     def spot():
         while True:
@@ -107,7 +116,12 @@ def ways():
             while not p.done:
                 (p.step if quick else p._step_plain)(r.randint(5, 200))
             return p
+        if i % 6 == 2:                               # (somebody has walked about there already, in the time between two steps)
+            c = spot()
+            nav.walk_ahead(w, collections.deque([c]), {c}, (c[0], c[2]), 30.0, time.perf_counter() + 0.02)
+            trodden += sum(map(len, w.nav_moves.values()))
         p, q, q2 = search(False), search(True), search(True)
+        rims += sum(map(len, w.nav_rim.values()))
         ok = all(p.failed == o.failed and p.result == o.result and (p.failed or (p.expanded == o.expanded and p.gcost == o.gcost and p.came == o.came
                  and p.info == o.info and p.openh == o.openh and p.best == o.best)) for o in (q, q2))
         same += ok
@@ -121,6 +135,15 @@ def ways():
             for hx, hz in ((6, 6), (6, 24), (20, 14)):
                 if w.get(hx + 3, 21, hz) == door:
                     w.set(hx + 3, 21, hz, door, w.get_meta(hx + 3, 21, hz) ^ rng.choice([4, B.DOOR_LOCKED]))
+        if i % 5 == 1:                               # (land one has left goes, and comes back)
+            for key in list(away):
+                w.chunks[key] = away.pop(key)
+                w.nav_invalidate_chunk(*key)
+            if i % 10 == 1:
+                key = rng.choice([k for k in w.chunks if k != (1, 1)])
+                away[key] = w.chunks[key]
+                w._put_away([key])
+    check(rims > 2000 and trodden > 2000, "(%d ways beside land that is not there remembered, and %d cells walked over ahead of time)" % (rims, trodden))
     check(same == N, "the way that remembers its steps is the way worked out afresh, node for node (%d of %d; %d of them led somewhere)" % (same, N, found))
     check({"door", "ladder", "crawl", "jump"} <= kinds, "... through doors, up ladders, over ledges, on hands and knees (%s)" % ", ".join(sorted(kinds)))
 
@@ -165,6 +188,13 @@ def plans():
         check(a is b and len(made) == 1 and a == was(t, 7), "a town's plan is made once, and is the plan plan_town makes")
         CE.kept_plan(dict(t, r=48), 7), CE.kept_plan(t, 8)
         check(len(made) == 3, "a town that has grown, or another world, has a plan of its own")
+        # (in a world of hundreds of towns there is always one that wants its plan: the one somebody keeps asking for stays)
+        CE.plan_town = lambda q, s: {"of": q["id"]}
+        key = CE.plan_key(t, 7)
+        for i in range(60):
+            CE.kept_plan(dict(t, id="other%d" % i), 7)
+            stays = CE.has_plan(key) if i else True
+        check(stays and not CE.has_plan(CE.plan_key(dict(t, id="other3"), 7)), "the plan of the town somebody is in is not thrown out for sixty others")
     finally:
         CE.plan_town = was
     A = [{"k": "seat", "p": [1, 2, 3]}, {"k": "bed", "p": [2, 2, 3]}, {"k": "seat", "p": [4, 2, 3]}]
@@ -178,6 +208,194 @@ def plans():
             self.id = "n%d" % i
     m = [NPCManager._moment(N(i)) for i in range(400)]
     check(0.0 <= min(m) and max(m) < 5.0 and len({int(v * 2) for v in m}) == 10 and m[3] == NPCManager._moment(N(3)), "everybody has a moment of their own in the five seconds, always the same one")
+
+
+def houses():
+    """Blocks looked for a column at a time, against every one of them asked for."""
+    import types
+    from sentient.androids import places as PL
+    from sentient.sim import townlife as TL
+    from sentient.ai import nav
+    from sentient.core.rng import hash64
+    rng = random.Random(12)
+    w, B, door = ground(rng)
+    H = B.H if hasattr(B, "H") else 192
+    some = [i for i, k in enumerate(PL.KIND) if k is not None]
+    lamps, drapes, cubes = sorted(TL.LAMP_IDS), sorted(TL.DRAPES), [B.bid("stone"), B.bid("planks") if "planks" in B.BY_NAME else B.bid("stone")] if hasattr(B, "BY_NAME") else [B.bid("stone")]
+    for _ in range(2600):
+        w.set(rng.randrange(48), rng.randint(20, 34), rng.randrange(48), rng.choice([rng.choice(some), rng.choice(lamps), rng.choice(drapes), rng.choice(cubes), 0]), rng.choice([0, 1, 4, 8, 16]))
+    bad = found = 0
+    for _ in range(60):
+        x0, z0, y0 = rng.randint(-6, 40), rng.randint(-6, 40), rng.randint(-2, 24)
+        x1, z1, y1 = x0 + rng.randint(0, 24), z0 + rng.randint(0, 24), y0 + rng.randint(0, 20)
+        kinds = rng.choice([TL.LAMP_IDS, TL.DRAPES])
+        want = [(x, y, z) for x in range(x0, x1 + 1) for z in range(z0, z1 + 1) for y in range(y0, y1 + 1) if w.get(x, y, z) in kinds]
+        bad += want != w.where(kinds, x0, y0, z0, x1, y1, z1)
+        found += len(want)
+    check(bad == 0 and found > 500, "lamps and curtains, a column at a time: the very ones (%d of them in 60 houses, %d houses wrong)" % (found, bad))
+
+    def plain(p, now):
+        """Place.read, every block looked at."""
+        x0, y0, z0, x1, y1, z1 = p.box
+        spots, floors, whole = [], [], True
+        for x in range(x0, x1 + 1):
+            for z in range(z0, z1 + 1):
+                if w.get(x, 1, z) is None:
+                    whole = False
+                    continue
+                col = [w.get(x, y, z) for y in range(max(1, y0), y1 + 1)]
+                roof = False
+                for i in range(len(col) - 1, -1, -1):
+                    v, y = col[i], max(1, y0) + i
+                    if not v:
+                        if (x - x0) % 3 == 1 and (z - z0) % 3 == 1 and i > 0 and col[i - 1] and (roof or p.e is None) and B.SOLID[col[i - 1]] and B.SHAPE[col[i - 1]] == "cube" and i + 1 < len(col) and not col[i + 1]:
+                            floors.append((x, y, z))
+                        continue
+                    roof = roof or bool(B.SOLID[v])
+                    k = PL.KIND[v]
+                    if k is None or k == "door" and w.get_meta(x, y, z) & 16 or k == "bed" and w.get_meta(x, y, z) & 4:
+                        continue
+                    spots.append(("%s:%d,%d,%d" % (k, x, y, z), B.BLOCKS[v]["name"]))
+        if len(spots) > PL.MAX_SPOTS:
+            spots = random.Random(hash64(p.key, "spots")).sample(spots, PL.MAX_SPOTS)
+        if len(floors) > 36:
+            floors = random.Random(hash64(p.key, "floor")).sample(floors, 36)
+        return spots + [("floor:%d,%d,%d" % c, "floor") for c in floors], whole
+    keep = types.SimpleNamespace(s=types.SimpleNamespace(world=w), saved={})
+    bad = n = 0
+    for k in range(40):
+        x, z = rng.randint(-4, 40), rng.randint(-4, 40)
+        e = {"x0": x, "z0": z, "x1": x + rng.randint(3, 22), "z1": z + rng.randint(3, 22), "y": 21, "rooms": [], "key": "t:%d" % k}
+        p = PL.Place(keep, e["key"], e=e) if k % 4 else PL.Place(keep, e["key"], at=[x, 21, z])
+        p.read(w, 5.0)
+        got = [(q["id"], q["n"]) for q in p.spots]
+        n += len(got)
+        bad += (got, p.whole) != plain(p, 5.0) or p.by != {q["k"]: [r for r in p.spots if r["k"] == q["k"]] for q in p.spots}
+    check(bad == 0 and n > 800, "what there is to see to in a place, the same (%d things in 40 places, %d places wrong)" % (n, bad))
+
+    # ---- the nearest place out in the open: nothing under a roof ever is
+    def open_(x, z, y_ref, radius):
+        best, cell = None, None
+        for r in range(radius + 1):
+            for dx in range(-r, r + 1):
+                for dz in (range(-r, r + 1) if abs(dx) == r else (-r, r)):
+                    d0 = math.hypot(dx, dz)
+                    if best is not None and d0 >= best:
+                        continue
+                    qx, qz = int(math.floor(x)) + dx, int(math.floor(z)) + dz
+                    top = w.surface_y(qx, qz)
+                    if top is None or top == 255:
+                        continue
+                    floor = False
+                    for y in range(min(189, top + 1), max(0, top - 40), -1):
+                        if floor and (y_ref is None or y < y_ref - 4):
+                            break
+                        f = w.get(qx, y, qz)
+                        if f and B.IS_LIQUID[f]:
+                            break
+                        ok = nav.node_ok(w, qx, y, qz)
+                        if ok is None or ok[1] < nav.STAND_H:
+                            continue
+                        g = nav.on_ground(w, qx, y, qz)
+                        if not g:
+                            continue
+                        floor = True
+                        sc = d0 + (0.0 if g == 2 else 3.0)
+                        if y_ref is not None:
+                            sc += max(0.0, abs(ok[0] - y_ref) - 2.0) * 0.6 if abs(ok[0] - y_ref) > 2.0 else 0.0
+                        else:
+                            sc += (top + 1 - y) * 0.02
+                        if (best is not None and sc >= best) or not nav.open_above(w, qx, y, qz, top) or not nav.walks_off(w, qx, y, qz):
+                            continue
+                        best, cell = sc, (qx, y, qz)
+            if best is not None and best <= r + 1:
+                break
+        return cell
+    q = [(rng.uniform(2, 46), rng.uniform(2, 46), rng.choice([None, 21, 25, 30]), rng.choice([4, 8])) for _ in range(160)]
+    bad = sum(nav.nearest_ground(w, x, z, y_ref=y, radius=r) != open_(x, z, y, r) for x, z, y, r in q)
+    check(bad == 0, "the nearest place out in the open is the one every floor under every roof was looked at for (160 places, %d wrong)" % bad)
+
+
+def works():
+    """What of a works is in which cell (androids/plant/layout.py where), against the table each of them had of its own."""
+    from sentient.androids.plant import layout as LY
+    rng, bad, n = random.Random(3), 0, 0
+    for name in ("big", "grand"):
+        lay = LY.get(name)
+        for rot in range(4):
+            pl, m = lay.placed(1000, 70, -2000, rot), {}
+            for eid, ed in lay.ed.items():
+                s = 0.0
+                while ed["k"] in ("belt", "chute") and s <= ed["len"]:
+                    (x, h, z), _ = lay.at(eid, s)
+                    m[pl.cell(int(math.floor(x)), int(math.floor(h - 0.02)), int(math.floor(z)))] = ("ed", eid)
+                    s += 0.25
+            for sid in lay.st:
+                m.update((pl.cell(*c), ("st", sid)) for c in lay.hull(sid))
+            for sid, s in lay.st.items():
+                if s["k"] in ("crucible", "well"):
+                    m.update((pl.cell(*c), ("st", sid)) for c in lay.bath(sid))
+                elif s["k"] == "scale":
+                    m.update((pl.cell(int(s["x"]) - 2 + i, h, 13), ("st", sid)) for i in range(4) for h in range(4))
+            m.update((pl.cell(int(x), h, int(z)), ("bay", i)) for i, (x, h, z) in enumerate(lay.bays.get("stacker", ())))
+            m.update((pl.cell(x, h, z), ("stop", i)) for i, (x, h, z, f) in enumerate(lay.stops))
+            n += len(m)
+            bad += sum(pl.what(*c) != v for c, v in m.items())
+            for _ in range(4000):
+                c = (1000 + rng.randint(-30, lay.w + 30), 70 + rng.randint(-20, 50), -2000 + rng.randint(-30, lay.d + 30))
+                bad += pl.what(*c) != m.get(c)
+    check(bad == 0 and n > 40000, "what stands where in a works, whichever way it is turned (%d cells of eight of them, %d wrong)" % (n, bad))
+
+
+def turns():
+    """Inner life by turns (core/turns.py inside): no time of it lost, and nobody's put off who is not at peace."""
+    from sentient.core import turns as TURNS
+    rng, off, worst, shares = random.Random(8), 0.0, 0.0, []
+
+    class N:
+        pass
+    for i in range(60):
+        n, given, gone, waited, k = N(), 0.0, 0.0, 0, 0
+        n.id, calm = "n%d" % i, True
+        for tick in range(400):
+            calm = calm if rng.random() > 0.02 else not calm
+            got = TURNS.inside(n, 0.05, tick, calm)
+            gone += 0.05
+            given += got
+            k += got > 0.0
+            waited = 0 if got else waited + 1
+            worst = max(worst, waited)
+            if not calm:
+                off = max(off, abs(given - gone))
+        off = max(off, max(0.0, gone - given - 0.1500001))
+        shares.append(k)
+    check(off < 1e-9 and worst <= 3, "inner life by turns: all of the time goes by for everybody, a fifth of a second late at most (%.1e s missing, %d steps at most without)" % (off, worst))
+    check(TURNS.inside(N(), 0.5, 1, True) == 0.5, "... and where hours pass in one go, they pass")
+
+
+def writing():
+    from sentient.persist import writer as W
+    rng = random.Random(1)
+
+    def some(d):
+        r = rng.random()
+        if d == 0 or r < 0.35:
+            return rng.choice([None, True, False, 0, 1.5, -2, 'a"b', "\u00fc\u2713", 1e-9, (1, 2), [], {}, ""])
+        if r < 0.7:
+            return [some(d - 1) for _ in range(rng.choice((0, 1, 3, 9, 17, 40)))]
+        return {rng.choice(["k%d" % i, i, str(i) + '"']): some(d - 1) for i in range(rng.choice((0, 1, 3, 9, 17, 40)))}
+    bad = steps = 0
+    for _ in range(700):
+        o = some(4)
+        g = W.dumps_steps(o, much=300)
+        while True:
+            try:
+                next(g)
+                steps += 1
+            except StopIteration as e:
+                bad += e.value != W.dumps(o)
+                break
+    check(bad == 0 and steps > 700, "written down a little at a time, it is the same file to the letter (700 of them in %d steps, %d wrong)" % (steps, bad))
 
 
 def town_life():
@@ -237,7 +455,7 @@ def town_life():
     E = types.SimpleNamespace(s=types.SimpleNamespace(townreg=types.SimpleNamespace(state=towns), npcs=types.SimpleNamespace(trader_pool=lambda: folk)), sentiment=0.2, traders={}, rng=random.Random(4),
                               predictor=MLP([8, 10, 1], out="linear", seed=3, lr=0.005),
                               companies=[{"t": "C%d" % i, "town": "t%d" % (i % 4), "price": rng.uniform(0.5, 90), "earn": rng.uniform(0.01, 6), "shares": 1000, "sent": rng.uniform(-1, 1), "vol": 0.1, "hist": [rng.uniform(1, 90) for _ in range(20)]} for i in range(12)])
-    E._features = types.MethodType(MK.Economy._features, E)
+    E._features, E._session = types.MethodType(MK.Economy._features, E), types.MethodType(MK.Economy._session, E)
     F = copy.copy(E)
     F.companies, F.predictor, F.traders, F.rng = copy.deepcopy(E.companies), copy.deepcopy(E.predictor), {}, random.Random(4)
     F._features = types.MethodType(MK.Economy._features, F)
@@ -437,6 +655,10 @@ def main():
     ways()
     senses()
     plans()
+    houses()
+    works()
+    turns()
+    writing()
     town_life()
     page()
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))

@@ -29,6 +29,16 @@ function kept(key, make) { let e = geos.get(key); if (e) { geos.delete(key); geo
 export function partGeo(look) { return kept('p:' + look, () => { const l = loose(look); if (!l) return null; const g = bake([l.group]), o = { geo: g, size: l.size, mid: l.mid }; l.dispose(); return g ? o : null; }); }
 export function kitGeo(key, fn, k = U) { return kept('k:' + key, () => { const K = new Kit({ wear: 0.5, seed: hash1(key) % 90 }); fn(K); const g = K.build(); if (!g) return null; g.scale(k, k, k); g.computeBoundingSphere(); return { geo: g }; }); }
 
+// what somebody (or a part of somebody) is made of, one part at a time: they are kept (model.js part), and whoever is put together of them after that takes a moment
+// (what is pressed into a box takes its parts one by one as it is: pressing)
+export function* partsOf(d) {
+  const of = d.k === 'cube' || d.k === 'flat' || d.k === 'plate' ? [] : d.of || [], one = (p) => { try { const t = part(p); t.used = 1; return t; } catch (e) { return null; } };        // (a part that can not be made: whoever is made of it says so)
+  for (const look of [d.head, d.body, ...of, d.k === 'part' && String(of[0]).includes('+') ? bareHead(of[0]) : null]) {
+    const p = parseLook(look); if (!p) continue; const t = one(p); yield p.s;
+    if (t && p.on) for (const s of ['l_arm', 'r_arm', 'l_leg', 'r_leg']) if (p.on[s] && !(t.tracked && s.endsWith('leg'))) { one(p.on[s]); yield s; }
+  }
+}
+
 // ------------------------------------------------------------------------------------------------- pressed
 const V = new THREE.Vector3(), N = new THREE.Vector3();
 export function pressed(looks, dim, seed = 1, head = null) { for (const g = pressing(looks, dim, seed, head); ;) { const q = g.next(); if (q.done) return q.value; } }

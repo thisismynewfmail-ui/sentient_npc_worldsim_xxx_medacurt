@@ -146,8 +146,11 @@ class Explorers:
         self._mat_wait = {}          # expedition id -> real time before which it is not tried again (materialize found no ground)
         self._hooked = False
         self.survey = R.Survey(session)      # (the steps between the cells of the land, looked at before anybody plans a way over them)
+        self.trees = L.TreesAhead(session)
         self.ahead = {}              # ways being thought through before they are wanted (_known, _look_ahead)
         self.reading = set()         # parties that would be off already, but for their leader still being bent over the map
+        self.roads_due = []          # roads to be planned to what has been brought home, as soon as the way there is known (want_road)
+        self.stepping = False        # (in one of the game's own small steps: what takes long may wait for the next ones)
 
     # ================================================================== genesis: the calling
     def enlist_town(self, t, created):
@@ -253,19 +256,28 @@ class Explorers:
 
     # ================================================================== persistence
     def save(self):
+        for _ in self.save_steps():
+            pass
+
+    def save_steps(self):
+        """... a little at a time (Session._autosave): there may be tens of thousands of trodden cells."""
         if not self.enabled:
             return
         if not self.ready:
             self._late_genesis()
         now = self.s.clock.t
         trail = []
-        for (cx, cz), (s, t) in self.trail.items():
+        for k, ((cx, cz), (s, t)) in enumerate(list(self.trail.items()), 1):
             v = s * 0.5 ** (max(0.0, now - t) / TRAIL_HALF)
             if v >= 0.02:
                 trail.append([cx, cz, round(v, 3), round(now, 1)])
+            if k % 2000 == 0:
+                yield
         d = {"version": 1, "ready": self.ready, "next_id": self.next_id, "guilds": self.guilds, "exps": self.exps,
              "trail": trail, "pending_clear": self.pending_clear, "raids": self.raids, "stats": self.stats}
-        writer.write_json(self.path, d)
+        if self.roads_due:
+            d["roads_due"] = [q[:2] for q in self.roads_due]
+        yield from writer.write_json_steps(self.path, d)
 
     def restore(self):
         writer.flush()
@@ -289,6 +301,7 @@ class Explorers:
             pending = list(d.get("pending_clear", []) or [])
             raids = list(d.get("raids", []) or [])
             stats = dict(d.get("stats", {}) or {})
+            due = [[str(tid), dict(disc), None] for tid, disc in d.get("roads_due") or () if isinstance(disc, dict) and {"key", "x", "z", "name"} <= set(disc)]
         except (TypeError, ValueError, AttributeError):
             traceback.print_exc()             # a damaged file: start the guilds afresh rather than fail the load
             self.ready = False
@@ -296,7 +309,7 @@ class Explorers:
         if not guilds:
             ready = False                     # (no guild at all: rebuilt from the people's records at the first step)
         self.ready, self.next_id, self.guilds, self.exps, self.trail = ready, next_id, guilds, exps, trail
-        self.pending_clear, self.raids = pending, raids
+        self.pending_clear, self.raids, self.roads_due = pending, raids, due
         self.stats.update(stats)
         self.by_member = {}
         for eid, ex in self.exps.items():
@@ -397,9 +410,19 @@ class Explorers:
     def step(self, dt):
         if not self.enabled:
             return
+        self.stepping = TURNS.few(dt)
+        try:
+            self._step(dt)
+        finally:
+            self.stepping = False
+
+    def _step(self, dt):
         self.survey.step()
+        self.trees.step()
         if self.ahead:
             self._look_ahead()
+        if self.roads_due:
+            self._road_due()
         if not self._hooked:
             self._install_hooks()
         if not self.ready:
@@ -552,10 +575,32 @@ class Explorers:
                     self.recent_launches.append(now)
                     if len(self.recent_launches) >= pace:
                         break
+            if self.stepping and 5.5 <= hour <= 14.5:
+                self._next_rims(tids)
         self._outings()
         self._work_parties()
         self._build_roads()
         self._raids_due()
+
+    def _rim(self, t, g):
+        """Where the country a guild knows ends, in each of the eight directions: (which, its angle, how far they know it, x, z) - on the map."""
+        size = self.s.wm.size
+        for sec in range(8):
+            ang = sec * math.pi / 4
+            reach = g["explored"][sec] if sec < len(g["explored"]) else 0.0
+            dist = min(560.0, max(220.0, reach + 240.0))
+            x, z = t["x"] + math.cos(ang) * dist, t["z"] + math.sin(ang) * dist
+            if 40 < x < size - 40 and 40 < z < size - 40:
+                yield sec, ang, reach, x, z
+
+    def _next_rims(self, tids):
+        """The guilds whose turn is next (_plan) will look for dry ground out there: somebody else looks ahead of time."""
+        lm = R.landmap(self.s.wm)
+        for k in range(1, min(4, len(tids)) + 1):
+            tid = tids[(getattr(self, "plan_cursor", -1) + k) % len(tids)]
+            g, t = self.guilds[tid], self.s.town_by_id.get(tid)
+            if t and not t.get("destroyed") and self.s.clock.t + 6.0 * self.s.clock.scale >= g.get("next_t", 0):
+                self.survey.known([(lm.cell_of(x, z), 3, "shore") for _, _, _, x, z in self._rim(t, g)])
 
     # -- goals ---------------------------------------------------------------------------------------------------
     def goals(self, tid):
@@ -604,14 +649,7 @@ class Explorers:
                                            "dist": int(d), "src": "lead"}))
         # an unexplored direction: the sector the guild knows least, the trail field the faintest
         best = None
-        size = self.s.wm.size
-        for sec in range(8):
-            ang = sec * math.pi / 4
-            reach = g["explored"][sec] if sec < len(g["explored"]) else 0.0
-            dist = min(560.0, max(220.0, reach + 240.0))
-            x, z = t["x"] + math.cos(ang) * dist, t["z"] + math.sin(ang) * dist
-            if not (40 < x < size - 40 and 40 < z < size - 40):
-                continue
+        for sec, ang, reach, x, z in self._rim(t, g):
             lm = R.landmap(self.s.wm)
             ci = lm.nearest_land(lm.cell_of(x, z), reach=3)
             if ci is None:
@@ -989,13 +1027,13 @@ class Explorers:
         w = self.s.world
         if not TURNS.SPREAD or getattr(w, "pool_kind", None) != "process" or w.pool is None or len(self.ahead) > 40:
             return True
-        self.ahead[key] = {"ask": (start, goal, near, mode), "rs": None, "look": None, "ready": False, "t": time.time()}
+        self.ahead[key] = {"ask": (start, goal, near, mode), "land": self.survey.between(start, goal) + self.survey.shores(start, goal), "rs": None, "look": None, "ready": False, "t": time.time()}
         return False
 
     def _look_ahead(self):
         """(every step) one of the ways being thought through, a little further"""
         for key, a in self.ahead.items():
-            if a["ready"] or self.survey.busy():
+            if a["ready"] or a["rs"] is None and not self.survey.known(a["land"]):
                 continue
             try:
                 rs = a["rs"]
@@ -1642,14 +1680,14 @@ class Explorers:
             self.s.director.post("Explorers from %s report %s %s - %s, to the %s." % (
                 t.get("name", "a town"), "by telephone:" if how == "phone" else "on their return:", "they found" if how != "phone" else "they have found",
                 what, word), "discovery", tid)
-            self.plan_road(tid, disc)
+            self.want_road(tid, disc)
         elif kind == "town":
             ot = self.s.town_by_id.get(disc.get("id"))
             hist.log(year, "exploration", "Explorers of %s led by %s reached %s." % (t.get("name", "a town"), leader, what), towns=[tid], imp=1)
             if ot is not None:
                 self._contact(ex, ot)
                 if not self._connected(tid, ot["id"]):
-                    self.plan_road(tid, disc)          # (towns the road network already joins need no new road)
+                    self.want_road(tid, disc)          # (towns the road network already joins need no new road)
         elif kind == "resource":
             hist.log(year, "exploration", "Explorers of %s found %s %d paces to the %s." % (t.get("name", "a town"), what, dist, word),
                      towns=[tid], imp=1)
@@ -1765,10 +1803,37 @@ class Explorers:
         orders.append(o)
         return o
 
-    def plan_road(self, tid, disc):
+    def want_road(self, tid, disc):
+        """plan_road - a moment later, when one of the processes that make the land has found where it might go."""
+        if self.stepping:
+            self.roads_due.append([tid, dict(disc), None])
+        else:
+            self.plan_road(tid, disc)
+
+    def _road_due(self):
+        """(every step) the first of the roads that are wanted: planned as soon as the way there is known."""
+        tid, disc, way = due = self.roads_due[0]
+        t, w = self.s.town_by_id.get(tid), self.s.world
+        if way is None and t is not None and getattr(w, "pool_kind", None) == "process" and w.pool is not None and math.hypot(disc["x"] - t["x"], disc["z"] - t["z"]) <= 560.0:
+            from ..world import gen
+            try:
+                due[2] = w.pool.submit(gen.worker_route, (t["x"], t["z"]), (disc["x"], disc["z"]), 12000, dict(R.landmap(self.s.wm).blocked), 12.0)
+                return
+            except Exception:                        # (the world is closing, or the pool has broken: it is planned here then)
+                pass
+        elif way is not None and not way.done():
+            return
+        self.roads_due.pop(0)
+        try:
+            way = way.result() if way is not None else None
+        except Exception:
+            way = None
+        self.plan_road(tid, disc, way)
+
+    def plan_road(self, tid, disc, route=None):
         """A road toward something found, planned over the land (ai/routes.py) for the town's builders.  Stored with the
         town ("road_plans") so construction can pick it up; built little by little and laid as path blocks where the
-        chunks are loaded (and wherever they load later)."""
+        chunks are loaded (and wherever they load later).  route: the way there, if it is known already."""
         t = self.s.town_by_id.get(tid)
         st = self.s.townreg.state.get(tid)
         if t is None or st is None:
@@ -1781,7 +1846,7 @@ class Explorers:
             if p.get("to") == disc["key"]:
                 return p
         lm = R.landmap(self.s.wm)
-        route = R.plan_route(lm, (t["x"], t["z"]), (disc["x"], disc["z"]), max_nodes=12000, near=12.0)
+        route = route or R.plan_route(lm, (t["x"], t["z"]), (disc["x"], disc["z"]), max_nodes=12000, near=12.0)
         if route is None or len(route["pts"]) < 2:
             return None
         tech = t.get("tech", 0.3)

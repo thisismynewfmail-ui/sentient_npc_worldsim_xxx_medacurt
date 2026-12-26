@@ -57,6 +57,8 @@ def survey(reg, tid, proj):
         y = proj["y"] = reg.project_y(tid, proj)
     plot = proj["plot"]
     from ..build.city_engine import kept_plan
+    if getattr(reg.s, "running", False) and not reg.planned(reg.town(tid)):
+        return None                                                # (the plan of the town is being drawn up: a moment)
     streets = kept_plan(reg.town(tid), reg.s.seed)["streets"]
     trees, cols = [], []
     for x in range(a[0], a[2] + 1):

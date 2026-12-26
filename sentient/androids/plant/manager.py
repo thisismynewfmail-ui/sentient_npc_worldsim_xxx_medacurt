@@ -9,6 +9,7 @@
 To the browsers: {"t": "plant", "a": "full" all of one | "ev" what has happened, in order | "mv" how far along everything is | "gone"}.
 """
 import math
+import time
 
 from ...core import errors
 from ...core import turns as TURNS
@@ -55,7 +56,6 @@ class Plants:
         self.trade = TR.Trade(self)
         self.staff = SF.Staff(self)
         self.desk = CT.Desk(self)
-        self.cells = {}                    # key -> {(x, y, z): ("st", id) | ("ed", id) | ("stop", n) | ("bay", n)}
         self.open_ = None                  # the panel the player has open: [key, station]
         self._full = set()                 # to be sent again, whole
 
@@ -70,6 +70,7 @@ class Plants:
         if key in self.all or e.get("arch") not in ARCH:
             return self.all.get(key)
         lay = LY.get(ARCH[e["arch"]])
+        lay.where()                                      # (asked for whenever anybody has a block out, and then there is no time for it: at)
         p = self.all[key] = {"grand": GF.Grand}.get(lay.name, F.Plant)(self.m, key, e.get("name") or "The Reclamation Works", lay, lay.placed(e["x0"], e["y"], e["z0"], int(e.get("rot") or 0)))
         if stock:
             p.stock_up()
@@ -78,16 +79,40 @@ class Plants:
     def of(self, e):
         return self.all.get(e["key"]) if e else None
 
-    def found(self):
-        """Any works that has none running in it yet (a town planned, or grown, since): it starts."""
-        for e in list(self.s.townreg.by_key.values()):
+    def found(self, few=False):
+        """Any works that has none running in it yet (a town planned, or grown, since): it starts.  (few: a little at a time, _starting.)"""
+        if self.starting is not None:
+            return
+        for e in self.s.townreg.by_key.values():
             if e.get("arch") in ARCH and e.get("status") == "built" and e["key"] not in self.all and str(e["key"]).split(":")[0] in self.m.towns:
-                try:
-                    self.start(e)
-                except Exception:
-                    errors.report("a plant begun", who=e["key"])
-                    self.all.pop(e["key"], None)
+                self.starting = (e["key"], self._start(e))
+                if not few:
+                    self.started()
                 return
+
+    starting = None              # (key, what is left to do) of the works that is being stocked
+
+    def started(self, secs=1e9):
+        """The works that is starting, so much further: to the end, or for so long."""
+        t0 = time.perf_counter()
+        while self.starting is not None and time.perf_counter() - t0 < secs:
+            key, rest = self.starting
+            try:
+                if next(rest, self) is self:
+                    self.starting = None
+            except Exception:
+                self.starting = None
+                errors.report("a plant begun", who=key)
+                self.all.pop(key, None)
+
+    def _start(self, e):
+        """start, one thing at a time (yield)."""
+        p = self.open(e, stock=False)
+        if p is not None:
+            p.filling = True
+            yield from p.stocking()
+            yield from self.staff.hiring(p)
+            p.filling = False
 
     def start(self, e):
         """Stocked, and with those who work there."""
@@ -99,49 +124,18 @@ class Plants:
     def at(self, x, y, z):
         """(plant, what of it is in this cell)."""
         for k, p in self.all.items():
-            q = self.map(p).get((x, y, z))
+            q = p.pl.what(x, y, z)
             if q:
                 return p, q
         return None, None
 
-    def map(self, p):
-        m = self.cells.get(p.key)
-        if m is None:
-            m = self.cells[p.key] = {}
-            for (x, h, z) in p.lay.belts():
-                pass
-            for eid, ed in p.lay.ed.items():
-                if ed["k"] not in ("belt", "chute"):
-                    continue
-                s = 0.0
-                while s <= ed["len"]:
-                    (x, h, z), _ = p.lay.at(eid, s)
-                    m[p.pl.cell(int(math.floor(x)), int(math.floor(h - 0.02)), int(math.floor(z)))] = ("ed", eid)
-                    s += 0.25
-            for sid in p.lay.st:
-                for (x, h, z) in p.lay.hull(sid):
-                    m[p.pl.cell(x, h, z)] = ("st", sid)
-            for sid, s in p.lay.st.items():
-                if s["k"] in ("crucible", "well"):
-                    for (x, h, z) in p.lay.bath(sid):
-                        m[p.pl.cell(x, h, z)] = ("st", sid)
-                elif s["k"] == "scale" and p.lay.name in ("big", "grand"):                          # (the mouth in the wall behind it)
-                    x0 = int(s["x"]) - 2
-                    for x in range(x0, x0 + 4):
-                        for h in range(4):
-                            m[p.pl.cell(x, h, 13)] = ("st", sid)
-            for i, (x, h, z) in enumerate(p.lay.bays.get("stacker", ())):
-                m[p.pl.cell(int(x), h, int(z))] = ("bay", i)
-            for i, (x, h, z, f) in enumerate(p.lay.stops):
-                m[p.pl.cell(x, h, z)] = ("stop", i)
-        return m
-
     # ------------------------------------------------------------------ books
     def to_json(self):
+        self.started()                                   # (one that is being stocked is, before it is written down)
         return {k: p.to_json() for k, p in self.all.items()}
 
     def load(self, d):
-        self.all, self.cells, self._full = {}, {}, set()
+        self.all, self._full = {}, set()
         for key, j in (d or {}).items():
             e = self.s.townreg.by_key.get(key)
             if e is None or e.get("arch") not in ARCH:
@@ -204,11 +198,15 @@ class Plants:
         self.t_find = getattr(self, "t_find", 2.0) - dt
         if self.t_find <= 0:
             self.t_find = 6.0
-            self.found()
+            self.found(TURNS.few(dt))
+        elif self.starting is not None:
+            self.started(0.002 if TURNS.few(dt) else 1e9)
         self.t_near -= dt
         if self.t_near <= 0:
             self.t_near = 0.5
             for k, p in self.all.items():
+                if p.filling:
+                    continue
                 x, y, z = p.middle()
                 d = math.hypot(pl[0] - x, pl[2] - z)
                 was = p.near
@@ -231,7 +229,7 @@ class Plants:
         self.t_far += dt
         if self.t_far >= 3.0:
             t, self.t_far = self.t_far, 0.0
-            self.turns = [(p, t) for p in self.all.values() if not p.near]
+            self.turns = [(p, t) for p in self.all.values() if not p.near and not p.filling]
         while self.turns:                              # (those nobody is at, three seconds at a time: one of the works a step, not all ten of them in the same)
             p, t = self.turns.pop(0)
             if self.all.get(p.key) is p and not p.near:

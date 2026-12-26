@@ -135,12 +135,6 @@ def landmarks(sess):
                     x, z = gx * c + c // 2, gz * c + c // 2
                     out.append({"key": "peak:%d,%d" % (x, z), "kind": "peak", "id": None, "name": "a high peak", "x": x, "z": z, "y": int(h),
                                 "top": int(h) + 1, "range": 560.0, "lit": False})
-    # the giant trees of a generation-4 world, over all the others
-    if int(getattr(wm, "worldgen", 0) or 0) >= 4:
-        from ..world import wild4 as W4
-        for (x, z, y, kind) in W4.titans_near(wm, sess.seed, sess.towns, wm.size / 2, wm.size / 2, wm.size):
-            out.append({"key": "tree:%d,%d" % (x, z), "kind": "tree", "id": "%d,%d" % (x, z), "name": W4.NAMES.get(kind, "a giant tree"), "x": x, "z": z, "y": int(y),
-                        "top": int(y) + W4.TALL.get(kind, 34), "range": 420.0, "lit": False, "tree": kind})
     G = getattr(wm, "G", 0) or 0
     gcell = getattr(wm, "grid_cell", 16)
     for lk in getattr(wm, "lakes2", None) or []:
@@ -160,9 +154,79 @@ def landmarks(sess):
     idx = {}
     for k, m in enumerate(out):
         idx.setdefault((int(m["x"]) >> 8, int(m["z"]) >> 8), []).append(k)
-    cache = {"list": out, "idx": idx}
+    cache = {"list": out, "idx": idx, "trees": set()}
     sess.__dict__["_landmarks_v2"] = cache
     return cache
+
+
+TREE_SEEN = 420.0           # from how far a giant tree is seen
+
+
+def trees_about(sess, x, z, r=TREE_SEEN):
+    """The giant trees of a generation-4 world, over all the others, are landmarks too - those of the country within r of here, looked for when
+    somebody looks over it.  (Of the whole of the largest world they took minutes to find, at every start.)"""
+    wm = sess.wm
+    if int(getattr(wm, "worldgen", 0) or 0) < 4:
+        return
+    from ..world import wild4 as W4
+    lms = landmarks(sess)
+    have, lst, idx = lms["trees"], lms["list"], lms["idx"]
+    ahead = getattr(getattr(sess, "explorers", None), "trees", None)
+    known = wm.__dict__.get("_titans4", ()) if getattr(sess, "running", False) and ahead is not None and ahead.at != "off" else None
+    for g in W4.titan_cells(x, z, r):
+        if g in have or known is not None and g not in known:       # (somebody is looking for those: TreesAhead.  They are seen the next time)
+            continue
+        have.add(g)
+        s = W4.titan_site(wm, sess.seed, sess.towns, *g)
+        if s is None:
+            continue
+        tx, tz, y, kind = s
+        idx.setdefault((int(tx) >> 8, int(tz) >> 8), []).append(len(lst))
+        lst.append({"key": "tree:%d,%d" % (tx, tz), "kind": "tree", "id": "%d,%d" % (tx, tz), "name": W4.NAMES.get(kind, "a giant tree"), "x": tx, "z": tz, "y": int(y),
+                    "top": int(y) + W4.TALL.get(kind, 34), "range": TREE_SEEN, "lit": False, "tree": kind})
+
+
+class TreesAhead:
+    """... of the country one is coming to they are looked for ahead of time, by one of the processes that make the land."""
+    REACH, AT_ONCE = 900.0, 24
+
+    def __init__(self, session):
+        self.s = session
+        self.out = None
+        self.at = None
+
+    def step(self):
+        """(in the game's own thread, every step)"""
+        if self.out is not None:
+            if not self.out.done():
+                return
+            f, self.out = self.out, None
+            try:
+                self.s.wm.__dict__.setdefault("_titans4", {}).update(f.result())
+            except Exception:                              # (the world is closing, or the pool has broken: then they are looked for when somebody looks)
+                self.at = "off"
+        p = self.s.player
+        at = (int(p.pos[0]) >> 7, int(p.pos[2]) >> 7) if p is not None else None
+        if at is None or at == self.at or self.at == "off":
+            return
+        w, wm = self.s.world, self.s.wm
+        if getattr(w, "pool_kind", None) != "process" or w.pool is None or int(getattr(wm, "worldgen", 0) or 0) < 4:
+            self.at = "off"
+            return
+        if len(w.pending) > 2:                             # (the ground under one's feet comes first)
+            return
+        from ..world import gen as G, wild4 as W4
+        memo = wm.__dict__.setdefault("_titans4", {})
+        todo = [g for g in W4.titan_cells(p.pos[0], p.pos[2], self.REACH) if g not in memo]
+        if not todo:
+            self.at = at
+            return
+        c = W4.TITAN_CELL
+        todo.sort(key=lambda g: (g[0] * c + c / 2 - p.pos[0]) ** 2 + (g[1] * c + c / 2 - p.pos[2]) ** 2)
+        try:
+            self.out = w.pool.submit(G.worker_trees, todo[:self.AT_ONCE])
+        except Exception:
+            self.at = "off"
 
 
 def survey(sess, x, z, eye_y=None, daylight=1.0, kinds=None, max_range=600.0, exclude=()):
@@ -172,6 +236,8 @@ def survey(sess, x, z, eye_y=None, daylight=1.0, kinds=None, max_range=600.0, ex
     if eye_y is None:
         eye_y = ground(lm, x, z) + 1.6
     lms = landmarks(sess)
+    if kinds is None or "tree" in kinds:
+        trees_about(sess, x, z, min(TREE_SEEN, max_range))
     lst, idx = lms["list"], lms["idx"]
     rb = int(max_range) >> 8
     bx, bz = int(x) >> 8, int(z) >> 8
