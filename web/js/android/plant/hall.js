@@ -31,7 +31,7 @@ export class Hall {
     this.v = view; const b = view.box; this.x0 = Math.floor(b.min.x); this.z0 = Math.floor(b.min.z); this.w = Math.ceil(b.max.x) - this.x0; this.d = Math.ceil(b.max.z) - this.z0; const G_ = this.many = !!view.grand; this.n = G_ ? FLOORS : 1; this.lh = G_ ? FLOOR : TALL; this.y0 = Math.round(view.y0) - (G_ ? FLOOR : DEEP); const most = this.most = G_ ? MOST2 : MOST;
     const cn = this.cn = this.w * this.d, n = cn * this.n, N = n * RES * RES; this.slab = new Uint8Array(n); this.thru = null; this.top = new Float32Array(n).fill(-1); this.next = new Float32Array(n).fill(-1); this.in = new Uint8Array(cn); for (let j = 0; j < this.d; j++) for (let i = 0; i < this.w; i++) this.in[j * this.w + i] = view.inside(this.x0 + i + 0.5, this.z0 + j + 0.5) ? 1 : 0;
     this.up = new Float32Array(N); this.lo = new Float32Array(N); this.data = new Uint8Array(N * 4); this.tex = new THREE.DataTexture(this.data, this.w * RES, this.d * RES * this.n, THREE.RGBAFormat); this.tex.magFilter = this.tex.minFilter = THREE.LinearFilter; this.tex.isShared = true;
-    this.lamps = []; this.k = new Float32Array(most); this.drawn = new Float32Array(most).fill(-1); this.col = new THREE.Color(...WARM); this.i = 0; this.hole = false; this.glass = new Map(); this.t = 0; this.wait = 0; this.off = 1e9; this.was = view.run ? 1 : 0; this.sol = new Map(); this.ready = false; this.dirty = false; this.dust = 0;
+    this.lamps = []; this.k = new Float32Array(most); this.drawn = new Float32Array(most).fill(-1); this.col = new THREE.Color(...WARM); this.i = 0; this.hole = false; this.glass = new Map(); this.t = 0; this.wait = 0; this.off = 1e9; this.was = view.run ? 1 : 0; this.sol = new Map(); this.ready = false; this.dirty = false; this.dust = 0; this.tops = 0; this.laid = -1;
   }
   // does light stop at it?  (not at a grating, nor at bars or glass; at a machine, yes)
   stops(id) { let v = this.sol.get(id); if (v === undefined) { const b = this.v.game.reg.blocks[id], n = b ? String(b.name) : ''; v = !!b && (n === 'plant_hull' || !!b.solid && !/^k_|^plant_|grate|bars|glass|fence|rail|ladder|lattice|mesh/.test(n)); this.sol.set(id, v); } return v; }
@@ -39,7 +39,7 @@ export class Hall {
   scan(n) {
     const W = this.v.game.world; if (!W) return false; const N = this.cn * this.n;
     for (; n-- > 0; this.i++) {
-      if (this.i >= N) { this.i = 0; let whole = !this.hole; if (this.many && this.hole && (!this.ready || this.part)) { let far = 0, all = 0; for (let q = 0; q < this.cn; q++) if (this.in[q]) { all++; if (this.next[q + (this.n - 1) * this.cn] < 0) far++; } whole = far < all * 0.45; } if (whole && this.ready && this.part && !this.hole) this.again = true; this.partly = this.hole; this.hole = false; let d = 0; for (let q = 0; q < N; q++) if (Math.abs(Math.max(0, this.next[q]) - this.top[q]) > 0.01) d++; if (whole && d) { for (let q = 0; q < N; q++) this.top[q] = Math.max(0, this.next[q]); this.dirty = true; } if (whole && this.many) this.windows(); return whole; }
+      if (this.i >= N) { this.i = 0; let whole = !this.hole; if (this.many && this.hole && (!this.ready || this.part)) { let far = 0, all = 0; for (let q = 0; q < this.cn; q++) if (this.in[q]) { all++; if (this.next[q + (this.n - 1) * this.cn] < 0) far++; } whole = far < all * 0.45; } if (whole && this.ready && this.part && !this.hole) this.again = true; this.partly = this.hole; this.hole = false; let d = 0; for (let q = 0; q < N; q++) if (Math.abs(Math.max(0, this.next[q]) - this.top[q]) > 0.01) d++; if (whole && d) { for (let q = 0; q < N; q++) { const t = Math.max(0, this.next[q]); if (t !== this.top[q]) { this.top[q] = t; if (this.on) this._built(q); } } this.dirty = true; this.tops++; } if (whole && this.many) this.windows(); return whole; }
       const c = this.i % this.cn, f = Math.floor(this.i / this.cn); if (!this.in[c]) { this.next[this.i] = 0; if (this.many) { const id = W.get(this.x0 + c % this.w, this.y0 + f * this.lh - 1, this.z0 + Math.floor(c / this.w)); this.slab[this.i] = id > 0 && this.stops(id) ? 0 : 1; } continue; }
       const base = this.many ? this.y0 + f * this.lh - 1 : this.y0, hi = this.many ? base + this.lh - 1 : this.y0 + DEEP + 13, x = this.x0 + c % this.w, z = this.z0 + Math.floor(c / this.w); let y = hi, id = W.get(x, y, z); if (id < 0) { this.hole = true; if (this.many) { this.next[this.i] = -1; this.slab[this.i] = 0; } continue; }
       while (y > base && !(id > 0 && this.stops(id))) id = W.get(x, --y, z); this.next[this.i] = this.many ? y - base : y + 1 - this.y0; if (this.many) { if (y > base) id = W.get(x, base, z); this.slab[this.i] = id > 0 && this.stops(id) ? 0 : 1; if (f < this.n - 1) continue; }
@@ -95,18 +95,27 @@ export class Hall {
 
   // ---- how much falls where: every lamp's part of it, on what is highest there
   map() {
-    const w = this.w * RES, d = this.d * RES, up = this.up, lo = this.lo, top = this.top, LN = w * d; up.fill(0); lo.fill(0); this.dirty = false;
+    const w = this.w * RES, d = this.d * RES, up = this.up, lo = this.lo, top = this.top, LN = w * d; up.fill(0); lo.fill(0); this.dirty = false; const again = this.laid !== this.tops; this.laid = this.tops;
     for (const l of this.lamps) {
-      const k = l.k; this.drawn[l.i] = k; if (k < 0.015) continue; const fl = this.floor(l.y), of = fl * LN, tf = fl * this.cn, R = l.r * (l.hi ? 1.25 : 1.5), H = Math.max(2, l.y - l.f), ly = l.y - this.y0 - fl * this.lh; const i0 = Math.max(0, Math.floor((l.x - R - this.x0) * RES)), i1 = Math.min(w - 1, Math.ceil((l.x + R - this.x0) * RES)), j0 = Math.max(0, Math.floor((l.z - R - this.z0) * RES)), j1 = Math.min(d - 1, Math.ceil((l.z + R - this.z0) * RES));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-        const t = top[tf + (j >> 1) * this.w + (i >> 1)], x = this.x0 + (i + 0.5) / RES - l.x, z = this.z0 + (j + 0.5) / RES - l.z, r = Math.sqrt(x * x + z * z), n = of + j * w + i;
-        if (l.hi) { const dr = ly - t; if (dr < 0.4) continue; const q = r / (l.r * Math.max(0.16, dr / H)); if (q < 1.25) up[n] += k * (1 - step01(0.6, 1.25, q)) * (1.22 - 0.42 * Math.min(1, q * q)) * clamp(Math.pow(H / dr, 0.5), 0.8, 1.5); }
-        else { const q = k * 0.95 / (1 + r * r * 0.22) * (1 - step01(0.7, 1, r / R)); if (t > ly - 0.4) lo[n] += q; else up[n] += q; }
-      }
+      const k = l.k; this.drawn[l.i] = k; if (k < 0.015) continue; const { a, p, b, q } = l.fall || (l.fall = this.falls(l));
+      for (let i = 0; i < a.length; i++) up[a[i]] += k * p[i]; for (let i = 0; i < b.length; i++) lo[b[i]] += k * q[i];
     }
-    const D = this.data, W = this.w; for (let f = 0, n = 0; f < this.n; f++) for (let j = 0; j < d; j++) for (let i = 0; i < w; i++, n++) { const c = (j >> 1) * W + (i >> 1), q = n * 4; D[q] = Math.min(255, up[n] * 128); D[q + 1] = clamp(top[f * this.cn + c] / this.lh) * 255; D[q + 2] = this.in[c] * 255; D[q + 3] = Math.min(255, lo[n] * 128); }
+    const D = this.data, W = this.w, N = LN * this.n; for (let n = 0, q = 0; n < N; n++, q += 4) { const u = up[n] * 128, v = lo[n] * 128; D[q] = u > 255 ? 255 : u; D[q + 3] = v > 255 ? 255 : v; }
+    if (again) for (let f = 0, n = 0; f < this.n; f++) for (let j = 0; j < d; j++) for (let i = 0; i < w; i++, n++) { const c = (j >> 1) * W + (i >> 1), q = n * 4; D[q + 1] = clamp(top[f * this.cn + c] / this.lh) * 255; D[q + 2] = this.in[c] * 255; }
     this.tex.needsUpdate = true; this.dust = 0;
   }
+  // where the light of one lamp falls, and how much of it when it burns bright: on what is highest there (a, p), and under it (b, q).  Found once, and again when something has been built there (_built): they flicker many times a second
+  falls(l) {
+    const w = this.w * RES, d = this.d * RES, top = this.top, a = [], p = [], b = [], e = []; const fl = this.floor(l.y), of = fl * w * d, tf = fl * this.cn, R = l.r * (l.hi ? 1.25 : 1.5), H = Math.max(2, l.y - l.f), ly = l.y - this.y0 - fl * this.lh; const i0 = Math.max(0, Math.floor((l.x - R - this.x0) * RES)), i1 = Math.min(w - 1, Math.ceil((l.x + R - this.x0) * RES)), j0 = Math.max(0, Math.floor((l.z - R - this.z0) * RES)), j1 = Math.min(d - 1, Math.ceil((l.z + R - this.z0) * RES));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const t = top[tf + (j >> 1) * this.w + (i >> 1)], x = this.x0 + (i + 0.5) / RES - l.x, z = this.z0 + (j + 0.5) / RES - l.z, r = Math.sqrt(x * x + z * z), n = of + j * w + i;
+      if (l.hi) { const dr = ly - t; if (dr < 0.4) continue; const q = r / (l.r * Math.max(0.16, dr / H)); if (q < 1.25) { a.push(n); p.push((1 - step01(0.6, 1.25, q)) * (1.22 - 0.42 * Math.min(1, q * q)) * clamp(Math.pow(H / dr, 0.5), 0.8, 1.5)); } }
+      else { const q = 0.95 / (1 + r * r * 0.22) * (1 - step01(0.7, 1, r / R)); if (q <= 0) continue; if (t > ly - 0.4) { b.push(n); e.push(q); } else { a.push(n); p.push(q); } }
+    }
+    return { a: Int32Array.from(a), p: Float64Array.from(p), b: Int32Array.from(b), q: Float64Array.from(e), at: [fl, i0 >> 1, i1 >> 1, j0 >> 1, j1 >> 1] };
+  }
+  // (something stands there now, or is gone: it falls otherwise from whatever lamp is over it)
+  _built(q) { const c = q % this.cn, f = (q - c) / this.cn, x = c % this.w, z = (c - x) / this.w; for (const l of this.lamps) { const o = l.fall && l.fall.at; if (o && o[0] === f && x >= o[1] && x <= o[2] && z >= o[3] && z <= o[4]) l.fall = null; } }
   at(x, y, z) { const i = Math.floor((x - this.x0) * RES), j = Math.floor((z - this.z0) * RES); if (i < 0 || j < 0 || i >= this.w * RES || j >= this.d * RES || !this.on) return 0; const f = this.floor(y), n = (f * this.d * RES + j) * this.w * RES + i, t = this.top[f * this.cn + (j >> 1) * this.w + (i >> 1)]; return y - this.y0 - f * this.lh > t - 0.6 ? this.up[n] : this.lo[n]; }
   floor(y) { return this.n === 1 ? 0 : clamp(Math.floor((y - this.y0) / this.lh), 0, this.n - 1); }
   has(x, z) { const i = Math.floor(x) - this.x0, j = Math.floor(z) - this.z0; return this.on && i >= 0 && j >= 0 && i < this.w && j < this.d && this.in[j * this.w + i] === 1; }
