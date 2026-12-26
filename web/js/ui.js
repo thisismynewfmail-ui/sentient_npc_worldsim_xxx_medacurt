@@ -12,7 +12,8 @@
 // your pack - and what is in your hand, with the rounds in it. In creative mode the vitals fold away and the bars draw back.
 // Top: the compass with the time on its left and the weather on its right, and under it the message line: what you are
 // looking at - while four corner marks frame it in the world. Top right: the deck plan of what is round you (minimap.js),
-// the town and what people call you, then the notices.
+// the town and what people call you. Top left: the notices, what the world has to say; what is said near you runs up over
+// your conditions.
 // The keys drawn on the HUD can be pressed whenever the mouse is free: the HUD lies over the dimmed picture, under a window.
 import { h, clear, clamp, fmtMoney, titleCase } from './util.js';
 import { itemIcon } from './sprites.js';
@@ -112,9 +113,8 @@ export class UI {
         this.miniEl = h('div', { id: 'minimap' }, this.miniCv = h('canvas')),
         this.status = h('div', { id: 'status' }),
         this.creativeEl = h('div', { id: 'creativebadge', class: 'hidden' }, icon('creative'), h('span', { class: 'cb-t' }, 'CREATIVE'),
-          h('span', { class: 'fly' }, icon('fly'), this.flyTxt = h('span'))),
-        this.notes = h('div', { id: 'notify' })),
-      this.chatEl = h('div', { id: 'chat' }),
+          h('span', { class: 'fly' }, icon('fly'), this.flyTxt = h('span')))),
+      this.notes = h('div', { id: 'notify' }),
       this.subtitle = h('div', { id: 'subtitle' }),
       this.heldName = h('div', { id: 'helditem' }),
       this.meters = h('div', { id: 'meters' }),
@@ -147,7 +147,7 @@ export class UI {
       } else if (e.key === 'Escape') { this.closeChat(); e.preventDefault(); }
       e.stopPropagation();
     });
-    this.hud.appendChild(this.chatIn);
+    this.meters.insertBefore(this.chatIn, this.conds);
     // drag icon and tooltip
     this.dragIcon = h('div', { id: 'dragicon', class: 'hidden' }, h('div', { class: 'icon' }), h('span', { class: 'cnt' }));
     this.tooltip = h('div', { id: 'tooltip', class: 'hidden' });
@@ -263,7 +263,7 @@ export class UI {
       h('div', { class: 'ptitle' }, this._hudKey('x', null, 'Fold the vitals panel away (the test tube brings it back)', () => this.foldVitals(true), icon('close')), h('span', { class: 'ttl' }, 'Vitals')),
       h('div', { class: 'pbody' }, this.portraitEl, gauges));
     this.conds = h('div', { class: 'conds' });
-    for (const el of [this.conds, this.tray, this.vitals]) this.meters.appendChild(el);
+    for (const el of [this.chatEl = h('div', { id: 'chat' }), this.conds, this.tray, this.vitals]) this.meters.appendChild(el);
     let folded = false;
     try { folded = localStorage.getItem(FOLD_STORE) === '1'; } catch (e) { /* private mode */ }
     this.foldVitals(folded, true);
@@ -319,7 +319,7 @@ export class UI {
     let s = fit(2 * VITALS.w + RAIL.w, 24), compact = false;              // (the rail is in the middle: the monitor has to fit beside its half)
     if (s < 0.72) { s = fit(VITALS.w + RAIL.w, 20); compact = true; }     // (... and there the rail stands at the right, where the kit was)
     s = Math.max(0.6, s);
-    this.hud.style.setProperty('--hs', s.toFixed(3));
+    this.root.style.setProperty('--hs', s.toFixed(3));        // (on the page's own root: the notices stand there while a window is open)
     this.root.style.setProperty('--hud-b', Math.round(VITALS.h * s + 6) + 'px');      // (windows keep clear of the bars along the lower edge)
     this.hud.classList.toggle('compact', compact);
     this._cHalf = 0;                                   // (the compass's window, measured again on the next frame)
@@ -332,15 +332,15 @@ export class UI {
       window.addEventListener('resize', this._layout);
       this.layout();
       this.updatePortrait(true);
-    } else { window.removeEventListener('resize', this._layout); this.root.style.removeProperty('--hud-b'); }
+    } else { window.removeEventListener('resize', this._layout); this.root.style.removeProperty('--hud-b'); this.root.style.removeProperty('--hs'); }
   }
 
   // ------------------------------------------------------------------ windows
   isOpen() { return this.windows.length > 0 || !this.chatIn.classList.contains('hidden'); }
 
   // the HUD makes room for a window: with one in the middle only the bars along the lower edge stay (and can be pressed);
-  // beside one docked at the right, all but what stands there. The notices then come up over it, at the top in the
-  // middle: what the game has to say about what is done in a window is said where one is looking
+  // beside one docked at the right, all but what stands there. The notices keep their place at the top left and come up
+  // over the window: what the game has to say about what is done in it can be read while it is open
   _stage() {
     if (!this.hud) return;
     const is = (w, q) => !!w.el && !!w.el.matches && w.el.matches(q);
@@ -348,7 +348,7 @@ export class UI {
     this.hud.classList.toggle('windowed', mid);
     this.hud.classList.toggle('talking', this.windows.some((w) => w.veil === 'talk'));       // (a conversation lies where the bars are)
     this.hud.classList.toggle('docked', docked);
-    const home = mid || docked ? this.root : this.rightCol;
+    const home = mid ? this.root : this.hud;
     if (this.notes && this.notes.parentNode !== home) home.appendChild(this.notes);
   }
 
@@ -423,6 +423,7 @@ export class UI {
 
   openChat(prefix = '') {
     this.chatIn.classList.remove('hidden');
+    this._chatFit();
     this.chatIn.value = prefix;
     this.game.input.uiMode = true;
     this.game.input.unlock();
@@ -461,6 +462,9 @@ export class UI {
     const n = h('div', { class: 'note ' + (kind || '') }, icon(kindIcon(kind), 'note-ic'), text, badge);
     this.notes.appendChild(n);
     while (this.notes.children.length > 7) this.notes.firstChild.remove();
+    // (they have the upper quarter of the left side and what is said the rest - style.css #notify, #chat: the oldest makes room)
+    const tall = () => (this.notes.getBoundingClientRect ? this.notes.getBoundingClientRect().height : 0);
+    while (this.notes.children.length > 1 && tall() > window.innerHeight * 0.26 - 10) this.notes.firstChild.remove();
     const entry = { kind, text, t: Date.now() };
     const rec = { el: n, badge, n: 1, entry, timers: [] };
     this._noteLive.set(key, rec);
@@ -482,9 +486,13 @@ export class UI {
     const line = h('div', { class: 'line ' + cls }, h('span', { class: 'who' }, who + ': '), text);
     this.chatEl.appendChild(line);
     while (this.chatEl.children.length > 9) this.chatEl.firstChild.remove();
+    this._chatFit();
     setTimeout(() => { line.style.opacity = '0'; }, 15000);
     setTimeout(() => line.remove(), 16500);
   }
+
+  // (what there is no room for whole goes: a line is never cut in half)
+  _chatFit() { while (this.chatEl.children.length > 1 && this.chatEl.firstChild.offsetTop < 0) this.chatEl.firstChild.remove(); }
 
   say(name, text) {
     if (this.game.settings.gameplay.subtitles === false) return;
@@ -868,7 +876,7 @@ export class UI {
     if (this.selfView) { try { this.selfView.dispose(); } catch (e) { /* gone */ } this.selfView = null; }
     window.removeEventListener('resize', this._layout);
     if (this.minimap) { this.minimap.dispose(); this.minimap = null; }
-    if (this.root && this.root.style) this.root.style.removeProperty('--hud-b');
+    if (this.root && this.root.style) for (const k of ['--hud-b', '--hs']) this.root.style.removeProperty(k);
     for (const el of [this.hud, this.notes, this.tooltip, this.dragIcon]) if (el && el.parentNode) el.remove();       // (the notices stand on the page itself while a window is open)
   }
 

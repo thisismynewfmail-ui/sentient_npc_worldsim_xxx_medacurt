@@ -213,7 +213,7 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 
 /* ================================================================== the HUD */
 /* (each piece of metal is an svg at its own size, .ch, laid out by chassis.js; what goes in its wells is placed there by ui.js) */
-#hud { position: fixed; inset: 0; pointer-events: none; z-index: 2; --hs: 1; }
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
 #hud * { pointer-events: none; }
 #hud .hud-click { pointer-events: auto; cursor: pointer; }
 .ch, .ch svg { position: absolute; left: 0; top: 0; display: block; overflow: visible; }
@@ -330,10 +330,10 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 @keyframes flap { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(-2px) scaleY(.82); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pop-in { from { transform: scale(.86); opacity: 0; } to { transform: none; opacity: 1; } }
-#notify { width: 330px; display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
-#notify .note { --nc: var(--mint); position: relative; display: flex; align-items: center; gap: 9px; max-width: 330px; min-height: 30px; padding: 4px 11px 5px 0; font: 500 13px/1.28 var(--font); color: #a8f7e0;
+#notify { position: fixed; left: 8px; top: 8px; width: min(300px, calc((50vw - 345px * var(--hs, 1) - 14px) / clamp(.96, var(--hs, 1), 1.6))); min-width: 216px; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; pointer-events: none; scale: clamp(.96, var(--hs, 1), 1.6); transform-origin: left top; transition: top .25s, left .25s; }
+#notify .note { --nc: var(--mint); position: relative; display: flex; align-items: center; gap: 8px; max-width: 100%; min-height: 25px; padding: 3px 10px 4px 0; font: 500 12px/1.25 var(--font); color: #a8f7e0;
   background: linear-gradient(90deg, rgba(0, 72, 53, .95), rgba(0, 38, 29, .93)); box-shadow: 0 2px 8px rgba(0, 0, 0, .5); clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%); animation: notein .26s ease-out; transition: opacity .8s, transform .8s; }
-#notify .note .note-ic { align-self: stretch; flex: none; width: 34px; height: auto; min-height: 26px; margin: -4px 0 -5px; background-size: 21px 21px; background-color: #000; box-shadow: inset 3px 0 0 var(--nc); background-position: calc(50% + 1.5px) center; }
+#notify .note .note-ic { align-self: stretch; flex: none; width: 28px; height: auto; min-height: 22px; margin: -3px 0 -4px; background-size: 17px 17px; background-color: #000; box-shadow: inset 3px 0 0 var(--nc); background-position: calc(50% + 1.5px) center; }
 #notify .note.damage, #notify .note.combat, #notify .note.death, #notify .note.law { --nc: #ff3a5a; color: #ffc9d1; background: linear-gradient(90deg, rgba(92, 6, 26, .95), rgba(44, 0, 11, .93)); }
 #notify .note.money, #notify .note.gift, #notify .note.warn { --nc: #ffb84a; }
 #notify .note.warn { color: #ffe3b0; background: linear-gradient(90deg, rgba(84, 42, 4, .95), rgba(40, 18, 0, .93)); }
@@ -343,22 +343,23 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 /* the Hollow ({t: 'notify', kind: 'hollow'}): an eerie green, its glow breathing slowly (never a flash) */
 #notify .note.hollow { --nc: #5dff8a; color: #dcffe8; background: linear-gradient(90deg, rgba(10, 34, 18, .96), rgba(2, 9, 5, .95)); animation: notein .26s ease-out, hollow-note 3.4s ease-in-out .26s infinite; }
 @keyframes hollow-note { 0%, 100% { box-shadow: inset 0 0 10px rgba(93, 255, 138, .1); } 50% { box-shadow: inset 0 0 16px rgba(93, 255, 138, .24); } }
-#notify .note .count { margin-left: 2px; padding: 0 6px; background: var(--nc); color: #00140e; font: 400 11px/16px var(--head); }
-@keyframes notein { from { transform: translateX(30px); opacity: 0; } to { transform: none; opacity: 1; } }
-/* (with a window open they stand over it, at the top in the middle: ui.js _stage) */
-[id="ui"] > #notify { position: fixed; left: 50%; top: 5px; translate: -50% 0; z-index: 60; width: min(470px, calc(100vw - 24px)); align-items: center; pointer-events: none; }
-[id="ui"] > #notify .note { max-width: 100%; box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0, 0, 0, .8); animation-name: notedrop; }
-[id="ui"] > #notify .note.hollow { animation-name: notedrop, hollow-note; }
-[id="ui"] > #notify .note:not(:nth-last-child(-n + 3)) { display: none; }
-@keyframes notedrop { from { transform: translateY(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+#notify .note .count { margin-left: 2px; padding: 0 6px; background: var(--nc); color: #00140e; font: 400 10.5px/14px var(--head); }
+@keyframes notein { from { transform: translateX(-26px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* (with a window open they stand over it, in the same place: ui.js _stage) */
+[id="ui"] > #notify { z-index: 60; }
+[id="ui"] > #notify .note { box-shadow: 0 0 0 1px #000, 0 3px 12px rgba(0, 0, 0, .8); }
 
-/* -- what is said: a terminal at the top left; subtitles; the held item's name */
-#chat { position: absolute; left: 10px; top: 44px; width: min(440px, calc(50vw - 360px * var(--hs))); min-width: 250px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font: 400 14px/1.32 var(--mono); color: #b9f4ec; }
-#chat .line { max-width: 100%; padding: 2px 9px 3px 8px; background: rgba(2, 10, 12, .74); border-left: 2px solid #2f9fe0; text-shadow: 0 0 5px rgba(70, 200, 240, .35); transition: opacity 1s; animation: notein .2s ease-out reverse; animation-direction: normal; }
+
+/* -- what is said: a terminal over your conditions (its letters keep their size however small the monitor is drawn);
+   subtitles; the held item's name */
+#chat, #chatin { --cs: max(1, .93 / var(--hs)); }
+#chat { position: relative; width: calc(430px * var(--cs)); max-width: calc(46vw / var(--hs)); min-height: 0; margin: 0 0 7px 2px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 2px; overflow: hidden; font: 400 calc(13.5px * var(--cs))/1.32 var(--mono); color: #b9f4ec; }
+#chat:empty { display: none; }
+#chat .line { flex: none; max-width: 100%; padding: 2px 9px 3px 8px; background: rgba(2, 10, 12, .74); border-left: 2px solid #2f9fe0; text-shadow: 0 0 5px rgba(70, 200, 240, .35); transition: opacity 1s; animation: notein .2s ease-out; }
 #chat .line .who { color: var(--amber); }
 #chat .line.npc { border-left-color: var(--mint); }
 #chat .line.npc .who { color: var(--cyan); }
-#chatin { position: absolute; left: 10px; top: 8px; width: min(440px, calc(50vw - 360px * var(--hs))); min-width: 250px; pointer-events: auto !important; padding: 7px 10px 7px 26px; font: 400 14px/1.2 var(--mono); color: var(--cyan); border: 1px solid #2f9fe0;
+#chatin { width: calc(430px * var(--cs)); max-width: calc(46vw / var(--hs)); margin: 0 0 8px 2px; pointer-events: auto !important; padding: 7px 10px 7px 26px; font: 400 calc(13.5px * var(--cs))/1.2 var(--mono); color: var(--cyan); border: 1px solid #2f9fe0;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 3l9 9-9 9' fill='none' stroke='%236bf0f9' stroke-width='3'/%3E%3C/svg%3E") no-repeat 8px center / 13px, rgba(12, 14, 16, .94); }
 #subtitle { position: absolute; left: 50%; bottom: calc(122px * var(--hs)); translate: -50% 0; max-width: 62vw; text-align: center; font: 500 17px/1.4 var(--font); color: #d9fff5; }
 #subtitle > span { display: inline-block; padding: 5px 16px 6px; background: rgba(0, 16, 12, .78); border-left: 3px solid var(--mint); text-shadow: 0 1px 2px #000; animation: pop-in .2s ease-out; }
@@ -367,7 +368,9 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 #helditem:empty { display: none; }
 
 /* -- bottom left: the bio monitor, the vitals panel over it, what you are going through over that */
-#meters { position: absolute; left: 5px; bottom: 4px; width: 500px; display: flex; flex-direction: column; align-items: flex-start; scale: var(--hs); transform-origin: left bottom; }
+/* (the column has the lower three quarters of the side, the notices the rest; what is said gives way to all else in it) */
+#meters { position: absolute; left: 5px; bottom: 4px; width: 500px; max-height: calc(74vh / var(--hs)); display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; scale: var(--hs); transform-origin: left bottom; }
+#meters > * { flex: none; } #meters > #chat { flex: 0 1 auto; }
 #vitals { position: relative; width: 500px; height: 112px; flex: none; }
 .vbar { position: absolute; overflow: hidden; --a: #04d4a0; --b: #067b5d; --l: #1fb98f; }
 .vbar.bl { --a: #ee1048; --b: #7e0220; --l: #c02a4c; }
@@ -438,10 +441,7 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
    lit screen at the corner of the picture */
 .thought { position: absolute; right: 3px; top: 3px; z-index: 3; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; background: rgba(0, 20, 26, .86); border: 1.5px solid; border-color: #7dd6f3 #2f6f86 #1c4658; box-shadow: 0 0 9px rgba(107, 200, 249, .45); }
 .thought .ri { width: 21px; height: 21px; }
-.thought .tb { position: absolute; background: #7dd6f3; }
-.thought .tb1 { width: 5px; height: 5px; left: -3px; bottom: -8px; }
-.thought .tb2 { width: 3px; height: 3px; left: -8px; bottom: -13px; }
-.thought.happy { border-color: #ffe9a6 #b87420 #7a4a10; box-shadow: 0 0 9px rgba(255, 190, 80, .5); } .thought.happy .tb { background: var(--amber); }
+.thought.happy { border-color: #ffe9a6 #b87420 #7a4a10; box-shadow: 0 0 9px rgba(255, 190, 80, .5); }
 .thought.pop { animation: thought-pop .3s ease-out; }
 @keyframes thought-pop { from { transform: scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
 .portrait .pname { position: absolute; left: 0; right: 0; bottom: 0; height: 18px; padding: 0 4px; font: 400 11.5px/18px var(--head); color: var(--mint); background: var(--field); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -484,9 +484,9 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 #hud.compact .conds { width: 360px; }
 #hud.compact #hotbar { left: auto; right: 5px; margin-left: 0; transform-origin: right bottom; }
 /* F4: in creative mode the vitals panel goes down behind the monitor and the bars draw back: they are held full */
-#hud.creative .tray { transform: translateY(76px) scaleY(.2); opacity: 0; }
+#hud.creative .tray { position: absolute; left: 0; bottom: 107px; transform: translateY(76px) scaleY(.2); opacity: 0; }      /* (out of the column: what stood over it comes down) */
 #hud.creative .tray * { pointer-events: none !important; }
-#hud.creative .conds { opacity: 0; }
+#hud.creative .conds { height: 0; margin: 0; overflow: hidden; opacity: 0; }
 #hud.creative .vfill, #hud.creative .vghost { width: 0 !important; }
 #hud.creative .vnum, #hud.creative .vmark { opacity: 0; }
 #hud.creative .vheld { display: flex; }
@@ -628,7 +628,6 @@ h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg
 .slot.hot:hover { background: linear-gradient(135deg, transparent calc(100% - 8px), var(--sel-hi) 0), linear-gradient(180deg, #1a6f6b, #0d4745); }
 .slot.empty-slot::after { content: attr(data-hint); position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 400 9.5px/1.1 var(--head); color: #0b6450; text-align: center; }
 .slot .sil { position: absolute; inset: 6px; width: auto; height: auto; }
-.slot.drop-ok { box-shadow: inset 0 0 0 2px var(--mint); }
 .slot .icon { inset: 4px; }
 /* one that cannot be had: a disc in the plate, slashed */
 .slot.locked { cursor: not-allowed; background: linear-gradient(135deg, transparent 48%, #101114 48% 52%, transparent 52%) center / 32px 32px no-repeat, radial-gradient(circle closest-side, #202226 96%, transparent) center / 34px 34px no-repeat, linear-gradient(180deg, #3b3d45, #2b2d33); }
@@ -869,7 +868,10 @@ body.admin #rightcol { display: none; }
 body.admin .tray { height: 0; margin: 0 !important; padding: 0; opacity: 0; overflow: hidden; pointer-events: none; }
 body.admin .tray * { pointer-events: none !important; }
 body.admin #subtitle { bottom: 64px; }
-body.admin #chat { left: 84px; opacity: .85; }
+body.admin #chat, body.admin #chatin { margin-left: calc(76px / var(--hs)); }
+body.admin #chat { opacity: .85; }
+/* (the notices: under the bar, beside the tools) */
+body.admin #notify { left: 78px; top: calc(var(--adm-b, 56px) + 8px); }
 #adminpanel { position: fixed; right: 8px; top: 8px; bottom: 8px; width: 432px; animation: adm-right .35s cubic-bezier(.3, .9, .4, 1); filter: drop-shadow(0 6px 16px rgba(0, 0, 0, .6)); }
 #adminpanel .pbody { overflow-y: auto; }
 #adminpanel .adm-checks { flex-wrap: wrap; gap: 6px 12px; margin-top: 7px; padding: 7px 10px 8px; background: var(--field-lo); font: 400 12.5px/1.2 var(--head); color: #6df0cc; }
@@ -1221,7 +1223,6 @@ pre.tpl { white-space: pre-wrap; font: 400 12.5px/1.4 var(--mono); color: #8df1f
 .save.sel { background: linear-gradient(135deg, transparent calc(100% - 10px), var(--sel-hi) 0) var(--sel-bg); box-shadow: inset 0 0 0 1.5px var(--sel); }
 .save .nm { font: 400 17px/1.25 var(--head); color: var(--mint); }
 .save .meta { color: #55b79c; font: 500 12.5px/1.35 var(--font); }
-.progress-box { width: 420px; padding: 18px; }
 
 /* -- the pages of the menu (menu.js go()): each opens alone in the middle - the terminals swept away to the left, your
    favourite faded, the disc rolled out of its corner to stand behind it - sized to the screen */

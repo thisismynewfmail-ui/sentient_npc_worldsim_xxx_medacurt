@@ -70,7 +70,8 @@ the hotbar; bottom right the **kit**: your journal, the people with you, your pa
 sound, the rounds left and a RELOAD key. At the top the compass with your heading, the day wheel with the time and date,
 and the weather; under them a line says what you are looking at, while four corner marks stand round it. Top right **a plan of
 the ground about you** (its walls at the height you stand at; people only once you have seen them), your town and your
-standing, what people call you, then the notices. In **creative mode** the needs fold away into the monitor;
+standing, and what people call you. Top left the **notices** of what happens in the world; what is said near you runs up over
+your vitals. In **creative mode** the needs fold away into the monitor;
 **F6** flies the camera out of your eyes up to the overseer's view (the roofs peeling away beneath it) and back into
 them. Every window, button, tab, notice and thing you can carry has its picture. The **world map** is your map: it shows the towns you have
 been to or seen, the sites of the lost age that have been found, and the explorers out on the land (in creative mode,

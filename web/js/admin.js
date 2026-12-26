@@ -208,6 +208,10 @@ export class Admin {
     root.appendChild(tools); root.appendChild(bar); root.appendChild(banner);
     this.els = { tools, bar, banner, panel: null };
     this._speedKey = null;
+    // (the notices stand under the bar, however many rows it has: style.css #notify)
+    if (this._barSize) this._barSize.disconnect();
+    this._barSize = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { if (root.style && bar.offsetHeight) root.style.setProperty('--adm-b', bar.offsetHeight + 'px'); }) : null;
+    if (this._barSize) this._barSize.observe(bar);
   }
 
   // the speed button lit for the speed the world runs at

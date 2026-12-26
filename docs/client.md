@@ -100,8 +100,14 @@ weather (its icon by day or night, the temperature, wind). Under it the **messag
 at and what a hand does there), while four **corner marks** stand round the thing itself (`setBrackets`, from
 `Game._entBox` / `_blockBox`: ice blue round a person, red round something hostile, not there for what is all round you).
 Top right: **the plan of the ground about you** (`minimap.js`), the town and your standing there on a lit plate, what people
-call you and a bounty; the creative badge ("CREATIVE · FLYING" in flight); the notices (an icon for each kind). What is said
-near you runs down a terminal at the top left. The capsule canister stands on the right in creative mode.
+call you and a bounty; the creative badge ("CREATIVE · FLYING" in flight). The capsule canister stands on the right in
+creative mode.
+
+Top left: **the notices** (`#notify`, `notify(kind, text)`), small strips with an icon for each kind: what the world has to
+say - a hound's bite, a find, a gift, news from another town. The same one again is one strip with a count. They have the
+upper quarter of that side and as many as fit in it (the oldest makes room; the journal keeps them all), what is said near
+you the rest: it runs up a terminal over your conditions (`#chat`, whole lines only, the line you type under it), so the two
+never meet (`tests/test_hud.py` fills both at seven sizes).
 
 *The plan* (`MiniMap`) is a slice through the loaded blocks at the height you stand at, north up, you in the middle: open
 floor dark, walls as bright lines round it, lower things dimmer, doors amber, glass ice blue, water ruled in blue. Your party and your
@@ -111,7 +117,8 @@ it never tells you who is behind a wall. The MINIMAP key on the world map puts i
 *With a window open* (`UI._stage`) the HUD makes room: one in the middle leaves only the bars along the lower edge
 (`#hud.windowed`; `--hud-b` is their height, which windows keep clear of), a conversation not even those (`talking`), one
 docked at the right (`.docked`: the display stand's, a device's, a machine's) all but what stands there (`docked`). The
-notices then stand over the window, at the top in the middle.
+notices keep their place at the top left and come up over the window (they are moved from the HUD to the page itself while it
+is open); in the overseer's view they stand under its bar (`--adm-b`), beside its tools.
 
 *Your live portrait* (`selfview.js`, made by `UI.updatePortrait`, its figure built anew when your clothes or your look
 change). The shared portrait renderer (`portrait.js`) draws your character on the screen frame after frame - at most 30 a

@@ -14,7 +14,7 @@ HUD (ui.js), the overseer's view (admin.js) and every window.
     the day wheel and the weather, the portrait drawn, the plan of the ground about you; the vitals panel in its frame, every
     need named in full and its figure on the plate (not over the fill), large enough to read at 1280 x 720, the wellbeing
     gauge's mood word and colour; the test tube folds the panel away and out again; the monitor, the hotbar and the kit
-    never meeting whatever the shape of the window; a notice standing over an open window; F4 folds the needs away into
+    never meeting whatever the shape of the window; the notices at the top left, clear of the compass and of what is said, over an open window and in the overseer's view too; F4 folds the needs away into
     the monitor (its bars empty, "Creative" on them) and back again; F6 flies the camera out of your eyes to the overseer's view - starting
     where your eyes are, continuous, ending at the overseer's place with its field of view - and back, ending exactly in
     your eyes, the tools sliding in and out; the mode buttons do the same when clicked; the conditions over the tray
@@ -437,23 +437,31 @@ try {
   for (const [w, hh] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1600, 1020], [1920, 1080], [2560, 1080]]) {
     await page.setViewportSize({ width: w, height: hh });
     await sleep(350);
-    out.sizes.push(await G(([w, hh]) => {
+    out.sizes.push(await G(async ([w, hh]) => {
       const box = (s) => { const e = document.querySelector(s), b = e.getBoundingClientRect(); return b.width > 0 && getComputedStyle(e).display !== 'none' ? [b.left, b.right, b.top, b.bottom].map((v) => Math.round(v * 10) / 10) : null; };
       const L = ['#vitals', '#hotbar', '#kit'].map(box).filter(Boolean).sort((a, b) => a[0] - b[0]);
-      return { size: w + 'x' + hh, bars: L.length, inside: L.every((b) => b[0] >= -1 && b[1] <= w + 1 && b[3] <= hh + 1), apart: L.every((b, i) => !i || b[0] >= L[i - 1][1] - 0.5), at: L.map((b) => b.slice(0, 2)) };
+      // the notices and what is said, both as full as they get
+      const ui = window.__boot.game.ui;
+      for (let i = 0; i < 8; i++) { ui.notify(['combat', 'warn', 'news', 'gift'][i % 4], 'Notice ' + w + ' ' + i + ': the rad hound hits somebody in the left thigh with its claws.'); ui.chat('Maya', 'The hound came down from the hills again, the third time this week (' + i + ').', 'npc'); }
+      await new Promise((r) => setTimeout(r, 420));
+      const n = box('#notify'), c = box('#chat'), t = box('#topbar'), many = document.querySelectorAll('#notify .note').length, said = document.querySelectorAll('#chat .line').length;
+      const notes = { left: n[0] <= 16 && n[2] <= 16, many, said, clear: n[1] <= t[0] + 1, apart: n[3] <= c[2] + 1, whole: [...document.querySelectorAll('#chat .line')].every((l) => l.offsetTop >= 0), px: parseFloat(getComputedStyle(document.querySelector('#notify .note')).fontSize), at: [n, c, t] };
+      for (const e of document.querySelectorAll('#notify .note, #chat .line')) e.remove();
+      return { size: w + 'x' + hh, notes, bars: L.length, inside: L.every((b) => b[0] >= -1 && b[1] <= w + 1 && b[3] <= hh + 1), apart: L.every((b, i) => !i || b[0] >= L[i - 1][1] - 0.5), at: L.map((b) => b.slice(0, 2)) };
     }, [w, hh]));
   }
   await page.setViewportSize({ width: 1280, height: 720 });
   await sleep(500);
-  // with a window open a notice stands over it, where it can be read; and goes home with the window
+  // with a window open a notice stands over it, in the same place, where it can be read; and goes home with the window
   out.over = await G(async () => {
     const g = window.__boot.game, wait = (ms) => new Promise((r) => setTimeout(r, ms)), P = await import('/js/panels.js');
+    const el = document.getElementById('notify'), was = el.getBoundingClientRect();
     g.openWin(P.pauseWindow(g)); await wait(300); g.ui.notify('warn', 'You have not the money for that.');
-    const el = document.getElementById('notify'), n = [...el.querySelectorAll('.note')].pop(), win = document.querySelector('.win');
-    for (let i = 0; i < 40 && n.getBoundingClientRect().top < 0; i++) await wait(100);          // (it drops in from above)
-    const b = n.getBoundingClientRect();
-    const r = { up: el.parentNode.id === 'ui', shown: getComputedStyle(n).visibility === 'visible' && b.width > 100 && b.top >= 0, above: Number(getComputedStyle(el).zIndex) > Number(getComputedStyle(win).zIndex) };
-    g.ui.closeAll(); await wait(200); r.home = el.parentNode.id === 'rightcol'; return r;
+    const n = [...el.querySelectorAll('.note')].pop(), win = document.querySelector('.win');
+    for (let i = 0; i < 40 && n.getBoundingClientRect().left < 0; i++) await wait(100);          // (it comes in from the side)
+    const b = n.getBoundingClientRect(), now = el.getBoundingClientRect();
+    const r = { up: el.parentNode.id === 'ui', shown: getComputedStyle(n).visibility === 'visible' && b.width > 100 && b.top >= 0, above: Number(getComputedStyle(el).zIndex) > Number(getComputedStyle(win).zIndex), same: Math.abs(now.left - was.left) < 1.5 && Math.abs(now.top - was.top) < 1.5 };
+    g.ui.closeAll(); await wait(200); r.home = el.parentNode.id === 'hud'; return r;
   });
   // a wider window: room in the tray for your portrait - drawn as soon as it shows
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -539,6 +547,13 @@ try {
   out.overseer = await G(() => { const a = window.__boot.game.admin, c = a.camera; return { fly: !!a.fly, d: c.position.distanceTo(a.focus), dist: a.dist, fov: c.fov,
     drop: a.armDrop(), vm: window.__boot.game.player.vmRoot.visible, speeds: document.querySelectorAll('#adminbar .speed button').length,
     speedOn: document.querySelectorAll('#adminbar .speed button.on').length, cut: a.cutAt() }; });
+  out.ovNote = await G(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), ui = window.__boot.game.ui, R = (s) => document.querySelector(s).getBoundingClientRect();
+    ui.notify('info', 'Seen from above.');
+    const n = [...document.querySelectorAll('#notify .note')].pop(); let b = null;
+    for (let i = 0; i < 40; i++) { await wait(100); const q = n.getBoundingClientRect(); if (b && Math.abs(q.left - b.left) + Math.abs(q.top - b.top) < 0.1) break; b = q; }      // (once it has come in)
+    return { seen: getComputedStyle(n).visibility === 'visible' && b.width > 60, under: b.top >= R('#adminbar').bottom - 1, beside: b.left >= R('#admintools').right - 1 };
+  });
   await shot('overseer');
   // the Hollow in the overseer's view: the Aliens group in the world bar; the selected person's Alien abduction (UFO) button
   // from the server's word (npc_inspect's ufo) - enabled; disabled with the reason in words; not there for someone under 18
@@ -585,12 +600,13 @@ try {
     g.ui.updateHud(u, g.env.clock, g.env.weather);
     const chips = [...document.querySelectorAll('#meters .cond')].map((c) => c.textContent);
     const urgent = document.querySelectorAll('#meters .cond.urgent').length;
-    for (const k of Object.keys(I.KIND_ICON)) g.ui.notify(k, 'A notice of the kind ' + k);
+    let kinds = 0;                       // (each as it comes: there is room for some six at once)
+    for (const k of Object.keys(I.KIND_ICON)) { g.ui.notify(k, 'A notice of the kind ' + k); const n = document.querySelector('#notify .note:last-child'); if (n && n.textContent.includes(k) && n.querySelector('.note-ic')) kinds++; }
     const wx = [];
     for (const l of ['Clear', 'Cloudy', 'Overcast', 'Fog', 'Rain', 'Heavy rain', 'Thunderstorm', 'Sleet', 'Snowfall', 'Heavy snow', 'Blizzard'])
       for (const night of [false, true]) { g.ui._weather({ label: l, temp: 5, speed: 9 }, { sun: night ? -0.5 : 0.6, light: night ? 0.1 : 1 }); wx.push(g.ui.wxIcon.className); }
     g.ui.updateHud(g.hud, g.env.clock, g.env.weather);
-    return { chips, urgent, wx, notes: document.querySelectorAll('#notify .note .note-ic').length };
+    return { chips, urgent, wx, notes: document.querySelectorAll('#notify .note .note-ic').length, kinds, allKinds: Object.keys(I.KIND_ICON).length };
   });
   await shot('conditions');
   // the hives you know on the compass strip (the Hollow): a green eye toward one you have been inside, none for a far one you
@@ -892,7 +908,14 @@ def browser_part(node, keep, shots):
         sz = res.get("sizes") or []
         check(len(sz) == 7 and all(q["inside"] and q["apart"] and q["bars"] >= 2 for q in sz),
               "the monitor, the hotbar and the kit stay on the screen and never meet, whatever the shape of the window (%s)" % ([q for q in sz if not (q["inside"] and q["apart"])] or [q["size"] for q in sz]))
-        check(ov2.get("up") and ov2.get("shown") and ov2.get("above") and ov2.get("home"), "a notice stands over an open window, and goes home with it (%s)" % ov2)
+        nt = [dict(q.get("notes") or {}, size=q["size"]) for q in sz]
+        check(len(nt) == 7 and all(q.get("left") and q.get("clear") and q.get("apart") and q.get("whole") and q.get("many", 0) >= 3 and q.get("said", 0) >= 3 for q in nt),
+              "the notices stand at the top left, clear of the compass, and never meet what is said (over your vitals), however many there are (%s)"
+              % ([q for q in nt if not (q.get("left") and q.get("clear") and q.get("apart") and q.get("whole"))] or [(q["size"], q["many"], q["said"]) for q in nt]))
+        check(ov2.get("up") and ov2.get("shown") and ov2.get("above") and ov2.get("same") and ov2.get("home"),
+              "a notice stands over an open window, in the same place as ever, and goes home with it (%s)" % ov2)
+        ovn = res.get("ovNote") or {}
+        check(ovn.get("seen") and ovn.get("under") and ovn.get("beside"), "a notice is seen in the overseer's view too: under its bar, beside its tools (%s)" % ovn)
         check(ty.get("valPx", 0) >= 10.5 and ty.get("labPx", 0) >= 8.0,
               "... large enough to read at 1280 x 720 (figures %.1f px, names %.1f px on the screen; scale %s%s)"
               % (ty.get("valPx", 0), ty.get("labPx", 0), ty.get("hs"), ", compact: no portrait" if ty.get("compact") else ""))
@@ -940,7 +963,8 @@ def browser_part(node, keep, shots):
         cd = res.get("conds") or {}
         check(len(cd.get("chips", [])) == 14 and cd.get("urgent", 0) == 4,
               "fourteen conditions at once over the tray (freezing and overheating are never both), the dangerous four urgent (%d, %d urgent: %s)" % (len(cd.get("chips", [])), cd.get("urgent", 0), cd.get("chips")))
-        check(cd.get("notes", 0) >= 7, "a notice of every kind, each with its icon (%s shown at once)" % cd.get("notes"))
+        check(cd.get("kinds") and cd.get("kinds") == cd.get("allKinds") and cd.get("notes", 0) >= 4,
+              "a notice of every kind, each with its icon (%s kinds, %s shown at once)" % (cd.get("kinds"), cd.get("notes")))
         hc = res.get("hiveCompass") or {}
         check(hc.get("marks") == 1 and hc.get("at") == ["hud1"] and hc.get("after") == 0,
               "the compass shows a green eye toward a hive you have been inside, none for a far one you have not, and none once the list is gone (%s)" % hc)
