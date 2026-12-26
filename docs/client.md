@@ -91,7 +91,8 @@ chassis names. Bottom left, the vitals cluster (`#meters`):
 
 In the middle of the lower edge the hotbar in its rail; bottom right **the kit** (`_kit`): keys for the journal, the people
 with you and your pack, and a screen with what is in your hand - rounds in the magazine and in the pack for a gun (with a
-RELOAD key), how many, how sound a tool is.
+RELOAD key), how many, how sound a tool is - its name, and at the end of that line a word: a weapon drawn or stowed, a tool
+sound, worn or failing.
 
 Top: the compass (2 px a degree, its strip moved by a transform; `beacon.js` puts the marker's star on it the same
 way) with your heading under it, the day wheel (a sky disc that turns with the time of day behind a hill - the sun

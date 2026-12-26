@@ -302,12 +302,14 @@ export class UI {
     const d = g.reg.items[it.k], dur = d && d.tool ? d.tool.dur : st ? st.dur : null;
     const worn = it.d !== undefined && dur ? clamp(it.d / dur) : null;
     let big = null, sub = null, low = false;
-    if (st && st.mag && st.ammo) { big = String(it.ld || 0); sub = '/' + st.mag + '  +' + have; low = !(it.ld > 0); } else if (it.n > 1) { big = String(it.n); sub = 'held'; } else if (worn !== null) { big = Math.round(worn * 100); sub = '% sound'; low = worn < 0.2; }
+    if (st && st.mag && st.ammo) { big = String(it.ld || 0); sub = '/' + st.mag + '  +' + have; low = !(it.ld > 0); } else if (it.n > 1) { big = String(it.n); sub = 'held'; } else if (worn !== null) { big = Math.round(worn * 100); sub = '%'; low = worn < 0.2; }
     s.appendChild(h('div', { class: 'k-ic' }, h('div', { class: 'icon', style: { backgroundImage: `url(${itemIcon(it)})` } })));
     s.appendChild(h('div', { class: 'k-fig' }, big !== null ? h('div', { class: 'k-big' + (low ? ' low' : '') }, big) : null, sub ? h('div', { class: 'k-sub' }, sub) : null));
-    s.appendChild(h('div', { class: 'k-nm' }, itemName(g, it)));
     if (st && st.mag && st.ammo) s.appendChild(this._hudKey('k-key', null, 'Reload (' + this._bound('thoughts', 'KeyR') + ')', () => g.link.send({ t: 'reload' }), 'Reload'));
-    if (st) s.appendChild(h('div', { class: 'k-state' + (drawn ? ' on' : '') }, drawn ? 'Drawn' : 'Holstered'));
+    // (at the end of its name: a weapon out or put away; how sound a tool still is)
+    const word = st ? [drawn ? 'Drawn' : 'Stowed', drawn ? ' on' : '', (drawn ? 'In your hand, and seen there' : 'Holstered') + ' (' + this._bound('holster', 'KeyH') + ')']
+      : worn !== null ? (worn >= 0.6 ? ['Sound', '', ''] : worn >= 0.2 ? ['Worn', ' on', ''] : ['Failing', ' bad', '']) : null;
+    s.appendChild(h('div', { class: 'k-line' }, h('div', { class: 'k-nm' }, itemName(g, it)), word ? h('div', { class: 'k-state' + word[1], title: word[2] }, word[0]) : null));
   }
 
   // sizes: the whole HUD scales with the window (and on a narrow one leaves your portrait and the kit out, so the rest is
