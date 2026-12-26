@@ -325,7 +325,7 @@ export class AndroidWindow {
     const g = this.game, ui = g.ui, b = clear(this.low);
     const L = (st.inv && st.inv.slots) || [], room = Math.min(st.room || 0, L.length || 24), across = clamp(room, 1, 6), its = h('div', { class: 'slots', style: { gridTemplateColumns: `repeat(${across}, 46px)` } });
     for (let i = 0; i < room; i++) its.appendChild(ui.slot('n:' + st.id + ':' + i, L[i] || null));
-    while (its.children.length % across || !its.children.length) its.appendChild(h('div', { class: 'slot locked' }));
+    while (its.children.length % across || !its.children.length) its.appendChild(h('div', { class: 'slot locked empty-slot' }));
     const wear = WEAR.filter((s) => st.wears || s === 'hat' || s === 'face').map((s) => ui.slot('p:' + st.id + ':' + s, (st.outfit || {})[s] || null, { hint: WEAR_HINT[s], sil: slotIcon(s) }));
     const mine = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)' } });
     for (let i = 9; i < 36; i++) mine.appendChild(ui.slot('i:' + i, (inv.slots || [])[i] || null));

@@ -2374,7 +2374,8 @@ const CSS = `
   --hv-red: #ff4a62; --hv-lav: #b98cff; --hv-ink: #010604; --hv-ok: #5dff8a; --hv-warn: #ffd166; --hv-bad: #ffa24a; --hv-crit: #ff4a62;
   position: fixed; left: auto; right: 8px; top: 8px; transform: none; width: 480px; min-width: 400px; max-width: 760px; max-height: calc(100vh - 16px); color: var(--hv-bone);
   animation: adm-right .3s cubic-bezier(.3, .9, .4, 1); }
-#hdev-panel.hv2 .hv-titleg { order: 1; color: #04200f; opacity: .8; writing-mode: vertical-rl; }
+#hdev-panel.hv2 .hv-titleg { order: 1; flex: none; line-height: 0; color: #04200f; opacity: .85; }
+#hdev-panel.hv2 .hv-titleg svg { max-width: 34px; height: auto; }
 #hdev-panel.hv2 .pbody { padding: 0; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: linear-gradient(180deg, #03100a, #000 60%); }
 #hdev-panel.hv2 button { font-family: var(--head); }
 #hdev-panel.hv2 :focus-visible { outline: 2px solid rgba(93,255,138,.65); outline-offset: 1px; }

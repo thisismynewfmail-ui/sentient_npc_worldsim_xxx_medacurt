@@ -7,12 +7,15 @@ HUD (ui.js), the overseer's view (admin.js) and every window.
   * the map's pictures (in Node): every kind of settlement the world can make (ruins included), every site of the lost
     age, every road material, every kind and state of a party of explorers has its own picture and a line in the map
     key; every drawing function runs for every kind and state on a canvas without an error;
-  * in the browser (headless Chromium, a small world of its own): the HUD's instruments - the dial's three rings with
-    the health in its heart, six needs with gauges that follow the server, the mode buttons, the purse, the compass with
-    the day wheel and the weather, the portrait drawn; the tray with no box round it, every need named in full and its
-    figure on the plate (not over the fill), large enough to read at 1280 x 720, the wellbeing gauge's mood word and
-    colour; F4 folds the needs away into the dial (and the rings draw back,
-    the creative face turns) and back again; F6 flies the camera out of your eyes to the overseer's view - starting
+  * the pictures of things (itemart.js, in Node): every item the game has that is not a block, and every garment, drawn -
+    each a well-formed SVG of its own, whatever its colours, its pattern and its wear;
+  * in the browser (headless Chromium, a small world of its own): the HUD's instruments - the bio monitor's three bars with
+    their figures, six needs with gauges that follow the server, the mode buttons, the purse, the compass with
+    the day wheel and the weather, the portrait drawn, the plan of the ground about you; the vitals panel in its frame, every
+    need named in full and its figure on the plate (not over the fill), large enough to read at 1280 x 720, the wellbeing
+    gauge's mood word and colour; the test tube folds the panel away and out again; the monitor, the hotbar and the kit
+    never meeting whatever the shape of the window; a notice standing over an open window; F4 folds the needs away into
+    the monitor (its bars empty, "Creative" on them) and back again; F6 flies the camera out of your eyes to the overseer's view - starting
     where your eyes are, continuous, ending at the overseer's place with its field of view - and back, ending exactly in
     your eyes, the tools sliding in and out; the mode buttons do the same when clicked; the conditions over the tray
     (all fourteen that can be at once), a notice of every kind, the weather pod for every weather; the map's key in every tab, every
@@ -143,8 +146,43 @@ out.self = {
   // two close feelings (a little cold, rather tired): the one shown keeps its place unless the other is clearly stronger
   keepA: st({ temp: 35.9, energy: 0.22 }, 0.9, 'worried'), keepB: st({ temp: 35.9, energy: 0.22 }, 0.9, 'sleepy'), noPrev: st({ temp: 35.9, energy: 0.22 }),
 };
+// the pictures of things: every item's shape in its colours, every garment in several cloths and every state of wear
+const A = await import('./itemart.mjs');
+out.art = { items: {}, none: [], errors: [], clothes: {} };
+for (const [k, t, c] of ITEMS) { try { const v = A.itemArt(t, c, k); if (v) out.art.items[k] = v; else out.art.none.push(k + ' (' + t + ')'); } catch (e) { out.art.errors.push(k + ': ' + e.message); } }
+const PATS = ['solid', 'stripes', 'woven', 'plaid', 'floral', 'dots', 'print', 'knit', 'quilt', 'sashiko', 'scale'];
+CLOTHES.forEach(([k, d], i) => { try { out.art.clothes[k] = A.garmentArt({ k: 'cloth:' + k, col: ['#4a6ab0', '#101014', '#f4f0e4'][i % 3], col2: ['#e8dcc0', '#c03030'][i % 2], pat: PATS[i % PATS.length], q: 1 + (i % 5), seed: i * 31 + 7 }, d); }
+  catch (e) { out.art.errors.push('cloth:' + k + ': ' + e.message); } });
+out.art.url = A.artUrl(out.art.items.bread || '');
 console.log(JSON.stringify(out));
 """
+
+
+def item_shapes():
+    """Every item that is not a block: (its key, its drawing, its colours); and every garment's template."""
+    from sentient.items import items as I, clothing as C
+    items = [(k, d["sprite"]["t"], d["sprite"].get("c") or []) for k, d in sorted(I.client_registry().items())
+             if (d.get("sprite") or {}).get("t") not in (None, "block")]
+    clothes = [(k, d) for k, d in sorted(C.client_templates().items())]
+    return items, clothes
+
+
+def well_formed(svgs):
+    """Of some SVG documents: which are none, and which paint with something they do not define."""
+    bad, undefined = [], []
+    for n, svg in svgs.items():
+        try:
+            root = ET.fromstring(svg)
+        except ET.ParseError as e:
+            bad.append("%s (%s)" % (n, e))
+            continue
+        ids = {el.get("id") for el in root.iter() if el.get("id")}
+        refs = set(re.findall(r"url\(#([A-Za-z0-9_]+)\)", svg))
+        if refs - ids:
+            undefined.append("%s: %s" % (n, sorted(refs - ids)))
+        if "NaN" in svg or "undefined" in svg:
+            bad.append("%s (a number that is none)" % n)
+    return bad, undefined
 
 
 def node_modules(tmp):
@@ -208,7 +246,9 @@ def node_part(node):
         node_modules(tmp)
         labels = weather_labels()
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
-            f.write("const LABELS = %s;\nconst HOLLOW_TEX = %s;\n" % (json.dumps(labels), json.dumps(hollow_textures())) + NODE_JS)
+            items, clothes = item_shapes()
+            f.write("const LABELS = %s;\nconst HOLLOW_TEX = %s;\nconst ITEMS = %s;\nconst CLOTHES = %s;\n"
+                    % (json.dumps(labels), json.dumps(hollow_textures()), json.dumps(items), json.dumps(clothes)) + NODE_JS)
         r = subprocess.run([node, os.path.join(tmp, "run.mjs")], capture_output=True, text=True, timeout=120, cwd=tmp)
         try:
             res = json.loads(r.stdout.strip().splitlines()[-1])
@@ -219,19 +259,19 @@ def node_part(node):
         shutil.rmtree(tmp, ignore_errors=True)
     names = set(res["names"])
     # -- the icons: well-formed, every gradient they use defined
-    bad, undefined = [], []
-    for n, svg in res["svgs"].items():
-        try:
-            root = ET.fromstring(svg)
-        except ET.ParseError as e:
-            bad.append("%s (%s)" % (n, e))
-            continue
-        ids = {el.get("id") for el in root.iter() if el.get("id")}
-        refs = set(re.findall(r"url\(#([A-Za-z0-9_]+)\)", svg))
-        if refs - ids:
-            undefined.append("%s: %s" % (n, sorted(refs - ids)))
+    bad, undefined = well_formed(res["svgs"])
     check(len(names) >= 150 and not bad, "%d icons, every one a well-formed SVG (%s)" % (len(names), bad[:5]))
     check(not undefined, "every gradient an icon paints with is defined in it (%s)" % undefined[:5])
+    # -- the pictures of things
+    art = res.get("art") or {}
+    ib, iu = well_formed(art.get("items") or {})
+    cb, cu = well_formed(art.get("clothes") or {})
+    check(not art.get("errors") and not art.get("none") and len(art.get("items") or {}) == len(items) >= 400 and not ib and not iu,
+          "every item that is not a block has a picture drawn for it (%d; without one: %s; faults: %s)" % (len(art.get("items") or {}), (art.get("none") or [])[:5], ((art.get("errors") or []) + ib + iu)[:4]))
+    check(len(art.get("clothes") or {}) == len(clothes) >= 300 and not cb and not cu,
+          "every garment is cut from its template, in any cloth and any state of wear (%d of %d; faults: %s)" % (len(art.get("clothes") or {}), len(clothes), (cb + cu)[:4]))
+    check(len(set((art.get("items") or {}).values())) >= 0.85 * len(items), "... and few of them look the same (%d different of %d)" % (len(set((art.get("items") or {}).values())), len(items)))
+    check(re.match(r"^data:image/svg\+xml,[^'()\s\"]+$", art.get("url") or "") is not None, "a picture's address can stand in url(...) as it is")
     named = icons_named_in_code()
     missing = {k: v for k, v in named.items() if k not in names}
     check(not missing, "every icon the code names is one (%d named; missing: %s)" % (len(named), missing))
@@ -356,22 +396,22 @@ try {
     const c = document.querySelector('#meters .portrait canvas');
     let painted = 0;
     try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) painted++; } catch (e) { painted = -1; }
-    return { arcs: q('#meters .dial .arc-v'), needs: q('#meters .need'), modes: q('#meters .mode-btn'), pods: q('#topbar .pod'), marks: q('#compass .strip .cm'),
+    return { bars: q('#vitals .vbar'), needs: q('#meters .need'), modes: q('#meters .mode-btn'), pods: q('#topbar .pod'), marks: q('#compass .strip .cm'),
       hotbar: q('#hotbar .hslot'), liveOn: document.querySelector('.mode-btn[data-kind=live]').classList.contains('on'),
-      hp: document.querySelector('#meters .dial-core .hp').textContent, health: Math.round(u.health * 100),
+      hp: document.querySelector('#vitals .vnum.hp').textContent, health: Math.round(u.health * 100),
       food: bar(0), hunger: u.hunger * 100, water: bar(1), thirst: u.thirst * 100,
       wallet: document.querySelector('#meters .wallet .amt').textContent, walletV: g.inv.wallet, painted,
       clock: document.querySelector('#topbar .pod-clock .pod-main').textContent, weather: document.querySelector('#topbar .pod-weather .pod-main').textContent,
       heading: document.querySelector('#topbar .heading').textContent };
   });
-  // the tray: no box round it; every need named and its figure on the dark plate (never over the coloured fill), both
+  // the vitals panel, in its frame; every need named and its figure on the dark plate (never over the coloured fill), both
   // big enough to read at this size (on the screen: the HUD's scale counted)
   out.tray = await G(() => {
     const tray = document.querySelector('#meters .tray'), cs = getComputedStyle(tray);
     const hs = parseFloat(getComputedStyle(document.getElementById('hud')).getPropertyValue('--hs')) || 1;
     const px = (el) => parseFloat(getComputedStyle(el).fontSize) * hs;
     const labs = [...document.querySelectorAll('#meters .need .lab')], vals = [...document.querySelectorAll('#meters .need .val')];
-    return { box: cs.backgroundImage === 'none' && parseFloat(cs.borderTopWidth) === 0 && cs.boxShadow === 'none', hs: Math.round(hs * 1000) / 1000,
+    return { frame: tray.classList.contains('panel') && (tray.querySelector('.ptitle .ttl') || {}).textContent === 'Vitals' && cs.display === 'grid', hs: Math.round(hs * 1000) / 1000,
       compact: document.getElementById('hud').classList.contains('compact'), labels: labs.map((l) => l.textContent),
       whole: labs.every((l) => l.offsetWidth > 0 && l.scrollWidth <= l.clientWidth + 1), outside: vals.every((v) => !v.closest('.tube') && v.textContent.length > 0),
       valPx: Math.min(...vals.map(px)), labPx: Math.min(...labs.map(px)), vals: vals.map((v) => v.textContent),
@@ -379,6 +419,42 @@ try {
       mood: tray.style.getPropertyValue('--mood') };
   });
   await shot('hud');
+  // the test tube on the monitor folds the panel away, and out again
+  out.fold = await G(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms)), key = document.querySelector('#vitals .hk.bio'), hud = document.getElementById('hud'), tray = document.querySelector('#meters .tray');
+    const press = () => key.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 })), r = { was: hud.classList.contains('folded') };
+    press(); await wait(700); r.folded = hud.classList.contains('folded'); r.height = tray.offsetHeight;
+    press(); await wait(700); r.back = !hud.classList.contains('folded') && tray.offsetHeight > 60; return r;
+  });
+  // the plan of the ground about you: painted, and put away with the MINIMAP key's switch
+  out.mini = await G(async () => {
+    const mm = window.__boot.game.ui.minimap, el = document.getElementById('minimap'), c = el.querySelector('canvas'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    let painted = 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 40) painted++;
+    const r = { painted }; mm.set(false); await wait(100); r.off = getComputedStyle(el).display === 'none'; mm.set(true); await wait(100); r.on = getComputedStyle(el).display !== 'none'; return r;
+  });
+  // whatever the shape of the window, its three bars stay on the screen and never meet
+  out.sizes = [];
+  for (const [w, hh] of [[1024, 768], [1280, 720], [1366, 768], [1440, 900], [1600, 1020], [1920, 1080], [2560, 1080]]) {
+    await page.setViewportSize({ width: w, height: hh });
+    await sleep(350);
+    out.sizes.push(await G(([w, hh]) => {
+      const box = (s) => { const e = document.querySelector(s), b = e.getBoundingClientRect(); return b.width > 0 && getComputedStyle(e).display !== 'none' ? [b.left, b.right, b.top, b.bottom].map((v) => Math.round(v * 10) / 10) : null; };
+      const L = ['#vitals', '#hotbar', '#kit'].map(box).filter(Boolean).sort((a, b) => a[0] - b[0]);
+      return { size: w + 'x' + hh, bars: L.length, inside: L.every((b) => b[0] >= -1 && b[1] <= w + 1 && b[3] <= hh + 1), apart: L.every((b, i) => !i || b[0] >= L[i - 1][1] - 0.5), at: L.map((b) => b.slice(0, 2)) };
+    }, [w, hh]));
+  }
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await sleep(500);
+  // with a window open a notice stands over it, where it can be read; and goes home with the window
+  out.over = await G(async () => {
+    const g = window.__boot.game, wait = (ms) => new Promise((r) => setTimeout(r, ms)), P = await import('/js/panels.js');
+    g.openWin(P.pauseWindow(g)); await wait(300); g.ui.notify('warn', 'You have not the money for that.');
+    const el = document.getElementById('notify'), n = [...el.querySelectorAll('.note')].pop(), win = document.querySelector('.win');
+    for (let i = 0; i < 40 && n.getBoundingClientRect().top < 0; i++) await wait(100);          // (it drops in from above)
+    const b = n.getBoundingClientRect();
+    const r = { up: el.parentNode.id === 'ui', shown: getComputedStyle(n).visibility === 'visible' && b.width > 100 && b.top >= 0, above: Number(getComputedStyle(el).zIndex) > Number(getComputedStyle(win).zIndex) };
+    g.ui.closeAll(); await wait(200); r.home = el.parentNode.id === 'rightcol'; return r;
+  });
   // a wider window: room in the tray for your portrait - drawn as soon as it shows
   await page.setViewportSize({ width: 1600, height: 900 });
   await sleep(2000);
@@ -415,19 +491,19 @@ try {
   await shot('hud_wide');
   await page.setViewportSize({ width: 1280, height: 720 });
   await sleep(800);
-  // ---- F4: the needs fold away into the dial, and back
+  // ---- F4: the needs fold away into the monitor, and back
   await G(() => window.__boot.game.link.send({ t: 'creative', on: true }));
   await page.waitForFunction(() => window.__boot.game.creative, null, { timeout: 30000 });
   // (the fold is a CSS transition: on a busy software-rendered page its frames can come late - wait for it to end)
   await page.waitForFunction(() => getComputedStyle(document.querySelector('#meters .tray')).opacity === '0'
-    && parseFloat(getComputedStyle(document.querySelector('#meters .dial .arc-v.hp')).strokeDashoffset) > 99.5, null, { timeout: 15000 }).catch(() => null);
+    && parseFloat(getComputedStyle(document.querySelector('#vitals .vbar.hp .vfill')).width) < 0.5, null, { timeout: 15000 }).catch(() => null);
   await sleep(300);
   out.creative = await G(() => {
     const cs = (s) => getComputedStyle(document.querySelector(s));
     return { cls: document.getElementById('hud').classList.contains('creative'), tray: cs('#meters .tray').opacity, conds: cs('#meters .conds').opacity,
-      arc: parseFloat(cs('#meters .dial .arc-v.hp').strokeDashoffset), btn: document.querySelector('.mode-btn[data-kind=creative]').classList.contains('on'),
+      bar: parseFloat(cs('#vitals .vbar.hp .vfill').width), btn: document.querySelector('.mode-btn[data-kind=creative]').classList.contains('on'),
       badge: !document.getElementById('creativebadge').classList.contains('hidden'), canister: !document.getElementById('canister').classList.contains('hidden'),
-      face: cs('#meters .dial-core .f-cre').transform, card: document.getElementById('modecard').textContent };
+      held: cs('#vitals .vheld').display !== 'none', card: document.getElementById('modecard').textContent };
   });
   await shot('creative');
   await G(() => window.__boot.game.link.send({ t: 'creative', on: false }));
@@ -438,7 +514,7 @@ try {
   out.survival = await G(() => {
     const cs = (s) => getComputedStyle(document.querySelector(s));
     return { cls: document.getElementById('hud').classList.contains('creative'), tray: cs('#meters .tray').opacity,
-      needs: [...document.querySelectorAll('#meters .need')].map((n) => getComputedStyle(n).opacity), arc: parseFloat(cs('#meters .dial .arc-v.hp').strokeDashoffset),
+      needs: [...document.querySelectorAll('#meters .need')].map((n) => getComputedStyle(n).opacity), bar: parseFloat(cs('#vitals .vbar.hp .vfill').width) / document.querySelector('#vitals .vbar.hp').clientWidth,
       health: window.__boot.game.hud.health, btn: document.querySelector('.mode-btn[data-kind=creative]').classList.contains('on') };
   });
   // ---- F6: out of your eyes and back, the camera sampled every frame
@@ -784,11 +860,11 @@ def browser_part(node, keep, shots):
         check("RUST" in mn.get("logo", "") and "BLOOM" in mn.get("logo", "") and mn.get("buttons", 0) >= 4,
               "the start menu says Rust & Bloom, every button with its icon (%s)" % mn)
         hd = res.get("hud") or {}
-        check(hd.get("arcs") == 3 and hd.get("needs") == 6 and hd.get("modes") == 3 and hd.get("pods") == 2 and hd.get("hotbar") == 9 and hd.get("marks", 0) >= 40,
-              "the HUD: three rings on the dial, six needs, three mode buttons, the compass with its two pods, nine hotbar slots (%s)"
-              % {k: hd.get(k) for k in ("arcs", "needs", "modes", "pods", "hotbar", "marks")})
+        check(hd.get("bars") == 3 and hd.get("needs") == 6 and hd.get("modes") == 3 and hd.get("pods") == 2 and hd.get("hotbar") == 9 and hd.get("marks", 0) >= 40,
+              "the HUD: three bars on the bio monitor, six needs, three mode buttons, the compass with its two pods, nine hotbar slots (%s)"
+              % {k: hd.get(k) for k in ("bars", "needs", "modes", "pods", "hotbar", "marks")})
         check(hd.get("hp") == str(hd.get("health")) and abs(hd.get("food", -1) - hd.get("hunger", -9)) < 0.6 and abs(hd.get("water", -1) - hd.get("thirst", -9)) < 0.6,
-              "the dial's number is your health and the needs' bars follow the server (%s/%s, food %s/%s, water %s/%s)"
+              "the monitor's first figure is your health and the needs' bars follow the server (%s/%s, food %s/%s, water %s/%s)"
               % (hd.get("hp"), hd.get("health"), hd.get("food"), round(hd.get("hunger", 0), 1), hd.get("water"), round(hd.get("thirst", 0), 1)))
         check(hd.get("liveOn") and re.match(r"^-?¤[\d.,]+$", hd.get("wallet", "")) is not None,
               "you are Live, and your purse shows what you carry (%s, %s)" % (hd.get("wallet"), hd.get("walletV")))
@@ -807,9 +883,16 @@ def browser_part(node, keep, shots):
         check((ty.get("compact") or hd.get("painted", 0) > 200) and not wd.get("compact") and wd.get("shown") and wd.get("painted", 0) > 200,
               "your portrait is drawn in the tray - left out of a narrow window's (%s), drawn as soon as there is room (%s)"
               % ("compact" if ty.get("compact") else "%s pixels" % hd.get("painted"), wd))
-        check(ty.get("box") and ty.get("labels") == ["Food", "Water", "Energy", "Warmth", "Hygiene", "Bladder"] and ty.get("whole") and ty.get("outside"),
-              "the tray has no box round it; every need is named in full, its figure on the plate beside the name, not over the fill (%s)"
-              % {k: ty.get(k) for k in ("box", "labels", "whole", "outside", "vals")})
+        check(ty.get("frame") and ty.get("labels") == ["Food", "Water", "Energy", "Warmth", "Hygiene", "Bladder"] and ty.get("whole") and ty.get("outside"),
+              "the vitals panel stands in its frame; every need is named in full, its figure on the plate beside the name, not over the fill (%s)"
+              % {k: ty.get(k) for k in ("frame", "labels", "whole", "outside", "vals")})
+        fo, mi, ov2 = res.get("fold") or {}, res.get("mini") or {}, res.get("over") or {}
+        check(not fo.get("was") and fo.get("folded") and fo.get("height") == 0 and fo.get("back"), "the test tube folds the vitals panel away, and out again (%s)" % fo)
+        check(mi.get("painted", 0) > 200 and mi.get("off") and mi.get("on"), "the plan of the ground about you is drawn, and can be put away (%s)" % mi)
+        sz = res.get("sizes") or []
+        check(len(sz) == 7 and all(q["inside"] and q["apart"] and q["bars"] >= 2 for q in sz),
+              "the monitor, the hotbar and the kit stay on the screen and never meet, whatever the shape of the window (%s)" % ([q for q in sz if not (q["inside"] and q["apart"])] or [q["size"] for q in sz]))
+        check(ov2.get("up") and ov2.get("shown") and ov2.get("above") and ov2.get("home"), "a notice stands over an open window, and goes home with it (%s)" % ov2)
         check(ty.get("valPx", 0) >= 10.5 and ty.get("labPx", 0) >= 8.0,
               "... large enough to read at 1280 x 720 (figures %.1f px, names %.1f px on the screen; scale %s%s)"
               % (ty.get("valPx", 0), ty.get("labPx", 0), ty.get("hs"), ", compact: no portrait" if ty.get("compact") else ""))
@@ -818,13 +901,13 @@ def browser_part(node, keep, shots):
         check(re.match(r"^\d\d:\d\d$", hd.get("clock", "")) is not None and hd.get("weather") and re.match(r"^[NESW]{1,2} \d+°$", hd.get("heading", "")) is not None,
               "the day wheel's time, the weather and your heading (%s, %s, %s)" % (hd.get("clock"), hd.get("weather"), hd.get("heading")))
         cr, sv = res.get("creative") or {}, res.get("survival") or {}
-        check(cr.get("cls") and cr.get("tray") == "0" and cr.get("conds") == "0" and abs(cr.get("arc", 0) - 100) < 0.5,
-              "F4: the needs fold away into the dial and the rings draw back (%s)" % {k: cr.get(k) for k in ("cls", "tray", "conds", "arc")})
+        check(cr.get("cls") and cr.get("tray") == "0" and cr.get("conds") == "0" and cr.get("bar", 99) < 0.5 and cr.get("held"),
+              "F4: the needs fold away into the monitor, its bars empty, \"Creative\" on them (%s)" % {k: cr.get(k) for k in ("cls", "tray", "conds", "bar", "held")})
         check(cr.get("btn") and cr.get("badge") and cr.get("canister") and "Creative" in (cr.get("card") or ""),
               "... the creative button lit, the badge, the canister and a card saying so (%s)" % {k: cr.get(k) for k in ("btn", "badge", "canister", "card")})
         check(not sv.get("cls") and sv.get("tray") == "1" and all(o == "1" for o in sv.get("needs", [])) and not sv.get("btn")
-              and sv.get("arc", 100) < 100 - 100 * (sv.get("health", 1) - 0.01),
-              "... and back in survival they unfold again, every need in its place, the rings back (%s)" % sv)
+              and abs(sv.get("bar", 0) - sv.get("health", 1)) < 0.03,
+              "... and back in survival they unfold again, every need in its place, the bars full again (%s)" % sv)
         f6i, ov, f6o, bk = res.get("f6in") or {}, res.get("overseer") or {}, res.get("f6out") or {}, res.get("back") or {}
         check(f6i.get("active") and f6i.get("camOn") and f6i.get("dir") == 1 and f6i.get("body") and f6i.get("tools") and f6i.get("bar") and f6i.get("over"),
               "F6: the overseer's view - a flight out begins, the tools come, the Overseer button is lit (%s)" % f6i)

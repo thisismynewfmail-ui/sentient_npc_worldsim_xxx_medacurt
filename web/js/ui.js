@@ -869,7 +869,7 @@ export class UI {
     window.removeEventListener('resize', this._layout);
     if (this.minimap) { this.minimap.dispose(); this.minimap = null; }
     if (this.root && this.root.style) this.root.style.removeProperty('--hud-b');
-    for (const el of [this.hud, this.tooltip, this.dragIcon]) if (el && el.parentNode) el.remove();
+    for (const el of [this.hud, this.notes, this.tooltip, this.dragIcon]) if (el && el.parentNode) el.remove();       // (the notices stand on the page itself while a window is open)
   }
 
   updateCompass(yaw) {

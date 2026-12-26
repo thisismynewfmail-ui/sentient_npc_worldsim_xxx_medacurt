@@ -483,11 +483,11 @@ gets one from its v1 hooks (the legacy adapter: its `actions()`, `vitals()`, `st
 not declare.
 
 **Panel v2 in the browser** (`web/js/hollow/devpanel.js` + `widgets.js`): a spec with `"pv": 2` is drawn by the v2
-renderer; one without it (what the server sends today) still draws the first layout. It is the hive's instrument in
-black chitin and bone - a header (the device's name in the Hollow's glyphs with its translation, its state and the
-deck's power as lamps, its own gauge, who is held, for how long and doing what, and "Failing: <vital>" when the vital
+renderer; one without it (what the server sends today) still draws the first layout. It is the hive's instrument:
+a black screen in the interface's own chassis, written on in the hive's green - a header (the device's name in the
+Hollow's glyphs with its translation, its state and the deck's power as lamps, its own gauge, who is held, for how long and doing what, and "Failing: <vital>" when the vital
 floor has eased her), the tabs Held, Machine, Hive, Tamper, Looks and Find, a result line and a foot (Compact, Close); a
-drag handle on its left edge widens it from 360 to 720 px (from 600 px a tab lays out in two columns), kept per kind
+drag handle on its left edge widens it from 400 to 760 px (from 660 px a tab lays out in two columns), kept per kind
 with the fold of each section and Compact. It is built once per `sig` and updated in place: `hdev_live` sets the widgets
 whose values changed (a place's own only when they are for the place in focus), an `hdev_open` with the same `sig`
 changes values only, and a new `sig` rebuilds what changed - a widget whose structure is unchanged stays as it was, and

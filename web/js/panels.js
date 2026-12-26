@@ -155,7 +155,7 @@ export class InventoryWindow {
     search.addEventListener('keydown', (e) => e.stopPropagation());
     const chips = h('div', { class: 'cgroups' });
     // the grid element is kept across re-renders (this.cgrid) so a re-render from an inventory change keeps its scroll
-    if (!this.cgrid) this.cgrid = h('div', { class: 'scroll creative-grid', style: { height: '296px', display: 'grid', gridTemplateColumns: 'repeat(6, 48px)', gap: '2px', alignContent: 'start' } });
+    if (!this.cgrid) this.cgrid = h('div', { class: 'scroll creative-grid', style: { height: '296px', display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '2px', alignContent: 'start' } });
     const grid = this.cgrid;
     // whose furniture: a people and a class of house (each piece is made in every people's and every class's own way)
     const K = g.reg.kit || { style_labels: [], classes: [] };
@@ -917,7 +917,7 @@ export class InspectWindow {
       side.appendChild(h('h3', {}, 'Carrying'));
       const inv = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(9, 46px)' } });
       for (const it of (d.inv && d.inv.slots) || []) { const el = h('div', { class: 'slot' + (it ? '' : ' empty-slot') }); if (it) { for (const c of slotContent(g, it)) el.appendChild(c); el.onmouseenter = () => g.ui.showTip(it, undefined, el); el.onmouseleave = () => g.ui.hideTip(); } inv.appendChild(el); }
-      while (inv.children.length % 9) inv.appendChild(h('div', { class: 'slot locked' }));          // (what they could not carry)
+      while (inv.children.length % 9) inv.appendChild(h('div', { class: 'slot locked empty-slot' }));          // (what they could not carry)
       side.appendChild(inv);
       if (d.wardrobe) { side.appendChild(h('h3', {}, 'Wardrobe')); side.appendChild(h('div', {}, Object.keys(d.wardrobe).map((k) => h('span', { class: 'tag' }, icon('garment'), titleCase(k))))); }
     } else if (this.tab === 'mind') {

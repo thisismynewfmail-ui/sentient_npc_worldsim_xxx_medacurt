@@ -428,7 +428,7 @@ export class Admin {
       }
       of.appendChild(g.ui.slot('p:' + d.id + ':' + s, it, { hint: titleCase(s), sil: slotIcon(s), ondbl: () => send('toggle_slot', { slot: s }) }));
     }
-    of.appendChild(h('div', { class: 'slot locked' }));
+    of.appendChild(h('div', { class: 'slot locked empty-slot' }));
     b.appendChild(of);
     b.appendChild(h('h3', {}, 'Inventory'));
     b.appendChild(h('div', { class: 'note-s adm-note' }, 'Drag to or from your own.'));
@@ -436,7 +436,7 @@ export class Admin {
     ((d.inv && d.inv.slots) || []).forEach((it, i) => {
       inv.appendChild(g.ui.slot('n:' + d.id + ':' + i, it));
     });
-    while (inv.children.length % 7) inv.appendChild(h('div', { class: 'slot locked' }));
+    while (inv.children.length % 7) inv.appendChild(h('div', { class: 'slot locked empty-slot' }));
     b.appendChild(inv);
     b.appendChild(this._playerInv());
     const giveIn = h('input', { type: 'text', placeholder: 'give item id', list: 'itemlist', style: { flex: '1', minWidth: '0' } });
@@ -511,7 +511,7 @@ export class Admin {
     b.appendChild(h('h3', {}, 'Your inventory'));
     const of = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(5, 46px)' } });
     for (const s of SLOTS) of.appendChild(g.ui.slot('o:' + s, (inv.outfit || {})[s], { hint: titleCase(s), sil: slotIcon(s) }));
-    of.appendChild(h('div', { class: 'slot locked' }));
+    of.appendChild(h('div', { class: 'slot locked empty-slot' }));
     b.appendChild(of);
     const grid = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(6, 46px)', marginTop: '6px' } });
     for (let i = 0; i < 36; i++) grid.appendChild(g.ui.slot('i:' + i, (inv.slots || [])[i], { cls: i < 9 ? 'hot' : '' }));

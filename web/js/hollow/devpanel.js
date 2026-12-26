@@ -4,7 +4,7 @@
 //
 // devicePanel(game, m) renders what the server sends:
 //  * a panel v2 spec (hdev_open with pv 2: CONTROLS' protocol, verbatim - no adapter) through DevicePanel: the hive's
-//    instrument in black chitin and bone - a header (the device's name in the Hollow's glyphs with its translation, its
+//    instrument, a black screen in the interface's own chassis - a header (the device's name in the Hollow's glyphs with its translation, its
 //    state and the deck's power, its own gauge, who is held, for how long and doing what), the tabs Held, Machine, Hive,
 //    Tamper, Looks and Find, a result line and the foot. It is built once per spec signature and updated in place: the
 //    live values (hdev_live, twice a second) set each widget (widgets.js), a refresh with the same sig changes values
@@ -75,9 +75,9 @@ const KIND_WORDS = {
 // the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows] (the frame's is the
 // deficit itself - vit.deficit, dev_frame.vitals - and it warns from the Cantor's rotation at 0.55; vit.plasma is what is left)
 const OWN = {
-  frame: ['deficit', 'Plasma deficit', '#ffb347', 'dangerous', (v) => v >= 0.55], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
-  cradle: ['hush', 'Hush', '#b388ff', 'deep', (v) => v > 0.75], loom: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
-  dynamo: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
+  frame: ['deficit', 'Plasma deficit', '#ffb84a', 'dangerous', (v) => v >= 0.55], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
+  cradle: ['hush', 'Hush', '#a98cff', 'deep', (v) => v > 0.75], loom: ['energy', 'Energy', '#04d4a0', 'exhausted', (v) => v < 0.25],
+  dynamo: ['energy', 'Energy', '#04d4a0', 'exhausted', (v) => v < 0.25],
 };
 const IMG_WORDS = { town: 'her town', face: 'a face', road: 'a road', map: 'a map', home: 'her home', kin: 'her kin', river: 'a river' };
 // an occupant's failing vital (the server's vital floor has eased the device: docs/hollow.md "The safety layer")
@@ -184,7 +184,7 @@ class LegacyPanel {
   _state() {
     const rows = [];
     const p = this.pw;
-    rows.push(this._meter('Hive power', p, p < 0.3 ? '#ff5a48' : '#79e07a', pct(p) + (p < 0.3 ? ' · failing' : ''),
+    rows.push(this._meter('Hive power', p, p < 0.3 ? '#ff4a62' : '#04d4a0', pct(p) + (p < 0.3 ? ' · failing' : ''),
       'The hive\'s power: as it fails its devices falter, its pods open and its belts stop'));
     const st = this.st || {}, on = st.on !== false && st.on !== 0;
     const line = (k, v) => rows.push(h('div', { class: 'hdp-kv' }, h('span', { class: 'hdp-k' }, k), h('span', { class: 'hdp-v' }, v)));
@@ -237,10 +237,10 @@ class LegacyPanel {
         h('div', { class: 'hdp-name' }, String(o.name || this._nameOf(o.id) || 'Someone')), doing);
       const meters = [];
       const hp = num(vit.hp);
-      if (hp !== null) meters.push(this._meter('Health', c01(hp > 1 ? hp / 100 : hp), '#ff8a65', pct(c01(hp > 1 ? hp / 100 : hp))));
-      if (num(vit.blood) !== null) meters.push(this._meter('Blood', c01(vit.blood), '#e0303c', pct(c01(vit.blood)), 'How much of her blood she still has'));
-      if (num(vit.fear) !== null) meters.push(this._meter('Fear', c01(vit.fear), '#ffb347', fearWord(c01(vit.fear))));
-      if (num(vit.conscious) !== null) meters.push(this._meter('Conscious', c01(vit.conscious), '#62d3e6', wakeWord(c01(vit.conscious))));
+      if (hp !== null) meters.push(this._meter('Health', c01(hp > 1 ? hp / 100 : hp), '#04d4a0', pct(c01(hp > 1 ? hp / 100 : hp))));
+      if (num(vit.blood) !== null) meters.push(this._meter('Blood', c01(vit.blood), '#e0234c', pct(c01(vit.blood)), 'How much of her blood she still has'));
+      if (num(vit.fear) !== null) meters.push(this._meter('Fear', c01(vit.fear), '#ffb84a', fearWord(c01(vit.fear))));
+      if (num(vit.conscious) !== null) meters.push(this._meter('Conscious', c01(vit.conscious), '#2fc4ff', wakeWord(c01(vit.conscious))));
       const ow = own(OWN, this.dev);
       if (ow && num(vit[ow[0]]) !== null) {
         const v = c01(vit[ow[0]]);

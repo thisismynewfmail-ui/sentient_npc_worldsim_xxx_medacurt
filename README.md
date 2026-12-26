@@ -56,19 +56,23 @@ them, use rougher words and rawer distress; off, they say the plain versions.
 
 ## The interface
 
-Bottom left is your **vitals dial**: three rings for your health, blood and stamina, your health in figures at its heart,
-your purse under it, and on its rim the **mode buttons** - Live, Overseer (F6) and Creative (F4) - lit for the mode you are
-in (with the mouse free, as in the overseer's view, they are buttons). Beside it the **tray**: your portrait - live: it
+The interface is a ship's instruments: black screens in gunmetal, mint on teal, an amber light on whatever is live.
+Bottom left is your **bio monitor**: three bars for your health, blood and stamina with their figures, and beside them its
+keys - the **test tube** (folds the vitals panel away, or brings it back), **?** (how to play) and **MAP** - your purse, and
+the **mode buttons**, Live, Overseer (F6) and Creative (F4), lit for the mode you are in (with the mouse free, as in the
+overseer's view, all of them can be pressed). Over it the **vitals panel**: your portrait - live: it
 breathes, blinks and glances the way you turn, its face and body show how you are (hungry, cold, in pain, drunk, tired,
-asleep...) and react to what happens to you (a blow, a meal, a discovery), and a thought bubble shows what troubles you
-most - a wellbeing
-gauge with your mood in a word, and a gauge for each of your six needs - food, water, energy, warmth, hygiene, bladder -
-its name and figure on a brass-bound plate, a glass tube filling red to green, arrows while it rises or falls; over it,
-chips for whatever you are going through (pain, bleeding, out of breath, drunk, soaked, a drawn weapon...). At the top
-the compass with your heading, the day wheel with the time and date, and the weather; top right your town, your standing,
-what people call you, then the notices. In **creative mode** the needs fold away into the dial and its face turns to the
-bloom; **F6** flies the camera out of your eyes up to the overseer's view (the roofs peeling away beneath it) and back into
-them. Every window, button, tab and notice carries its icon. The **world map** is your map: it shows the towns you have
+asleep...) and react to what happens to you (a blow, a meal, a discovery), and a sign in its corner shows what troubles you
+most - your wellbeing with your mood in a word, and a key for each of your six needs - food, water, energy, warmth,
+hygiene, bladder - with its name and figure, a bar under them and arrows while it rises or falls; over it,
+strips for whatever you are going through (pain, bleeding, out of breath, drunk, soaked, a drawn weapon...). In the middle
+the hotbar; bottom right the **kit**: your journal, the people with you, your pack, and what is in your hand - how many, how
+sound, the rounds left and a RELOAD key. At the top the compass with your heading, the day wheel with the time and date,
+and the weather; under them a line says what you are looking at, while four corner marks stand round it. Top right **a plan of
+the ground about you** (its walls at the height you stand at; people only once you have seen them), your town and your
+standing, what people call you, then the notices. In **creative mode** the needs fold away into the monitor;
+**F6** flies the camera out of your eyes up to the overseer's view (the roofs peeling away beneath it) and back into
+them. Every window, button, tab, notice and thing you can carry has its picture. The **world map** is your map: it shows the towns you have
 been to or seen, the sites of the lost age that have been found, and the explorers out on the land (in creative mode,
 everything). Its **map key** at the bottom left (towns, places, routes, life, realms) shows what each picture means and
 how many of each are on your map - click an entry to show only that kind (more clicks add more, a double-click shows it
