@@ -58,6 +58,7 @@ for _b in B.BLOCKS:
     elif _k is None and B.LIGHT[_i] > 6 and "light" in _b["tags"] and not any(t in _b["tags"] for t in ("natural", "hollow", "ancient", "waypoint", "device")):
         _k = "lamp"
     KIND[_i] = _k
+SPOT_IDS = frozenset(i for i, k in enumerate(KIND) if k is not None)
 # how long until half of what there is to do about it has come back (clock seconds; a game hour is 50, a day 1200)
 HALF = {"shelf": 620.0, "decor": 900.0, "counter": 240.0, "table": 300.0, "desk": 420.0, "seat": 380.0, "bed": 800.0, "lamp": 1300.0, "sink": 700.0, "stove": 420.0,
         "hearth": 460.0, "keg": 700.0, "plant": 900.0, "bench": 300.0, "store": 900.0, "robe": 1500.0, "door": 1400.0, "floor": 340.0, "trough": 700.0, "crop": 420.0,
@@ -162,34 +163,38 @@ class Place:
         """What there is here, off the blocks: [{"id", "k", "p", "n"}]; where to stand for each is found when it is wanted."""
         x0, y0, z0, x1, y1, z1 = self.box
         y0, y1 = max(1, y0), min(H - 2, y1)
-        spots, floors, whole = [], [], True
+        seen, floors, whole, chunks, solid, shape, inside = [], [], True, world.chunks, B.SOLID, B.SHAPE, self.e is not None
         for x in range(x0, x1 + 1):
+            cx, bx = x >> 4, (x & 15) << 4
             for z in range(z0, z1 + 1):
-                c = world.chunks.get((x >> 4, z >> 4))
+                c = chunks.get((cx, z >> 4))
                 if c is None:
                     whole = False
                     continue
-                base = (((x & 15) << 4) | (z & 15)) * H
+                base = (bx | (z & 15)) * H
                 col = c.ids[base + y0:base + y1 + 1]
-                samp = (x - x0) % 3 == 1 and (z - z0) % 3 == 1
-                roof = False
-                for i in range(len(col) - 1, -1, -1):
-                    v = col[i]
-                    if not v:
-                        if samp and i > 0 and col[i - 1] and (roof or self.e is None) and B.SOLID[col[i - 1]] and B.SHAPE[col[i - 1]] == "cube" and i + 1 < len(col) and not col[i + 1]:
-                            floors.append((x, y0 + i, z))
-                        continue
-                    roof = roof or bool(B.SOLID[v])
+                if (x - x0) % 3 == 1 and (z - z0) % 3 == 1:           # (where the floor is, one column in nine will do)
+                    roof, top = False, len(col) - 1
+                    for i in range(top, -1, -1):
+                        v = col[i]
+                        if v:
+                            roof = roof or bool(solid[v])
+                        elif 0 < i < top and (roof or not inside) and not col[i + 1]:
+                            v = col[i - 1]
+                            if v and solid[v] and shape[v] == "cube":
+                                floors.append((x, y0 + i, z))
+                if SPOT_IDS.isdisjoint(col):
+                    continue                                          # (nothing in this column that anybody would see to: as in most)
+                for i in [i for i, v in enumerate(col) if v in SPOT_IDS][::-1]:
+                    v, y = col[i], y0 + i
                     k = KIND[v]
-                    if k is None:
-                        continue
-                    y = y0 + i
                     if k == "door" and world.get_meta(x, y, z) & 16 or k == "bed" and world.get_meta(x, y, z) & 4:
                         continue                                      # (the upper half; the head of it)
-                    spots.append({"id": "%s:%d,%d,%d" % (k, x, y, z), "k": k, "p": (x, y, z), "n": B.BLOCKS[v]["name"], "l": B.BLOCKS[v]["label"].lower()})
-        if len(spots) > MAX_SPOTS:
+                    seen.append((k, x, y, z, v))
+        if len(seen) > MAX_SPOTS:
             r = random.Random(hash64(self.key, "spots"))
-            spots = r.sample(spots, MAX_SPOTS)
+            seen = r.sample(seen, MAX_SPOTS)
+        spots = [{"id": "%s:%d,%d,%d" % (k, x, y, z), "k": k, "p": (x, y, z), "n": B.BLOCKS[v]["name"], "l": B.BLOCKS[v]["label"].lower()} for k, x, y, z, v in seen]
         rooms = (self.e or {}).get("rooms") or ()
         if rooms:                                                     # (not the dark under the roof: nobody gets in there)
             floors = [c for c in floors if any(r["x0"] <= c[0] <= r["x1"] and r["z0"] <= c[2] <= r["z1"] and 0 <= c[1] - r["y"] <= 1 for r in rooms)]

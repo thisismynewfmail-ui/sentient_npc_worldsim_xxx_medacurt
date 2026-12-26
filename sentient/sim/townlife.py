@@ -47,6 +47,7 @@ NIGHT = {"tavern": 1.0, "nightclub": 1.5, "noodle_bar": 0.9, "arcade": 0.9, "mus
 LAMPS = ("table_lamp", "floor_lamp", "sconce", "pendant", "chandelier", "candles", "candle_stand", "ceiling_light", "string_lights")
 LIT = {KID[k]: KID[k + "_off"] for k in LAMPS}
 UNLIT = {v: k for k, v in LIT.items()}
+LAMP_IDS = frozenset(LIT) | frozenset(UNLIT)
 NEAR = 86.0                               # how far off doors and lamps are kept
 LAMP_STEP = 0.35                          # seconds between one lamp of a house and the next
 DRAPES = frozenset((KID["curtain"], KID["curtain_shut"]))
@@ -304,17 +305,11 @@ class TownLife:
         if q is not None:
             return q
         w = self.s.world
-        out = []
         y0 = int(e.get("y", 0))
         top = y0 + 5 + 4 * int(e.get("floors") or 1)
         if any(w.get(x, y0, z) is None for x in (e["x0"], e["x1"]) for z in (e["z0"], e["z1"])):
             return []
-        for x in range(e["x0"], e["x1"] + 1):
-            for z in range(e["z0"], e["z1"] + 1):
-                for y in range(y0, top):
-                    b = w.get(x, y, z)
-                    if b in LIT or b in UNLIT:
-                        out.append((x, y, z))
+        out = w.where(LAMP_IDS, e["x0"], y0, e["z0"], e["x1"], top - 1, e["z1"])
         self.lamps[e["key"]] = out
         if len(self.lamps) > 1500:
             self.lamps.pop(next(iter(self.lamps)))
@@ -361,7 +356,7 @@ class TownLife:
             y0 = int(e.get("y", 0))
             if any(w.get(x, y0, z) is None for x in (e["x0"], e["x1"]) for z in (e["z0"], e["z1"])):
                 return
-            cells = [(x, y, z) for x in range(e["x0"], e["x1"] + 1) for z in range(e["z0"], e["z1"] + 1) for y in range(y0 + 1, y0 + 5 + 4 * int(e.get("floors") or 1)) if w.get(x, y, z) in DRAPES]
+            cells = w.where(DRAPES, e["x0"], y0 + 1, e["z0"], e["x1"], y0 + 4 + 4 * int(e.get("floors") or 1), e["z1"])
             self.drapes[e["key"]] = cells
             if len(self.drapes) > 1500:
                 self.drapes.pop(next(iter(self.drapes)))

@@ -292,6 +292,25 @@ class World:
             return None
         return c.ids[(((x & 15) << 4) | (z & 15)) * H + y]
 
+    def where(self, kinds, x0, y0, z0, x1, y1, z1):
+        """The cells of a box (its corners included) with a block of one of these kinds (a frozenset of ids) in them: [(x, y, z)], by x, then z, then
+        y.  A column at a time - most have none of them, and that is one look; asking for every block of a palace took a whole step of the game."""
+        y0, y1, out, chunks = max(0, y0), min(H - 1, y1), [], self.chunks
+        n = y1 - y0 + 1
+        if n <= 0:
+            return out
+        for x in range(x0, x1 + 1):
+            cx, bx = x >> 4, (x & 15) << 4
+            for z in range(z0, z1 + 1):
+                c = chunks.get((cx, z >> 4))
+                if c is None:
+                    continue
+                i = (bx | (z & 15)) * H + y0
+                col = c.ids[i:i + n]
+                if not kinds.isdisjoint(col):
+                    out += [(x, y0 + k, z) for k, b in enumerate(col) if b in kinds]
+        return out
+
     def get_meta(self, x, y, z):
         if y < 0 or y >= H:
             return 0

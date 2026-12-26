@@ -71,6 +71,11 @@ def _location(n, hour, rng):
     return "home" if rng.random() < 0.6 else "street"
 
 
+def awake():
+    """(a process that has read this far has all it needs)"""
+    return True
+
+
 def simulate_town_unhurried(job):
     """... when nobody is waiting for it (core/pools.py unhurried)."""
     from ..core.pools import unhurried

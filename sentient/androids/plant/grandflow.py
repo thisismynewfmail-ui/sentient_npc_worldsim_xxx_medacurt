@@ -445,7 +445,7 @@ class Grand(F.Plant):
             return
         self.dead.pop(0)
         mgr.index.pop(aid, None)
-        mgr.rec_v.pop(aid, None)
+        mgr.forget_record(aid)
         self._big.pop(aid, None)
         for k in [k for k, v in self.tick.items() if v[0] == aid]:
             self.tick.pop(k, None)
@@ -455,7 +455,7 @@ class Grand(F.Plant):
             pass
 
     # ------------------------------------------------------------------ as it is when the world is new
-    def stock_up(self):
+    def stocking(self):
         rng = self.rng
         L = self.lay
         self.turn_ = rng.randrange(3)
@@ -469,6 +469,7 @@ class Grand(F.Plant):
                 self._lift(c)
                 self.put_on(c, eid, s)
                 s -= rng.uniform(*step)
+                yield
 
         def person(done=0):
             c = self.newcomer("whole", at="inA")
@@ -500,26 +501,27 @@ class Grand(F.Plant):
             return c
 
         try:
-            fill("asc", person, 3.0, (11.0, 17.0))
+            yield from fill("asc", person, 3.0, (11.0, 17.0))
             for e in ("ascW", "ascE"):
-                fill(e, person, 6.0, (15.0, 24.0))
+                yield from fill(e, person, 6.0, (15.0, 24.0))
             for e in ("la", "lb", "lc", "ld", "le"):
                 if rng.random() < 0.6:
-                    fill(e, person, 2.4, (30.0, 40.0))
-            fill("c1", lambda: person(1), 3.0, (16.0, 24.0))
-            fill("c5", lambda: person(1), 4.0, (16.0, 24.0))
-            fill("hx", lambda: person(1), 7.0, (12.0, 20.0))
-            fill("rc", lambda: person(1), 9.0, (13.0, 20.0))
-            fill("rl", lambda: person(1), 7.0, (20.0, 30.0))
+                    yield from fill(e, person, 2.4, (30.0, 40.0))
+            yield from fill("c1", lambda: person(1), 3.0, (16.0, 24.0))
+            yield from fill("c5", lambda: person(1), 4.0, (16.0, 24.0))
+            yield from fill("hx", lambda: person(1), 7.0, (12.0, 20.0))
+            yield from fill("rc", lambda: person(1), 9.0, (13.0, 20.0))
+            yield from fill("rl", lambda: person(1), 7.0, (20.0, 30.0))
             for e in ("y0", "bd", "bd2", "x"):
-                fill(e, body, 3.0, (8.0, 13.0))
-            fill("A", lambda: limb("l_arm", "r_arm"), 2.0, (3.0, 7.0))
-            fill("B", lambda: limb("l_leg", "r_leg"), 2.0, (3.4, 8.0))
-            fill("G", lambda: limb("l_arm", "r_arm", "l_leg", "r_leg"), 2.0, (6.0, 14.0))
-            fill("H", head, 4.0, (12.0, 22.0))
+                yield from fill(e, body, 3.0, (8.0, 13.0))
+            yield from fill("A", lambda: limb("l_arm", "r_arm"), 2.0, (3.0, 7.0))
+            yield from fill("B", lambda: limb("l_leg", "r_leg"), 2.0, (3.4, 8.0))
+            yield from fill("G", lambda: limb("l_arm", "r_arm", "l_leg", "r_leg"), 2.0, (6.0, 14.0))
+            yield from fill("H", head, 4.0, (12.0, 22.0))
             for i in range(5):
                 c = limb("l_arm", "r_leg", "l_leg", "r_arm")
                 self.enter(c, "bay", "f")
+                yield
         except Exception:
             errors.report("a great works, stocked", who=self.key)
         for s in self.kin["crucible"]:

@@ -439,6 +439,10 @@ class TownRegistry:
             hit = cache[key] = self._spawn_point(town)
         return hit
 
+    def spawn_known(self, town):
+        """Can spawn_point say so at once?  If not the town's plan is being drawn up (planned), and it can in a moment."""
+        return (self.s.seed,) + tuple(repr(town.get(k)) for k in self._PLAN_KEYS) in self.__dict__.get("_spawn_cache", ()) or self.planned(town)
+
     def _spawn_point(self, town):
         plan = kept_plan(town, self.s.seed)
         y = plan["y"]

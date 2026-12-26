@@ -324,7 +324,8 @@ class Session:
         and not in the middle of a game that would stand still for it."""
         from ..ai import landscape as LAND
         for what, fn in (("the plans of the towns about", self.townreg.plan_here), ("the landmarks of the world", lambda: LAND.landmarks(self)),
-                         ("the giant trees about", lambda: LAND.trees_about(self, self.player.pos[0], self.player.pos[2], 700.0))):
+                         ("the giant trees about", lambda: LAND.trees_about(self, self.player.pos[0], self.player.pos[2], 700.0)),
+                         ("those who see to the far-off towns", self.npcs.bg_ready)):
             try:
                 fn()
             except Exception:

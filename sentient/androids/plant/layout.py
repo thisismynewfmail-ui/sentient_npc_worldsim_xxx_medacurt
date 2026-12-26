@@ -251,6 +251,42 @@ class Layout:
                 s += 0.2
         return out
 
+    where_ = None
+
+    def where(self):
+        """What of it is in which of its own cells: {(x, h, z): ("st", id) | ("ed", id) | ("stop", n) | ("bay", n)}.  Looked at once: every works of a kind is the
+        same, and asked for by each of them whenever anybody anywhere had a block out."""
+        m = self.where_
+        if m is not None:
+            return m
+        m = {}
+        for eid, ed in self.ed.items():
+            if ed["k"] not in ("belt", "chute"):
+                continue
+            s = 0.0
+            while s <= ed["len"]:
+                (x, h, z), _ = self.at(eid, s)
+                m[int(math.floor(x)), int(math.floor(h - 0.02)), int(math.floor(z))] = ("ed", eid)
+                s += 0.25
+        for sid in self.st:
+            for c in self.hull(sid):
+                m[c] = ("st", sid)
+        for sid, s in self.st.items():
+            if s["k"] in ("crucible", "well"):
+                for c in self.bath(sid):
+                    m[c] = ("st", sid)
+            elif s["k"] == "scale" and self.name in ("big", "grand"):                          # (the mouth in the wall behind it)
+                x0 = int(s["x"]) - 2
+                for x in range(x0, x0 + 4):
+                    for h in range(4):
+                        m[x, h, 13] = ("st", sid)
+        for i, (x, h, z) in enumerate(self.bays.get("stacker", ())):
+            m[int(x), h, int(z)] = ("bay", i)
+        for i, (x, h, z, f) in enumerate(self.stops):
+            m[x, h, z] = ("stop", i)
+        self.where_ = m
+        return m
+
     # ---- as it stands in the world: a building's corner, its floor's y, and how it is turned
     def placed(self, ox, oy, oz, rot):
         return Placed(self, ox, oy, oz, rot)
@@ -287,6 +323,13 @@ class Placed:
         w, d, r = self.lay.w, self.lay.d, self.rot
         X, Z = (x, z) if r == 0 else (d - 1 - z, x) if r == 1 else (w - 1 - x, d - 1 - z) if r == 2 else (z, w - 1 - x)
         return (self.o[0] + X, self.o[1] + 1 + h, self.o[2] + Z)
+
+    def what(self, X, Y, Z):
+        """What of the works is in this cell of the world (Layout.where), or None."""
+        X, Y, Z = X - self.o[0], Y - self.o[1] - 1, Z - self.o[2]
+        w, d, r = self.lay.w, self.lay.d, self.rot
+        x, z = (X, Z) if r == 0 else (Z, d - 1 - X) if r == 1 else (w - 1 - X, d - 1 - Z) if r == 2 else (w - 1 - Z, X)
+        return self.lay.where().get((x, Y, z)) if -16 < x < w + 16 and -16 < z < d + 16 else None
 
     def back(self, X, Y, Z):
         """A world point in the layout's own frame."""

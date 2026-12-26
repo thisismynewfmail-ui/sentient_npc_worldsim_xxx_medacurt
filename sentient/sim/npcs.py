@@ -9,6 +9,7 @@ Lifecycle (every NPC, no exceptions)
               ageing, deaths, travel - including travelling toward the player)
   dead      - the record stays as part of history; belongings and home pass on
 """
+import collections
 import concurrent.futures as cf
 import json
 import math
@@ -184,6 +185,7 @@ class NPCManager:
         self.player_chat = {}
         self.events = []
         self.light_cache = {}
+        self.texts = collections.OrderedDict()       # the text of the records read last, by npc id: (rec_v, text) - whoever is on the belts of a works is looked up again and again
         self.rec_v = {}               # npc id -> how often their record has been written: what was read from it holds until it is again
         self.light_t = 0.0
         self.birth_q = []
@@ -528,23 +530,40 @@ class NPCManager:
     def _write(self, d):
         dd = dict(d)
         dd.pop("phen", None)  # recomputed from genome and age on load
-        self.rec_v[d["id"]] = self.rec_v.get(d["id"], 0) + 1
-        writer.write_json(self._path(d["id"]), dd)
+        v = self.rec_v[d["id"]] = self.rec_v.get(d["id"], 0) + 1
+        text = writer.dumps(dd)
+        writer.write_bytes(self._path(d["id"]), text)
+        if d["id"] in self.texts:
+            self.texts[d["id"]] = (v, text)
 
     def load_record(self, nid):
         if nid in self.active:
             return self.active[nid].to_json()
         try:
-            queued = writer.pending(self._path(nid))
-            if queued is not None:
-                return json.loads(queued)
-            v, data = self.fetched.pop(nid, (None, None))
-            if data is not None and v == self.rec_v.get(nid, 0):
-                return json.loads(data)
-            with open(self._path(nid), "r", encoding="utf-8") as f:
-                return json.load(f)
+            v = self.rec_v.get(nid, 0)
+            got = self.texts.get(nid)
+            if got is not None and got[0] == v:
+                self.texts.move_to_end(nid)
+                return json.loads(got[1])
+            text = writer.pending(self._path(nid))
+            if text is None:
+                was, text = self.fetched.pop(nid, (None, None))
+                if text is None or was != v:
+                    with open(self._path(nid), "r", encoding="utf-8") as f:
+                        text = f.read()
+            out = json.loads(text)
+            self.texts[nid] = (v, text)
+            if len(self.texts) > 800:
+                self.texts.popitem(last=False)
+            return out
         except (OSError, ValueError):
             return None
+
+    def forget_record(self, nid):
+        """There is no record of them any more."""
+        self.rec_v.pop(nid, None)
+        self.texts.pop(nid, None)
+        self.fetched.pop(nid, None)
 
     def count(self):
         return sum(1 for s in self.index.values() if s["alive"])
@@ -795,6 +814,8 @@ class NPCManager:
                 return [o[0] + 0.5, o[1] + 0.02, o[2] + 0.5]
         t = self.s.town_by_id.get(sm.get("town"))
         if t:
+            if self.patient and not reg.spawn_known(t):
+                return None                       # (where the streets of their town are is being looked up: they come a moment later)
             x, y, z = reg.spawn_point(t)
             return [x + self.rng.uniform(-3, 3) + 0.5, y + 0.02, z + self.rng.uniform(-3, 3) + 0.5]
         return None
@@ -907,7 +928,16 @@ class NPCManager:
         except RuntimeError:                                         # (the game is closing)
             pass
 
+    patient = False                  # (activate: somebody who can not be placed yet may come later - there is no waiting for the plan of a whole town)
+
     def _let_in(self, few=None):
+        self.patient = few is not None and self.s.running
+        try:
+            self._let_them_in(few)
+        finally:
+            self.patient = False
+
+    def _let_them_in(self, few):
         made = sum(1 for n in self.active.values() if n.d.get("android"))     # (the androids have a cap of their own)
         while self.coming and (few is None or few > 0):
             if len(self.active) - made >= MAX_ACTIVE:
@@ -6784,6 +6814,25 @@ class NPCManager:
                 continue
             self._merge_bg(res)
 
+    def _bg_open(self):
+        """The processes the far-off towns live in."""
+        if self.bg_pool is None:
+            try:
+                ctx = multiprocessing.get_context("spawn")
+                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_parent)
+                self.bg_kind = "process"
+            except Exception:
+                self.bg_pool = cf.ThreadPoolExecutor(max_workers=1)
+                self.bg_kind = "thread"
+
+    def bg_ready(self):
+        """... are begun while the world is being opened (Session.make_ready), not in its first seconds."""
+        if self.bg_pool is None and not getattr(self, "closed", False):
+            self._bg_open()
+            if self.bg_kind == "process":
+                for _ in range(self.bg_pool._max_workers):
+                    self.bg_pool.submit(BG.awake)
+
     def bg_dispatch(self, t, min_gap=30.0):
         """Send one town's background life since it was last simulated to a worker - at most BG_SPAN game seconds of
         it: a longer gap (a long sleep, the clock set forward, a journey - see sim/travel.py) is caught up piece by piece
@@ -6803,14 +6852,7 @@ class NPCManager:
         job = self._bg_job(t, gdt, t_end)
         if not job["npcs"]:
             return False
-        if self.bg_pool is None:
-            try:
-                ctx = multiprocessing.get_context("spawn")
-                self.bg_pool = cf.ProcessPoolExecutor(max_workers=max(1, min(3, (os.cpu_count() or 2) - 1)), mp_context=ctx, initializer=pools.watch_parent)
-                self.bg_kind = "process"
-            except Exception:
-                self.bg_pool = cf.ThreadPoolExecutor(max_workers=1)
-                self.bg_kind = "thread"
+        self._bg_open()
         try:
             tr = getattr(self.s, "travel", None)
             wanted = tr is not None and tr.job is not None                # (somebody is on the road and waits for it)

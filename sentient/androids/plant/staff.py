@@ -87,18 +87,32 @@ class Staff:
 
     def hire(self, p, beats=None):
         """All of them, or those that are missing."""
-        for d, post in self.drawn(p, beats):
+        for _ in self.hiring(p, beats):
+            pass
+
+    def hiring(self, p, beats=None):
+        """hire, one of them at a time (yield)."""
+        out = []
+        yield from self._draw(p, beats, out)
+        for d, post in out:
             self.m.register(d, post[:3], post[3])
+            yield
 
     def drawn(self, p, beats=None):
         """[(somebody who works here, on paper so far; their post)]"""
+        out = []
+        for _ in self._draw(p, beats, out):
+            pass
+        return out
+
+    def _draw(self, p, beats, out):
         from .. import maker as MK
         from .. import populate as PO
         e = p.entry
         t = self.m.works.town_of(e) if e else {}
         T = PO.Town(self.m, t) if t.get("id") else None
         rng = random.Random(p.rng.getrandbits(32))
-        mans, out = list(TK.MANNERS), []
+        mans = list(TK.MANNERS)
         rng.shuffle(mans)
         for i, (beat, _, cls) in enumerate(b[:3] for b in BEATS[p.lay.name]):
             if beats is not None and beat not in beats:
@@ -127,7 +141,7 @@ class Staff:
             if mdl is None:
                 self.dress(rng, d)
             out.append((d, list(ad["post"])))
-        return out
+            yield
 
     @staticmethod
     def dress(rng, d):
